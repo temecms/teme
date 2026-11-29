@@ -359,19 +359,36 @@ export function PluginRow({
                                     className="size-4 transition-transform group-data-[state=open]:rotate-180"
                                 />
                             </CollapsibleTrigger>
-                            <CollapsibleContent className="text-small text-ink-2 grid gap-2 pt-1">
+                            <CollapsibleContent className="text-small text-ink-2 grid gap-3 pt-1">
                                 {plugin.typesChanges.map((group) => (
-                                    <div key={group.label} className="grid gap-0.5">
+                                    <div
+                                        key={group.outcome}
+                                        className="grid gap-2"
+                                    >
                                         <p className="text-ink font-medium">
-                                            {group.label}
+                                            {group.outcome}
                                         </p>
-                                        {group.fields.length > 0 && (
-                                            <ul className="list-disc ps-5">
-                                                {group.fields.map((field) => (
-                                                    <li key={field}>{field}</li>
-                                                ))}
-                                            </ul>
-                                        )}
+                                        {group.types.map((type) => (
+                                            <div
+                                                key={type.handle}
+                                                className="grid gap-0.5 ps-1"
+                                            >
+                                                <p className="text-ink-2 font-medium">
+                                                    {type.label}
+                                                </p>
+                                                {type.fields.length > 0 && (
+                                                    <ul className="list-disc ps-5">
+                                                        {type.fields.map(
+                                                            (field) => (
+                                                                <li key={field}>
+                                                                    {field}
+                                                                </li>
+                                                            ),
+                                                        )}
+                                                    </ul>
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
                                 ))}
                             </CollapsibleContent>

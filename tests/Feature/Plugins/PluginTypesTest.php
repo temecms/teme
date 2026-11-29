@@ -18,6 +18,7 @@ use App\Domain\Plugins\Operations\Input\MigratePluginInput;
 use App\Domain\Plugins\Operations\MigratePlugin;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginList;
+use App\Domain\Plugins\Types\PluginTypesReport;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Domain\Types\ContentTypeRegistry;
@@ -107,15 +108,26 @@ it('brings the plugin’s type, taxonomy and fields when it is enabled, into the
     // on the plugin's row for reading at leisure (issue 626).
     expect(app(PluginList::class)->typesReport('tests/recipes'))->toBe('Added Recipes, Cuisines and 2 fields.')
         ->and(app(PluginList::class)->typesChanges('tests/recipes'))->toBe([
-            ['label' => 'Recipes', 'fields' => ['Serves', 'Cooking time']],
-            ['label' => 'Cuisines', 'fields' => []],
+            [
+                'outcome' => 'Added',
+                'types' => [
+                    ['handle' => 'recipe', 'label' => 'Recipes', 'fields' => ['Serves', 'Cooking time']],
+                    ['handle' => 'cuisine', 'label' => 'Cuisines', 'fields' => []],
+                ],
+            ],
         ]);
 
     $this->actingAs($this->admin)->get(route('plugins.index'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('plugins/index')
             ->where('plugins', fn ($plugins): bool => collect($plugins)->firstWhere('name', 'tests/recipes')['typesChanges']
-                === [['label' => 'Recipes', 'fields' => ['Serves', 'Cooking time']], ['label' => 'Cuisines', 'fields' => []]]));
+                === [[
+                    'outcome' => 'Added',
+                    'types' => [
+                        ['handle' => 'recipe', 'label' => 'Recipes', 'fields' => ['Serves', 'Cooking time']],
+                        ['handle' => 'cuisine', 'label' => 'Cuisines', 'fields' => []],
+                    ],
+                ]]));
 
     $recipe = ($this->recipe)('Pancakes');
 
@@ -177,7 +189,60 @@ it('takes over a type, taxonomy and field made here with the same keys, keeping 
         ->and($record->types['report']['fieldsAdded'])->toBe(['recipe.cook_time'])
         ->and(Content::query()->where('type', 'recipe')->pluck('id')->all())->toBe([$recipe->id])
         ->and(DB::table('content_revisions')->where('id', $recipe->working_revision_id)->value('fields'))->toContain('"01JQ0000000000000000000SRV": 4')
-        ->and(app(PluginList::class)->typesReport('tests/recipes'))->toBe('Added 1 field. Took over Recipes, Cuisines and 1 field, keeping their items.');
+        ->and(app(PluginList::class)->typesReport('tests/recipes'))->toBe('Added 1 field. Took over Recipes, Cuisines and 1 field, keeping their items.')
+        ->and(app(PluginList::class)->typesChanges('tests/recipes'))->toBe([
+            [
+                'outcome' => 'Added',
+                'types' => [
+                    ['handle' => 'recipe', 'label' => 'Recipes', 'fields' => ['Cooking time']],
+                ],
+            ],
+            [
+                'outcome' => 'Took over…',
+                'types' => [
+                    ['handle' => 'recipe', 'label' => 'Recipes', 'fields' => ['Serves']],
+                    ['handle' => 'cuisine', 'label' => 'Cuisines', 'fields' => []],
+                ],
+            ],
+        ]);
+});
+
+it('groups What changed by outcome, deduplicates fields by handle, and lists a field without a type under its own name', function (): void {
+    ($this->enable)();
+
+    expect(PluginTypesReport::groups([
+        'added' => ['recipe'],
+        'fieldsAdded' => ['recipe.serves', 'recipe.serves', 'lonely'],
+        'adopted' => ['types' => [], 'taxonomies' => [], 'fields' => []],
+        'updated' => [],
+        'fieldsUpdated' => [],
+        'released' => ['types' => [], 'taxonomies' => [], 'fields' => []],
+        'taxonomies' => ['added' => [], 'updated' => []],
+    ]))->toBe([
+        [
+            'outcome' => 'Added',
+            'types' => [
+                ['handle' => 'recipe', 'label' => 'Recipes', 'fields' => ['Serves']],
+                ['handle' => 'lonely', 'label' => 'lonely', 'fields' => []],
+            ],
+        ],
+    ]);
+});
+
+it('shortens Took over past a few names in the notice', function (): void {
+    expect(PluginTypesReport::sentence([
+        'adopted' => [
+            'types' => ['a', 'b', 'c', 'd'],
+            'taxonomies' => [],
+            'fields' => [],
+        ],
+        'added' => [],
+        'updated' => [],
+        'fieldsAdded' => [],
+        'fieldsUpdated' => [],
+        'released' => ['types' => [], 'taxonomies' => [], 'fields' => []],
+        'taxonomies' => ['added' => [], 'updated' => []],
+    ]))->toBe('Took over a, b and 2 more, keeping their items.');
 });
 
 it('takes over a type stored with an admin screen’s name and fields made here under other keys, renaming it to the file’s and keeping the values', function (): void {
@@ -257,6 +322,26 @@ it('applies an update’s file: adds and changes what it says, and gives the sit
         ->and(DB::table('field_definitions')->where('key', '01JQ0000000000000000000TME')->value('plugin'))->toBeNull()
         ->and(DB::table('content_revisions')->where('id', $recipe->working_revision_id)->value('fields'))->toContain('20 minutes')
         ->and(app(PluginList::class)->typesReport('tests/recipes'))->toBe('Added 1 field. Changed Dishes to match its file. Its file no longer has 1 field, so they stay as this site’s own, with their items.')
+        ->and(app(PluginList::class)->typesChanges('tests/recipes'))->toBe([
+            [
+                'outcome' => 'Added',
+                'types' => [
+                    ['handle' => 'recipe', 'label' => 'Dishes', 'fields' => ['Notes']],
+                ],
+            ],
+            [
+                'outcome' => 'Changed',
+                'types' => [
+                    ['handle' => 'recipe', 'label' => 'Dishes', 'fields' => []],
+                ],
+            ],
+            [
+                'outcome' => 'No longer in its file',
+                'types' => [
+                    ['handle' => 'recipe', 'label' => 'Dishes', 'fields' => ['Cooking time']],
+                ],
+            ],
+        ])
         ->and($found)->not->toBeNull();
 });
 

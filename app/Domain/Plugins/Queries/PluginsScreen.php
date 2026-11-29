@@ -36,6 +36,7 @@ use App\Domain\Plugins\Scripts\ScriptSize;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
+use App\Domain\Plugins\Types\PluginTypesReport;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Plugins\Capability;
@@ -169,8 +170,11 @@ final readonly class PluginsScreen
                 'source' => $origins[$row->name]['source'] ?? null,
                 // Same rule as ForgetPlugin: disabled, package gone, and no tables left.
                 'canForget' => ! $enabled && ($manifest === null) && ($record === null || $this->migrations->ownedTables($record->migrations) === []),
-                // What its types file last changed, by type with field labels (issue 626).
-                'typesChanges' => $this->list->typesChanges($row->name),
+                // What its types file last changed, by outcome then type (issue 626).
+                // Uses the record already loaded for this row; FieldRegistry caches labels.
+                'typesChanges' => is_array($record?->types['report'] ?? null)
+                    ? PluginTypesReport::groups($record->types['report'])
+                    : [],
             ];
         }, $rows);
     }

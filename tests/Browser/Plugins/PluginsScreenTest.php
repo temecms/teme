@@ -695,7 +695,7 @@ it('enabling a plugin with content types shows a short notice and a What changed
         () => {
             const box = document.querySelector('[data-test="plugin-recipes"] [data-test="plugin-types-changes"]');
             const text = box?.innerText ?? '';
-            return text.includes('Recipes') && text.includes('Serves') && text.includes('Cooking time') && text.includes('Cuisines') && !/recipe\.(serves|cook_time)/.test(text);
+            return text.includes('Added') && text.includes('Recipes') && text.includes('Serves') && text.includes('Cooking time') && text.includes('Cuisines') && !/recipe\.(serves|cook_time)/.test(text);
         }
         JS))->toBeTrue()
         ->and(cmAxeViolations($page))->toBe([]);

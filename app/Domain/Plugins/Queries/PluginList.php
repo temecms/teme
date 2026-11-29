@@ -83,10 +83,10 @@ final readonly class PluginList
     }
 
     /**
-     * Returns each changed type or taxonomy with its field labels, for the
-     * Plugins row's "What changed" disclosure; empty when none.
+     * Returns each outcome with its types and field labels, for the Plugins
+     * row's "What changed" disclosure; empty when none.
      *
-     * @return list<array{label: string, fields: list<string>}>
+     * @return list<array{outcome: string, types: list<array{handle: string, label: string, fields: list<string>}>}>
      *
      * @since next
      */
