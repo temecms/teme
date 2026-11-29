@@ -13,13 +13,13 @@ Stackstead imports a Compose file and starts a deploy group's parts together, wi
 
 ## The installer
 
-The plugin and theme installer must run as its own user (uid 9990), and Stackstead cannot set a user. Give the installer part the start command `teme-installer`, with no user set. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so.
+The plugin and theme installer must run as its own user (uid 9990), and Stackstead cannot set a user. Replace the installer part's **entrypoint** with `teme-installer`, and set no user. A plain start command would not do: the image's entrypoint would run it as `www-data`, not as uid 9990. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so.
 
 [Plugins and themes installed from the admin](../extensions.md) says what the installer does.
 
 ## The installer's check, before the site starts
 
-Because the parts have no order, `web` can start on a new release a moment before the installer has checked the installed plugins and themes against it. Run `teme-installer-check` as the group's release step, or before the other parts. It runs only that check, as the installer's user, and exits `0` when the plugins and themes are checked against this release, or `1`, saying what is held, when they are not.
+Because the parts have no order, `web` can start on a new release a moment before the installer has checked the installed plugins and themes against it. Run `teme-installer-check` as the group's release step, or before the other parts, with the **extensions volume mounted** (without it the check reads an empty folder and exits `0`) and `TEME_EXTENSIONS_PATH` set to where it is mounted, such as `/var/teme/extensions` (without it the check fails with "no extensions folder"). It runs only that check, as the installer's user, and exits `0` when the plugins and themes are checked against this release, or `1`, with the reason above it, when the check did not finish.
 
 ## The database
 
