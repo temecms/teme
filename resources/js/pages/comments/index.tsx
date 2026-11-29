@@ -338,17 +338,22 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             id: 'item',
             owner: 'core',
             header: __('In response to'),
+            // Wrap a long title inside the column, as the Posts list's title
+            // does, so the table keeps the Submitted column and the row menu
+            // on screen (issue 807).
+            minWidth: 240,
+            className: 'whitespace-normal max-sm:min-w-60',
             cell: (row) => (
-                <div className="grid justify-items-start gap-0.5">
+                <div className="grid min-w-0 justify-items-start gap-0.5">
                     {row.item.editable ? (
                         <Link
                             href={edit(row.item.id)}
-                            className="focus-visible:outline-ring rounded-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                            className="focus-visible:outline-ring line-clamp-2 rounded-sm font-semibold text-pretty hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                             {shownTitle(row.item.title)}
                         </Link>
                     ) : (
-                        <span className="font-semibold">
+                        <span className="line-clamp-2 font-semibold text-pretty">
                             {shownTitle(row.item.title)}
                         </span>
                     )}
