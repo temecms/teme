@@ -26,6 +26,7 @@ final class ImportMessageGroups
         'address.changed' => ['group' => 'Address settings changed from the old site', 'sentence' => null],
         'address.kept-here' => ['group' => 'Address settings kept as they are here', 'sentence' => null],
         'address.language' => ['group' => 'Site language not carried over', 'sentence' => null],
+        'address.language-kept' => ['group' => 'Site language kept as it is here', 'sentence' => null],
         'address.plain' => ['group' => 'Plain addresses not answered', 'sentence' => null],
         'address.settings-clash' => ['group' => 'Address settings that clash', 'sentence' => null],
         'address.time-zone' => ['group' => 'Time zone not carried over', 'sentence' => null],

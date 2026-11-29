@@ -50,7 +50,7 @@ A plugin with `http` that keeps a large file, such as a country database of seve
 - `head($url)` asks for an address's headers with no body, for a freshness check such as its size or last change.
 - `download($url)` streams the answer into a file in the plugin's own private folder and returns an `HttpDownload`, with the file's `path`, its `bytes`, the final `status` and its `contentType`.
 
-Both follow redirects, at most five a request. Every hop is checked as a first request is: the host must be one the consent covers, and its addresses must be public. A hop to another host, scheme or port is sent none of the plugin's headers, so no `Authorization` or `Cookie` leaves for it; a redirect that stays on the same host keeps them.
+Both follow redirects, at most five a request. Every hop is checked as a first request is: the host must be one the consent covers, and its addresses must be public. A hop to another host, scheme or port is sent none of the plugin's headers, so no authorization or cookie header leaves for it; a redirect that stays on the same host keeps them.
 
 The largest file is 16 MB unless the manifest says otherwise, with `contributes.downloads.maxBytes`, between 1 MB and 128 MB. Teme shows that limit on the `http` line when the administrator agrees to the plugin, and a later update with a larger limit asks for that agreement again. A plugin's whole folder holds at most 512 MB; when it is full, a download is refused until the plugin removes a file.
 

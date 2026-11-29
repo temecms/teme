@@ -22,6 +22,9 @@ Add `terms.write` to the manifest's `capabilities`, and ask for `Teme\Contracts\
 $italian = $this->terms->create('cuisine', 'Italian', 'italian', null, 'From Italy');
 $tuscan = $this->terms->create('cuisine', 'Tuscan', null, $italian->id);
 $all = $this->terms->list('cuisine');
+```
+
+```php
 $italian = $this->terms->update($italian->id, 'Italia', 'italia', null, 'Updated');
 $this->terms->remove($tuscan->id);
 ```

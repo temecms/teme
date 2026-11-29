@@ -15,10 +15,7 @@ A security plugin, such as one that watches for repeated sign-in attempts, can r
 Each line has a kind, and the kinds are declared in `teme-plugin.json` under `securityLog`, up to 10 of them:
 
 ```json
-"securityLog": [
-  { "id": "blocked", "label": "Blocked sign-in" },
-  { "id": "probe", "label": "Probe for an admin page" }
-]
+"securityLog": [{ "id": "blocked", "label": "Blocked sign-in" }, { "id": "probe", "label": "Probe for an admin page" }]
 ```
 
 An id is 2 to 32 lower-case letters, digits and underscores, starting with a letter. A label is 1 to 60 characters and is what the administrator reads when they consent. A plugin that declares kinds without asking for `security.log` is refused when it is installed.
@@ -27,7 +24,7 @@ An id is 2 to 32 lower-case letters, digits and underscores, starting with a let
 
 `write($kind, $text, $userId, $email)` adds one line:
 
-- `$kind` is one of the declared ids. Any other kind throws an `InvalidArgumentException` and writes nothing.
+- `$kind` is one of the declared ids. Any other kind throws PHP's InvalidArgumentException and writes nothing.
 - `$text` is 1 to 200 characters, trimmed. Empty text, or text longer than that, throws and writes nothing.
 - `$userId` names the account the line is about, when there is one. An account that doesn't exist is left unnamed, and the line is still written.
 - `$address` is an IP address the line is about, when there is one. Anything that is not an IP address throws.

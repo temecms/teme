@@ -92,14 +92,17 @@ final class CommentChecks
      */
     private function chosen(): ?SeoPlugin
     {
-        $chosen = $this->providers->chosenFor(PluginSlots::COMMENT_CHECK);
+        $able = array_filter($this->plugins->all(), fn (SeoPlugin $plugin): bool => $plugin->grants(Capability::CommentsCheck->value) && $plugin->running instanceof HasCommentCheck);
 
-        if ($chosen === null) {
+        // Every article page draws the comment form: with no running plugin able to check, the slot isn't read at all.
+        if ($able === []) {
             return null;
         }
 
-        foreach ($this->plugins->all() as $plugin) {
-            if ($plugin->name === $chosen && $plugin->grants(Capability::CommentsCheck->value) && $plugin->running instanceof HasCommentCheck) {
+        $chosen = $this->providers->chosenFor(PluginSlots::COMMENT_CHECK);
+
+        foreach ($able as $plugin) {
+            if ($plugin->name === $chosen) {
                 return $plugin;
             }
         }
