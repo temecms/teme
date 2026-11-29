@@ -34,7 +34,7 @@ final readonly class ArticleFacts
      * @param  string|null  $excerpt  the excerpt when set; null when empty
      *
      * @since 1.0.0
-     * @since next Takes $title, $socialTitle, $socialDescription and $excerpt.
+     * @since 1.9.0 Takes $title, $socialTitle, $socialDescription and $excerpt.
      */
     public function __construct(
         public string $contentId,

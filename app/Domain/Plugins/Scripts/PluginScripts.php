@@ -8,7 +8,7 @@
  * scripts pass 20 KB compressed on one page is recorded as a fault once per version, never blocked.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

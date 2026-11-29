@@ -6,7 +6,7 @@
  * script that can't be served safely is recorded once as the plugin's fault.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

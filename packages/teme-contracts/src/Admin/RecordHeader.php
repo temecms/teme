@@ -5,7 +5,7 @@
  * pill and up to three plain meta lines.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -20,14 +20,14 @@ use InvalidArgumentException;
  * pill and up to three plain meta lines. Null from the plugin means title
  * only; a failure to read one never becomes an error page.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class RecordHeader
 {
     /**
      * The tones a status pill may take, matching list badges.
      *
-     * @since next
+     * @since 1.9.0
      */
     public const array TONES = ['ok', 'neutral', 'info', 'warn', 'danger'];
 
@@ -36,7 +36,7 @@ final readonly class RecordHeader
      *
      * @throws InvalidArgumentException for an unknown tone or more than three meta lines
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public ?string $status = null,

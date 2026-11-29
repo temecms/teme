@@ -4,7 +4,7 @@
  * Writes a line into the site's security log under the plugin's name.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use InvalidArgumentException;
  * that person's data export, and may carry an IP address. Lines are rate-limited
  * per plugin; a refused line is not written, and the result says so.
  *
- * @since next
+ * @since 1.9.0
  */
 interface SecurityLines
 {
@@ -36,7 +36,7 @@ interface SecurityLines
      *
      * @throws InvalidArgumentException for an undeclared kind, text that is empty or too long, or an address that is not an IP
      *
-     * @since next
+     * @since 1.9.0
      */
     public function write(string $kind, string $text, int|string|null $userId = null, ?string $address = null): bool;
 }

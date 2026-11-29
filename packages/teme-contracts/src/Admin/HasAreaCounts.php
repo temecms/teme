@@ -4,7 +4,7 @@
  * A plugin area that supplies a count for each of its pages' tabs.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Admin;
  * Implemented on the same class as PluginArea. A missing or failed page
  * shows no number.
  *
- * @since next
+ * @since 1.9.0
  */
 interface HasAreaCounts
 {
@@ -26,7 +26,7 @@ interface HasAreaCounts
      *
      * @return array<string, int>
      *
-     * @since next
+     * @since 1.9.0
      */
     public function counts(AreaContext $context): array;
 }

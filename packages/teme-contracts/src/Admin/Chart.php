@@ -48,7 +48,7 @@ final readonly class Chart
          *
          * @var array<string, list<int|float>>
          *
-         * @since next
+         * @since 1.9.0
          */
         public array $compare = [],
     ) {

@@ -8,7 +8,7 @@
  * is a plain name, never a dot-file or a protected plugin's folder.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

@@ -7,7 +7,7 @@
  * export like core's own lines; the log is pruned on the same schedule.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

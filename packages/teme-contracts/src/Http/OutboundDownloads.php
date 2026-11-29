@@ -5,7 +5,7 @@
  * checks and a download into the plugin's own private folder.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ namespace Teme\Contracts\Http;
  * to a file no answer size limit is exceeded by, the limit the plugin's
  * manifest declares (16 MB when it declares none, 128 MB at most).
  *
- * @since next
+ * @since 1.9.0
  */
 interface OutboundDownloads
 {
@@ -33,7 +33,7 @@ interface OutboundDownloads
      *
      * @throws HostRefused|RequestFailed|AnswerTooLarge
      *
-     * @since next
+     * @since 1.9.0
      */
     public function head(string $url, array $headers = [], int $timeoutSeconds = 5): HttpAnswer;
 
@@ -46,7 +46,7 @@ interface OutboundDownloads
      *
      * @throws HostRefused|RequestFailed|AnswerTooLarge
      *
-     * @since next
+     * @since 1.9.0
      */
     public function download(string $url, array $headers = [], int $timeoutSeconds = 60): HttpDownload;
 }

@@ -5,7 +5,7 @@
  * connect flow, in the plugin's own encrypted store.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -22,14 +22,14 @@ use Teme\Contracts\Content\WriteRefused;
  * to 64 characters, starting with a letter, with letters, digits and
  * underscores; a value is never shown back to a person, only read by the plugin.
  *
- * @since next
+ * @since 1.9.0
  */
 interface PluginSecretStore
 {
     /**
      * The value kept under the key, or null when none is kept.
      *
-     * @since next
+     * @since 1.9.0
      */
     public function get(string $key): ?string;
 
@@ -38,7 +38,7 @@ interface PluginSecretStore
      *
      * @throws WriteRefused when the key, the value or the count of keys is refused
      *
-     * @since next
+     * @since 1.9.0
      */
     public function put(string $key, string $value, string $actingPersonId): void;
 
@@ -47,7 +47,7 @@ interface PluginSecretStore
      *
      * @throws WriteRefused when the person may not change the plugin's secrets
      *
-     * @since next
+     * @since 1.9.0
      */
     public function forget(string $key, string $actingPersonId): void;
 }

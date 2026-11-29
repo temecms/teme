@@ -37,7 +37,7 @@ final readonly class ItemSnapshot
      * @param  string|null  $ownerName  the owner's display name only when the plugin also has people.read; never an email or role
      *
      * @since 1.0.0
-     * @since next Takes $ownerId and $ownerName.
+     * @since 1.9.0 Takes $ownerId and $ownerName.
      */
     public function __construct(
         public ItemRef $item,

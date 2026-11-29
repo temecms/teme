@@ -96,7 +96,7 @@ final class RunPluginAction extends BaseOperation
      * The job may still check; core refuses first so a stale menu or a
      * crafted post cannot queue work the UI hid.
      *
-     * @since next
+     * @since 1.9.0
      */
     private function refuseUnavailable(RunPluginActionInput $input): void
     {
@@ -129,7 +129,7 @@ final class RunPluginAction extends BaseOperation
      *
      * @return array<string, mixed>|null
      *
-     * @since next
+     * @since 1.9.0
      */
     private function tableFor(RunPluginActionInput $input, AreaPlugin $plugin): ?array
     {
@@ -165,7 +165,7 @@ final class RunPluginAction extends BaseOperation
      *
      * @return list<string>|false|null
      *
-     * @since next
+     * @since 1.9.0
      */
     private function unavailableFor(AreaPlugin $plugin, array $table, string $recordId, string $actorId): array|false|null
     {
@@ -240,7 +240,7 @@ final class RunPluginAction extends BaseOperation
      * the row when the click came from a table. The record id keeps its case;
      * a key over 64 characters is hashed.
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function uniqueKey(string $action, ?string $recordId = null): string
     {

@@ -7,7 +7,7 @@
  * never deletes or changes it. For a copy too large to upload in the browser.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

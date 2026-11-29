@@ -5,7 +5,7 @@
  * tone.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -22,14 +22,14 @@ use Teme\Contracts\Lists\Cell;
  * tone. A value is plain text, or a date and time that core formats for the
  * person.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class PanelRow
 {
-    /** The longest label, in characters. @since next */
+    /** The longest label, in characters. @since 1.9.0 */
     public const int MOST_LABEL = 60;
 
-    /** The longest text value, in characters. @since next */
+    /** The longest text value, in characters. @since 1.9.0 */
     public const int MOST_VALUE = 120;
 
     /**
@@ -39,7 +39,7 @@ final readonly class PanelRow
      *
      * @throws InvalidArgumentException for a label, value or tone outside those bounds
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public string $label,

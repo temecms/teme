@@ -37,7 +37,7 @@ final readonly class Cell
     /**
      * An outside address drawn only in a plugin area's table: https, new tab.
      *
-     * @since next
+     * @since 1.9.0
      */
     public const string LINK = 'link';
 
@@ -57,7 +57,7 @@ final readonly class Cell
         public string $kind,
         public string|int|float $value,
         public ?string $tone,
-        /** @since next */
+        /** @since 1.9.0 */
         public ?string $href = null,
     ) {}
 
@@ -114,7 +114,7 @@ final readonly class Cell
      *
      * @throws InvalidArgumentException for empty text
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function link(string $text, string $href): self
     {

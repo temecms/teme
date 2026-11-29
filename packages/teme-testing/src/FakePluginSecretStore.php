@@ -5,7 +5,7 @@
  * rules the real store applies, and no database or encryption.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Settings\PluginSecretStore;
  * Refuses a key outside the rules, a value that is empty or over 4 KB, and a
  * new key past 100 keys, writing nothing, as the real store does.
  *
- * @since next
+ * @since 1.9.0
  */
 final class FakePluginSecretStore implements PluginSecretStore
 {
@@ -34,7 +34,7 @@ final class FakePluginSecretStore implements PluginSecretStore
     private array $secrets = [];
 
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function get(string $key): ?string
     {
@@ -42,7 +42,7 @@ final class FakePluginSecretStore implements PluginSecretStore
     }
 
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function put(string $key, string $value, string $actingPersonId): void
     {
@@ -62,7 +62,7 @@ final class FakePluginSecretStore implements PluginSecretStore
     }
 
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function forget(string $key, string $actingPersonId): void
     {

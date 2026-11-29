@@ -102,7 +102,7 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
     ) {}
 
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function head(string $url, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
     {
@@ -110,7 +110,7 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
     }
 
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function download(string $url, array $headers = [], int $timeoutSeconds = 60): HttpDownload
     {

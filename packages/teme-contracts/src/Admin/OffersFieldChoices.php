@@ -5,7 +5,7 @@
  * whose manifest says "choices": "plugin", each time the form opens.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Admin;
  * Asked within a time budget; one that throws or runs over gives no options,
  * and the field keeps its saved value.
  *
- * @since next
+ * @since 1.9.0
  */
 interface OffersFieldChoices
 {
@@ -31,7 +31,7 @@ interface OffersFieldChoices
      *
      * @return list<FieldChoice>
      *
-     * @since next
+     * @since 1.9.0
      */
     public function fieldChoices(string $form, string $field): array;
 }

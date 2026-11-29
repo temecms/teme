@@ -29,10 +29,10 @@ final readonly class PanelView
     /** The longest status line, in characters. @since 1.0.0 */
     public const int MOST_STATUS = 200;
 
-    /** The most detail rows one view may hold. @since next */
+    /** The most detail rows one view may hold. @since 1.9.0 */
     public const int MOST_ROWS = 10;
 
-    /** The longest saved value, in characters. @since next */
+    /** The longest saved value, in characters. @since 1.9.0 */
     public const int MOST_SAVED = 2000;
 
     /**

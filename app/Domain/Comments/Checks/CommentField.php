@@ -8,7 +8,7 @@
  * values reach the plugin's check as the candidate's signals.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

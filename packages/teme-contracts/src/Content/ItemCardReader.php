@@ -6,7 +6,7 @@
  * classes that implement ContentReader keep working.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Content;
  * A published public item's card for a plugin granted content.read, given
  * beside ContentReader to the same plugins.
  *
- * @since next
+ * @since 1.9.0
  */
 interface ItemCardReader
 {
@@ -30,7 +30,7 @@ interface ItemCardReader
      *
      * @throws ReadRefused when the item isn't a published public item
      *
-     * @since next
+     * @since 1.9.0
      */
     public function card(string $itemId): ItemCard;
 }

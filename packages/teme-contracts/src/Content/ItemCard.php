@@ -5,7 +5,7 @@
  * featured image, never a person and never a draft or private item.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Content;
  * featured image, never a person and never a draft or private item. Built
  * from the published revision and the current site address.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class ItemCard
 {
@@ -27,7 +27,7 @@ final readonly class ItemCard
      * @param  string|null  $excerpt  the excerpt someone wrote; null when none
      * @param  FeaturedImage|null  $featuredImage  its featured image; null when none
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public ItemRef $item,

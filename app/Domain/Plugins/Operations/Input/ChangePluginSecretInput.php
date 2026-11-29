@@ -5,7 +5,7 @@
  * to keep or null to remove it, and the person it changes the secret for.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

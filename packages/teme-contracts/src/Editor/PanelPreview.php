@@ -6,7 +6,7 @@
  * plugin.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -21,14 +21,14 @@ use InvalidArgumentException;
  * takes the picture from the media library by its ID and shows the site's
  * own host; the plugin supplies only the words and that ID, never an address.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class PanelPreview
 {
-    /** The longest title, in characters. @since next */
+    /** The longest title, in characters. @since 1.9.0 */
     public const int MOST_TITLE = 120;
 
-    /** The longest description, in characters. @since next */
+    /** The longest description, in characters. @since 1.9.0 */
     public const int MOST_DESCRIPTION = 300;
 
     /**
@@ -38,7 +38,7 @@ final readonly class PanelPreview
      *
      * @throws InvalidArgumentException for a title or description outside those bounds
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public string $title,

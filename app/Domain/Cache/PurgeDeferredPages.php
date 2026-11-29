@@ -7,7 +7,7 @@
  * notice's transaction commits.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

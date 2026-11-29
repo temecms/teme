@@ -51,7 +51,7 @@ interface Notices
      *
      * @throws InvalidArgumentException for an unregistered kind, a kind with no audience, or an action naming no route
      *
-     * @since next
+     * @since 1.9.0
      */
     public function sendToAudience(string $kind, NoticeMessage $message): void;
 }

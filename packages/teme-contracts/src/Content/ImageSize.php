@@ -5,7 +5,7 @@
  * public address built from the current site address.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Content;
  * One size of a published item's featured image: its name, pixel size and
  * public address built from the current site address.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class ImageSize
 {
@@ -27,7 +27,7 @@ final readonly class ImageSize
      * @param  int  $height  its height in pixels
      * @param  string  $address  its public address, absolute, made when read
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public string $name,

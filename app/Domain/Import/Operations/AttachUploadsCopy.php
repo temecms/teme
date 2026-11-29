@@ -7,7 +7,7 @@
  * attaching again replaces it. Needs `imports.run`, or the operator's shell.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

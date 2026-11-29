@@ -8,7 +8,7 @@
  * place a deferred notice reaches the public cache).
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

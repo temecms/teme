@@ -5,7 +5,7 @@
  * items they may open whose title holds what was typed. Reads only.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ final class ItemChoicesController extends Controller
     /**
      * The shown items and the total for the words typed, as the person sees them.
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __invoke(Request $request): JsonResponse
     {

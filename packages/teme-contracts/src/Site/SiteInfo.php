@@ -47,7 +47,7 @@ interface SiteInfo
     /**
      * The site's time zone (Settings › General), an IANA name such as Africa/Lagos.
      *
-     * @since next
+     * @since 1.9.0
      */
     public function timeZone(): string;
 }

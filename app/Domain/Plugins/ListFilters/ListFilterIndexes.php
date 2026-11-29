@@ -9,7 +9,7 @@
  * per request, whether a filter's table and columns are still there.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

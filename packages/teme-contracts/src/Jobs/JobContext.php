@@ -59,7 +59,7 @@ interface JobContext
      * Sets the closing line shown when the run finishes. Without a call, it
      * stays "Finished."
      *
-     * @since next
+     * @since 1.9.0
      */
     public function summary(string $message): void;
 
@@ -69,7 +69,7 @@ interface JobContext
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.9.0
      */
     public function permissions(): array;
 }

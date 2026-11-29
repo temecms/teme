@@ -6,7 +6,7 @@
  * the person's time zone.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -22,36 +22,36 @@ use InvalidArgumentException;
  * the site's time zone. Plugins never invent a period; they only read
  * these dates.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class AreaPeriod
 {
     /**
      * The six periods core offers; plugins cannot add.
      *
-     * @since next
+     * @since 1.9.0
      */
     public const string LAST_7_DAYS = 'last_7_days';
 
-    /** @since next */
+    /** @since 1.9.0 */
     public const string LAST_30_DAYS = 'last_30_days';
 
-    /** @since next */
+    /** @since 1.9.0 */
     public const string LAST_90_DAYS = 'last_90_days';
 
-    /** @since next */
+    /** @since 1.9.0 */
     public const string THIS_MONTH = 'this_month';
 
-    /** @since next */
+    /** @since 1.9.0 */
     public const string LAST_MONTH = 'last_month';
 
-    /** @since next */
+    /** @since 1.9.0 */
     public const string THIS_YEAR = 'this_year';
 
     /**
      * @throws InvalidArgumentException for an unknown id or a date that is not Y-m-d
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public string $id,
@@ -76,7 +76,7 @@ final readonly class AreaPeriod
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function ids(): array
     {

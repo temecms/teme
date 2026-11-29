@@ -20,10 +20,10 @@ use App\Domain\StructuredData\TypeSchema;
 
 final class CoreTypes
 {
-    /** The key of the core post type. @since next */
+    /** The key of the core post type. @since 1.9.0 */
     public const string POST = 'post';
 
-    /** The key of the core page type. @since next */
+    /** The key of the core page type. @since 1.9.0 */
     public const string PAGE = 'page';
 
     /** The type of a theme's region's content, which the region code asks for by this name. */

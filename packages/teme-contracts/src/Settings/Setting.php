@@ -263,7 +263,7 @@ final class Setting
      * key, or `''` when none is chosen. With $multiple, a list of keys, empty
      * by default.
      *
-     * @since 1.0.0 The $multiple argument is @since next.
+     * @since 1.0.0 The $multiple argument is @since 1.9.0.
      */
     public static function contentType(string $key, string $label, string $description, string $since, bool $multiple = false): self
     {

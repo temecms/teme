@@ -5,7 +5,7 @@
  * core's defaults when it declares none. Never splits or rewrites a label.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

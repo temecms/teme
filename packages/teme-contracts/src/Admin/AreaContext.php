@@ -41,7 +41,7 @@ final readonly class AreaContext
          * The statistics window for figures and charts; null when the page
          * has none (a Home panel keeps the default without a select).
          *
-         * @since next
+         * @since 1.9.0
          */
         public ?AreaPeriod $period = null,
     ) {}

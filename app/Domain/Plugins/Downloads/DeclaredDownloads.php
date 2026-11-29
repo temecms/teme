@@ -6,7 +6,7 @@
  * 128 MB a file, with the plugin's whole folder at most 512 MB.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
