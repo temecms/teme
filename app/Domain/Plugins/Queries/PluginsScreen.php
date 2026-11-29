@@ -169,6 +169,8 @@ final readonly class PluginsScreen
                 'source' => $origins[$row->name]['source'] ?? null,
                 // Same rule as ForgetPlugin: disabled, package gone, and no tables left.
                 'canForget' => ! $enabled && ($manifest === null) && ($record === null || $this->migrations->ownedTables($record->migrations) === []),
+                // What its types file last changed, by type with field labels (issue 626).
+                'typesChanges' => $this->list->typesChanges($row->name),
             ];
         }, $rows);
     }

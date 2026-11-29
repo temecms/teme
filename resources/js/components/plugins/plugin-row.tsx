@@ -1,8 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import type { Change } from '@/components/extensions/installer';
 import { ScriptSizeLine } from '@/components/plugins/script-size-line';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -342,6 +347,36 @@ export function PluginRow({
                         scripts={plugin.scripts}
                         testId="plugin-scripts"
                     />
+                    {plugin.typesChanges.length > 0 && (
+                        <Collapsible
+                            data-test="plugin-types-changes"
+                            className="pt-1"
+                        >
+                            <CollapsibleTrigger className="text-small text-accent-ink group focus-visible:outline-ring flex cursor-pointer items-center gap-1 rounded-md py-1 font-medium outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                                {__('What changed')}
+                                <ChevronDown
+                                    aria-hidden="true"
+                                    className="size-4 transition-transform group-data-[state=open]:rotate-180"
+                                />
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="text-small text-ink-2 grid gap-2 pt-1">
+                                {plugin.typesChanges.map((group) => (
+                                    <div key={group.label} className="grid gap-0.5">
+                                        <p className="text-ink font-medium">
+                                            {group.label}
+                                        </p>
+                                        {group.fields.length > 0 && (
+                                            <ul className="list-disc ps-5">
+                                                {group.fields.map((field) => (
+                                                    <li key={field}>{field}</li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                ))}
+                            </CollapsibleContent>
+                        </Collapsible>
+                    )}
                     {(plugin.requires.length > 0 ||
                         plugin.requiredBy.length > 0) && (
                         <div className="text-small text-ink-2 grid gap-1 pt-1">

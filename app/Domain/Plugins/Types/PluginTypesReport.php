@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Types;
 
+use App\Domain\Fields\FieldRegistry;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Arr;
@@ -65,6 +66,82 @@ final class PluginTypesReport
         }
 
         return implode(' ', $sentences);
+    }
+
+    /**
+     * Each changed type or taxonomy by its plural name, with the fields that
+     * changed under it named by their labels, for the Plugins row's "What
+     * changed" disclosure. Empty when the report changed nothing.
+     *
+     * @param  array<string, mixed>  $report
+     *
+     * @return list<array{label: string, fields: list<string>}>
+     *
+     * @since next
+     */
+    public static function groups(array $report): array
+    {
+        $taxonomies = is_array($report['taxonomies'] ?? null) ? $report['taxonomies'] : [];
+        $adopted = self::listed($report, 'adopted');
+        $released = self::listed($report, 'released');
+        $kindOrder = array_values(array_unique([
+            ...self::names($report['added'] ?? []),
+            ...self::names($taxonomies['added'] ?? []),
+            ...$adopted['kinds'],
+            ...array_values(array_diff([...self::names($report['updated'] ?? []), ...self::names($taxonomies['updated'] ?? [])], $adopted['kinds'])),
+            ...$released['kinds'],
+        ]));
+        $fieldNames = array_values(array_unique([
+            ...self::names($report['fieldsAdded'] ?? []),
+            ...self::names($report['fieldsUpdated'] ?? []),
+            ...$adopted['fields'],
+            ...$released['fields'],
+        ]));
+        $byType = [];
+
+        foreach ($fieldNames as $name) {
+            $dot = strpos($name, '.');
+
+            if ($dot === false) {
+                continue;
+            }
+
+            $type = substr($name, 0, $dot);
+            $byType[$type][] = self::fieldLabel($type, substr($name, $dot + 1));
+        }
+
+        $groups = [];
+
+        foreach (array_values(array_unique([...$kindOrder, ...array_keys($byType)])) as $key) {
+            $groups[] = [
+                'label' => self::plural($key),
+                'fields' => array_values(array_unique($byType[$key] ?? [])),
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * A field's label from the registry, or its handle when the row is gone.
+     */
+    private static function fieldLabel(string $type, string $handle): string
+    {
+        $registry = app(FieldRegistry::class);
+
+        foreach ($registry->stored($type) as $field) {
+            if ($field->handle === $handle) {
+                return $field->label;
+            }
+        }
+
+        foreach ($registry->removed($type) as $field) {
+            if ($field->handle === $handle) {
+                return $field->label;
+            }
+        }
+
+        return $handle;
     }
 
     /**

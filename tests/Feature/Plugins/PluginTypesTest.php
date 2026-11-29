@@ -103,6 +103,20 @@ it('brings the plugin’s type, taxonomy and fields when it is enabled, into the
         ->and(DB::table('taxonomy_definitions')->where('key', 'cuisine')->value('plugin'))->toBe('tests/recipes')
         ->and(DB::table('field_definitions')->where('plugin', 'tests/recipes')->count())->toBe(2);
 
+    // The toast stays short in plain names; the full list of field labels sits
+    // on the plugin's row for reading at leisure (issue 626).
+    expect(app(PluginList::class)->typesReport('tests/recipes'))->toBe('Added Recipes, Cuisines and 2 fields.')
+        ->and(app(PluginList::class)->typesChanges('tests/recipes'))->toBe([
+            ['label' => 'Recipes', 'fields' => ['Serves', 'Cooking time']],
+            ['label' => 'Cuisines', 'fields' => []],
+        ]);
+
+    $this->actingAs($this->admin)->get(route('plugins.index'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('plugins/index')
+            ->where('plugins', fn ($plugins): bool => collect($plugins)->firstWhere('name', 'tests/recipes')['typesChanges']
+                === [['label' => 'Recipes', 'fields' => ['Serves', 'Cooking time']], ['label' => 'Cuisines', 'fields' => []]]));
+
     $recipe = ($this->recipe)('Pancakes');
 
     $this->actingAs($this->admin)->get('/admin/recipes')->assertOk()
