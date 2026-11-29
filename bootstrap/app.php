@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Api\ApiPaths;
 use App\Domain\Api\Problems;
+use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\SecretFiles;
 use App\Domain\Plugins\PackagesWithoutPlugins;
 use App\Domain\Site\Policy\PolicyReports;
@@ -175,6 +176,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
             $request->session()->put('url.intended', url()->previous());
 
             return redirect()->route('password.confirm');
+        });
+
+        // A database error can carry the password of an address that was pasted where a host name goes.
+        // Hidden in the exception itself before anything logs, prints or stores it.
+        $exceptions->reportable(function (Throwable $exception): void {
+            DatabaseAddress::hide($exception);
         });
 
         // Every logged error carries this request's reference, which the 500

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Deployment\Health;
 
+use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\Health\Checks\DatabaseRole;
 use App\Domain\Deployment\Health\Checks\DebugMode;
 use App\Domain\Deployment\Health\Checks\Mailer;
@@ -145,7 +146,7 @@ final class Doctor
             return new Finding(Severity::Warning, self::NOT_YET, 'Run php artisan teme:deploy, which runs the migrations.');
         }
 
-        return new Finding(Severity::Error, "The check couldn't run: {$exception->getMessage()}");
+        return new Finding(Severity::Error, "The check couldn't run: ".DatabaseAddress::masked($exception->getMessage()));
     }
 
     private function migrationsWait(): bool

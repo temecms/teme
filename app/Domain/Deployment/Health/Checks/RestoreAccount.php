@@ -18,6 +18,7 @@ namespace App\Domain\Deployment\Health\Checks;
 
 use App\Domain\Backups\BackupMode;
 use App\Domain\Backups\Verify\TemporaryDatabase;
+use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\Health\DoctorCheck;
 use App\Domain\Deployment\Health\Finding;
 use App\Domain\Deployment\Health\Severity;
@@ -37,6 +38,12 @@ final readonly class RestoreAccount implements DoctorCheck
      */
     public function examine(): array
     {
+        $wrong = DatabaseAddress::problemsOf(app('config'), TemporaryDatabase::CONNECTION);
+
+        if ($wrong !== []) {
+            return array_map(fn (string $sentence): Finding => new Finding(Severity::Warning, $sentence), $wrong);
+        }
+
         if (! BackupMode::isHost() || ! TemporaryDatabase::configured()) {
             return [];
         }

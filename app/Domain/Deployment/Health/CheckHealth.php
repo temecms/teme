@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Deployment\Health;
 
+use App\Domain\Deployment\DatabaseAddress;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Throwable;
 
@@ -37,7 +38,7 @@ final readonly class CheckHealth
             }
         } catch (Throwable $exception) {
             // The driver's own message, without the query's list of names.
-            $problems[] = "The database didn't answer: ".$exception::class.': '.($exception->getPrevious() ?? $exception)->getMessage();
+            $problems[] = "The database didn't answer: ".$exception::class.': '.DatabaseAddress::masked(($exception->getPrevious() ?? $exception)->getMessage());
         }
 
         foreach (HealthFolders::unwritable() as $path) {
