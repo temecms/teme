@@ -27,6 +27,7 @@ use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Jobs\Operations\CancelJob;
 use App\Domain\Jobs\Operations\Input\CancelJobInput;
+use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\ElevationRequiredException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -145,14 +146,20 @@ final class ImportRunController extends Controller
 
     /**
      * Brings the pictures of an import that brought the articles first, again: a new picture pass.
+     * The button asks for the password; the Operation itself does not, so the
+     * worker can start a picture pass after a person-started “pictures later”
+     * import with no password session.
      */
     public function pictures(Request $request, string $run, ImportScreen $screen, StartMediaPass $pass): RedirectResponse
     {
         $source = $screen->sourceOf($run);
         abort_if($source === null, 404);
+        $input = new StartMediaPassInput($run, self::actor($request));
 
         try {
-            $pass->execute(new StartMediaPassInput($run, self::actor($request)));
+            // Button only: the auto-started pass from the job must not ask.
+            app(Elevation::class)->ensure($input);
+            $pass->execute($input);
         } catch (ElevationRequiredException $ask) {
             // So the picture pass starts once the password is confirmed, without a second press.
             $request->session()->put(self::RESUME.$source, ['action' => 'pictures', 'run' => $run]);
