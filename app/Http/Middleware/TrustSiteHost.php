@@ -26,12 +26,6 @@ final class TrustSiteHost extends TrustHosts
     /** The connection's address when a check runs inside the container. */
     private const array LOOPBACK = ['127.0.0.1', '::1'];
 
-    /** An IPv4 address literal, each part 0 to 255. */
-    private const string IPV4 = '^(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)$';
-
-    /** An IPv6 address literal in brackets, as a Host header writes it. */
-    private const string IPV6 = '^\\[(?=[0-9a-f:.]*:)[0-9a-f:.]+\\]$';
-
     /**
      * @param  Closure(Request): mixed  $next
      */
@@ -69,10 +63,34 @@ final class TrustSiteHost extends TrustHosts
             array_push($patterns, '^localhost$', '^127\.0\.0\.1$', '^\[::1\]$');
         }
 
-        if ($request->path() === 'up') {
-            array_push($patterns, self::IPV4, self::IPV6);
+        // The router matches the path with its trailing slashes cut, so this does too.
+        if (rtrim($request->getPathInfo(), '/') === '/up') {
+            $address = $this->addressNamed($request);
+
+            if ($address !== null) {
+                $patterns[] = '^'.preg_quote($address).'$';
+            }
         }
 
         return $patterns;
+    }
+
+    /**
+     * The IP address the request's Host header names, an IPv6 one in its
+     * brackets, or null when the header names anything else.
+     */
+    private function addressNamed(Request $request): ?string
+    {
+        $host = strtolower((string) $request->headers->get('host'));
+
+        if (preg_match('/^(?<address>\[[0-9a-f:.]+\]|[0-9.]+)(?::\d+)?$/', $host, $found) !== 1) {
+            return null;
+        }
+
+        $address = $found['address'];
+        $bare = trim($address, '[]');
+        $bracketed = str_starts_with($address, '[');
+
+        return filter_var($bare, FILTER_VALIDATE_IP, $bracketed ? FILTER_FLAG_IPV6 : FILTER_FLAG_IPV4) !== false ? $address : null;
     }
 }
