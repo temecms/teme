@@ -10,8 +10,15 @@
 
 declare(strict_types=1);
 
+use App\Domain\Deployment\DatabaseAddress;
 use Illuminate\Support\Str;
 use Pdo\Mysql;
+
+// The site's database address as one URL, when the host gives it that way. The test restore's two connections
+// take their server (and, for the spare database, their login) from it, with a database of their own.
+$siteUrl = DatabaseAddress::known(env('DB_URL') ?: env('DATABASE_URL'));
+$verifyUrl = DatabaseAddress::known(env('TEME_VERIFY_DATABASE_URL'));
+$restoreUrl = DatabaseAddress::known(env('TEME_RESTORE_DATABASE_URL'));
 
 return [
 
@@ -139,11 +146,12 @@ return [
         'teme_restore' => [
             'driver' => 'pgsql',
             'url' => null,
-            'host' => env('TEME_RESTORE_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('TEME_RESTORE_DB_PORT', env('DB_PORT', '5432')),
-            'database' => env('TEME_RESTORE_DATABASE', 'postgres'),
-            'username' => env('TEME_RESTORE_DB_USERNAME'),
-            'password' => env('TEME_RESTORE_DB_PASSWORD', ''),
+            'teme_url' => env('TEME_RESTORE_DATABASE_URL'),
+            'host' => $restoreUrl['host'] ?? env('TEME_RESTORE_DB_HOST', $siteUrl['host'] ?? env('DB_HOST', '127.0.0.1')),
+            'port' => $restoreUrl['port'] ?? env('TEME_RESTORE_DB_PORT', $siteUrl['port'] ?? env('DB_PORT', '5432')),
+            'database' => $restoreUrl['database'] ?? env('TEME_RESTORE_DATABASE', 'postgres'),
+            'username' => $restoreUrl['username'] ?? env('TEME_RESTORE_DB_USERNAME'),
+            'password' => $restoreUrl['password'] ?? env('TEME_RESTORE_DB_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
@@ -158,11 +166,12 @@ return [
         'teme_verify' => [
             'driver' => 'pgsql',
             'url' => null,
-            'host' => env('TEME_VERIFY_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('TEME_VERIFY_DB_PORT', env('DB_PORT', '5432')),
-            'database' => env('TEME_VERIFY_DATABASE'),
-            'username' => env('TEME_VERIFY_DB_USERNAME', env('DB_USERNAME', 'root')),
-            'password' => env('TEME_VERIFY_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'teme_url' => env('TEME_VERIFY_DATABASE_URL'),
+            'host' => $verifyUrl['host'] ?? env('TEME_VERIFY_DB_HOST', $siteUrl['host'] ?? env('DB_HOST', '127.0.0.1')),
+            'port' => $verifyUrl['port'] ?? env('TEME_VERIFY_DB_PORT', $siteUrl['port'] ?? env('DB_PORT', '5432')),
+            'database' => $verifyUrl['database'] ?? env('TEME_VERIFY_DATABASE'),
+            'username' => $verifyUrl['username'] ?? env('TEME_VERIFY_DB_USERNAME', $siteUrl['username'] ?? env('DB_USERNAME', 'root')),
+            'password' => $verifyUrl['password'] ?? env('TEME_VERIFY_DB_PASSWORD', $siteUrl['password'] ?? env('DB_PASSWORD', '')),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,

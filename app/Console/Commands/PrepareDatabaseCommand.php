@@ -52,7 +52,7 @@ final class PrepareDatabaseCommand extends Command
         try {
             $login = $prepare->run($this->given(), $key, $this->spare());
         } catch (DatabasePrepareFailed $failure) {
-            $this->say($failure->getMessage());
+            $this->say(DatabaseAddress::masked($failure->getMessage()));
 
             return self::FAILURE;
         }

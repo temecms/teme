@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Backups\Verify;
 
 use App\Domain\Backups\BackupRefused;
+use App\Domain\Deployment\DatabaseAddress;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -79,7 +80,7 @@ final class TemporaryDatabase
         try {
             DB::connection(self::CONNECTION)->statement('CREATE DATABASE '.self::identifier($name).' TEMPLATE template0');
         } catch (Throwable $failed) {
-            Log::warning('Backups: making the temporary restore database: '.$failed->getMessage());
+            Log::warning('Backups: making the temporary restore database: '.DatabaseAddress::masked($failed->getMessage()));
 
             throw new BackupRefused('Teme couldn’t make the temporary database for the test restore. The log has PostgreSQL’s own words.');
         } finally {
@@ -133,7 +134,7 @@ final class TemporaryDatabase
                 [str_replace(['\\', '_', '%'], ['\\\\', '\\_', '\\%'], self::prefix()).'%'],
             );
         } catch (Throwable $failed) {
-            Log::warning('Backups: listing temporary restore databases: '.$failed->getMessage());
+            Log::warning('Backups: listing temporary restore databases: '.DatabaseAddress::masked($failed->getMessage()));
 
             return 0;
         } finally {
@@ -152,7 +153,7 @@ final class TemporaryDatabase
                 DB::connection(self::CONNECTION)->statement('DROP DATABASE IF EXISTS '.self::identifier($name));
                 $dropped++;
             } catch (Throwable $failed) {
-                Log::warning("Backups: dropping the leftover temporary restore database {$name}: ".$failed->getMessage());
+                Log::warning("Backups: dropping the leftover temporary restore database {$name}: ".DatabaseAddress::masked($failed->getMessage()));
             } finally {
                 DB::purge(self::CONNECTION);
             }

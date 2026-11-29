@@ -319,7 +319,7 @@ final readonly class DeploySite
             $error = $status === 0 ? null : "php artisan migrate ended with exit code {$status}.";
         } catch (Throwable $failed) {
             report($failed);
-            $error = mb_strimwidth($failed->getMessage(), 0, 1000, '…');
+            $error = mb_strimwidth(DatabaseAddress::masked($failed->getMessage()), 0, 1000, '…');
         }
 
         $report->ran(array_values(array_diff($pending, $this->migrations->names())));
