@@ -214,7 +214,9 @@ it('prunes an abandoned upload after a day, and a copy no import has used for 30
     expect(ImportUpload::query()->where('source_id', $this->source->id)->pluck('state')->all())->toBe(['ready'])
         ->and(is_file($readyPath))->toBeTrue();
 
-    $this->travel(28)->days();
+    // 29 days kept / 31 pruned: at exactly 30 the prune's `updated_at < now - 30
+    // days` races the real seconds between finish and the first travel.
+    $this->travel(27)->days();
     $this->artisan('teme:import:prune-files')->assertSuccessful();
 
     expect(ImportUpload::query()->where('source_id', $this->source->id)->exists())->toBeTrue();

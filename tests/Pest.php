@@ -1787,6 +1787,32 @@ function planStatements(Closure $run): array
 }
 
 /**
+ * Clears planner switches on this connection and refreshes $table's statistics
+ * before an EXPLAIN assertion. ANALYZE survives RefreshDatabase rollbacks, so
+ * leftover reltuples can change the next plan. For contents, also flushes the
+ * GIN pending list on contents_search_tsv: with fastupdate, bulk inserts leave
+ * a pending list that can price the rare-word plan above a Bitmap on
+ * contents_type_slug_language_live_unique (Aggregate › Limit › Sort, no
+ * contents_search_tsv — the shape that failed on CI and on shard 4 here).
+ *
+ * @param  non-empty-string  $table  a simple table name (letters, digits, underscore)
+ */
+function planFromCleanState(string $table): void
+{
+    if (preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
+        throw new InvalidArgumentException("planFromCleanState() needs a simple table name, not {$table}.");
+    }
+
+    DB::unprepared('RESET enable_seqscan; RESET enable_bitmapscan; RESET enable_indexscan; RESET enable_sort; RESET enable_incremental_sort; RESET plan_cache_mode');
+
+    if ($table === 'contents') {
+        DB::selectOne("SELECT gin_clean_pending_list('contents_search_tsv'::regclass)");
+    }
+
+    DB::statement('ANALYZE '.$table);
+}
+
+/**
  * The EXPLAIN of the first statement $run makes that contains $needle, with
  * sequential scans turned off so a tiny test table still shows whether an
  * index can answer it, as lscrPlan() does for the list screens.
