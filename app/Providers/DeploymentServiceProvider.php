@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\Health\CheckHealth;
 use App\Domain\Deployment\Health\Checks\BackupPrograms;
 use App\Domain\Deployment\Health\Checks\PublicPolicy;
@@ -28,6 +29,7 @@ use App\Domain\Support\Security\TrustedProxies;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -49,6 +51,9 @@ final class DeploymentServiceProvider extends ServiceProvider
         // The health check, the heartbeats and the doctor (I-3112).
         Event::listen(DiagnosingHealth::class, CheckHealth::class);
         Event::listen([JobProcessed::class, JobExceptionOccurred::class], RecordQueueHeartbeat::class);
+
+        // Before the queue worker stores a failed job's exception: no password in failed_jobs.exception.
+        Event::listen([JobFailed::class, JobExceptionOccurred::class], fn (JobFailed|JobExceptionOccurred $event) => DatabaseAddress::hide($event->exception));
         $this->app->make(StatusChecks::class)->register(SchedulerRunning::class);
         $this->app->make(StatusChecks::class)->register(QueueWorkerRunning::class);
 

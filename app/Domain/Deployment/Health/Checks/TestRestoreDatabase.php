@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Deployment\Health\Checks;
 
 use App\Domain\Backups\Verify\SpareDatabase;
+use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\Health\DoctorCheck;
 use App\Domain\Deployment\Health\Finding;
 use App\Domain\Deployment\Health\Severity;
@@ -32,6 +33,13 @@ final readonly class TestRestoreDatabase implements DoctorCheck
 
     public function examine(): array
     {
+        // A setting of its own that can't work is said before anything connects, and never printed.
+        $wrong = DatabaseAddress::problemsOf(app('config'), SpareDatabase::CONNECTION);
+
+        if ($wrong !== []) {
+            return array_map(fn (string $sentence): Finding => new Finding(Severity::Warning, $sentence), $wrong);
+        }
+
         // Under host with no spare named, the test restore uses a temporary database, so none is asked for (TEME_BACKUPS=host); a named spare is checked.
         if (SpareDatabase::testRestoreUsesTemporary()) {
             return [];

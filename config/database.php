@@ -16,7 +16,7 @@ use Pdo\Mysql;
 
 // The site's database address as one URL, when the host gives it that way. The test restore's two connections
 // take their server (and, for the spare database, their login) from it, with a database of their own.
-$siteUrl = DatabaseAddress::known(env('DB_URL') ?: env('DATABASE_URL'));
+$siteUrl = DatabaseAddress::known(env('DB_URL', env('DATABASE_URL')));
 $verifyUrl = DatabaseAddress::known(env('TEME_VERIFY_DATABASE_URL'));
 $restoreUrl = DatabaseAddress::known(env('TEME_RESTORE_DATABASE_URL'));
 
@@ -146,7 +146,9 @@ return [
         'teme_restore' => [
             'driver' => 'pgsql',
             'url' => null,
-            'teme_url' => env('TEME_RESTORE_DATABASE_URL'),
+            // Only whether a setting of its own is wrong, never its value: the doctor says which one.
+            'host_is_address' => DatabaseAddress::looksLikeAddress(env('TEME_RESTORE_DB_HOST')),
+            'address_unreadable' => DatabaseAddress::unreadable(env('TEME_RESTORE_DATABASE_URL')),
             'host' => $restoreUrl['host'] ?? env('TEME_RESTORE_DB_HOST', $siteUrl['host'] ?? env('DB_HOST', '127.0.0.1')),
             'port' => $restoreUrl['port'] ?? env('TEME_RESTORE_DB_PORT', $siteUrl['port'] ?? env('DB_PORT', '5432')),
             'database' => $restoreUrl['database'] ?? env('TEME_RESTORE_DATABASE', 'postgres'),
@@ -156,7 +158,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslmode' => $restoreUrl['sslmode'] ?? $siteUrl['sslmode'] ?? env('DB_SSLMODE', 'prefer'),
+            'sslcert' => $restoreUrl['sslcert'] ?? $siteUrl['sslcert'] ?? null,
+            'sslkey' => $restoreUrl['sslkey'] ?? $siteUrl['sslkey'] ?? null,
+            'sslrootcert' => $restoreUrl['sslrootcert'] ?? $siteUrl['sslrootcert'] ?? null,
             'options' => [PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 5)],
         ],
 
@@ -166,7 +171,8 @@ return [
         'teme_verify' => [
             'driver' => 'pgsql',
             'url' => null,
-            'teme_url' => env('TEME_VERIFY_DATABASE_URL'),
+            'host_is_address' => DatabaseAddress::looksLikeAddress(env('TEME_VERIFY_DB_HOST')),
+            'address_unreadable' => DatabaseAddress::unreadable(env('TEME_VERIFY_DATABASE_URL')),
             'host' => $verifyUrl['host'] ?? env('TEME_VERIFY_DB_HOST', $siteUrl['host'] ?? env('DB_HOST', '127.0.0.1')),
             'port' => $verifyUrl['port'] ?? env('TEME_VERIFY_DB_PORT', $siteUrl['port'] ?? env('DB_PORT', '5432')),
             'database' => $verifyUrl['database'] ?? env('TEME_VERIFY_DATABASE'),
@@ -176,7 +182,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslmode' => $verifyUrl['sslmode'] ?? $siteUrl['sslmode'] ?? env('DB_SSLMODE', 'prefer'),
+            'sslcert' => $verifyUrl['sslcert'] ?? $siteUrl['sslcert'] ?? null,
+            'sslkey' => $verifyUrl['sslkey'] ?? $siteUrl['sslkey'] ?? null,
+            'sslrootcert' => $verifyUrl['sslrootcert'] ?? $siteUrl['sslrootcert'] ?? null,
             // Seconds to wait for the database to answer a connection: a database that can't be
             // reached fails a command quickly with its error, instead of the driver's 30 seconds.
             'options' => [PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 5)],

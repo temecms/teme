@@ -343,7 +343,7 @@ final class SpareDatabase
             try {
                 TemporaryDatabase::drop($this->name);
             } catch (Throwable $failed) {
-                Log::warning("Backups: dropping the temporary restore database {$this->name}: ".$failed->getMessage());
+                Log::warning("Backups: dropping the temporary restore database {$this->name}: ".self::hidden($failed->getMessage(), $this->config));
             }
 
             return;

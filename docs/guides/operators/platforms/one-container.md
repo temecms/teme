@@ -86,6 +86,7 @@ Read its log. Teme names what is wrong in one sentence, never with a password in
 
 - `APP_KEY is empty`: set `APP_KEY` as step 3 says.
 - `DB_HOST holds an address`, or `DATABASE_URL isn't a PostgreSQL address Teme can read`: set the database as step 3 says.
+- `TEME_VERIFY_DB_HOST holds an address`, `TEME_RESTORE_DB_HOST holds an address`, or `TEME_VERIFY_DATABASE_URL` or `TEME_RESTORE_DATABASE_URL` isn't an address Teme can read: these never stop the container; the doctor warns of them. Give the server's name alone in the host setting, or the whole address in the `…_DATABASE_URL` one.
 - `TEME_ROLE is …, and the only role Teme knows is all`: set `TEME_ROLE` to `all`, or remove it.
 - `Teme couldn't connect to the database`: check the database is running, and its host, port, user and password.
 
