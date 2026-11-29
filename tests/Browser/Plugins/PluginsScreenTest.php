@@ -653,3 +653,50 @@ it('has no accessibility issue on Plugins at 1440', function (): void {
     cmWaitUntil($page, $this->settled);
     expect(cmAxeViolations($page))->toBe([]);
 });
+
+it('enabling a plugin with content types shows a short notice and a What changed disclosure', function (int $width): void {
+    PluginFixtures::forget();
+    PluginFixtures::use('recipes');
+    $this->actingAs($this->admin)->get('/admin/plugins')->assertOk();
+
+    $page = cmSignIn($this->admin)->resize($width, 900)->navigate('/admin/plugins');
+    ($this->seen)($page, 'Recipe box');
+
+    $page->click('[data-test="plugin-recipes"] [data-test="plugin-enable"]');
+    cmWaitUntil($page, $this->settled);
+    $page->click('[data-test="consent-confirm"]');
+    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
+    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="flash-toast"]\')?.innerText.includes("Added Recipes, Cuisines and 2 fields.") === true');
+
+    $toast = $page->script(<<<'JS'
+        () => {
+            const toast = document.querySelector('[data-test="flash-toast"]');
+            const text = toast?.innerText ?? '';
+            return {
+                height: toast?.getBoundingClientRect().height ?? 0,
+                window: window.innerHeight,
+                hasKeys: /recipe\.(serves|cook_time)|01JQ/.test(text),
+                hasLabels: text.includes('Serves') || text.includes('Cooking time'),
+            };
+        }
+        JS);
+
+    expect($toast['height'])->toBeLessThan($toast['window'])
+        ->and($toast['hasKeys'])->toBeFalse()
+        ->and($toast['hasLabels'])->toBeFalse();
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="plugin-recipes"] [data-test="plugin-types-changes"]\') !== null');
+    $page->click('[data-test="plugin-recipes"] [data-test="plugin-types-changes"] button, [data-test="plugin-recipes"] [data-test="plugin-types-changes"] [data-slot="collapsible-trigger"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="plugin-recipes"] [data-test="plugin-types-changes"]\')?.innerText.includes("Serves") === true');
+
+    expect((bool) $page->script(<<<'JS'
+        () => {
+            const box = document.querySelector('[data-test="plugin-recipes"] [data-test="plugin-types-changes"]');
+            const text = box?.innerText ?? '';
+            return text.includes('Added') && text.includes('Recipes') && text.includes('Serves') && text.includes('Cooking time') && text.includes('Cuisines') && !/recipe\.(serves|cook_time)/.test(text);
+        }
+        JS))->toBeTrue()
+        ->and(cmAxeViolations($page))->toBe([]);
+})->with([1280, 375]);

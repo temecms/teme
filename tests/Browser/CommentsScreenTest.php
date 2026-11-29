@@ -270,6 +270,43 @@ it('keeps J, K, X and A working on the new table', function (): void {
     expect($this->held->refresh()->status)->toBe('approved');
 });
 
+it('wraps a long title in In response to so the table fits at 1280 and 375', function (int $width): void {
+    // About 80 characters of Hindi and English, as the report that named this.
+    $title = 'बंदरगाह समाचार: Harbour ferry timetable changes for the monsoon season ahead';
+    $item = cmItem($this->editor, $title);
+    cmNext($item, attributes: ['author_name' => 'Long Title Guest']);
+
+    $page = cmSignIn($this->editor)->resize($width, 900)->navigate('/admin/comments?view=all');
+
+    cmWaitUntil($page, 'document.body.innerText.includes('.json_encode($title).')');
+
+    // At 1280 the table scrolls inside its scroll-area; at 375 the page itself
+    // must not scroll sideways. Measuring the wrong box would pass without the wrap.
+    $titleJson = json_encode($title);
+    $measure = $page->script(<<<JS
+        () => {
+            const title = {$titleJson};
+            const width = {$width};
+            const link = [...document.querySelectorAll('[data-test="row-title"], a, span')].find((el) => el.textContent === title);
+            const scrollArea = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
+            const sideways = width >= 1280
+                ? Math.max(0, (scrollArea?.scrollWidth ?? 0) - (scrollArea?.clientWidth ?? 0))
+                : Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            const wrapped = link !== undefined && (link.getClientRects().length > 1 || link.getBoundingClientRect().height > 28);
+            const submittedVisible = [...document.querySelectorAll('th, td, [data-card="facts"]')].some((el) => /Submitted|ago|AM|PM|\\d{1,2}:\\d{2}/.test(el.textContent ?? '') && el.getBoundingClientRect().right <= window.innerWidth + 1);
+
+            return { sideways, wrapped, submittedVisible, found: link !== undefined, hasScrollArea: scrollArea !== null };
+        }
+        JS);
+
+    expect(cmAxeViolations($page))->toBe([])
+        ->and($measure['found'])->toBeTrue()
+        ->and($width < 1280 || $measure['hasScrollArea'])->toBeTrue()
+        ->and($measure['sideways'])->toBe(0)
+        ->and($measure['wrapped'])->toBeTrue()
+        ->and($measure['submittedVisible'])->toBeTrue();
+})->with([1280, 375]);
+
 it('approves a comment from its card by thumb on a phone and pins the bulk bar to the foot when one is ticked', function (): void {
     $page = cmSignIn($this->editor)->resize(375, 812)->navigate('/admin/comments');
 

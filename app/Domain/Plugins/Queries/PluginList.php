@@ -83,6 +83,21 @@ final readonly class PluginList
     }
 
     /**
+     * Returns each outcome with its types and field labels, for the Plugins
+     * row's "What changed" disclosure; empty when none.
+     *
+     * @return list<array{outcome: string, types: list<array{handle: string, label: string, fields: list<string>}>}>
+     *
+     * @since next
+     */
+    public function typesChanges(string $name): array
+    {
+        $report = PluginRecord::query()->where('name', $name)->first()?->types['report'] ?? null;
+
+        return is_array($report) ? PluginTypesReport::groups($report) : [];
+    }
+
+    /**
      * @param  array<int, string>  $people
      * @param  true|list<string>  $disabledOnServer
      */

@@ -1,3 +1,4 @@
+import { router } from "@inertiajs/react"
 import { Slot } from "@radix-ui/react-slot"
 import type { VariantProps} from "class-variance-authority";
 import { cva } from "class-variance-authority"
@@ -85,6 +86,55 @@ function SidebarProvider({
       setOverlayOpen(false)
     }
   }, [width])
+
+  // Choosing a page on the phone closes the drawer as the new page opens
+  // (issue 454). Only a real visit: partial reloads (Customise menu, polls)
+  // and same-URL visits must not close it.
+  const openMobileRef = React.useRef(false)
+  const focusAfterPhoneNav = React.useRef(false)
+  React.useEffect(() => {
+    openMobileRef.current = openMobile
+  }, [openMobile])
+  React.useEffect(() => {
+    const stopStart = router.on("start", (event) => {
+      const visit = event.detail.visit
+      if (visit.only.length > 0 || visit.except.length > 0) {
+        return
+      }
+      const next = visit.url.pathname + visit.url.search
+      const here = window.location.pathname + window.location.search
+      if (next === here) {
+        return
+      }
+      if (openMobileRef.current) {
+        focusAfterPhoneNav.current = true
+      }
+      setOpenMobile(false)
+    })
+    const stopFinish = router.on("finish", () => {
+      if (!focusAfterPhoneNav.current) {
+        return
+      }
+      focusAfterPhoneNav.current = false
+      requestAnimationFrame(() => {
+        const heading =
+          document.querySelector<HTMLElement>("main h1") ??
+          document.querySelector<HTMLElement>("h1")
+        if (heading === null) {
+          return
+        }
+        if (!heading.hasAttribute("tabindex")) {
+          heading.tabIndex = -1
+        }
+        heading.focus({ preventScroll: true })
+      })
+    })
+
+    return () => {
+      stopStart()
+      stopFinish()
+    }
+  }, [])
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.

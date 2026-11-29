@@ -42,7 +42,7 @@ function FlashToastView({
             {type === 'error' && (
                 <OctagonAlert aria-hidden="true" className="size-5 shrink-0" />
             )}
-            <p className="min-w-0 flex-1">
+            <p className="max-h-[min(40vh,12rem)] min-w-0 flex-1 overflow-y-auto">
                 {type === 'warning' && (
                     <span className="sr-only">Warning: </span>
                 )}
