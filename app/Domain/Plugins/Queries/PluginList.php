@@ -88,7 +88,7 @@ final readonly class PluginList
      *
      * @return list<array{outcome: string, types: list<array{handle: string, label: string, fields: list<string>}>}>
      *
-     * @since next
+     * @since 1.9.1
      */
     public function typesChanges(string $name): array
     {
