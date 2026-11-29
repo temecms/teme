@@ -135,13 +135,19 @@ it('finds a rare word through the full-text index, and walks a common one newest
     config(['search.total_cap' => 10]);
     searchPublished($this->author, 'Cliffs', 'the kittiwake nests on the lifeboat house');
     planFillerPosts($this->author, 2000, 'the lifeboat crew trained');
+    // Flush GIN pending list + re-ANALYZE so the rare-word plan uses
+    // contents_search_tsv instead of a Bitmap on type_slug (issue 800).
+    planFromCleanState('contents');
 
     // The capped count and the ranking, which walk the matches the same way.
     $plans = fn (string $word): string => planOf(fn () => searchIds($word), 'SELECT count(*)')."\n".planOf(fn () => searchIds($word), 'ts_rank_cd');
+    $rare = $plans('kittiwake');
+    $common = $plans('lifeboat');
 
-    expect($plans('kittiwake'))->toContain('contents_search_tsv')
-        ->and($plans('kittiwake'))->not->toContain('Seq Scan')
-        ->and($plans('lifeboat'))->toContain('using contents_published_order on contents')
-        ->and($plans('lifeboat'))->not->toContain('contents_search_tsv')
-        ->and($plans('lifeboat'))->not->toContain('Seq Scan');
+    // Pass the whole plan as the failure message: Pest truncates toContain().
+    expect(str_contains($rare, 'contents_search_tsv'))->toBeTrue($rare)
+        ->and(str_contains($rare, 'Seq Scan'))->toBeFalse($rare)
+        ->and(str_contains($common, 'using contents_published_order on contents'))->toBeTrue($common)
+        ->and(str_contains($common, 'contents_search_tsv'))->toBeFalse($common)
+        ->and(str_contains($common, 'Seq Scan'))->toBeFalse($common);
 });
