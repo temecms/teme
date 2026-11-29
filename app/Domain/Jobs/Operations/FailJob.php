@@ -2,8 +2,8 @@
 
 /**
  * Ends a piece of work as failed, with what went wrong, and tells whoever
- * started it in their inbox: that retrying carries on (I-1714), or — when
- * the failure is for good — that it won't be tried again, with no retry
+ * started it in their inbox: that retrying carries on, or — when the
+ * failure is for good — that it won't be tried again, with no retry
  * action (issue 834). A job that has already ended stays as it ended.
  *
  * @package Teme
