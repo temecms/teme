@@ -136,6 +136,13 @@ Set `TEME_UPDATES_CHECK` and `TEME_UPDATES_CHANNEL` the same on every role: `web
 | `TEME_UPDATER_DEPLOY_TIMEOUT` | `3600` | Seconds the updater waits for the deploy to finish. The updater only. |
 | `TEME_UPDATER_PART_TIMEOUT` | `900` | Seconds the updater waits for each later step. The updater only. |
 
+## Logs
+
+| Variable | Default | What it does |
+|---|---|---|
+| `LOG_STDERR_FORMATTER` | `Monolog\Formatter\JsonFormatter` in the image | How each log line is written to standard error. The image writes one JSON object per line, with `level_name`, `level`, `message`, `context` and `datetime`, so a host that reads log levels can tell an error from information. Set it to `default` to get plain text lines back. Outside the image it is unset and the lines are plain. |
+| `LOG_LEVEL` | `info` in the image | The least serious level written. |
+
 ## Background work
 
 | Setting | Default | What it does |

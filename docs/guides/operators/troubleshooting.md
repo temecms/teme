@@ -33,6 +33,8 @@ docker compose logs web
 
 `/up` fails for a moment during a restore, on purpose.
 
+`/up` also answers a request addressed to an IP address (for example `http://10.0.3.7:8080/up`, or an IPv6 address in brackets), because some hosts check a container by its IP. It answers nothing else that way: any other address, such as `/` or `/admin`, is still refused unless it names the host in `APP_URL`.
+
 ### If a check says it couldn't run yet
 
 The doctor may print this:
@@ -51,6 +53,8 @@ The scheduler and the queue workers each leave a heartbeat. The heartbeats are t
 ### Logs
 
 Every role writes its log to its container's standard error. Read it with `docker compose logs` and the role's name.
+
+The image writes each line as one JSON object, with `level_name`, `level`, `message`, `context` and `datetime`, so a host that reads log levels can tell an error from information. To read plain text lines instead, set `LOG_STDERR_FORMATTER=default` on every role: see [Configuring Teme](configure.md).
 
 ## What the doctor checks
 

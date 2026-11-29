@@ -29,6 +29,7 @@ final class OperatorGuide
         'platforms/dokploy.md',
         'platforms/coolify.md',
         'platforms/one-container.md',
+        'platforms/stackstead.md',
         'platforms/plain-vps.md',
         'updates.md',
         'backups.md',

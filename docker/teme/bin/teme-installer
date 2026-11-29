@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts the plugin and theme installer as its own user (uid 9990), for a host
+# that starts a container as root and can't set a user per part. It takes the
+# same path as the all-in-one mode (as-installer): the installer gets only the
+# variables it needs, never the hosting panel's key, the media bucket's keys or
+# GitHub's token. Any option it is given goes to php artisan teme:installer.
+set -eu
+
+if [ "$(id -u)" != 0 ]; then
+    echo "teme-installer starts as root and then drops to the installer's user (uid 9990), but it was started as uid $(id -u). Start the part with no user set. Where the host can set a user, run it as uid 9990 and give it the command: php artisan teme:installer" >&2
+    exit 1
+fi
+
+exec /usr/local/lib/teme/as-installer "$@"

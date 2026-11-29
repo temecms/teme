@@ -62,6 +62,7 @@ ENV APP_NAME=Teme \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     LOG_LEVEL=info \
+    LOG_STDERR_FORMATTER=Monolog\\Formatter\\JsonFormatter \
     APP_MAINTENANCE_DRIVER=cache \
     APP_MAINTENANCE_STORE=database \
     CACHE_STORE=database \
@@ -95,6 +96,8 @@ COPY --chmod=644 docker/nginx/server-opts.d/performance.conf /etc/nginx/server-o
 COPY --chmod=644 docker/nginx/server-opts.d/teme-backups.conf /etc/nginx/server-opts.d/teme-backups.conf
 COPY --chmod=755 docker/teme/bin/teme-entrypoint /usr/local/bin/teme-entrypoint
 COPY --chmod=755 docker/teme/bin/teme-healthcheck /usr/local/bin/teme-healthcheck
+COPY --chmod=755 docker/teme/bin/teme-installer /usr/local/bin/teme-installer
+COPY --chmod=755 docker/teme/bin/teme-installer-check /usr/local/bin/teme-installer-check
 COPY --chmod=755 docker/teme/lib/ /usr/local/lib/teme/
 COPY --chmod=755 docker/teme/s6-rc.d/ /usr/local/share/teme/s6-rc.d/
 RUN chown root:root /var/www/html \
