@@ -113,6 +113,8 @@ return [
             ],
             // An empty value is the same as none: Laravel would try to make a class with no name.
             'formatter' => env('LOG_STDERR_FORMATTER') ?: null,
+            // The JSON formatter leaves a stack trace out unless asked; the plain one has it.
+            'formatter_with' => ['includeStacktraces' => true],
             'processors' => [PsrLogMessageProcessor::class],
         ],
 

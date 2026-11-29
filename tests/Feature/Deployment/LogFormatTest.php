@@ -16,9 +16,9 @@ use Tests\Fixtures\Deployment\ImageFiles;
  *
  * @param  array<string, string>  $environment
  */
-function stderrLogLine(array $environment): string
+function stderrLogLine(array $environment, string $call = 'error("Disk {name} is full", ["name" => "media", "code" => 7])'): string
 {
-    $script = 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Illuminate\Support\Facades\Log::channel("stderr")->error("Disk {name} is full", ["name" => "media", "code" => 7]);';
+    $script = 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Illuminate\Support\Facades\Log::channel("stderr")->'.$call.';';
     $process = new Process([PHP_BINARY, '-r', $script], base_path(), [...$environment, 'APP_ENV' => 'testing', 'LOG_CHANNEL' => 'stderr', 'APP_KEY' => 'base64:'.base64_encode(str_repeat('k', 32))]);
     $process->mustRun();
 
@@ -47,4 +47,13 @@ it('writes plain lines again with LOG_STDERR_FORMATTER=default', function (): vo
 
 it('does not crash when the setting is empty, and writes plain lines', function (): void {
     expect(stderrLogLine(['LOG_STDERR_FORMATTER' => '']))->toContain('testing.ERROR: Disk media is full');
+});
+
+it('carries a logged exception’s stack trace in its JSON line, as the plain line does', function (): void {
+    $call = 'error("Job failed", ["exception" => (function () { return new RuntimeException("It broke"); })()])';
+    $json = json_decode(stderrLogLine(['LOG_STDERR_FORMATTER' => ImageFiles::runtimeEnvironment()['LOG_STDERR_FORMATTER']], $call), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($json['context']['exception'])->toHaveKey('trace')
+        ->and($json['context']['exception']['class'])->toBe('RuntimeException')
+        ->and($json['context']['exception']['trace'])->not->toBe([]);
 });

@@ -2,8 +2,11 @@
 # Runs php artisan teme:installer (with the options it is given) as the
 # installer's user, in an environment of only what the installer needs. The
 # container's own holds every secret of the site: the key to the hosting panel, the
-# media bucket's keys, GitHub's token. The installer gets the database login
-# Teme runs as, and never the one it was given.
+# media bucket's keys, GitHub's token. In the all-in-one container the installer
+# gets the database login Teme runs as (the deploy step's /run/teme/service.env),
+# and never the one it was given. Started by teme-installer or
+# teme-installer-check there is no such file: the installer gets the login the
+# host gave the part, which must then be one Teme can run as.
 set -eu
 
 # The deploy step wrote the login Teme runs as.
@@ -18,7 +21,7 @@ for name in $(env | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p'); do
         PATH | LANG | LC_ALL | TZ | APP_NAME | APP_ENV | APP_DEBUG | APP_KEY | APP_KEY_FILE | APP_PREVIOUS_KEYS | APP_PREVIOUS_KEYS_FILE | APP_URL | APP_TIMEZONE | \
         APP_MAINTENANCE_DRIVER | APP_MAINTENANCE_STORE | CACHE_STORE | QUEUE_CONNECTION | SESSION_DRIVER | \
         DB_CONNECTION | DB_URL | DATABASE_URL | DB_HOST | DB_PORT | DB_DATABASE | DB_USERNAME | DB_PASSWORD | PGCONNECT_TIMEOUT | \
-        LOG_CHANNEL | LOG_LEVEL | PHP_* | TEME_EXTENSIONS_* | TEME_EXTENSION_UPLOAD_MAX | TEME_COMPOSER_BINARY) ;;
+        LOG_CHANNEL | LOG_LEVEL | LOG_STDERR_FORMATTER | PHP_* | TEME_EXTENSIONS_* | TEME_EXTENSION_UPLOAD_MAX | TEME_COMPOSER_BINARY) ;;
         *) continue ;;
     esac
     set -- "$name=$(printenv "$name")" "$@"

@@ -55,8 +55,8 @@ it('puts both commands on the PATH, in the image and in the container test’s',
 it('runs either command before the entrypoint drops to www-data, whoever started it', function (): void {
     $entrypoint = ImageFiles::text('docker/teme/bin/teme-entrypoint');
 
-    expect($entrypoint)->toContain('teme-installer | teme-installer-check) exec "$@" ;;')
-        ->and(strpos($entrypoint, 'teme-installer | teme-installer-check'))->toBeLessThan(strpos($entrypoint, 'if [ "$(id -u)" != 0 ]'));
+    expect($entrypoint)->toContain('teme-installer | teme-installer-check | /usr/local/bin/teme-installer | /usr/local/bin/teme-installer-check) exec "$@" ;;')
+        ->and(strpos($entrypoint, 'teme-installer | teme-installer-check |'))->toBeLessThan(strpos($entrypoint, 'if [ "$(id -u)" != 0 ]'));
 });
 
 it('lets the installer take the database address a host gives as a URL, and no other secret', function (): void {
@@ -65,4 +65,19 @@ it('lets the installer take the database address a host gives as a URL, and no o
     expect($allowed)->toContain('DB_URL | DATABASE_URL')
         ->and($allowed)->not->toContain('TEME_DOKPLOY_TOKEN')
         ->and($allowed)->not->toContain('MEDIA_BUCKET');
+});
+
+it('gives the installer the log formatter, which is no secret', function (): void {
+    expect(ImageFiles::text('docker/teme/lib/as-installer'))->toContain('LOG_CHANNEL | LOG_LEVEL | LOG_STDERR_FORMATTER |');
+});
+
+it('also runs either command given by its full path', function (): void {
+    expect(ImageFiles::text('docker/teme/bin/teme-entrypoint'))->toContain('teme-installer | teme-installer-check | /usr/local/bin/teme-installer | /usr/local/bin/teme-installer-check) exec "$@" ;;');
+});
+
+it('says why the check failed in neutral words, and not that something is held', function (): void {
+    $script = ImageFiles::text('docker/teme/bin/teme-installer-check');
+
+    expect($script)->toContain('did not finish')
+        ->and($script)->not->toContain('some are held');
 });

@@ -146,8 +146,8 @@ beforeEach(function (): void {
     }
 
     $this->containers = [];
-    $this->start = function (array $environment = [], array $options = []): string {
-        return $this->containers[] = aioStart($environment, $options);
+    $this->start = function (array $environment = [], array $options = [], array $command = []): string {
+        return $this->containers[] = aioStart($environment, $options, $command);
     };
 });
 
@@ -445,7 +445,7 @@ it('starts web with no role named: PHP-FPM and nginx, dropped to www-data, can o
 
 it('runs the installer as uid 9990, with none of the site’s secrets, when teme-installer is a part’s command and the container starts as root', function (): void {
     $secrets = ['TEME_DOKPLOY_TOKEN' => 'dokploy-canary', 'MEDIA_BUCKET_SECRET_ACCESS_KEY' => 'bucket-canary', 'TEME_GITHUB_TOKEN' => 'github-canary', 'MAIL_PASSWORD' => 'mail-canary'];
-    $name = ($this->start)(['TEME_ROLE' => null, 'DATABASE_URL' => 'pgsql://u:s3cret-test@db.internal/teme', ...$secrets], [], ['teme-installer']);
+    $name = ($this->start)(['TEME_ROLE' => null, 'DB_HOST' => null, 'DB_USERNAME' => null, 'DB_PASSWORD' => null, 'LOG_STDERR_FORMATTER' => 'Monolog\\Formatter\\JsonFormatter', 'DATABASE_URL' => 'pgsql://u:s3cret-test@db.internal/teme', ...$secrets], [], ['teme-installer']);
 
     for ($waited = 0; $waited < 30 && trim(aioExec($name, 'ls /tmp/installer-env-teme-installer 2>/dev/null')) === ''; $waited++) {
         sleep(1);
@@ -457,6 +457,8 @@ it('runs the installer as uid 9990, with none of the site’s secrets, when teme
         ->and(array_keys($installer))->not->toContain(...array_keys($secrets))
         ->and(json_encode($installer))->not->toContain('canary')
         ->and($installer['TEME_EXTENSIONS_ROLE'] ?? null)->toBe('installer')
+        // The installer writes its log as the other parts do.
+        ->and($installer['LOG_STDERR_FORMATTER'] ?? null)->toBe('Monolog\\Formatter\\JsonFormatter')
         // The database address the host gave as a URL is the installer's own login.
         ->and($installer['DATABASE_URL'] ?? null)->toBe('pgsql://u:s3cret-test@db.internal/teme');
 });
@@ -475,5 +477,5 @@ it('exits 0 from teme-installer-check once the installed plugins are checked, an
     expect($checked->getExitCode())->toBe(0)
         ->and($held->getExitCode())->toBe(1)
         ->and($held->getErrorOutput())->toContain("The plugin held-plugin doesn't fit this release.")
-        ->and($held->getErrorOutput())->toContain('The installed plugins and themes are not checked against this release');
+        ->and($held->getErrorOutput())->toContain('did not finish');
 });
