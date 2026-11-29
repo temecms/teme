@@ -28,7 +28,7 @@ const IMPORT_NOT_CODES = [
     'figcaption.blocks-gallery-caption', 'import.page-parents', 'imports.run', 'languages.default-prefixed',
     'languages.from-content', 'm.facts', 'm.id', 'm.status', 'media.id', 'media.kind', 'name.max', 'name.required',
     'row.list', 'size.min', 'teme.import.blocks', 'teme.import.phases', 'teme.import.shortcodes', 'terms.id',
-    'terms.slug', 'terms.taxonomy', 'tools.importer.show', 'x.level',
+    'terms.slug', 'terms.taxonomy', 'tools.importer.show', 'values.language', 'x.level',
 ];
 
 /**

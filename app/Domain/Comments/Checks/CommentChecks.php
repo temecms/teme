@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Comments\Checks;
 
+use App\Domain\Plugins\Seo\SeoPlugin;
 use App\Domain\Plugins\Seo\SeoPlugins;
 use App\Domain\Plugins\Slots\PluginSlots;
 use App\Domain\Plugins\Slots\SlotProviders;
@@ -46,32 +47,64 @@ final class CommentChecks
     }
 
     /**
+     * The field the chosen plugin declares for the comment form, or null when
+     * none does; the form draws it and the check is given its value.
+     *
+     * @return array{name: string, make: string, value: string}|null
+     */
+    public function field(): ?array
+    {
+        $plugin = $this->chosen();
+
+        return $plugin === null ? null : CommentField::of($plugin->manifest);
+    }
+
+    /**
      * The chosen plugin's verdict on the comment, or null for no opinion. The
      * verdict names the plugin in its signals, as checkedBy.
      */
     public function verdict(CommentCandidate $comment): ?ModerationVerdict
     {
-        $chosen = $this->providers->chosenFor(PluginSlots::COMMENT_CHECK);
+        $plugin = $this->chosen();
 
-        if ($chosen === null) {
+        if ($plugin === null) {
             return null;
         }
 
-        foreach ($this->plugins->all() as $plugin) {
-            if ($plugin->name !== $chosen || ! $plugin->grants(Capability::CommentsCheck->value) || ! $plugin->running instanceof HasCommentCheck) {
-                continue;
+        $running = $plugin->running;
+
+        if (! $running instanceof HasCommentCheck) {
+            return null;
+        }
+
+        // A failure, a late answer or a skipped plugin is recorded by SeoPlugins::ask; no opinion then.
+        $answered = $this->plugins->ask($plugin, self::SOCKET, HasCommentCheck::class, self::CALL_BUDGET_MS, function () use ($running, $comment): ?ModerationVerdict {
+            $answer = $running->check($comment);
+
+            return $answer instanceof ModerationVerdict ? self::known($answer) : null;
+        });
+
+        return $answered === null ? null : new ModerationVerdict($answered->status, $answered->reason, [...$answered->signals, 'checkedBy' => $plugin->name]);
+    }
+
+    /**
+     * The enabled plugin filling the comment-check slot, granted comments.check and running its check, or null.
+     */
+    private function chosen(): ?SeoPlugin
+    {
+        $able = array_filter($this->plugins->all(), fn (SeoPlugin $plugin): bool => $plugin->grants(Capability::CommentsCheck->value) && $plugin->running instanceof HasCommentCheck);
+
+        // Every article page draws the comment form: with no running plugin able to check, the slot isn't read at all.
+        if ($able === []) {
+            return null;
+        }
+
+        $chosen = $this->providers->chosenFor(PluginSlots::COMMENT_CHECK);
+
+        foreach ($able as $plugin) {
+            if ($plugin->name === $chosen) {
+                return $plugin;
             }
-
-            $running = $plugin->running;
-
-            // A failure, a late answer or a skipped plugin is recorded by SeoPlugins::ask; no opinion then.
-            $answered = $this->plugins->ask($plugin, self::SOCKET, HasCommentCheck::class, self::CALL_BUDGET_MS, function () use ($running, $comment): ?ModerationVerdict {
-                $answer = $running->check($comment);
-
-                return $answer instanceof ModerationVerdict ? self::known($answer) : null;
-            });
-
-            return $answered === null ? null : new ModerationVerdict($answered->status, $answered->reason, [...$answered->signals, 'checkedBy' => $plugin->name]);
         }
 
         return null;
