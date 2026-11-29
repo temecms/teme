@@ -65,7 +65,7 @@ final readonly class PublishedItems
             ->when($query->publishedSince !== null, fn (Builder $q) => $q->where('contents.published_at', '>=', CarbonImmutable::instance($query->publishedSince)))
             ->tap(fn (Builder $q) => self::withTerms($q->getQuery(), $query->terms))
             ->when($afterAt !== null, fn (Builder $q) => $q->whereRaw('(contents.published_at, contents.id) < (?::timestamptz, ?)', [$afterAt, $afterId]))
-            ->leftJoin('content_revisions as published_revision', 'published_revision.id', '=', 'contents.published_revision_id')
+            ->join('content_revisions as published_revision', 'published_revision.id', '=', 'contents.published_revision_id')
             ->select('contents.*')
             ->addSelect('published_revision.title as published_title')
             // Read as Postgres holds it, to the microsecond, for the cursor.
@@ -88,20 +88,16 @@ final readonly class PublishedItems
     /**
      * The item as hooks tell of it, with the published revision's title —
      * never a saved, unpublished draft's (issue 819; same as ItemCards).
+     * Live::apply already requires a published revision, so the join finds one.
      */
     private static function ref(Content $item): ItemRef
     {
         $ref = Payloads::item($item);
-        $title = $item->getAttribute('published_title');
-
-        if (! is_string($title)) {
-            return $ref;
-        }
 
         return new ItemRef(
             $ref->id,
             $ref->type,
-            $title,
+            (string) $item->getAttribute('published_title'),
             $ref->status,
             $ref->url,
             $ref->language,
