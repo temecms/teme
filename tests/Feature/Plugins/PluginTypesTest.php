@@ -198,7 +198,7 @@ it('takes over a type, taxonomy and field made here with the same keys, keeping 
                 ],
             ],
             [
-                'outcome' => 'Took over…',
+                'outcome' => 'Took over, keeping their items',
                 'types' => [
                     ['handle' => 'recipe', 'label' => 'Recipes', 'fields' => ['Serves']],
                     ['handle' => 'cuisine', 'label' => 'Cuisines', 'fields' => []],

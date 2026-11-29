@@ -70,7 +70,7 @@ final class PluginTypesReport
 
     /**
      * What the Plugins row's "What changed" disclosure lists: each outcome
-     * (Added, Took over…, Changed, No longer in its file), then each type
+     * (Added, Took over, keeping their items, Changed, No longer in its file), then each type
      * or taxonomy under it with field labels. Empty when nothing changed.
      *
      * @param  array<string, mixed>  $report
@@ -96,7 +96,7 @@ final class PluginTypesReport
                 'fields' => self::names($report['fieldsAdded'] ?? []),
             ],
             [
-                'outcome' => __('Took over…'),
+                'outcome' => __('Took over, keeping their items'),
                 'kinds' => $adopted['kinds'],
                 'fields' => $adopted['fields'],
             ],

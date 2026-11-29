@@ -37,12 +37,6 @@ All notable changes to this project are documented in this file. Versioning foll
 - A plugin enabled with `people.read` before 1.9.0 keeps running, but gets owner names and the invite and join hooks only after an administrator agrees again from the Plugins screen.
 - The cleaner for plugin markup also leaves out `<base>` and `<meta http-equiv>`, and checks an `<object>`'s address as it does a link's.
 
-### Fixed
-
-- On a phone, choosing a page in the admin menu closes the menu as the page opens; expanding a section, ticking Customise menu, and polls leave it open (#454).
-- Enabling a plugin that brings content types shows a short notice in plain names; What changed on its row groups by Added, Took over…, Changed and No longer in its file, then by type with field labels (#626).
-- On Comments, a long title in In response to wraps inside its column so the table no longer scrolls sideways (#807).
-
 ## [1.8.1] — 2026-11-28
 
 ### Security

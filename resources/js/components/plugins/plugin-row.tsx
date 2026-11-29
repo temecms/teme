@@ -379,8 +379,9 @@ export function PluginRow({
                                                 {type.fields.length > 0 && (
                                                     <ul className="list-disc ps-5">
                                                         {type.fields.map(
-                                                            (field) => (
-                                                                <li key={field}>
+                                                            (field, index) => (
+                                                                // Two fields may share a label: the place keys it.
+                                                                <li key={index}>
                                                                     {field}
                                                                 </li>
                                                             ),
