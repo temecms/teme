@@ -163,6 +163,50 @@ it('gives each item an absolute address made when read, following a changed site
         ->and($after->status)->toBe('published');
 });
 
+it('gives each published item its published revision’s title, never a saved draft’s', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+    $item = crPublished($author, 'Published words', 5);
+    docSave($item, $author, docWith(docText('Working')), title: 'Draft title only');
+
+    expect(($this->reader)()->published(new ItemQuery)->items[0]->title)->toBe('Published words');
+
+    listsPublish($item->refresh(), $author);
+
+    expect(($this->reader)()->published(new ItemQuery)->items[0]->title)->toBe('Draft title only');
+});
+
+it('reads every published title on the page in one statement, not once per item', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+
+    foreach (['One', 'Two', 'Three'] as $index => $title) {
+        $item = crPublished($author, "Pub {$title}", 30 - $index * 10);
+        docSave($item, $author, docWith(docText('Working')), title: "Draft {$title}");
+    }
+
+    $measure = function (int $limit): array {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $page = ($this->reader)()->published(new ItemQuery(limit: $limit));
+        $log = DB::getQueryLog();
+        $titleQueries = array_values(array_filter(
+            $log,
+            fn (array $query): bool => str_contains($query['query'], 'as "published_title"'),
+        ));
+
+        return [$page, $log, $titleQueries];
+    };
+
+    [$onePage, $oneLog, $oneTitles] = $measure(1);
+    [$threePage, $threeLog, $threeTitles] = $measure(3);
+
+    expect(array_map(fn (ItemRef $item): string => $item->title, $onePage->items))->toBe(['Pub Three'])
+        ->and(array_map(fn (ItemRef $item): string => $item->title, $threePage->items))->toBe(['Pub Three', 'Pub Two', 'Pub One'])
+        ->and($oneTitles)->toHaveCount(1)
+        ->and($threeTitles)->toHaveCount(1)
+        // Same growth as main: one path and one fields read per extra item, never a title per item.
+        ->and(count($threeLog))->toBeLessThanOrEqual(count($oneLog) + 4);
+});
+
 it('refuses a cursor it did not give, and a query outside its bounds', function (?string $after, int $limit): void {
     expect(fn () => ($this->reader)()->published(new ItemQuery(after: $after, limit: $limit)))->toThrow(InvalidArgumentException::class);
 })->with([

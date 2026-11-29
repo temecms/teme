@@ -194,7 +194,12 @@ final class RunPluginJob implements ShouldQueue
         } catch (JobFailed $failed) {
             // The handler said this failure isn't worth another try.
             $this->tries = 1;
-            $fail->execute(new FailJobInput($this->trackedJobId, self::failureMessage($failed->getMessage()), $this->actor->userId));
+            $fail->execute(new FailJobInput(
+                $this->trackedJobId,
+                self::failureMessage($failed->getMessage()),
+                $this->actor->userId,
+                permanent: true,
+            ));
 
             return;
         } catch (JobStopped) {
