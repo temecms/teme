@@ -62,6 +62,7 @@ ENV APP_NAME=Teme \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     LOG_LEVEL=info \
+    LOG_STDERR_FORMATTER=Monolog\\Formatter\\JsonFormatter \
     APP_MAINTENANCE_DRIVER=cache \
     APP_MAINTENANCE_STORE=database \
     CACHE_STORE=database \

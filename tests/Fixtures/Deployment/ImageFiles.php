@@ -141,7 +141,8 @@ final class ImageFiles
             preg_match_all('/([A-Z][A-Z0-9_]*)=("[^"]*"|\S+)/', substr($instruction, 4), $pairs, PREG_SET_ORDER);
 
             foreach ($pairs as $pair) {
-                $environment[$pair[1]] = trim($pair[2], '"');
+                // A Dockerfile word writes one backslash as two.
+                $environment[$pair[1]] = str_replace('\\\\', '\\', trim($pair[2], '"'));
             }
         }
 
