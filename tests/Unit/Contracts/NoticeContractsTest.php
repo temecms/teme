@@ -55,7 +55,7 @@ it('gives every notice contract its @since, no preview line and nothing from a f
     [NoticeKind::class],
     [NoticeMessage::class],
     [NoticeRegistrar::class],
-    [Notices::class, ['sendToAudience' => 'next']],
+    [Notices::class, ['sendToAudience' => '1.9.0']],
 ]);
 
 it('gives the kind its constants a @since too', function (): void {

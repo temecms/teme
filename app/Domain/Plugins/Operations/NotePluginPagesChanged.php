@@ -10,7 +10,7 @@
  * public route of the plugin is refused (rule 1, rule 6).
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

@@ -7,7 +7,7 @@
  * that lets it run, so a bad declaration is refused at enable rather than linked on a page.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

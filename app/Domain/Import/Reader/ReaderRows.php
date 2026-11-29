@@ -123,7 +123,7 @@ final class ReaderRows
      *
      * @return array{people: array<string, int>, terms: array<string, array{id: int, taxonomy: string}>, menus: array<string, int>, reserved: array<string, true>, logins: array<string, int>}
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function knownOf(string $fileId, string $address, string $reader, array $items): array
     {

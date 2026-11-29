@@ -8,7 +8,7 @@
  * per chunk. Who may import may call it; the reader is not opened again.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

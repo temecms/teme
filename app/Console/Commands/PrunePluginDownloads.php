@@ -5,7 +5,7 @@
  * more than a day ago and did not remove themselves (DownloadFolders).
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

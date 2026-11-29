@@ -2,7 +2,40 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
-## [Unreleased]
+## [1.9.0] — 2026-11-29
+
+### Added
+
+**For site owners**
+
+- **Pictures from a copy of the uploads folder:** an import can take the old site's pictures from a copy of its uploads folder instead of asking the old site for each one. Upload a zip of up to 10 GB on the import's plan, or attach a folder or zip on the server with `teme:import:uploads`. Each run's report says how many pictures came from the copy, how many from the old site, and how many files were left out. The folders of form and shop plugins (WooCommerce uploads and logs, Gravity Forms, WPForms, Ninja Forms) are never brought in. Teme deletes a copy when it is replaced, when you delete it, when its upload is left unfinished for a day, or 30 days after the last import from that site; a folder named on the server is never deleted (#791).
+- **Backups by the host:** set `TEME_BACKUPS=host` when your host backs up the database, the volumes and the settings. Teme then runs no backup or weekly test restore of its own, asks for no spare database, and its update screen says the host keeps the restore point. If you also set up Teme's own backup, its weekly test restore uses a temporary database that a separate restore account makes and drops each time (`TEME_RESTORE_DB_USERNAME`). An unknown `TEME_BACKUPS` value stops Teme from starting, with a plain sentence (#815).
+- **Import readers read big files:** a file from another system's export is read page by page, so a large one no longer has to fit in one job, and each item keeps its language: Teme adds the languages the site lacks and links the translations (#811, #810).
+
+**For plugin authors**
+
+- **Pickers:** a plugin form can pick posts and pages, searching as you type and listing only what the person may open, and a terms field searches instead of listing the first 500 terms. A terms field can store each term's slug, warns about a slug no term has now, and refuses it at save. A select in an admin area form can take its options from the plugin each time the form opens (`OffersFieldChoices`) (#466).
+- **Editor panels** can show rows, a preview card of the post, and the values the plugin saved with it; a panel action can start from those values without losing what the person types (#470).
+- **Admin areas:** row-only actions, link cells to outside addresses, a record header with a status pill, a statistics period with charts by day or week, and tab counts. Core refuses an action the plugin marked unavailable for that row (#465, #768).
+- **List filters:** up to two filters on the content lists, each a select matched against an indexed text column in the plugin's own table (#802).
+- **Terms:** with `terms.write`, a plugin can create, update, list and remove terms of the taxonomies it brings, through `TermWriter` (#628).
+- **Downloads:** in a long job, a plugin can download files of the size it declares (16 MB by default, up to 128 MB a file), following redirects only to hosts it was granted, and check a file's headers first. Raising the limit asks again (#361).
+- **The security log:** with `security.log`, a plugin can write lines of the kinds it declares, at most 60 an hour, and a person's lines reach their data export (#362).
+- **Scripts:** a plugin can ship a built script for each card or page insertion, with `site.scripts`. Teme serves it only for a plugin the site's owner agreed to, links it only on pages that draw its output, adds its declared origins to the page's security policy, and lets a theme switch it off. The Plugins screen and the consent dialog show each plugin's scripts' compressed size, with a warning past 20 KB (#817).
+- **Insertions:** a fixed insertion can say the screen width it shows from, so a desktop bar stays off phones (#473); markup can go at the start or end of a theme's region with `regionStart()` and `regionEnd()` (#476); and a job can tell the page cache which pages its insertions or cards changed (#474).
+- **The comment check's hidden field:** the chosen comment-check plugin can declare one hidden field in the comment form, as a fixed value, the browser's time, or an off-screen trap, and its value reaches the check (#805).
+- **Jobs:** a job can fail for good without a retry (`JobFailed::permanently()`), set its closing line, and read its own permissions. A job a person started tells them when it finishes; schedules and hooks stay quiet on success, and failures always tell someone.
+- **Content and people:** a published item's card, its excerpt and featured image with every size, through `ItemCardReader` (#461); a draft's owner (#462); the site's time zone (`SiteInfo::timeZone`); notices to a plugin's whole audience; hooks when a person is invited or joins; and up to 100 secrets a plugin receives while it runs, kept encrypted.
+
+**For theme authors**
+
+- A theme that overrides the region component must print its new `$start` and `$end` parts, where plugins place markup at a region's start and end.
+
+### Changed
+
+- **Plugins whose tests fake core's interfaces:** `SiteInfo`, `Notices` and `JobContext` have new methods, so a test double that implements one of them needs those methods too. Plugins that only call them need no change.
+- A plugin enabled with `people.read` before 1.9.0 keeps running, but gets owner names and the invite and join hooks only after an administrator agrees again from the Plugins screen.
+- The cleaner for plugin markup also leaves out `<base>` and `<meta http-equiv>`, and checks an `<object>`'s address as it does a link's.
 
 ## [1.8.1] — 2026-11-28
 

@@ -6,7 +6,7 @@
  * A copy named by the operator is read in place and is never deleted here.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

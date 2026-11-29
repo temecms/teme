@@ -8,7 +8,7 @@
  * change is recorded as through the plugin, never with the value.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

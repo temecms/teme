@@ -6,7 +6,7 @@
  * resume from, an optional deadline, and who asks.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

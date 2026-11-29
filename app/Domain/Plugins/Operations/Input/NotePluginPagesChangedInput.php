@@ -6,7 +6,7 @@
  * tags), and those tags. A job acts for nobody, so there is no actor.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

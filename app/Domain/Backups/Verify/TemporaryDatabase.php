@@ -8,7 +8,7 @@
  * so sweep() drops any database named with this prefix before a test and daily.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

@@ -360,7 +360,7 @@ Someone was invited to the site: a new account waits for them to choose a passwo
 - **Class:** `Teme\Contracts\People\PersonInvited`
 - **Verb:** Notification
 - **Capability:** `people.read`
-- **Since:** next
+- **Since:** 1.9.0
 
 | Parameter | Description |
 |---|---|
@@ -375,7 +375,7 @@ An invited person joined the site by choosing their password. Carries their acco
 - **Class:** `Teme\Contracts\People\PersonJoined`
 - **Verb:** Notification
 - **Capability:** `people.read`
-- **Since:** next
+- **Since:** 1.9.0
 
 | Parameter | Description |
 |---|---|

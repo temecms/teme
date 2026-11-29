@@ -47,10 +47,10 @@ final class PagePosition
     /** @since 1.0.0 */
     public const string FIXED = 'fixed';
 
-    /** Inside a theme's region, before its content. @since next */
+    /** Inside a theme's region, before its content. @since 1.9.0 */
     public const string REGION_START = 'region_start';
 
-    /** Inside a theme's region, after its content. @since next */
+    /** Inside a theme's region, after its content. @since 1.9.0 */
     public const string REGION_END = 'region_end';
 
     /**
@@ -86,11 +86,11 @@ final class PagePosition
      * The narrowest and widest viewport, in pixels, a fixed insertion may
      * show from (fixed()'s $minWidth).
      *
-     * @since next
+     * @since 1.9.0
      */
     public const int SHOW_FROM_LEAST = 200;
 
-    /** @since next */
+    /** @since 1.9.0 */
     public const int SHOW_FROM_MOST = 4000;
 
     /**
@@ -192,7 +192,7 @@ final class PagePosition
      * in a region that waits for a viewport width (the theme's region
      * component prints it; see docs/guides/developers/themes/components.md).
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function regionStart(string $slug): self
     {
@@ -203,7 +203,7 @@ final class PagePosition
      * Inside a region the active theme declares, at its end, after its
      * content. The same rules as regionStart().
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function regionEnd(string $slug): self
     {

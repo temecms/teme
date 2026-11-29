@@ -5,7 +5,7 @@
  * taxonomies the plugin owns, through the term Operations, as the site.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

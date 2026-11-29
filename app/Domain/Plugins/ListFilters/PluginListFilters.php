@@ -7,7 +7,7 @@
  * Also the refusal that keeps a list to three filters, across every plugin.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

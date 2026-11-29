@@ -56,10 +56,10 @@ final class AreaReads
 
     public const int MOST_SEARCH = 100;
 
-    /** The largest tab count drawn; above it the tab shows no number. @since next */
+    /** The largest tab count drawn; above it the tab shows no number. @since 1.9.0 */
     public const int MOST_COUNT = 1_000_000;
 
-    /** The most unavailable action ids kept on one row. @since next */
+    /** The most unavailable action ids kept on one row. @since 1.9.0 */
     public const int MOST_UNAVAILABLE = 20;
 
     private int $spent = 0;

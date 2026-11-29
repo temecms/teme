@@ -5,7 +5,7 @@
  * are deleted; the site's ready copy is left as it was. Needs `imports.run`.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

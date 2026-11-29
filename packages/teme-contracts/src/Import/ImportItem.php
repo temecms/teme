@@ -63,13 +63,13 @@ final readonly class ImportItem
         /**
          * The item's language as a BCP 47 tag, or null when the file doesn't name one.
          *
-         * @since next
+         * @since 1.9.0
          */
         public ?string $language = null,
         /**
          * An opaque word shared by every translation of this item in the file; null when it has none.
          *
-         * @since next
+         * @since 1.9.0
          */
         public ?string $translationGroup = null,
     ) {}

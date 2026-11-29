@@ -7,7 +7,7 @@
  * daily as well, so a leftover never waits for the next test.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

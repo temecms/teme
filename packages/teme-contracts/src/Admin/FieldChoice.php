@@ -5,7 +5,7 @@
  * choices come from the plugin: the value stored and the label shown.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -18,12 +18,12 @@ namespace Teme\Contracts\Admin;
  * the value stored, at most 191 characters, and the label shown as plain
  * text, at most 120 characters.
  *
- * @since next
+ * @since 1.9.0
  */
 final readonly class FieldChoice
 {
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public string $value,

@@ -5,7 +5,7 @@
  * read them back, without writing to the site's security log.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Teme\Contracts\Security\SecurityLines;
  * keeps each accepted line in memory. Gives up after the hourly limit when
  * one is set, as the real door does.
  *
- * @since next
+ * @since 1.9.0
  */
 final class FakeSecurityLines implements SecurityLines
 {
@@ -32,12 +32,12 @@ final class FakeSecurityLines implements SecurityLines
      * @param  list<string>  $kinds  the kinds the fake plugin declares
      * @param  int|null  $mostPerHour  the lines it may write an hour, or no limit
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(private readonly array $kinds, private readonly ?int $mostPerHour = null) {}
 
     /**
-     * @since next
+     * @since 1.9.0
      */
     public function write(string $kind, string $text, int|string|null $userId = null, ?string $address = null): bool
     {
@@ -69,7 +69,7 @@ final class FakeSecurityLines implements SecurityLines
      *
      * @return list<array{kind: string, text: string, userId: int|string|null, address: ?string}>
      *
-     * @since next
+     * @since 1.9.0
      */
     public function lines(): array
     {

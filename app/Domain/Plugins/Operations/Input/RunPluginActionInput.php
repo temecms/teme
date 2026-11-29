@@ -24,9 +24,9 @@ final readonly class RunPluginActionInput implements OperationInput
         public string $action,
         public string $actorId,
         public ?string $permission = null,
-        /** The row's id when the click came from an area table. @since next */
+        /** The row's id when the click came from an area table. @since 1.9.0 */
         public ?string $recordId = null,
-        /** The record kind for that row, so core can re-read unavailable. @since next */
+        /** The record kind for that row, so core can re-read unavailable. @since 1.9.0 */
         public ?string $recordKind = null,
     ) {}
 

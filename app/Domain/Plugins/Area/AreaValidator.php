@@ -41,7 +41,7 @@ final class AreaValidator
     /**
      * The kinds a table column may take: list kinds, plus a link to an outside address.
      *
-     * @since next
+     * @since 1.9.0
      */
     public const array COLUMN_KINDS = ['text', 'number', 'badge', 'link'];
 
@@ -58,7 +58,7 @@ final class AreaValidator
 
     public const int MOST_RECORDS = 6;
 
-    /** The most figures a figures block holds. @since next */
+    /** The most figures a figures block holds. @since 1.9.0 */
     public const int MOST_FIGURES = 8;
 
     public const int MOST_SECTIONS = 8;

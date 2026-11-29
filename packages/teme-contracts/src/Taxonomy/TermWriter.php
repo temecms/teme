@@ -5,7 +5,7 @@
  * remove and list them.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Content\WriteRefused;
  * own taxonomies, and another plugin's, stay out of reach. It never makes
  * or changes a translation of a term. Each write goes through as the site.
  *
- * @since next
+ * @since 1.9.0
  */
 interface TermWriter
 {
@@ -38,7 +38,7 @@ interface TermWriter
      * @throws WriteRefused when the taxonomy is not this plugin's, the term is
      *                      refused, or the plugin may not write terms; nothing was written
      *
-     * @since next
+     * @since 1.9.0
      */
     public function create(string $taxonomy, string $name, ?string $slug = null, ?string $parentId = null, ?string $description = null): TermRef;
 
@@ -54,7 +54,7 @@ interface TermWriter
      * @throws WriteRefused when the term is not of this plugin's taxonomies, the
      *                      change is refused, or the plugin may not write terms; nothing was written
      *
-     * @since next
+     * @since 1.9.0
      */
     public function update(string $termId, string $name, ?string $slug = null, ?string $parentId = null, ?string $description = null): TermRef;
 
@@ -67,7 +67,7 @@ interface TermWriter
      * @throws WriteRefused when the term is in use, has children, is not of this
      *                      plugin's taxonomies, or the plugin may not write terms; nothing was written
      *
-     * @since next
+     * @since 1.9.0
      */
     public function remove(string $termId): void;
 
@@ -78,7 +78,7 @@ interface TermWriter
      *
      * @throws WriteRefused when the taxonomy is not this plugin's
      *
-     * @since next
+     * @since 1.9.0
      */
     public function list(string $taxonomy): array;
 }

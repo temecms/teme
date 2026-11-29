@@ -35,7 +35,7 @@ final readonly class ImportProbe
         public array $languages,
         public array $counts,
         /**
-         * @since next
+         * @since 1.9.0
          */
         public ?string $defaultLanguage = null,
     ) {}

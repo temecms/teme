@@ -6,7 +6,7 @@
  * email.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Hooks\Notification;
  * password. Carries their account ID and display name only, never a role or
  * email. Sent after the invitation is saved. Needs people.read.
  *
- * @since next
+ * @since 1.9.0
  */
 #[HookContract(capability: 'people.read')]
 final readonly class PersonInvited implements Notification
@@ -32,7 +32,7 @@ final readonly class PersonInvited implements Notification
      * @param  string  $name  the name the site shows for them
      * @param  string|null  $actorId  the account ID of who invited them, or null when the operator did
      *
-     * @since next
+     * @since 1.9.0
      */
     public function __construct(
         public string $personId,

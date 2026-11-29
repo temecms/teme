@@ -7,7 +7,7 @@
  * file deleted. Needs `imports.run`.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

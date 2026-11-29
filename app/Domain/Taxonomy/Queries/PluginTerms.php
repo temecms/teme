@@ -4,7 +4,7 @@
  * Terms of a taxonomy as a plugin's TermWriter lists them.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

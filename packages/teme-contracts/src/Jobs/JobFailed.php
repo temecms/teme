@@ -4,7 +4,7 @@
  * Thrown by a job handler to end the run for good, without another try.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ use RuntimeException;
 /**
  * Thrown by a job handler to end the run for good, without another try.
  *
- * @since next
+ * @since 1.9.0
  */
 final class JobFailed extends RuntimeException
 {
@@ -26,7 +26,7 @@ final class JobFailed extends RuntimeException
      * characters, or "It failed." when blank), with no retry, whatever
      * `tries` says.
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function permanently(string $reason): self
     {

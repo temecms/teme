@@ -5,7 +5,7 @@
  * in the site's time zone, and the matching earlier window to compare.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

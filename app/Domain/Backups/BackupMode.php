@@ -7,7 +7,7 @@
  * unknown value stops the start, as other settings do (StartRules).
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

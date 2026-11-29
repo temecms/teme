@@ -4,7 +4,7 @@
  * Migration: the copy of an old site's uploads folder kept for its import.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

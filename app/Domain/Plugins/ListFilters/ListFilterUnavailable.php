@@ -5,7 +5,7 @@
  * recorded under the plugin as a fault, and the filter dropped from the list.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

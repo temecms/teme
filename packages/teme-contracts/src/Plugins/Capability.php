@@ -44,7 +44,7 @@ namespace Teme\Contracts\Plugins;
  * Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects.
  * TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns.
  * SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts,
- * run in visitors' browsers on the public pages that draw its output (@since next).
+ * run in visitors' browsers on the public pages that draw its output (@since 1.9.0).
  *
  * @since 0.5.0
  */
@@ -125,12 +125,12 @@ enum Capability: string
     /** @since 1.8.0 */
     case ImportRead = 'import.read';
 
-    /** @since next */
+    /** @since 1.9.0 */
     case SecurityLog = 'security.log';
 
-    /** @since next */
+    /** @since 1.9.0 */
     case TermsWrite = 'terms.write';
 
-    /** @since next */
+    /** @since 1.9.0 */
     case SiteScripts = 'site.scripts';
 }

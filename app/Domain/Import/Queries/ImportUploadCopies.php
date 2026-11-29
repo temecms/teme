@@ -6,7 +6,7 @@
  * Null when the site has no ready copy.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

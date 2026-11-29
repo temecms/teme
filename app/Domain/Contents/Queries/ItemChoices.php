@@ -7,7 +7,7 @@
  * can't open.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
@@ -26,13 +26,13 @@ use Illuminate\Support\Facades\DB;
 
 final class ItemChoices
 {
-    /** The most items shown at once. @since next */
+    /** The most items shown at once. @since 1.9.0 */
     public const int SHOWN = 6;
 
     /**
      * A type's name in the admin's language, as the picker shows it beside an item.
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function kindLabel(string $type): string
     {
@@ -52,7 +52,7 @@ final class ItemChoices
      *
      * @return Builder<Content>
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function readable(User $person): Builder
     {
@@ -82,7 +82,7 @@ final class ItemChoices
      *
      * @return array{shown: list<array{id: string, title: string, kind: string, status: string, date: string, filedUnder: list<string>}>, total: int}
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function search(string $query, string $personId): array
     {
@@ -118,7 +118,7 @@ final class ItemChoices
      *
      * @return array<string, list<string>>
      *
-     * @since next
+     * @since 1.9.0
      */
     private static function categoriesOf(array $ids): array
     {
@@ -148,7 +148,7 @@ final class ItemChoices
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.9.0
      */
     public static function readableIds(array $ids, User $person): array
     {
