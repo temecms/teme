@@ -280,21 +280,28 @@ it('wraps a long title in In response to so the table fits at 1280 and 375', fun
 
     cmWaitUntil($page, 'document.body.innerText.includes('.json_encode($title).')');
 
-    $measure = $page->script(<<<'JS'
+    // At 1280 the table scrolls inside its scroll-area; at 375 the page itself
+    // must not scroll sideways. Measuring the wrong box would pass without the wrap.
+    $titleJson = json_encode($title);
+    $measure = $page->script(<<<JS
         () => {
-            const title = 'बंदरगाह समाचार: Harbour ferry timetable changes for the monsoon season ahead';
-            const link = [...document.querySelectorAll('a, span')].find((el) => el.textContent === title);
-            const frame = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"], [data-slot="table-frame"], [data-slot="list-cards"]');
-            const sideways = frame === null ? Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth) : Math.max(0, frame.scrollWidth - frame.clientWidth);
+            const title = {$titleJson};
+            const width = {$width};
+            const link = [...document.querySelectorAll('[data-test="row-title"], a, span')].find((el) => el.textContent === title);
+            const scrollArea = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
+            const sideways = width >= 1280
+                ? Math.max(0, (scrollArea?.scrollWidth ?? 0) - (scrollArea?.clientWidth ?? 0))
+                : Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
             const wrapped = link !== undefined && (link.getClientRects().length > 1 || link.getBoundingClientRect().height > 28);
-            const submittedVisible = [...document.querySelectorAll('th, td, [data-card="facts"]')].some((el) => /Submitted|ago|AM|PM|\d{1,2}:\d{2}/.test(el.textContent ?? '') && el.getBoundingClientRect().right <= window.innerWidth + 1);
+            const submittedVisible = [...document.querySelectorAll('th, td, [data-card="facts"]')].some((el) => /Submitted|ago|AM|PM|\\d{1,2}:\\d{2}/.test(el.textContent ?? '') && el.getBoundingClientRect().right <= window.innerWidth + 1);
 
-            return { sideways, wrapped, submittedVisible, found: link !== undefined };
+            return { sideways, wrapped, submittedVisible, found: link !== undefined, hasScrollArea: scrollArea !== null };
         }
         JS);
 
     expect(cmAxeViolations($page))->toBe([])
         ->and($measure['found'])->toBeTrue()
+        ->and($width < 1280 || $measure['hasScrollArea'])->toBeTrue()
         ->and($measure['sideways'])->toBe(0)
         ->and($measure['wrapped'])->toBeTrue()
         ->and($measure['submittedVisible'])->toBeTrue();

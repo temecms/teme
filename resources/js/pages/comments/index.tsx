@@ -1,4 +1,4 @@
-import { Head, Link, router, setLayoutProps, usePage } from '@inertiajs/react';
+import { Head, router, setLayoutProps, usePage } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { CommentDetailsDrawer } from '@/components/comments/comment-details';
@@ -23,6 +23,7 @@ import type { RowAction } from '@/components/list/row-actions';
 import { RowLine } from '@/components/list/row-line';
 import { RowMenu } from '@/components/list/row-menu';
 import { SearchField } from '@/components/list/search-field';
+import { TitleCell } from '@/components/list/title-cell';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
@@ -338,37 +339,30 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             id: 'item',
             owner: 'core',
             header: __('In response to'),
-            // Wrap a long title inside the column, as the Posts list's title
-            // does, so the table keeps the Submitted column and the row menu
-            // on screen (issue 807).
+            // Shared TitleCell wraps a long title like Posts, so Submitted
+            // and the row menu stay on screen (issue 807).
             minWidth: 240,
-            className: 'whitespace-normal max-sm:min-w-60',
+            className: 'whitespace-normal',
             cell: (row) => (
-                <div className="grid min-w-0 justify-items-start gap-0.5">
-                    {row.item.editable ? (
-                        <Link
-                            href={edit(row.item.id)}
-                            className="focus-visible:outline-ring line-clamp-2 rounded-sm font-semibold text-pretty hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                        >
-                            {shownTitle(row.item.title)}
-                        </Link>
-                    ) : (
-                        <span className="line-clamp-2 font-semibold text-pretty">
-                            {shownTitle(row.item.title)}
-                        </span>
-                    )}
-                    {item === null && (
-                        <TextButton
-                            className="text-small"
-                            onClick={() => visit({ view, item: row.item.id })}
-                        >
-                            {__n(
-                                ':count comment on it|:count comments on it',
-                                row.item.comments,
-                            )}
-                        </TextButton>
-                    )}
-                </div>
+                <TitleCell
+                    title={shownTitle(row.item.title)}
+                    href={row.item.editable ? edit(row.item.id).url : null}
+                    line={
+                        item === null ? (
+                            <TextButton
+                                className="text-small"
+                                onClick={() =>
+                                    visit({ view, item: row.item.id })
+                                }
+                            >
+                                {__n(
+                                    ':count comment on it|:count comments on it',
+                                    row.item.comments,
+                                )}
+                            </TextButton>
+                        ) : undefined
+                    }
+                />
             ),
         },
         {
