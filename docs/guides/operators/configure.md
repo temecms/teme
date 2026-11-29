@@ -29,18 +29,20 @@ You need only two settings to start: `TEME_IMAGE` and `APP_URL`. Everything else
 | `DB_HOST` | `postgres` in the recipe | The PostgreSQL server's host. |
 | `DB_PORT` | `5432` in the recipe | Its port. |
 | `DB_CONNECT_TIMEOUT` | `5` | Seconds to wait for the database to answer a connection. A database that can't be reached fails a command or a page within that time, with its error, instead of hanging. |
-| `DATABASE_URL` | none | The database's whole address, `postgresql://user:password@host:5432/database`, instead of the five settings: the way many hosts show it. A password with a special character is written with `%XX` codes. A `DB_HOST` that holds an address, or a `DATABASE_URL` that cannot be read, stops Teme with a sentence that never repeats it. |
+| `DATABASE_URL` | none | The database's whole address, `postgresql://user:password@host:5432/database`, instead of the five settings: the way many hosts show it. A password with a special character is written with `%XX` codes. A `DB_HOST`, `TEME_VERIFY_DB_HOST` or `TEME_RESTORE_DB_HOST` that holds an address (for example a host's "internal connection URL" pasted in), or a URL that cannot be read, stops Teme with a sentence that names the variable to use instead and never repeats the value. A password inside any address in a database error is shown as `***`. |
 | `PORT` | `8080` | The port a container that runs every role listens on, when its host says which port it routes to. |
 | `DB_DATABASE` | `teme` in the recipe | The database's name. |
 | `DB_USERNAME` | `teme` in the recipe | The role Teme signs in as. It is never a superuser: see [The database](database.md). |
 | `DB_PASSWORD` | none | The role's password. The recipe reads it from `secrets/db_password` through `DB_PASSWORD_FILE`. |
 | `TEME_VERIFY_DATABASE` | `teme_verify` in the recipe | The spare database the weekly test restore uses. Its name must end in `_verify`. |
+| `TEME_VERIFY_DATABASE_URL` | none | The spare database's whole address, `postgresql://user:password@host:5432/database_verify`, for a host that gives addresses and no separate settings. Each setting is read on its own, in this order: this address, then the `TEME_VERIFY_*` setting below, then `DATABASE_URL` (or `DB_URL`), then `DB_*`, so a setting this address leaves out falls to the next source (an address with no port leaves the port to `DB_PORT`). The address's `sslmode` and certificate settings are kept; its database is always `TEME_VERIFY_DATABASE`, never the site's. The `_verify` name rule and the refusal to use the site's own database apply whichever way it is named. |
 | `TEME_VERIFY_DB_HOST` | `DB_HOST` | The spare database's host, when it is not the same server. |
 | `TEME_VERIFY_DB_PORT` | `DB_PORT` | Its port. |
 | `TEME_VERIFY_DB_USERNAME` | `DB_USERNAME` | Its role. |
 | `TEME_VERIFY_DB_PASSWORD` | `DB_PASSWORD` | Its password. |
-| `TEME_BACKUPS` | `teme` | Who backs the site up. `teme`: Teme does, as described in [Backups](backups.md). `host`: your host does, and must do five things: back up the database every night; back up every volume (the media originals and sizes, the page cache, extensions), not only the database; back up the settings with the application key among them; test the restores regularly, including the volumes; and keep a way back without the host, a recovery kit that restores the site with no help from the host. Teme asks for no spare database, and its own backup is optional as a second copy. An explicitly named `TEME_VERIFY_DATABASE` still gets Teme's test restore. Any other value stops Teme from starting. |
+| `TEME_BACKUPS` | `teme` | Who backs the site up. `teme`: Teme does, as described in [Backups](backups.md). `host`: your host does, and must do five things: back up the database every night; back up every volume (the media originals and sizes, the page cache, extensions), not only the database; back up the settings with the application key among them; test the restores regularly, including the volumes; and keep a way back without the host, a recovery kit that restores the site with no help from the host. Teme asks for no spare database, and its own backup is optional as a second copy. A spare database named by `TEME_VERIFY_DATABASE`, or by `TEME_VERIFY_DATABASE_URL`, still gets Teme's test restore. Any other value stops Teme from starting. |
 | `TEME_RESTORE_DB_USERNAME` | none | Under `host`, when Teme's own backup is set up, the account its test restore makes a temporary database with. It is a role of its own, never the site's and never a superuser, and it needs `CREATEDB`; the site's own role stays `NOCREATEDB`. The doctor's Restore account check warns when any of that is wrong. |
+| `TEME_RESTORE_DATABASE_URL` | none | That account's whole address, `postgresql://account:password@host:5432/postgres`. Each setting is read on its own, in this order: this address, then the `TEME_RESTORE_*` setting below, then, for the host, port and SSL settings, `DATABASE_URL` (or `DB_URL`), then `DB_*`. An address with no database name leaves it to `TEME_RESTORE_DATABASE`; the account's login is never taken from the site's address, and its database is `TEME_RESTORE_DATABASE`. |
 | `TEME_RESTORE_DB_HOST` | `DB_HOST` | That account's host, when it is not the same server. |
 | `TEME_RESTORE_DB_PORT` | `DB_PORT` | Its port. |
 | `TEME_RESTORE_DB_PASSWORD` | none | Its password. It can come from a file named in `TEME_RESTORE_DB_PASSWORD_FILE`, as the other secrets do. |
@@ -135,6 +137,13 @@ Set `TEME_UPDATES_CHECK` and `TEME_UPDATES_CHANNEL` the same on every role: `web
 | `TEME_ROLE` | none | Set it to `all` to run web, both queue workers, the scheduler, the installer and the updater in one container: see [Run Teme as one container](platforms/one-container.md). Leave it unset in the recipe, which gives each role its own container. |
 | `TEME_UPDATER_DEPLOY_TIMEOUT` | `3600` | Seconds the updater waits for the deploy to finish. The updater only. |
 | `TEME_UPDATER_PART_TIMEOUT` | `900` | Seconds the updater waits for each later step. The updater only. |
+
+## Logs
+
+| Variable | Default | What it does |
+|---|---|---|
+| `LOG_STDERR_FORMATTER` | `Monolog\Formatter\JsonFormatter` in the image | How each log line is written to standard error. The image writes one JSON object per line, with `level_name`, `level`, `message`, `context` and `datetime`, so a host that reads log levels can tell an error from information. Set it to `default` to get plain text lines back. Outside the image it is unset and the lines are plain. |
+| `LOG_LEVEL` | `info` in the image | The least serious level written. |
 
 ## Background work
 

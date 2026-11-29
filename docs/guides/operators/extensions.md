@@ -31,6 +31,15 @@ When it starts, which happens after every update of Teme, the installer first ch
 
 Composer runs inside the installer with no package scripts and no Composer plugins, and with none of the site's secrets in its environment.
 
+## On a host that cannot set a user or order its parts
+
+Some hosts start every part of a site together, with no order between them, and cannot set the user a part runs as. Two commands in the image serve such a host. Both need the part to start as root, which is how the image starts when no user is set, and both drop to the installer's user (uid 9990) themselves, with the installer's own narrow environment: never the hosting panel's key, the media bucket's keys or GitHub's token. Started as any other user, they refuse and say so.
+
+- **`teme-installer`** replaces the installer part's **entrypoint**, `php artisan teme:installer`, and the part sets no `user:`. It takes the same options. It goes in the entrypoint because the recipes already override the installer's entrypoint with `php artisan teme:installer`: a command set beside that override never runs. In the all-in-one container the deploy step gives the installer the database login Teme runs as; through these two commands there is no such step, so the installer gets the login the host gave the part: `DB_HOST`, `DB_USERNAME` and `DB_PASSWORD`, or `DATABASE_URL` (or `DB_URL`). Give it a login Teme can run as.
+- **`teme-installer-check`** runs only the check described above, as the installer's user, and ends. It exits `0` when the installed plugins and themes are checked against this release, and `1` when the check did not finish, with a sentence saying so and the installer's own lines above it naming the reason: a package held, a missing extensions folder, or a database that cannot be reached. Run it as the host's release step, or before the other parts start, so that no part loads a plugin before the check has run. As a release step it needs the **extensions volume mounted**, at `/var/teme/extensions` or where `TEME_EXTENSIONS_PATH` says: without it the check reads an empty folder and exits `0`, having checked nothing. It also needs `TEME_EXTENSIONS_PATH` set (the image sets it only in the all-in-one container): without it the check fails with "no extensions folder".
+
+The Compose recipe and Dokploy keep their way: the `installer` service runs as user `9990:9990` and needs neither command.
+
 ## Without the installer
 
 A request asked for on a server with no installer running is still recorded, and waits. To carry it out by hand with the recipe:

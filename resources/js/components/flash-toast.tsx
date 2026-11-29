@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { OctagonAlert, TriangleAlert, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { FlashToast } from '@/types/ui';
 
 /** How long a result stays: 6 seconds, or 10 when it offers an Undo or a place to go, so the offer can be found. */
@@ -42,13 +43,18 @@ function FlashToastView({
             {type === 'error' && (
                 <OctagonAlert aria-hidden="true" className="size-5 shrink-0" />
             )}
-            <p className="min-w-0 flex-1">
-                {type === 'warning' && (
-                    <span className="sr-only">Warning: </span>
-                )}
-                {type === 'error' && <span className="sr-only">Error: </span>}
-                {message}
-            </p>
+            {/* A long message scrolls inside the toast, so no toast is taller than the window. */}
+            <ScrollArea className="max-h-48 min-w-0 flex-1">
+                <p>
+                    {type === 'warning' && (
+                        <span className="sr-only">Warning: </span>
+                    )}
+                    {type === 'error' && (
+                        <span className="sr-only">Error: </span>
+                    )}
+                    {message}
+                </p>
+            </ScrollArea>
             {action && (
                 <Button
                     type="button"

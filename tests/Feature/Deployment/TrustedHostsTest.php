@@ -75,3 +75,23 @@ it('clears the trusted-host list once a request is answered, so later code in th
     expect(fn () => Request::create('http://Other.Example/harbour/')->getSchemeAndHttpHost())->not->toThrow(Throwable::class)
         ->and(Request::create('http://Other.Example/harbour/')->getSchemeAndHttpHost())->toBe('http://other.example');
 });
+
+it('answers /up for a request addressed to an IP address, with or without a port', function (string $host): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://{$host}/up")->assertOk();
+})->with(['10.0.3.7:8080', '10.0.3.7', '[fd00::7]:8080', '[fd00::7]']);
+
+it('answers /up/ by an IP address, which the router sends to the same health route', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get('http://10.0.3.7:8080/up/')->assertOk();
+});
+
+it('refuses /up addressed to a header that is not a plain IP: an IPv6 address without brackets, an empty address, or one with userinfo', function (string $host): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1', 'HTTP_HOST' => $host])->get('/up')->assertStatus(400);
+})->with(['fd00::7', '[:]', '[::]x', 'user@10.0.3.7']);
+
+it('refuses every other path addressed to an IP address', function (string $path): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://10.0.3.7:8080{$path}")->assertStatus(400);
+})->with(['/', '/admin', '/up/more', '/api/v1/posts', '//up', '//up/', '///up', '/UP', '/%75p']);
+
+it('refuses /up addressed to a host name that is not the site’s, and to one that only looks like an IP', function (string $host): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://{$host}/up")->assertStatus(400);
+})->with(['evil.example', '10.0.3.7.evil.example', '10-0-3-7.example']);

@@ -14,6 +14,7 @@ use App\Domain\Import\Operations\StartImportRun;
 use App\Domain\Import\Operations\StopImportRun;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Jobs\Queries\TrackedJobList;
+use App\Http\Admin\Tools\Import\ImportRunController;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -279,6 +280,132 @@ it('carries a stopped import on once the password is confirmed, saying so', func
         ->assertInertiaFlash('toast.message', 'Carrying on the import of old.example.');
 
     expect($run->fresh()->state)->toBe(ImportRunState::Running);
+});
+
+it('carries on after the password confirmation without a second press', function (): void {
+    $source = ($this->site)();
+    $run = ($this->running)($source);
+    app(StopImportRun::class)->execute(new StopImportRunInput($run->id, (string) $this->admin->id));
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post("/admin/tools/import/runs/{$run->id}/carry-on")
+        ->assertRedirect(route('password.confirm'));
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Stopped);
+
+    // GET only hands the page a resume prop; the POST (as the screen sends) carries on.
+    $this->withSession(scConfirmed())->get(($this->show)($source))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('resume', ['action' => 'carry-on', 'run' => $run->id]));
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Stopped);
+
+    $this->withSession(scConfirmed())->from(($this->show)($source))->post("/admin/tools/import/runs/{$run->id}/carry-on")
+        ->assertInertiaFlash('toast.message', 'Carrying on the import of old.example.');
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Running)
+        ->and(app(TrackedJobList::class)->ofRun('import', $run->id))->not->toBeEmpty();
+});
+
+it('starts a catch-up after the password confirmation without a second press', function (): void {
+    $source = ($this->site)();
+    ImportRun::query()->create([
+        'source_id' => $source->id,
+        'kind' => ImportRunKind::Full,
+        'state' => ImportRunState::Finished,
+        'options' => ['pause_ms' => 500],
+        'choices' => ['owner' => (string) $this->grace->id],
+        'started_at' => now()->subHour(),
+        'high_water_at' => now()->subHour(),
+        'ended_at' => now()->subMinutes(30),
+    ]);
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post(($this->show)($source).'/catch-up')
+        ->assertRedirect(route('password.confirm'));
+
+    expect(ImportRun::query()->where('kind', ImportRunKind::CatchUp->value)->exists())->toBeFalse();
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('resume', ['action' => 'catch-up', 'run' => null]));
+
+    expect(ImportRun::query()->where('kind', ImportRunKind::CatchUp->value)->exists())->toBeFalse();
+
+    $this->withSession(scConfirmed())->from(($this->show)($source))->post(($this->show)($source).'/catch-up')
+        ->assertInertiaFlash('toast.message', 'Started a catch-up of old.example.');
+
+    $catchUp = ImportRun::query()->where('kind', ImportRunKind::CatchUp->value)->sole();
+
+    expect($catchUp->state)->toBe(ImportRunState::Running)
+        ->and(app(TrackedJobList::class)->ofRun('import', $catchUp->id))->not->toBeEmpty();
+});
+
+it('does not start again on a second visit after the resume prop was handed over', function (): void {
+    $source = ($this->site)();
+    $run = ($this->running)($source);
+    app(StopImportRun::class)->execute(new StopImportRunInput($run->id, (string) $this->admin->id));
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post("/admin/tools/import/runs/{$run->id}/carry-on")
+        ->assertRedirect(route('password.confirm'));
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))
+        ->assertInertia(fn (Assert $page) => $page->where('resume.action', 'carry-on'));
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))
+        ->assertInertia(fn (Assert $page) => $page->where('resume', null));
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Stopped);
+});
+
+it('ignores a resume marker when the password was confirmed before the press', function (): void {
+    $source = ($this->site)();
+    $run = ($this->running)($source);
+    app(StopImportRun::class)->execute(new StopImportRunInput($run->id, (string) $this->admin->id));
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post("/admin/tools/import/runs/{$run->id}/carry-on")
+        ->assertRedirect(route('password.confirm'));
+
+    // Confirmation from before the press: still inside the elevation window, but before the marker's at.
+    $this->withSession(['auth.password_confirmed_at' => now()->subMinute()->getTimestamp()])->get(($this->show)($source))
+        ->assertInertia(fn (Assert $page) => $page->where('resume', null));
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Stopped);
+});
+
+it('never replays a press left at the password page, when the password is confirmed for something else hours later', function (): void {
+    $source = ($this->site)();
+    $run = ($this->running)($source);
+    app(StopImportRun::class)->execute(new StopImportRunInput($run->id, (string) $this->admin->id));
+
+    // A press three hours ago (moving the clock would end the sign-in too), and a password confirmed just now.
+    $pressed = [ImportRunController::RESUME.$source->id => ['action' => 'carry-on', 'run' => $run->id, 'at' => now()->subHours(3)->getTimestamp()]];
+
+    $this->actingAs($this->admin)->withSession([...$pressed, ...scConfirmed()])->get(($this->show)($source))
+        ->assertInertia(fn (Assert $page) => $page->where('resume', null));
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Stopped);
+});
+
+it('clears the resume marker and shows the refusal when a replayed catch-up has nothing to catch up', function (): void {
+    $source = ($this->site)();
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post(($this->show)($source).'/catch-up')
+        ->assertRedirect(route('password.confirm'));
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))
+        ->assertInertia(fn (Assert $page) => $page->where('resume.action', 'catch-up'));
+
+    $this->withSession(scConfirmed())->from(($this->show)($source))->post(($this->show)($source).'/catch-up')
+        ->assertInertiaFlash('toast.type', 'error')
+        ->assertInertiaFlash('toast.message', 'Teme has no finished import of this site to catch up from.');
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))
+        ->assertInertia(fn (Assert $page) => $page->where('resume', null));
+
+    expect(ImportRun::query()->where('kind', ImportRunKind::CatchUp->value)->exists())->toBeFalse();
 });
 
 it('starts a catch-up with the last finished import’s choices and options', function (): void {

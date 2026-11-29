@@ -22,6 +22,7 @@ use App\Domain\Backups\Tools\PostgresProgram;
 use App\Domain\Backups\Tools\PostgresTools;
 use App\Domain\Backups\Tools\Restic;
 use App\Domain\Backups\Tools\ResticRepository;
+use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Support\Security\Elevation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
@@ -224,7 +225,7 @@ final readonly class DatabaseRestore
         try {
             DB::transaction(fn () => DB::statement("DROP TABLE IF EXISTS {$names} CASCADE"));
         } catch (Throwable $failed) {
-            Log::warning('Backups: removing tables: '.self::lastWords($failed->getMessage()));
+            Log::warning('Backups: removing tables: '.self::lastWords(DatabaseAddress::masked($failed->getMessage())));
 
             throw new RestoreStopped('Teme couldn’t remove the tables the backup doesn’t have. The log has PostgreSQL’s words.');
         }

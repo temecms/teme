@@ -98,12 +98,16 @@ it('finds each month that holds a live file by probing the index, never by readi
     ($this->at)('2026-10-01 00:00:00', 'october.jpg');
     $gone = ($this->at)('2026-08-02 10:00:00', 'august.jpg');
     app(TrashMedia::class)->execute(new MediaActionInput($gone->id, (string) $this->author->id));
+    // Precaution: reset planner switches and re-ANALYZE media. Dead rows on
+    // media were 0 in isolation; CI still skipped media_live_created (issue 456).
+    planFromCleanState('media');
 
     $plan = planOf(fn () => app(MediaMonths::class)->list(false, 'Africa/Lagos'), 'WITH RECURSIVE months');
 
-    expect($plan)->toContain('media_live_created')
-        ->and($plan)->toContain('Limit')
-        ->and($plan)->not->toContain('Seq Scan');
+    // Pass the whole plan as the failure message: Pest truncates toContain().
+    expect(str_contains($plan, 'media_live_created'))->toBeTrue($plan)
+        ->and(str_contains($plan, 'Limit'))->toBeTrue($plan)
+        ->and(str_contains($plan, 'Seq Scan'))->toBeFalse($plan);
 });
 
 it('carries each file’s alt text, credit and licence on its row, in the library and the modal alike', function (): void {

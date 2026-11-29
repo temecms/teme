@@ -1,5 +1,13 @@
-import { Deferred, Head, setLayoutProps, usePoll } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import type { FormComponentRef } from '@inertiajs/core';
+import {
+    Deferred,
+    Form,
+    Head,
+    setLayoutProps,
+    usePoll,
+} from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { ChoicesForm } from '@/components/import/choices-form';
 import { ConnectForm } from '@/components/import/connect-form';
 import { FilePlan } from '@/components/import/file-plan';
@@ -28,7 +36,53 @@ import {
     index as importerIndex,
     show as importerShow,
 } from '@/routes/tools/importer';
-import type { ImportPlan, ImportShowPage, ImportSite } from '@/types/import';
+import type {
+    ImportPlan,
+    ImportResume,
+    ImportShowPage,
+    ImportSite,
+} from '@/types/import';
+
+/**
+ * POSTs carry-on or catch-up once after the password confirmation,
+ * as Start does with resumeStart — GET never starts them.
+ */
+function ResumeAction({
+    siteId,
+    resume,
+}: {
+    siteId: string;
+    resume: ImportResume | null;
+}) {
+    const formRef = useRef<FormComponentRef>(null);
+
+    useEffect(() => {
+        if (resume !== null) {
+            formRef.current?.submit();
+        }
+    }, [resume]);
+
+    if (resume === null) {
+        return null;
+    }
+
+    const form =
+        resume.action === 'carry-on' && resume.run !== null
+            ? ImportRunController.carryOn.form({ run: resume.run })
+            : resume.action === 'catch-up'
+              ? ImportRunController.catchUp.form({ source: siteId })
+              : null;
+
+    if (form === null) {
+        return null;
+    }
+
+    return (
+        <Form ref={formRef} {...form} className="hidden">
+            {null}
+        </Form>
+    );
+}
 
 /** The plan step, once its deferred data has arrived: the analysis, then the choices. */
 function Plan({
@@ -211,6 +265,7 @@ export default function ImportShow({
     runs,
     report,
     downloads,
+    resume,
     rememberedHosts,
     siteTimezone,
     maxFileMb,
@@ -284,6 +339,7 @@ export default function ImportShow({
             <Head title={site.host} />
 
             <ListPage title={site.host} description={description}>
+                <ResumeAction siteId={site.id} resume={resume} />
                 <ImportSteps
                     step={step}
                     choosing={

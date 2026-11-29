@@ -43,6 +43,9 @@ beforeEach(function (): void {
     $this->actingAs($this->admin)->get(route('tools.jobs.index'))->assertOk();
 });
 
+// installed() changes Composer's runtime data for the whole process: put it back after each test.
+afterEach(fn () => PluginFixtures::forget());
+
 it('passes axe on Tools › Jobs, every target 24 pixels or more, in the light and dark schemes', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 

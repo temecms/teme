@@ -41,6 +41,10 @@ beforeEach(function (): void {
     $this->stored = fn (): array => SettingsGroupRecord::query()->find('plugin.vault')?->secrets ?? [];
 });
 
+// installed() changes Composer's runtime data for the whole process: put it back, or a later test finds
+// tests/hello installed in a folder that no longer exists.
+afterEach(fn () => PluginFixtures::forget());
+
 it('offers the secret store only to a plugin that declares a secret setting', function (): void {
     PluginFixtures::installed(['tests/keyfile' => 'keyfile', 'tests/hello' => 'hello']);
     PluginFixtures::use();

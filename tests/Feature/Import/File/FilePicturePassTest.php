@@ -17,6 +17,8 @@ use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Media\Models\Media;
+use App\Domain\Support\Security\DeniedElevation;
+use App\Domain\Support\Security\Elevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -125,6 +127,29 @@ it('brings the pictures after the articles by itself, and swaps each post\'s out
         ->and($card['attrs']['alt'])->toBe('Boats')
         ->and($revision->fields[BuiltInFields::FEATURED_IMAGE])->toBe(['id' => $harbour, 'alt' => 'Boats moored in a grey harbour', 'decorative' => false])
         ->and(ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole()->facts['waiting_media'])->toBe([]);
+});
+
+it('starts the picture pass after a person-started import with no password session, as the worker does', function (): void {
+    $file = FileImports::ready('companion-site.xml', $this->admin, $this->bytes);
+    $run = ImportRun::query()->create([
+        'source_id' => $file->source_id,
+        'file_id' => $file->id,
+        'kind' => ImportRunKind::Full,
+        'state' => ImportRunState::Finished,
+        'options' => ['pause_ms' => 0],
+        'choices' => ['media' => 'later'],
+        'started_by' => $this->admin->id,
+        'started_at' => now(),
+        'high_water_at' => now(),
+        'ended_at' => now(),
+    ]);
+    Queue::fake();
+    app()->instance(Elevation::class, new DeniedElevation);
+
+    $started = app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+
+    expect(ImportRun::query()->findOrFail($started['runId'])->kind)->toBe(ImportRunKind::MediaPass)
+        ->and(ImportRun::query()->findOrFail($started['runId'])->follows_run_id)->toBe($run->id);
 });
 
 it('tries the files again in a pass started by hand, and leaves a post changed here as it is, saying so (#716)', function (): void {

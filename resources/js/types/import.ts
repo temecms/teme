@@ -260,6 +260,12 @@ export type RunReport = {
     ready: boolean | null;
 };
 
+/** A carry-on or catch-up press the password interrupted: the page POSTs once. */
+export type ImportResume = {
+    action: 'carry-on' | 'catch-up';
+    run: string | null;
+};
+
 export type ImportShowPage = {
     site: ImportSite;
     step: ImportStep;
@@ -272,6 +278,8 @@ export type ImportShowPage = {
     runs: ImportRunRow[];
     report: RunReport | null;
     downloads: { everything: string; attention: string } | null;
+    /** Carry on or catch-up after the password: POST once; null when none. */
+    resume: ImportResume | null;
     /** Hosts kept across the password confirmation; null when none. */
     rememberedHosts: string[] | null;
     siteTimezone: string;

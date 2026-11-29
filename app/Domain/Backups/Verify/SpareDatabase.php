@@ -21,6 +21,7 @@ use App\Domain\Backups\BackupSite;
 use App\Domain\Backups\BackupTables;
 use App\Domain\Backups\Tools\PostgresProgram;
 use App\Domain\Backups\Tools\PostgresTools;
+use App\Domain\Deployment\DatabaseAddress;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -342,7 +343,7 @@ final class SpareDatabase
             try {
                 TemporaryDatabase::drop($this->name);
             } catch (Throwable $failed) {
-                Log::warning("Backups: dropping the temporary restore database {$this->name}: ".$failed->getMessage());
+                Log::warning("Backups: dropping the temporary restore database {$this->name}: ".self::hidden($failed->getMessage(), $this->config));
             }
 
             return;
@@ -384,6 +385,7 @@ final class SpareDatabase
     private static function hidden(string $words, array $config): string
     {
         $password = (string) ($config['password'] ?? '');
+        $words = DatabaseAddress::masked($words);
 
         return $password === '' ? $words : str_replace($password, '[hidden]', $words);
     }

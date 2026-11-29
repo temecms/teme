@@ -38,6 +38,11 @@ switch ($command) {
     case 'teme:installer':
         file_put_contents('/tmp/installer-env-'.$user, json_encode(getenv()));
         if (in_array('--prepare-only', $options, true)) {
+            // A plugin that fails the check holds the release: a file the test puts there says so.
+            if (is_file('/tmp/installer-blocked')) {
+                fwrite(STDERR, "The plugin held-plugin doesn't fit this release.\n");
+                exit(1);
+            }
             touch('/tmp/teme-installer-ready');
             exit(0);
         }

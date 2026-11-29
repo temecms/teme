@@ -85,6 +85,11 @@ export type PluginRowPage = {
     canForget: boolean;
     /** For a plugin granted ai: its AI cost this month and its own budget (null: the site's only), in micro-dollars; else null. */
     ai: { costMicrounits: number; budgetMicrounits: number | null } | null;
+    /** What its types file last changed: each outcome, then types with field labels; empty when none. */
+    typesChanges: {
+        outcome: string;
+        types: { handle: string; label: string; fields: string[] }[];
+    }[];
 };
 
 /** The site’s AI budget and hourly limit, for the consent dialog’s figures. */
