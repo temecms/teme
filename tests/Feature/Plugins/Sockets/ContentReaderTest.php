@@ -163,6 +163,18 @@ it('gives each item an absolute address made when read, following a changed site
         ->and($after->status)->toBe('published');
 });
 
+it('gives each published item its published revision’s title, never a saved draft’s', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+    $item = crPublished($author, 'Published words', 5);
+    docSave($item, $author, docWith(docText('Working')), title: 'Draft title only');
+
+    expect(($this->reader)()->published(new ItemQuery)->items[0]->title)->toBe('Published words');
+
+    listsPublish($item->refresh(), $author);
+
+    expect(($this->reader)()->published(new ItemQuery)->items[0]->title)->toBe('Draft title only');
+});
+
 it('refuses a cursor it did not give, and a query outside its bounds', function (?string $after, int $limit): void {
     expect(fn () => ($this->reader)()->published(new ItemQuery(after: $after, limit: $limit)))->toThrow(InvalidArgumentException::class);
 })->with([

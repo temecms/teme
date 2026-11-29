@@ -4,7 +4,8 @@
  * The content reader's list (docs/plans/plugin-sockets-3.md): published,
  * public items an anonymous visitor may open, newest first, one page at a
  * time by an opaque cursor, filtered by type, language, terms and date. One
- * statement for the page, then the items' addresses as Payloads makes them.
+ * statement for the page (with each item's published revision title), then
+ * the items' addresses as Payloads makes them.
  *
  * @package Teme
  * @since   1.0.0
@@ -64,7 +65,9 @@ final readonly class PublishedItems
             ->when($query->publishedSince !== null, fn (Builder $q) => $q->where('contents.published_at', '>=', CarbonImmutable::instance($query->publishedSince)))
             ->tap(fn (Builder $q) => self::withTerms($q->getQuery(), $query->terms))
             ->when($afterAt !== null, fn (Builder $q) => $q->whereRaw('(contents.published_at, contents.id) < (?::timestamptz, ?)', [$afterAt, $afterId]))
+            ->leftJoin('content_revisions as published_revision', 'published_revision.id', '=', 'contents.published_revision_id')
             ->select('contents.*')
+            ->addSelect('published_revision.title as published_title')
             // Read as Postgres holds it, to the microsecond, for the cursor.
             ->selectRaw("to_char(contents.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') as cursor_at")
             ->orderByDesc('contents.published_at')
@@ -77,8 +80,33 @@ final readonly class PublishedItems
         $last = $page->last();
 
         return new ItemPage(
-            $page->map(fn (Content $item): ItemRef => Payloads::item($item))->all(),
+            $page->map(fn (Content $item): ItemRef => self::ref($item))->all(),
             $more && $last instanceof Content ? self::encode($last) : null,
+        );
+    }
+
+    /**
+     * The item as hooks tell of it, with the published revision's title —
+     * never a saved, unpublished draft's (issue 819; same as ItemCards).
+     */
+    private static function ref(Content $item): ItemRef
+    {
+        $ref = Payloads::item($item);
+        $title = $item->getAttribute('published_title');
+
+        if (! is_string($title)) {
+            return $ref;
+        }
+
+        return new ItemRef(
+            $ref->id,
+            $ref->type,
+            $title,
+            $ref->status,
+            $ref->url,
+            $ref->language,
+            $ref->indexable,
+            $ref->submission,
         );
     }
 
