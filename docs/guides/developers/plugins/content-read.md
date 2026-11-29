@@ -12,7 +12,7 @@ A plugin granted `content.read` hears the content hooks, and can ask for `Conten
 
 ## List published items
 
-`published()` takes an `ItemQuery` and answers an `ItemPage`: up to 200 items, newest first, each an `ItemRef` with its ID, type, title, status, address and language. The address is absolute and made when the page is read, so it follows the site to a new domain.
+`published()` takes an `ItemQuery` and answers an `ItemPage`: up to 200 items, newest first, each an `ItemRef` with its ID, type, title, status, address and language. Each title comes from the published revision, never a saved draft. The address is absolute and made when the page is read, so it follows the site to a new domain.
 
 Only what a visitor can open is listed: published, not in the trash, public (not private and not behind a password), of a type with public addresses, in a language readers are shown. Drafts never appear here.
 
