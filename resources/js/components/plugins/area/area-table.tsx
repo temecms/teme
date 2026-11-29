@@ -191,11 +191,7 @@ export function AreaTable({
                             action.id,
                         ],
                     }));
-                    router.reload({
-                        only: [`block_${block.id}`],
-                        preserveScroll: true,
-                        preserveState: true,
-                    });
+                    router.reload({ only: [`block_${block.id}`] });
                 },
             },
         );

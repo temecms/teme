@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Plugins\PluginFixtures;
 use Tests\Fixtures\Plugins\Sharely\Sharely;
-use Throwable;
 
 require_once dirname(__DIR__, 2).'/Fixtures/plugins/sharely/src/Sharely.php';
 
