@@ -5,7 +5,7 @@
  * pictures an import brought from it and from the old site.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 

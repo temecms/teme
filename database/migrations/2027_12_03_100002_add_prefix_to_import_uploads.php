@@ -5,7 +5,7 @@
  * found when the copy is finished or attached, so pictures are matched beneath it.
  *
  * @package Teme
- * @since   next
+ * @since   1.9.0
  * @license MIT
  */
 
