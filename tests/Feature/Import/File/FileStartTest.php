@@ -38,7 +38,7 @@ it('asks the plan to send a start again once, after the password’s confirmatio
     $this->actingAs($this->admin)->from($this->show)->post($this->show.'/start', $this->choices)->assertRedirect(route('password.confirm'));
 
     expect(ImportRun::query()->count())->toBe(0)
-        ->and(session(ImportRunController::RESUME.$this->file->source_id))->toBeTrue();
+        ->and(session(ImportRunController::RESUME.$this->file->source_id))->toMatchArray(['action' => 'start']);
 
     $plan = fn () => $this->withSession(scConfirmed())->get($this->show);
 

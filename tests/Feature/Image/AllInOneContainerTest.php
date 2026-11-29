@@ -453,7 +453,7 @@ it('runs the installer as uid 9990, with none of the site’s secrets, when teme
 
     $installer = json_decode(aioExec($name, 'cat /tmp/installer-env-teme-installer'), true, flags: JSON_THROW_ON_ERROR);
 
-    expect(aioExec($name, 'ps -eo uid,args'))->toMatch('/^\s*9990\s+php artisan teme:installer$/m')
+    expect(aioExec($name, 'ps -eo uid,args'))->toMatch('~^\s*9990\s+(\S*/)?php artisan teme:installer$~m')
         ->and(array_keys($installer))->not->toContain(...array_keys($secrets))
         ->and(json_encode($installer))->not->toContain('canary')
         ->and($installer['TEME_EXTENSIONS_ROLE'] ?? null)->toBe('installer')
