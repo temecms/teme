@@ -78,8 +78,9 @@ final class ImportScreenController extends Controller
             ],
             // Deferred, so a slow site never holds the page (I-227).
             'plan' => $step === 'plan' ? Inertia::defer(fn (): array => self::plan($request, $source, $person, $analysis, $choices, $screen, $copies, $settings)) : null,
-            // Carry on, catch-up or pictures interrupted by the password: the page POSTs once; GET never starts them.
-            'resume' => self::resumeProp($request, $source, $settings),
+            // Carry on or catch-up interrupted by the password: the page POSTs once; GET never starts them.
+            // Lazy: a poll's partial reload, which asks for other props, never takes the marker.
+            'resume' => fn (): ?array => self::resumeProp($request, $source, $settings),
             // Report (and any step) can restore ticks after the password confirm.
             'rememberedHosts' => $rememberedHosts,
             'siteTimezone' => $settings->string('general', 'timezone'),
@@ -154,7 +155,7 @@ final class ImportScreenController extends Controller
     {
         $marker = $request->session()->get(ImportRunController::RESUME.$source);
 
-        // Only a start (true, or action start): carry-on, catch-up and pictures use resume on the page.
+        // Only a start (true, or action start): carry-on and catch-up use resume on the page.
         if ($marker !== true && (! is_array($marker) || ($marker['action'] ?? null) !== 'start')) {
             return false;
         }
@@ -169,7 +170,7 @@ final class ImportScreenController extends Controller
     }
 
     /**
-     * A carry-on, catch-up or pictures press the password interrupted: the
+     * A carry-on or catch-up press the password interrupted: the
      * page POSTs it once. GET never starts the action; the marker is cleared
      * when the prop is handed over.
      *
@@ -190,7 +191,7 @@ final class ImportScreenController extends Controller
         $action = (string) $marker['action'];
         $run = isset($marker['run']) && is_string($marker['run']) && $marker['run'] !== '' ? $marker['run'] : null;
 
-        if (! in_array($action, ['carry-on', 'catch-up', 'pictures'], true)) {
+        if (! in_array($action, ['carry-on', 'catch-up'], true)) {
             return null;
         }
 
@@ -212,8 +213,11 @@ final class ImportScreenController extends Controller
         $window = $settings->int('security', 'elevation_minutes') * 60;
         $now = Date::now()->getTimestamp();
 
+        // The press itself must be recent too: a confirmation for something else hours later never replays it.
         return $confirmedAt > 0
+            && $at > 0
             && $confirmedAt >= $at
+            && $now - $at <= $window
             && $now - $confirmedAt <= $window;
     }
 }

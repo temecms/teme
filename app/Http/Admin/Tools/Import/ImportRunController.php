@@ -67,7 +67,7 @@ final class ImportRunController extends Controller
         } catch (ElevationRequiredException $ask) {
             // Kept across the password's confirmation, so nothing is chosen twice.
             $request->session()->put(self::REMEMBERED.$source, [...$chosen['choices'], 'pause' => $chosen['pauseMs']]);
-            $request->session()->put(self::RESUME.$source, ['action' => 'start', 'at' => time()]);
+            $request->session()->put(self::RESUME.$source, ['action' => 'start', 'at' => now()->getTimestamp()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
@@ -100,7 +100,7 @@ final class ImportRunController extends Controller
             $start->execute(new StartImportRunInput($source, ImportRunKind::CatchUp, $with['options'], $with['choices'], $actor));
         } catch (ElevationRequiredException $ask) {
             // So the catch-up starts once the password is confirmed, without a second press.
-            $request->session()->put(self::RESUME.$source, ['action' => 'catch-up', 'at' => time()]);
+            $request->session()->put(self::RESUME.$source, ['action' => 'catch-up', 'at' => now()->getTimestamp()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
@@ -143,7 +143,7 @@ final class ImportRunController extends Controller
             $continue->execute(new ContinueImportRunInput($run, self::actor($request)));
         } catch (ElevationRequiredException $ask) {
             // So the run carries on once the password is confirmed, without a second press.
-            $request->session()->put(self::RESUME.$source, ['action' => 'carry-on', 'run' => $run, 'at' => time()]);
+            $request->session()->put(self::RESUME.$source, ['action' => 'carry-on', 'run' => $run, 'at' => now()->getTimestamp()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
@@ -167,24 +167,12 @@ final class ImportRunController extends Controller
     {
         $source = $screen->sourceOf($run);
         abort_if($source === null, 404);
-        $input = new StartMediaPassInput($run, self::actor($request));
 
         try {
-            // Button only: the auto-started pass from the job must not ask.
-            app(Elevation::class)->ensure($input);
-            $pass->execute($input);
-        } catch (ElevationRequiredException $ask) {
-            // So the picture pass starts once the password is confirmed, without a second press.
-            $request->session()->put(self::RESUME.$source, ['action' => 'pictures', 'run' => $run, 'at' => time()]);
-
-            throw $ask;
+            $pass->execute(new StartMediaPassInput($run, self::actor($request)));
         } catch (ValidationException $refused) {
-            $request->session()->forget(self::RESUME.$source);
-
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
-
-        $request->session()->forget(self::RESUME.$source);
 
         return self::told('Bringing the pictures of '.($screen->site($source)['host'] ?? '').' again.');
     }

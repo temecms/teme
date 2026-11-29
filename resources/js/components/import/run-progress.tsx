@@ -281,7 +281,9 @@ export function RunProgressSteps({
                                     ? 'done'
                                     : 'stopped',
                             running && !waiting
-                                ? (job?.message || __('Under way'))
+                                ? // Only the address check reports its own count; other steps' message is the Jobs menu's "Now: …".
+                                  (current.key === 'check' && job?.message) ||
+                                      __('Under way')
                                 : running
                                   ? __('Waiting')
                                   : run.state === 'finished'

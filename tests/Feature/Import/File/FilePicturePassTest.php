@@ -201,7 +201,7 @@ it('shows the picture pass under the import, and brings the pictures again from 
     ]);
 
     $this->oldFilesGone = false;
-    $this->actingAs($this->admin)->withSession(scConfirmed())->post("/admin/tools/import/runs/{$run->id}/pictures")->assertRedirect();
+    $this->actingAs($this->admin)->post("/admin/tools/import/runs/{$run->id}/pictures")->assertRedirect();
 
     expect(app(ImportScreen::class)->run((string) $run->id)['picturePass'])->toMatchArray(['files' => 2, 'waiting' => 0, 'again' => false])
         ->and(collect(ppPost()->document['content'])->firstWhere('type', 'image')['attrs']['source'])->toBeNull();

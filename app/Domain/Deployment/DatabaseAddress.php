@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Deployment;
 
+use Error;
 use Exception;
 use Illuminate\Contracts\Config\Repository;
 use ReflectionProperty;
@@ -107,21 +108,25 @@ final class DatabaseAddress
         return is_string($host) && preg_match('~://|@|\?|^[^/]+/~', $host) === 1;
     }
 
+    /** The shortest configured password replaced wherever it appears: shorter ones (postgres, password) are ordinary words; inside an address they are still hidden. */
+    private const int SHORTEST_HIDDEN = 12;
+
     /**
      * The words with every password inside an address hidden as ***, whether the address has its scheme
-     * (postgresql://user:password@host) or not (user:password@host), and every configured database password
-     * wherever it appears: for any database error that is printed, logged or stored.
+     * (postgresql://user:password@host) or not (user:password@host), up to the address's last @ so a password
+     * holding @ or / is hidden whole, and every configured database password of SHORTEST_HIDDEN characters or
+     * more wherever it appears: for any database error that is printed, logged or stored.
      */
     public static function masked(string $words): string
     {
-        $words = preg_replace('~([a-z][a-z0-9+.-]*://[^\s:/@"\']*:)[^\s@"\']*(@)~i', '$1***$2', $words) ?? $words;
-        $words = preg_replace('~([^\s:/@"\'\[\]]+:)[^\s@"\'/]+(@)~', '$1***$2', $words) ?? $words;
+        $words = preg_replace('~([a-z][a-z0-9+.-]*://[^\s:/@"\']*:)[^\s"\']*(@)~i', '$1***$2', $words) ?? $words;
+        $words = preg_replace('~((?<![a-z0-9+.-]://)(?<=^|[\s"\'(,=])[^\s:/@"\'\[\]]+:)(?!//)[^\s"\']+(@)~i', '$1***$2', $words) ?? $words;
 
         if (function_exists('app') && app()->bound('config')) {
             foreach ((array) config('database.connections') as $connection) {
                 $password = is_array($connection) ? ($connection['password'] ?? null) : null;
 
-                if (is_string($password) && $password !== '') {
+                if (is_string($password) && mb_strlen($password) >= self::SHORTEST_HIDDEN) {
                     $words = str_replace($password, '***', $words);
                 }
             }
@@ -136,13 +141,12 @@ final class DatabaseAddress
      */
     public static function hide(Throwable $exception): void
     {
-        $message = new ReflectionProperty(Exception::class, 'message');
-
         for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
             $hidden = self::masked($current->getMessage());
 
             if ($hidden !== $current->getMessage()) {
-                $message->setValue($current, $hidden);
+                // An Error (a TypeError, say) keeps its message on Error, not Exception.
+                (new ReflectionProperty($current instanceof Error ? Error::class : Exception::class, 'message'))->setValue($current, $hidden);
             }
         }
     }

@@ -291,7 +291,23 @@ it('hides a password in an address, with its scheme or without, and every config
     expect(DatabaseAddress::masked('could not translate host name "postgresql://user:s3cret-test@db.internal:5432/app" to address'))->toBe('could not translate host name "postgresql://user:***@db.internal:5432/app" to address')
         ->and(DatabaseAddress::masked('Host: someone:hunter2@db.internal, Port: 5432'))->toBe('Host: someone:***@db.internal, Port: 5432')
         ->and(DatabaseAddress::masked('password configured-test failed'))->toBe('password *** failed')
-        ->and(DatabaseAddress::masked('no address here'))->toBe('no address here');
+        ->and(DatabaseAddress::masked('no address here'))->toBe('no address here')
+        ->and(DatabaseAddress::masked('Host: someone:pa@ss/w0rd@db.internal'))->toBe('Host: someone:***@db.internal')
+        ->and(DatabaseAddress::masked('could not reach "postgresql://user:p@ss/x@db.internal/app"'))->toBe('could not reach "postgresql://user:***@db.internal/app"');
+});
+
+it('leaves ordinary words alone when a configured password is short', function (): void {
+    config(['database.connections.pgsql.password' => 'postgres', 'database.connections.teme_verify.password' => 'a']);
+
+    expect(DatabaseAddress::masked('the postgres server said a word'))->toBe('the postgres server said a word');
+});
+
+it('hides the password in an Error as well as an Exception, without failing', function (): void {
+    $failure = new TypeError('Host: someone:hunter2@db.internal');
+
+    DatabaseAddress::hide($failure);
+
+    expect($failure->getMessage())->toBe('Host: someone:***@db.internal');
 });
 
 it('hides the password in the doctor’s words, and its JSON, when a check can’t run', function (string $pasted): void {
@@ -313,7 +329,7 @@ it('hides the password in the doctor’s words, and its JSON, when a check can�
 
     $results = (new Doctor(['failing' => $check::class]))->examine();
 
-    expect($results[0]->finding->message)->toContain('***')->not->toContain('hunter2')
+    expect($results[0]->finding->message)->toContain('someone:***@')->not->toContain('hunter2')
         ->and(json_encode($results[0]->finding))->not->toContain('hunter2');
 })->with([
     'with a scheme' => ['postgresql://someone:hunter2@db.internal/app'],
@@ -329,6 +345,7 @@ it('hides the password in an exception that is reported, so the log and a failed
     expect($failure->getMessage())->toContain('someone:***@')->not->toContain('hunter2')
         ->and($failure->getPrevious()->getMessage())->not->toContain('hunter2')
         ->and((string) $failure)->not->toContain('hunter2');
+    Log::shouldHaveReceived('error', fn (string $line): bool => str_contains($line, 'someone:***@') && ! str_contains($line, 'hunter2'));
 });
 
 it('hides the password in an exception before the queue worker stores it as a failed job', function (string $event): void {

@@ -55,6 +55,9 @@ final readonly class CheckStep implements StepPhase
     /** The kinds of the old site's addresses that are its media's: left on the old site when a file's media are kept there as links. */
     private const array MEDIA_KINDS = ['attachment_page', 'attachment_file'];
 
+    /** The old site's address kind for its posts and pages: an import map kind, not a Teme content type. */
+    private const string POST_KIND = 'post';
+
     /**
      * @param  int  $budget  seconds a job checks for; tests pass 0 so one address fills a job
      */
@@ -137,8 +140,9 @@ final readonly class CheckStep implements StepPhase
         if ($totals !== null) {
             // Grow the estimate when this job checked more than the map foresaw (count as entered).
             $total = max($totals['all'], $done);
-            // The phase's last job fills the share so the bar reaches the next phase.
-            $reported = $position === null ? $total : min($done, $total);
+            // The phase's last job fills the share so the bar reaches the next phase; before it, the share
+            // stays below full, since media files outnumber the pictures the estimate counts.
+            $reported = $position === null ? $total : min($done, max(0, $total - 1));
             $beforeKind = self::beforeKind($totals['byKind'], $kinds, $kind);
             $kindProgress = max(0, $done - $beforeKind);
             $kindTotal = max($totals['byKind'][$kind] ?? 0, $kindProgress);
@@ -230,7 +234,7 @@ final readonly class CheckStep implements StepPhase
 
         foreach ($kinds as $kind) {
             $byKind[$kind] = match ($kind) {
-                'post' => (int) ($counts['post'] ?? 0),
+                self::POST_KIND => (int) ($counts[self::POST_KIND] ?? 0),
                 'term' => (int) ($counts['term'] ?? 0),
                 'author' => (int) ($counts['user'] ?? 0),
                 'attachment_page', 'attachment_file' => (int) ($counts['attachment'] ?? 0),
@@ -331,12 +335,13 @@ final readonly class CheckStep implements StepPhase
         $total = number_format($total);
 
         return match ($kind) {
-            'post' => __('Checked :done of :total post addresses', ['done' => $done, 'total' => $total]),
+            self::POST_KIND => __('Checked :done of :total post addresses', ['done' => $done, 'total' => $total]),
             'term' => __('Checked :done of :total term addresses', ['done' => $done, 'total' => $total]),
             'author' => __('Checked :done of :total author addresses', ['done' => $done, 'total' => $total]),
             'attachment_page' => __('Checked :done of :total attachment page addresses', ['done' => $done, 'total' => $total]),
-            'attachment_file' => __('Checked :done of :total media file addresses', ['done' => $done, 'total' => $total]),
-            'archive' => __('Checked :done of :total archive addresses', ['done' => $done, 'total' => $total]),
+            // A picture has a file address for each of its sizes, and archives come after them: no total to promise.
+            'attachment_file' => __('Checked :done media file addresses', ['done' => $done]),
+            'archive' => __('Checked :done archive addresses', ['done' => $done]),
             default => __('Checked :done of :total addresses', ['done' => $done, 'total' => $total]),
         };
     }

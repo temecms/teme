@@ -196,6 +196,8 @@ it('reads every published title on the page in one statement, not once per item'
         return [$page, $log, $titleQueries];
     };
 
+    // Once first, so what the first read caches (settings, the site address) is counted in neither.
+    $measure(3);
     [$onePage, $oneLog, $oneTitles] = $measure(1);
     [$threePage, $threeLog, $threeTitles] = $measure(3);
 

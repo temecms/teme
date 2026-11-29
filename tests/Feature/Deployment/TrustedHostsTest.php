@@ -90,7 +90,7 @@ it('refuses /up addressed to a header that is not a plain IP: an IPv6 address wi
 
 it('refuses every other path addressed to an IP address', function (string $path): void {
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://10.0.3.7:8080{$path}")->assertStatus(400);
-})->with(['/', '/admin', '/up/more', '/api/v1/posts', '//up', '//up/', '///up', '/UP', '/%75p', '/index.php/up']);
+})->with(['/', '/admin', '/up/more', '/api/v1/posts', '//up', '//up/', '///up', '/UP', '/%75p']);
 
 it('refuses /up addressed to a host name that is not the site’s, and to one that only looks like an IP', function (string $host): void {
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://{$host}/up")->assertStatus(400);

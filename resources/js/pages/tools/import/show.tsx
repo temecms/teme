@@ -1,5 +1,11 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Deferred, Form, Head, setLayoutProps, usePoll } from '@inertiajs/react';
+import {
+    Deferred,
+    Form,
+    Head,
+    setLayoutProps,
+    usePoll,
+} from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { ChoicesForm } from '@/components/import/choices-form';
@@ -38,7 +44,7 @@ import type {
 } from '@/types/import';
 
 /**
- * POSTs carry-on, catch-up or pictures once after the password confirmation,
+ * POSTs carry-on or catch-up once after the password confirmation,
  * as Start does with resumeStart — GET never starts them.
  */
 function ResumeAction({
@@ -65,9 +71,7 @@ function ResumeAction({
             ? ImportRunController.carryOn.form({ run: resume.run })
             : resume.action === 'catch-up'
               ? ImportRunController.catchUp.form({ source: siteId })
-              : resume.action === 'pictures' && resume.run !== null
-                ? ImportRunController.pictures.form({ run: resume.run })
-                : null;
+              : null;
 
     if (form === null) {
         return null;

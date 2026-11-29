@@ -45,8 +45,8 @@ final class TrustSiteHost extends TrustHosts
 
     /**
      * The host patterns this request may name: APP_URL's, the loopback names
-     * when its connection comes from the container itself, and any IP address
-     * literal for /up.
+     * when its connection comes from the container itself, and for /up alone,
+     * the request's own Host when it is a valid IP address.
      *
      * @return list<string>
      */

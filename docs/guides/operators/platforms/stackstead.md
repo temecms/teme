@@ -13,7 +13,7 @@ Stackstead imports a Compose file and starts a deploy group's parts together, wi
 
 ## The installer
 
-The plugin and theme installer must run as its own user (uid 9990), and Stackstead cannot set a user. Replace the installer part's **entrypoint** with `teme-installer`, and set no user. A plain start command would not do: the image's entrypoint would run it as `www-data`, not as uid 9990. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so.
+The plugin and theme installer must run as its own user (uid 9990), and Stackstead cannot set a user. Replace the installer part's **entrypoint** with `teme-installer`, and set no user. The entrypoint, not the command: the installer part's file already replaces the entrypoint with `php artisan teme:installer`, so a command set beside it never runs. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so.
 
 [Plugins and themes installed from the admin](../extensions.md) says what the installer does.
 
@@ -24,6 +24,8 @@ Because the parts have no order, `web` can start on a new release a moment befor
 ## The database
 
 Give the part the database's `DATABASE_URL`. The image reads it as the database's address; [The database](../database.md) says what Teme needs from it.
+
+Teme's weekly test restore needs only `TEME_VERIFY_DATABASE`, the name of a spare database ending in `_verify`, beside it: its server, port and login come from `DATABASE_URL`. To give the spare database a server or login of its own, set `TEME_VERIFY_DATABASE_URL` instead. [Backups](../backups.md) says what the test restore does.
 
 ## The health check
 
