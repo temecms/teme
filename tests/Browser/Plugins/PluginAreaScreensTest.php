@@ -145,8 +145,8 @@ it('opens the area from its menu entry, switches pages in place, and draws each 
     $page->click('[data-sidebar] a[href="/admin/plugin/placard"]');
     cmWaitUntil($page, 'location.pathname === "/admin/plugin/placard"');
 
+    // On a phone, choosing a page closes the menu by itself (issue 454).
     if ($width < 640) {
-        $page->keys('[data-mobile="true"][role="dialog"]', 'Escape');
         cmWaitUntil($page, 'document.querySelector(\'[data-mobile="true"][role="dialog"]\') === null');
     }
 
