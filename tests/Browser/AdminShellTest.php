@@ -111,6 +111,10 @@ it('keeps the phone menu open after expanding a section, a Customise tick, and a
         JS);
     cmWaitUntil($page, $open);
 
+    $page->keys('[data-test="personalise-menu-panel"]', 'Escape');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="personalise-menu-panel"]\') === null');
+    cmWaitUntil($page, $open);
+
     expect((bool) $page->script($open))->toBeTrue()
         ->and(cmAxeViolations($page))->toBe([]);
 });
