@@ -6,12 +6,17 @@ use App\Domain\Import\ImportMessageLevel;
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Phases\Addresses\OldAddressesStep;
+use App\Domain\Import\Phases\Addresses\OldSiteUrls;
 use App\Domain\Import\Phases\Check\CheckStep;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Redirects\RedirectsStep;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
 use App\Domain\Import\Queries\ImportScreen;
+use App\Domain\Import\Tracking\ImportRunJobs;
+use App\Domain\Redirects\Queries\SiteAnswers;
+use App\Domain\Redirects\RedirectLookup;
+use App\Domain\Types\ContentTypeRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Import\FakeCompanion;
 use Tests\Fixtures\Import\ImportRecords;
 use Tests\Fixtures\Import\OldSite;
+use Tests\Fixtures\Jobs\JobsFixtures;
 
 uses(RefreshDatabase::class);
 
@@ -170,4 +176,108 @@ it('checks no address of WordPress’s own records, such as a theme’s custom C
     ]);
 
     expect(array_map(fn (ImportMessage $message): string => $message->context['address'] ?? '', ckRun($this->source, $this->run, $this->token, $site)))->toBe(['/never-came/']);
+});
+
+it('raises the phase share after each check job, staying between this phase and the next', function (): void {
+    $units = ImportRunJobs::PHASE_UNITS;
+    $phases = app(ImportRunJobs::class)->steps(ImportRunKind::Full);
+    $stepCount = count($phases);
+    $phase = array_search('check', array_map(fn ($phase): string => $phase->key(), $phases), true);
+    expect($phase)->toBeInt();
+    $jobId = JobsFixtures::job([
+        'kind' => 'import',
+        'label' => 'Import from old.example',
+        'state' => 'running',
+        'total' => $stepCount * $units,
+        'done' => $phase * $units,
+        'message' => 'Now: Address check',
+        'run_type' => 'import',
+        'run_id' => $this->run,
+        'starter' => 'operator',
+    ]);
+    // Imported posts and one attachment: the check estimates from the map, not a full walk.
+    foreach (range(1, 5) as $id) {
+        ImportRecords::entry($this->source, $this->run, 'post', (string) $id, 'created', ['teme_type' => 'post', 'teme_id' => (string) $id]);
+    }
+    ImportRecords::entry($this->source, $this->run, 'attachment', '9', 'created', ['teme_type' => 'media', 'teme_id' => 'm9']);
+    $site = (new OldSite)
+        ->urls('post', array_map(
+            fn (int $id): array => ['id' => $id, 'type' => 'post', 'url' => OldSite::HOME.'/p-'.$id.'/'],
+            range(1, 5),
+        ))
+        ->urls('attachment_file', [['id' => 9, 'files' => ['full' => OldSite::HOME.'/wp-content/uploads/a.jpg']]]);
+    $step = new CheckStep(
+        app(OldSiteUrls::class),
+        app(SiteAnswers::class),
+        app(ContentTypeRegistry::class),
+        app(RedirectLookup::class),
+        app(ImportRunJobs::class),
+        budget: 0,
+    );
+    $progress = fn (): object => DB::table('tracked_jobs')->where('id', $jobId)->first(['done', 'total', 'message']);
+    $run = fn (?string $cursor) => scElevated(fn () => $step->run(OldSite::context($this->source, $this->run), $site, $cursor));
+    $phaseStart = $phase * $units;
+    $phaseEnd = ($phase + 1) * $units;
+
+    $first = $run(null);
+    $afterFirst = $progress();
+
+    expect($first->cursor)->not->toBeNull()
+        ->and($afterFirst->total)->toBe($stepCount * $units)
+        ->and($afterFirst->done)->toBeGreaterThan($phaseStart)
+        ->and($afterFirst->done)->toBeLessThan($phaseEnd)
+        ->and($afterFirst->message)->toContain('post');
+
+    $cursor = $first->cursor;
+    $previous = $afterFirst->done;
+    $sawMedia = str_contains((string) $afterFirst->message, 'media');
+
+    while ($cursor !== null) {
+        $cursor = $run($cursor)->cursor;
+        $now = $progress();
+        $sawMedia = $sawMedia || str_contains((string) $now->message, 'media');
+        expect($now->done)->toBeGreaterThanOrEqual($previous)
+            ->and($now->done)->toBeLessThanOrEqual($phaseEnd);
+        $previous = $now->done;
+    }
+
+    expect($progress()->done)->toBe($phaseEnd)
+        ->and($sawMedia)->toBeTrue();
+});
+
+it('does not walk every old-site address page only to count them when the check starts', function (): void {
+    $units = ImportRunJobs::PHASE_UNITS;
+    $phases = app(ImportRunJobs::class)->steps(ImportRunKind::Full);
+    $phase = array_search('check', array_map(fn ($phase): string => $phase->key(), $phases), true);
+    $jobId = JobsFixtures::job([
+        'kind' => 'import',
+        'label' => 'Import from old.example',
+        'state' => 'running',
+        'total' => count($phases) * $units,
+        'done' => $phase * $units,
+        'message' => 'Now: Address check',
+        'run_type' => 'import',
+        'run_id' => $this->run,
+        'starter' => 'operator',
+    ]);
+    foreach (range(1, 501) as $id) {
+        ImportRecords::entry($this->source, $this->run, 'post', (string) $id, 'created', ['teme_type' => 'post', 'teme_id' => (string) $id]);
+    }
+    $site = (new OldSite)->urls('post', array_map(
+        fn (int $id): array => ['id' => $id, 'type' => 'post', 'url' => OldSite::HOME.'/p-'.$id.'/'],
+        range(1, 501),
+    ));
+    $step = new CheckStep(
+        app(OldSiteUrls::class),
+        app(SiteAnswers::class),
+        app(ContentTypeRegistry::class),
+        app(RedirectLookup::class),
+        app(ImportRunJobs::class),
+        budget: 0,
+    );
+
+    scElevated(fn () => $step->run(OldSite::context($this->source, $this->run), $site, null));
+
+    expect($site->urlRequests())->toBe(['post:0'])
+        ->and(DB::table('tracked_jobs')->where('id', $jobId)->value('message'))->toContain('Checked');
 });
