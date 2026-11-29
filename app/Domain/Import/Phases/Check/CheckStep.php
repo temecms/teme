@@ -6,6 +6,8 @@
  * reader's request would meet it; each one that doesn't answer listed, an
  * error that holds up "Ready to switch". Fifty seconds a job, carried on
  * after the last address done; started again, it starts its messages again.
+ * Each job reports how far it has come on the run's tracked job when one is
+ * live, so the import screen's bar moves within the phase.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -29,6 +31,7 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Source\SourceReader;
+use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Import\WordPressRecords;
 use App\Domain\Redirects\Queries\SiteAnswers;
 use App\Domain\Redirects\RedirectLookup;
@@ -51,7 +54,17 @@ final readonly class CheckStep implements StepPhase
     /** The kinds of the old site's addresses that are its media's: left on the old site when a file's media are kept there as links. */
     private const array MEDIA_KINDS = ['attachment_page', 'attachment_file'];
 
-    public function __construct(private OldSiteUrls $urls, private SiteAnswers $answers, private ContentTypeRegistry $types, private RedirectLookup $redirects) {}
+    /**
+     * @param  int  $budget  seconds a job checks for; tests pass 0 so one address fills a job
+     */
+    public function __construct(
+        private OldSiteUrls $urls,
+        private SiteAnswers $answers,
+        private ContentTypeRegistry $types,
+        private RedirectLookup $redirects,
+        private ImportRunJobs $tracking,
+        private int $budget = self::BUDGET,
+    ) {}
 
     public function key(): string
     {
@@ -83,36 +96,65 @@ final readonly class CheckStep implements StepPhase
         $started = microtime(true);
         $messages = [];
         $others = [];
-        // The old file addresses the uploads rule answers, counted across jobs after the cursor's |.
-        [$position, $files] = self::counted($cursor);
+        // The old file addresses the uploads rule answers, and the address totals and count, across jobs after the cursor's |.
+        [$position, $files, $known, $doneBefore] = self::counted($cursor);
         // Media kept on the old site, as links or until the picture pass, as the person chose: their addresses aren't Teme's to answer yet.
         $kept = $context->keepsOldSiteMedia();
         $kinds = $kept ? array_values(array_diff(OldSiteUrls::KINDS, self::MEDIA_KINDS)) : OldSiteUrls::KINDS;
+        // Only when the run has a live job: count addresses once so each job can report how far it has come.
+        $track = $this->tracking->liveJob($context->runId) !== null;
+        $totals = $track ? ($known ?? $this->totals($reader, $kinds)) : null;
+        $checked = 0;
+        $group = 'article';
 
         while (true) {
             $page = $this->urls->page($reader, $kinds, $position);
             $position = $page['cursor'];
+            $group = in_array($page['kind'], self::MEDIA_KINDS, true) ? 'media' : 'article';
 
             foreach ($page['items'] as $item) {
+                $n = self::itemAddresses($page['kind'], $item);
                 $messages = [...$messages, ...$this->item($page['kind'], $item, $host, $others, $files, $kept)];
+                $checked += $n;
 
                 // Out of time inside a page: carry on after this item. The home page and the archives come whole.
-                if (microtime(true) - $started >= self::BUDGET && $page['kind'] !== 'archive') {
+                if (microtime(true) - $started >= $this->budget && $page['kind'] !== 'archive') {
                     $position = $page['kind'].':'.(int) ($item['id'] ?? 0);
 
                     break 2;
                 }
             }
 
-            if ($position === null || microtime(true) - $started >= self::BUDGET) {
+            if ($position === null || microtime(true) - $started >= $this->budget) {
                 break;
             }
         }
 
         $messages = [...$messages, ...$this->otherHosts($context->runId, $others)];
+        $done = $doneBefore + $checked;
+
+        if ($totals !== null) {
+            $total = max($totals['all'], $done);
+            $articleTotal = $totals['article'];
+            $inMedia = $group === 'media';
+            $groupDone = $inMedia ? max(0, $done - $articleTotal) : min($done, $articleTotal);
+            $groupTotal = $inMedia ? max(0, $total - $articleTotal) : $articleTotal;
+            $this->tracking->within(
+                $context->runId,
+                min($done, $total),
+                $total,
+                self::progressWords($group, $groupDone, max($groupTotal, $groupDone)),
+                $context->actor,
+            );
+        }
 
         if ($position !== null) {
-            return StepResult::continueAt($position.'|'.$files, $messages);
+            $mark = $position.'|'.$files;
+
+            return StepResult::continueAt(
+                $totals === null ? $mark : $mark.'|'.$totals['all'].'|'.$done.'|'.$totals['article'],
+                $messages,
+            );
         }
 
         if ($files > 0) {
@@ -131,20 +173,96 @@ final readonly class CheckStep implements StepPhase
     }
 
     /**
-     * The position a cursor holds, and how many old file addresses the jobs
-     * before counted.
+     * The position a cursor holds, how many old file addresses the jobs
+     * before counted, the address totals when an earlier job learned them,
+     * and how many addresses those jobs already checked.
      *
-     * @return array{0: string|null, 1: int}
+     * @return array{0: string|null, 1: int, 2: array{all: int, article: int, media: int}|null, 3: int}
      */
     private static function counted(?string $cursor): array
     {
         if ($cursor === null) {
-            return [null, 0];
+            return [null, 0, null, 0];
         }
 
-        $at = strrpos($cursor, '|');
+        // Legacy cursors were `kind:id` or `kind:id|files` before progress began storing the totals and count.
+        if (! str_contains($cursor, '|')) {
+            return [$cursor, 0, null, 0];
+        }
 
-        return $at === false ? [$cursor, 0] : [substr($cursor, 0, $at), max(0, (int) substr($cursor, $at + 1))];
+        $parts = explode('|', $cursor, 5);
+        $all = isset($parts[2]) && $parts[2] !== '' ? max(0, (int) $parts[2]) : null;
+        $article = isset($parts[4]) ? max(0, (int) $parts[4]) : $all;
+        $known = $all === null ? null : [
+            'all' => $all,
+            'article' => (int) $article,
+            'media' => max(0, $all - (int) $article),
+        ];
+
+        return [
+            $parts[0] === '' ? null : $parts[0],
+            max(0, (int) ($parts[1] ?? 0)),
+            $known,
+            isset($parts[3]) ? max(0, (int) $parts[3]) : 0,
+        ];
+    }
+
+    /**
+     * How many addresses of these kinds the companion lists, split into
+     * article addresses and media addresses.
+     *
+     * @param  list<string>  $kinds
+     *
+     * @return array{all: int, article: int, media: int}
+     */
+    private function totals(SourceReader $reader, array $kinds): array
+    {
+        $article = 0;
+        $media = 0;
+        $position = null;
+
+        while (true) {
+            $page = $this->urls->page($reader, $kinds, $position);
+            $position = $page['cursor'];
+            $into = in_array($page['kind'], self::MEDIA_KINDS, true) ? 'media' : 'article';
+
+            foreach ($page['items'] as $item) {
+                $n = self::itemAddresses($page['kind'], $item);
+                $into === 'media' ? $media += $n : $article += $n;
+            }
+
+            if ($position === null) {
+                return ['all' => $article + $media, 'article' => $article, 'media' => $media];
+            }
+        }
+    }
+
+    /**
+     * How many addresses one companion item holds.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    private static function itemAddresses(string $kind, array $item): int
+    {
+        if (WordPressRecords::internal(is_string($item['type'] ?? null) ? $item['type'] : '', is_string($item['status'] ?? null) ? $item['status'] : '')) {
+            return 0;
+        }
+
+        if ($kind === 'attachment_file') {
+            return count(array_values(array_unique(array_filter((array) ($item['files'] ?? []), is_string(...)))));
+        }
+
+        return is_string($item['url'] ?? null) && $item['url'] !== '' ? 1 : 0;
+    }
+
+    /**
+     * The job's words for how far this group of addresses has come.
+     */
+    private static function progressWords(string $group, int $done, int $total): string
+    {
+        $what = $group === 'media' ? 'media addresses' : 'article addresses';
+
+        return 'Checked '.number_format($done).' of '.number_format($total).' '.$what;
     }
 
     /**

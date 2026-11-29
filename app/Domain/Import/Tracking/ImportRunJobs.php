@@ -75,6 +75,46 @@ final readonly class ImportRunJobs
     }
 
     /**
+     * Reports how far a long step has come within its phase: absolute done
+     * and total (as BringBackPageParents does for its own job), with the
+     * step's own words. A phase that overrode the job's totals is brought
+     * back to the phase count when report() runs next.
+     */
+    public function within(string $runId, int $done, int $total, string $message, JobActor $actor): void
+    {
+        try {
+            $jobId = $this->liveJob($runId);
+            $job = $this->jobs->ofRun(self::RUN_TYPE, $runId)[0] ?? null;
+
+            if ($jobId === null || $job === null) {
+                return;
+            }
+
+            // ReportJobProgress only adds to done: shrink the total first when
+            // the job still holds a higher phase-index done from before this step.
+            if ($job['done'] > $done) {
+                app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
+                    $jobId,
+                    advancedBy: 0,
+                    total: $done,
+                    actorId: $actor->userId,
+                ));
+                $job = $this->jobs->ofRun(self::RUN_TYPE, $runId)[0];
+            }
+
+            app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
+                $jobId,
+                advancedBy: max(0, $done - $job['done']),
+                total: $total,
+                message: $message,
+                actorId: $actor->userId,
+            ));
+        } catch (Throwable $failure) {
+            self::tell($runId, $failure);
+        }
+    }
+
+    /**
      * Ends the run's live job with the run: finished, with its counts; or
      * failed, in the run's own stop message. A job that has already ended (a
      * cancel) stays as it ended. Called by FinishImportRun and StopImportRun
@@ -126,11 +166,25 @@ final readonly class ImportRunJobs
 
         $steps = $this->steps($run->kind, $run->file_id !== null);
         $now = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
+        $target = $now === false ? 0 : $now;
+        $total = count($steps);
+
+        // A long step may have raised done/total above the phase count: shrink
+        // done to this phase's index first so the bar returns to phase progress.
+        if ($job['done'] > $target || ($job['total'] !== null && $job['total'] !== $total)) {
+            app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
+                $job['id'],
+                advancedBy: 0,
+                total: $target,
+                actorId: $actor->userId,
+            ));
+            $job = $this->jobs->ofRun(self::RUN_TYPE, $runId)[0];
+        }
 
         app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
             $job['id'],
-            advancedBy: max(0, ($now === false ? 0 : $now) - $job['done']),
-            total: count($steps),
+            advancedBy: max(0, $target - $job['done']),
+            total: $total,
             message: $now === false ? null : 'Now: '.$steps[$now]->label(),
             actorId: $actor->userId,
         ));
