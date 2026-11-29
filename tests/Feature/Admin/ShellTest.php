@@ -52,6 +52,17 @@ it('names the drawer under 768 pixels as the main menu', function (): void {
         ->not->toContain('Displays the mobile sidebar.');
 });
 
+it('closes the phone menu only on a real page visit, not a partial or same-URL reload', function (): void {
+    $sidebar = uiComponent('components/ui/sidebar.tsx');
+
+    expect($sidebar)
+        ->toContain('visit.only.length')
+        ->toContain('visit.except.length')
+        ->toContain('pathname + visit.url.search')
+        ->toContain('document.querySelector<HTMLElement>("main h1")')
+        ->not->toContain('focusAfterPhoneNav.current = open');
+});
+
 it('puts Search or jump to at the top of the sidebar, opening the palette', function (): void {
     expect(uiComponent('components/app-sidebar.tsx'))
         ->toContain('Search or jump to')

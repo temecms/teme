@@ -66,9 +66,51 @@ it('closes the phone menu when a page is chosen', function (): void {
         JS))->toBeTrue()
         ->and((bool) $page->script(<<<'JS'
             () => {
-                const heading = document.querySelector('main h1, h1');
+                const heading = document.querySelector('main h1') ?? document.querySelector('h1');
                 return heading !== null && document.activeElement === heading;
             }
             JS))->toBeTrue()
+        ->and(cmAxeViolations($page))->toBe([]);
+});
+
+it('keeps the phone menu open after expanding a section, a Customise tick, and a poll', function (): void {
+    $page = cmSignIn($this->admin)->resize(375, 812);
+
+    $page->click('[data-sidebar="trigger"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-mobile="true"][role="dialog"][data-state="open"]\') !== null');
+
+    $open = <<<'JS'
+        (() => {
+            const drawer = document.querySelector('[data-mobile="true"][role="dialog"]');
+            return drawer !== null && drawer.getAttribute('data-state') === 'open';
+        })()
+        JS;
+
+    $page->click('[aria-label="Show or hide Content"]');
+    cmWaitUntil($page, $open);
+
+    $page->click('[data-test="personalise-menu"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="personalise-menu-panel"]\') !== null');
+    $page->click('[data-test="personalise-media"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="nav-media"]\') === null');
+    cmWaitUntil($page, $open);
+
+    // A poll is a partial reload: only props change, the address does not.
+    $page->script(<<<'JS'
+        () => {
+            document.dispatchEvent(new CustomEvent('inertia:start', {
+                detail: {
+                    visit: {
+                        only: ['nav'],
+                        except: [],
+                        url: new URL(window.location.href),
+                    },
+                },
+            }));
+        }
+        JS);
+    cmWaitUntil($page, $open);
+
+    expect((bool) $page->script($open))->toBeTrue()
         ->and(cmAxeViolations($page))->toBe([]);
 });
