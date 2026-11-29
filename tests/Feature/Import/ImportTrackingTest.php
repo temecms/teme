@@ -20,6 +20,7 @@ use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Import\Tracking\ImportJobKind;
+use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Jobs\JobKinds;
 use App\Domain\Jobs\Operations\CancelJob;
 use App\Domain\Jobs\Operations\Input\CancelJobInput;
@@ -82,13 +83,14 @@ beforeEach(function (): void {
 
 it('starts the run’s job as the run begins, labelled for the site, its steps as its total (I-1714)', function (): void {
     $run = ($this->start)($this->admin);
+    $units = ImportRunJobs::PHASE_UNITS;
 
     expect(($this->jobs)($run->id))->toHaveCount(1)
         ->and(($this->jobs)($run->id)[0])->toMatchArray([
             'kind' => 'import',
             'label' => 'Import from old.example',
             'state' => 'running',
-            'total' => 2,
+            'total' => 2 * $units,
             'done' => 0,
             'message' => 'Now: People',
             'startedBy' => ['kind' => 'person', 'name' => 'Ada Admin'],
@@ -97,10 +99,11 @@ it('starts the run’s job as the run begins, labelled for the site, its steps a
 
 it('reports each step the run reaches as its phase ends', function (): void {
     $run = ($this->start)($this->admin);
+    $units = ImportRunJobs::PHASE_UNITS;
 
     ($this->phaseEnds)($run, JobActor::person($this->admin->id));
 
-    expect(($this->jobs)($run->id)[0])->toMatchArray(['state' => 'running', 'done' => 1, 'total' => 2, 'message' => 'Now: Notes', 'percent' => 50]);
+    expect(($this->jobs)($run->id)[0])->toMatchArray(['state' => 'running', 'done' => $units, 'total' => 2 * $units, 'message' => 'Now: Notes', 'percent' => 50]);
 });
 
 it('finishes the run’s job with the run’s counts as the run finishes on the synchronous queue, and tells whoever started it', function (): void {
@@ -111,7 +114,7 @@ it('finishes the run’s job with the run’s counts as the run finishes on the 
         ->and(($this->jobs)($run->id)[0])->toMatchArray([
             'state' => 'finished',
             'message' => '3 created, 0 updated, 1 skipped, 1 failed, 4 with warnings.',
-            'done' => 2,
+            'done' => 2 * ImportRunJobs::PHASE_UNITS,
             'percent' => 100,
         ])
         ->and(($this->inbox)($this->admin))->toBe(['Finished: Import from old.example']);
@@ -121,7 +124,7 @@ it('fails the run’s job in a phase’s own words when the phase stops the run 
     $run = importRun($this->source, $this->admin, choices: ['stop-step' => true]);
 
     expect($run->state)->toBe(ImportRunState::Stopped)
-        ->and(($this->jobs)($run->id)[0])->toMatchArray(['state' => 'failed', 'done' => 1, 'message' => 'Stopped by the fixture step.'])
+        ->and(($this->jobs)($run->id)[0])->toMatchArray(['state' => 'failed', 'done' => ImportRunJobs::PHASE_UNITS, 'message' => 'Stopped by the fixture step.'])
         ->and(($this->inbox)($this->admin))->toBe(['Failed: Import from old.example']);
 });
 
@@ -270,7 +273,7 @@ it('reports an import the operator started on a worker with no elevation of its 
     ($this->phaseEnds)($run, $page->actor);
 
     expect($page->actor->isOperator())->toBeTrue()
-        ->and(($this->jobs)($run->id)[0])->toMatchArray(['done' => 1, 'message' => 'Now: Notes', 'startedBy' => ['kind' => 'operator', 'name' => null]]);
+        ->and(($this->jobs)($run->id)[0])->toMatchArray(['done' => ImportRunJobs::PHASE_UNITS, 'message' => 'Now: Notes', 'startedBy' => ['kind' => 'operator', 'name' => null]]);
 });
 
 it('still imports when the run’s job can’t be recorded, and reports why', function (): void {

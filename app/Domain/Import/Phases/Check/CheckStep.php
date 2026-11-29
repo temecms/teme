@@ -7,7 +7,8 @@
  * error that holds up "Ready to switch". Fifty seconds a job, carried on
  * after the last address done; started again, it starts its messages again.
  * Each job reports how far it has come on the run's tracked job when one is
- * live, so the import screen's bar moves within the phase.
+ * live, as a share of this phase on the phase scale, so the import screen's
+ * bar moves within the phase without replacing the whole-run total.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -101,16 +102,16 @@ final readonly class CheckStep implements StepPhase
         // Media kept on the old site, as links or until the picture pass, as the person chose: their addresses aren't Teme's to answer yet.
         $kept = $context->keepsOldSiteMedia();
         $kinds = $kept ? array_values(array_diff(OldSiteUrls::KINDS, self::MEDIA_KINDS)) : OldSiteUrls::KINDS;
-        // Only when the run has a live job: count addresses once so each job can report how far it has come.
+        // Only when the run has a live job: estimate from what was imported, never a full old-site walk.
         $track = $this->tracking->liveJob($context->runId) !== null;
-        $totals = $track ? ($known ?? $this->totals($reader, $kinds)) : null;
+        $totals = $track ? ($known ?? $this->totals($context->sourceId, $kinds)) : null;
         $checked = 0;
-        $group = 'article';
+        $kind = $kinds[0];
 
         while (true) {
             $page = $this->urls->page($reader, $kinds, $position);
             $position = $page['cursor'];
-            $group = in_array($page['kind'], self::MEDIA_KINDS, true) ? 'media' : 'article';
+            $kind = $page['kind'];
 
             foreach ($page['items'] as $item) {
                 $n = self::itemAddresses($page['kind'], $item);
@@ -134,16 +135,18 @@ final readonly class CheckStep implements StepPhase
         $done = $doneBefore + $checked;
 
         if ($totals !== null) {
+            // Grow the estimate when this job checked more than the map foresaw (count as entered).
             $total = max($totals['all'], $done);
-            $articleTotal = $totals['article'];
-            $inMedia = $group === 'media';
-            $groupDone = $inMedia ? max(0, $done - $articleTotal) : min($done, $articleTotal);
-            $groupTotal = $inMedia ? max(0, $total - $articleTotal) : $articleTotal;
+            // The phase's last job fills the share so the bar reaches the next phase.
+            $reported = $position === null ? $total : min($done, $total);
+            $beforeKind = self::beforeKind($totals['byKind'], $kinds, $kind);
+            $kindProgress = max(0, $done - $beforeKind);
+            $kindTotal = max($totals['byKind'][$kind] ?? 0, $kindProgress);
             $this->tracking->within(
                 $context->runId,
-                min($done, $total),
+                $reported,
                 $total,
-                self::progressWords($group, $groupDone, max($groupTotal, $groupDone)),
+                self::progressWords($kind, $kindProgress, $kindTotal),
                 $context->actor,
             );
         }
@@ -152,7 +155,7 @@ final readonly class CheckStep implements StepPhase
             $mark = $position.'|'.$files;
 
             return StepResult::continueAt(
-                $totals === null ? $mark : $mark.'|'.$totals['all'].'|'.$done.'|'.$totals['article'],
+                $totals === null ? $mark : $mark.'|'.max($totals['all'], $done).'|'.$done.'|'.self::encodeKinds($totals['byKind']),
                 $messages,
             );
         }
@@ -177,7 +180,7 @@ final readonly class CheckStep implements StepPhase
      * before counted, the address totals when an earlier job learned them,
      * and how many addresses those jobs already checked.
      *
-     * @return array{0: string|null, 1: int, 2: array{all: int, article: int, media: int}|null, 3: int}
+     * @return array{0: string|null, 1: int, 2: array{all: int, byKind: array<string, int>}|null, 3: int}
      */
     private static function counted(?string $cursor): array
     {
@@ -192,11 +195,10 @@ final readonly class CheckStep implements StepPhase
 
         $parts = explode('|', $cursor, 5);
         $all = isset($parts[2]) && $parts[2] !== '' ? max(0, (int) $parts[2]) : null;
-        $article = isset($parts[4]) ? max(0, (int) $parts[4]) : $all;
-        $known = $all === null ? null : [
+        $byKind = isset($parts[4]) ? self::decodeKinds($parts[4]) : null;
+        $known = $all === null || $byKind === null ? null : [
             'all' => $all,
-            'article' => (int) $article,
-            'media' => max(0, $all - (int) $article),
+            'byKind' => $byKind,
         ];
 
         return [
@@ -208,33 +210,98 @@ final readonly class CheckStep implements StepPhase
     }
 
     /**
-     * How many addresses of these kinds the companion lists, split into
-     * article addresses and media addresses.
+     * How many addresses of these kinds the import already brought, from the
+     * map — never a walk of the old site's url pages.
      *
      * @param  list<string>  $kinds
      *
-     * @return array{all: int, article: int, media: int}
+     * @return array{all: int, byKind: array<string, int>}
      */
-    private function totals(SourceReader $reader, array $kinds): array
+    private function totals(string $sourceId, array $kinds): array
     {
-        $article = 0;
-        $media = 0;
-        $position = null;
+        $counts = DB::table('import_map')
+            ->where('source_id', $sourceId)
+            ->whereNotNull('teme_id')
+            ->selectRaw('object_type, count(*)::int as n')
+            ->groupBy('object_type')
+            ->pluck('n', 'object_type');
 
-        while (true) {
-            $page = $this->urls->page($reader, $kinds, $position);
-            $position = $page['cursor'];
-            $into = in_array($page['kind'], self::MEDIA_KINDS, true) ? 'media' : 'article';
+        $byKind = [];
 
-            foreach ($page['items'] as $item) {
-                $n = self::itemAddresses($page['kind'], $item);
-                $into === 'media' ? $media += $n : $article += $n;
-            }
-
-            if ($position === null) {
-                return ['all' => $article + $media, 'article' => $article, 'media' => $media];
-            }
+        foreach ($kinds as $kind) {
+            $byKind[$kind] = match ($kind) {
+                'post' => (int) ($counts['post'] ?? 0),
+                'term' => (int) ($counts['term'] ?? 0),
+                'author' => (int) ($counts['user'] ?? 0),
+                'attachment_page', 'attachment_file' => (int) ($counts['attachment'] ?? 0),
+                // The home page, and any type archives the companion lists: at least one.
+                'archive' => 1,
+                default => 0,
+            };
         }
+
+        return ['all' => array_sum($byKind), 'byKind' => $byKind];
+    }
+
+    /**
+     * How many addresses the kinds before $kind hold, in read order.
+     *
+     * @param  array<string, int>  $byKind
+     * @param  list<string>  $kinds
+     */
+    private static function beforeKind(array $byKind, array $kinds, string $kind): int
+    {
+        $before = 0;
+
+        foreach ($kinds as $each) {
+            if ($each === $kind) {
+                return $before;
+            }
+
+            $before += $byKind[$each] ?? 0;
+        }
+
+        return $before;
+    }
+
+    /**
+     * Per-kind totals for the cursor, as `kind:n,kind:n`.
+     *
+     * @param  array<string, int>  $byKind
+     */
+    private static function encodeKinds(array $byKind): string
+    {
+        $parts = [];
+
+        foreach ($byKind as $kind => $count) {
+            $parts[] = $kind.':'.max(0, $count);
+        }
+
+        return implode(',', $parts);
+    }
+
+    /**
+     * @return array<string, int>|null
+     */
+    private static function decodeKinds(string $encoded): ?array
+    {
+        if ($encoded === '' || ! str_contains($encoded, ':')) {
+            return null;
+        }
+
+        $byKind = [];
+
+        foreach (explode(',', $encoded) as $part) {
+            [$kind, $count] = array_pad(explode(':', $part, 2), 2, null);
+
+            if (! is_string($kind) || $kind === '' || $count === null || ! ctype_digit((string) $count)) {
+                return null;
+            }
+
+            $byKind[$kind] = (int) $count;
+        }
+
+        return $byKind;
     }
 
     /**
@@ -256,13 +323,22 @@ final readonly class CheckStep implements StepPhase
     }
 
     /**
-     * The job's words for how far this group of addresses has come.
+     * The job's words for how far this kind of addresses has come.
      */
-    private static function progressWords(string $group, int $done, int $total): string
+    private static function progressWords(string $kind, int $done, int $total): string
     {
-        $what = $group === 'media' ? 'media addresses' : 'article addresses';
+        $done = number_format($done);
+        $total = number_format($total);
 
-        return 'Checked '.number_format($done).' of '.number_format($total).' '.$what;
+        return match ($kind) {
+            'post' => __('Checked :done of :total post addresses', ['done' => $done, 'total' => $total]),
+            'term' => __('Checked :done of :total term addresses', ['done' => $done, 'total' => $total]),
+            'author' => __('Checked :done of :total author addresses', ['done' => $done, 'total' => $total]),
+            'attachment_page' => __('Checked :done of :total attachment page addresses', ['done' => $done, 'total' => $total]),
+            'attachment_file' => __('Checked :done of :total media file addresses', ['done' => $done, 'total' => $total]),
+            'archive' => __('Checked :done of :total archive addresses', ['done' => $done, 'total' => $total]),
+            default => __('Checked :done of :total addresses', ['done' => $done, 'total' => $total]),
+        };
     }
 
     /**

@@ -281,9 +281,7 @@ export function RunProgressSteps({
                                     ? 'done'
                                     : 'stopped',
                             running && !waiting
-                                ? (job?.message?.startsWith('Checked ')
-                                      ? job.message
-                                      : __('Under way'))
+                                ? (job?.message || __('Under way'))
                                 : running
                                   ? __('Waiting')
                                   : run.state === 'finished'

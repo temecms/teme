@@ -44,6 +44,12 @@ final readonly class ImportRunJobs
     /** The run type a run's tracked jobs carry. */
     public const string RUN_TYPE = 'import';
 
+    /**
+     * Units per phase on the run's job, so a long step can report its share
+     * without replacing the whole-run bar with its own absolute counts.
+     */
+    public const int PHASE_UNITS = 1000;
+
     public function __construct(private ImportPhases $phases, private TrackedJobList $jobs) {}
 
     /**
@@ -75,35 +81,34 @@ final readonly class ImportRunJobs
     }
 
     /**
-     * Reports how far a long step has come within its phase: absolute done
-     * and total (as BringBackPageParents does for its own job), with the
-     * step's own words. A phase that overrode the job's totals is brought
-     * back to the phase count when report() runs next.
+     * Reports how far a long step has come within its phase: the run stays
+     * on the phase scale (steps × PHASE_UNITS), and this step's share of
+     * addresses fills its unit. One write; the bar only rises.
      */
-    public function within(string $runId, int $done, int $total, string $message, JobActor $actor): void
+    public function within(string $runId, int $phaseDone, int $phaseTotal, string $message, JobActor $actor): void
     {
         try {
-            $jobId = $this->liveJob($runId);
+            $run = ImportRun::query()->find($runId);
             $job = $this->jobs->ofRun(self::RUN_TYPE, $runId)[0] ?? null;
 
-            if ($jobId === null || $job === null) {
+            if ($run === null || $job === null || JobState::from($job['state'])->ended()) {
                 return;
             }
 
-            // ReportJobProgress only adds to done: shrink the total first when
-            // the job still holds a higher phase-index done from before this step.
-            if ($job['done'] > $done) {
-                app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
-                    $jobId,
-                    advancedBy: 0,
-                    total: $done,
-                    actorId: $actor->userId,
-                ));
-                $job = $this->jobs->ofRun(self::RUN_TYPE, $runId)[0];
+            $steps = $this->steps($run->kind, $run->file_id !== null);
+            $index = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
+
+            if ($index === false) {
+                return;
             }
 
+            $units = self::PHASE_UNITS;
+            $total = count($steps) * $units;
+            $share = $phaseTotal <= 0 ? 0 : min($units, intdiv(max(0, $phaseDone) * $units, $phaseTotal));
+            $done = ($index * $units) + $share;
+
             app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
-                $jobId,
+                $job['id'],
                 advancedBy: max(0, $done - $job['done']),
                 total: $total,
                 message: $message,
@@ -152,8 +157,8 @@ final readonly class ImportRunJobs
     }
 
     /**
-     * The step the run is on, reported to its live job, the steps before it
-     * counted as done.
+     * The step the run is on, reported to its live job on the phase scale:
+     * steps × PHASE_UNITS, this step's index as done. One write.
      */
     private function progress(string $runId, JobActor $actor): void
     {
@@ -166,20 +171,9 @@ final readonly class ImportRunJobs
 
         $steps = $this->steps($run->kind, $run->file_id !== null);
         $now = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
-        $target = $now === false ? 0 : $now;
-        $total = count($steps);
-
-        // A long step may have raised done/total above the phase count: shrink
-        // done to this phase's index first so the bar returns to phase progress.
-        if ($job['done'] > $target || ($job['total'] !== null && $job['total'] !== $total)) {
-            app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
-                $job['id'],
-                advancedBy: 0,
-                total: $target,
-                actorId: $actor->userId,
-            ));
-            $job = $this->jobs->ofRun(self::RUN_TYPE, $runId)[0];
-        }
+        $units = self::PHASE_UNITS;
+        $total = count($steps) * $units;
+        $target = $now === false ? 0 : $now * $units;
 
         app(ReportJobProgress::class)->execute(new ReportJobProgressInput(
             $job['id'],
@@ -279,7 +273,7 @@ final readonly class ImportRunJobs
         app(StartJob::class)->execute(new StartJobInput(
             kind: ImportJobKind::KEY,
             label: $this->label($run),
-            total: count($this->steps($run->kind, $run->file_id !== null)),
+            total: count($this->steps($run->kind, $run->file_id !== null)) * self::PHASE_UNITS,
             runType: self::RUN_TYPE,
             runId: (string) $run->id,
             actorId: $actor->userId,
