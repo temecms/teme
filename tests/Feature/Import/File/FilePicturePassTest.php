@@ -137,7 +137,7 @@ it('tries the files again in a pass started by hand, and leaves a post changed h
     $revision = ppPost();
     docSave(Content::query()->findOrFail($revision->content_id), $this->admin, docWith(...[...$revision->document['content'], docText('Edited here.')]));
 
-    $again = app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+    $again = scElevated(fn (): array => app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id)));
     $post = ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole();
     $card = collect(ppPost()->document['content'])->firstWhere('type', 'image');
 
@@ -157,7 +157,7 @@ it('refuses a pass after an import that downloaded its pictures, or before it fi
     $run = ImportRun::query()->create(['source_id' => $file->source_id, 'file_id' => $file->id, 'kind' => ImportRunKind::Full, 'state' => $state, 'options' => ['pause_ms' => 0], 'choices' => ['media' => $media], 'started_at' => now(), 'high_water_at' => now(),
         ...($state === ImportRunState::Running ? ['phase' => 'content', 'phase_token' => strtolower((string) Str::ulid())] : ['ended_at' => now()])]);
 
-    expect(fn () => app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id)))
+    expect(fn () => scElevated(fn (): array => app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id))))
         ->toThrow(ValidationException::class, $message)
         ->and(ImportRun::query()->where('follows_run_id', $run->id)->count())->toBe(0);
 })->with([
@@ -176,7 +176,7 @@ it('shows the picture pass under the import, and brings the pictures again from 
     ]);
 
     $this->oldFilesGone = false;
-    $this->actingAs($this->admin)->post("/admin/tools/import/runs/{$run->id}/pictures")->assertRedirect();
+    $this->actingAs($this->admin)->withSession(scConfirmed())->post("/admin/tools/import/runs/{$run->id}/pictures")->assertRedirect();
 
     expect(app(ImportScreen::class)->run((string) $run->id)['picturePass'])->toMatchArray(['files' => 2, 'waiting' => 0, 'again' => false])
         ->and(collect(ppPost()->document['content'])->firstWhere('type', 'image')['attrs']['source'])->toBeNull();
@@ -191,7 +191,7 @@ it('stops counting a post whose outside pictures a person replaced here, and doe
     $revision = ppPost();
     docSave(Content::query()->findOrFail($revision->content_id), $this->admin, docWith(docText('Written afresh.')), collect((array) $revision->fields)->except(BuiltInFields::FEATURED_IMAGE)->all());
     $this->oldFilesGone = false;
-    $again = app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+    $again = scElevated(fn (): array => app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id)));
     $post = ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole();
 
     expect($first->state)->toBe(ImportRunState::Finished)
@@ -207,7 +207,7 @@ it('keeps counting a post edited elsewhere that still shows an outside picture, 
     $this->oldFilesGone = false;
     $revision = ppPost();
     docSave(Content::query()->findOrFail($revision->content_id), $this->admin, docWith(...[...$revision->document['content'], docText('Edited here.')]));
-    $again = app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id));
+    $again = scElevated(fn (): array => app(StartMediaPass::class)->execute(new StartMediaPassInput((string) $run->id, (string) $this->admin->id)));
     $post = ImportMapEntry::query()->where('object_type', 'post')->where('object_id', '12')->sole();
 
     expect($post->facts['waiting_media'])->not->toBe([])

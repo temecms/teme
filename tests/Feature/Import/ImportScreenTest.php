@@ -281,6 +281,77 @@ it('carries a stopped import on once the password is confirmed, saying so', func
     expect($run->fresh()->state)->toBe(ImportRunState::Running);
 });
 
+it('carries on after the password confirmation without a second press', function (): void {
+    $source = ($this->site)();
+    $run = ($this->running)($source);
+    app(StopImportRun::class)->execute(new StopImportRunInput($run->id, (string) $this->admin->id));
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post("/admin/tools/import/runs/{$run->id}/carry-on")
+        ->assertRedirect(route('password.confirm'));
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Stopped);
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))->assertOk();
+
+    expect($run->fresh()->state)->toBe(ImportRunState::Running)
+        ->and(app(TrackedJobList::class)->ofRun('import', $run->id))->not->toBeEmpty();
+});
+
+it('starts a catch-up after the password confirmation without a second press', function (): void {
+    $source = ($this->site)();
+    ImportRun::query()->create([
+        'source_id' => $source->id,
+        'kind' => ImportRunKind::Full,
+        'state' => ImportRunState::Finished,
+        'options' => ['pause_ms' => 500],
+        'choices' => ['owner' => (string) $this->grace->id],
+        'started_at' => now()->subHour(),
+        'high_water_at' => now()->subHour(),
+        'ended_at' => now()->subMinutes(30),
+    ]);
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post(($this->show)($source).'/catch-up')
+        ->assertRedirect(route('password.confirm'));
+
+    expect(ImportRun::query()->where('kind', ImportRunKind::CatchUp->value)->exists())->toBeFalse();
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))->assertOk();
+
+    $catchUp = ImportRun::query()->where('kind', ImportRunKind::CatchUp->value)->sole();
+
+    expect($catchUp->state)->toBe(ImportRunState::Running)
+        ->and(app(TrackedJobList::class)->ofRun('import', $catchUp->id))->not->toBeEmpty();
+});
+
+it('brings the pictures again after the password confirmation without a second press', function (): void {
+    $source = ($this->site)();
+    $run = ImportRun::query()->create([
+        'source_id' => $source->id,
+        'kind' => ImportRunKind::Full,
+        'state' => ImportRunState::Finished,
+        'options' => ['pause_ms' => 0],
+        'choices' => ['media' => 'later', 'owner' => (string) $this->admin->id],
+        'started_at' => now(),
+        'high_water_at' => now(),
+        'ended_at' => now(),
+    ]);
+    Queue::fake();
+
+    $this->actingAs($this->admin)->from(($this->show)($source))->post("/admin/tools/import/runs/{$run->id}/pictures")
+        ->assertRedirect(route('password.confirm'));
+
+    expect(ImportRun::query()->where('kind', ImportRunKind::MediaPass->value)->exists())->toBeFalse();
+
+    $this->withSession(scConfirmed())->get(($this->show)($source))->assertOk();
+
+    $pass = ImportRun::query()->where('kind', ImportRunKind::MediaPass->value)->sole();
+
+    // Fixture phases have no picture-pass steps, so the pass finishes at once; the job is still queued then ended.
+    expect(app(TrackedJobList::class)->ofRun('import', $pass->id))->not->toBeEmpty();
+});
+
 it('starts a catch-up with the last finished import’s choices and options', function (): void {
     $source = ($this->site)();
     importRun($source, $this->admin, choices: ['owner' => (string) $this->grace->id], options: ['pause_ms' => 500]);

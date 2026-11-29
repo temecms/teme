@@ -12,6 +12,13 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Tools\Import;
 
+use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\Operations\ContinueImportRun;
+use App\Domain\Import\Operations\Input\ContinueImportRunInput;
+use App\Domain\Import\Operations\Input\StartImportRunInput;
+use App\Domain\Import\Operations\Input\StartMediaPassInput;
+use App\Domain\Import\Operations\StartImportRun;
+use App\Domain\Import\Operations\StartMediaPass;
 use App\Domain\Import\Planning\CompanionPlugin;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
@@ -26,6 +33,7 @@ use App\Domain\Plugins\Readers\ImportReaders;
 use App\Domain\Support\Network\AddressRefused;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -52,6 +60,9 @@ final class ImportScreenController extends Controller
     {
         $site = $screen->site($source);
         abort_if($site === null, 404);
+
+        // Carry on, catch-up or pictures interrupted by the password: do it once the person is back.
+        self::resumeAfterPassword($request, $source, $screen);
 
         $latestId = $screen->latestRun($source);
         $asked = $request->query('run');
@@ -149,14 +160,98 @@ final class ImportScreenController extends Controller
      */
     private static function resumes(Request $request, string $source): bool
     {
+        $marker = $request->session()->get(ImportRunController::RESUME.$source);
         $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
 
-        if (! $request->session()->has(ImportRunController::RESUME.$source) || time() - $confirmedAt > (int) config('auth.password_timeout', 900)) {
+        // Only a start (true): carry-on, catch-up and pictures are resumed in show().
+        if ($marker !== true || time() - $confirmedAt > (int) config('auth.password_timeout', 900)) {
             return false;
         }
 
         $request->session()->forget(ImportRunController::RESUME.$source);
 
         return true;
+    }
+
+    /**
+     * Carries on, catches up or brings pictures again when the password's
+     * confirmation interrupted that press: once, now that it is confirmed.
+     */
+    private static function resumeAfterPassword(Request $request, string $source, ImportScreen $screen): void
+    {
+        $marker = $request->session()->get(ImportRunController::RESUME.$source);
+        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
+
+        if (! is_array($marker) || ! isset($marker['action']) || time() - $confirmedAt > (int) config('auth.password_timeout', 900)) {
+            return;
+        }
+
+        $actor = (string) $request->user()?->getAuthIdentifier();
+        $host = $screen->site($source)['host'] ?? '';
+
+        try {
+            $toast = match ($marker['action']) {
+                'carry-on' => self::resumeCarryOn($marker, $actor, $host),
+                'catch-up' => self::resumeCatchUp($source, $actor, $screen, $host),
+                'pictures' => self::resumePictures($marker, $actor, $host),
+                default => null,
+            };
+        } catch (ValidationException $refused) {
+            $request->session()->forget(ImportRunController::RESUME.$source);
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) $refused->validator->errors()->first()]);
+
+            return;
+        }
+
+        $request->session()->forget(ImportRunController::RESUME.$source);
+
+        if (is_string($toast)) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => $toast]);
+        }
+    }
+
+    /**
+     * @param  array{action: string, run?: string}  $marker
+     */
+    private static function resumeCarryOn(array $marker, string $actor, string $host): ?string
+    {
+        $run = $marker['run'] ?? null;
+
+        if (! is_string($run) || $run === '') {
+            return null;
+        }
+
+        app(ContinueImportRun::class)->execute(new ContinueImportRunInput($run, $actor));
+
+        return 'Carrying on the import of '.$host.'.';
+    }
+
+    private static function resumeCatchUp(string $source, string $actor, ImportScreen $screen, string $host): ?string
+    {
+        $with = $screen->catchUpWith($source);
+
+        if ($with === null) {
+            return null;
+        }
+
+        app(StartImportRun::class)->execute(new StartImportRunInput($source, ImportRunKind::CatchUp, $with['options'], $with['choices'], $actor));
+
+        return "Started a catch-up of {$host}.";
+    }
+
+    /**
+     * @param  array{action: string, run?: string}  $marker
+     */
+    private static function resumePictures(array $marker, string $actor, string $host): ?string
+    {
+        $run = $marker['run'] ?? null;
+
+        if (! is_string($run) || $run === '') {
+            return null;
+        }
+
+        app(StartMediaPass::class)->execute(new StartMediaPassInput($run, $actor));
+
+        return 'Bringing the pictures of '.$host.' again.';
     }
 }

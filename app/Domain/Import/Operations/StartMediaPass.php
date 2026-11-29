@@ -35,12 +35,18 @@ use App\Domain\Support\Security\JobActor;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Operations\OperationInput;
+use Teme\Contracts\Operations\RequiresElevation;
 
-final class StartMediaPass extends BaseOperation
+final class StartMediaPass extends BaseOperation implements RequiresElevation
 {
     use AuthorizesImports;
 
     public function __construct(private readonly ImportPhases $phases, private readonly ImportRuns $runs) {}
+
+    public function requiresElevation(OperationInput $input): bool
+    {
+        return $input->actorId() !== null;
+    }
 
     protected function authorize(OperationInput $input): void
     {

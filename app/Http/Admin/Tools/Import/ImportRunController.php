@@ -88,9 +88,16 @@ final class ImportRunController extends Controller
 
         try {
             $start->execute(new StartImportRunInput($source, ImportRunKind::CatchUp, $with['options'] ?? [], $with['choices'] ?? [], self::actor($request)));
+        } catch (ElevationRequiredException $ask) {
+            // So the catch-up starts once the password is confirmed, without a second press.
+            $request->session()->put(self::RESUME.$source, ['action' => 'catch-up']);
+
+            throw $ask;
         } catch (ValidationException $refused) {
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
+
+        $request->session()->forget(self::RESUME.$source);
 
         return self::told("Started a catch-up of {$site['host']}.");
     }
@@ -122,15 +129,22 @@ final class ImportRunController extends Controller
 
         try {
             $continue->execute(new ContinueImportRunInput($run, self::actor($request)));
+        } catch (ElevationRequiredException $ask) {
+            // So the run carries on once the password is confirmed, without a second press.
+            $request->session()->put(self::RESUME.$source, ['action' => 'carry-on', 'run' => $run]);
+
+            throw $ask;
         } catch (ValidationException $refused) {
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
+
+        $request->session()->forget(self::RESUME.$source);
 
         return self::told('Carrying on the import of '.($screen->site($source)['host'] ?? '').'.');
     }
 
     /**
-     * Brings the pictures of an import that brought the articles first, again: a new picture pass (#716).
+     * Brings the pictures of an import that brought the articles first, again: a new picture pass.
      */
     public function pictures(Request $request, string $run, ImportScreen $screen, StartMediaPass $pass): RedirectResponse
     {
@@ -139,9 +153,16 @@ final class ImportRunController extends Controller
 
         try {
             $pass->execute(new StartMediaPassInput($run, self::actor($request)));
+        } catch (ElevationRequiredException $ask) {
+            // So the picture pass starts once the password is confirmed, without a second press.
+            $request->session()->put(self::RESUME.$source, ['action' => 'pictures', 'run' => $run]);
+
+            throw $ask;
         } catch (ValidationException $refused) {
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
+
+        $request->session()->forget(self::RESUME.$source);
 
         return self::told('Bringing the pictures of '.($screen->site($source)['host'] ?? '').' again.');
     }
