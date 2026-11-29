@@ -75,3 +75,15 @@ it('clears the trusted-host list once a request is answered, so later code in th
     expect(fn () => Request::create('http://Other.Example/harbour/')->getSchemeAndHttpHost())->not->toThrow(Throwable::class)
         ->and(Request::create('http://Other.Example/harbour/')->getSchemeAndHttpHost())->toBe('http://other.example');
 });
+
+it('answers /up for a request addressed to an IP address, with or without a port', function (string $host): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://{$host}/up")->assertOk();
+})->with(['10.0.3.7:8080', '10.0.3.7', '[fd00::7]:8080', '[fd00::7]']);
+
+it('refuses every other path addressed to an IP address', function (string $path): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://10.0.3.7:8080{$path}")->assertStatus(400);
+})->with(['/', '/admin', '/up/more', '/api/v1/posts']);
+
+it('refuses /up addressed to a host name that is not the site’s, and to one that only looks like an IP', function (string $host): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])->get("http://{$host}/up")->assertStatus(400);
+})->with(['evil.example', '10.0.3.7.evil.example', 'ten.0.3.7']);
