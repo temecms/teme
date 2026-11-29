@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.9.1] — 2026-11-29
+
+### Fixed
+
+- **Database passwords stay out of logs.** A connection address pasted into `DB_HOST` (or the test restore's host settings) is caught before Teme connects, with one sentence saying which setting to use instead, and any database password in an error Teme reports, logs or stores as a failed job is replaced with `***` (#238).
+- **Imports:** after the password confirmation, Carry on and catch-up go on without a second press (#809), and the address check shows how far it has come, within its phase (#812).
+- **Plugins:** `ContentReader::published()` gives a published item its published title, never the title of a draft saved over it (#819), and a job that fails for good no longer offers a retry in the person's inbox (#834).
+- **The admin on a phone:** choosing a page closes the menu; expanding a section, ticking Customise menu, or a page refreshing itself leaves it open (#454).
+- **Enabling a plugin with content types** shows a short notice in plain names; the full list, grouped by what was added, taken over, changed or no longer in its file, is under What changed on its row (#626).
+- **Comments list:** a long title in "In response to" wraps in its cell, and its full text shows on hover (#807).
+
+### Changed
+
+- **Database addresses as URLs:** the weekly test restore's spare database and restore account take a URL (`TEME_VERIFY_DATABASE_URL`, `TEME_RESTORE_DATABASE_URL`), or the site's own `DATABASE_URL`, read setting by setting; the database name is always the connection's own (#838).
+- **Hosts that start a site's parts together or can't set a user:** two commands in the image, `teme-installer` (the installer part's entrypoint, dropping to the installer's own user) and `teme-installer-check` (runs the installer's check as a release step) (#804, #841).
+- **Logs:** the image writes each line as JSON, with its level and stack trace; `LOG_STDERR_FORMATTER=default` gives plain lines again (#840).
+- **Health check:** `/up` answers a request addressed to the container's own IP address, for hosts that check a part that way; every other page still answers only the site's address (#839).
+
 ## [1.9.0] — 2026-11-29
 
 ### Added
