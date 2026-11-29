@@ -1,7 +1,8 @@
 <?php
 
 /**
- * What FailJob needs: the job, what went wrong and who is reporting.
+ * What FailJob needs: the job, what went wrong, who is reporting, and
+ * whether the failure is for good (no retry wording or inbox action).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -20,6 +21,7 @@ final readonly class FailJobInput implements OperationInput
         public string $jobId,
         public string $message,
         public ?string $actorId = null,
+        public bool $permanent = false,
     ) {}
 
     public function actorId(): ?string

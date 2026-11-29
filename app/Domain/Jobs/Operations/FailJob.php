@@ -1,7 +1,10 @@
 <?php
 
 /**
- * Ends a piece of work as failed, with what went wrong, and tells whoever started it in their inbox that retrying carries on (I-1714). A job that has already ended stays as it ended.
+ * Ends a piece of work as failed, with what went wrong, and tells whoever
+ * started it in their inbox: that retrying carries on (I-1714), or — when
+ * the failure is for good — that it won't be tried again, with no retry
+ * action (issue 834). A job that has already ended stays as it ended.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -59,8 +62,10 @@ final class FailJob extends BaseOperation
                 recipientId: (string) $job->started_by,
                 kind: 'job.failed',
                 title: __('Failed: :label', ['label' => $job->label]),
-                text: __(':message Retrying carries on from where it stopped.', ['message' => $input->message]),
-                link: new InboxLink('tools.jobs.index', [], JobAccess::MANAGE),
+                text: $input->permanent
+                    ? __(':message It won’t be tried again.', ['message' => $input->message])
+                    : __(':message Retrying carries on from where it stopped.', ['message' => $input->message]),
+                link: $input->permanent ? null : new InboxLink('tools.jobs.index', [], JobAccess::MANAGE),
                 actorId: $input->actorId(),
                 owner: $job->owner,
             ));

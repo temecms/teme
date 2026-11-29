@@ -233,6 +233,37 @@ it('fails a permanent JobFailed once, without a retry or a log line, whatever tr
     Exceptions::assertNotReported(JobFailed::class);
 });
 
+it('puts a permanent failure in the starter’s inbox without a retry sentence or action', function (): void {
+    ($this->enable)();
+    Queue::fake();
+    Exceptions::fake();
+    $admin = User::factory()->create()->assignRole('administrator');
+    app(CurrentJobActor::class)->set(JobActor::person($admin->id));
+    $id = ($this->jobs)()->queue('fail-for-good', []);
+
+    $job = new RunPluginJob('jobs', 'fail-for-good', $id, JobActor::person($admin->id));
+    $job->handle(
+        app(PluginRegistry::class),
+        app(PluginLoader::class),
+        app(SafeMode::class),
+        app(CancelJob::class),
+        app(FailJob::class),
+        app(FinishJob::class),
+        app(ReportJobProgress::class),
+    );
+
+    $item = DB::table('inbox_items')->where('user_id', $admin->id)->sole();
+    $body = json_decode((string) $item->body, true);
+
+    expect($item->kind)->toBe('job.failed')
+        ->and($body['text'])->toBe('Search Console isn’t connected. It won’t be tried again.')
+        ->and($body['text'])->not->toContain('Retrying')
+        ->and($body['link'])->toBeNull();
+
+    Exceptions::assertNotReported(JobFailed::class);
+    app(CurrentJobActor::class)->clear();
+});
+
 it('cuts a permanent JobFailed reason to its first line, and empty to It failed', function (string $reason, string $message): void {
     ($this->enable)();
     Queue::fake();
