@@ -12,13 +12,6 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Tools\Import;
 
-use App\Domain\Import\ImportRunKind;
-use App\Domain\Import\Operations\ContinueImportRun;
-use App\Domain\Import\Operations\Input\ContinueImportRunInput;
-use App\Domain\Import\Operations\Input\StartImportRunInput;
-use App\Domain\Import\Operations\Input\StartMediaPassInput;
-use App\Domain\Import\Operations\StartImportRun;
-use App\Domain\Import\Operations\StartMediaPass;
 use App\Domain\Import\Planning\CompanionPlugin;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
@@ -33,7 +26,7 @@ use App\Domain\Plugins\Readers\ImportReaders;
 use App\Domain\Support\Network\AddressRefused;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Date;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -61,9 +54,6 @@ final class ImportScreenController extends Controller
         $site = $screen->site($source);
         abort_if($site === null, 404);
 
-        // Carry on, catch-up or pictures interrupted by the password: do it once the person is back.
-        self::resumeAfterPassword($request, $source, $screen);
-
         $latestId = $screen->latestRun($source);
         $asked = $request->query('run');
         // An earlier import of this site, when asked for by its address; never another site's.
@@ -87,7 +77,9 @@ final class ImportScreenController extends Controller
                 'attention' => route('tools.importer.download', ['run' => $runId, 'file' => 'attention'], false),
             ],
             // Deferred, so a slow site never holds the page (I-227).
-            'plan' => $step === 'plan' ? Inertia::defer(fn (): array => self::plan($request, $source, $person, $analysis, $choices, $screen, $copies)) : null,
+            'plan' => $step === 'plan' ? Inertia::defer(fn (): array => self::plan($request, $source, $person, $analysis, $choices, $screen, $copies, $settings)) : null,
+            // Carry on, catch-up or pictures interrupted by the password: the page POSTs once; GET never starts them.
+            'resume' => self::resumeProp($request, $source, $settings),
             // Report (and any step) can restore ticks after the password confirm.
             'rememberedHosts' => $rememberedHosts,
             'siteTimezone' => $settings->string('general', 'timezone'),
@@ -121,7 +113,7 @@ final class ImportScreenController extends Controller
      *
      * @return array{analysis: array<string, mixed>|null, problem: string|null, form: array<string, mixed>|null, fileForm: array<string, mixed>|null, oldSiteAnswers: bool|null, copyReady: bool, remembered: mixed, resumeStart: bool, rememberedHosts: list<string>|null, suggestedHosts: list<array{host: string, links: int}>}
      */
-    private static function plan(Request $request, string $source, string $person, ImportAnalysis $analysis, ImportChoices $choices, ImportScreen $screen, ImportUploadCopies $copies): array
+    private static function plan(Request $request, string $source, string $person, ImportAnalysis $analysis, ImportChoices $choices, ImportScreen $screen, ImportUploadCopies $copies, SettingsReader $settings): array
     {
         try {
             $read = $analysis->read($source);
@@ -147,7 +139,7 @@ final class ImportScreenController extends Controller
             'copyReady' => $copies->forSource($source) !== null,
             'remembered' => $request->session()->get(ImportRunController::REMEMBERED.$source),
             // A start the password's confirmation interrupted: the plan sends it again once, now the password is confirmed.
-            'resumeStart' => self::resumes($request, $source),
+            'resumeStart' => self::resumes($request, $source, $settings),
             'rememberedHosts' => $rememberedHosts,
             'suggestedHosts' => $site['suggestedHosts'] ?? [],
         ];
@@ -158,13 +150,16 @@ final class ImportScreenController extends Controller
      * sent again, now that the password is confirmed: once, so a reload
      * doesn't start a second import.
      */
-    private static function resumes(Request $request, string $source): bool
+    private static function resumes(Request $request, string $source, SettingsReader $settings): bool
     {
         $marker = $request->session()->get(ImportRunController::RESUME.$source);
-        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
 
-        // Only a start (true): carry-on, catch-up and pictures are resumed in show().
-        if ($marker !== true || time() - $confirmedAt > (int) config('auth.password_timeout', 900)) {
+        // Only a start (true, or action start): carry-on, catch-up and pictures use resume on the page.
+        if ($marker !== true && (! is_array($marker) || ($marker['action'] ?? null) !== 'start')) {
+            return false;
+        }
+
+        if (! self::markerReady($request, is_array($marker) ? $marker : ['at' => 0], $settings)) {
             return false;
         }
 
@@ -174,84 +169,51 @@ final class ImportScreenController extends Controller
     }
 
     /**
-     * Carries on, catches up or brings pictures again when the password's
-     * confirmation interrupted that press: once, now that it is confirmed.
+     * A carry-on, catch-up or pictures press the password interrupted: the
+     * page POSTs it once. GET never starts the action; the marker is cleared
+     * when the prop is handed over.
+     *
+     * @return array{action: string, run: string|null}|null
      */
-    private static function resumeAfterPassword(Request $request, string $source, ImportScreen $screen): void
+    private static function resumeProp(Request $request, string $source, SettingsReader $settings): ?array
     {
         $marker = $request->session()->get(ImportRunController::RESUME.$source);
-        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
 
-        if (! is_array($marker) || ! isset($marker['action']) || time() - $confirmedAt > (int) config('auth.password_timeout', 900)) {
-            return;
+        if (! is_array($marker) || ! isset($marker['action']) || $marker['action'] === 'start') {
+            return null;
         }
 
-        $actor = (string) $request->user()?->getAuthIdentifier();
-        $host = $screen->site($source)['host'] ?? '';
+        if (! self::markerReady($request, $marker, $settings)) {
+            return null;
+        }
 
-        try {
-            $toast = match ($marker['action']) {
-                'carry-on' => self::resumeCarryOn($marker, $actor, $host),
-                'catch-up' => self::resumeCatchUp($source, $actor, $screen, $host),
-                'pictures' => self::resumePictures($marker, $actor, $host),
-                default => null,
-            };
-        } catch (ValidationException $refused) {
-            $request->session()->forget(ImportRunController::RESUME.$source);
-            Inertia::flash('toast', ['type' => 'error', 'message' => (string) $refused->validator->errors()->first()]);
+        $action = (string) $marker['action'];
+        $run = isset($marker['run']) && is_string($marker['run']) && $marker['run'] !== '' ? $marker['run'] : null;
 
-            return;
+        if (! in_array($action, ['carry-on', 'catch-up', 'pictures'], true)) {
+            return null;
         }
 
         $request->session()->forget(ImportRunController::RESUME.$source);
 
-        if (is_string($toast)) {
-            Inertia::flash('toast', ['type' => 'success', 'message' => $toast]);
-        }
+        return ['action' => $action, 'run' => $run];
     }
 
     /**
-     * @param  array{action: string, run?: string}  $marker
+     * Whether the password was confirmed after the marker was planted, and
+     * still inside security.elevation_minutes.
+     *
+     * @param  array{at?: int|mixed}  $marker
      */
-    private static function resumeCarryOn(array $marker, string $actor, string $host): ?string
+    private static function markerReady(Request $request, array $marker, SettingsReader $settings): bool
     {
-        $run = $marker['run'] ?? null;
+        $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);
+        $at = isset($marker['at']) ? (int) $marker['at'] : 0;
+        $window = $settings->int('security', 'elevation_minutes') * 60;
+        $now = Date::now()->getTimestamp();
 
-        if (! is_string($run) || $run === '') {
-            return null;
-        }
-
-        app(ContinueImportRun::class)->execute(new ContinueImportRunInput($run, $actor));
-
-        return 'Carrying on the import of '.$host.'.';
-    }
-
-    private static function resumeCatchUp(string $source, string $actor, ImportScreen $screen, string $host): ?string
-    {
-        $with = $screen->catchUpWith($source);
-
-        if ($with === null) {
-            return null;
-        }
-
-        app(StartImportRun::class)->execute(new StartImportRunInput($source, ImportRunKind::CatchUp, $with['options'], $with['choices'], $actor));
-
-        return "Started a catch-up of {$host}.";
-    }
-
-    /**
-     * @param  array{action: string, run?: string}  $marker
-     */
-    private static function resumePictures(array $marker, string $actor, string $host): ?string
-    {
-        $run = $marker['run'] ?? null;
-
-        if (! is_string($run) || $run === '') {
-            return null;
-        }
-
-        app(StartMediaPass::class)->execute(new StartMediaPassInput($run, $actor));
-
-        return 'Bringing the pictures of '.$host.' again.';
+        return $confirmedAt > 0
+            && $confirmedAt >= $at
+            && $now - $confirmedAt <= $window;
     }
 }

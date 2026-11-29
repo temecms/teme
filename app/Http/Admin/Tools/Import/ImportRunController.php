@@ -67,7 +67,7 @@ final class ImportRunController extends Controller
         } catch (ElevationRequiredException $ask) {
             // Kept across the password's confirmation, so nothing is chosen twice.
             $request->session()->put(self::REMEMBERED.$source, [...$chosen['choices'], 'pause' => $chosen['pauseMs']]);
-            $request->session()->put(self::RESUME.$source, true);
+            $request->session()->put(self::RESUME.$source, ['action' => 'start', 'at' => time()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
@@ -86,15 +86,26 @@ final class ImportRunController extends Controller
         $site = $screen->site($source);
         abort_if($site === null, 404);
         $with = $screen->catchUpWith($source);
+        $actor = self::actor($request);
 
         try {
-            $start->execute(new StartImportRunInput($source, ImportRunKind::CatchUp, $with['options'] ?? [], $with['choices'] ?? [], self::actor($request)));
+            // Nothing finished to catch up from: still ask for the password first, then refuse with a sentence.
+            if ($with === null) {
+                app(Elevation::class)->ensure(new StartImportRunInput($source, ImportRunKind::CatchUp, [], [], $actor));
+                $request->session()->forget(self::RESUME.$source);
+
+                return self::told('Teme has no finished import of this site to catch up from.', 'error');
+            }
+
+            $start->execute(new StartImportRunInput($source, ImportRunKind::CatchUp, $with['options'], $with['choices'], $actor));
         } catch (ElevationRequiredException $ask) {
             // So the catch-up starts once the password is confirmed, without a second press.
-            $request->session()->put(self::RESUME.$source, ['action' => 'catch-up']);
+            $request->session()->put(self::RESUME.$source, ['action' => 'catch-up', 'at' => time()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
+            $request->session()->forget(self::RESUME.$source);
+
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
 
@@ -132,10 +143,12 @@ final class ImportRunController extends Controller
             $continue->execute(new ContinueImportRunInput($run, self::actor($request)));
         } catch (ElevationRequiredException $ask) {
             // So the run carries on once the password is confirmed, without a second press.
-            $request->session()->put(self::RESUME.$source, ['action' => 'carry-on', 'run' => $run]);
+            $request->session()->put(self::RESUME.$source, ['action' => 'carry-on', 'run' => $run, 'at' => time()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
+            $request->session()->forget(self::RESUME.$source);
+
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
 
@@ -162,10 +175,12 @@ final class ImportRunController extends Controller
             $pass->execute($input);
         } catch (ElevationRequiredException $ask) {
             // So the picture pass starts once the password is confirmed, without a second press.
-            $request->session()->put(self::RESUME.$source, ['action' => 'pictures', 'run' => $run]);
+            $request->session()->put(self::RESUME.$source, ['action' => 'pictures', 'run' => $run, 'at' => time()]);
 
             throw $ask;
         } catch (ValidationException $refused) {
+            $request->session()->forget(self::RESUME.$source);
+
             return self::told((string) $refused->validator->errors()->first(), 'error');
         }
 
