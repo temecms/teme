@@ -45,6 +45,7 @@ A guide that tells you something nobody has seen working is worse than none, so 
 | [Running Teme on Dokploy](platforms/dokploy.md) | tests |
 | [Running Teme on Coolify](platforms/coolify.md) | unproved |
 | [Run Teme as one container](platforms/one-container.md) | unproved |
+| [Running Teme on Stackstead](platforms/stackstead.md) | unproved |
 | [Running Teme on a plain VPS](platforms/plain-vps.md) | unproved |
 | [Updating and rolling back](updates.md) | unproved |
 | [Backups](backups.md) | tests |

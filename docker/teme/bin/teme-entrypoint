@@ -17,6 +17,12 @@ case "$role" in
         ;;
 esac
 
+# The installer's two commands drop to the installer's user themselves, so they
+# start as they are given: no start step, and no drop to www-data first.
+case "${1:-}" in
+    teme-installer | teme-installer-check) exec "$@" ;;
+esac
+
 if [ "$(id -u)" != 0 ]; then
     exec "$base" "$@"
 fi

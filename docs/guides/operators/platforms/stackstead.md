@@ -1,0 +1,34 @@
+---
+title: Running Teme on Stackstead
+audience: operators
+proved: unproved
+written_for: the settings Teme reads at its own tag
+---
+
+# Running Teme on Stackstead
+
+> Not proved yet: Teme's tests cover the commands and settings this page names, but no Stackstead panel has been followed from this page.
+
+Stackstead imports a Compose file and starts a deploy group's parts together, with no order between them. It cannot set a user per part, it gives each database as a `DATABASE_URL`, it checks a part's health over HTTP by its container's IP address, and it reads log levels. Teme's image has a setting or a command for each of these. Everything on this page is an option: the [Compose recipe](../install.md) and [Dokploy](dokploy.md) work exactly as before.
+
+## The installer
+
+The plugin and theme installer must run as its own user (uid 9990), and Stackstead cannot set a user. Give the installer part the start command `teme-installer`, with no user set. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so.
+
+[Plugins and themes installed from the admin](../extensions.md) says what the installer does.
+
+## The installer's check, before the site starts
+
+Because the parts have no order, `web` can start on a new release a moment before the installer has checked the installed plugins and themes against it. Run `teme-installer-check` as the group's release step, or before the other parts. It runs only that check, as the installer's user, and exits `0` when the plugins and themes are checked against this release, or `1`, saying what is held, when they are not.
+
+## The database
+
+Give the part the database's `DATABASE_URL`. The image reads it as the database's address; [The database](../database.md) says what Teme needs from it.
+
+## The health check
+
+Point the part's HTTP check at `/up` on the container's own IP and port, for example `http://10.0.3.7:8080/up`. `/up` answers a request addressed to an IP address; every other path still answers only the host in `APP_URL`, so no page can be reached by a bare IP.
+
+## Logs
+
+The image writes each log line as one JSON object with `level_name`, `message`, `context` and `datetime`, so Stackstead can tell an error from information. To read plain lines instead, set `LOG_STDERR_FORMATTER=default` on each part. See [Configuring Teme](../configure.md).

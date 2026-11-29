@@ -6,6 +6,8 @@ USER root
 COPY --chmod=755 docker/teme/bin/teme-entrypoint /usr/local/bin/teme-entrypoint
 COPY --chmod=755 docker/teme/bin/teme-healthcheck /usr/local/bin/teme-healthcheck
 COPY --chmod=755 docker/teme/bin/php-as-site /usr/local/sbin/php
+COPY --chmod=755 docker/teme/bin/teme-installer /usr/local/bin/teme-installer
+COPY --chmod=755 docker/teme/bin/teme-installer-check /usr/local/bin/teme-installer-check
 COPY --chmod=755 docker/teme/lib/ /usr/local/lib/teme/
 COPY --chmod=755 docker/teme/s6-rc.d/ /usr/local/share/teme/s6-rc.d/
 COPY --chmod=755 docker/teme/entrypoint.d/60-teme-start.sh /etc/entrypoint.d/60-teme-start.sh

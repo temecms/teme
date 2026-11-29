@@ -31,6 +31,15 @@ When it starts, which happens after every update of Teme, the installer first ch
 
 Composer runs inside the installer with no package scripts and no Composer plugins, and with none of the site's secrets in its environment.
 
+## On a host that cannot set a user or order its parts
+
+Some hosts start every part of a site together, with no order between them, and cannot set the user a part runs as. Two commands in the image serve such a host. Both need the part to start as root, which is how the image starts when no user is set, and both drop to the installer's user (uid 9990) themselves, with the installer's own narrow environment: never the hosting panel's key, the media bucket's keys or GitHub's token. Started as any other user, they refuse and say so.
+
+- **`teme-installer`** is the start command of the installer part, in place of `php artisan teme:installer`. It takes the same options. Teme's own login to the database reaches the installer as `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD` or as `DATABASE_URL` (or `DB_URL`), whichever the host gives the part.
+- **`teme-installer-check`** runs only the check described above, as the installer's user, and ends. It exits `0` when the installed plugins and themes are checked against this release, and `1`, with a sentence saying so, when some are held. Run it as the host's release step, or before the other parts start, so that no part loads a plugin before the check has run. It prints the installer's own lines first, naming the package that is held.
+
+The Compose recipe and Dokploy keep their way: the `installer` service runs as user `9990:9990` and needs neither command.
+
 ## Without the installer
 
 A request asked for on a server with no installer running is still recorded, and waits. To carry it out by hand with the recipe:

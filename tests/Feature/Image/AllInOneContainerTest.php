@@ -68,8 +68,9 @@ function aioMust(array $arguments, int $timeout = 120): Process
  *
  * @param  array<string, string>  $environment
  * @param  list<string>  $options  further docker run options
+ * @param  list<string>  $command  the container's command, in place of the image's
  */
-function aioStart(array $environment = [], array $options = []): string
+function aioStart(array $environment = [], array $options = [], array $command = []): string
 {
     $name = 'teme-aio-'.bin2hex(random_bytes(4));
     $arguments = ['run', '--detach', '--name', $name];
@@ -84,7 +85,7 @@ function aioStart(array $environment = [], array $options = []): string
         $arguments[] = "{$key}={$value}";
     }
 
-    aioMust([...$arguments, ...$options, AIO_IMAGE]);
+    aioMust([...$arguments, ...$options, AIO_IMAGE, ...$command]);
 
     return $name;
 }
@@ -440,4 +441,39 @@ it('starts web with no role named: PHP-FPM and nginx, dropped to www-data, can o
     expect($status)->toBe('healthy')
         ->and($logs->getOutput().$logs->getErrorOutput())->not->toContain('failed to open error_log')
         ->and(aioExec($name, 'ps -o user= -C php-fpm,nginx | sort -u'))->toBe("www-data\n");
+});
+
+it('runs the installer as uid 9990, with none of the site’s secrets, when teme-installer is a part’s command and the container starts as root', function (): void {
+    $secrets = ['TEME_DOKPLOY_TOKEN' => 'dokploy-canary', 'MEDIA_BUCKET_SECRET_ACCESS_KEY' => 'bucket-canary', 'TEME_GITHUB_TOKEN' => 'github-canary', 'MAIL_PASSWORD' => 'mail-canary'];
+    $name = ($this->start)(['TEME_ROLE' => null, 'DATABASE_URL' => 'pgsql://u:s3cret-test@db.internal/teme', ...$secrets], [], ['teme-installer']);
+
+    for ($waited = 0; $waited < 30 && trim(aioExec($name, 'ls /tmp/installer-env-teme-installer 2>/dev/null')) === ''; $waited++) {
+        sleep(1);
+    }
+
+    $installer = json_decode(aioExec($name, 'cat /tmp/installer-env-teme-installer'), true, flags: JSON_THROW_ON_ERROR);
+
+    expect(aioExec($name, 'ps -eo uid,args'))->toMatch('/^\s*9990\s+php artisan teme:installer$/m')
+        ->and(array_keys($installer))->not->toContain(...array_keys($secrets))
+        ->and(json_encode($installer))->not->toContain('canary')
+        ->and($installer['TEME_EXTENSIONS_ROLE'] ?? null)->toBe('installer')
+        // The database address the host gave as a URL is the installer's own login.
+        ->and($installer['DATABASE_URL'] ?? null)->toBe('pgsql://u:s3cret-test@db.internal/teme');
+});
+
+it('refuses teme-installer and teme-installer-check when started as a user that is not root, and starts nothing', function (string $command): void {
+    $process = aioDocker(['run', '--rm', '--user', '1234', '--env', 'TEME_ROLE=', AIO_IMAGE, $command]);
+
+    expect($process->isSuccessful())->toBeFalse()
+        ->and($process->getErrorOutput())->toContain("{$command} starts as root");
+})->with(['teme-installer', 'teme-installer-check']);
+
+it('exits 0 from teme-installer-check once the installed plugins are checked, and non-zero, saying so, when one fails the check', function (): void {
+    $checked = aioDocker(['run', '--rm', '--env', 'TEME_ROLE=', AIO_IMAGE, 'teme-installer-check']);
+    $held = aioDocker(['run', '--rm', '--env', 'TEME_ROLE=', '--entrypoint', 'sh', AIO_IMAGE, '-c', 'touch /tmp/installer-blocked && exec teme-entrypoint teme-installer-check']);
+
+    expect($checked->getExitCode())->toBe(0)
+        ->and($held->getExitCode())->toBe(1)
+        ->and($held->getErrorOutput())->toContain("The plugin held-plugin doesn't fit this release.")
+        ->and($held->getErrorOutput())->toContain('The installed plugins and themes are not checked against this release');
 });
