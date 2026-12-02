@@ -8,11 +8,6 @@ use App\Domain\Support\Security\Elevation;
 use App\Domain\Updates\Operations\Input\RequestTemeUpdateInput;
 use App\Domain\Updates\Operations\RequestTemeUpdate;
 use App\Domain\Updates\Requests\UpdateKind;
-use App\Domain\Updates\Updater\ComposeHash;
-use App\Domain\Updates\Updater\ImageSetting;
-use App\Domain\Updates\Updater\Platform;
-use App\Domain\Updates\Updater\PlatformCompose;
-use App\Domain\Updates\Updater\PlatformDeployment;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +17,13 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Sleep;
-use Tests\Fixtures\Updates\FakePlatform;
+use Teme\Contracts\Updates\UpdaterPlatform;
+use Teme\UpdaterDokploy\ComposeHash;
+use Teme\UpdaterDokploy\DokployService;
+use Teme\UpdaterDokploy\ImageSetting;
+use Teme\UpdaterDokploy\PlatformCompose;
+use Teme\UpdaterDokploy\PlatformDeployment;
+use Tests\Fixtures\Updates\FakeDokployService;
 
 uses(RefreshDatabase::class);
 
@@ -39,8 +40,8 @@ beforeEach(function (): void {
         'https://example.org/up' => Http::response('', 200, ['X-Teme-Version' => '0.1.0-rc.14']),
         'https://templates.example.org/compose-hashes.json' => Http::response(['format' => 1, 'current' => ComposeHash::of(''), 'released' => [ComposeHash::of('')]]),
     ]);
-    $this->platform = new FakePlatform(UC_IMAGE.':0.1.0-rc.14');
-    app()->instance(Platform::class, $this->platform);
+    $this->platform = new FakeDokployService(UC_IMAGE.':0.1.0-rc.14');
+    app()->instance(UpdaterPlatform::class, dokployDriver($this->platform));
     $this->waiting = function (): string {
         updOperator();
 
@@ -116,11 +117,11 @@ it('carries on after a pass that throws, reporting it and letting the lock go', 
     Exceptions::fake();
     ($this->waiting)();
     $this->platform->refuse = null;
-    $broken = new class($this->platform) implements Platform
+    $broken = new class($this->platform) implements DokployService
     {
         public int $calls = 0;
 
-        public function __construct(private FakePlatform $inner) {}
+        public function __construct(private FakeDokployService $inner) {}
 
         public function name(): string
         {
@@ -171,7 +172,7 @@ it('carries on after a pass that throws, reporting it and letting the lock go', 
             return $this->inner->health();
         }
     };
-    app()->instance(Platform::class, $broken);
+    app()->instance(UpdaterPlatform::class, dokployDriver($broken));
     $command = app(RunUpdater::class);
 
     $command->pass();

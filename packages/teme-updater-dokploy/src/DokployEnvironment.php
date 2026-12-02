@@ -12,10 +12,10 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates\Updater;
+namespace Teme\UpdaterDokploy;
 
-use App\Domain\Updates\ImageName;
 use SensitiveParameter;
+use Teme\Contracts\Updates\PlatformRefused;
 
 final class DokployEnvironment
 {

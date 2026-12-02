@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8cf4b27c7c0a7dc33066e9a05d6fdbb8",
+    "content-hash": "1501b8bf0e6de4ef5bcb0d7fa29fbc66",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8512,6 +8512,43 @@
             "license": [
                 "MIT"
             ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "teme/updater-dokploy",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/teme-updater-dokploy",
+                "reference": "48bef2e67d3ed3fd233b2fe0a10ad38982dded4d"
+            },
+            "require": {
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "nesbot/carbon": "^3.0",
+                "php": "^8.4",
+                "teme/contracts": "*"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Teme\\UpdaterDokploy\\UpdaterDokployServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Teme\\UpdaterDokploy\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "The Dokploy drivers of Teme's updater: a Compose service and one Application.",
             "transport-options": {
                 "symlink": true,
                 "relative": true

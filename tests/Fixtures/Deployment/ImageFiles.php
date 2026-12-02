@@ -200,7 +200,8 @@ final class ImageFiles
     {
         $names = [...self::LARAVEL_VARIABLES, ...self::LIBPQ_VARIABLES, ...self::IMAGE_VARIABLES];
 
-        foreach (glob(base_path('config/*.php')) ?: [] as $file) {
+        // Core's configuration, and a package's own, such as the host drivers' (packages/teme-updater-dokploy/config).
+        foreach ([...(glob(base_path('config/*.php')) ?: []), ...(glob(base_path('packages/*/config/*.php')) ?: [])] as $file) {
             preg_match_all("/\\benv\\(\\s*'([A-Z][A-Z0-9_]*)'/", (string) file_get_contents($file), $found);
             array_push($names, ...$found[1]);
         }

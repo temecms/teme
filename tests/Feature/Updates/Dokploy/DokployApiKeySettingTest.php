@@ -6,7 +6,6 @@ use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsRegistry;
-use App\Domain\Updates\UpdatesSettings;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -14,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Teme\Contracts\Settings\SettingType;
+use Teme\UpdaterDokploy\DokploySettings;
 
 /*
  * Settings › Updates: the Dokploy API key the updater uses, typed in the admin.
@@ -26,6 +26,8 @@ uses(RefreshDatabase::class);
 const DOKPLOY_KEY = 'dkp_test_4f9a1c7e2b8d';
 
 beforeEach(function (): void {
+    // The group declares the settings of the driver the site is set up for.
+    config(['teme.updater.platform' => 'dokploy']);
     $this->seed(RoleSeeder::class);
     $this->admin = User::factory()->create()->assignRole('administrator');
     $this->editor = User::factory()->create()->assignRole('editor');
@@ -40,7 +42,7 @@ afterEach(function (): void {
 
 function storedDokployKey(): ?string
 {
-    return app(SecretStore::class)->secret(UpdatesSettings::GROUP, UpdatesSettings::DOKPLOY_API_KEY);
+    return app(SecretStore::class)->secret(DokploySettings::GROUP, DokploySettings::API_KEY);
 }
 
 it('registers the updates group: one secret, the Dokploy API key, for those who may update Teme', function (): void {
@@ -54,7 +56,7 @@ it('registers the updates group: one secret, the Dokploy API key, for those who 
         ->and(array_map(fn ($setting): string => $setting->key, $group->settings))->toBe(['dokploy_api_key'])
         ->and($group->setting('dokploy_api_key')->type)->toBe(SettingType::Secret)
         ->and($group->setting('dokploy_api_key')->env)->toBe('TEME_DOKPLOY_TOKEN')
-        ->and(UpdatesSettings::GROUP.'.'.UpdatesSettings::DOKPLOY_API_KEY)->toBe('updates.dokploy_api_key');
+        ->and(DokploySettings::GROUP.'.'.DokploySettings::API_KEY)->toBe('updates.dokploy_api_key');
 });
 
 it('saves the key encrypted once the password is given again, and keeps it out of the page', function (): void {

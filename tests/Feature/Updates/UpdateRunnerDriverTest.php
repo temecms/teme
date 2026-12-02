@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Updates\Operations\Input\RequestTemeUpdateInput;
+use App\Domain\Updates\Operations\RequestTemeUpdate;
+use App\Domain\Updates\Requests\UpdateKind;
+use App\Domain\Updates\Updater\UpdateRunner;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Sleep;
+use Teme\Contracts\Updates\Deployment;
+use Teme\Contracts\Updates\DeploymentState;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\UpdaterPlatform;
+use Tests\Fixtures\Updates\FakeUpdaterPlatform;
+use Tests\Fixtures\Updates\FakeUpdaterPlatformWithHealth;
+
+/*
+ * The runner against a driver that knows only the published interface: no image, no Compose file, no updater of
+ * its own. Everything host-specific is the driver's, so these tests show the runner asks for nothing more.
+ */
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->seed(RoleSeeder::class);
+    Notification::fake();
+    Sleep::fake();
+    updSite('0.1.0-rc.14', ['0.1.0-rc.15', '0.1.0-rc.14']);
+    config(['teme.updater.deploy_timeout' => 3600, 'teme.updater.part_timeout' => 900, 'app.url' => 'https://example.org']);
+    updOperator();
+
+    $this->site = '0.1.0-rc.14';
+    $this->use = function (FakeUpdaterPlatform $platform): void {
+        $this->platform = $platform;
+        app()->instance(UpdaterPlatform::class, $platform);
+    };
+    ($this->use)(new FakeUpdaterPlatform);
+
+    Http::swap(new Factory);
+    updFake(Http::response([updItem('0.1.0-rc.15'), updItem('0.1.0-rc.14')], 200));
+    Http::fake(['https://example.org/up' => fn () => Http::response('', 200, ['X-Teme-Version' => $this->site])]);
+
+    $this->request = fn (): string => (string) app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.15', UpdateKind::Update, null));
+    $this->tick = fn () => app(UpdateRunner::class)->tick();
+    $this->ticks = function (int $times): void {
+        foreach (range(1, $times) as $ignored) {
+            ($this->tick)();
+        }
+    };
+    $this->row = fn (): object => DB::table('teme_updates')->first();
+    $this->entry = fn (string $step): array => collect(json_decode((string) DB::table('teme_updates')->value('steps'), true))->firstWhere('step', $step);
+    $this->states = fn (): array => array_column(json_decode((string) DB::table('teme_updates')->value('steps'), true), 'state', 'step');
+});
+
+it('starts the release by its version, keeps the host’s id for the deployment, and watches that deployment', function (): void {
+    ($this->request)();
+    $this->site = '0.1.0-rc.15';
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    ($this->ticks)(20);
+
+    expect(($this->row)()->status)->toBe('done')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15'])
+        ->and(($this->entry)('deploy')['mark'])->toBe('h1')
+        ->and(($this->entry)('web')['mark'])->toBe('h1')
+        ->and(($this->entry)('check')['mark'])->toBe('h1');
+});
+
+it('passes the parts the host can’t read as checked by the host once the deployment has succeeded, and runs no updater of its own', function (): void {
+    ($this->request)();
+    $this->site = '0.1.0-rc.15';
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    ($this->ticks)(20);
+
+    expect(array_values(($this->states)()))->toBe(['done', 'done', 'done', 'done', 'done', 'done', 'done'])
+        ->and(($this->entry)('worker')['detail'])->toBe('checked by the host')
+        ->and(($this->entry)('worker-long')['detail'])->toBe('checked by the host')
+        ->and(($this->entry)('scheduler')['detail'])->toBe('checked by the host')
+        ->and(($this->entry)('updater')['detail'])->toBe('runs in the site’s container');
+});
+
+it('waits for a part’s health when the host can read it', function (): void {
+    ($this->use)($health = new FakeUpdaterPlatformWithHealth);
+    $health->health['worker'] = PartHealth::Starting;
+    ($this->request)();
+    $this->site = '0.1.0-rc.15';
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    ($this->ticks)(12);
+
+    expect(($this->states)()['worker'])->toBe('started')
+        ->and(($this->row)()->status)->toBe('running');
+
+    $health->health = [];
+    ($this->ticks)(12);
+
+    expect(($this->row)()->status)->toBe('done')
+        ->and(($this->entry)('worker')['detail'])->toBeNull();
+});
+
+it('switches back by starting the old version, naming the deployment it replaces', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    ($this->ticks)(2);                       // the site never answers the new release
+    $this->travel(16)->minutes();
+    ($this->ticks)(3);
+    $this->site = '0.1.0-rc.14';
+    ($this->ticks)(8);
+
+    expect(($this->row)()->status)->toBe('switched_back')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 (replacing h1)']);
+});
+
+it('ends the request failed, changing nothing more, when the driver refuses the start', function (): void {
+    $this->platform->refuseStart = new PlatformRefused('The host said no.');
+    ($this->request)();
+
+    ($this->ticks)(3);
+
+    expect(($this->row)()->status)->toBe('failed')
+        ->and(($this->row)()->error)->toBe('The host said no.')
+        ->and($this->platform->calls)->toBe([]);
+});
+
+it('never counts another deployment for the one it asked for, and treats a cancelled one as lost', function (): void {
+    $this->platform->outcome = DeploymentState::Cancelled;
+    ($this->request)();
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    $this->platform->deployments['other'] = new Deployment('other', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
+    ($this->ticks)(3);
+
+    expect(($this->states)()['web'])->toBe('started');
+
+    // Nothing but a cancelled deployment is listed for it: one more ask after the grace, and only one.
+    $this->travel(31)->seconds();
+    ($this->ticks)(3);
+    $this->travel(31)->seconds();
+    ($this->ticks)(3);
+
+    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.15 (replacing h1)']);
+});
+
+it('counts nothing for a host that can’t be read just now, and carries on when it can', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    ($this->ticks)(2);
+    $this->platform->unreadable = true;
+    ($this->ticks)(3);
+
+    expect(($this->row)()->status)->toBe('running')
+        ->and(($this->states)()['web'])->toBe('started');
+
+    $this->platform->unreadable = false;
+    $this->site = '0.1.0-rc.15';
+    ($this->ticks)(20);
+
+    expect(($this->row)()->status)->toBe('done');
+});

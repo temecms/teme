@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Updates;
 
-use App\Domain\Updates\Updater\ComposeHash;
-use App\Domain\Updates\Updater\ImageSetting;
-use App\Domain\Updates\Updater\Part;
-use App\Domain\Updates\Updater\PartHealth;
-use App\Domain\Updates\Updater\Platform;
-use App\Domain\Updates\Updater\PlatformCompose;
-use App\Domain\Updates\Updater\PlatformDeployment;
-use App\Domain\Updates\Updater\PlatformRefused;
 use Carbon\CarbonImmutable;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\UpdaterDokploy\ComposeHash;
+use Teme\UpdaterDokploy\DokployService;
+use Teme\UpdaterDokploy\ImageSetting;
+use Teme\UpdaterDokploy\Part;
+use Teme\UpdaterDokploy\PlatformCompose;
+use Teme\UpdaterDokploy\PlatformDeployment;
 
 /**
- * One Compose service in memory for the updater's tests: its two image settings, every call made in
+ * One Dokploy Compose service in memory for the updater's tests: its two image settings, every call made in
  * order, its deployments, and each part's health, all as the test says.
  */
-final class FakePlatform implements Platform
+final class FakeDokployService implements DokployService
 {
     /** @var array<string, string> keyed by ImageSetting's value */
     public array $images = [];

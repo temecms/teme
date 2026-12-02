@@ -13,13 +13,14 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates\Updater;
+namespace Teme\UpdaterDokploy;
 
-use App\Domain\Updates\ImageName;
 use Carbon\CarbonImmutable;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
 use Throwable;
 
-final class DokployApplicationPlatform implements Platform
+final class DokployApplicationPlatform implements DokployService
 {
     /** What Dokploy calls the ways an Application takes its source, in the words people read. */
     private const array SOURCES = [

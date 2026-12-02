@@ -2,12 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domain\Updates\Updater\DokployPlatform;
-use App\Domain\Updates\Updater\ImageSetting;
 use App\Domain\Updates\Updater\NoPlatform;
-use App\Domain\Updates\Updater\PartHealth;
-use App\Domain\Updates\Updater\Platform;
-use App\Domain\Updates\Updater\PlatformRefused;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use GuzzleHttp\Exception\TransferException;
@@ -19,6 +14,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\UpdaterPlatform;
+use Teme\UpdaterDokploy\DokployDriver;
+use Teme\UpdaterDokploy\DokployPlatform;
+use Teme\UpdaterDokploy\ImageSetting;
 
 uses(RefreshDatabase::class);
 
@@ -446,11 +447,11 @@ it('never replaces a compose file Dokploy takes from Git', function (): void {
 });
 
 it('is the platform when TEME_UPDATER_PLATFORM is dokploy, and NoPlatform otherwise', function (): void {
-    expect(app(Platform::class))->toBeInstanceOf(DokployPlatform::class);
+    expect(app(UpdaterPlatform::class))->toBeInstanceOf(DokployDriver::class);
 
     config(['teme.updater.platform' => null]);
 
-    expect(app(Platform::class))->toBeInstanceOf(NoPlatform::class);
+    expect(app(UpdaterPlatform::class))->toBeInstanceOf(NoPlatform::class);
 });
 
 it('keeps the Dokploy key out of the configuration, Tools › Updates and Settings › Updates', function (): void {

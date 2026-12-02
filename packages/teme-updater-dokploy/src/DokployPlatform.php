@@ -13,18 +13,19 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates\Updater;
+namespace Teme\UpdaterDokploy;
 
-use App\Domain\Settings\SecretStore;
-use App\Domain\Updates\UpdatesSettings;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use SensitiveParameter;
+use Teme\Contracts\Settings\SecretReader;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
 use Throwable;
 
-final class DokployPlatform implements Platform
+final class DokployPlatform implements DokployService
 {
     /** The four parts whose containers Dokploy lists, in the order the updater watches them. */
     private const array WATCHED = [Part::Web, Part::Worker, Part::WorkerLong, Part::Scheduler];
@@ -38,7 +39,7 @@ final class DokployPlatform implements Platform
     /** The service's ID once found, for the length of one pass. */
     private ?string $composeId = null;
 
-    public function __construct(private readonly SecretStore $secrets) {}
+    public function __construct(private readonly SecretReader $secrets) {}
 
     public function name(): string
     {
@@ -348,10 +349,10 @@ final class DokployPlatform implements Platform
      */
     private function call(string $method, string $procedure, #[SensitiveParameter] array $data): mixed
     {
-        $token = $this->secrets->secret(UpdatesSettings::GROUP, UpdatesSettings::DOKPLOY_API_KEY);
+        $token = $this->secrets->secret(DokploySettings::GROUP, DokploySettings::API_KEY);
 
         if (! is_string($token) || $token === '') {
-            throw PlatformRefused::noKey();
+            throw Sentences::noKey();
         }
 
         $address = $this->address($procedure);

@@ -12,14 +12,14 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates\Updater;
+namespace Teme\UpdaterDokploy;
 
-use App\Domain\Updates\UpdatesSettings;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use SensitiveParameter;
 use Teme\Contracts\Settings\SecretReader;
+use Teme\Contracts\Updates\PlatformRefused;
 use Throwable;
 
 final class DokployApi
@@ -86,7 +86,7 @@ final class DokployApi
     private function token(): ?string
     {
         try {
-            $key = $this->secrets->secret(UpdatesSettings::GROUP, UpdatesSettings::DOKPLOY_API_KEY);
+            $key = $this->secrets->secret(DokploySettings::GROUP, DokploySettings::API_KEY);
         } catch (Throwable) {
             return null;
         }

@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates\Updater;
+namespace Teme\UpdaterDokploy;
 
 final readonly class PlatformCompose
 {

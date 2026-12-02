@@ -12,10 +12,11 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates\Updater;
+namespace Teme\UpdaterDokploy;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Teme\Contracts\Updates\PlatformRefused;
 
 final readonly class ComposeTemplate
 {

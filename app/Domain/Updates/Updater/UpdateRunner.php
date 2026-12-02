@@ -2,9 +2,9 @@
 
 /**
  * Carries out the open update one pass at a time (I-3326): each pass reads the request's row, moves one step at most
- * one state, and records it, so a restarted updater carries on from the row. It moves the service through the
- * platform with one deploy, its image and, when the release brings one, its compose file together, watches each
- * part, and switches back by deploying the old image and file when the new release isn't healthy.
+ * one state, and records it, so a restarted updater carries on from the row. It starts a release through the host's
+ * driver, watches the deployment it began and, where the driver can say, each part, proves the new version answers,
+ * and switches back by starting the old version when the new release isn't healthy.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace App\Domain\Updates\Updater;
 
 use App\Domain\Updates\GitHubReleases;
-use App\Domain\Updates\ImageName;
 use App\Domain\Updates\Operations\BeginTemeUpdate;
 use App\Domain\Updates\Operations\EndTemeUpdate;
 use App\Domain\Updates\Operations\Input\BeginTemeUpdateInput;
@@ -34,6 +33,15 @@ use App\Domain\Updates\TemeVersion;
 use App\Domain\Updates\UpdatePlan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Updates\Deployment;
+use Teme\Contracts\Updates\DeploymentState;
+use Teme\Contracts\Updates\GuardsUpdate;
+use Teme\Contracts\Updates\HasPartHealth;
+use Teme\Contracts\Updates\HasUpdaterOfItsOwn;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\UpdaterPlatform;
 
 final readonly class UpdateRunner
 {
@@ -50,7 +58,7 @@ final readonly class UpdateRunner
 
     public function __construct(
         private TemeUpdates $updates,
-        private Platform $platform,
+        private UpdaterPlatform $platform,
         private VersionProbe $probe,
         private GitHubReleases $github,
         private UpdatePlan $plan,
@@ -58,7 +66,6 @@ final readonly class UpdateRunner
         private RecordTemeUpdateStep $record,
         private EndTemeUpdate $end,
         private SiteQuiet $quiet,
-        private ComposeTemplate $template,
     ) {}
 
     /**
@@ -96,14 +103,10 @@ final readonly class UpdateRunner
     private function beginOrRefuse(TemeUpdate $update): void
     {
         if (TemeVersion::current() !== $update->from) {
-            $this->refuse($update, $this->stale($update) ? 'The updater runs Teme '.TemeVersion::current().", but the site runs {$update->from}. Set TEME_UPDATER_IMAGE to Teme {$update->from}’s image on the platform and deploy, then request the update again." : 'This site runs Teme '.TemeVersion::current()." now, not {$update->from}. Request the update again.");
+            $this->refuse($update, $this->staleSentence($update) ?? 'This site runs Teme '.TemeVersion::current()." now, not {$update->from}. Request the update again.");
 
             return;
         }
-
-        // Built from the row's versions each time they are needed; nothing stores an image.
-        $old = ImageName::for($update->from);
-        ImageName::for($update->to);
 
         $refusal = $this->plan->refusal($update->kind, $update->to, ignoring: $update->id);
 
@@ -138,13 +141,13 @@ final readonly class UpdateRunner
             return;
         }
 
-        foreach (ImageSetting::cases() as $setting) {
-            // Compared, never echoed: the platform's answer is not Teme's to repeat.
-            if ($this->platform->image($setting) !== $old) {
-                $this->refuse($update, "{$setting->value} isn’t set to Teme {$update->from}’s image on the platform, so nothing was changed. Set it to {$update->from}’s image first.");
+        // What only this host knows to check before anything changes, in the driver's own words.
+        $guard = $this->platform instanceof GuardsUpdate ? $this->platform->refusal($update->from, $update->to) : null;
 
-                return;
-            }
+        if ($guard !== null) {
+            $this->refuse($update, $guard);
+
+            return;
         }
 
         if (! $this->begin->execute(new BeginTemeUpdateInput($update->id))) {
@@ -159,15 +162,12 @@ final readonly class UpdateRunner
     }
 
     /**
-     * Whether the site moved to the request's from version and the updater didn't: the platform says so, never the row.
+     * What the driver says when the site moved to the request's from version and the updater didn't: the host says
+     * so, never the row; null when it has nothing to add.
      */
-    private function stale(TemeUpdate $update): bool
+    private function staleSentence(TemeUpdate $update): ?string
     {
-        try {
-            return $this->platform->image(ImageSetting::Site) === ImageName::for($update->from);
-        } catch (PlatformRefused) {
-            return false;
-        }
+        return $this->platform instanceof GuardsUpdate ? $this->platform->staleUpdater($update->from, TemeVersion::current()) : null;
     }
 
     private function advance(TemeUpdate $update): void
@@ -232,10 +232,11 @@ final readonly class UpdateRunner
             return;
         }
 
-        $deployment = $this->counted($entry);
+        // Until the driver has given the deployment's id there is none to count: a crash between the ask and the record.
+        $deployment = $this->counted($entry, needsMark: true);
 
-        if ($deployment?->state === PlatformDeployment::ERROR && $this->age($entry) >= self::LIST_GRACE_SECONDS) {
-            $this->failDeploy($update, "The platform’s deployment of Teme {$update->to} ended in {$deployment->state} before the deploy ran. See the service’s deployment log on the platform.");
+        if ($deployment?->state === DeploymentState::Failed && $this->age($entry) >= self::LIST_GRACE_SECONDS) {
+            $this->failDeploy($update, "The platform’s deployment of Teme {$update->to} ended in error before the deploy ran. See the service’s deployment log on the platform.");
 
             return;
         }
@@ -256,7 +257,7 @@ final readonly class UpdateRunner
         $latest = $this->latest();
         $waited = $this->since($update->startedAt) > (int) config('teme.updater.part_timeout');
 
-        if ($latest?->state === PlatformDeployment::RUNNING) {
+        if ($this->inFlight($latest)) {
             if ($waited) {
                 $this->end($update, UpdateStatus::Failed, 'Another deployment of the Compose service was still running after 15 minutes, so nothing was changed.');
             }
@@ -278,57 +279,19 @@ final readonly class UpdateRunner
             $detail = self::ASKED_ANYWAY;
         }
 
-        $image = ImageName::for($update->to);
-        // Decided before anything is changed: a refusal here leaves the service as it was.
-        $compose = $this->composeChange();
         $mark = DB::table('deploy_runs')->max('finished_at');
-        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, runsAfter: $mark === null ? null : CarbonImmutable::parse((string) $mark)->format('Y-m-d\TH:i:s.uP'), mark: $latest?->id, compose: $compose['old'] ?? null);
+        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, runsAfter: $mark === null ? null : CarbonImmutable::parse((string) $mark)->format('Y-m-d\TH:i:s.uP'));
 
         try {
-            $this->platform->setImage(ImageSetting::Site, $image);
-
-            if ($compose !== null) {
-                $this->platform->setCompose($compose['new']);
-            }
+            $id = $this->platform->start($update->to, "Teme {$update->to}");
         } catch (PlatformRefused $refused) {
-            // Nothing was deployed, so the containers are the old ones: the settings go back, and the update ends.
-            $this->abandon($update, $refused->getMessage(), $compose['old'] ?? null);
+            // Nothing was deployed, and the driver has put back anything it changed: the update ends.
+            $this->end($update, UpdateStatus::Failed, $refused->getMessage());
 
             return;
         }
 
-        $this->platform->deploy("Teme {$update->to}");
-    }
-
-    /**
-     * The compose file the deploy brings, with the one it replaces, or null when the service keeps its own: Dokploy
-     * takes the file from Git, or the file is the template's current one already. The service's file is replaced
-     * only when the template's list names it as released, and only by the template's current file.
-     *
-     * @return array{old: string, new: string}|null
-     *
-     * @throws PlatformRefused
-     */
-    private function composeChange(): ?array
-    {
-        $current = $this->platform->compose();
-
-        if ($current->fromGit) {
-            return null;
-        }
-
-        $hashes = $this->template->hashes();
-        $hash = ComposeHash::of($current->text);
-
-        if ($hash === $hashes['current']) {
-            return null;
-        }
-
-        if (! in_array($hash, $hashes['released'], true)) {
-            throw new PlatformRefused("This site’s compose file was edited on the server, so it can’t be updated automatically. Paste the new template from {$this->template->composeAddress()}, then update.");
-        }
-
-        return ['old' => $current->text, 'new' => $this->template->current($hashes['current'])];
+        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, mark: $id);
     }
 
     /**
@@ -374,13 +337,13 @@ final readonly class UpdateRunner
             return;
         }
 
-        if ($deployment->state === PlatformDeployment::ERROR) {
-            $this->startSwitchBack($update, UpdateStep::Web, "web’s deployment ended in {$deployment->state} on the platform.");
+        if ($deployment->state === DeploymentState::Failed) {
+            $this->startSwitchBack($update, UpdateStep::Web, 'web’s deployment ended in error on the platform.');
 
             return;
         }
 
-        if ($deployment->state !== PlatformDeployment::DONE) {
+        if ($deployment->state !== DeploymentState::Succeeded) {
             if ($slow) {
                 $this->startSwitchBack($update, UpdateStep::Web, 'web didn’t finish deploying within 15 minutes.');
             }
@@ -417,10 +380,35 @@ final readonly class UpdateRunner
             return;
         }
 
+        if (! $this->platform instanceof HasPartHealth) {
+            // The host can't say how each part stands: the step is the host's, and passes once its deployment has succeeded.
+            $this->checkedByHost($update, $step, $entry);
+
+            return;
+        }
+
         $health = $this->health()[$step->value] ?? PartHealth::Missing;
 
         if ($health === PartHealth::Healthy) {
             $this->record($update, $step, UpdateStep::DONE);
+        } elseif ($this->age($entry) > (int) config('teme.updater.part_timeout')) {
+            $this->startSwitchBack($update, $step, "{$step->value} wasn’t healthy on Teme {$update->to} within 15 minutes.");
+        }
+    }
+
+    /**
+     * Passes a part the host can't read the health of once the deployment it began has succeeded.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    private function checkedByHost(TemeUpdate $update, UpdateStep $step, array $entry): void
+    {
+        $deployment = $this->counted($entry);
+
+        if ($deployment?->state === DeploymentState::Succeeded) {
+            $this->record($update, $step, UpdateStep::DONE, __('checked by the host'));
+        } elseif ($deployment?->state === DeploymentState::Failed) {
+            $this->startSwitchBack($update, $step, "{$step->value}’s deployment ended in error on the platform.");
         } elseif ($this->age($entry) > (int) config('teme.updater.part_timeout')) {
             $this->startSwitchBack($update, $step, "{$step->value} wasn’t healthy on Teme {$update->to} within 15 minutes.");
         }
@@ -442,14 +430,14 @@ final readonly class UpdateRunner
         $unhealthy = "Not every part was running Teme {$update->to} at the last check.";
         $deployment = $this->counted($entry);
 
-        if ($deployment?->state === PlatformDeployment::ERROR) {
+        if ($deployment?->state === DeploymentState::Failed) {
             $this->startSwitchBack($update, UpdateStep::Check, $unhealthy);
 
             return;
         }
 
-        $healthy = $deployment?->state === PlatformDeployment::DONE
-            && count(array_filter($this->health(), fn (PartHealth $health): bool => $health !== PartHealth::Healthy)) === 0;
+        $healthy = $deployment?->state === DeploymentState::Succeeded
+            && ($this->platform instanceof HasPartHealth ? count(array_filter($this->health(), fn (PartHealth $health): bool => $health !== PartHealth::Healthy)) === 0 : true);
 
         if (! $healthy) {
             if ($this->age($entry) > (int) config('teme.updater.part_timeout')) {
@@ -471,7 +459,7 @@ final readonly class UpdateRunner
         $asked = "asked to start on {$update->to}";
 
         // In one Application the updater is in the container the new release replaced: it is already on it.
-        if (! $this->platform->hasUpdaterOfItsOwn()) {
+        if (! $this->platform instanceof HasUpdaterOfItsOwn || ! $this->platform->hasUpdaterOfItsOwn()) {
             $this->record($update, UpdateStep::Updater, UpdateStep::DONE, 'runs in the site’s container');
             $this->end($update, UpdateStatus::Done, null);
 
@@ -498,19 +486,18 @@ final readonly class UpdateRunner
 
         try {
             if ($state === UpdateStep::PENDING) {
-                $image = ImageName::for($update->to);
-                $this->recordAsking($update, UpdateStep::Updater);
-                $this->platform->setImage(ImageSetting::Updater, $image);
-                $this->platform->deploy("Teme {$update->to}, the updater");
-            } elseif ($this->counted($entry) === null) {
+                $this->record($update, UpdateStep::Updater, UpdateStep::STARTED);
+                $id = $this->platform->startUpdater($update->to, "Teme {$update->to}, the updater");
+                $this->record($update, UpdateStep::Updater, UpdateStep::STARTED, mark: $id);
+            } elseif ($this->counted($entry, needsMark: true) === null) {
                 if ($this->age($entry) < self::LIST_GRACE_SECONDS) {
                     return;
                 }
 
                 if ($this->mayAskAgain($entry)) {
                     $this->record($update, UpdateStep::Updater, UpdateStep::STARTED, $entry['detail'] ?? null, asks: 2);
-                    $this->platform->setImage(ImageSetting::Updater, ImageName::for($update->to));
-                    $this->platform->deploy("Teme {$update->to}, the updater");
+                    $id = $this->platform->startUpdater($update->to, "Teme {$update->to}, the updater");
+                    $this->record($update, UpdateStep::Updater, UpdateStep::STARTED, $entry['detail'] ?? null, mark: $id);
                 }
             }
         } catch (PlatformRefused|PlatformUnreadable) {
@@ -586,29 +573,14 @@ final readonly class UpdateRunner
         $latest = $this->latest();
 
         // The forward deployment may still run: two deploys of one project never run at once.
-        if ($latest?->state === PlatformDeployment::RUNNING && $this->since($this->switchBackStartedAt($update)) <= (int) config('teme.updater.part_timeout')) {
+        if ($latest?->state === DeploymentState::Running && $this->since($this->switchBackStartedAt($update)) <= (int) config('teme.updater.part_timeout')) {
             return;
         }
 
-        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, mark: $latest?->id);
-        $this->putBack($update, $entry);
-        $this->platform->deploy("Teme {$update->from}, switched back");
-    }
-
-    /**
-     * Sets the old image, and the compose file the deploy step replaced, back on the platform; deploys nothing.
-     *
-     * @param  array<string, mixed>  $entry  the deploy step's record
-     *
-     * @throws PlatformRefused
-     */
-    private function putBack(TemeUpdate $update, array $entry): void
-    {
-        $this->platform->setImage(ImageSetting::Site, ImageName::for($update->from));
-
-        if (is_string($entry['compose'] ?? null)) {
-            $this->platform->setCompose($entry['compose']);
-        }
+        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED);
+        // The deployment it replaces goes with the ask, for a driver that kept something there to put back.
+        $id = $this->platform->start($update->from, "Teme {$update->from}, switched back", $this->deployMark($update));
+        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, mark: $id);
     }
 
     /**
@@ -624,20 +596,20 @@ final readonly class UpdateRunner
                 $this->switchBackFailed($update, 'the service didn’t finish deploying within 15 minutes');
             } elseif ($this->mayAskAgain($entry)) {
                 $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $entry['detail'] ?? null, asks: 2);
-                $this->putBack($update, $entry);
-                $this->platform->deploy("Teme {$update->from}, switched back");
+                $id = $this->platform->start($update->from, "Teme {$update->from}, switched back", $this->deployMark($update));
+                $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $entry['detail'] ?? null, mark: $id);
             }
 
             return;
         }
 
-        if ($deployment->state === PlatformDeployment::ERROR) {
-            $this->switchBackFailed($update, "the service’s deployment ended in {$deployment->state} on the platform");
+        if ($deployment->state === DeploymentState::Failed) {
+            $this->switchBackFailed($update, 'the service’s deployment ended in error on the platform');
 
             return;
         }
 
-        if ($deployment->state !== PlatformDeployment::DONE) {
+        if ($deployment->state !== DeploymentState::Succeeded) {
             if ($slow) {
                 $this->switchBackFailed($update, 'the service didn’t finish deploying within 15 minutes');
             }
@@ -762,17 +734,14 @@ final readonly class UpdateRunner
     }
 
     /**
-     * Returns the service's newest deployment, or null when it lists none; a refused read is PlatformUnreadable.
+     * Returns the deployment with that id, or the host's newest when there is no id, or null when it lists none; a
+     * refused read is PlatformUnreadable.
      *
      * @throws PlatformUnreadable
      */
-    private function latest(): ?PlatformDeployment
+    private function latest(?string $id = null): ?Deployment
     {
-        try {
-            return $this->platform->latestDeployment();
-        } catch (PlatformRefused $refused) {
-            throw PlatformUnreadable::from($refused);
-        }
+        return $this->platform->deployment($id);
     }
 
     /**
@@ -784,11 +753,11 @@ final readonly class UpdateRunner
      */
     private function health(): array
     {
-        try {
-            return $this->platform->health();
-        } catch (PlatformRefused $refused) {
-            throw PlatformUnreadable::from($refused);
+        if (! $this->platform instanceof HasPartHealth) {
+            return [];
         }
+
+        return $this->platform->health();
     }
 
     /**
@@ -799,63 +768,49 @@ final readonly class UpdateRunner
         $this->end($update, UpdateStatus::Failed, $reason);
     }
 
-    /**
-     * Ends a request whose first ask for the deploy was refused at the image setting or the compose file: both go
-     * back as they were without a deploy, since nothing was deployed, and the update ends failed.
-     */
-    private function abandon(TemeUpdate $update, string $reason, ?string $compose = null): void
-    {
-        try {
-            $this->putBack($update, ['compose' => $compose]);
-        } catch (PlatformRefused) {
-            // The platform is what failed: the reason is already the one to show.
-        }
-
-        $this->end($update, UpdateStatus::Failed, $reason);
-    }
-
     private function end(TemeUpdate $update, UpdateStatus $status, ?string $error): void
     {
         $this->end->execute(new EndTemeUpdateInput($update->id, $status, $error));
     }
 
-    private function record(TemeUpdate $update, UpdateStep $step, string $state, ?string $detail = null, ?string $backupRunId = null, ?string $deployRunId = null, ?int $asks = null, ?string $runsAfter = null, ?string $mark = null, ?string $compose = null): void
+    private function record(TemeUpdate $update, UpdateStep $step, string $state, ?string $detail = null, ?string $backupRunId = null, ?string $deployRunId = null, ?int $asks = null, ?string $runsAfter = null, ?string $mark = null): void
     {
         // A step that starts from another state has asked the platform once, as its record is made.
         $asks ??= $state === UpdateStep::STARTED && $update->state($step) !== UpdateStep::STARTED ? 1 : null;
 
-        $this->record->execute(new RecordTemeUpdateStepInput($update->id, $step, $state, $detail, $backupRunId, $deployRunId, $asks, $runsAfter, $mark, compose: $compose));
+        $this->record->execute(new RecordTemeUpdateStepInput($update->id, $step, $state, $detail, $backupRunId, $deployRunId, $asks, $runsAfter, $mark));
     }
 
     /**
-     * Records the step started, with the newest deployment the platform lists now as its mark. The platform
-     * is read first, so a refusal there leaves the step as it was.
-     */
-    private function recordAsking(TemeUpdate $update, UpdateStep $step): void
-    {
-        $this->record($update, $step, UpdateStep::STARTED, mark: $this->latest()?->id);
-    }
-
-    /**
-     * Asks once more for the deploy of the service, for a step whose deployment never listed or was lost.
+     * Asks once more for the deploy of the service, for a step whose deployment never listed or was lost, and keeps
+     * the id of the new ask on the step.
      *
      * @param  array<string, mixed>  $entry
      */
     private function askAgain(TemeUpdate $update, UpdateStep $step, array $entry): void
     {
         $this->record($update, $step, UpdateStep::STARTED, $entry['detail'] ?? null, asks: 2);
-        $this->platform->setImage(ImageSetting::Site, ImageName::for($update->to));
-        $this->platform->deploy("Teme {$update->to}");
+        $id = $this->platform->start($update->to, "Teme {$update->to}", $this->deployMark($update));
+        $this->record($update, $step, UpdateStep::STARTED, $entry['detail'] ?? null, mark: $id);
     }
 
     /**
-     * Returns the deployment the deploy step saw before it asked, which the later steps count against.
+     * Returns the id the host gave the deployment the update's steps count: the latest one any step holds, since each
+     * step starts from the one before it and an ask made again gives the step in hand a new one.
      */
     private function deployMark(TemeUpdate $update): ?string
     {
-        $mark = $update->entry(UpdateStep::Deploy)['mark'] ?? null;
+        $found = null;
 
-        return is_string($mark) ? $mark : null;
+        foreach ([UpdateStep::Deploy, UpdateStep::Web, UpdateStep::Worker, UpdateStep::WorkerLong, UpdateStep::Scheduler, UpdateStep::Check] as $step) {
+            $mark = $update->entry($step)['mark'] ?? null;
+
+            if (is_string($mark)) {
+                $found = $mark;
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -870,17 +825,31 @@ final readonly class UpdateRunner
     }
 
     /**
-     * Returns the service's newest deployment when the step asked for it: not the one the platform listed
-     * before the step asked, and not a cancelled one, which is a job the platform lost and never a failure.
-     * No clock is compared.
+     * Whether a deployment is still in flight, so a second one is not asked for yet.
+     */
+    private function inFlight(?Deployment $deployment): bool
+    {
+        return in_array($deployment?->state, [DeploymentState::Queued, DeploymentState::Running], true);
+    }
+
+    /**
+     * Returns the deployment the step asked for, by the id the host gave it, or the host's newest when the step holds
+     * none, and null when the host lists none, or the one it lists is a cancelled one, which is a job the host lost
+     * and never a failure. A step that must hold an id (needsMark) counts nothing without one. No clock is compared.
      *
      * @param  array<string, mixed>  $entry
      */
-    private function counted(array $entry): ?PlatformDeployment
+    private function counted(array $entry, bool $needsMark = false): ?Deployment
     {
-        $deployment = $this->latest();
+        $mark = is_string($entry['mark'] ?? null) ? $entry['mark'] : null;
 
-        if ($deployment === null || $deployment->id === ($entry['mark'] ?? null) || $deployment->state === PlatformDeployment::CANCELLED) {
+        if ($needsMark && $mark === null) {
+            return null;
+        }
+
+        $deployment = $this->latest($mark);
+
+        if ($deployment === null || $deployment->state === DeploymentState::Cancelled) {
             return null;
         }
 

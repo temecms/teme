@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Domain\Backups\BackupLock;
-use App\Domain\Updates\ImageName;
 use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
 use App\Domain\Updates\Notifications\TemeUpdateNotice;
 use App\Domain\Updates\Operations\Input\RequestTemeUpdateInput;
@@ -12,12 +11,7 @@ use App\Domain\Updates\Queries\SiteQuiet;
 use App\Domain\Updates\Queries\TemeUpdates;
 use App\Domain\Updates\Requests\UpdateKind;
 use App\Domain\Updates\TemeVersion;
-use App\Domain\Updates\Updater\ComposeHash;
 use App\Domain\Updates\Updater\NoPlatform;
-use App\Domain\Updates\Updater\PartHealth;
-use App\Domain\Updates\Updater\Platform;
-use App\Domain\Updates\Updater\PlatformDeployment;
-use App\Domain\Updates\Updater\PlatformRefused;
 use App\Domain\Updates\Updater\UpdateRunner;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
@@ -30,7 +24,13 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
-use Tests\Fixtures\Updates\FakePlatform;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\UpdaterPlatform;
+use Teme\UpdaterDokploy\ComposeHash;
+use Teme\UpdaterDokploy\ImageName;
+use Teme\UpdaterDokploy\PlatformDeployment;
+use Tests\Fixtures\Updates\FakeDokployService;
 
 uses(RefreshDatabase::class);
 
@@ -55,8 +55,8 @@ beforeEach(function (): void {
 
     $this->old = UR_IMAGE.':0.1.0-rc.14';
     $this->new = UR_IMAGE.':0.1.0-rc.15';
-    $this->platform = new FakePlatform($this->old);
-    app()->instance(Platform::class, $this->platform);
+    $this->platform = new FakeDokployService($this->old);
+    app()->instance(UpdaterPlatform::class, dokployDriver($this->platform));
     $this->site = '0.1.0-rc.14';
 
     // The template's list of released compose files, and the file it serves: by default, the service's own file is current.
@@ -715,7 +715,7 @@ it('refuses a repository setting that isn’t Teme’s image, before any call', 
 
 it('ends a request failed, saying how to update by hand, when no platform is set up', function (): void {
     ($this->request)();
-    app()->instance(Platform::class, new NoPlatform);
+    app()->instance(UpdaterPlatform::class, new NoPlatform);
 
     ($this->tick)();
 
@@ -812,8 +812,8 @@ it('refuses a later request while the updater is stale', function (): void {
     config(['teme.version' => '0.1.0-rc.15']);
     ($this->request)(UpdateKind::Update, '0.1.0-rc.16');
     config(['teme.version' => '0.1.0-rc.14']);   // the updater never restarted; the site, on rc.15's image, did
-    $this->platform = new FakePlatform($this->new);
-    app()->instance(Platform::class, $this->platform);
+    $this->platform = new FakeDokployService($this->new);
+    app()->instance(UpdaterPlatform::class, dokployDriver($this->platform));
 
     ($this->tick)();
 
@@ -885,8 +885,8 @@ it('rolls back as it updates: the previous image on the service, the same way', 
     updDeployed('0.1.0-rc.14', 600);
     ($this->fakeHttp)(['0.1.0-rc.15', '0.1.0-rc.14']);
     updOperator();
-    $this->platform = new FakePlatform($this->new);
-    app()->instance(Platform::class, $this->platform);
+    $this->platform = new FakeDokployService($this->new);
+    app()->instance(UpdaterPlatform::class, dokployDriver($this->platform));
     ($this->request)(UpdateKind::Rollback, '0.1.0-rc.14');
     $this->site = '0.1.0-rc.14';
 

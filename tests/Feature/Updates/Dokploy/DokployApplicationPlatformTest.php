@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\Updates\Updater\DokployApplicationPlatform;
-use App\Domain\Updates\Updater\ImageSetting;
-use App\Domain\Updates\Updater\PartHealth;
-use App\Domain\Updates\Updater\PlatformRefused;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -13,6 +9,10 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Teme\Contracts\Settings\SecretReader;
+use Teme\Contracts\Updates\PartHealth;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\UpdaterDokploy\DokployApplicationPlatform;
+use Teme\UpdaterDokploy\ImageSetting;
 
 const DA_BASE = 'https://dokploy.example.org';
 const DA_TOKEN = 'dokploy-application-secret-key';

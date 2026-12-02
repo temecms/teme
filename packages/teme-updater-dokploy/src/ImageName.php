@@ -11,16 +11,16 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Updates;
+namespace Teme\UpdaterDokploy;
 
-use App\Domain\Updates\Updater\PlatformRefused;
+use Teme\Contracts\Updates\PlatformRefused;
 
 final class ImageName
 {
     /** D: $ never matches before a final newline. */
     public const string REPOSITORY = '/^ghcr\.io\/[a-z0-9]+(-[a-z0-9]+)*\/teme$/D';
 
-    /** TemeVersion::PATTERN's text, with D. */
+    /** A release's version: three numbers, and an alpha, beta or rc number after a dash, with D. */
     public const string VERSION = '/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(alpha|beta|rc)\.(0|[1-9]\d*))?$/D';
 
     /** The study's pattern for a whole image name (docs/studies/2026-11-07-install-and-update.md), with D. */
@@ -39,7 +39,7 @@ final class ImageName
             throw new PlatformRefused('TEME_IMAGE_REPOSITORY must be Teme’s image on ghcr.io, such as ghcr.io/example/teme.');
         }
 
-        if (! TemeVersion::isRelease($version) || preg_match(self::VERSION, $version) !== 1) {
+        if (preg_match(self::VERSION, $version) !== 1) {
             throw new PlatformRefused("{$version} isn’t a release’s version.");
         }
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domain\Updates\Updater\DokployEnvironment;
-use App\Domain\Updates\Updater\ImageSetting;
-use App\Domain\Updates\Updater\PlatformRefused;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\UpdaterDokploy\DokployEnvironment;
+use Teme\UpdaterDokploy\ImageSetting;
 
 const DE_OLD = 'ghcr.io/temecms/teme:0.1.0-rc.14';
 const DE_NEW = 'ghcr.io/temecms/teme:0.1.0-rc.15';

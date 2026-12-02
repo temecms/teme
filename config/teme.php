@@ -162,25 +162,16 @@ return [
 
     /*
      * The updater (I-3326): the updater service, php artisan teme:updater, carries
-     * out an update asked for from the admin through the platform. Set on the
-     * updater alone. Dokploy's API key is Settings › Updates' secret, or
-     * TEME_DOKPLOY_TOKEN on the server, read by the updater when it calls
-     * Dokploy and never kept in configuration. The updater finds its Compose
-     * service by app_name, unless the server names compose_id. It replaces the
-     * service's compose file only with the Dokploy template's current one, and
-     * only when compose_hashes_url lists the service's file as released.
+     * out an update asked for from the admin through the host driver that
+     * TEME_UPDATER_PLATFORM names. Drivers are packages built into the image,
+     * and each reads its own configuration: the Dokploy drivers' is merged
+     * under updater.dokploy by teme/updater-dokploy. Set on the updater alone.
      */
     'updater' => [
         'platform' => env('TEME_UPDATER_PLATFORM'),
         'image_repository' => env('TEME_IMAGE_REPOSITORY'),
         'deploy_timeout' => (int) env('TEME_UPDATER_DEPLOY_TIMEOUT', 3600),
         'part_timeout' => (int) env('TEME_UPDATER_PART_TIMEOUT', 900),
-        'dokploy' => [
-            'url' => env('TEME_DOKPLOY_URL') ?: 'http://dokploy:3000',
-            'compose_id' => env('TEME_DOKPLOY_COMPOSE_ID'),
-            'app_name' => env('TEME_DOKPLOY_APP_NAME'),
-            'compose_hashes_url' => env('TEME_DOKPLOY_COMPOSE_HASHES_URL') ?: 'https://raw.githubusercontent.com/temecms/temecms-for-dokploy/main/compose-hashes.json',
-        ],
     ],
 
     /*
