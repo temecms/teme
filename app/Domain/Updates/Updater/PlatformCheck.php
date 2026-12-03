@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Whether the updater can reach Dokploy with the API key, tried by the updater every two minutes and kept in the
- * cache, a telemetry sink: Settings › Updates shows the sentence Dokploy's refusal gave, and nothing decides from it.
- * The key itself is never kept here.
+ * Whether the updater can reach its host with the address and token it holds, tried by the updater every two minutes
+ * through the driver's own check and kept in the cache, a telemetry sink: Settings › Updates shows the sentence the
+ * driver gave, and nothing decides from it. The token itself is never kept here.
  *
  * @package Teme
  * @since   1.0.0
@@ -16,6 +16,9 @@ namespace App\Domain\Updates\Updater;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\UpdaterPlatform;
 use Throwable;
 
 final readonly class PlatformCheck
@@ -25,14 +28,14 @@ final readonly class PlatformCheck
     /** How often the updater tries the key, in seconds. */
     public const int EVERY = 120;
 
-    public function __construct(private Platform $platform) {}
+    public function __construct(private UpdaterPlatform $platform) {}
 
     /**
-     * Tries the platform once, if the last try is two minutes old and the site runs on Dokploy.
+     * Tries the platform once, if the last try is two minutes old and a driver is set up.
      */
     public function runIfDue(): void
     {
-        if (config('teme.updater.platform') !== 'dokploy') {
+        if ($this->platform instanceof NoPlatform) {
             return;
         }
 
@@ -43,10 +46,9 @@ final readonly class PlatformCheck
         }
 
         try {
-            $this->platform->image(ImageSetting::Site);
-            $refusal = null;
-        } catch (PlatformRefused $refused) {
-            // Teme's own words: DokployPlatform builds every refusal itself, never from Dokploy's answer.
+            // Teme's own words: a driver builds every sentence itself, never from its host's answer.
+            $refusal = $this->platform->check();
+        } catch (PlatformRefused|PlatformUnreadable $refused) {
             $refusal = $refused->getMessage();
         }
 
@@ -58,7 +60,7 @@ final readonly class PlatformCheck
     }
 
     /**
-     * The sentence saying why the updater can't use Dokploy now, or null when it can or hasn't tried.
+     * The sentence saying why the updater can't use its host now, or null when it can or hasn't tried.
      */
     public function sentence(): ?string
     {

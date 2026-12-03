@@ -1,0 +1,25 @@
+{
+    "name": "teme/updater-dokploy",
+    "description": "The Dokploy drivers of Teme's updater: a Compose service and one Application.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "illuminate/http": "^13.0",
+        "illuminate/support": "^13.0",
+        "nesbot/carbon": "^3.0",
+        "teme/contracts": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Teme\\UpdaterDokploy\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Teme\\UpdaterDokploy\\UpdaterDokployServiceProvider"
+            ]
+        }
+    }
+}

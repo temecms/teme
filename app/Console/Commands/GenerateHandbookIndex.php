@@ -86,6 +86,7 @@ final class GenerateHandbookIndex extends Command
         'themes/tokens-and-styles.md',
         'themes/components.md',
         'outside/management-api.md',
+        'updater-drivers.md',
     ];
 
     /** @var string */

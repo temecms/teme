@@ -57,6 +57,10 @@ arch('contracts package exposes no Laravel types')
     ->expect('Teme\Contracts')
     ->not->toUse(['Illuminate', 'Carbon']);
 
+arch('the Dokploy updater package depends on nothing in the application')
+    ->expect('Teme\UpdaterDokploy')
+    ->not->toUse('App');
+
 arch('strict types in code we write')
-    ->expect(['App\Domain', 'Teme\Contracts'])
+    ->expect(['App\Domain', 'Teme\Contracts', 'Teme\UpdaterDokploy'])
     ->toUseStrictTypes();

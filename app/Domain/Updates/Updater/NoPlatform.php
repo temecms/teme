@@ -12,59 +12,50 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates\Updater;
 
-final class NoPlatform implements Platform
+use Teme\Contracts\Updates\Deployment;
+use Teme\Contracts\Updates\GuardsUpdate;
+use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\Start;
+use Teme\Contracts\Updates\UpdaterPlatform;
+
+final class NoPlatform implements GuardsUpdate, UpdaterPlatform
 {
+    /** What every call says. */
+    public const string SENTENCE = 'No platform is set up for the updater. Update by hand: see Tools › Updates, How to update.';
+
     public function name(): string
     {
         return 'No platform';
     }
 
-    /**
-     * @since 1.0.0
-     */
-    public function hasUpdaterOfItsOwn(): bool
+    public function start(Start $start): void
     {
-        return false;
+        throw new PlatformRefused(self::SENTENCE);
     }
 
-    public function image(ImageSetting $setting): ?string
+    public function deployment(): ?Deployment
     {
-        throw PlatformRefused::notSetUp();
+        throw new PlatformUnreadable(self::SENTENCE);
     }
 
-    public function setImage(ImageSetting $setting, string $image): void
+    public function check(): ?string
     {
-        throw PlatformRefused::notSetUp();
+        return null;
     }
 
-    /**
-     * @since 1.0.0
-     */
-    public function compose(): PlatformCompose
+    public function settings(): array
     {
-        throw PlatformRefused::notSetUp();
+        return [];
     }
 
-    /**
-     * @since 1.0.0
-     */
-    public function setCompose(string $compose): void
+    public function refusal(string $from, string $to): string
     {
-        throw PlatformRefused::notSetUp();
+        return self::SENTENCE;
     }
 
-    public function deploy(string $title): void
+    public function staleUpdater(string $from, string $running): ?string
     {
-        throw PlatformRefused::notSetUp();
-    }
-
-    public function latestDeployment(): ?PlatformDeployment
-    {
-        throw PlatformRefused::notSetUp();
-    }
-
-    public function health(): array
-    {
-        throw PlatformRefused::notSetUp();
+        return null;
     }
 }

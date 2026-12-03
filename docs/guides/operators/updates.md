@@ -60,7 +60,11 @@ The site is down for a short while as the service deploys, as when updating by h
 
 From the shell, in any Teme container, `php artisan teme:updates:request <version>` asks for an update, and `php artisan teme:updates:cancel` cancels one that hasn't started. The updater carries it out.
 
-**Without Dokploy:** the updater works through Dokploy only. Update by hand, as *To update* says.
+## Hosts with a driver
+
+The updater talks to your host through a driver, named by `TEME_UPDATER_PLATFORM`. Teme ships `dokploy` and `dokploy-application` in the package `teme/updater-dokploy`, installed with Teme, and nothing changes for a site that already uses them: the same `TEME_UPDATER_PLATFORM`, the same Dokploy settings, and the Dokploy API key you already saved stays where it was. The drivers come with the official image, and a driver for another host is added to it by a Teme release. **Settings › Updates** shows the settings of the driver you chose, and the web container learns which one the updater runs from the updater itself, so they show there although only the updater service has `TEME_UPDATER_PLATFORM`. If the name in `TEME_UPDATER_PLATFORM` matches no installed driver, that page says so and lists the installed ones; correct the name and reload it.
+
+**Without a driver:** the updater needs one for your host. Without it, update by hand, as *To update* says.
 
 ## The command and its exit codes
 
