@@ -38,8 +38,8 @@ final class MarkupWebsites
      * The origins this plugin's kept markup may load from, by directive: the
      * websites allowed for it and, when $hosts, those its manifest declares,
      * and of $found, the origins the markup itself names, those either
-     * covers, or all of them while the plugin keeps what it loaded before
-     * the update. The others are noted, to be suggested.
+     * covers. The others are noted, to be suggested: drawing a page never
+     * allows one.
      *
      * @param  array<string, list<string>>  $found  the markup's own origins by directive, as InsertionCleaner gives them
      *
@@ -89,10 +89,7 @@ final class MarkupWebsites
                     continue;
                 }
 
-                if (PluginWebsites::keeps($code)) {
-                    $allowed[$directive][] = $origin;
-                    $noted["{$code} {$kind} {$host}"] = ['code' => $code, 'kind' => $kind, 'host' => $host, 'source' => PluginWebsite::KEPT];
-                } elseif (! PluginWebsites::known($code, $kind, $host) && ! PluginWebsites::full($code)) {
+                if (! PluginWebsites::known($code, $kind, $host) && ! PluginWebsites::full($code)) {
                     $noted["{$code} {$kind} {$host}"] = ['code' => $code, 'kind' => $kind, 'host' => $host, 'source' => PluginWebsite::FROM_PAGE];
                 }
             }
@@ -102,8 +99,8 @@ final class MarkupWebsites
     }
 
     /**
-     * Records what this request noted, once its answer was sent: each a
-     * suggestion, or kept; one refused, as the twentieth waits or the
+     * Records what this request noted, once its answer was sent, each a
+     * suggestion that waits; one refused, as the twentieth waits or the
      * website breaks a rule, is left out.
      */
     public function record(): void
@@ -122,7 +119,8 @@ final class MarkupWebsites
 
     /**
      * Suggests now, for this person, each website this markup names that
-     * nothing allows yet, under the field it was saved in; run inside the
+     * nothing allows yet, under the field it was saved in, waiting for a
+     * person who may change site code; run inside the
      * save's transaction, so a refused save suggests nothing. One refused,
      * as the twentieth waits or the website breaks a rule, is left out.
      */

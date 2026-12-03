@@ -188,6 +188,15 @@ export function AdWebsites({
                             <StatusPill tone="neutral" flat>
                                 {websiteKind(row.kind)}
                             </StatusPill>
+                            {row.source === 'kept' && (
+                                <StatusPill
+                                    tone="neutral"
+                                    flat
+                                    data-test="ad-website-kept"
+                                >
+                                    {__('Kept on the update')}
+                                </StatusPill>
+                            )}
                             {box.approver && (
                                 <Button
                                     type="button"

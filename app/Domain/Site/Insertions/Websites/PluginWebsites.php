@@ -14,14 +14,11 @@ declare(strict_types=1);
 namespace App\Domain\Site\Insertions\Websites;
 
 use App\Domain\Plugins\HostPattern;
-use App\Domain\Plugins\PluginRecords;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * The websites a person allowed for each plugin, those that wait or were
- * refused, and whether a plugin still keeps, after the update, the
- * websites its markup already loaded from.
+ * The websites allowed for each plugin, by a person or kept by the
+ * update's snapshot, and those that wait or were refused.
  */
 final class PluginWebsites
 {
@@ -66,27 +63,6 @@ final class PluginWebsites
     public static function full(string $code): bool
     {
         return (self::all()['plugins'][$code]['waiting'] ?? 0) >= PluginWebsite::MOST_WAITING;
-    }
-
-    /**
-     * Whether this plugin still keeps, after the update that brought
-     * websites for ads, the websites its markup already loads from: until
-     * the day set then, and only at the version enabled then.
-     */
-    public static function keeps(string $code): bool
-    {
-        foreach (app(PluginRecords::class)->enabled() as $record) {
-            if ($record->code !== $code) {
-                continue;
-            }
-
-            $until = $record->getAttribute('websites_kept_until');
-
-            return $until !== null && $record->getAttribute('websites_kept_version') === $record->version
-                && CarbonImmutable::now()->lessThan(CarbonImmutable::parse((string) $until));
-        }
-
-        return false;
     }
 
     /** Forgets what was read, so the next page reads the table. */

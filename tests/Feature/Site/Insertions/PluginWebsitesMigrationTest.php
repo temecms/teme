@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
-it('lets each enabled plugin that inserts markup keep, for thirty days at its version, the websites its markup already loads from', function (): void {
+it('marks every plugin that inserts markup, enabled or not, for the update\'s one snapshot, and asks the release for it', function (): void {
     $migration = require database_path('migrations/2027_12_11_110000_create_plugin_websites_table.php');
     $migration->down();
 
@@ -18,12 +18,16 @@ it('lets each enabled plugin that inserts markup keep, for thirty days at its ve
     PluginRecord::factory()->create(['code' => 'off', 'state' => PluginRecord::DISABLED, 'disabled_reason' => PluginRecord::BY_USER, 'consent' => ['capabilities' => ['pages.insert']]]);
 
     $migration->up();
-    $kept = DB::table('plugins')->orderBy('code')->get(['code', 'websites_kept_until', 'websites_kept_version'])->keyBy('code');
 
-    expect($kept['ads']->websites_kept_version)->toBe('2.3.0')
-        ->and(abs(now()->addDays(30)->diffInMinutes((string) $kept['ads']->websites_kept_until)))->toBeLessThan(5.0)
-        ->and($kept['cards']->websites_kept_until)->not->toBeNull()
-        ->and($kept['quiet']->websites_kept_until)->toBeNull()
-        ->and($kept['off']->websites_kept_until)->toBeNull()
+    expect(DB::table('plugins')->orderBy('code')->pluck('websites_snapshot_pending', 'code')->all())->toBe(['ads' => true, 'cards' => true, 'off' => true, 'quiet' => false])
+        ->and(DB::table('release_rebuilds')->where('rebuild', 'plugin-websites')->whereNull('queued_at')->exists())->toBeTrue()
         ->and(DB::table('plugin_websites')->count())->toBe(0);
+});
+
+it('asks the release for nothing on a site with no plugin', function (): void {
+    $migration = require database_path('migrations/2027_12_11_110000_create_plugin_websites_table.php');
+    $migration->down();
+    $migration->up();
+
+    expect(DB::table('release_rebuilds')->where('rebuild', 'plugin-websites')->exists())->toBeFalse();
 });

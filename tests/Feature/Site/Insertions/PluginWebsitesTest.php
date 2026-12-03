@@ -238,40 +238,28 @@ it('holds at most twenty websites waiting for one plugin', function (): void {
         ->and(PluginWebsite::query()->count())->toBe(PluginWebsite::MOST_WAITING);
 });
 
-it('never lets a suggestion allow a website, nor keep one once the plugin no longer keeps what it loaded', function (): void {
+it('never lets a suggestion allow a website, nor keep one', function (): void {
     expect(app(SuggestPluginWebsite::class)->execute(new SuggestPluginWebsiteInput('billboard', 'script', 'tag.adnet.example', PluginWebsite::BY_PLUGIN)))->toBe(PluginWebsite::WAITING)
         ->and(fn () => app(SuggestPluginWebsite::class)->execute(new SuggestPluginWebsiteInput('billboard', 'script', 'other.adnet.example', PluginWebsite::BY_PERSON)))->toThrow(ValidationException::class)
-        ->and(fn () => app(SuggestPluginWebsite::class)->execute(new SuggestPluginWebsiteInput('billboard', 'script', 'other.adnet.example', PluginWebsite::KEPT)))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(SuggestPluginWebsite::class)->execute(new SuggestPluginWebsiteInput('billboard', 'script', 'other.adnet.example', PluginWebsite::KEPT)))->toThrow(ValidationException::class)
         ->and(PluginWebsite::query()->where('state', PluginWebsite::ALLOWED)->count())->toBe(0);
 });
 
-it('keeps, on the update, the websites a plugin\'s markup already loads from, until its keep ends or it is updated', function (): void {
+it('lets nothing a plugin draws after the update in, even while its saved ad code waits for the snapshot', function (): void {
     // As the update's migration leaves a plugin that inserted markup.
-    DB::table('plugins')->where('code', 'billboard')->update(['websites_kept_until' => now()->addDays(30), 'websites_kept_version' => '1.0.0']);
+    DB::table('plugins')->where('code', 'billboard')->update(['websites_snapshot_pending' => true]);
     app(PluginRecords::class)->changed();
 
     $policy = pwPolicy();
     app(MarkupWebsites::class)->record();
 
-    expect($policy['script-src'])->toContain('https://tag.adnet.example')
-        ->and($policy['frame-src'])->toContain('https://show.adnet.example')
+    expect($policy['script-src'])->not->toContain('https://tag.adnet.example')
+        ->and($policy['frame-src'])->not->toContain('https://show.adnet.example')
         ->and(PluginWebsite::query()->orderBy('kind')->get(['kind', 'host', 'state', 'source'])->toArray())->toBe([
-            ['kind' => 'frame', 'host' => 'show.adnet.example', 'state' => 'allowed', 'source' => 'kept'],
-            ['kind' => 'img', 'host' => 'pix.adnet.example', 'state' => 'allowed', 'source' => 'kept'],
-            ['kind' => 'script', 'host' => 'tag.adnet.example', 'state' => 'allowed', 'source' => 'kept'],
+            ['kind' => 'frame', 'host' => 'show.adnet.example', 'state' => 'waiting', 'source' => 'page'],
+            ['kind' => 'img', 'host' => 'pix.adnet.example', 'state' => 'waiting', 'source' => 'page'],
+            ['kind' => 'script', 'host' => 'tag.adnet.example', 'state' => 'waiting', 'source' => 'page'],
         ]);
-
-    // A newer version of the plugin keeps nothing new: what its markup adds waits.
-    DB::table('plugins')->where('code', 'billboard')->update(['version' => '1.1.0']);
-    app(PluginRecords::class)->changed();
-    Billboard::$gives = [new PageInsertion('billboard.bottom', PagePosition::bodyEnd(), '<script src="https://tag.adnet.example/t.js"></script><script src="https://new.adnet.example/n.js"></script>')];
-
-    $policy = pwPolicy();
-    app(MarkupWebsites::class)->record();
-
-    expect($policy['script-src'])->toContain('https://tag.adnet.example')
-        ->not->toContain('https://new.adnet.example')
-        ->and(PluginWebsite::query()->where('host', 'new.adnet.example')->value('state'))->toBe(PluginWebsite::WAITING);
 });
 
 it('keeps what the owner allowed when the plugin is updated and its consent asked again', function (): void {

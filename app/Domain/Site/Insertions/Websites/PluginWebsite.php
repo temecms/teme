@@ -55,7 +55,7 @@ final class PluginWebsite extends Model
     /** Found in the plugin's markup as a page was drawn, or as a person saved it. */
     public const string FROM_PAGE = 'page';
 
-    /** Kept on the update, because the plugin's markup already loaded from it. */
+    /** Kept by the update's one snapshot, because ad code saved before it already loaded from it. */
     public const string KEPT = 'kept';
 
     /**
