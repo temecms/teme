@@ -52,7 +52,7 @@ beforeEach(function (): void {
     $this->panel = '[data-test="plugin-panel"]';
     $this->focus = '[data-test="panel-field-note"]';
 
-    // Warm the screen before the browser's first visit (I-638).
+    // Warm the screen before the browser's first visit.
     $this->actingAs($this->editor)->get($this->edit)->assertOk();
 });
 

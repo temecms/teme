@@ -72,7 +72,7 @@ $standing = $this->ai->standing('article');
 A task that needs `web-search` lets the AI service search the web while it answers. The search is the service's own: the model picks its search words, reads the pages it finds and cites them. Teme runs no search itself and your plugin needs no search key.
 
 ```json
-{ "id": "research", "label": "Research a topic", "needs": ["text", "web-search"], "sends": "draft", "maxOutputTokens": 8000, "maxSearches": 3 }
+"contributes": { "aiTasks": [ { "id": "research", "label": "Research a topic", "needs": ["text", "web-search"], "sends": "draft", "maxOutputTokens": 8000, "maxSearches": 3 } ] }
 ```
 
 ```php

@@ -109,7 +109,7 @@ it('costs a request in whole micro-dollars, rounded up, a cache price left out c
         ->and(fn () => new AiPrice(-1, 0))->toThrow(InvalidArgumentException::class, 'An AI price can\'t be negative.');
 });
 
-it('says what a model can do, from the eight capabilities a model may declare (I-887)', function (): void {
+it('says what a model can do, from the eight capabilities a model may declare', function (): void {
     $model = new AiModel('vision-1', 'Vision 1', [AiCapability::Text, AiCapability::ImagesIn]);
 
     expect($model->can(AiCapability::Text))->toBeTrue()

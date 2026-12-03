@@ -46,7 +46,7 @@ beforeEach(function (): void {
     $this->edit = "/admin/content/{$this->post->id}/edit";
     $this->stored = fn (): array => (array) ContentRevision::query()->findOrFail(Content::query()->findOrFail($this->post->id)->working_revision_id)->fields;
 
-    // Warm the screen before the browser's first visit (I-638).
+    // Warm the screen before the browser's first visit.
     $this->actingAs($this->editor)->get($this->edit)->assertOk();
 });
 

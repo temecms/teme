@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A request that failed, by type only (I-314). It is made by its named
+ * A request that failed, by type only. It is made by its named
  * constructors and carries no message of the service's and no earlier
  * exception, because a service's error text can quote the prompt, and from
  * here it could reach a log, a queue row or a browser. A provider maps

@@ -24,7 +24,7 @@ function pwNaming(array $folders, string $pattern): array
 
         foreach ($files as $file) {
             if ($file instanceof SplFileInfo && $file->getExtension() === 'php' && preg_match($pattern, (string) file_get_contents($file->getPathname())) === 1) {
-                $found[] = substr($file->getPathname(), strlen($root) + 1);
+                $found[] = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($root) + 1));
             }
         }
     }

@@ -59,7 +59,7 @@ beforeEach(function (): void {
     };
 });
 
-it('shows a request as one row: who, which task and option, which item, how it ended, which model, the tokens, the web searches and the cost (I-1307)', function (): void {
+it('shows a request as one row: who, which task and option, which item, how it ended, which model, the tokens, the web searches and the cost', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-12 14:03:22', 'UTC'));
     $id = actvRow($this->eze, ['subjectId' => $this->item->id, 'model' => 'fake-text-2026-11', 'usage' => new AiUsage(input: 1_200, output: 80, cacheRead: 300, cacheWrite: 20, searches: 2)]);
 
