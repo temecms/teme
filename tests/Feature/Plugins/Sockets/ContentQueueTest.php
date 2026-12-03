@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Teme\Contracts\Content\ContentReader;
+use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
@@ -27,6 +28,8 @@ beforeEach(function (): void {
 
     $this->reader = fn (): ContentReader => app(PluginDoors::class)
         ->for('tests/librarian', 'librarian', ['content.read'], [])[ContentReader::class];
+    $this->counter = fn (): QueueCounter => app(PluginDoors::class)
+        ->for('tests/librarian', 'librarian', ['content.read'], [])[QueueCounter::class];
 });
 
 afterEach(function (): void {
@@ -46,7 +49,7 @@ function cqAll(ContentReader $reader, QueueQuery $query, string $personId): arra
     $after = null;
 
     do {
-        $page = $reader->queue(new QueueQuery($query->statuses, $query->types, $after, $query->limit), $personId);
+        $page = $reader->queue(new QueueQuery($query->statuses, $query->types, $after, $query->limit, $query->scheduledFrom, $query->scheduledTo, $query->search, $query->sort), $personId);
         $titles = [...$titles, ...array_map(fn (QueuedItem $queued): string => $queued->item->title, $page->items)];
         $after = $page->next;
         $pages++;
@@ -127,4 +130,80 @@ it('refuses a status, cursor or limit outside the queue’s bounds', function (Q
     'a limit of 0' => [new QueueQuery(limit: 0)],
     'a limit of 201' => [new QueueQuery(limit: 201)],
     'eleven types' => [new QueueQuery(types: array_fill(0, 11, 'post'))],
+]);
+
+it('narrows the queue to items scheduled between two dates, inclusive', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    $start = CarbonImmutable::now()->addDays(2)->startOfMinute();
+
+    foreach ([1, 3, 5] as $days) {
+        schedFor(lifecycleDraft($editor, "Ferry day {$days}"), $editor, CarbonImmutable::now()->addDays($days)->toIso8601String());
+    }
+
+    $page = ($this->reader)()->queue(new QueueQuery(
+        scheduledFrom: $start,
+        scheduledTo: $start->addDays(2),
+    ), (string) $editor->id);
+
+    expect(array_map(fn (QueuedItem $queued): string => $queued->item->title, $page->items))->toBe(['Ferry day 3']);
+});
+
+it('narrows the queue to items whose titles hold every word given, in any case', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    lifecycleDraft($editor, 'Harbour at dawn');
+    lifecycleDraft($editor, 'Harbour at night');
+    lifecycleDraft($editor, 'Mountain at dawn');
+
+    $page = ($this->reader)()->queue(new QueueQuery(search: 'HARBOUR dawn'), (string) $editor->id);
+
+    expect(array_map(fn (QueuedItem $queued): string => $queued->item->title, $page->items))->toBe(['Harbour at dawn']);
+});
+
+it('sorts scheduled items by when they are scheduled for, in pages whose cursors chain to the end', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+
+    foreach ([4, 1, 3, 2] as $days) {
+        schedFor(lifecycleDraft($editor, "Scheduled {$days}"), $editor, CarbonImmutable::now()->addDays($days)->toIso8601String());
+    }
+    lifecycleDraft($editor, 'Unscheduled');
+
+    $titles = [];
+    $after = null;
+
+    do {
+        $page = ($this->reader)()->queue(new QueueQuery(['scheduled', 'draft'], after: $after, limit: 2, sort: 'scheduledFor'), (string) $editor->id);
+        $titles = [...$titles, ...array_map(fn (QueuedItem $queued): string => $queued->item->title, $page->items)];
+        $after = $page->next;
+    } while ($after !== null);
+
+    expect($titles)->toBe(['Scheduled 1', 'Scheduled 2', 'Scheduled 3', 'Scheduled 4']);
+});
+
+it('counts the queue the same as walking every page of it', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    lifecycleDraft($editor, 'Harbour one');
+    lifecycleDraft($editor, 'Harbour two');
+    lifecycleDraft($editor, 'Mountain one');
+    $query = new QueueQuery(search: 'harbour');
+
+    $walked = cqAll(($this->reader)(), new QueueQuery(search: 'harbour', limit: 1), (string) $editor->id);
+    $counted = ($this->counter)()->count($query, (string) $editor->id);
+
+    expect($counted)->toBe(count($walked['titles']))->toBe(2);
+});
+
+it('refuses a sort, search or date range outside the queue’s bounds', function (QueueQuery $query): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+
+    expect(fn () => ($this->reader)()->queue($query, (string) $editor->id))->toThrow(InvalidArgumentException::class);
+})->with([
+    'an unknown sort' => [new QueueQuery(sort: 'title')],
+    'a search of 101 characters' => [new QueueQuery(search: str_repeat('a', 101))],
+    'more than five words' => [new QueueQuery(search: 'one two three four five six')],
+    'a range that ends before it starts' => [new QueueQuery(scheduledFrom: CarbonImmutable::now()->addDays(2), scheduledTo: CarbonImmutable::now())],
 ]);

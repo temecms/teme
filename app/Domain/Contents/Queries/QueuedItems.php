@@ -22,10 +22,12 @@ use App\Domain\Types\ContentTypeRegistry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
+use Throwable;
 
 final readonly class QueuedItems
 {
@@ -35,7 +37,20 @@ final readonly class QueuedItems
 
     public const int MOST_TYPES = 10;
 
+    public const string SORT_BY_ID = 'id';
+
+    public const string SORT_BY_SCHEDULE = 'scheduledFor';
+
+    public const int MOST_SEARCH_WORDS = 5;
+
+    public const int MOST_SEARCH_CHARS = 100;
+
+    /** The most items count() reports; a larger queue reports this. */
+    public const int MOST_COUNTED = 10000;
+
     private const string SORT = 'queue';
+
+    private const string SORT_SCHEDULE = 'queue-scheduled';
 
     public function __construct(private ContentTypeRegistry $types) {}
 
@@ -43,14 +58,63 @@ final readonly class QueuedItems
      * Returns one page of the items the person may edit, with when each is
      * scheduled for, and the cursor for the next page, or null on the last.
      *
-     * @throws InvalidArgumentException for a cursor this list didn't give, an unknown status, or a value outside the query's bounds
+     * @throws InvalidArgumentException for a cursor this list didn't give, an unknown status or sort, or a value outside the query's bounds
      */
     public function page(QueueQuery $query, User $person): QueuePage
     {
         $this->refuseOutOfBounds($query);
-        $after = $query->after === null ? null : self::decode($query->after);
+        $bySchedule = $query->sort === self::SORT_BY_SCHEDULE;
+        $after = $query->after === null ? null : self::decode($query->after, $bySchedule);
 
-        $rows = Content::query()
+        $rows = $this->filtered($query, $person)
+            ->select('contents.*')
+            ->when($bySchedule, fn (Builder $q) => $q->whereNotNull('contents.scheduled_for')
+                ->when($after !== null, fn (Builder $later) => $later->whereRaw('(contents.scheduled_for, contents.id) > (CAST(? AS timestamptz), ?)', [$after['at'], $after['id']]))
+                ->orderBy('contents.scheduled_for')
+                ->orderBy('contents.id'))
+            ->when(! $bySchedule, fn (Builder $q) => $q
+                ->when($after !== null, fn (Builder $later) => $later->where('contents.id', '>', $after['id']))
+                ->orderBy('contents.id'))
+            ->limit($query->limit + 1)
+            ->get();
+
+        $more = $rows->count() > $query->limit;
+        $page = $rows->take($query->limit)->values();
+        $last = $page->last();
+
+        return new QueuePage(
+            $page->map(fn (Content $item): QueuedItem => new QueuedItem(
+                Payloads::item($item),
+                $item->scheduled_for === null ? null : Payloads::date(CarbonImmutable::parse($item->scheduled_for)),
+            ))->all(),
+            $more && $last instanceof Content ? self::cursorAfter($last, $bySchedule) : null,
+        );
+    }
+
+    /**
+     * How many items the queue would list for this query and person, up to
+     * MOST_COUNTED, ignoring its cursor and limit.
+     *
+     * @throws InvalidArgumentException for a value outside the query's bounds
+     */
+    public function count(QueueQuery $query, User $person): int
+    {
+        $this->refuseFilters($query);
+
+        $counted = $this->filtered($query, $person)->select('contents.id')->limit(self::MOST_COUNTED);
+
+        return (int) DB::query()->fromSub($counted, 'counted')->count();
+    }
+
+    /**
+     * The unpublished items the person may edit, narrowed by status, type,
+     * schedule and title words.
+     *
+     * @return Builder<Content>
+     */
+    private function filtered(QueueQuery $query, User $person): Builder
+    {
+        return Content::query()
             ->whereIn('contents.status', $query->statuses)
             ->whereNotNull('contents.working_revision_id')
             ->where(function (Builder $editable) use ($query, $person): void {
@@ -65,52 +129,103 @@ final readonly class QueuedItems
                     }
                 }
             })
-            ->when($after !== null, fn (Builder $q) => $q->where('contents.id', '>', $after))
-            ->orderBy('contents.id')
-            ->limit($query->limit + 1)
-            ->get();
+            ->when($query->scheduledFrom !== null, fn (Builder $q) => $q->where('contents.scheduled_for', '>=', $query->scheduledFrom))
+            ->when($query->scheduledTo !== null, fn (Builder $q) => $q->where('contents.scheduled_for', '<=', $query->scheduledTo))
+            ->when($query->search !== null && trim($query->search) !== '', function (Builder $q) use ($query): void {
+                foreach (self::words((string) $query->search) as $word) {
+                    $q->where('contents.title', 'ilike', '%'.addcslashes($word, '%_\\').'%');
+                }
+            });
+    }
 
-        $more = $rows->count() > $query->limit;
-        $page = $rows->take($query->limit)->values();
-        $last = $page->last();
+    /**
+     * The search's words, separated by spaces.
+     *
+     * @return list<string>
+     */
+    private static function words(string $search): array
+    {
+        return array_values(array_filter(preg_split('/\s+/', trim($search)) ?: [], fn (string $word): bool => $word !== ''));
+    }
 
-        return new QueuePage(
-            $page->map(fn (Content $item): QueuedItem => new QueuedItem(
-                Payloads::item($item),
-                $item->scheduled_for === null ? null : Payloads::date(CarbonImmutable::parse($item->scheduled_for)),
-            ))->all(),
-            $more && $last instanceof Content ? Cursor::after(self::SORT, (string) $last->id, (string) $last->id) : null,
-        );
+    /**
+     * The cursor naming the position after this item, for the list's sort.
+     */
+    private static function cursorAfter(Content $last, bool $bySchedule): string
+    {
+        if (! $bySchedule) {
+            return Cursor::after(self::SORT, (string) $last->id, (string) $last->id);
+        }
+
+        $at = CarbonImmutable::parse((string) $last->scheduled_for)->utc()->format('Y-m-d H:i:s.uP');
+
+        return Cursor::after(self::SORT_SCHEDULE, $at, (string) $last->id);
     }
 
     private function refuseOutOfBounds(QueueQuery $query): void
+    {
+        $this->refuseFilters($query);
+
+        if ($query->limit < 1 || $query->limit > self::MOST_ITEMS) {
+            throw new InvalidArgumentException('A page lists 1 to '.self::MOST_ITEMS.' items.');
+        }
+    }
+
+    private function refuseFilters(QueueQuery $query): void
     {
         if ($query->statuses === [] || array_diff($query->statuses, self::STATUSES) !== []) {
             throw new InvalidArgumentException('A queue lists items by draft, review or scheduled.');
         }
 
-        if ($query->limit < 1 || $query->limit > self::MOST_ITEMS) {
-            throw new InvalidArgumentException('A page lists 1 to '.self::MOST_ITEMS.' items.');
-        }
-
         if (count($query->types) > self::MOST_TYPES) {
             throw new InvalidArgumentException('A query names at most '.self::MOST_TYPES.' types.');
+        }
+
+        if (! in_array($query->sort, [self::SORT_BY_ID, self::SORT_BY_SCHEDULE], true)) {
+            throw new InvalidArgumentException('A queue sorts by id or by scheduledFor.');
+        }
+
+        if ($query->search !== null && (mb_strlen($query->search) > self::MOST_SEARCH_CHARS || count(self::words($query->search)) > self::MOST_SEARCH_WORDS)) {
+            throw new InvalidArgumentException('A search holds at most '.self::MOST_SEARCH_WORDS.' words and '.self::MOST_SEARCH_CHARS.' characters.');
+        }
+
+        if ($query->scheduledFrom !== null && $query->scheduledTo !== null && $query->scheduledFrom > $query->scheduledTo) {
+            throw new InvalidArgumentException('A date range ends after it starts.');
         }
     }
 
     /**
-     * The ID a cursor names.
+     * The position a cursor names: the ID for the list by id, or the time and
+     * ID for the list by schedule.
+     *
+     * @return array{at: string, id: string}|array{id: string}
      *
      * @throws InvalidArgumentException for anything this list couldn't have given
      */
-    private static function decode(string $cursor): string
+    private static function decode(string $cursor, bool $bySchedule): array
     {
-        $position = Cursor::read($cursor, self::SORT);
+        if (! $bySchedule) {
+            $position = Cursor::read($cursor, self::SORT);
 
-        if ($position === null || $position->key !== $position->id) {
+            if ($position === null || $position->key !== $position->id) {
+                throw new InvalidArgumentException('That cursor wasn’t given by this list.');
+            }
+
+            return ['id' => $position->id];
+        }
+
+        $position = Cursor::read($cursor, self::SORT_SCHEDULE);
+
+        if ($position === null) {
             throw new InvalidArgumentException('That cursor wasn’t given by this list.');
         }
 
-        return $position->id;
+        try {
+            CarbonImmutable::parse($position->key);
+        } catch (Throwable) {
+            throw new InvalidArgumentException('That cursor wasn’t given by this list.');
+        }
+
+        return ['at' => $position->key, 'id' => $position->id];
     }
 }

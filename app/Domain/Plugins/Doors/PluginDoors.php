@@ -61,7 +61,9 @@ use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\HtmlToDocument;
+use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
 use Teme\Contracts\Fediverse\FediverseFollowers;
@@ -194,6 +196,8 @@ final readonly class PluginDoors implements PluginServices
             );
             $offered[ContentReader::class] = $reader;
             $offered[ItemCardReader::class] = $reader;
+            $offered[QueueCounter::class] = $reader;
+            $offered[ItemBodyReader::class] = $reader;
         }
 
         if (in_array(Capability::DirectoryRead->value, $capabilities, true)) {
