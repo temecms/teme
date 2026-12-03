@@ -355,7 +355,7 @@ function WebsiteKindField({
 }
 
 /**
- * The websites an entry's code also loads from (I-3375, issue 872), by
+ * The websites an entry's code also loads from (issue 872), by
  * kind, one a line: each joins only its kind of the page's policy. Forms
  * and the rarer kinds wait under More kinds. For a saved entry, the
  * addresses found in its code, which are allowed on their own.
