@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add plugin: option B, Directory with other sources</title>
+<style>
+  :root { --page:#F6F6F7; --surface:#FFFFFF; --ink:#1A1A1A; --ink-2:#5C5C5C; --line:#E4E4E5; --input:#CFCFD1; --primary:#0A6273; --muted:#F1F1F2; --select:#EEF3FD; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); background: var(--page); padding: 24px; }
+  .caption { font-size: 12px; color: var(--ink-2); margin: 0 0 12px; }
+  .sheet { background: var(--surface); border: 1px solid var(--line); width: 420px; min-height: 560px; display: flex; flex-direction: column; }
+  .sheet.phone { width: 375px; min-height: 640px; }
+  header { padding: 20px 24px 12px; }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--ink-2); }
+  .sources { padding: 0 24px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .sources .label { font-weight: 600; }
+  .other { border: 1px solid var(--input); border-radius: 4px; padding: 6px 10px; background: var(--surface); }
+  .menu { margin: 8px 24px 0; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .10), 0 1px 2px rgb(0 0 0 / .06); padding: 4px; width: 220px; position: relative; z-index: 1; }
+  .menu div { padding: 6px 10px; border-radius: 4px; }
+  .menu div[aria-checked="true"] { background: var(--select); }
+  .body { padding: 16px 24px; flex: 1; display: grid; gap: 12px; align-content: start; }
+  .search { border: 1px solid var(--input); border-radius: 4px; padding: 8px 10px; color: var(--ink-2); }
+  .result { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 12px; }
+  .result strong { font-weight: 600; display: block; }
+  .result small { color: var(--ink-2); }
+  .choose { align-self: center; border: 1px solid var(--input); border-radius: 4px; padding: 4px 10px; background: var(--surface); }
+  footer { border-top: 1px solid var(--line); padding: 12px 24px; display: flex; justify-content: flex-end; gap: 8px; }
+  footer button { border: 1px solid var(--input); background: var(--surface); border-radius: 4px; padding: 6px 12px; font: inherit; }
+  footer button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .note { margin-top: 16px; max-width: 760px; color: var(--ink-2); font-size: 12px; }
+</style>
+</head>
+<body>
+  <p class="caption">Option B: Directory is the main view. "Other sources" opens Packagist, Git, Vendor and Upload. Shown open on the left, closed on the right. Desktop (420 px) and phone (375 px).</p>
+  <div style="display:flex; gap:24px; align-items:flex-start;">
+    <div class="sheet" data-view="desktop">
+      <header><h1>Add plugin</h1><p>Choose where the plugin comes from.</p></header>
+      <div class="sources"><span class="label">Directory</span><button class="other" aria-haspopup="menu" aria-expanded="true">Other sources ▾</button></div>
+      <div class="menu" role="menu">
+        <div role="menuitemradio" aria-checked="false">Packagist</div>
+        <div role="menuitemradio" aria-checked="false">Git address</div>
+        <div role="menuitemradio" aria-checked="false">Vendor source</div>
+        <div role="menuitemradio" aria-checked="false">Upload ZIP</div>
+      </div>
+      <div class="body">
+        <div class="search">Search the Teme directory</div>
+        <div class="result"><span><strong>Link suggestions</strong><small>Suggests links between posts. 1,234 installs</small></span><button class="choose">Choose</button></div>
+      </div>
+      <footer><button>Cancel</button><button class="primary">Ask to install</button></footer>
+    </div>
+    <div class="sheet phone" data-view="phone">
+      <header><h1>Add plugin</h1><p>Choose where the plugin comes from.</p></header>
+      <div class="sources"><span class="label">Directory</span><button class="other" aria-haspopup="menu" aria-expanded="false">Other sources ▾</button></div>
+      <div class="body">
+        <div class="search">Search the Teme directory</div>
+        <div class="result"><span><strong>Link suggestions</strong><small>Suggests links between posts.</small></span><button class="choose">Choose</button></div>
+      </div>
+      <footer><button>Cancel</button><button class="primary">Ask to install</button></footer>
+    </div>
+  </div>
+  <p class="note">The source row is one control at either width. The menu holds the four other sources; the choice of a source shows its panel in place of Directory's.</p>
+</body>
+</html>
