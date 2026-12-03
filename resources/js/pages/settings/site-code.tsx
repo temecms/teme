@@ -385,7 +385,14 @@ function OriginsField({
     const later = kinds.filter((one) => !one.first);
 
     return (
-        <fieldset className="grid gap-3">
+        <fieldset
+            className="grid gap-3"
+            aria-describedby={
+                (errors.origins ?? errors.websites) !== undefined
+                    ? 'site-code-websites-error'
+                    : undefined
+            }
+        >
             <legend className="text-body text-ink mb-1 font-medium">
                 {__('This code also loads from')}
             </legend>
@@ -420,10 +427,9 @@ function OriginsField({
                     {later.map(field)}
                 </CollapsibleContent>
             </Collapsible>
-            <InputError id="site-code-origins-error" message={errors.origins} />
             <InputError
                 id="site-code-websites-error"
-                message={errors.websites}
+                message={errors.origins ?? errors.websites}
             />
             {entry !== null && (
                 <p

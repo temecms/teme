@@ -59,7 +59,7 @@ Between items needs the theme: a list template calls `<x-teme::between-items :af
 
 The head keeps only what an ad or analytics network needs there:
 
-- a `<script src>` from an `https` address, with `async`, `defer`, `crossorigin` and `type="module"`; its origin joins the page's `script-src`;
+- a `<script src>` from an `https` address, with `async`, `defer`, `crossorigin` and `type="module"`; its origin joins the page's `script-src` once the site owner allows it (below);
 - a `<meta name content>`, such as `google-adsense-account`, except the names the page owns (description, robots, viewport, theme color, the social ones and the like);
 - a `<link rel="preconnect">` or `<link rel="dns-prefetch">` to an `https` address;
 - an inline script someone approved (below).
@@ -89,6 +89,28 @@ An ad's iframe or script often loads more from other hosts. Declare them in `con
 ```
 
 People enabling the plugin see them ("Lets the content it inserts load from: …") and agree to them with the rest; a new host asks again. A page adds them to its policy only where your plugin drew something. `csp` is read only with `content.insert` or `pages.insert`.
+
+## Websites the site owner allows
+
+Ad code often loads more than it names: a script that adds a frame, an image or a request to another website at run time. The page's policy blocks each of those until the site owner allows that website. A plugin can only suggest one; it can never allow it.
+
+Under a code field or setting your manifest declares with `scripts: true`, core draws a box, "This ad also loads from". It lists the websites allowed for your plugin's markup, by kind (scripts, frames, images, connections), and those waiting with **Allow** and **Refuse**. Only a person who may change site code adds or decides one there, with their password asked again. A website allowed there applies to everything your plugin shows, not to one ad, because a page can't tell which ad drew what. **Settings › Site code** lists every plugin's websites, who allowed each and when, with **Remove**. Each decision is logged and purges the pages that draw your plugin's markup.
+
+The addresses in your markup's `<script src>`, `<iframe>` and `<img>` become suggestions on their own: when someone saves a code field, and when a page draws markup that names a website nobody has decided on. To suggest a website your markup doesn't name, take the `WebsiteSuggestions` door in your plugin's constructor and call `suggest(kind, host, note)`:
+
+```php
+use Teme\Contracts\Insertions\WebsiteSuggestions;
+
+$this->websites->suggest(WebsiteSuggestions::FRAME, 'frames.example.net', 'Draws the ad itself.');
+```
+
+The kind is `WebsiteSuggestions::SCRIPT`, `WebsiteSuggestions::FRAME`, `WebsiteSuggestions::IMAGE` or `WebsiteSuggestions::CONNECTION`. A host may be a narrow wildcard such as `*.example.net`; a wide one (`*.com`), a public suffix, a shared host where anyone can publish (a public CDN, a cloud storage domain) and a bare `https:` are refused. A suggestion already decided is left as it was, so a refused website isn't asked about again. At most 20 wait per plugin. `WebsiteSuggestions` is offered only to a plugin with `content.insert` or `pages.insert`, from Teme's next release.
+
+A list of websites doesn't keep an ad network working when the websites it loads from keep changing, as AdSense's do. Such a network needs more than a site owner can allow here, and its ads stay blocked wherever they reach a website nobody allowed.
+
+When a site updates to the release that brought this, each enabled plugin that inserts markup keeps, for 30 days and while its version stays the same, the websites its markup already loads from: each is recorded as allowed when a page first draws it, and shown on Settings › Site code. After that, or once the plugin updates, a new website waits for a person. What a person allowed stays allowed across a plugin's update.
+
+The hosts you declare in `contributes.csp` (above) are still allowed wherever your plugin drew something, because the person enabling the plugin agreed to them.
 
 ## Inline scripts
 
