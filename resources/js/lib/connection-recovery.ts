@@ -3,18 +3,23 @@
 // a server error. Inertia would draw the raw reply in a white overlay that
 // stays until a reload. Here the overlay is cancelled, a calm notice is drawn
 // in the admin's own frame, and a request that is safe to repeat is carried
-// on quietly. A save that may have reached Teme is never replayed: a GET
-// checks the page instead, and the person is asked to save again.
+// on quietly. A save that may have reached Teme is never replayed: the page
+// is checked instead, and the person is asked to save again.
+//
+// Only the person's own visits are tracked. Polls, deferred props and
+// prefetches are background requests: they neither start nor stop a retry,
+// and their outcomes are dropped. Each outcome is applied when its visit
+// finishes, so an outcome is only ever read against the visit it came from.
 
 import { router } from '@inertiajs/react';
+import type { Method, PendingVisit, VisitOptions } from '@inertiajs/core';
 import { useSyncExternalStore } from 'react';
 
 /**
  * What the notice says. `updating`: Teme is not answering yet, and the visit
- * will be carried on. `resave`: the page answers and the save did not go
- * through, so save again. `nothing`: the reply says nothing was saved.
- * `unknown`: the save may or may not have gone through. `session`: the
- * session has expired.
+ * will be carried on. `resave`: Teme answers and the save did not go through,
+ * so save again. `nothing`: the reply says nothing was saved. `unknown`: the
+ * save may or may not have gone through. `session`: the session has expired.
  */
 export type ConnectionState =
     | 'updating'
@@ -24,20 +29,11 @@ export type ConnectionState =
     | 'session'
     | null;
 
-/** A visit as Inertia starts it: its options and the id it is known by. */
-type StartedVisit = Record<string, unknown> & {
-    id: string;
-    prefetch?: boolean;
-    url: URL | string;
-    method: string;
-    data: unknown;
-};
-
 /** The request that will be sent again, and what to say if it is given up on. */
 type Plan = {
     url: string;
-    method: string;
-    options: Record<string, unknown>;
+    method: Method;
+    options: VisitOptions;
     /** A GET that checks the page, rather than repeating the save. */
     verify: boolean;
     /** Whether a give-up leaves the person unsure if the save landed. */
@@ -45,17 +41,28 @@ type Plan = {
     since?: number;
 };
 
-/** The status a dropped connection is given, since no reply came. */
-const DROPPED = 0;
-
 /** What came back from a visit that Teme did not answer with a page. */
 type Reply = { status: number; html: boolean };
+
+/** What one request reported on its way to finishing, applied when it finishes. */
+type Outcome = {
+    reply?: Reply;
+    success?: boolean;
+    invalid?: boolean;
+    navigated?: boolean;
+};
+
+/** The status a dropped connection is given, since no reply came. */
+const DROPPED = 0;
 
 /** Every few seconds: quiet enough for a server that is still starting, quick enough to feel like a pause. */
 const RETRY_MS = 3_000;
 
 /** Two minutes of trying is enough for a planned update; after that the notice says what is known. */
 const GIVE_UP_MS = 120_000;
+
+/** One check of Teme's answer may not hold the connection open longer than this. */
+const CHECK_MS = 10_000;
 
 /** Visit options that belong to one request, not to the next, so they are not carried on. */
 const OWN_TO_ONE_REQUEST = new Set([
@@ -77,8 +84,10 @@ const OWN_TO_ONE_REQUEST = new Set([
 
 const listeners = new Set<() => void>();
 let state: ConnectionState = null;
-/** The visit in flight that the person or a retry started; cleared when it finishes. */
-let current: StartedVisit | null = null;
+/** The person's visit in flight, or the retry's; cleared when it finishes. */
+let current: PendingVisit | null = null;
+/** What the request in flight has reported so far. */
+let outcome: Outcome = {};
 /** The retry that is waiting, or null. */
 let retry: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -118,24 +127,38 @@ function stopRetry(): void {
     retry = null;
 }
 
-/** The options a visit was started with, minus what belongs to that one request, so the same callbacks and headers apply. */
-function carriedOptions(visit: StartedVisit): Record<string, unknown> {
-    return Object.fromEntries(
-        Object.entries(visit).filter(([key]) => !OWN_TO_ONE_REQUEST.has(key)),
+/** A poll, a deferred prop or a prefetch: a request the person did not start. */
+function isBackground(visit: PendingVisit): boolean {
+    return (
+        visit.prefetch ||
+        ('poll' in visit && visit.poll === true) ||
+        ('deferredProps' in visit && visit.deferredProps === true)
     );
 }
 
-/** The request that repeats a visit the way it was made. */
-function replayPlan(visit: StartedVisit): Plan {
-    const method = visit.method.toLowerCase();
+/** The options a visit was started with, minus what belongs to that one request, so the same callbacks and headers apply. */
+function carriedOptions(visit: PendingVisit): VisitOptions {
+    const kept: Record<string, unknown> = {};
 
+    for (const [key, value] of Object.entries(visit)) {
+        if (!OWN_TO_ONE_REQUEST.has(key)) {
+            kept[key] = value;
+        }
+    }
+
+    // Inertia's visit options are a superset of what the list above removes; the list is the part that differs.
+    return kept as VisitOptions;
+}
+
+/** The request that repeats a visit the way it was made. */
+function replayPlan(visit: PendingVisit): Plan {
     return {
         url: String(visit.url),
-        method,
+        method: visit.method,
         // A GET's data is already in its address.
         options: {
             ...carriedOptions(visit),
-            data: method === 'get' ? {} : visit.data,
+            data: visit.method === 'get' ? {} : visit.data,
         },
         verify: false,
         unknownIfGivenUp: false,
@@ -143,14 +166,14 @@ function replayPlan(visit: StartedVisit): Plan {
 }
 
 /** The GET that checks the page after a save may have reached Teme. It carries no save callbacks, so nothing is marked saved. */
-function verifyPlan(visit: StartedVisit): Plan {
+function verifyPlan(visit: PendingVisit): Plan {
     const page = new URL(String(visit.url), window.location.href);
     page.searchParams.delete('_method');
 
     return {
         url: page.toString(),
         method: 'get',
-        options: { data: {} },
+        options: {},
         verify: true,
         unknownIfGivenUp: true,
     };
@@ -183,11 +206,11 @@ function attempt(): void {
     try {
         router.visit(retry.url, {
             ...retry.options,
-            method: retry.method as 'get',
+            method: retry.method,
             preserveState: true,
             preserveScroll: true,
             headers: {
-                ...(retry.options.headers as Record<string, string>),
+                ...retry.options.headers,
                 'X-Teme-Recovery': '1',
             },
         });
@@ -200,6 +223,7 @@ function attempt(): void {
  * Asks Teme for the page, without touching the form, to learn whether it
  * answers again. A reply that is Teme's own, whatever its status, means it
  * does: the save did not go through, so the person is asked to save again.
+ * A check that holds the connection open times out and is tried again.
  */
 async function checkTeme(plan: Plan): Promise<void> {
     let reply: Reply | null = null;
@@ -209,6 +233,7 @@ async function checkTeme(plan: Plan): Promise<void> {
             headers: { Accept: 'text/html', 'X-Teme-Recovery': '1' },
             credentials: 'same-origin',
             cache: 'no-store',
+            signal: AbortSignal.timeout(CHECK_MS),
         });
 
         reply = {
@@ -254,7 +279,7 @@ function schedule(plan: Plan): void {
 }
 
 /** What a reply that is not Teme's page means for the notice, for a visit that is not a retry. */
-function statusState(method: string, status: number): ConnectionState {
+function statusState(method: Method, status: number): ConnectionState {
     if (status === 419) {
         return 'session';
     }
@@ -268,38 +293,34 @@ function statusState(method: string, status: number): ConnectionState {
 }
 
 /**
- * A visit Teme did not answer with a page. A proxy's 502, 503 or plain 404 is
- * a platform in the middle, and the visit is carried on. Any other reply
- * from Teme, or a dropped connection on a save, is reported.
+ * A visit Teme did not answer with a page, applied when that visit finishes.
+ * A proxy's 502, 503 or plain 404 is a platform in the middle, and the visit
+ * is carried on. Any other reply from Teme, or a dropped connection on a
+ * save, is reported.
  */
-function failed(visit: StartedVisit | null, reply: Reply): void {
-    // A prefetch's failure is nothing the person asked for.
-    if (visit === null) {
-        return;
-    }
-
-    const method = visit.method.toLowerCase();
+function failed(visit: PendingVisit, reply: Reply): void {
     const proxy = reply.status === DROPPED || isProxyReply(reply);
 
     if (!proxy) {
         stopRetry();
-        setState(statusState(method, reply.status));
+        setState(statusState(visit.method, reply.status));
 
         return;
     }
 
     // A save that a proxy answered with a 502, or that dropped, may have reached Teme: check the page, do not repeat the save.
     const mayHaveReached =
-        method !== 'get' && (reply.status === DROPPED || reply.status === 502);
+        visit.method !== 'get' &&
+        (reply.status === DROPPED || reply.status === 502);
 
     schedule(mayHaveReached ? verifyPlan(visit) : replayPlan(visit));
 }
 
 /**
- * Installs the listeners once; app.tsx calls it before Inertia starts. A visit
- * is recorded when it starts, not when it is queued, and a prefetch is
- * ignored. The retry stops when the person starts another visit, when Teme
- * answers, when the notice has waited two minutes, or when the page changes.
+ * Installs the listeners once; app.tsx calls it before Inertia starts. The
+ * person's visit is recorded when it starts. Each outcome is read when its
+ * own visit finishes, so a background request's outcome is never applied to
+ * the save.
  */
 export function installConnectionRecovery(): void {
     router.on('before', (event) => {
@@ -309,9 +330,9 @@ export function installConnectionRecovery(): void {
     });
 
     router.on('start', (event) => {
-        const visit = event.detail.visit as unknown as StartedVisit;
+        const visit = event.detail.visit;
 
-        if (visit.prefetch) {
+        if (isBackground(visit)) {
             return;
         }
 
@@ -323,14 +344,6 @@ export function installConnectionRecovery(): void {
 
         stopRetry();
         setState(null);
-    });
-
-    router.on('finish', (event) => {
-        if (
-            current?.id === (event.detail.visit as unknown as StartedVisit).id
-        ) {
-            current = null;
-        }
     });
 
     router.on('httpException', (event) => {
@@ -347,32 +360,61 @@ export function installConnectionRecovery(): void {
             'text/html',
         );
 
-        failed(current, { status: response.status, html });
+        outcome = { ...outcome, reply: { status: response.status, html } };
     });
 
     router.on('networkError', (event) => {
         event.preventDefault();
 
-        failed(current, { status: DROPPED, html: false });
+        outcome = {
+            ...outcome,
+            reply: { status: DROPPED, html: false },
+        };
     });
 
     router.on('success', () => {
-        const verified = retry?.verify === true;
-
-        stopRetry();
-        setState(verified ? 'resave' : null);
+        outcome = { ...outcome, success: true };
     });
 
     // Teme answered with validation errors, so the request is no longer waiting.
     router.on('error', () => {
-        if (state === 'updating') {
-            stopRetry();
-            setState(null);
-        }
+        outcome = { ...outcome, invalid: true };
     });
 
     router.on('navigate', () => {
-        if (state === 'updating') {
+        outcome = { ...outcome, navigated: true };
+    });
+
+    router.on('finish', (event) => {
+        const visit = event.detail.visit;
+        const reported = outcome;
+
+        outcome = {};
+
+        if (current === null || visit.id !== current.id) {
+            return;
+        }
+
+        current = null;
+
+        if (reported.reply !== undefined) {
+            failed(visit, reported.reply);
+
+            return;
+        }
+
+        if (reported.success === true) {
+            stopRetry();
+            setState(null);
+
+            return;
+        }
+
+        // A validation error or a page change: the request is no longer waiting, so the bar goes.
+        if (
+            (reported.invalid === true || reported.navigated === true) &&
+            state === 'updating'
+        ) {
             stopRetry();
             setState(null);
         }
