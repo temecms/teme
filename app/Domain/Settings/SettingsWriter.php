@@ -123,9 +123,9 @@ final readonly class SettingsWriter
             }
         }
 
+        // A free secret is no visible setting, so the version stays: an open form is not made stale by it (I-833).
         if ($changed === [] && $hidden) {
             $record->secrets = $secrets === [] ? null : $secrets;
-            $record->version = $record->version + 1;
             $record->updated_by = $write->actorId === null ? null : (int) $write->actorId;
             $record->save();
 

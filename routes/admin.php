@@ -427,6 +427,11 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::put('settings/{group}', [SettingsController::class, 'update'])
             ->where('group', '[a-z0-9_.-]+')
             ->name('settings.update');
+        // A secret the settings page generates (I-868): its key is answered once, as JSON.
+        Route::post('settings/{group}/secrets/{key}/generate', [SettingsController::class, 'generate'])
+            ->where('group', '[a-z0-9_.-]+')
+            ->where('key', '[a-z][a-z0-9_]{1,40}')
+            ->name('settings.secrets.generate');
 
         Route::middleware('can:users.manage')->prefix('users')->name('users.')->group(function (): void {
             Route::get('/', [UserController::class, 'index'])->name('index');

@@ -28,6 +28,8 @@ use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginSettingsScreen;
 use App\Domain\Plugins\SettingHosts;
 use App\Domain\Settings\Exceptions\StaleSettingsException;
+use App\Domain\Settings\Operations\GenerateSettingSecret;
+use App\Domain\Settings\Operations\Input\GenerateSettingSecretInput;
 use App\Domain\Settings\Operations\Input\SaveSettingsPageInput;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\SaveSettingsPage;
@@ -41,6 +43,7 @@ use App\Domain\Updates\Updater\PlatformRefused;
 use App\Domain\Updates\UpdatesSettings;
 use App\Http\Admin\PermissionLabels;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -129,6 +132,17 @@ final class SettingsController extends Controller
             'readOnly' => $readOnly ? ['permission' => PermissionLabels::of($ability), 'holders' => PermissionLabels::holders($ability)] : null,
             ...$sections->for($page, $user),
         ]);
+    }
+
+    /**
+     * Generates a secret setting's key and answers it once, as JSON that is
+     * never cached: the page shows it, and reloading loses it (I-868).
+     */
+    public function generate(Request $request, string $group, string $key, GenerateSettingSecret $generate): JsonResponse
+    {
+        $secret = $generate->execute(new GenerateSettingSecretInput($group, $key, (string) $request->user()?->getAuthIdentifier()));
+
+        return response()->json(['secret' => $secret], 200, ['Cache-Control' => 'no-store']);
     }
 
     public function update(Request $request, string $group, SaveSettingsPage $save): RedirectResponse

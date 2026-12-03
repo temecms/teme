@@ -458,6 +458,7 @@
                                     "secret",
                                     "color",
                                     "person",
+                                    "time",
                                     "term",
                                     "type",
                                     "code",
@@ -510,7 +511,13 @@
                             },
                             "multiple": {
                                 "type": "boolean",
-                                "description": "For a term or a type: whether several may be chosen."
+                                "description": "For a term, a type or a person: whether several may be chosen."
+                            },
+                            "generate": {
+                                "type": "integer",
+                                "minimum": 16,
+                                "maximum": 128,
+                                "description": "For a secret: the length of a random key the settings page generates for it, shown once."
                             },
                             "section": {
                                 "type": "string",

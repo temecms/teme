@@ -40,7 +40,7 @@ use Teme\Contracts\Plugins\Capability;
 final class ContributionsValidator implements ContributionsCheck
 {
     /** The setting types a plugin may declare. */
-    public const array TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'url', 'urls', 'email', 'secret', 'color', 'person', 'term', 'type', 'code', 'repeater'];
+    public const array TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'url', 'urls', 'email', 'secret', 'color', 'person', 'time', 'term', 'type', 'code', 'repeater'];
 
     /** Where a plugin may add a link: Tools alone in the first release. */
     public const array SURFACES = ['tools'];
@@ -526,6 +526,10 @@ final class ContributionsValidator implements ContributionsCheck
 
             if (array_key_exists('multiple', $setting) && ! is_bool($setting['multiple'])) {
                 $errors[] = __('A setting’s multiple is true or false.');
+            }
+
+            if (array_key_exists('generate', $setting) && (($setting['type'] ?? null) !== 'secret' || ! is_int($setting['generate']) || $setting['generate'] < 16 || $setting['generate'] > 128)) {
+                $errors[] = __('Only a secret may be generated, at 16 to 128 characters.');
             }
         }
 
