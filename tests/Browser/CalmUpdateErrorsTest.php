@@ -329,18 +329,23 @@ it('carries a save on a polling page through a 503 once, while the poll asks dur
         $page->click('[data-test="backup-job-cancel"]');
         cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
 
+        // Let the page poll at least once while the save waits, before Teme answers the save again.
+        cmWaitUntil($page, "(() => { const first = window.__calmLog.find((entry) => entry.method === 'POST'); return first !== undefined && window.__calmLog.some((entry) => entry.method === 'GET' && entry.url.endsWith('/admin/tools/backups') && entry.status === 200 && entry.openedAt > first.openedAt); })()");
+
         calmReroute($page, null, '/cancel', 'POST');
         cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
 
         $state = cmAnswer($page, '() => ({ log: window.__calmLog, real: window.__calmReal || 0 })');
         $saves = array_values(array_filter($state['log'], fn (array $entry): bool => $entry['method'] === 'POST'));
+        $statuses = array_column($saves, 'status');
 
-        // Once to the proxy's 503, then once, carried on, to Teme.
-        expect(array_column($saves, 'status'))->toBe([503, 200]);
+        // Only the proxy's 503s until Teme answers, then once, carried on, to Teme: the save reaches Teme exactly once.
+        expect(array_pop($statuses))->toBe(200)
+            ->and(array_values(array_unique($statuses)))->toBe([503]);
         expect($state['real'])->toBe(1);
 
         // A poll asked for the page while the save waited. The save cancels the job, so the page stops polling after it.
-        expect(calmPollsBetween($state['log'], $saves[0]['openedAt'], $saves[1]['openedAt']))->not->toBeEmpty();
+        expect(calmPollsBetween($state['log'], $saves[0]['openedAt'], $saves[array_key_last($saves)]['openedAt']))->not->toBeEmpty();
     } finally {
         $backups->delete();
         TemporaryRepository::remove($folder);
