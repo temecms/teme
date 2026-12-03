@@ -8,12 +8,14 @@ import '@fontsource/ibm-plex-serif/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import { createInertiaApp, router } from '@inertiajs/react';
+import { ConnectionNotice } from '@/components/connection-notice';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AccountLayout from '@/layouts/account/layout';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { installConnectionRecovery } from '@/lib/connection-recovery';
 import { installHistoryGuard } from '@/lib/history-guard';
 import { setDateContext } from '@/lib/dates';
 import { setWords } from '@/lib/i18n';
@@ -22,6 +24,8 @@ const appName = import.meta.env.VITE_APP_NAME || 'Teme';
 
 // Before Inertia's own popstate listener, so the editor can hold Back.
 installHistoryGuard();
+// Before the first visit, so a reply that is not Teme's page never reaches the overlay.
+installConnectionRecovery();
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -51,6 +55,7 @@ void createInertiaApp({
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
+                <ConnectionNotice />
             </TooltipProvider>
         );
     },
