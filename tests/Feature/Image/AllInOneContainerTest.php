@@ -200,8 +200,8 @@ it('runs the deploy step, then the installer’s check, before web answers', fun
     $ran = array_map(fn (string $line): string => explode(' ', $line, 2)[1], $lines);
     $order = array_map(fn (string $line): string => explode(' ', $line)[1], $ran);
 
-    // The database step first, then the caches as the login it made, then the deploy; the installer's check follows it.
-    expect(array_slice($order, 0, 2))->toBe(['config:cache', 'route:cache'])
+    // The database step first, then the caches as the login it made and the request gates' file, then the deploy; the installer's check follows it.
+    expect(array_slice($order, 0, 3))->toBe(['config:cache', 'route:cache', 'teme:gates:compile'])
         ->and(array_values(array_filter($order, fn (string $command): bool => in_array($command, ['teme:database:prepare', 'teme:deploy', 'teme:installer'], true))))
         ->toBe(['teme:database:prepare', 'teme:deploy', 'teme:installer', 'teme:installer'])
         ->and($ran)->toContain('www-data teme:deploy --no-interaction')

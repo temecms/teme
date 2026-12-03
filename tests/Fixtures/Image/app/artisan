@@ -19,6 +19,7 @@ switch ($command) {
         $write('/var/www/html/storage/framework/cache/config.php', "<?php return ['db' => '".getenv('DB_USERNAME')."', 'secret' => '".getenv('TEME_DOKPLOY_TOKEN')."'];", 0666 & ~umask());
         exit(0);
     case 'route:cache':
+    case 'teme:gates:compile':
         exit(0);
     case 'teme:database:prepare':
         file_put_contents('/tmp/prepare-env.json', json_encode(getenv()));
