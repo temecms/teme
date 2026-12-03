@@ -502,3 +502,23 @@ it('holds the wheel in only the sideways direction over a wide table, so the pag
         })()
         JS, true);
 });
+
+it('lets the keyboard reach a wide table by its name and scroll it sideways with the arrow keys (#435)', function (): void {
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 900)->navigate('/admin/posts'));
+
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const area = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
+
+            return area.getAttribute('role') === 'region'
+                && area.tabIndex === 0
+                && (area.getAttribute('aria-label') ?? '').endsWith(' table');
+        })()
+        JS, true);
+
+    $page->keys('[data-slot="table-frame"] [data-slot="scroll-area"]', 'ArrowRight');
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]').scrollLeft > 0");
+    $page->assertNoAccessibilityIssues(3);
+});
