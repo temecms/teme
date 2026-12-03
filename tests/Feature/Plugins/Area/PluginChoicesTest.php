@@ -167,3 +167,13 @@ it('refuses, writing nothing, a value the plugin does not offer', function (): v
             ->and(DB::table('placard_ads')->count())->toBe(0);
     }
 });
+
+it('asks the plugin for its options once when a save runs, not once to check and once to write (I-845)', function (): void {
+    PlacardArea::$choices = [new FieldChoice('acc-1', 'Main account')];
+    PlacardArea::$choiceAsks = 0;
+
+    ($this->save)($this->ad);
+
+    expect(PlacardArea::$choiceAsks)->toBe(1)
+        ->and(DB::table('placard_ads')->value('name'))->toBe('Sponsor banner');
+});

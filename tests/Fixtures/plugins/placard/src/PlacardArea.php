@@ -42,16 +42,22 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, OffersFieldCh
     /** Whether fieldChoices() throws, as a plugin that can't list its accounts does */
     public static bool $choicesThrow = false;
 
+    /** How many times fieldChoices() was asked, as a save must ask once (I-845) */
+    public static int $choiceAsks = 0;
+
     public static function reset(): void
     {
         self::$choices = [];
         self::$choicesThrow = false;
+        self::$choiceAsks = 0;
         self::$on = [];
         self::$calls = [];
     }
 
     public function fieldChoices(string $form, string $field): array
     {
+        self::$choiceAsks++;
+
         if (self::$choicesThrow) {
             throw new RuntimeException('The accounts are not listed today.');
         }

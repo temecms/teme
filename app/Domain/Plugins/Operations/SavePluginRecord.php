@@ -42,12 +42,21 @@ final class SavePluginRecord extends BaseOperation
         $this->writable($input->code, $input->record, $input->actorId);
     }
 
+    /**
+     * The options the plugin lists, from validate() for perform() to use, so a save asks the plugin once (I-845).
+     *
+     * @var array{input: OperationInput, offered: array<string, list<array{value: string, label: string}>|null>}|null
+     */
+    private ?array $answered = null;
+
     protected function validate(OperationInput $input): void
     {
         /** @var SavePluginRecordInput $input */
         $plugin = $this->writable($input->code, $input->record, $input->actorId);
+        $offered = $this->offered($plugin, $input->record);
+        $this->answered = ['input' => $input, 'offered' => $offered];
 
-        AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $this->stored($plugin, $input), $this->offered($plugin, $input->record));
+        AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $this->stored($plugin, $input), $offered);
     }
 
     /**
@@ -57,7 +66,9 @@ final class SavePluginRecord extends BaseOperation
     {
         /** @var SavePluginRecordInput $input */
         $plugin = $this->writable($input->code, $input->record, $input->actorId);
-        $values = AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $this->stored($plugin, $input), $this->offered($plugin, $input->record));
+        $offered = $this->answered !== null && $this->answered['input'] === $input ? $this->answered['offered'] : $this->offered($plugin, $input->record);
+        $this->answered = null;
+        $values = AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $this->stored($plugin, $input), $offered);
         $context = AreaContexts::for($input->code, $input->actorId);
         $record = AreaWords::text($plugin->code, (string) ($plugin->area->record($input->record)['label'] ?? ''));
 

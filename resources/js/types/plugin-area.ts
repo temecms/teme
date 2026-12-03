@@ -196,6 +196,7 @@ export type AreaField = {
         | 'color'
         | 'code'
         | 'datetime'
+        | 'time'
         | 'types'
         | 'terms'
         | 'items'

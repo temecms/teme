@@ -49,7 +49,7 @@ final class AreaValidator
     public const array BULK_ACTIONS = ['duplicate', 'enable', 'disable', 'delete'];
 
     /** The types a record's field may take. */
-    public const array FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'email', 'url', 'color', 'code', 'datetime', 'types', 'terms', 'region', 'repeater', 'items'];
+    public const array FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'email', 'url', 'color', 'code', 'datetime', 'time', 'types', 'terms', 'region', 'repeater', 'items'];
 
     /** The most pages, blocks a page, records, sections a form, fields a section and fields a form. */
     public const int MOST_PAGES = 8;
@@ -711,21 +711,25 @@ final class AreaValidator
             }
         }
 
-        // A select's choices may come from the plugin, when its form opens, instead of its own options.
+        // A select's or a multiselect's choices may come from the plugin, when its form opens, instead of its own options (I-875).
         if (array_key_exists('choices', $field)) {
-            if ($type !== 'select') {
+            if (! in_array($type, ['select', 'multiselect'], true)) {
                 $errors[] = __('Only a select field may take its choices from the plugin.');
             } elseif ($field['choices'] !== 'plugin') {
                 $errors[] = __('A field’s choices can only be "plugin", or left out.');
             } elseif (array_key_exists('options', $field)) {
-                $errors[] = __('A select takes either its options or "choices": "plugin", not both.');
+                $errors[] = $type === 'select'
+                    ? __('A select takes either its options or "choices": "plugin", not both.')
+                    : __('A multiselect takes either its options or "choices": "plugin", not both.');
             } elseif (! $repeaterAllowed) {
                 // Inside a repeater, the plugin is never asked: core asks only the form's own fields.
-                $errors[] = __('A select inside a repeater can’t take its choices from the plugin; give it its options.');
+                $errors[] = $type === 'select'
+                    ? __('A select inside a repeater can’t take its choices from the plugin; give it its options.')
+                    : __('A multiselect inside a repeater can’t take its choices from the plugin; give it its options.');
             }
         }
 
-        $fromPlugin = $type === 'select' && ($field['choices'] ?? null) === 'plugin';
+        $fromPlugin = in_array($type, ['select', 'multiselect'], true) && ($field['choices'] ?? null) === 'plugin';
 
         if (in_array($type, ['select', 'multiselect'], true) && ! $fromPlugin && ! $this->options($field['options'] ?? null)) {
             $errors[] = __('The field :key needs its options.', ['key' => $key]);
