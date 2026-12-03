@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.10.1] — 2026-12-03
+
+### Fixed
+
+- **Updates and errors in the admin:** when an update or a failure stops the admin from reaching Teme, it shows a calm notice instead of a raw error page, and carries on once Teme answers. A save the site never received is sent once more; a save that may already have gone through is never sent again, and you're asked to check your changes and save again. "Something went wrong, so nothing was saved. Try again." appears only when nothing can have been saved, and "The site didn't answer, so this may not have saved. Check it, then try again." when Teme can't know. What you typed is kept (#432).
+- **Draft titles stay private until published:** plugins, hooks, the public fediverse object and comment emails now name a published item by its published title, even after a draft with a new title is saved over it (#847, #885).
+- **List screens:** scrolling up and down with the pointer over a wide table moves the page again (#434), and a wide table can be reached with Tab and scrolled with the arrow keys, with a visible focus ring (#435).
+
 ## [1.10.0] — 2026-12-03
 
 ### Added
