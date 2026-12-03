@@ -54,7 +54,7 @@ final class SeoDeclarations
     /**
      * The Search and social section, or null when there is none.
      *
-     * @return array{label: string, description: string, types: list<string>, position: string, fields: list<array<string, mixed>>}|null
+     * @return array{label: string, description: string, types: list<string>, position: string, placement: string, fields: list<array<string, mixed>>}|null
      */
     public static function section(Manifest $manifest): ?array
     {
@@ -71,6 +71,7 @@ final class SeoDeclarations
             'description' => is_string($section['description'] ?? null) ? $section['description'] : '',
             'types' => self::strings($section['types'] ?? null),
             'position' => is_string($section['position'] ?? null) && in_array($section['position'], SeoValidator::POSITIONS, true) ? $section['position'] : 'last',
+            'placement' => is_string($section['placement'] ?? null) && in_array($section['placement'], SeoValidator::PLACEMENTS, true) ? $section['placement'] : 'tab',
             'fields' => $fields,
         ];
     }
@@ -136,7 +137,15 @@ final class SeoDeclarations
         $section = self::section($manifest);
 
         if ($section !== null) {
-            $lines[] = PluginWords::searchSection($words->text($section['label'], $locale), self::typeNames($section['types']));
+            $types = $section['types'] === [SeoValidator::EVERY_TYPE] ? [__('every content type')] : self::typeNames($section['types']);
+            $lines[] = $section['placement'] === 'side'
+                ? PluginWords::sideSection($words->text($section['label'], $locale), $types)
+                : PluginWords::searchSection($words->text($section['label'], $locale), $types);
+            $searched = array_values(array_filter($section['fields'], fn (array $field): bool => ($field['search'] ?? false) === true));
+
+            if ($searched !== []) {
+                $lines[] = PluginWords::searchableFields(array_map(fn (array $field): string => $words->text((string) $field['label'], $locale), $searched));
+            }
         }
 
         $sitemaps = self::sitemaps($manifest);

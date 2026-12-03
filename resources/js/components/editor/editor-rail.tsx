@@ -789,6 +789,7 @@ export function EditorRail({
     chosenTerms,
     onTermsChange,
     primaryCategory,
+    pluginSections,
     onOpenHistory,
     template,
     onChangeTemplate,
@@ -850,6 +851,8 @@ export function EditorRail({
     onTermsChange: (next: ChosenTerm[]) => void;
     /** The primary category's choice, drawn under the first hierarchical taxonomy (I-881). */
     primaryCategory?: ReactNode;
+    /** The plugins' own fields placed in the side panel, each its own section (docs/guides/developers/plugins/seo.md). */
+    pluginSections?: ReactNode;
     onOpenHistory: () => void;
     /** The chosen template, '' for the default; null when the type has no template field. */
     template: string | null;
@@ -985,6 +988,7 @@ export function EditorRail({
                     canAdd={session.can.manageTerms}
                     primaryCategory={primaryCategory}
                 />
+                {pluginSections}
                 {editor !== null && regionFacts === undefined && (
                     <OutlineSection editor={editor} />
                 )}

@@ -2,7 +2,7 @@
 title: Search engine plugins
 type: how-to
 audience: plugin
-summary: How an SEO plugin adds checks beside the editor's own, a tab of its own values in Search and social, tags and structured data in the head of public pages, and sitemaps to the sitemap index, and how it reads the FAQ and Steps cards to describe them.
+summary: How an SEO plugin adds checks beside the editor's own, fields of its own on items, in Search and social or the editor's side panel, tags and structured data in the head of public pages, and sitemaps to the sitemap index, and how it reads the FAQ and Steps cards to describe them.
 rests_on: [app/Domain/Plugins/Seo, app/Domain/Cards/ArticleCards.php, app/Domain/Cards/Types/FaqCard.php, app/Domain/Cards/Types/StepsCard.php, packages/teme-contracts/src/Editor, packages/teme-contracts/src/Head, packages/teme-contracts/src/StructuredData, packages/teme-contracts/src/Sitemaps, packages/teme-contracts/schema/teme-plugin.schema.json, docs/guides/developers/examples/plugins/seo-sockets]
 ---
 
@@ -11,7 +11,7 @@ rests_on: [app/Domain/Plugins/Seo, app/Domain/Cards/ArticleCards.php, app/Domain
 Core already writes a page's title, description, social tags, canonical address, structured data and sitemaps. An SEO plugin adds to that through four sockets, each declared in `teme-plugin.json` and answered by one interface:
 
 - checks shown beside the editor's own, from `HasEditorChecks`;
-- a tab of the plugin's own values in the editor's Search and social box, which needs no code;
+- fields of the plugin's own on items, drawn in the editor's Search and social box or its side panel, which need no code;
 - tags and structured data in the head of public pages, from `HasHeadMeta` and `HasStructuredData`, and the page's title from `HasPageTitle`;
 - sitemaps in the site's sitemap index, from `HasSitemaps`.
 
@@ -40,33 +40,51 @@ Each `id` is 2 to 24 lower-case letters, digits and hyphens, starting with a let
         }
 ```
 
-Core calls `checkItem()` on the server for the version of the item being edited, each time the editor saves or keeps a version, never on each keystroke. `CheckedItem` holds the item's ID, the version's ID, its type and language, its title and slug, its body as Tiptap JSON and as plain text, its fields by handle, its terms by taxonomy, the plugin's own Search and social values in `own`, and the person's ID, language and plugin permissions.
+Core calls `checkItem()` on the server for the version of the item being edited, each time the editor saves or keeps a version, never on each keystroke. `CheckedItem` holds the item's ID, the version's ID, its type and language, its title and slug, its body as Tiptap JSON and as plain text, its fields by handle, its terms by taxonomy, the plugin's own field values in `own`, and the person's ID, language and plugin permissions.
 
 Return a list of `CheckResult`, at most 40. Each names a check you declared for the item's type, a state (`CheckResult::OK`, `CheckResult::IMPROVE` or `CheckResult::PROBLEM`) and a message of at most 300 characters. It may give a `label` of its own, and a place to go: `field`, the handle of one of the item's fields, such as `title`, `excerpt` or `seo_title`, or `ownField`, the key of one of the plugin's own fields. The editor draws the results after its own checks, under the plugin's name, and a result with a place to go is a button that puts the cursor there. No plugin JavaScript runs.
 
 The call has 250 milliseconds. A result for a check that isn't declared for the type, or anything that isn't a `CheckResult`, is left out and recorded. When the call throws or runs late, the editor says the plugin's checks couldn't run this time.
 
-## A tab in Search and social
+## Fields of your own on items
 
-Declare `searchSection` and core draws a tab of the plugin's fields in the Search and social box, marked as the plugin's. No code is needed.
+Declare `searchSection` and core draws the plugin's own fields in the editor, marked as the plugin's: a tab in the Search and social box, or a section in the editor's side panel. No code is needed. A plugin that keeps a focus keyphrase, a target link phrase or a review date on each item uses this; it never needs a table of its own for values that belong to one item.
 
 ```json
 "searchSection": { "label": "Keyphrase", "types": ["post"], "position": "after-search",
-    "fields": [ { "key": "focus", "type": "text", "label": "Focus keyphrase", "maxLength": 60, "summary": true } ] }
+    "fields": [ { "key": "focus", "type": "text", "label": "Focus keyphrase", "maxLength": 60, "summary": true, "search": true } ] }
 ```
 
-The `label` is at most 24 characters. A `description` of at most 160 characters may follow it. The `position` is `after-search`, `after-social` or `last`, the default. Give one to eight fields. Each has a `key` of lower-case letters, digits and underscores, starting with a letter, a `label` of at most 40 characters, an optional `description` of at most 200, and a type:
+The `label` is at most 24 characters. A `description` of at most 160 characters may follow it. `types` names the content types whose editor shows the fields, any of the site's, the plugin's own among them, or `["*"]` alone for every content type. A theme's regions never show them.
+
+`placement` says where the editor draws them: `tab`, the default, a tab in Search and social, or `side`, a section in the side panel, under the item's taxonomies, which starts closed so it never crowds the panel. A check that names one of its fields opens it. For a tab, the `position` is `after-search`, `after-social` or `last`, the default.
+
+Give one to 24 fields. Each has a `key` of lower-case letters, digits and underscores, starting with a letter, a `label` of at most 40 characters, an optional `description` of at most 200, and a type:
 
 - `text`, at most 200 characters, or the `maxLength` you give, up to 2,000;
 - `textarea`, at most 2,000 characters, or the `maxLength` you give;
 - `url`, an `http` or `https` address on another site. An address on this site is refused, because the site writes its own addresses at render so they follow it when it moves. Join a path to `HeadPage`'s `home` instead;
+- `email`, an email address of at most 254 characters;
+- `date`, a calendar date written `YYYY-MM-DD`;
 - `number`, within an optional `min` and `max`;
 - `boolean`;
-- `select`, one of its `options`, an object of values and labels.
+- `select`, one of its `options`, an object of values and labels;
+- `multiselect`, a list of its `options`' values, each at most once;
+- `list`, a list of at most 20 short texts, each at most 100 characters or the `maxLength` you give. The editor takes one on each line.
 
 A field marked `summary` is shown in the tab's one-line summary when the box is closed. Without one, the first field is.
 
-The values are saved with each version of the item, in its fields under `plugin_` and the plugin's code, with hyphens as underscores: `plugin_seo_sockets` for the example. Each is checked as a setting of its type is, and a value that doesn't fit refuses the save, naming the field. An empty value isn't stored. The plugin reads its values as `own` in `CheckedItem` and `HeadPage`. While the plugin is off, its tab isn't shown, and its values stay with the item untouched.
+A `text`, `textarea` or `list` field marked `search: true` adds its words to the item's search text, so the site's search finds the item by them. Like the rest of the search text, they count only while the item is published, and only the published version's values do. They are read when the item is saved or published, so turning the plugin off leaves them until the item is next saved, or the search index is rebuilt.
+
+The values are saved with each version of the item, in its fields under `plugin_` and the plugin's code, with hyphens as underscores: `plugin_seo_sockets` for the example. That key is the values' permanent home. Each is checked as a setting of its type is, and a value that doesn't fit refuses the save, naming the field. An empty value isn't stored. Restoring an earlier version brings back its values.
+
+The plugin reads its values as `own` in `CheckedItem` and `HeadPage`, and in the `ItemSnapshot` its content reader gives for a draft. Its jobs write them through the content writer's `ItemChanges` `own` (see the content-write guide). It never reads or writes another plugin's values.
+
+While the plugin is off, its fields aren't shown, and its values stay with the item untouched, through every save. An item imported while the plugin is off keeps the plugin's values it brings, so they are there when the plugin is turned on. The site's export writes them with the item's other fields, as stored.
+
+The values are not on the public read API, which gives only the fields a type shows on the site. A plugin that wants them public writes them into the page itself, through its head tags or structured data.
+
+When the plugin is removed, its values are kept. Someone who removes its data from its row in **Plugins** may also tick **Also delete this plugin's saved values**, or the operator runs `teme:plugins:remove-data` with `--values`. That deletes them from every version of every item, the trash included, and can't be undone.
 
 ## Tags in the head
 
@@ -147,4 +165,4 @@ Each call has two seconds. Pages are cached and purged as core's are: when a lis
 
 ## What the person agrees to
 
-When the plugin is turned on, the Plugins screen and `teme:plugins:enable` say in plain words what each part may do: check the types named and show what it finds, add a tab to Search and social whose values are saved with each item, add tags and structured data to public pages, and add its sitemaps to the index, naming them.
+When the plugin is turned on, the Plugins screen and `teme:plugins:enable` say in plain words what each part may do: check the types named and show what it finds, add a tab to Search and social or a section to the editor's side panel whose values are saved with each item, and that the words of fields marked `search: true` are found by the site's public search, add tags and structured data to public pages, and add its sitemaps to the index, naming them.

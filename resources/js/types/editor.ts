@@ -468,7 +468,17 @@ export type CreatedPreviewLink = { url: string };
 /** One field of a plugin's tab in Search and social, as its manifest declares it. */
 export type PluginSearchField = {
     key: string;
-    type: 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'url';
+    type:
+        | 'text'
+        | 'textarea'
+        | 'number'
+        | 'boolean'
+        | 'select'
+        | 'url'
+        | 'date'
+        | 'email'
+        | 'multiselect'
+        | 'list';
     label: string;
     description: string;
     maxLength: number | null;
@@ -479,7 +489,7 @@ export type PluginSearchField = {
     summary: boolean;
 };
 
-/** A plugin's tab in Search and social: its values are one object under the plugin's key in the item's fields. */
+/** A plugin's own fields, as a tab in Search and social or a section in the side panel: its values are one object under the plugin's key in the item's fields. */
 export type PluginSearchTab = {
     /** The plugin's key in the item's fields, plugin_{code}; also the tab's id. */
     key: string;
@@ -489,6 +499,8 @@ export type PluginSearchTab = {
     label: string;
     description: string;
     position: 'after-search' | 'after-social' | 'last';
+    /** Where the editor draws it: a tab in Search and social, or a section in the side panel. */
+    placement: 'tab' | 'side';
     fields: PluginSearchField[];
 };
 

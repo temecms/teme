@@ -358,3 +358,16 @@ it('keeps the schema in step with the capability names and the host rule', funct
         ->and('/'.$schema['properties']['hosts']['items']['pattern'].'/D')->toBe(HostPattern::PATTERN)
         ->and($schema['properties']['code']['pattern'])->toBe('^'.ManifestValidator::CODE_PATTERN.'$');
 });
+
+it('takes a plugin’s own values last, with a default, so code that builds a snapshot or changes keeps working', function (string $class, mixed $default): void {
+    $parameters = (new ReflectionMethod($class, '__construct'))->getParameters();
+    $last = $parameters[count($parameters) - 1];
+
+    expect($last->getName())->toBe('own')
+        ->and($last->isDefaultValueAvailable())->toBeTrue()
+        ->and($last->getDefaultValue())->toBe($default)
+        ->and((string) (new ReflectionMethod($class, '__construct'))->getDocComment())->toContain('@since next Takes $own.');
+})->with([
+    [ItemSnapshot::class, []],
+    [ItemChanges::class, null],
+]);

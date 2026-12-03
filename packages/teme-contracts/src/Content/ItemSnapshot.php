@@ -35,9 +35,11 @@ final readonly class ItemSnapshot
      * @param  DateTimeImmutable|null  $scheduledFor  when it is scheduled to publish, in UTC; null when it isn't scheduled. Its status is the item's.
      * @param  string|null  $ownerId  the owner's account ID under content.read; null only when the item has no owner
      * @param  string|null  $ownerName  the owner's display name only when the plugin also has people.read; never an email or role
+     * @param  array<string, mixed>  $own  the reading plugin's own values on the item, by its field keys (its `searchSection`); never another plugin's
      *
      * @since 1.0.0
      * @since 1.9.0 Takes $ownerId and $ownerName.
+     * @since next Takes $own.
      */
     public function __construct(
         public ItemRef $item,
@@ -51,5 +53,6 @@ final readonly class ItemSnapshot
         public ?DateTimeImmutable $scheduledFor = null,
         public ?string $ownerId = null,
         public ?string $ownerName = null,
+        public array $own = [],
     ) {}
 }

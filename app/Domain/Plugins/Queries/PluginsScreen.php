@@ -91,7 +91,8 @@ final readonly class PluginsScreen
 
             $tables = $record === null ? [] : $this->tables($record);
             $saved = SettingsGroupRecord::query()->find('plugin.'.$row->code);
-            $savedData = ['saved' => $saved !== null, 'secrets' => count($saved->secrets ?? [])];
+            // Whether items may hold its own values: it declares fields of its own, or its code is gone. Counted only when the dialog asks (issue 856).
+            $savedData = ['saved' => $saved !== null, 'secrets' => count($saved->secrets ?? []), 'mayHoldValues' => $record !== null && (! $enabled || $row->state === PluginState::CodeGone) && ($manifest === null || SeoDeclarations::section($manifest) !== null)];
             // Its manifest's words in the person's language, from its own lang folder (docs/plans/plugin-sockets-2.md).
             $words = ManifestText::for($row->code);
             $locale = app()->getLocale();
@@ -160,11 +161,11 @@ final readonly class PluginsScreen
                 'agreedBefore' => $row->consent !== [],
                 'asksMore' => $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || $newAiTasks !== [] || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [],
                 'tables' => $tables,
-                // What removing its data also takes: its saved settings, and how many secrets.
+                // What removing its data also takes: its saved settings, how many secrets, and whether items may hold its own values.
                 'savedData' => $savedData,
                 'ai' => $row->ai,
-                // Same rule as RemovePluginData: disabled (or code gone) and tables or saved settings left.
-                'canRemoveData' => ($tables !== [] || $savedData['saved']) && (! $enabled || $row->state === PluginState::CodeGone),
+                // Same rule as RemovePluginData: disabled (or code gone) and tables, saved settings or values on items left.
+                'canRemoveData' => ($tables !== [] || $savedData['saved'] || $savedData['mayHoldValues']) && (! $enabled || $row->state === PluginState::CodeGone),
                 // Installed from the admin, or part of the site's build (I-211).
                 'origin' => $origins[$row->name]['origin'] ?? 'image',
                 'source' => $origins[$row->name]['source'] ?? null,

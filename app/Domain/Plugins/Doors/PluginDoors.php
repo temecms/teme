@@ -195,6 +195,7 @@ final readonly class PluginDoors implements PluginServices
                 $this->queued,
                 $this->cards,
                 $this->namesOwners($name, $capabilities),
+                $code,
             );
             $offered[ContentReader::class] = $reader;
             $offered[ItemCardReader::class] = $reader;
