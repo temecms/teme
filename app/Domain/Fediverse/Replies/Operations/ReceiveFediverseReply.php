@@ -249,7 +249,7 @@ final class ReceiveFediverseReply extends BaseOperation
         }
 
         $status = (string) $comment->status;
-        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($id, Payloads::item($item), null, $status, null));
+        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($id, Payloads::liveItem($item), null, $status, null));
 
         return $id;
     }

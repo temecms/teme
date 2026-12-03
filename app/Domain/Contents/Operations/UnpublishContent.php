@@ -94,7 +94,7 @@ final class UnpublishContent extends BaseOperation
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::CONTENT, (string) $content->id, [...$shown, ...Footprints::content($content), ...self::groupTags($content)]));
 
         $actorId = $input->actorId();
-        $this->notifyAfterCommit(ContentUnpublished::class, fn (): ContentUnpublished => new ContentUnpublished(Payloads::item($content), $formerUrl, $actorId));
+        $this->notifyAfterCommit(ContentUnpublished::class, fn (): ContentUnpublished => new ContentUnpublished(Payloads::liveItem($content), $formerUrl, $actorId));
 
         return null;
     }

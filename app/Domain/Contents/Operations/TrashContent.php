@@ -112,7 +112,7 @@ final class TrashContent extends BaseOperation
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::CONTENT, (string) $content->id, [...$shown, ...Footprints::content($content), ...self::groupTags($content)]));
 
         $actorId = $input->actorId();
-        $this->notifyAfterCommit(ContentTrashed::class, fn (): ContentTrashed => new ContentTrashed(Payloads::item($content), $formerUrl, $actorId));
+        $this->notifyAfterCommit(ContentTrashed::class, fn (): ContentTrashed => new ContentTrashed(Payloads::liveItem($content), $formerUrl, $actorId));
 
         return null;
     }

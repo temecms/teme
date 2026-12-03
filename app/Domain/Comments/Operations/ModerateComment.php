@@ -112,7 +112,7 @@ final class ModerateComment extends BaseOperation
 
         // The item as ModerateComment::authorize() reads it: a trashed item's comments are still moderated.
         [$commentId, $contentId, $actorId] = [(string) $comment->id, (string) $comment->content_id, $input->actorId()];
-        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($commentId, Payloads::item(Content::withTrashed()->findOrFail($contentId)), $before, $after, $actorId));
+        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($commentId, Payloads::liveItem(Content::withTrashed()->findOrFail($contentId)), $before, $after, $actorId));
 
         return new ModeratedComment($comment->id, $before, $after, $comment->author_name);
     }
