@@ -91,6 +91,7 @@ final class SeoPlugin implements HasListColumns, Plugin
 - **100 ms** per call. Over that, the cells are dropped and a fault is recorded under the plugin.
 - **300 ms** for all plugin columns on the page together. Once spent, the remaining plugin columns are not asked.
 - A call that throws leaves its column empty and is recorded the same way.
+- A call may not change anything: while Teme asks for cells, every door that writes, such as content, settings, jobs or notices, throws `WriteRefused`.
 - The list itself always renders. One line above it names which plugins' columns could not be shown this time.
 
 ## Text only, never HTML

@@ -119,4 +119,6 @@ Core offers six statistics periods (`Last 7 days`, `Last 30 days` as the default
 
 Each read has 250 ms and a page's reads 1 second together. A read that throws or runs over shows a line in place of its block and is recorded as the plugin's fault. A write has 2 seconds.
 
+A read may not change anything: while Teme is only reading your area, for its figures, charts, rows, values, choices, header or counts, every door that writes, such as content, settings, jobs or notices, throws `WriteRefused`. Write in `save()` or `act()` instead.
+
 `save()` and `act()` run inside core's transaction. Write to your own tables with the database connection as usual, and the write rolls back with everything else when anything refuses. To refuse a save yourself, throw `WriteRefused` with one plain sentence, such as "An ad with this name already runs.": the form shows it and nothing is kept. After the write commits, core clears the page-cache tags in `purges`.

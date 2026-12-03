@@ -181,6 +181,20 @@ A key set here replaces the stored one, and nobody can change it in the admin.
 
 Adding a plugin to the site's build is itself an act of trust. Teme starts a plugin only after an administrator enables it, but Composer may run files that the package or its dependencies declare from the moment it is installed, enabled or not, and Teme can't prevent that. Add only plugins you trust, and prefer ones that declare no such files.
 
+## Request gates
+
+A security plugin can give Teme rules that refuse visitors by address, country, browser, path or rate; [Refusing visitors with request gates](../developers/plugins/request-gates.md) explains them. These variables are the operator's way past them. Addresses on the server itself always pass, and the Plugins, Extensions and Updates pages are never refused, so an administrator can always disable a plugin whose rules refuse too much.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TEME_GATES` | on | `off` turns every plugin's rules off at once, for a site the rules lock you out of. Turn it back on, or remove it, once the plugin is fixed or disabled. |
+| `TEME_GATE_ALLOW` | none | Addresses or ranges, separated by commas, that no rule refuses, such as `198.51.100.23,2001:db8::/48`. |
+| `TEME_GATE_COUNTRY_HEADER` | none | The header your proxy or CDN puts each visitor's two-letter country in, such as `CF-IPCountry` behind Cloudflare. Teme reads it only from a proxy in `TRUSTED_PROXIES`. Unset, rules by country refuse nobody. |
+
+Like the other variables, they take effect when the containers start again.
+
+The rules are compiled into a file in the page cache's folder, `PAGE_CACHE_PATH`, so every container that shares that folder reads them. A plugin's changes reach it at once, and the scheduler compiles it again every minute and the image when it starts. Pages served as static files by the web server, or by a CDN, never reach the gate: **Status** says so when it matters.
+
 ## Plugins and themes from the admin
 
 The `installer` service carries out what an administrator asks for from the admin; [Plugins and themes installed from the admin](extensions.md) explains it. The recipe sets the first two variables.
