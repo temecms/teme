@@ -13,7 +13,6 @@ use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasRecordHeader;
-use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
@@ -29,13 +28,16 @@ use Teme\Contracts\Lists\Cell;
  * the query builder as the handbook allows. Each call can be replaced by a
  * test through $on, and every call is remembered in $calls.
  */
-final class PlacardArea implements HasAreaCounts, HasRecordHeader, HasRowById, OffersFieldChoices, PluginArea
+class PlacardArea implements HasAreaCounts, HasRecordHeader, OffersFieldChoices, PluginArea
 {
     /** @var array<string, Closure> what a test makes a call do instead, by method */
     public static array $on = [];
 
     /** @var list<array{0: string, 1: array<int, mixed>}> every call, its method and arguments */
     public static array $calls = [];
+
+    /** Whether Placard's area reads one row by id: only PlacardRowsArea does, so the paged check is tested without it. */
+    public static bool $rowsById = false;
 
     /** @var list<FieldChoice> what fieldChoices() gives, as a test sets it */
     public static array $choices = [];
@@ -45,6 +47,7 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, HasRowById, O
 
     public static function reset(): void
     {
+        self::$rowsById = false;
         self::$choices = [];
         self::$choicesThrow = false;
         self::$on = [];
@@ -94,15 +97,6 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, HasRowById, O
             $rows = $builder->forPage($query->page, $query->perPage)->get()->map(fn (object $ad): Row => $this->adRow($ad))->all();
 
             return new RowPage(array_values($rows), $total);
-        });
-    }
-
-    public function row(string $record, string $id, AreaContext $context): ?Row
-    {
-        return $this->called(__FUNCTION__, func_get_args(), function () use ($id): ?Row {
-            $ad = DB::table('placard_ads')->where('id', (int) $id)->first();
-
-            return $ad === null ? null : $this->adRow($ad);
         });
     }
 
@@ -188,7 +182,7 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, HasRowById, O
     }
 
     /** One ad as its table row, with the actions it doesn't offer. */
-    private function adRow(object $ad): Row
+    protected function adRow(object $ad): Row
     {
         /** @var array<string, mixed> $data */
         $data = json_decode((string) ($ad->data ?? '{}'), true) ?: [];
@@ -224,7 +218,7 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, HasRowById, O
     /**
      * @param  array<int, mixed>  $arguments
      */
-    private function called(string $method, array $arguments, Closure $otherwise): mixed
+    protected function called(string $method, array $arguments, Closure $otherwise): mixed
     {
         self::$calls[] = [$method, $arguments];
 

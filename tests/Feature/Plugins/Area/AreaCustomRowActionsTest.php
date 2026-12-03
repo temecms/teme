@@ -287,7 +287,6 @@ it('refuses, queuing nothing, a row action posted with a kind whose tables don�
 
 it('refuses, queuing nothing, a row action when the plugin’s rows can’t be read', function (): void {
     PlacardArea::$on['rows'] = fn (): never => throw new RuntimeException('The ads table is gone.');
-    PlacardArea::$on['row'] = fn (): never => throw new RuntimeException('The ads table is gone.');
 
     $this->actingAs($this->editor)
         ->from(route('plugins.area.show', ['code' => 'placard', 'page' => 'ads']))
@@ -355,6 +354,9 @@ it('lists the queued action on the row while the job waits, and clears it when f
 });
 
 it('refuses, queuing nothing, a row action unavailable on a row past the first 1,000 rows', function (): void {
+    PlacardArea::$rowsById = true;
+    app(PluginLoader::class)->load();
+
     $now = now();
     $ads = [];
 
@@ -400,4 +402,40 @@ it('passes the chosen statistics period to a table’s rows, in the query and th
 
     expect($rows[1][1]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS)
         ->and($rows[1][2]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS);
+});
+
+it('lets through, queuing the job, a row action on a row past the first 1,000 rows when the plugin reads no row by id', function (): void {
+    $now = now();
+    $ads = [];
+
+    for ($position = 0; $position < 1_499; $position++) {
+        $ads[] = [
+            'name' => 'Filler '.$position,
+            'status' => 'active',
+            'impressions' => 5,
+            'data' => json_encode(['location' => 'between_items']),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    DB::table('placard_ads')->insert($ads);
+    $paused = (string) DB::table('placard_ads')->insertGetId([
+        'name' => 'Paused last',
+        'status' => 'paused',
+        'impressions' => 0,
+        'data' => json_encode(['location' => 'between_items']),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    app(RunPluginAction::class)->execute(new RunPluginActionInput(
+        'placard',
+        'check-code',
+        (string) $this->editor->id,
+        'plugin.placard.manage',
+        $paused,
+    ));
+
+    expect(TrackedJob::query()->count())->toBe(1);
 });
