@@ -3,7 +3,7 @@
 /**
  * The models Teme offers for each provider, updated for each release (I-1302):
  * what each can do, its prices in US dollars per million tokens (input,
- * output, cache reads, cache writes) and whether it reasons. Every price is
+ * output, cache reads, cache writes), what one web search costs, and whether it reasons. Every price is
  * copied by hand from the page named, on the day given, and never fetched at
  * run time. Where a page gives two prices, the higher, so spend is never
  * under-counted. A model with no price records its tokens and costs an
@@ -39,19 +39,23 @@ final class ShippedModels
 
     private const array WRITES = ['text', 'images-in', 'structured-output'];
 
+    // A writing model whose service can search the web for it (issue 862): $10 a thousand searches at
+    // Anthropic and OpenAI. OpenRouter's search costs $1 to $15 a thousand by engine, so it is left to AiPrice's highest.
+    private const array SEARCHES = [...self::WRITES, 'web-search'];
+
     /**
-     * @var list<array{provider: string, id: string, label: string, can: list<string>, input: ?string, output: ?string, cacheRead: ?string, cacheWrite: ?string, reasoning: string, source: string, checked: string}>
+     * @var list<array{provider: string, id: string, label: string, can: list<string>, input: ?string, output: ?string, cacheRead: ?string, cacheWrite: ?string, search?: string, reasoning: string, source: string, checked: string}>
      */
     public const array LIST = [
-        ['provider' => 'anthropic', 'id' => 'claude-opus-5-5', 'label' => 'Claude Opus 5.5', 'can' => self::WRITES, 'input' => '4', 'output' => '20', 'cacheRead' => '0.20', 'cacheWrite' => '5', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
-        ['provider' => 'anthropic', 'id' => 'claude-sonnet-5-5', 'label' => 'Claude Sonnet 5.5', 'can' => self::WRITES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
+        ['provider' => 'anthropic', 'id' => 'claude-opus-5-5', 'label' => 'Claude Opus 5.5', 'can' => self::SEARCHES, 'input' => '4', 'output' => '20', 'cacheRead' => '0.20', 'cacheWrite' => '5', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
+        ['provider' => 'anthropic', 'id' => 'claude-sonnet-5-5', 'label' => 'Claude Sonnet 5.5', 'can' => self::SEARCHES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
         // Prompts up to 100,000 tokens; longer ones cost five times as much.
-        ['provider' => 'anthropic', 'id' => 'claude-haiku-5-5', 'label' => 'Claude Haiku 5.5', 'can' => self::WRITES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
+        ['provider' => 'anthropic', 'id' => 'claude-haiku-5-5', 'label' => 'Claude Haiku 5.5', 'can' => self::SEARCHES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
 
-        ['provider' => 'openai', 'id' => 'gpt-6-astra', 'label' => 'GPT-6 Astra', 'can' => self::WRITES, 'input' => '10', 'output' => '50', 'cacheRead' => '1', 'cacheWrite' => '12.50', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
-        ['provider' => 'openai', 'id' => 'gpt-6.1-sol', 'label' => 'GPT-6.1 Sol', 'can' => self::WRITES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
+        ['provider' => 'openai', 'id' => 'gpt-6-astra', 'label' => 'GPT-6 Astra', 'can' => self::SEARCHES, 'input' => '10', 'output' => '50', 'cacheRead' => '1', 'cacheWrite' => '12.50', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
+        ['provider' => 'openai', 'id' => 'gpt-6.1-sol', 'label' => 'GPT-6.1 Sol', 'can' => self::SEARCHES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
         // Also answers decisions, through OpenAI's Decisions API (I-1319).
-        ['provider' => 'openai', 'id' => 'gpt-6-luna', 'label' => 'GPT-6 Luna', 'can' => [...self::WRITES, 'decide'], 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
+        ['provider' => 'openai', 'id' => 'gpt-6-luna', 'label' => 'GPT-6 Luna', 'can' => [...self::SEARCHES, 'decide'], 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
         ['provider' => 'openai', 'id' => 'text-embedding-3-small', 'label' => 'Text embedding 3 small', 'can' => ['embeddings'], 'input' => '0.02', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
         ['provider' => 'openai', 'id' => 'text-embedding-3-large', 'label' => 'Text embedding 3 large', 'can' => ['embeddings'], 'input' => '0.13', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
         // Image tokens are priced apart from text tokens, which AiPrice can't tell apart.
@@ -60,9 +64,9 @@ final class ShippedModels
         ['provider' => 'deepseek', 'id' => 'deepseek-flash', 'label' => 'DeepSeek V4.1 Flash', 'can' => self::WRITES, 'input' => '0.30', 'output' => '1.20', 'cacheRead' => '0.006', 'cacheWrite' => null, 'reasoning' => 'off', 'source' => self::DEEPSEEK, 'checked' => '2026-10-08'],
         ['provider' => 'deepseek', 'id' => 'deepseek-v4-pro', 'label' => 'DeepSeek V4 Pro', 'can' => ['text', 'structured-output'], 'input' => '1.32', 'output' => '3.96', 'cacheRead' => '0.044', 'cacheWrite' => null, 'reasoning' => 'off', 'source' => self::DEEPSEEK, 'checked' => '2026-10-08'],
 
-        ['provider' => 'openrouter', 'id' => 'anthropic/claude-sonnet-5.5', 'label' => 'Claude Sonnet 5.5', 'can' => self::WRITES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
-        ['provider' => 'openrouter', 'id' => 'anthropic/claude-haiku-5.5', 'label' => 'Claude Haiku 5.5', 'can' => self::WRITES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
-        ['provider' => 'openrouter', 'id' => 'openai/gpt-6-luna', 'label' => 'GPT-6 Luna', 'can' => self::WRITES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
+        ['provider' => 'openrouter', 'id' => 'anthropic/claude-sonnet-5.5', 'label' => 'Claude Sonnet 5.5', 'can' => self::SEARCHES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
+        ['provider' => 'openrouter', 'id' => 'anthropic/claude-haiku-5.5', 'label' => 'Claude Haiku 5.5', 'can' => self::SEARCHES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
+        ['provider' => 'openrouter', 'id' => 'openai/gpt-6-luna', 'label' => 'GPT-6 Luna', 'can' => self::SEARCHES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'deepseek/deepseek-v4.1-flash', 'label' => 'DeepSeek V4.1 Flash', 'can' => self::WRITES, 'input' => '0.30', 'output' => '1.20', 'cacheRead' => '0.006', 'cacheWrite' => null, 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'google/gemini-embedding-001', 'label' => 'Gemini embedding 001', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENROUTER_DEFAULTS, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'cohere/rerank-4-pro', 'label' => 'Cohere Rerank 4 Pro', 'can' => ['rerank'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENROUTER_DEFAULTS, 'checked' => '2026-10-08'],
@@ -117,7 +121,7 @@ final class ShippedModels
     }
 
     /**
-     * @param  array{input: ?string, output: ?string, cacheRead: ?string, cacheWrite: ?string}  $row
+     * @param  array{input: ?string, output: ?string, cacheRead: ?string, cacheWrite: ?string, search?: string}  $row
      */
     private static function price(array $row): ?AiPrice
     {
@@ -130,6 +134,7 @@ final class ShippedModels
             self::micro($row['output']),
             $row['cacheRead'] === null ? null : self::micro($row['cacheRead']),
             $row['cacheWrite'] === null ? null : self::micro($row['cacheWrite']),
+            isset($row['search']) ? self::micro($row['search']) : null,
         );
     }
 

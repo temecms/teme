@@ -3,8 +3,9 @@
 /**
  * One AI task a plugin declares in its manifest's `contributes.aiTasks`:
  * its id, the label and description people read, what a model needs to do
- * it, what it sends (its own brief, a draft, or published text), and the
- * most tokens an answer may hold.
+ * it, what it sends (its own brief, a draft, or published text), the
+ * most tokens an answer may hold, and the most web searches one request may
+ * run when it needs web-search.
  *
  * @package Teme
  * @since   1.0.0
@@ -29,7 +30,16 @@ final readonly class DeclaredAiTask
         public array $needs,
         public string $sends,
         public int $maxOutputTokens,
+        public int $maxSearches = 0,
     ) {}
+
+    /**
+     * Returns whether the task searches the web: whether it needs web-search.
+     */
+    public function searches(): bool
+    {
+        return in_array(AiCapability::WebSearch, $this->needs, true);
+    }
 
     /**
      * Returns what the task needs, as the consent record keeps it: each

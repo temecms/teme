@@ -232,12 +232,21 @@ final readonly class PluginWords
     }
 
     /**
-     * One declared AI task as the consent lists it: its label and what it sends.
+     * One declared AI task as the consent lists it: its label and what it
+     * sends, and for a task that needs web-search that the AI service
+     * searches the web with words it picks from what the task sends.
      *
      * @since 1.0.0
+     * @since next Says when the task searches the web.
      */
     public static function aiTask(DeclaredAiTask $task): string
     {
+        if ($task->searches()) {
+            return $task->sends === 'draft'
+                ? __(':label: sends :what, and lets the AI service search the web. The service picks its search words from what the task sends, so a search may quote a draft.', ['label' => $task->label, 'what' => self::aiSends($task->sends)])
+                : __(':label: sends :what, and lets the AI service search the web. The service picks its search words from what the task sends, so a search may quote it.', ['label' => $task->label, 'what' => self::aiSends($task->sends)]);
+        }
+
         return __(':label: sends :what', ['label' => $task->label, 'what' => self::aiSends($task->sends)]);
     }
 

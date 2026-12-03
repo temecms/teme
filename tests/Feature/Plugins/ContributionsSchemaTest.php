@@ -55,6 +55,7 @@ it('states the contributions’ types, surfaces, icons and patterns as the valid
         ->and($contributes['aiTasks']['maxItems'])->toBe(PluginAiTasks::MOST)
         ->and($contributes['aiTasks']['items']['properties']['needs']['items']['enum'])->toBe(PluginAiTasks::NEEDS)
         ->and($contributes['aiTasks']['items']['properties']['sends']['enum'])->toBe(PluginAiTasks::SENDS)
+        ->and($contributes['aiTasks']['items']['properties']['maxSearches']['maximum'])->toBe(PluginAiTasks::MOST_SEARCHES)
         ->and('/'.$contributes['aiTasks']['items']['properties']['id']['pattern'].'/')->toBe(AiKeys::PATTERN)
         ->and($contributes['cards']['maxItems'])->toBe(ContributionsValidator::MOST_CARDS)
         ->and($contributes['cards']['items']['properties']['id']['pattern'])->toBe($between(ContributionsValidator::CARD_ID))

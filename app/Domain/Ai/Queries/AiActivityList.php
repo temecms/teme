@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * @phpstan-type ActivityRow array{id: string, at: string, person: array{id: int|null, name: string|null}, task: array{key: string, label: string}, variant: array{key: string, label: string}|null, plugin: array{code: string, label: string}|null, subject: array{kind: string, id: string, title: string|null, kindLabel: string, state: string}, outcome: array{key: string, label: string}, why: string|null, provider: string|null, model: string|null, prompt: array{key: string, version: int}, tokens: array{input: int, output: int, cacheRead: int, cacheWrite: int}, costMicrounits: int|null, latencyMs: int}
+ * @phpstan-type ActivityRow array{id: string, at: string, person: array{id: int|null, name: string|null}, task: array{key: string, label: string}, variant: array{key: string, label: string}|null, plugin: array{code: string, label: string}|null, subject: array{kind: string, id: string, title: string|null, kindLabel: string, state: string}, outcome: array{key: string, label: string}, why: string|null, provider: string|null, model: string|null, prompt: array{key: string, version: int}, tokens: array{input: int, output: int, cacheRead: int, cacheWrite: int}, costMicrounits: int|null, latencyMs: int, searches: int}
  */
 final readonly class AiActivityList
 {
@@ -50,7 +50,7 @@ final readonly class AiActivityList
     private const array COLUMNS = [
         'a.id', 'a.user_id', 'a.task', 'a.variant', 'a.provider', 'a.model', 'a.prompt_key', 'a.prompt_version',
         'a.subject_type', 'a.subject_id', 'a.outcome', 'a.error_type', 'a.input_tokens', 'a.output_tokens',
-        'a.cache_read_tokens', 'a.cache_write_tokens', 'a.cost_microunits', 'a.latency_ms', 'a.created_at', 'a.plugin',
+        'a.cache_read_tokens', 'a.cache_write_tokens', 'a.cost_microunits', 'a.latency_ms', 'a.created_at', 'a.plugin', 'a.searches',
     ];
 
     /**
@@ -279,6 +279,7 @@ final readonly class AiActivityList
                 ],
                 'costMicrounits' => $row->cost_microunits === null ? null : (int) $row->cost_microunits,
                 'latencyMs' => (int) $row->latency_ms,
+                'searches' => (int) $row->searches,
             ];
         }
 

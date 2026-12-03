@@ -3,8 +3,9 @@
 /**
  * Settings › AI's section "Plugins" (I-3434): for each enabled plugin granted
  * `ai`, its tasks' models and fallbacks, and its own switch, monthly budget
- * and requests an hour; and the check on what a form sends for them. Also how
- * the rest of Teme reads a plugin's switch, budget and limit.
+ * and requests an hour, and for a plugin with a task that needs web-search
+ * its web search switch (issue 862); and the check on what a form sends for
+ * them. Also how the rest of Teme reads a plugin's switches, budget and limit.
  *
  * @package Teme
  * @since   1.0.0
@@ -68,6 +69,11 @@ final readonly class PluginAiSection implements AiSettingsSection, SettingsCheck
         return PluginKeys::stem($code).'_hourly';
     }
 
+    public static function searchKey(string $code): string
+    {
+        return PluginKeys::stem($code).'_search';
+    }
+
     public static function modelKey(string $code, string $task): string
     {
         return PluginAiTasks::stem($code, $task).'_model';
@@ -91,6 +97,11 @@ final readonly class PluginAiSection implements AiSettingsSection, SettingsCheck
             $settings[] = Setting::number(self::hourlyKey($code), __(':plugin’s requests an hour', ['plugin' => $name]), __('How many times :plugin may ask AI in an hour, for everyone it works for.', ['plugin' => $name]), '1.0.0')
                 ->default(self::HOURLY)->min(1)->max(10_000);
 
+            if (array_filter($plugin['tasks'], fn (DeclaredAiTask $task): bool => $task->searches()) !== []) {
+                $settings[] = Setting::boolean(self::searchKey($code), __('Web search for :plugin', ['plugin' => $name]), __('Lets the AI service search the web for :plugin’s tasks that need it. It picks its search words from what the task sends, so a search may quote a draft. Each search costs a fee, counted in the budgets.', ['plugin' => $name]), '1.11.0')
+                    ->default(true);
+            }
+
             foreach ($plugin['tasks'] as $task) {
                 $settings[] = Setting::text(self::modelKey($code, $task->id), __('Model for :task (:plugin)', ['task' => $task->label, 'plugin' => $name]), __('The provider and model that answer, written provider:model. Empty switches :task off.', ['task' => $task->label]), '1.0.0')
                     ->maxLength(200);
@@ -109,6 +120,15 @@ final readonly class PluginAiSection implements AiSettingsSection, SettingsCheck
     public function on(string $code): bool
     {
         return $this->read(fn (): bool => $this->settings->bool(AiSettings::KEY, self::onKey($code)), true);
+    }
+
+    /**
+     * Returns whether the plugin's tasks may search the web: on until an
+     * administrator switches it off.
+     */
+    public function search(string $code): bool
+    {
+        return $this->read(fn (): bool => $this->settings->bool(AiSettings::KEY, self::searchKey($code)), true);
     }
 
     /**

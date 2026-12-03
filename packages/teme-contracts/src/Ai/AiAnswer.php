@@ -15,7 +15,9 @@ namespace Teme\Contracts\Ai;
 
 /**
  * The answer: text, or data when a schema was sent; the model; the tokens;
- * the cost when known; and the ID of the request's record.
+ * the cost when known; and the ID of the request's record. For a task that
+ * needs web-search, also how many searches ran and the pages it drew on
+ * (since next).
  *
  * @since 1.0.0
  */
@@ -24,6 +26,8 @@ final readonly class AiAnswer
     /**
      * @param  array<string, mixed>|null  $data
      * @param  int|null  $costMicrodollars  null when the model has no price
+     * @param  int  $searches  how many web searches the AI service ran for it, counted in the cost (since next)
+     * @param  list<AiSource>  $sources  the web pages the answer drew on, as the service cited them (since next)
      *
      * @since 1.0.0
      */
@@ -35,5 +39,13 @@ final readonly class AiAnswer
         public int $outputTokens,
         public ?int $costMicrodollars,
         public string $requestId,
+        /** @since next */
+        public int $searches = 0,
+        /**
+         * @var list<AiSource>
+         *
+         * @since next
+         */
+        public array $sources = [],
     ) {}
 }

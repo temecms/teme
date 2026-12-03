@@ -70,6 +70,10 @@ final readonly class PluginAiStanding
             return ['plugin-off', __('AI is switched off for this plugin in Settings › AI.')];
         }
 
+        if ($task->searches() && ! $this->section->search($code)) {
+            return ['no-search', __('Web search is switched off for this plugin in Settings › AI.')];
+        }
+
         $choice = $this->choices->forStem(PluginAiTasks::stem($code, $task->id));
 
         if ($choice === null) {

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A request that failed, by type only (I-314). It is made by its five named
+ * A request that failed, by type only (I-314). It is made by its named
  * constructors and carries no message of the service's and no earlier
  * exception, because a service's error text can quote the prompt, and from
  * here it could reach a log, a queue row or a browser. A provider maps
@@ -33,6 +33,7 @@ final class AiFailure extends RuntimeException
             AiFailureType::Refused => 'AI provider refused the request.',
             AiFailureType::InvalidOutput => 'AI provider\'s output failed its check.',
             AiFailureType::Timeout => 'AI provider timed out.',
+            AiFailureType::SearchOff => 'AI provider has web search switched off.',
         });
     }
 
@@ -59,5 +60,14 @@ final class AiFailure extends RuntimeException
     public static function timedOut(): self
     {
         return new self(AiFailureType::Timeout, null);
+    }
+
+    /**
+     * The service refused a request that searches the web because its
+     * account has web search switched off (issue 862).
+     */
+    public static function searchOff(): self
+    {
+        return new self(AiFailureType::SearchOff, null);
     }
 }

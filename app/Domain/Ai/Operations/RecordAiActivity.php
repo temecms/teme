@@ -2,6 +2,7 @@
 
 /**
  * Records one AI request when it ends (I-318): its figures, never its words,
+ * and of a web search only how many ran (issue 862),
  * and its cost added to its UTC month's total in the same
  * transaction, so the budget never sums the record. It acts for the person
  * who asked, never for nobody or the operator; ai.use isn't asked again,
@@ -102,6 +103,7 @@ final class RecordAiActivity extends BaseOperation
             'output_tokens' => $usage->output,
             'cache_read_tokens' => $usage->cacheRead,
             'cache_write_tokens' => $usage->cacheWrite,
+            'searches' => $usage->searches,
             'cost_microunits' => $cost,
             'latency_ms' => $input->latencyMs,
             'plugin' => $input->plugin,
