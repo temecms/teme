@@ -6,13 +6,12 @@
 // on quietly. A save that may have reached Teme is never replayed: the page
 // is checked instead, and the person is asked to save again.
 //
-// Only the person's own visits are tracked. Polls, deferred props and
-// prefetches are background requests: they neither start nor stop a retry,
+// Only the person's own visits are tracked. Polls, reloads, deferred props
+// and prefetches are background requests: they neither start nor stop a retry,
 // and their outcomes are dropped. Each outcome is applied when its visit
 // finishes, so an outcome is only ever read against the visit it came from.
 
 import { http, router } from '@inertiajs/react';
-import { HttpError, HttpResponseError } from '@inertiajs/core';
 import type { Method, PendingVisit, VisitOptions } from '@inertiajs/core';
 import { useSyncExternalStore } from 'react';
 
@@ -23,12 +22,7 @@ import { useSyncExternalStore } from 'react';
  * save may or may not have gone through. `session`: the session has expired.
  */
 export type ConnectionState =
-    | 'updating'
-    | 'resave'
-    | 'nothing'
-    | 'unknown'
-    | 'session'
-    | null;
+    'updating' | 'resave' | 'nothing' | 'unknown' | 'session' | null;
 
 /** The request that will be sent again, and what to say if it is given up on. */
 type Plan = {
@@ -79,6 +73,7 @@ const OWN_TO_ONE_REQUEST = new Set([
     'cached',
     'prefetch',
     'onBefore',
+    'onCancelToken',
     'onCancel',
 ]);
 
@@ -88,8 +83,8 @@ let state: ConnectionState = null;
 let current: PendingVisit | null = null;
 /** What the save's visit has reported so far. A visit's report is read only at its own finish. */
 let outcome: Outcome & { visitId: string | null } = { visitId: null };
-/** The URL of the request whose failure http.onError reported last; httpException is raised right after it. */
-let failedUrl: string | null = null;
+/** The URL of each failed reply, keyed by the reply's headers object, which Inertia passes on to httpException unchanged. */
+const failedUrls = new WeakMap<object, string>();
 /** The retry that is waiting, or null. */
 let retry: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -340,7 +335,13 @@ function failed(visit: PendingVisit, reply: Reply): void {
 export function installConnectionRecovery(): void {
     // http.onError runs for a failed request before Inertia raises httpException for it.
     http.onError((error) => {
-        failedUrl = error instanceof HttpResponseError ? (error.url ?? null) : null;
+        if (
+            error.name === 'HttpResponseError' &&
+            'response' in error &&
+            error.url !== undefined
+        ) {
+            failedUrls.set(error.response.headers, error.url);
+        }
     });
 
     router.on('before', (event) => {
@@ -351,8 +352,6 @@ export function installConnectionRecovery(): void {
 
     router.on('start', (event) => {
         const visit = event.detail.visit;
-
-        failedUrl = null;
 
         if (isBackground(visit)) {
             return;
@@ -371,9 +370,7 @@ export function installConnectionRecovery(): void {
 
     router.on('httpException', (event) => {
         const { response } = event.detail;
-        const url = failedUrl;
-
-        failedUrl = null;
+        const url = failedUrls.get(response.headers);
 
         // A reply with Inertia's header is a Teme page: Inertia draws it as usual.
         if (response.headers['x-inertia'] !== undefined) {
@@ -383,7 +380,10 @@ export function installConnectionRecovery(): void {
         event.preventDefault();
 
         // Only a reply to the save's own URL is the save's. Inertia's raw overlay is cancelled for any other reply.
-        if (current === null || (url !== null && !isSaveUrl(url, current))) {
+        if (
+            current === null ||
+            (url !== undefined && !isSaveUrl(url, current))
+        ) {
             return;
         }
 
@@ -401,7 +401,12 @@ export function installConnectionRecovery(): void {
         event.preventDefault();
 
         const { error } = event.detail;
-        const url = error instanceof HttpError ? error.url : undefined;
+        const url =
+            error.name === 'HttpNetworkError' &&
+            'url' in error &&
+            typeof error.url === 'string'
+                ? error.url
+                : undefined;
 
         // A failed prefetch or poll, or any request for another URL, is not the save's failure.
         if (current === null || url === undefined || !isSaveUrl(url, current)) {
@@ -435,8 +440,6 @@ export function installConnectionRecovery(): void {
 
     router.on('finish', (event) => {
         const visit = event.detail.visit;
-
-        failedUrl = null;
 
         if (current === null || visit.id !== current.id) {
             return;
