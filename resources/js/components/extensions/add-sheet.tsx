@@ -850,7 +850,7 @@ export function AddSheet({
                     >
                         <TabsList
                             aria-label={__('Where it comes from')}
-                            className="flex-wrap"
+                            variant="underline"
                         >
                             {data.directory && (
                                 <TabsTrigger
@@ -870,19 +870,19 @@ export function AddSheet({
                                 value="git"
                                 data-test="extension-tab-git"
                             >
-                                {__('Git address')}
+                                {__('Git')}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="composer"
                                 data-test="extension-tab-composer"
                             >
-                                {__('Vendor source')}
+                                {__('Vendor')}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="upload"
                                 data-test="extension-tab-upload"
                             >
-                                {__('Upload ZIP')}
+                                {__('Upload')}
                             </TabsTrigger>
                         </TabsList>
                         {data.directory && (

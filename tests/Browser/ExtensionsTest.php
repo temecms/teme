@@ -197,3 +197,37 @@ JS;
 
     @unlink($archive);
 });
+
+it('keeps the five source tabs on one line in both Add sheets, and scrolls them sideways at a phone width', function (string $route, string $add): void {
+    // One row: every tab's top is the same, so none wraps onto a second line (issue 665, option A).
+    $oneRow = <<<'JS'
+(() => {
+    const tabs = [...document.querySelectorAll('[data-slot="tabs-list"] [role="tab"]')];
+
+    return tabs.length === 5 && new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size === 1;
+})()
+JS;
+
+    // At a phone's width the row scrolls, and its tabs still share one line.
+    $scrolls = <<<'JS'
+(() => {
+    const area = document.querySelector('[data-slot="tabs-list"]').parentElement;
+
+    return area.scrollWidth > area.clientWidth;
+})()
+JS;
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate($route);
+    $page->click("[data-test=\"{$add}\"]");
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->assertScript($oneRow, true)
+        ->assertSee('Directory')
+        ->assertSee('Upload');
+
+    $page->resize(375, 812)->navigate($route);
+    $page->click("[data-test=\"{$add}\"]");
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->assertScript($oneRow, true)
+        ->assertScript($scrolls, true)
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([['/admin/plugins', 'plugins-add'], ['/admin/themes', 'themes-add']]);
