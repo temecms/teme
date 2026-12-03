@@ -25,11 +25,13 @@ use App\Domain\Contents\Operations\Input\LinkTranslationsInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
+use App\Domain\Contents\Operations\Input\SubmitForReviewInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
 use App\Domain\Contents\Operations\LinkTranslations;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\SchedulePublication;
+use App\Domain\Contents\Operations\SubmitForReview;
 use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Contents\PluginWrites;
@@ -84,6 +86,14 @@ final readonly class PluginContentWriter implements ContentWriter
 
                 if ($item->translationOf !== null) {
                     $this->link([$item->translationOf, (string) $content->id], $actingPersonId);
+                }
+
+                if ($item->intoReview) {
+                    app(SubmitForReview::class)->execute(new SubmitForReviewInput(
+                        contentId: (string) $content->id,
+                        revisionId: (string) $content->working_revision_id,
+                        actorId: $actingPersonId,
+                    ));
                 }
 
                 return $content->refresh();

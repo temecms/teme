@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentReview;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Hooks\HookDispatcher;
@@ -338,3 +339,26 @@ it('writes nothing on every refusal', function (string $case): void {
     'not tip tap',
     'change without permission',
 ]);
+
+it('creates an item straight into review, where the review queue lists it', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $writer = ($this->door)();
+
+    $item = $writer->create(new NewItem('post', 'Waiting', ['type' => 'doc', 'content' => []], intoReview: true), (string) $editor->id);
+
+    expect($item->status)->toBe('review')
+        ->and(Content::query()->findOrFail($item->id)->status)->toBe('review')
+        ->and(ContentReview::query()->where('content_id', $item->id)->whereNull('decided_at')->exists())->toBeTrue();
+});
+
+it('writes nothing when an item into review is refused', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $writer = ($this->door)();
+    $before = ($this->counts)();
+
+    expect(fn () => $writer->create(new NewItem('nope', 'Refused', ['type' => 'doc', 'content' => []], intoReview: true), (string) $editor->id))
+        ->toThrow(WriteRefused::class)
+        ->and(($this->counts)())->toBe($before);
+});

@@ -27,6 +27,7 @@ The person's own permissions then apply as in the editor: an author can publish 
 - `publish($item, $personId)` publishes the item's latest revision now.
 - `unpublish($item, $personId)` takes a published item off the site, back to a draft, with its revisions kept. Only a published item can be; anything else is refused. From the next release.
 - `schedule($item, $moment, $personId)` schedules it to publish at that moment.
+- `NewItem` takes `intoReview`, true to put the new draft straight into review, the same as a person submitting it for review. The person must be allowed to submit it, and the create is refused as a whole if they aren't. Items in review show in the review queue for an editor to approve or return.
 
 Each answers the item as hooks carry it. Each write is recorded in the item's history, announced to hooks after it commits, and clears the cached pages that show it, exactly as an editor's would.
 
@@ -62,6 +63,10 @@ A body is a Tiptap document, never HTML. When what you bring in is HTML, such as
 $body = $this->html->convert($html);
 $this->content->create(new NewItem(type: 'post', title: $title, body: $body), $personId);
 ```
+
+## Add media from an address
+
+`MediaWriter::fromAddress($url, $personId, $alt, $title, $fileName)`, granted `media.write`, fetches a file from a host the administrator agreed to and stores it in the library, credited to the person. The optional `$fileName` names the file: folder parts and characters other than letters, digits, dots, dashes and underscores are replaced, the name keeps its extension (taken from the address when the name has none), and it is kept to 120 characters before the extension. Without a name, the file is named from the address. Each file is stored as its own library item, so two downloads with the same name are two items.
 
 ## Test it
 

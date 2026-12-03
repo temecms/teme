@@ -24,11 +24,14 @@ use Teme\Contracts\Content\WriteRefused;
 interface MediaWriter
 {
     /**
-     * Stores a file fetched from an agreed host.
+     * Stores a file fetched from an agreed host. With a file name, the file
+     * is stored under that name, cleaned of path parts and unsafe characters
+     * and kept to its extension; without one, the name comes from the address.
      *
      * @throws WriteRefused
      *
      * @since 1.0.0
+     * @since next Takes $fileName.
      */
-    public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null): MediaRef;
+    public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null): MediaRef;
 }

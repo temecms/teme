@@ -77,7 +77,7 @@ final readonly class ItemSnapshots
      *
      * @return array<string, mixed>
      */
-    private function byHandle(string $type, array $byKey): array
+    public function byHandle(string $type, array $byKey): array
     {
         $handles = [];
 

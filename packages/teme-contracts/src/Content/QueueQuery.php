@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Teme\Contracts\Content;
 
+use DateTimeImmutable;
+
 /**
  * Which unpublished items ContentReader::queue() lists, and from where.
  *
@@ -24,13 +26,22 @@ final readonly class QueueQuery
      * @param  list<string>  $types  content-type keys, at most 10; empty for every type
      * @param  string|null  $after  the cursor QueuePage gave; null for the first page
      * @param  int  $limit  1 to 200
+     * @param  DateTimeImmutable|null  $scheduledFrom  the earliest time an item is scheduled for, inclusive; null for no lower bound
+     * @param  DateTimeImmutable|null  $scheduledTo  the latest time an item is scheduled for, inclusive; null for no upper bound
+     * @param  string|null  $search  up to five words, each of which the title must contain, in any case; at most 100 characters
+     * @param  string  $sort  'id' lists oldest first; 'scheduledFor' lists the scheduled items soonest first, leaving out any with no schedule
      *
      * @since 1.0.0
+     * @since next Takes $scheduledFrom, $scheduledTo, $search and $sort.
      */
     public function __construct(
         public array $statuses = ['draft', 'review', 'scheduled'],
         public array $types = [],
         public ?string $after = null,
         public int $limit = 100,
+        public ?DateTimeImmutable $scheduledFrom = null,
+        public ?DateTimeImmutable $scheduledTo = null,
+        public ?string $search = null,
+        public string $sort = 'id',
     ) {}
 }

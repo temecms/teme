@@ -32,6 +32,12 @@ To read on, pass the page's `next` as the next query's `after`, with the same fi
 
 Only what a visitor can open fully is answered: published, public (not private and not behind a password), not in the trash, of a type with public addresses, in a language readers are shown. A draft, a private or password-protected item, or a missing ID throws `ReadRefused` with one plain sentence. The card always uses the published revision, never a later working draft's fields.
 
+## Read a published item's body
+
+`body()` is on `ItemBodyReader`, which a plugin granted `content.read` is given beside `ContentReader` and `ItemCardReader`: ask for it in the constructor. It takes an item's ID and answers an `ItemBody`: the published public item as an `ItemRef` (title from the published revision), the published revision's ID, its document (the Tiptap JSON) and its fields by handle. It never needs a person, and it never reads a draft, a later working copy, or the owner.
+
+The same rules as `card()` apply. A draft, private, password-protected, scheduled, trashed or missing item throws `ReadRefused` with one plain sentence. A body larger than 1,000,000 bytes as JSON is refused too, with "That item is too large to read in one piece.", so a plugin reads one item at a time within a known size. A region's Custom HTML code is never in the document.
+
 ## Read a draft
 
 `draft()` takes an item's ID and the person's account ID, and answers an `ItemSnapshot` of the item's working revision, as the editor holds it: the body (its Tiptap document), the fields by handle, the terms as slugs by taxonomy, the slug, the accounts it credits in order (none when it credits its owner), its other language versions as `ItemRef` values, the item's owner, and in `own` the plugin's own values on it, by the keys of the fields it declares under `searchSection`, never another plugin's. The `ItemRef` carries the item's status (draft, review, scheduled or published), and `scheduledFor` says when it is scheduled to publish, in UTC, or is null.
@@ -45,6 +51,16 @@ The person must be the one the work acts for: the signed-in person of the reques
 `queue()` takes a `QueueQuery` and the person's account ID, and answers a `QueuePage`: the unpublished items that person may edit, oldest first, each a `QueuedItem` with its `ItemRef` and `scheduledFor`. It lists what was waiting before the plugin was enabled as well, so a plugin that keeps its own queue can start from the site's.
 
 `QueueQuery` takes the statuses to list, any of `draft`, `review` and `scheduled` (all three when not given), content-type keys (at most 10; none for every type), and a `limit` of 1 to 200. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
+
+The queue also takes, all optional:
+
+- `scheduledFrom` and `scheduledTo`, two date and time values that narrow the list to items scheduled between them, both ends included. A range that ends before it starts is refused.
+- `search`, up to five words, each of which the item's title must contain, in any case. At most 100 characters.
+- `sort`: `'id'` (the default, oldest first) or `'scheduledFor'`, which lists scheduled items soonest first. Items with no schedule are left out of that sort.
+
+The count is separate from the list.
+
+`QueueCounter` is given beside `ContentReader` to a plugin granted `content.read`. Its `count($query, $personId)` answers how many items the queue would list for the same filters, ignoring the cursor and the limit, so a plugin shows a total without walking every page. It counts up to 10,000; a larger queue reports 10,000. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
 
 ## Name the people who write
 
