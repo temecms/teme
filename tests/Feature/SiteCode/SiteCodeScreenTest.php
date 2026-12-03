@@ -50,6 +50,7 @@ it('shows each placement\'s entries with their code as text, who changed each an
                 'changedBy' => 'Ada Admin',
                 'changedAt' => '2026-06-02T10:00:00+00:00',
                 'origins' => [],
+                'websites' => [],
                 'found' => ['https://stats.example.org'],
             ])
             ->where('places.0.entries.1.on', false)

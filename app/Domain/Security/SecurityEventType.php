@@ -80,6 +80,9 @@ enum SecurityEventType: string
     case PluginScriptApproved = 'plugin_script.approved';
     case PluginScriptRefused = 'plugin_script.refused';
     case PluginScriptRevoked = 'plugin_script.revoked';
+    case PluginWebsiteAllowed = 'plugin_website.allowed';
+    case PluginWebsiteRefused = 'plugin_website.refused';
+    case PluginWebsiteRemoved = 'plugin_website.removed';
 
     /**
      * Counted per subject, address and hour instead of one row each.

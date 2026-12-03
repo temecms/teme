@@ -55,6 +55,7 @@ use App\Domain\Security\SecurityLog;
 use App\Domain\Site\CoreSiteInfo;
 use App\Domain\Site\Insertions\CoreInsertionsChanged;
 use App\Domain\Site\Insertions\Scripts\PluginInlineScripts;
+use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Cards\CardsChanged;
@@ -71,6 +72,7 @@ use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
@@ -158,6 +160,7 @@ final readonly class PluginDoors implements PluginServices
         if (in_array(Capability::ContentInsert->value, $capabilities, true) || in_array(Capability::PagesInsert->value, $capabilities, true)) {
             $offered[InsertionsChanged::class] = new CoreInsertionsChanged($name);
             $offered[InlineScripts::class] = new PluginInlineScripts($code);
+            $offered[WebsiteSuggestions::class] = new PluginWebsiteSuggestions($code);
         }
 
         // What its cards draw changed (docs/guides/developers/plugins/cards.md).

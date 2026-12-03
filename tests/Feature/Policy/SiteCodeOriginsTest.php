@@ -125,8 +125,10 @@ it('logs the origins before and after', function (): void {
 
     expect(scLog()[1])->toBe(scEvent('site_code.changed', $this->admin->id, [
         'entry' => $entry->id,
-        'before_name' => 'Visitor analytics', 'before_placement' => 'head', 'before_on' => true, 'before_code' => $this->analytics, 'before_origins' => '',
+        'before_name' => 'Visitor analytics', 'before_placement' => 'head', 'before_on' => true, 'before_code' => $this->analytics, 'before_origins' => '', 'before_websites' => '',
         'after_name' => 'Visitor analytics', 'after_placement' => 'head', 'after_on' => true, 'after_code' => $this->analytics, 'after_origins' => 'plausible.io',
+        // A host given without a kind joins every kind, as it did before kinds (issue 872).
+        'after_websites' => 'script:plausible.io style:plausible.io font:plausible.io img:plausible.io media:plausible.io connect:plausible.io frame:plausible.io form:plausible.io',
     ]));
 });
 

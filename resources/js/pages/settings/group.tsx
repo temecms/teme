@@ -1,3 +1,4 @@
+import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { Fragment, useEffect, useState } from 'react';
@@ -49,6 +50,8 @@ type PluginScripts = {
     waiting: Record<string, WaitingScript[]>;
     /** Whether this person may approve them here. */
     approver: boolean;
+    /** The websites the plugin's markup may load from (issue 872). */
+    websites?: { pluginName: string; rows: PluginWebsiteRow[] };
 };
 
 /** A plugin that takes hosts from its settings (docs/plans/plugin-sockets-1.md, A2). */
@@ -482,6 +485,15 @@ export default function SettingsGroup({
         waiting: pluginScripts?.waiting ?? {},
         approve: pluginScripts?.approver ? approval.approve : undefined,
         busy: approval.busy,
+        websites:
+            pluginScripts?.websites === undefined
+                ? undefined
+                : {
+                      plugin: pluginScripts.code,
+                      pluginName: pluginScripts.websites.pluginName,
+                      rows: pluginScripts.websites.rows,
+                      approver: pluginScripts.approver,
+                  },
     };
     const people = heading.key === 'people';
 

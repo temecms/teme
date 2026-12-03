@@ -81,6 +81,7 @@ use App\Http\Admin\Settings\DiscussionSettingsController;
 use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
+use App\Http\Admin\Settings\PluginWebsitesController;
 use App\Http\Admin\Settings\SearchAndSocialController;
 use App\Http\Admin\Settings\SettingsController;
 use App\Http\Admin\Settings\SettingsHubController;
@@ -359,6 +360,15 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::post('settings/site-code/scripts/{script}/revoke', [SiteCodeController::class, 'revokeScript'])
                 ->where('script', '[0-9a-z]{26}')
                 ->name('settings.site-code.scripts.revoke');
+            // The websites a plugin's markup may load from (issue 872), decided here or under the plugin's code field.
+            Route::post('settings/site-code/websites', [PluginWebsitesController::class, 'allow'])
+                ->name('settings.site-code.websites.allow');
+            Route::post('settings/site-code/websites/{website}/refuse', [PluginWebsitesController::class, 'refuse'])
+                ->where('website', '[0-9a-z]{26}')
+                ->name('settings.site-code.websites.refuse');
+            Route::post('settings/site-code/websites/{website}/remove', [PluginWebsitesController::class, 'remove'])
+                ->where('website', '[0-9a-z]{26}')
+                ->name('settings.site-code.websites.remove');
         });
 
         // Before settings/{group} too: Settings › Search and social draws its

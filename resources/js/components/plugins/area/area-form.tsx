@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
+import type { AdWebsitesBox } from '@/components/fields/ad-websites';
 import { CodeField } from '@/components/fields/code-field';
 import { RepeaterField } from '@/components/fields/repeater-field';
 import type { WaitingScript } from '@/components/fields/code-field';
@@ -32,6 +33,8 @@ type AreaScripts = {
     waiting: Record<string, WaitingScript[]>;
     approve?: (id: string) => void;
     busy: boolean;
+    /** The websites the plugin's markup may load from (issue 872), shown under each code field that may hold scripts. */
+    websites?: AdWebsitesBox;
 };
 
 const ScriptsContext = createContext<AreaScripts>({ waiting: {}, busy: false });
@@ -385,6 +388,8 @@ export function AreaFieldInput({
                         }
                         approve={scripts.approve}
                         busy={scripts.busy}
+                        websites={field.scripts ? scripts.websites : undefined}
+                        place={field.label}
                     />
                 );
             case 'select':

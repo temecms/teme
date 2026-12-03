@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\SiteCode\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $code
  * @property bool $enabled
  * @property list<string> $origins
+ * @property array<string, list<string>> $websites
  * @property int|null $updated_by
  */
 final class SiteCodeEntry extends Model
@@ -46,6 +48,19 @@ final class SiteCodeEntry extends Model
     }
 
     /**
+     * The websites by kind (issue 872); an empty map is written as {}, which the column's check needs.
+     *
+     * @return Attribute<array<string, list<string>>, array<string, list<string>>>
+     */
+    protected function websites(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): array => $value === null ? [] : (array) json_decode($value, true),
+            set: fn (array $value): string => $value === [] ? '{}' : (string) json_encode($value, JSON_UNESCAPED_SLASHES),
+        );
+    }
+
+    /**
      * Whether the code holds structured data, which would make a second
      * graph beside the one Teme writes: flagged on the screen, never removed
      * (I-865).
@@ -58,10 +73,18 @@ final class SiteCodeEntry extends Model
     /**
      * The entry as the security log keeps it, before or after a change.
      *
-     * @return array{name: string, placement: string, on: bool, code: string, origins: string}
+     * @return array{name: string, placement: string, on: bool, code: string, origins: string, websites: string}
      */
     public function snapshot(): array
     {
-        return ['name' => $this->name, 'placement' => $this->placement, 'on' => $this->enabled, 'code' => $this->code, 'origins' => implode(' ', $this->origins ?? [])];
+        $websites = [];
+
+        foreach ($this->websites as $kind => $hosts) {
+            foreach ($hosts as $host) {
+                $websites[] = "{$kind}:{$host}";
+            }
+        }
+
+        return ['name' => $this->name, 'placement' => $this->placement, 'on' => $this->enabled, 'code' => $this->code, 'origins' => implode(' ', $this->origins ?? []), 'websites' => implode(' ', $websites)];
     }
 }

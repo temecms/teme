@@ -60,15 +60,15 @@ trait ChangesSiteCode
      * The change in the security log, with the entry before and after it,
      * flat: the log's context holds plain values only.
      *
-     * @param  array{name: string, placement: string, on: bool, code: string, origins: string}|null  $before
-     * @param  array{name: string, placement: string, on: bool, code: string, origins: string}|null  $after
+     * @param  array{name: string, placement: string, on: bool, code: string, origins: string, websites?: string}|null  $before
+     * @param  array{name: string, placement: string, on: bool, code: string, origins: string, websites?: string}|null  $after
      */
     private function logChange(SecurityEventType $type, OperationInput $input, string $entryId, ?array $before, ?array $after): void
     {
         $context = ['entry' => $entryId];
 
         foreach (['before' => $before, 'after' => $after] as $when => $entry) {
-            foreach (['name', 'placement', 'on', 'code', 'origins'] as $field) {
+            foreach (['name', 'placement', 'on', 'code', 'origins', 'websites'] as $field) {
                 $context["{$when}_{$field}"] = $entry[$field] ?? null;
             }
         }
@@ -80,8 +80,8 @@ trait ChangesSiteCode
      * Every stored page goes, after commit, when pages drew the entry before
      * the change or draw it after; an entry off throughout changes no page.
      *
-     * @param  array{name: string, placement: string, on: bool, code: string, origins: string}|null  $before
-     * @param  array{name: string, placement: string, on: bool, code: string, origins: string}|null  $after
+     * @param  array{name: string, placement: string, on: bool, code: string, origins: string, websites?: string}|null  $before
+     * @param  array{name: string, placement: string, on: bool, code: string, origins: string, websites?: string}|null  $after
      */
     private function purgeIfDrawn(?array $before, ?array $after): void
     {

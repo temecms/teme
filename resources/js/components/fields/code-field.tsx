@@ -1,3 +1,5 @@
+import { AdWebsites } from '@/components/fields/ad-websites';
+import type { AdWebsitesBox } from '@/components/fields/ad-websites';
 import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,6 +13,7 @@ export type WaitingScript = { id: string; script: string };
  * monospace box, never run or drawn here. Under a field that may hold
  * scripts, each that waits for approval: a person who may change site code
  * approves it there, anyone else sees that it waits (the decided Q2).
+ * Under it, the websites the ad also loads from (issue 872).
  */
 export function CodeField({
     id,
@@ -23,6 +26,8 @@ export function CodeField({
     waiting = [],
     approve,
     busy = false,
+    websites,
+    place = '',
 }: {
     id: string;
     name?: string;
@@ -36,6 +41,10 @@ export function CodeField({
     /** Approves one; left out for a person who may not. */
     approve?: (id: string) => void;
     busy?: boolean;
+    /** The websites the plugin's markup may load from (issue 872); left out for a field that may not hold scripts. */
+    websites?: AdWebsitesBox;
+    /** The field's name, kept with a website allowed under it. */
+    place?: string;
 }) {
     return (
         <div className="grid gap-2">
@@ -88,6 +97,9 @@ export function CodeField({
                         </li>
                     ))}
                 </ul>
+            )}
+            {websites !== undefined && (
+                <AdWebsites box={websites} place={place} id={id} />
             )}
         </div>
     );

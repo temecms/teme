@@ -11,12 +11,13 @@ use Teme\Contracts\Insertions\PageFacts;
 use Teme\Contracts\Insertions\PageInsertion;
 use Teme\Contracts\Insertions\PageInsertionContributor;
 use Teme\Contracts\Insertions\PagePosition;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Plugins\Plugin;
 
 /**
  * Places marked markup on every page, at every page position, and notes the
  * facts it was asked with. A test may give it other insertions, make it
- * throw, or reach its InlineScripts door.
+ * throw, or reach its InlineScripts and WebsiteSuggestions doors.
  */
 final class Billboard implements PageInsertionContributor, Plugin
 {
@@ -34,9 +35,12 @@ final class Billboard implements PageInsertionContributor, Plugin
 
     public static ?InlineScripts $scripts = null;
 
-    public function __construct(InlineScripts $scripts)
+    public static ?WebsiteSuggestions $websites = null;
+
+    public function __construct(InlineScripts $scripts, WebsiteSuggestions $websites)
     {
         self::$scripts = $scripts;
+        self::$websites = $websites;
     }
 
     public function register(Hooks $hooks): void

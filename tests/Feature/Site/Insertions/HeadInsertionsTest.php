@@ -6,6 +6,8 @@ use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Site\Insertions\Operations\AllowPluginWebsite;
+use App\Domain\Site\Insertions\Operations\Input\AllowPluginWebsiteInput;
 use App\Domain\Site\Policy\PolicyMode;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
@@ -64,7 +66,13 @@ it('keeps a script source and an ad network\'s meta in the head, and drops every
         ->not->toContain('alert(1)')
         ->not->toContain('<iframe')
         ->and((string) $response->getContent())->not->toContain('frames.billboard.example/x')
-        ->and(hiPolicy($response))->toMatch('~script-src [^;]*https://ads\.billboard\.example~');
+        // The script's website joins the policy only once someone allows it (issue 872).
+        ->and(hiPolicy($response))->not->toMatch('~script-src [^;]*https://ads\.billboard\.example~');
+
+    $admin = User::factory()->create()->assignRole('administrator');
+    app(AllowPluginWebsite::class)->execute(new AllowPluginWebsiteInput('billboard', 'script', 'ads.billboard.example', (string) $admin->id));
+
+    expect(hiPolicy(addrGet('/')->assertOk()))->toMatch('~script-src [^;]*https://ads\.billboard\.example~');
 });
 
 it('keeps a preconnect link to an https origin and a module script, and drops the meta names the page owns', function (): void {

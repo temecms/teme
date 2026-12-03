@@ -54,8 +54,8 @@ it('adds an entry, keeping the code exactly as it came, and logs it with nothing
         ->toBe(['name' => 'Visitor analytics', 'placement' => 'body-end', 'code' => $pasted, 'enabled' => true, 'updated_by' => $this->admin->id])
         ->and(scLog())->toBe([scEvent('site_code.added', $this->admin->id, [
             'entry' => $entry->id,
-            'before_name' => null, 'before_placement' => null, 'before_on' => null, 'before_code' => null, 'before_origins' => null,
-            'after_name' => 'Visitor analytics', 'after_placement' => 'body-end', 'after_on' => true, 'after_code' => $pasted, 'after_origins' => '',
+            'before_name' => null, 'before_placement' => null, 'before_on' => null, 'before_code' => null, 'before_origins' => null, 'before_websites' => null,
+            'after_name' => 'Visitor analytics', 'after_placement' => 'body-end', 'after_on' => true, 'after_code' => $pasted, 'after_origins' => '', 'after_websites' => '',
         ])]);
 });
 
@@ -69,8 +69,8 @@ it('changes an entry, and logs what it was and what it became', function (): voi
         ->toBe(['name' => 'Stats', 'placement' => 'body-start', 'code' => '<script src="https://stats.example.org/v2.js"></script>', 'enabled' => false])
         ->and(scLog()[1])->toBe(scEvent('site_code.changed', $this->admin->id, [
             'entry' => $entry->id,
-            'before_name' => 'Visitor analytics', 'before_placement' => 'head', 'before_on' => true, 'before_code' => $this->analytics, 'before_origins' => '',
-            'after_name' => 'Stats', 'after_placement' => 'body-start', 'after_on' => false, 'after_code' => '<script src="https://stats.example.org/v2.js"></script>', 'after_origins' => '',
+            'before_name' => 'Visitor analytics', 'before_placement' => 'head', 'before_on' => true, 'before_code' => $this->analytics, 'before_origins' => '', 'before_websites' => '',
+            'after_name' => 'Stats', 'after_placement' => 'body-start', 'after_on' => false, 'after_code' => '<script src="https://stats.example.org/v2.js"></script>', 'after_origins' => '', 'after_websites' => '',
         ]));
 });
 
@@ -105,8 +105,8 @@ it('deletes an entry, and logs the code it held', function (): void {
         ->and(SiteCodeEntry::query()->count())->toBe(0)
         ->and(scLog()[1])->toBe(scEvent('site_code.deleted', $this->admin->id, [
             'entry' => $entry->id,
-            'before_name' => 'Visitor analytics', 'before_placement' => 'head', 'before_on' => true, 'before_code' => $this->analytics, 'before_origins' => '',
-            'after_name' => null, 'after_placement' => null, 'after_on' => null, 'after_code' => null, 'after_origins' => null,
+            'before_name' => 'Visitor analytics', 'before_placement' => 'head', 'before_on' => true, 'before_code' => $this->analytics, 'before_origins' => '', 'before_websites' => '',
+            'after_name' => null, 'after_placement' => null, 'after_on' => null, 'after_code' => null, 'after_origins' => null, 'after_websites' => null,
         ]));
 });
 

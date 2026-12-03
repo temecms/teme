@@ -218,6 +218,7 @@ export type SiteCodeEntry = {
     on: boolean;
     structuredData: boolean;
     origins: string[]; // the hosts declared for it, without https://
+    websites: Record<string, string[]>; // the hosts declared for it by kind (issue 872), without https://
     found: string[]; // the origins found in its code, with https://
     changedBy: string;
     changedAt: string; // ISO 8601, UTC

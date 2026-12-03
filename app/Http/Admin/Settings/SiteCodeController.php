@@ -31,6 +31,7 @@ use App\Domain\SiteCode\Operations\SaveSiteCode;
 use App\Domain\SiteCode\Operations\SwitchSiteCode;
 use App\Domain\SiteCode\Operations\UpdateAdsTxt;
 use App\Domain\SiteCode\Queries\PluginScriptsList;
+use App\Domain\SiteCode\Queries\PluginWebsitesList;
 use App\Domain\SiteCode\Queries\SiteCodeScreen;
 use App\Domain\SiteCode\SiteCode;
 use App\Http\Controllers\Controller;
@@ -43,9 +44,9 @@ use Inertia\Response;
 
 final class SiteCodeController extends Controller
 {
-    public function show(SiteCodeScreen $screen, PluginScriptsList $scripts): Response
+    public function show(SiteCodeScreen $screen, PluginScriptsList $scripts, PluginWebsitesList $websites): Response
     {
-        return Inertia::render('settings/site-code', [...$screen->data(), 'pluginScripts' => $scripts->all()]);
+        return Inertia::render('settings/site-code', [...$screen->data(), 'pluginScripts' => $scripts->all(), 'pluginWebsites' => $websites->all()]);
     }
 
     public function store(Request $request, SaveSiteCode $save): RedirectResponse
@@ -143,9 +144,15 @@ final class SiteCodeController extends Controller
 
         // The field's lines, one host a line; the Operation trims, checks and drops the empty ones.
         $origins = preg_split('/\R/u', (string) $request->input('origins', '')) ?: [];
+        // Each kind's field, one website a line (issue 872).
+        $websites = [];
+
+        foreach ((array) $request->input('websites', []) as $kind => $lines) {
+            $websites[(string) $kind] = preg_split('/\R/u', is_string($lines) ? $lines : '') ?: [];
+        }
 
         /** @var array{id: string, added: bool, changed: bool} $result */
-        $result = $save->execute(new SaveSiteCodeInput($entry, $name, $placement, (string) $request->input('code'), $on, (string) $request->user()?->getAuthIdentifier(), $origins));
+        $result = $save->execute(new SaveSiteCodeInput($entry, $name, $placement, (string) $request->input('code'), $on, (string) $request->user()?->getAuthIdentifier(), $origins, $websites));
 
         if (! $result['changed']) {
             return self::told(__('Nothing changed.'));

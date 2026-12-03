@@ -1,10 +1,16 @@
 import type { FormComponentRef } from '@inertiajs/core';
 import { Form, Head, router, setLayoutProps } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import { ChevronRightIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import PluginWebsitesController from '@/actions/App/Http/Admin/Settings/PluginWebsitesController';
 import SiteCodeController from '@/actions/App/Http/Admin/Settings/SiteCodeController';
 import { ConfirmAction } from '@/components/confirm-action';
+import {
+    useWebsiteDecision,
+    websiteKind,
+} from '@/components/fields/ad-websites';
+import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/list/empty-state';
@@ -15,6 +21,11 @@ import {
 import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Field, FieldInline } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -60,6 +71,7 @@ type PluginScriptRow = {
 type Props = Omit<SiteCodePage, 'places'> & {
     places: Place[];
     pluginScripts: PluginScriptRow[];
+    pluginWebsites: PluginWebsiteRow[];
 };
 
 /** What is open in the sheet: nothing, a new entry, or one being edited. */
@@ -285,51 +297,129 @@ function ChangeLine({
     );
 }
 
+/** Each kind of website an entry may name, its field's label, and whether it shows before More kinds is opened (issue 872). */
+function websiteKinds(): { kind: string; label: string; first: boolean }[] {
+    return [
+        { kind: 'script', label: __('Scripts from'), first: true },
+        { kind: 'connect', label: __('Connects to'), first: true },
+        { kind: 'frame', label: __('Frames from'), first: true },
+        { kind: 'img', label: __('Images from'), first: true },
+        { kind: 'style', label: __('Styles from'), first: false },
+        { kind: 'font', label: __('Fonts from'), first: false },
+        { kind: 'media', label: __('Audio and video from'), first: false },
+        { kind: 'form', label: __('Forms sent to'), first: false },
+    ];
+}
+
+/** One kind's websites, one a line. */
+function WebsiteKindField({
+    kind,
+    label,
+    hosts,
+    error,
+}: {
+    kind: string;
+    label: string;
+    hosts: string[];
+    error?: string;
+}) {
+    const id = `site-code-websites-${kind}`;
+
+    return (
+        <div className="grid gap-1">
+            <Label htmlFor={id}>{label}</Label>
+            <Textarea
+                id={id}
+                name={`websites[${kind}]`}
+                rows={2}
+                spellCheck={false}
+                autoComplete="off"
+                defaultValue={hosts.join('\n')}
+                aria-describedby={[
+                    'site-code-origins-hint',
+                    error && `${id}-error`,
+                ]
+                    .filter(Boolean)
+                    .join(' ')}
+                aria-invalid={error ? true : undefined}
+                className="font-mono"
+                data-test={id}
+            />
+            <InputError id={`${id}-error`} message={error} />
+        </div>
+    );
+}
+
 /**
- * The hosts an entry's code also connects to (I-3375), one a line, and for
- * a saved entry the addresses found in its code, which are allowed on
- * their own.
+ * The websites an entry's code also loads from (I-3375, issue 872), by
+ * kind, one a line: each joins only its kind of the page's policy. Forms
+ * and the rarer kinds wait under More kinds. For a saved entry, the
+ * addresses found in its code, which are allowed on their own.
  */
 function OriginsField({
     entry,
-    error,
+    errors,
 }: {
     entry: SiteCodeEntry | null;
-    error?: string;
+    errors: Record<string, string | undefined>;
 }) {
     const [before, after] = __('Found in the code: :origins.', {
         origins: '\u0000',
     }).split('\u0000');
-    const describedBy = [
-        'site-code-origins-hint',
-        entry !== null && 'site-code-found',
-        error && 'site-code-origins-error',
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const websites = entry?.websites ?? {};
+    const kinds = websiteKinds();
+    const field = (one: (typeof kinds)[number]) => (
+        <WebsiteKindField
+            key={one.kind}
+            kind={one.kind}
+            label={one.label}
+            hosts={websites[one.kind] ?? []}
+            error={errors[`websites.${one.kind}`]}
+        />
+    );
+    const later = kinds.filter((one) => !one.first);
 
     return (
-        <div className="grid gap-1">
-            <Label htmlFor="site-code-origins">
-                {__('This code also connects to')}
-            </Label>
-            <Textarea
-                id="site-code-origins"
-                name="origins"
-                rows={3}
-                spellCheck={false}
-                autoComplete="off"
-                defaultValue={entry?.origins.join('\n') ?? ''}
-                aria-describedby={describedBy}
-                aria-invalid={error ? true : undefined}
-                className="font-mono"
-            />
+        <fieldset className="grid gap-3">
+            <legend className="text-body text-ink mb-1 font-medium">
+                {__('This code also loads from')}
+            </legend>
             <p id="site-code-origins-hint" className="text-caption text-ink-3">
                 {__(
-                    'Analytics and chat code often send data to, or load more from, addresses that aren’t written in it. List each host, one a line: plausible.io, or *.example.com for every address under it. Addresses written in the code are found on their own.',
+                    'Analytics and chat code often send data to, or load more from, websites that aren’t written in it. List each website under what it’s used for, one a line: plausible.io, or *.example.com for every website under it. Addresses written in the code are found on their own.',
                 )}
             </p>
-            <InputError id="site-code-origins-error" message={error} />
+            {kinds.filter((one) => one.first).map(field)}
+            <Collapsible
+                defaultOpen={later.some(
+                    (one) => (websites[one.kind] ?? []).length > 0,
+                )}
+                className="grid gap-3"
+            >
+                <CollapsibleTrigger asChild>
+                    <Button
+                        variant="ghost"
+                        className="group justify-self-start"
+                    >
+                        <ChevronRightIcon className="transition-[rotate] duration-(--dur-2) ease-(--ease) group-data-[state=open]:rotate-90 rtl:-scale-x-100" />
+                        {__(
+                            'More kinds: styles, fonts, audio and video, forms',
+                        )}
+                    </Button>
+                </CollapsibleTrigger>
+                {/* Kept in the form while closed, so what it holds is sent with the rest. */}
+                <CollapsibleContent
+                    forceMount
+                    className="grid gap-3 data-[state=closed]:hidden"
+                >
+                    {later.map(field)}
+                </CollapsibleContent>
+            </Collapsible>
+            <InputError id="site-code-origins-error" message={errors.origins} />
+            <InputError
+                id="site-code-websites-error"
+                message={errors.websites}
+            />
             {entry !== null && (
                 <p
                     id="site-code-found"
@@ -352,7 +442,7 @@ function OriginsField({
                     )}
                 </p>
             )}
-        </div>
+        </fieldset>
     );
 }
 
@@ -469,7 +559,10 @@ function CodeForm({
                         />
                     </Field>
 
-                    <OriginsField entry={entry} error={errors.origins} />
+                    <OriginsField
+                        entry={entry}
+                        errors={errors as Record<string, string | undefined>}
+                    />
 
                     <FieldInline
                         htmlFor="site-code-on"
@@ -709,6 +802,149 @@ function ScriptCard({
     );
 }
 
+/**
+ * One website for ads and plugins (issue 872): its host and kind, its
+ * plugin, who allowed or asked for it and when, and Remove, or Allow and
+ * Refuse while it waits; a refused one can still be allowed.
+ */
+function WebsiteLine({
+    row,
+    locked,
+    siteTimezone,
+    busy,
+    onDecide,
+}: {
+    row: PluginWebsiteRow;
+    locked: boolean;
+    siteTimezone: string;
+    busy: boolean;
+    onDecide: (url: string, data?: Record<string, string>) => void;
+}) {
+    const label = __(':host, for :plugin', {
+        host: row.host,
+        plugin: row.pluginName,
+    });
+    const when = (at: string) => formatInZone(at, siteTimezone);
+    const said =
+        row.state === 'allowed'
+            ? row.source === 'kept'
+                ? __(
+                      'Kept on the update, as :plugin already loaded from it, :when.',
+                      {
+                          plugin: row.pluginName,
+                          when: when(row.decidedAt ?? row.requestedAt),
+                      },
+                  )
+                : __('Allowed by :who, :when.', {
+                      who: row.decidedBy ?? __('a removed account'),
+                      when: when(row.decidedAt ?? row.requestedAt),
+                  })
+            : row.state === 'refused'
+              ? __('Refused by :who, :when.', {
+                    who: row.decidedBy ?? __('a removed account'),
+                    when: when(row.decidedAt ?? row.requestedAt),
+                })
+              : row.source === 'plugin'
+                ? __('Suggested by :plugin, :when.', {
+                      plugin: row.pluginName,
+                      when: when(row.requestedAt),
+                  })
+                : __('Found in what :plugin puts on pages, :when.', {
+                      plugin: row.pluginName,
+                      when: when(row.requestedAt),
+                  });
+    const allow = () =>
+        onDecide(PluginWebsitesController.allow.url(), {
+            plugin: row.plugin,
+            kind: row.kind,
+            host: row.host,
+        });
+    const button = (
+        text: string,
+        test: string,
+        onClick: () => void,
+    ): ReactNode => (
+        <Button
+            type="button"
+            variant="neutral"
+            size="sm"
+            disabled={busy}
+            data-test={test}
+            onClick={onClick}
+        >
+            {text}
+            <span className="sr-only"> {label}</span>
+        </Button>
+    );
+
+    return (
+        <li
+            aria-label={label}
+            className="bg-surface-2 grid gap-2 rounded-lg p-4"
+            data-test="site-code-website"
+        >
+            <div className="flex flex-wrap items-center gap-3">
+                <code className="text-body text-ink font-mono font-semibold break-all">
+                    {row.host}
+                </code>
+                <StatusPill tone="neutral" flat>
+                    {websiteKind(row.kind)}
+                </StatusPill>
+                {row.state === 'waiting' && (
+                    <StatusPill tone="warn">{__('Waiting')}</StatusPill>
+                )}
+                {row.state === 'allowed' && (
+                    <StatusPill tone="ok">{__('Allowed')}</StatusPill>
+                )}
+                {row.state === 'refused' && (
+                    <StatusPill tone="danger">{__('Refused')}</StatusPill>
+                )}
+                <StatusPill tone="neutral" flat>
+                    {__('For :plugin', { plugin: row.pluginName })}
+                </StatusPill>
+                {!locked && (
+                    <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+                        {row.state === 'allowed' &&
+                            button(
+                                __('Remove'),
+                                'site-code-website-remove',
+                                () =>
+                                    onDecide(
+                                        PluginWebsitesController.remove.url({
+                                            website: row.id,
+                                        }),
+                                    ),
+                            )}
+                        {row.state !== 'allowed' &&
+                            button(
+                                __('Allow'),
+                                'site-code-website-allow',
+                                allow,
+                            )}
+                        {row.state === 'waiting' &&
+                            button(
+                                __('Refuse'),
+                                'site-code-website-refuse',
+                                () =>
+                                    onDecide(
+                                        PluginWebsitesController.refuse.url({
+                                            website: row.id,
+                                        }),
+                                    ),
+                            )}
+                    </div>
+                )}
+            </div>
+            <p className="text-small text-ink-3">
+                {said}
+                {row.place !== null &&
+                    ` ${__('Entered under :place.', { place: row.place })}`}
+                {row.note !== null && ` ${row.note}`}
+            </p>
+        </li>
+    );
+}
+
 /** ads.txt (not drawn in v10): what /ads.txt answers, as text or a redirect. */
 function AdsTxtPanel({
     adsTxt,
@@ -875,6 +1111,7 @@ export default function SiteCodeSettings({
     places,
     changes,
     pluginScripts,
+    pluginWebsites,
     adsTxt,
     adsTxtMode,
     adsTxtRedirect,
@@ -883,6 +1120,7 @@ export default function SiteCodeSettings({
     const [editing, setEditing] = useState<Editing>(null);
     const opener = useRef<HTMLElement | null>(null);
     const decision = useScriptDecision();
+    const websiteDecision = useWebsiteDecision();
     const entries = places.flatMap((place) =>
         place.entries.map((entry) => ({ entry, chip: place.chip })),
     );
@@ -1017,6 +1255,38 @@ export default function SiteCodeSettings({
                     )}
                 </SettingsPanel>
 
+                <SettingsPanel
+                    as="section"
+                    title={__('Websites for ads and plugins')}
+                    description={__(
+                        'The outside websites a plugin’s ads and markup may load from. A plugin can only suggest one; nothing loads from it until someone who may change site code allows it, here or under the ad’s code.',
+                    )}
+                >
+                    {pluginWebsites.length === 0 ? (
+                        <p className="text-body text-ink-2">
+                            {__(
+                                'No websites for plugins yet. When a plugin’s markup or a plugin suggests one, it waits here.',
+                            )}
+                        </p>
+                    ) : (
+                        <ul
+                            className="grid gap-3"
+                            data-test="site-code-websites"
+                        >
+                            {pluginWebsites.map((row) => (
+                                <WebsiteLine
+                                    key={row.id}
+                                    row={row}
+                                    locked={locked}
+                                    siteTimezone={siteTimezone}
+                                    busy={websiteDecision.busy}
+                                    onDecide={websiteDecision.decide}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </SettingsPanel>
+
                 <AdsTxtPanel
                     adsTxt={adsTxt}
                     adsTxtMode={adsTxtMode}
@@ -1089,6 +1359,7 @@ export default function SiteCodeSettings({
             </Sheet>
 
             {decision.password}
+            {websiteDecision.password}
         </SettingsPage>
     );
 }
