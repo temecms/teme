@@ -25,6 +25,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Tests\Fixtures\Backups\FixedRecoveryKeys;
+use Tests\Fixtures\Backups\RunnableBackups;
+use Tests\Fixtures\Backups\TemporaryRepository;
 
 uses(RefreshDatabase::class);
 
@@ -286,4 +289,45 @@ it('shows the validation errors of a carried-on save, clears the notice, and wri
 
     expect(calmSiteTitle())->toBeNull();
     $page->assertScript('document.querySelector("#field-site_title").value.trim() === ""');
+});
+
+it('carries a Back up now on a polling page through a 503 once, and the poll goes on without a second save', function (): void {
+    FixedRecoveryKeys::bind([3, 7]);
+    config(['teme.backups.cache_path' => '']);
+    $folder = TemporaryRepository::freshFolder();
+    $this->admin->assignRole('administrator');
+    $backups = RunnableBackups::atFolders(1);
+
+    try {
+        $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
+        cmWaitUntil($page, "document.body.innerText.includes('Or press Back up now')");
+
+        // Every request the page sends is logged, with its status, so the poll can be told from the save.
+        cmAnswer($page, "() => { window.__calmLog = []; const open = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (method, url, ...rest) { const entry = { method: String(method), url: String(url), openedAt: Date.now(), status: null }; window.__calmLog.push(entry); this.addEventListener('loadend', () => { entry.status = this.status; }); return open.call(this, method, url, ...rest); }; return true; }", 'calmLog');
+
+        calmReroute($page, '/_proxy-unavailable', '/admin/tools/backups/now', 'POST');
+        $page->click('[data-test="backup-now"]');
+        cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+        calmReroute($page, null, '/admin/tools/backups/now', 'POST');
+        cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+        cmWaitUntil($page, "document.body.innerText.includes('Back up now is waiting to start.')");
+
+        // Let the poll run for a few intervals after the save was carried on.
+        cmWaitUntil($page, "window.__calmLog.filter((entry) => entry.method === 'GET' && entry.url.endsWith('/admin/tools/backups') && entry.status === 200).length >= 3");
+
+        $log = cmAnswer($page, '() => window.__calmLog');
+        $saves = array_values(array_filter($log, fn (array $entry): bool => $entry['method'] === 'POST'));
+        $carried = array_values(array_filter($saves, fn (array $entry): bool => $entry['status'] === 200));
+
+        // The save went out twice: once to the proxy's 503, then once, carried on, to Teme.
+        expect(array_column($saves, 'status'))->toBe([503, 200]);
+
+        // The poll kept asking after the save landed, and no save was sent again.
+        $polled = array_filter($log, fn (array $entry): bool => $entry['method'] === 'GET' && str_ends_with($entry['url'], '/admin/tools/backups') && $entry['status'] === 200 && $entry['openedAt'] > $carried[0]['openedAt']);
+        expect(count($polled))->toBeGreaterThanOrEqual(2);
+    } finally {
+        $backups->delete();
+        TemporaryRepository::remove($folder);
+    }
 });
