@@ -158,7 +158,8 @@ it('reads the country only from the header the operator names, sent by a trusted
     ($this->visitor)(Edge::READER, ['HTTP_CF_IPCOUNTRY' => 'XX'])->get('/_teme/edge-probe')->assertOk();
 });
 
-it('answers 429 once an address asks more often than the rate', function (): void {
+it('answers 429 once an address asks more often than the rate, counted in Valkey', function (): void {
+    config(['cache.prefix' => cacheValkey(), 'teme.gates.rate_store' => 'redis']);
     gatesFor(new GateRuleSet(perMinute: 30));
 
     foreach (range(1, 30) as $_) {
@@ -167,6 +168,40 @@ it('answers 429 once an address asks more often than the rate', function (): voi
 
     ($this->visitor)()->get('/_teme/edge-probe')->assertStatus(429)->assertHeader('Retry-After', '60');
     ($this->visitor)(Edge::OTHER_READER)->get('/_teme/edge-probe')->assertOk();
+});
+
+it('counts an IPv6 visitor’s rate by its /64', function (): void {
+    config(['cache.prefix' => cacheValkey(), 'teme.gates.rate_store' => 'redis']);
+    gatesFor(new GateRuleSet(perMinute: 30));
+
+    foreach (range(1, 30) as $index) {
+        ($this->visitor)('2001:db8:1:2::'.dechex($index))->get('/_teme/edge-probe')->assertOk();
+    }
+
+    ($this->visitor)('2001:db8:1:2:ffff::1')->get('/_teme/edge-probe')->assertStatus(429);
+    ($this->visitor)('2001:db8:1:3::1')->get('/_teme/edge-probe')->assertOk();
+});
+
+it('counts no rate without a fast counter, such as on the database store', function (): void {
+    config(['cache.default' => 'database', 'teme.gates.rate_store' => null]);
+    gatesFor(new GateRuleSet(perMinute: 30));
+
+    foreach (range(1, 31) as $_) {
+        ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
+    }
+
+    expect(DB::table('cache')->count())->toBe(0);
+});
+
+it('lets the request through when the counter fails', function (): void {
+    config([
+        'database.redis.gate-broken' => ['host' => '127.0.0.1', 'port' => 1, 'timeout' => 0.5],
+        'cache.stores.gate-broken' => ['driver' => 'redis', 'connection' => 'gate-broken'],
+        'teme.gates.rate_store' => 'gate-broken',
+    ]);
+    gatesFor(new GateRuleSet(perMinute: 30));
+
+    ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
 });
 
 it('logs a counted request.refused line, one an address an hour', function (): void {

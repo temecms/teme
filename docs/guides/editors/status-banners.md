@@ -124,3 +124,7 @@ The banner says a provider slot's chosen plugin is no longer enabled or installe
 <!-- banner: GatesUnseenPages -->
 
 A security plugin refuses some visitors, but the site's stored pages are served without asking Teme, by the web server or by a CDN in front of the site, so those visitors can still read them. The banner has no button, and an administrator sees it. Tell whoever runs the server: they can keep pages in a store Teme answers from, or refuse the same visitors at the CDN.
+
+<!-- banner: GatesHealth -->
+
+Another banner says a security plugin's rules can't do all they say: a speed limit is off because the site has no fast counter, some addresses in TEME_GATE_ALLOW aren't addresses, or Teme can't read the file the rules are kept in. It has no button. Tell whoever runs the server, and give them the banner's words.

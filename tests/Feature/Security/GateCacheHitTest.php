@@ -27,7 +27,8 @@ beforeEach(function (): void {
     $this->author = User::factory()->create(['name' => 'Jane Doe'])->assignRole('author');
     $this->folder = cacheOn();
     $this->gates = sys_get_temp_dir().'/teme-gates-'.getmypid().'-'.uniqid();
-    config(['teme.gates.path' => $this->gates, 'teme.gates.enabled' => true]);
+    // The database store is no fast counter: a rate rule is then not counted, rather than costing a query a request.
+    config(['teme.gates.path' => $this->gates, 'teme.gates.enabled' => true, 'cache.default' => 'database', 'teme.gates.rate_store' => null]);
 
     $this->from = function (string $address, string $uri): TestResponse {
         $request = Request::create($uri, 'GET', server: ['REMOTE_ADDR' => $address]);

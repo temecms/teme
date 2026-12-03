@@ -45,6 +45,7 @@ use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\Site\Document\DocumentMeta;
 use App\Domain\Sitemaps\SitemapProvider;
+use App\Domain\Status\Checks\GatesHealth;
 use App\Domain\Status\Checks\GatesUnseenPages;
 use App\Domain\Status\Checks\PluginsRunning;
 use App\Domain\Status\Checks\ProviderChoiceGone;
@@ -97,6 +98,8 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->make(StatusChecks::class)->register(ProviderChoiceGone::class);
         // Pages served with no PHP, which no request gate sees (issue 357).
         $this->app->make(StatusChecks::class)->register(GatesUnseenPages::class);
+        // Speed limits with no fast counter, mistyped allowed addresses, and rules that can't be read (issue 357).
+        $this->app->make(StatusChecks::class)->register(GatesHealth::class);
 
         // The console is built after every provider has booted, so by then each plugin that started has kept its commands.
         if ($this->app->runningInConsole()) {

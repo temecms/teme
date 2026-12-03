@@ -2,9 +2,9 @@
 
 /**
  * Counts one address's requests a minute for a rule set's rate, with no
- * query: in APCu when the server has it, otherwise in the cache store the
- * configuration names (teme.gates.rate_store), which on the database store
- * costs one query a counted request.
+ * query: in APCu when the server has it, otherwise in a cache store whose
+ * driver is redis. A site with neither counts nothing, and a counter that
+ * fails lets the request through (issue 357).
  *
  * @package Teme
  * @since   next
@@ -17,33 +17,62 @@ namespace App\Domain\Security\Gates;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Throwable;
 
+/**
+ * A rate counts an IPv4 address alone and an IPv6 address by its /64, since
+ * one IPv6 visitor is usually given a whole /64. APCu counts per server, so
+ * N servers each let an address ask the rate.
+ */
 final class GateRates
 {
     /**
      * Counts this request, and answers whether the address has now asked
-     * more than $perMinute times this minute.
+     * more than $perMinute times this minute; false when there is no fast
+     * counter, or it fails.
      */
     public static function over(string $plugin, string $address, int $perMinute): bool
     {
-        $key = 'teme-gate:'.$plugin.':'.bin2hex($address).':'.intdiv(Date::now()->getTimestamp(), 60);
+        $counter = self::counter();
 
-        if (function_exists('apcu_enabled') && apcu_enabled()) {
-            apcu_add($key, 0, 120);
-            $count = apcu_inc($key);
-        } else {
-            $store = Cache::store(self::store());
-            $store->add($key, 0, 120);
-            $count = $store->increment($key);
+        if ($counter === null) {
+            return false;
+        }
+
+        $who = strlen($address) === 16 ? substr($address, 0, 8) : $address;
+        $key = 'teme-gate:'.$plugin.':'.bin2hex($who).':'.intdiv(Date::now()->getTimestamp(), 60);
+
+        try {
+            if ($counter === 'apcu') {
+                apcu_add($key, 0, 120);
+                $count = apcu_inc($key);
+            } else {
+                $store = Cache::store($counter);
+                $store->add($key, 0, 120);
+                $count = $store->increment($key);
+            }
+        } catch (Throwable $failure) {
+            report($failure);
+
+            return false;
         }
 
         return is_int($count) && $count > $perMinute;
     }
 
-    private static function store(): ?string
+    /**
+     * Where rates are counted: `apcu`, the name of a cache store whose driver
+     * is redis, or null when the site has neither.
+     */
+    public static function counter(): ?string
     {
-        $store = config('teme.gates.rate_store');
+        if (function_exists('apcu_enabled') && apcu_enabled()) {
+            return 'apcu';
+        }
 
-        return is_string($store) && $store !== '' ? $store : null;
+        $store = config('teme.gates.rate_store');
+        $store = is_string($store) && $store !== '' ? $store : (string) config('cache.default');
+
+        return config('cache.stores.'.$store.'.driver') === 'redis' ? $store : null;
     }
 }
