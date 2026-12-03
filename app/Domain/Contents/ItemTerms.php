@@ -95,6 +95,6 @@ final class ItemTerms
             return;
         }
 
-        app(PendingNotifications::class)->add(TermAssigned::class, fn (): TermAssigned => new TermAssigned(Payloads::item($content), $changes, $actorId));
+        app(PendingNotifications::class)->add(TermAssigned::class, fn (): TermAssigned => new TermAssigned(Payloads::liveItem($content), $changes, $actorId));
     }
 }

@@ -37,22 +37,66 @@ final class Payloads
     /**
      * Returns the item as hooks tell of it, with its live address read now,
      * its language as the public page's `lang` says it (I-3360), and whether
-     * search engines may list that page.
+     * search engines may list that page. Its title is the working revision's:
+     * for the save, draft and queue hooks, which are about that revision.
      */
     public static function item(Content $content): ItemRef
     {
+        return self::reference($content, false);
+    }
+
+    /**
+     * Returns the item as hooks tell of it for a live reference: the same
+     * fields as item(), with the published revision's title, never a saved,
+     * unpublished draft's (issue 847). It makes no query item() does not.
+     */
+    public static function liveItem(Content $content): ItemRef
+    {
+        return self::reference($content, true);
+    }
+
+    /**
+     * Builds the reference from one read of the published revision, which
+     * gives both its live title (when asked for, and when there is one) and
+     * its robots fields.
+     */
+    private static function reference(Content $content, bool $live): ItemRef
+    {
         $url = Addresses::urlFor($content);
+        $revision = $live || $url !== null ? self::publishedRevision($content) : ['title' => null, 'fields' => []];
+        $title = $live && $revision['title'] !== null ? $revision['title'] : (string) $content->title;
 
         return new ItemRef(
             (string) $content->id,
             (string) $content->type,
-            (string) $content->title,
+            $title,
             (string) $content->status,
             $url,
             app(SiteLanguage::class)->forContent($content),
-            indexable: $url !== null && self::indexable($content),
+            indexable: $url !== null && self::indexable($content, $revision['fields']),
             submission: $content->submitted_via !== null,
         );
+    }
+
+    /**
+     * The published revision's title and fields, read in one query; empty
+     * when the item has no published revision.
+     *
+     * @return array{title: ?string, fields: array<string, mixed>}
+     */
+    private static function publishedRevision(Content $content): array
+    {
+        if ($content->published_revision_id === null) {
+            return ['title' => null, 'fields' => []];
+        }
+
+        $revision = ContentRevision::query()->whereKey($content->published_revision_id)->first(['title', 'fields']);
+        $fields = $revision?->getAttribute('fields');
+
+        return [
+            'title' => $revision?->getAttribute('title') === null ? null : (string) $revision->getAttribute('title'),
+            'fields' => is_array($fields) ? $fields : [],
+        ];
     }
 
     /**
@@ -60,11 +104,11 @@ final class Payloads
      * robots meta the public head writes, with what the page draws it from:
      * its published revision's fields, its type's row (never the home
      * page's), and core's password form for a protected item.
+     *
+     * @param  array<string, mixed>  $fields
      */
-    private static function indexable(Content $content): bool
+    private static function indexable(Content $content, array $fields): bool
     {
-        $fields = $content->published_revision_id === null ? [] : ContentRevision::query()->whereKey($content->published_revision_id)->value('fields');
-        $fields = is_array($fields) ? $fields : [];
         $hidden = ($fields[BuiltInFields::NOINDEX] ?? false) === true || (TitlesAndListing::hidesType((string) $content->type) && ! self::isFront($content));
         $kind = $content->visibility === Visibility::Protected ? 'protected' : 'single';
 

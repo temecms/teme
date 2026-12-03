@@ -79,7 +79,7 @@ final class RemoveFediverseReply extends BaseOperation
         }
 
         [$commentId, $contentId] = [(string) $comment->id, (string) $comment->content_id];
-        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($commentId, Payloads::item(Content::withTrashed()->findOrFail($contentId)), $before, CommentStatus::TRASH, null));
+        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($commentId, Payloads::liveItem(Content::withTrashed()->findOrFail($contentId)), $before, CommentStatus::TRASH, null));
 
         return $comment->id;
     }
