@@ -12,12 +12,10 @@ The site's export is a folder of files, one for each kind of thing the site hold
 
 ## Declaring it
 
-Declare each file under `exports`, with an `id` and a `noun`:
+Declare each file under `contributes.exports`, with an `id` and a `noun`:
 
 ```json
-"exports": [
-    { "id": "bookings", "noun": "booking|bookings" }
-]
+"contributes": { "exports": [ { "id": "bookings", "noun": "booking|bookings" } ] }
 ```
 
 The `id` is 2 to 24 lower-case letters, digits and hyphens, starting with a letter. The `noun` says what one line is, for one and for many, with a bar between. A plugin can add at most 8 files. The file is named `plugin_{code}_{id}.ndjson`, with hyphens as underscores: `plugin_sharely_bookings.ndjson`.

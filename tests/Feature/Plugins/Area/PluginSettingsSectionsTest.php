@@ -90,6 +90,21 @@ it('leaves a hidden setting as stored, and never checks it', function (): void {
         ->and($reader->get('plugin.placard', 'publisher_id'))->toBe('pub-123');
 });
 
+it('shows a setting on a yes or no setting only while that is on, and checks it only then', function (): void {
+    $contributes = PluginFixtures::manifest('placard')['contributes'];
+    $settings = [...$contributes['settings'],
+        ['key' => 'notice_on', 'type' => 'boolean', 'label' => 'Show a notice', 'description' => 'Ticks on the notice under it.', 'section' => 'general'],
+        ['key' => 'notice', 'type' => 'text', 'label' => 'Notice', 'description' => 'The words shown while the box is ticked.', 'required' => true, 'visibleWhen' => ['notice_on' => true], 'section' => 'general'],
+    ];
+    ($this->start)(PluginFixtures::copy('placard', ['contributes' => [...$contributes, 'settings' => $settings]]));
+
+    expect(fn () => ($this->save)(['notice_on' => true, 'notice' => '']))->toThrow(ValidationException::class);
+
+    ($this->save)(['notice_on' => false, 'notice' => '']);
+
+    expect(app(SettingsReader::class)->get('plugin.placard', 'notice_on'))->toBeFalse();
+});
+
 it('checks a setting that shows', function (): void {
     ($this->start)();
 

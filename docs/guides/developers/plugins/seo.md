@@ -21,10 +21,12 @@ The handbook's example plugin answers all four, in `docs/guides/developers/examp
 
 ## Checks beside the editor's own
 
-Declare each check under `editorChecks`, at most 20. The plugin must ask for `content.read`.
+Declare each check under `contributes.editorChecks`, at most 20. The plugin must ask for `content.read`.
 
 ```json
-"editorChecks": [ { "id": "keyphrase", "label": "Focus keyphrase", "types": ["post"] } ]
+"contributes": {
+  "editorChecks": [ { "id": "keyphrase", "label": "Focus keyphrase", "types": ["post"] } ]
+}
 ```
 
 Each `id` is 2 to 24 lower-case letters, digits and hyphens, starting with a letter. The `label` is at most 60 characters, and `types` names the content types the check applies to. Then implement `HasEditorChecks`:
@@ -48,11 +50,11 @@ The call has 250 milliseconds. A result for a check that isn't declared for the 
 
 ## Fields of your own on items
 
-Declare `searchSection` and core draws the plugin's own fields in the editor, marked as the plugin's: a tab in the Search and social box, or a section in the editor's side panel. No code is needed. A plugin that keeps a focus keyphrase, a target link phrase or a review date on each item uses this; it never needs a table of its own for values that belong to one item.
+Declare `contributes.searchSection` and core draws the plugin's own fields in the editor, marked as the plugin's: a tab in the Search and social box, or a section in the editor's side panel. No code is needed. A plugin that keeps a focus keyphrase, a target link phrase or a review date on each item uses this; it never needs a table of its own for values that belong to one item.
 
 ```json
-"searchSection": { "label": "Keyphrase", "types": ["post"], "position": "after-search",
-    "fields": [ { "key": "focus", "type": "text", "label": "Focus keyphrase", "maxLength": 60, "summary": true, "search": true } ] }
+"contributes": { "searchSection": { "label": "Keyphrase", "types": ["post"], "position": "after-search",
+    "fields": [ { "key": "focus", "type": "text", "label": "Focus keyphrase", "maxLength": 60, "summary": true, "search": true } ] } }
 ```
 
 The `label` is at most 24 characters. A `description` of at most 160 characters may follow it. `types` names the content types whose editor shows the fields, any of the site's, the plugin's own among them, or `["*"]` alone for every content type. A theme's regions never show them.
@@ -134,7 +136,9 @@ A plugin that asks for `pages.head` and implements `HasStructuredData` adds node
 Core merges the nodes into its graph by `@id` under its own rules, so a node with the `@id` of one of core's adds to it. A node is left out, and recorded, when its `@id` isn't on this site, or when it uses a type or property neither core's list nor the plugin's `structuredData` declaration names. Declare the schema.org types and properties you use beyond core's:
 
 ```json
-"structuredData": { "types": ["FAQPage", "Question", "Answer"], "properties": ["mainEntity", "acceptedAnswer", "text"] }
+"contributes": {
+  "structuredData": { "types": ["FAQPage", "Question", "Answer"], "properties": ["mainEntity", "acceptedAnswer", "text"] }
+}
 ```
 
 Give at most 50 nodes a page. Core's own checks on what search engines require still apply to them.
@@ -153,7 +157,9 @@ Every address in them is absolute.
 A plugin that asks for `sitemaps` declares each sitemap, at most four, and implements `HasSitemaps`, which returns a `PluginSitemap` for each by its `id`:
 
 ```json
-"sitemaps": [ { "id": "landing", "label": "Landing pages" } ]
+"contributes": {
+  "sitemaps": [ { "id": "landing", "label": "Landing pages" } ]
+}
 ```
 
 Core lists each in the sitemap index as `sitemap-plugin-{code}-{id}.xml`. `starts()` returns the key each later page starts at, if the sitemap has more than one page, and each is listed as `sitemap-plugin-{code}-{id}.{key}.xml`. A key is 1 to 26 lower-case letters and digits. `entries()` is asked for the page that starts at a key, or at the beginning for null, and returns at most 1,000 `SitemapEntry`:

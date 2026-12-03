@@ -84,7 +84,7 @@ A folder in `TEME_PLUGIN_PATHS` is the quickest way to work. To try your plugin 
 "repositories": [{ "type": "path", "url": "../my-plugin", "options": { "symlink": true } }]
 ```
 
-Then require it at its development version, `composer require your/package:@dev`, and take its folder out of `TEME_PLUGIN_PATHS`. Teme finds a package Composer installed with the type `teme-plugin` with no path of its own.
+Then require it at its development version, `composer require your/package:@dev`, and take its folder out of `TEME_PLUGIN_PATHS`. A plugin with its own Composer dependencies needs this route: a folder in `TEME_PLUGIN_PATHS` is loaded with only the `psr-4` folders its `composer.json` declares (its `classmap`, `files` and `psr-0` entries are not read), so its own `vendor/` is never loaded, and the packages it requires are not available there. Once Composer installs it, the site's own autoloader loads those packages too. Teme finds a package Composer installed with the type `teme-plugin` with no path of its own.
 
 The version Teme shows and records is the `version` in `teme-plugin.json`. Leave `version` out of your plugin's `composer.json` when the plugin has its own repository, so Composer takes versions from your tags.
 

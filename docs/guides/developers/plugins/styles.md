@@ -12,12 +12,10 @@ A plugin's cards and page insertions draw their own markup, and a plugin can't o
 
 ## Declaring it
 
-The plugin lists its stylesheets under `styles`, one per output:
+The plugin lists its stylesheets under `contributes.styles`, one per output:
 
 ```json
-"styles": [
-  { "output": "card:gallery", "file": "dist/gallery.css" }
-]
+"contributes": { "styles": [ { "output": "card:gallery", "file": "dist/gallery.css" } ] }
 ```
 
 - `output` is `card:` and the card's id, `insertion:` and the insertion's id, or `insertions` for every insertion the plugin draws. A sheet declared for `insertions` is linked once in the head on a page that draws any of the plugin's insertions. The card must be one the plugin declares. Each output has at most one sheet, and there are at most 40 entries. Anything else is refused at enable.

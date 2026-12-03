@@ -161,6 +161,53 @@ it('names only schema keys on the manifest page', function (): void {
     expect($problems)->toBe([]);
 });
 
+it('puts every plugin manifest key a plugin guide example names where the plugin schema keeps it', function (GuideFile $page): void {
+    $schema = json_decode((string) file_get_contents(GuideFile::root().'/packages/teme-contracts/schema/teme-plugin.schema.json'), true, flags: JSON_THROW_ON_ERROR);
+    $themeSchema = json_decode((string) file_get_contents(GuideFile::root().'/packages/teme-contracts/schema/teme-theme.schema.json'), true, flags: JSON_THROW_ON_ERROR);
+    $problems = [];
+
+    foreach ($page->fences() as $fence) {
+        if ($fence['lang'] !== 'json') {
+            continue;
+        }
+
+        // A fence that opens with a comment naming its file is checked against that file's schema; a theme's example in a plugin guide says so.
+        $names = preg_match('~\A\s*//\s*(\S+)\n~', $fence['body'], $first) === 1 ? $first[1] : null;
+        $body = trim((string) preg_replace('~\A\s*//[^\n]*\n~', '', $fence['body']));
+        $example = json_decode($body, true);
+
+        if (! is_array($example)) {
+            $example = json_decode('{'.rtrim($body, ", \n").'}', true);
+        }
+
+        if (! is_array($example) || array_is_list($example)) {
+            continue;
+        }
+
+        $checked = str_ends_with((string) $names, 'teme-theme.json') ? $themeSchema : $schema;
+        $top = array_keys($checked['properties']);
+        $contributes = array_keys($checked['properties']['contributes']['properties'] ?? []);
+
+        foreach ($example as $key => $value) {
+            if ($key === 'contributes' && is_array($value) && $contributes !== []) {
+                foreach (array_keys($value) as $name) {
+                    if (! in_array((string) $name, $contributes, true)) {
+                        $problems[] = "contributes.{$name} isn't a key of contributes in the schema.";
+                    }
+                }
+
+                continue;
+            }
+
+            if (! in_array((string) $key, $top, true)) {
+                $problems[] = "{$key} isn't a key at the top of the manifest; in the schema it is under contributes, or it isn't one.";
+            }
+        }
+    }
+
+    expect($problems)->toBe([]);
+})->with(array_filter(DeveloperGuide::allPages(), fn (string $name): bool => str_starts_with($name, 'plugins/'), ARRAY_FILTER_USE_KEY));
+
 it('keeps every long code block in the file its first line names', function (GuideFile $page): void {
     $problems = [];
 

@@ -85,7 +85,9 @@ The label is your manifest's `contributes.fixedLabel`, 1 to 24 characters, such 
 An ad's iframe or script often loads more from other hosts. Declare them in `contributes.csp`, by kind:
 
 ```json
-"csp": { "frame": ["frames.example.net"], "connect": ["*.example.net"] }
+"contributes": {
+  "csp": { "frame": ["frames.example.net"], "connect": ["*.example.net"] }
+}
 ```
 
 People enabling the plugin see them ("Lets the content it inserts load from: …") and agree to them with the rest; a new host asks again. A page adds them to its policy only where your plugin drew something. `csp` is read only with `content.insert` or `pages.insert`.

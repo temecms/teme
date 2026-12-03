@@ -14,10 +14,12 @@ Media is referenced by ID and every address is made when the page is drawn, so n
 
 ## Declaring it
 
-The plugin asks for `media.read` and declares the service under `imageService`, with a label and the one host its addresses are on:
+The plugin asks for `media.read` and declares the service under `contributes.imageService`, with a label and the one host its addresses are on:
 
 ```json
-"imageService": { "label": "Imagery CDN", "host": "images.example.com" }
+"contributes": {
+  "imageService": { "label": "Imagery CDN", "host": "images.example.com" }
+}
 ```
 
 The `label` is at most 40 characters. The `host` is a host name, or `*.` and a domain. A wildcard such as `*.example.com` covers every subdomain, such as `images.example.com`, but not the bare `example.com`. The declaration names one host, so addresses on the bare domain are refused. When the plugin is turned on, the person agrees to its images' addresses coming from that service, at that host.

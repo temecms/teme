@@ -36,7 +36,7 @@ Enabling a plugin runs its migrations that haven't run, in the same transaction 
 
 Nothing in `teme/contracts` covers a plugin's own tables. A plugin may use Laravel's query builder on its own tables, and only on them, never on Teme's: Teme's tables are written through Operations, so that every change is checked, recorded and announced. Using the query builder ties your plugin to the version of Laravel that Teme runs; keep that code in one class, so an upgrade touches one place.
 
-A public route's handler is built with none of your plugin's doors, so reading your own tables is how it answers from what your plugin has recorded.
+A public route's handler is built with only the doors its constructor asks for, out of the ones your plugin is given, as [Public routes](public-routes.md) describes. A handler that asks for none reads your own tables directly, which is how it answers from what your plugin has recorded.
 
 ## Remove them
 

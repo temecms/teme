@@ -19,9 +19,7 @@ The contracts are in `teme/contracts`, under its Editor namespace, from Teme 1.0
 A panel needs the `content.read` and `jobs` capabilities. Declare up to two under `contributes.editorPanels`:
 
 ```json
-"editorPanels": [
-    {"id": "links", "label": "Link suggestions", "icon": "link", "types": ["post"], "permission": "suggest", "actions": [{"id": "find", "label": "Find links", "job": "find-links"}]}
-]
+"contributes": { "editorPanels": [ {"id": "links", "label": "Link suggestions", "icon": "link", "types": ["post"], "permission": "suggest", "actions": [{"id": "find", "label": "Find links", "job": "find-links"}]} ] }
 ```
 
 - `id`, 2 to 24 lower-case letters, digits and hyphens. The tool's id is `plugin.` then the plugin's code, a dot and the panel's id, such as `plugin.linkfinder.links`.

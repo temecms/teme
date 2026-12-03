@@ -17,9 +17,7 @@ The contracts are in `teme/contracts`, under its Admin namespace, from Teme 1.0.
 An area opens only for the people who hold its permission. Declare up to three under `contributes.permissions`, each with an `id`, a `label`, a `description` and the `roles` that hold it:
 
 ```json
-"permissions": [
-    {"id": "manage", "label": "Manage ads", "description": "Create, change and switch ads, and see their statistics.", "roles": ["editor"]}
-]
+"contributes": { "permissions": [ {"id": "manage", "label": "Manage ads", "description": "Create, change and switch ads, and see their statistics.", "roles": ["editor"]} ] }
 ```
 
 The roles a plugin may name are `editor`, `author` and `contributor`. Administrators always hold every plugin permission. Enabling the plugin makes the permission, named `plugin.` then the plugin's code then the id, such as `plugin.placard.manage`, and gives it to those roles. People enabling the plugin see each permission and its roles before they agree, and an update that names a new role waits for their agreement again. Disabling keeps the permission; removing the plugin's data deletes it.

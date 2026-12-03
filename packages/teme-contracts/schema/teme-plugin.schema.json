@@ -225,7 +225,7 @@
                     "handler": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "The class that answers it, implementing the PublicRoute contract, built with no constructor arguments."
+                        "description": "The class that answers it, implementing the PublicRoute contract, built with the doors its constructor asks for, out of the ones the plugin is given."
                     },
                     "when": {
                         "type": "object",

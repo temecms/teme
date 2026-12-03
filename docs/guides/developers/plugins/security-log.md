@@ -12,10 +12,12 @@ A security plugin, such as one that watches for repeated sign-in attempts, can r
 
 ## What the plugin declares
 
-Each line has a kind, and the kinds are declared in `teme-plugin.json` under `securityLog`, up to 10 of them:
+Each line has a kind, and the kinds are declared in `teme-plugin.json` under `contributes.securityLog`, up to 10 of them:
 
 ```json
-"securityLog": [{ "id": "blocked", "label": "Blocked sign-in" }, { "id": "probe", "label": "Probe for an admin page" }]
+"contributes": {
+  "securityLog": [{ "id": "blocked", "label": "Blocked sign-in" }, { "id": "probe", "label": "Probe for an admin page" }]
+}
 ```
 
 An id is 2 to 32 lower-case letters, digits and underscores, starting with a letter. A label is 1 to 60 characters and is what the administrator reads when they consent. A plugin that declares kinds without asking for `security.log` is refused when it is installed.
