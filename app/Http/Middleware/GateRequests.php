@@ -19,7 +19,9 @@ use App\Domain\Security\Gates\GateRefusal;
 use App\Domain\Security\Gates\GateRefusals;
 use App\Domain\Security\Gates\RequestGate;
 use Closure;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 final readonly class GateRequests
@@ -40,6 +42,30 @@ final readonly class GateRequests
         $request->attributes->set(self::class, $refusal);
 
         return $refusal->response();
+    }
+
+    /**
+     * The global middleware with this gate right after TrustProxies; throws
+     * when there is no TrustProxies, rather than gating before the
+     * visitor's address is known.
+     *
+     * @param  list<class-string|string>  $global
+     *
+     * @return list<class-string|string>
+     *
+     * @throws LogicException
+     */
+    public static function placedIn(array $global): array
+    {
+        $proxies = array_search(TrustProxies::class, $global, true);
+
+        if (! is_int($proxies)) {
+            throw new LogicException('The request gate follows TrustProxies, which the global middleware lacks.');
+        }
+
+        array_splice($global, $proxies + 1, 0, [self::class]);
+
+        return $global;
     }
 
     /**

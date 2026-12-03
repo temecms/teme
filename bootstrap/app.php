@@ -43,7 +43,6 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use Illuminate\Foundation\PackageManifest;
 use Illuminate\Http\Middleware\TrustHosts;
-use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -148,7 +147,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Right after the proxies are trusted, so it reads the visitor's own
         // address, and before CORS, the 304 check and the page cache, so a
         // stored page is refused too; no plugin code runs (issue 357).
-        array_splice($global, (int) array_search(TrustProxies::class, $global, true) + 1, 0, [GateRequests::class]);
+        $global = GateRequests::placedIn($global);
         // Right inside the page cache, so a page stored outside production
         // keeps the header and never becomes a static file (I-537); maintenance
         // mode's answer, further in, carries it too. The 304 check just outside

@@ -10,10 +10,14 @@ use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
+use App\Domain\Security\Gates\GateCompiler;
 use App\Domain\Security\Gates\GateFile;
 use App\Domain\Security\Gates\Models\GateRuleRecord;
 use App\Domain\Security\Operations\Input\PublishGateRulesInput;
+use App\Domain\Security\Operations\Input\WithdrawGateRulesInput;
 use App\Domain\Security\Operations\PublishGateRules;
+use App\Domain\Security\Operations\WithdrawGateRules;
+use App\Domain\Status\Checks\GatesHealth;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -192,4 +196,34 @@ it('removes the rule set with the plugin’s row', function (): void {
     PluginRecord::query()->delete();
 
     expect(($this->kept)())->toBe(0);
+});
+
+it('leaves out the rules of a plugin switched off on the server', function (): void {
+    ($this->enable)();
+    ($this->publish)(new GateRuleSet(deny: ['203.0.113.0/24']));
+    config(['teme.plugins.disabled' => 'tests/gatekeeper']);
+
+    app(GateCompiler::class)->compile();
+
+    expect(GateFile::sets())->toBe([]);
+});
+
+it('warns on Status when rules are kept but the file they compile into can’t be read', function (): void {
+    ($this->enable)();
+    ($this->publish)(new GateRuleSet(deny: ['203.0.113.0/24']));
+    expect((new GatesHealth)->banner())->toBeNull();
+
+    File::deleteDirectory($this->gates);
+
+    expect((new GatesHealth)->banner()?->message)->toContain('can’t read');
+});
+
+it('withdraws nothing for a plugin no longer granted requests.gate, writing nothing', function (): void {
+    ($this->enable)();
+    ($this->publish)(new GateRuleSet(deny: ['203.0.113.0/24']));
+    PluginRecord::query()->update(['consent' => ['capabilities' => ['routes.public'], 'hosts' => [], 'hooks' => []]]);
+
+    expect(fn () => app(WithdrawGateRules::class)->execute(new WithdrawGateRulesInput('gatekeeper', null)))->toThrow(AuthorizationException::class);
+    expect(($this->kept)())->toBe(1)
+        ->and(DB::table('security_events')->where('type', 'gate.withdrawn')->count())->toBe(0);
 });

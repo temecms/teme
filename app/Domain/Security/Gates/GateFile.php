@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Security\Gates;
 
 use RuntimeException;
+use Throwable;
 
 final class GateFile
 {
@@ -38,7 +39,14 @@ final class GateFile
             return [];
         }
 
-        $sets = @include $folder.'/'.$name;
+        // A file that won't load gates nothing, rather than failing every request (issue 357).
+        try {
+            $sets = @include $folder.'/'.$name;
+        } catch (Throwable $failure) {
+            report($failure);
+
+            return [];
+        }
 
         return is_array($sets) ? $sets : [];
     }

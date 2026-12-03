@@ -47,25 +47,29 @@ final readonly class RequestGate
 
         $address = AddressRanges::bytes((string) $request->ip());
 
-        if ($address === null || self::alwaysPasses($address)) {
+        if ($address === null || self::alwaysPasses($address, AddressRanges::bytes((string) $request->server->get('REMOTE_ADDR')))) {
             return null;
         }
 
-        $raw = $request->getPathInfo();
-        [$path, $dotted] = GatePaths::normalise($raw);
+        [$path, $dotted, $unresolved] = GatePaths::normalise($request->getPathInfo());
 
         if (GatePaths::never($path, $dotted)) {
             return null;
         }
 
-        $scope = GatePaths::scope($path);
+        // With dot segments, the path read as given too, as a router that keeps them reads it.
+        $paths = $dotted ? array_values(array_unique([$path, $unresolved])) : [$path];
+        $scopes = array_map(GatePaths::scope(...), $paths);
+        $scope = $scopes[0];
         $country = self::country($request);
         $agent = strtolower((string) $request->userAgent());
         $family = strlen($address) === 4 ? '4' : '6';
 
         foreach ($sets as $code => $set) {
-            // A plugin's pass route is past its own rules only, never another plugin's.
-            if (! isset($set['scopes'][$scope]) || (is_string($set['passPath'] ?? null) && GatePaths::under($path, [$set['passPath']]))) {
+            $covered = array_values(array_filter($scopes, fn (string $each): bool => isset($set['scopes'][$each])));
+
+            // A plugin's pass route is past its own rules only, never another plugin's, and only when every reading of the path is.
+            if ($covered === [] || (is_string($set['passPath'] ?? null) && array_all($paths, fn (string $each): bool => GatePaths::under($each, [$set['passPath']])))) {
                 continue;
             }
 
@@ -74,12 +78,14 @@ final readonly class RequestGate
                 continue;
             }
 
-            if (self::refused($set, $address, $family, $country, $agent, $path)) {
-                return new GateRefusal((string) $code, (int) $set['status'], (string) $set['message'], $scope);
+            foreach ($paths as $each) {
+                if (self::refused($set, $address, $family, $country, $agent, $each)) {
+                    return new GateRefusal((string) $code, (int) $set['status'], (string) $set['message'], $covered[0]);
+                }
             }
 
             if (is_int($set['perMinute']) && GateRates::over((string) $code, $address, $set['perMinute'])) {
-                return new GateRefusal((string) $code, 429, (string) $set['message'], $scope);
+                return new GateRefusal((string) $code, 429, (string) $set['message'], $covered[0]);
             }
         }
 
@@ -122,11 +128,12 @@ final readonly class RequestGate
 
     /**
      * Whether no gate refuses this address, as AddressRanges::bytes() gave
-     * it: loopback, or one TEME_GATE_ALLOW lists.
+     * it: one TEME_GATE_ALLOW lists, or loopback, when the connection, if
+     * given, is from loopback too, so a forwarded chain can't claim it.
      */
-    public static function alwaysPasses(string $address): bool
+    public static function alwaysPasses(string $address, ?string $connection = null): bool
     {
-        if ((strlen($address) === 4 && $address[0] === "\x7F") || $address === str_repeat("\0", 15)."\x01") {
+        if (self::loopback($address) && ($connection === null || self::loopback($connection))) {
             return true;
         }
 
@@ -143,6 +150,14 @@ final readonly class RequestGate
         }
 
         return false;
+    }
+
+    /**
+     * Whether the address, as AddressRanges::bytes() gave it, is loopback.
+     */
+    private static function loopback(string $address): bool
+    {
+        return (strlen($address) === 4 && $address[0] === "\x7F") || $address === str_repeat("\0", 15)."\x01";
     }
 
     /**

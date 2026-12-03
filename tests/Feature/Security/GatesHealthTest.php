@@ -5,8 +5,11 @@ declare(strict_types=1);
 use App\Domain\Security\Gates\GateFile;
 use App\Domain\Security\Gates\GateRuleSets;
 use App\Domain\Status\Checks\GatesHealth;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Teme\Contracts\Security\GateRuleSet;
+
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->gates = sys_get_temp_dir().'/teme-gates-'.getmypid().'-'.uniqid();
@@ -40,3 +43,32 @@ it('says nothing while gates are off', function (): void {
 
     expect((new GatesHealth)->banner())->toBeNull();
 });
+
+it('reads TEME_GATES as on only when unset, empty or a yes, and TEME_GATE_ALLOW as a list', function (?string $gates, bool $on): void {
+    $read = function (array $env): array {
+        foreach ($env as $name => $value) {
+            $value === null ? putenv($name) : putenv($name.'='.$value);
+            $_ENV[$name] = $_SERVER[$name] = $value;
+        }
+
+        try {
+            return (require base_path('config/teme.php'))['gates'];
+        } finally {
+            foreach (array_keys($env) as $name) {
+                putenv($name);
+                unset($_ENV[$name], $_SERVER[$name]);
+            }
+        }
+    };
+
+    expect($read(['TEME_GATES' => $gates])['enabled'])->toBe($on)
+        ->and($read(['TEME_GATE_ALLOW' => ' 198.51.100.23 , 2001:db8::/48,, rubbish '])['allow'])->toBe(['198.51.100.23', '2001:db8::/48', 'rubbish']);
+})->with([
+    'unset' => [null, true],
+    'empty' => ['', true],
+    'on' => ['on', true],
+    'off' => ['off', false],
+    'false' => ['false', false],
+    '0' => ['0', false],
+    'a typo' => ['of', false],
+]);

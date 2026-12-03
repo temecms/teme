@@ -29,7 +29,13 @@ final class GatePaths
     public const array SIGN_IN = [
         '/admin/login', '/admin/logout', '/admin/two-factor-challenge', '/admin/forgot-password', '/admin/reset-password',
         '/admin/invitation', '/admin/setup', '/admin/passkeys', '/admin/webauthn',
+        '/admin/user/confirm-password', '/admin/user/confirmed-password-status',
+        '/admin/email/verify', '/admin/email/verification-notification',
+        '/admin/account/two-factor', '/admin/user/confirmed-two-factor-authentication',
     ];
+
+    /** Signing in by the start of a page's name: every two-factor page under the account's user. */
+    public const array SIGN_IN_STARTS = ['/admin/user/two-factor-'];
 
     /** Never refused by any gate. */
     public const array NEVER = ['/admin/plugins', '/admin/extensions', '/admin/tools/updates', '/up'];
@@ -39,7 +45,10 @@ final class GatePaths
      * no `/index.php` before it and no dot segments; and whether it had dot
      * segments to resolve.
      *
-     * @return array{0: string, 1: bool}
+     * The third is the path read the same way with its dot segments left
+     * where they are, as a router that doesn't resolve them reads it.
+     *
+     * @return array{0: string, 1: bool, 2: string}
      */
     public static function normalise(string $path): array
     {
@@ -70,7 +79,7 @@ final class GatePaths
             $segments[] = $segment;
         }
 
-        return ['/'.implode('/', $segments), $dotted];
+        return ['/'.implode('/', $segments), $dotted, rtrim($path, '/') === '' ? '/' : rtrim($path, '/')];
     }
 
     /**
@@ -82,7 +91,7 @@ final class GatePaths
             return 'api';
         }
 
-        if (self::under($normal, self::SIGN_IN)) {
+        if (self::under($normal, self::SIGN_IN) || array_any(self::SIGN_IN_STARTS, fn (string $start): bool => str_starts_with($normal, $start))) {
             return 'sign-in';
         }
 

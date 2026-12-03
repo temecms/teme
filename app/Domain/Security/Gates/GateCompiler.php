@@ -17,6 +17,7 @@ namespace App\Domain\Security\Gates;
 
 use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\PublicRoutes\DeclaredRoute;
 use App\Domain\PublicRoutes\RouteCollisions;
@@ -52,30 +53,63 @@ final readonly class GateCompiler
 
     /**
      * The compiled rule set of every enabled plugin granted requests.gate, by
-     * its code.
+     * its code, leaving out those switched off on the server.
      *
      * @return array<string, array<string, mixed>>
      */
     public function sets(): array
     {
-        $records = PluginRecord::query()
-            ->where('state', PluginRecord::ENABLED)
-            ->whereIn('id', GateRuleRecord::query()->select('plugin_id'))
-            ->get();
-        $kept = GateRuleRecord::query()->whereIn('plugin_id', $records->pluck('id'))->get()->keyBy('plugin_id');
         $sets = [];
 
-        foreach ($records as $record) {
-            $rules = $kept->get($record->id);
-
-            if (! $rules instanceof GateRuleRecord || ! in_array(Capability::RequestsGate->value, $record->consent['capabilities'] ?? [], true)) {
-                continue;
-            }
-
+        foreach ($this->kept() as [$record, $rules]) {
             $sets[$record->code] = GateRuleSets::compile($rules->rules, $this->passPath($record, $rules->rules['passRoute'] ?? null));
         }
 
         return $sets;
+    }
+
+    /**
+     * The codes of the plugins whose rules sets() compiles, with one query
+     * and no compiling.
+     *
+     * @return list<string>
+     */
+    public function codes(): array
+    {
+        return array_map(fn (array $kept): string => $kept[0]->code, $this->kept());
+    }
+
+    /**
+     * Each enabled plugin granted requests.gate, not switched off on the
+     * server, with its kept rule set.
+     *
+     * @return list<array{0: PluginRecord, 1: GateRuleRecord}>
+     */
+    private function kept(): array
+    {
+        $off = app(PluginLoader::class)->disabledOnServer();
+
+        if ($off === true) {
+            return [];
+        }
+
+        $records = PluginRecord::query()
+            ->where('state', PluginRecord::ENABLED)
+            ->whereNotIn('name', $off)
+            ->whereIn('id', GateRuleRecord::query()->select('plugin_id'))
+            ->get();
+        $rules = GateRuleRecord::query()->whereIn('plugin_id', $records->pluck('id'))->get()->keyBy('plugin_id');
+        $kept = [];
+
+        foreach ($records as $record) {
+            $set = $rules->get($record->id);
+
+            if ($set instanceof GateRuleRecord && in_array(Capability::RequestsGate->value, $record->consent['capabilities'] ?? [], true)) {
+                $kept[] = [$record, $set];
+            }
+        }
+
+        return $kept;
     }
 
     /**

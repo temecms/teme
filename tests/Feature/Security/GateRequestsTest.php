@@ -8,6 +8,7 @@ use App\Domain\Security\Gates\GateRefusal;
 use App\Domain\Security\Gates\GateRefusals;
 use App\Domain\Security\Gates\GateRuleSets;
 use App\Http\Middleware\GateRequests;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\HandleCors;
@@ -30,6 +31,7 @@ beforeEach(function (): void {
 afterEach(function (): void {
     File::deleteDirectory($this->gates);
     Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+    Request::setTrustedHosts([]);
 });
 
 /**
@@ -46,6 +48,11 @@ it('runs right after the proxies are trusted and before CORS, the 304 check and 
 
     expect($gate)->toBe(array_search(TrustProxies::class, $global, true) + 1)
         ->and($gate)->toBeLessThan(array_search(HandleCors::class, $global, true));
+});
+
+it('refuses to build a middleware stack with no TrustProxies to follow', function (): void {
+    expect(GateRequests::placedIn([TrustProxies::class, HandleCors::class]))->toBe([TrustProxies::class, GateRequests::class, HandleCors::class])
+        ->and(fn () => GateRequests::placedIn([HandleCors::class]))->toThrow(LogicException::class);
 });
 
 it('refuses a denied address with short plain text that no cache keeps', function (): void {
@@ -97,7 +104,60 @@ it('refuses only in the scopes the rules name', function (string $path, string $
     'signing in' => ['/admin/login', 'sign-in'],
     'signing in behind index.php' => ['/index.php/admin/login', 'sign-in'],
     'a password reset' => ['/admin/forgot-password', 'sign-in'],
+    'confirming a password' => ['/admin/user/confirm-password', 'sign-in'],
+    'the confirmed password status' => ['/admin/user/confirmed-password-status', 'sign-in'],
+    'verifying an email' => ['/admin/email/verify', 'sign-in'],
+    'an email verification link' => ['/admin/email/verify/1/abc', 'sign-in'],
+    'asking for another verification email' => ['/admin/email/verification-notification', 'sign-in'],
+    'setting up two-factor' => ['/admin/user/two-factor-authentication', 'sign-in'],
+    'two-factor recovery codes' => ['/admin/user/two-factor-recovery-codes', 'sign-in'],
+    'the two-factor page' => ['/admin/account/two-factor', 'sign-in'],
+    'signing in with a trailing slash' => ['/admin/login/', 'sign-in'],
+    'signing in with an encoded slash' => ['/admin%2Flogin', 'sign-in'],
+    'the admin with a trailing slash' => ['/admin/', 'admin'],
+    'the admin with an encoded slash' => ['/%2Fadmin/users', 'admin'],
 ]);
+
+it('reads a path with dot segments both resolved and as given, and applies rules for either', function (string $path, string $scope): void {
+    gatesFor(new GateRuleSet(scopes: [$scope], deny: [Edge::READER]));
+
+    expect(($this->visitor)()->get($path)->status())->toBe(403);
+})->with([
+    'the admin above a dot segment' => ['/admin/%2e%2e', 'admin'],
+    'the API above dot segments' => ['/api/v1/%2e%2e/%2e%2e', 'api'],
+]);
+
+it('refuses a HEAD request as it refuses a GET', function (string $path): void {
+    gatesFor(new GateRuleSet(scopes: ['admin', 'sign-in'], deny: [Edge::READER]));
+
+    ($this->visitor)()->call('HEAD', $path)->assertStatus(403);
+})->with(['/admin/login', '/admin/users']);
+
+it('refuses with HSTS over https, and starts no session', function (): void {
+    config(['session.driver' => 'database']);
+    Edge::production();
+    Edge::trustProxies('private');
+    gatesFor(new GateRuleSet(scopes: GateRuleSet::SCOPES, deny: [Edge::READER]));
+
+    $refused = $this->withServerVariables(Edge::viaTraefik(Edge::READER))->get('http://example.com/admin/login');
+
+    $refused->assertStatus(403);
+    expect($refused->headers->get('Strict-Transport-Security'))->toStartWith('max-age=')
+        ->and(DB::table('sessions')->count())->toBe(0);
+});
+
+it('lets the request through when the rules file won’t load', function (): void {
+    gatesFor(new GateRuleSet(deny: [Edge::READER]));
+    $name = trim((string) file_get_contents($this->gates.'/current'));
+    file_put_contents($this->gates.'/'.$name, "<?php\n\nreturn [;\n");
+    $reported = [];
+    app(ExceptionHandler::class)->reportable(function (Throwable $failure) use (&$reported): void {
+        $reported[] = $failure::class;
+    });
+
+    ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
+    expect($reported)->toContain(ParseError::class);
+});
 
 it('never refuses the Plugins, Extensions and Updates pages, or the health check', function (string $path): void {
     gatesFor(new GateRuleSet(scopes: GateRuleSet::SCOPES, deny: [Edge::READER]));
@@ -126,6 +186,13 @@ it('never refuses an address TEME_GATE_ALLOW lists, or loopback', function (): v
     ($this->visitor)('203.0.113.200')->get('/_teme/edge-probe')->assertStatus(403);
     ($this->visitor)('127.0.0.1')->get('/_teme/edge-probe')->assertOk();
     ($this->visitor)('::1')->get('/_teme/edge-probe')->assertOk();
+});
+
+it('lets loopback through only when the connection itself is from loopback', function (): void {
+    gatesFor(new GateRuleSet(deny: ['127.0.0.0/8', Edge::TRAEFIK]));
+    Edge::trustProxies('private');
+
+    $this->withServerVariables(Edge::viaTraefik('127.0.0.1'))->get('/_teme/edge-probe')->assertStatus(403);
 });
 
 it('lets an allowed address through the plugin’s own rules', function (): void {
