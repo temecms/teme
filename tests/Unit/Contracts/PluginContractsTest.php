@@ -90,6 +90,10 @@ use Teme\Contracts\People\PersonJoined;
 use Teme\Contracts\People\PersonPage;
 use Teme\Contracts\People\PersonRef;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Routes\PublicCookie;
+use Teme\Contracts\Routes\PublicResponse;
+use Teme\Contracts\Security\GateRules;
+use Teme\Contracts\Security\GateRuleSet;
 use Teme\Contracts\Security\SecurityLines;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
@@ -160,6 +164,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [OutboundDownloads::class, '1.9.0'],
     [HttpDownload::class, '1.9.0'],
     [SecurityLines::class, '1.9.0'],
+    [GateRules::class, 'next'],
+    [GateRuleSet::class, 'next'],
+    [PublicCookie::class, 'next'],
+    [PublicResponse::class, '1.0.0', ['grantPass' => 'next', 'withCookie' => 'next']],
     [PluginSecretStore::class, '1.9.0'],
     [HostRefused::class, '0.5.0'],
     [AnswerTooLarge::class, '0.5.0'],
@@ -282,6 +290,7 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'search.read',
         'import.read',
         'security.log', 'terms.write', 'site.scripts',
+        'requests.gate',
     ]);
 });
 

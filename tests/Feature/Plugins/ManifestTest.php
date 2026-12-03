@@ -39,6 +39,7 @@ it('refuses each broken manifest with its sentence', function (Closure $break, s
     'name' => [fn (array $m): array => [...$m, 'name' => 'tests/other'], 'The plugin’s name must be its Composer package’s name, "tests/hello".', ['name' => 'tests/hello']],
     'a package named outside the pattern, such as core' => [fn (array $m): array => [...$m, 'name' => 'core'], 'The manifest needs a name.', ['name' => 'core']],
     'code' => [fn (array $m): array => [...$m, 'code' => 'Hello!'], 'The plugin code must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter or digit.'],
+    'a code Teme keeps' => [fn (array $m): array => [...$m, 'code' => 'teme'], 'The plugin code teme is Teme’s own.'],
     'label' => [fn (array $m): array => [...$m, 'label' => ' '], 'The manifest needs a label.'],
     'version' => [fn (array $m): array => [...$m, 'version' => 'one'], 'version must be a version number, such as 1.2.0.'],
     'requires' => [fn (array $m): array => [...$m, 'requires' => []], 'The manifest must say which Teme versions the plugin works with, as requires.teme.'],

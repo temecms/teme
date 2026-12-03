@@ -27,6 +27,7 @@ use App\Domain\Plugins\Contributions\RecordedStatusFaults;
 use App\Domain\Plugins\Contributions\StatusFaults;
 use App\Domain\Plugins\Doors\CurrentJobActor;
 use App\Domain\Plugins\Doors\PluginDoors;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Plugins\LoadedPlugins;
@@ -44,6 +45,8 @@ use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\Site\Document\DocumentMeta;
 use App\Domain\Sitemaps\SitemapProvider;
+use App\Domain\Status\Checks\GatesHealth;
+use App\Domain\Status\Checks\GatesUnseenPages;
 use App\Domain\Status\Checks\PluginsRunning;
 use App\Domain\Status\Checks\ProviderChoiceGone;
 use App\Domain\Status\StatusChecks;
@@ -59,6 +62,8 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->scoped(PluginCommands::class);
         // Scoped: holds the job actor for one job/request only (I-087).
         $this->app->scoped(CurrentJobActor::class);
+        // Open while core only reads a plugin, so its write doors refuse (issue 442).
+        $this->app->scoped(ReadingWindow::class);
         $this->app->scoped(PluginWrites::class);
         // Scoped: the compiled list changes when a plugin is enabled or
         // disabled in this request; Octane and the queue forget it between.
@@ -91,6 +96,10 @@ final class PluginServiceProvider extends ServiceProvider
         $this->optimizes(optimize: 'teme:plugins:cache', clear: 'teme:plugins:clear', key: 'teme-plugins');
         $this->app->make(StatusChecks::class)->register(PluginsRunning::class);
         $this->app->make(StatusChecks::class)->register(ProviderChoiceGone::class);
+        // Pages served with no PHP, which no request gate sees (issue 357).
+        $this->app->make(StatusChecks::class)->register(GatesUnseenPages::class);
+        // Speed limits with no fast counter, mistyped allowed addresses, and rules that can't be read (issue 357).
+        $this->app->make(StatusChecks::class)->register(GatesHealth::class);
 
         // The console is built after every provider has booted, so by then each plugin that started has kept its commands.
         if ($this->app->runningInConsole()) {

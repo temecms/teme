@@ -58,13 +58,13 @@ it('takes Debian\'s fixes but keeps the base\'s own nginx (I-3104)', function ()
         ->and($php)->not->toMatch('/install[^&]*\bnginx\b/');
 });
 
-it('installs intl, exif, gd, OpenSSH\'s client and curl, and checks every extension and program Teme needs', function (): void {
+it('installs intl, exif, gd, APCu, OpenSSH\'s client and curl, and checks every extension and program Teme needs', function (): void {
     $php = implode("\n", ImageFiles::stage('php'));
     $checks = ImageFiles::text('docker/teme/build-checks.sh');
 
-    expect($php)->toContain('install-php-extensions intl exif gd')
+    expect($php)->toContain('install-php-extensions intl exif gd apcu')
         ->and($php)->toContain('--no-install-recommends bzip2 ca-certificates curl gnupg openssh-client')
-        ->and($checks)->toContain('for extension in intl exif gd pcntl redis pdo_pgsql; do')
+        ->and($checks)->toContain('for extension in intl exif gd apcu pcntl redis pdo_pgsql; do')
         ->and($checks)->toContain('for program in ssh ssh-keyscan curl; do');
 });
 

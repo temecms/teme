@@ -45,7 +45,7 @@ Your plugin class implements `HasEditorPanels`, and `editorPanels()` returns one
 return new PanelView(status: '3 links found', tone: 'ok', suggestions: $suggestions);
 ```
 
-The status line is up to 200 characters and its tone one of `ok`, `neutral`, `info`, `warn` and `danger`. A view holds up to 20 suggestions, each with an id unique in the view. Answer within 250 ms: read what your job already worked out, never call a service. A view that throws or runs over is recorded as your plugin's fault, and the panel says "This panel couldn’t be shown this time." while its jobs still show.
+The status line is up to 200 characters and its tone one of `ok`, `neutral`, `info`, `warn` and `danger`. A view holds up to 20 suggestions, each with an id unique in the view. Answer within 250 ms: read what your job already worked out, never call a service, and change nothing: while Teme draws the panel, every door that writes, such as content, settings, jobs or notices, throws `WriteRefused`. A view that throws or runs over is recorded as your plugin's fault, and the panel says "This panel couldn’t be shown this time." while its jobs still show.
 
 ## Suggestions
 

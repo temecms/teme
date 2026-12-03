@@ -45,6 +45,8 @@ final readonly class PluginSubmissions implements Submissions
 
     public function submit(Submission $submission): ItemRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->limit();
 
         try {

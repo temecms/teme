@@ -14,7 +14,7 @@ at_least() {
     [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]
 }
 
-for extension in intl exif gd pcntl redis pdo_pgsql; do
+for extension in intl exif gd apcu pcntl redis pdo_pgsql; do
     php -m | grep -qix "$extension" || missing "PHP's $extension extension isn't loaded."
 done
 

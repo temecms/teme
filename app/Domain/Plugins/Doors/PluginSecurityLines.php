@@ -45,6 +45,8 @@ final readonly class PluginSecurityLines implements SecurityLines
 
     public function write(string $kind, string $text, int|string|null $userId = null, ?string $address = null): bool
     {
+        ReadingWindow::refuseWrites();
+
         if (! array_key_exists($kind, $this->kinds)) {
             throw new InvalidArgumentException("The security log kind [{$kind}] is not one the plugin declares.");
         }

@@ -21,6 +21,7 @@ use App\Http\Admin\Middleware\UseAdminLanguage;
 use App\Http\Api\Middleware\AnswerAsApi;
 use App\Http\Api\Middleware\AnswerNotModified;
 use App\Http\Middleware\AnswerVersionProbe;
+use App\Http\Middleware\GateRequests;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HoldUntilSetUp;
@@ -143,6 +144,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // use() pins the list, so anything else that changes the global
         // stack, such as the host check above, goes above this.
         $global = $middleware->getGlobalMiddleware();
+        // Right after the proxies are trusted, so it reads the visitor's own
+        // address, and before CORS, the 304 check and the page cache, so a
+        // stored page is refused too; no plugin code runs (issue 357).
+        $global = GateRequests::placedIn($global);
         // Right inside the page cache, so a page stored outside production
         // keeps the header and never becomes a static file (I-537); maintenance
         // mode's answer, further in, carries it too. The 304 check just outside

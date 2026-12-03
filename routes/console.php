@@ -38,6 +38,8 @@ Schedule::command('teme:content:run-due-publications')->everyMinute()->withoutOv
 Schedule::command('teme:cache:prune')->everyMinute()->withoutOverlapping();
 Schedule::command('teme:redirects:count')->everyMinute()->withoutOverlapping();
 Schedule::command('teme:csp:record')->everyMinute()->withoutOverlapping();
+// The request gates' file, back within a minute on a server that lost it (issue 357).
+Schedule::command('teme:gates:compile')->everyMinute()->withoutOverlapping();
 Schedule::command('teme:inbox:prune')->daily();
 Schedule::command('teme:privacy:prune')->daily();
 Schedule::command('teme:jobs:prune')->daily();

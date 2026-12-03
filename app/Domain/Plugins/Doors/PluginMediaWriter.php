@@ -43,6 +43,8 @@ final readonly class PluginMediaWriter implements MediaWriter
 
     public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null): MediaRef
     {
+        ReadingWindow::refuseWrites();
+
         ActingPerson::require($actingPersonId);
 
         if ($alt !== null && mb_strlen($alt) > 1000) {

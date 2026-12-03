@@ -37,6 +37,8 @@ final readonly class PluginTermWriter implements TermWriter
 
     public function create(string $taxonomy, string $name, ?string $slug = null, ?string $parentId = null, ?string $description = null): TermRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->ownTaxonomy($taxonomy);
 
         try {
@@ -62,6 +64,8 @@ final readonly class PluginTermWriter implements TermWriter
 
     public function update(string $termId, string $name, ?string $slug = null, ?string $parentId = null, ?string $description = null): TermRef
     {
+        ReadingWindow::refuseWrites();
+
         $term = app(PluginTerms::class)->find($termId) ?? throw new WriteRefused(__('That term was not found.'));
         $this->ownTaxonomy($term->taxonomy);
 
@@ -89,6 +93,8 @@ final readonly class PluginTermWriter implements TermWriter
 
     public function remove(string $termId): void
     {
+        ReadingWindow::refuseWrites();
+
         $term = app(PluginTerms::class)->find($termId) ?? throw new WriteRefused(__('That term was not found.'));
         $this->ownTaxonomy($term->taxonomy);
 

@@ -27,6 +27,8 @@ final readonly class PluginSettingsWrites implements PluginSettingsWriter
 
     public function write(array $values, string $actingPersonId): void
     {
+        ReadingWindow::refuseWrites();
+
         ActingPerson::require($actingPersonId);
 
         try {

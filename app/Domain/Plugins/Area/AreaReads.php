@@ -22,6 +22,7 @@ use App\Domain\Jobs\Models\TrackedJob;
 use App\Domain\Plugins\Columns\CellText;
 use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\Columns\PluginColumns;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use Closure;
 use Illuminate\Contracts\Container\Container;
@@ -605,7 +606,8 @@ final class AreaReads
         $started = $this->clock->nanoseconds();
 
         try {
-            $given = $call($plugin->data);
+            // Only reading: its write doors refuse meanwhile (issue 442).
+            $given = app(ReadingWindow::class)->during(fn (): mixed => $call($plugin->data));
         } catch (Throwable $failure) {
             $this->spent += $this->clock->nanoseconds() - $started;
             $this->fault($plugin, $failure);

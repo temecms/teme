@@ -58,6 +58,8 @@ final readonly class PluginContentWriter implements ContentWriter
 
     public function create(NewItem $item, string $actingPersonId): ItemRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->person($actingPersonId);
 
         $credits = self::creditKeys($item->credits);
@@ -92,6 +94,8 @@ final readonly class PluginContentWriter implements ContentWriter
 
     public function change(ItemRef $item, ItemChanges $changes, string $actingPersonId): ItemRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->person($actingPersonId);
         $content = Content::query()->find($item->id);
 
@@ -148,6 +152,8 @@ final readonly class PluginContentWriter implements ContentWriter
 
     public function linkTranslations(array $itemIds, string $actingPersonId): void
     {
+        ReadingWindow::refuseWrites();
+
         $this->person($actingPersonId);
 
         try {
@@ -159,6 +165,8 @@ final readonly class PluginContentWriter implements ContentWriter
 
     public function publish(ItemRef $item, string $actingPersonId): ItemRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->person($actingPersonId);
         $content = Content::query()->find($item->id);
 
@@ -181,6 +189,8 @@ final readonly class PluginContentWriter implements ContentWriter
 
     public function unpublish(ItemRef $item, string $actingPersonId): ItemRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->person($actingPersonId);
 
         if (! Content::query()->whereKey($item->id)->exists()) {
@@ -198,6 +208,8 @@ final readonly class PluginContentWriter implements ContentWriter
 
     public function schedule(ItemRef $item, DateTimeImmutable $at, string $actingPersonId): ItemRef
     {
+        ReadingWindow::refuseWrites();
+
         $this->person($actingPersonId);
         $content = Content::query()->find($item->id);
 

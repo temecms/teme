@@ -12,6 +12,8 @@ cd /var/www/html
 
 (umask 077 && php artisan config:cache --no-interaction)
 php artisan route:cache --no-interaction
+# The request gates' file (issue 357); it says so and goes on when the database doesn't answer yet.
+php artisan teme:gates:compile --no-interaction
 
 php docker/teme/nginx-hsts.php > /etc/nginx/conf.d/teme-hsts.conf.new
 mv /etc/nginx/conf.d/teme-hsts.conf.new /etc/nginx/conf.d/teme-hsts.conf

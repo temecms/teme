@@ -31,7 +31,7 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && echo "${RESTIC_SHA256}  /tmp/restic.bz2" | sha256sum -c - \
     && bunzip2 /tmp/restic.bz2 \
     && install -m 0755 /tmp/restic /usr/local/bin/restic \
-    && install-php-extensions intl exif gd \
+    && install-php-extensions intl exif gd apcu \
     && apt-get purge -y gnupg \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/* /tmp/*
