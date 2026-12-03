@@ -3,12 +3,18 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Plugins\Operations\EnablePlugin;
+use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
 
@@ -77,4 +83,39 @@ it('shows two editors each other, and loses neither text when one saves over the
     // Neither text is lost: Bea's is the article's working revision, Ada's the new draft.
     expect($working($article->id))->toContain('Bea writes about the tide.')
         ->and($working($newDraft->id))->toContain('Ada writes about the ferry, and the tide.');
+});
+
+it('shows a plugin’s warning on the new draft page that Ada’s save as a new draft opens', function (): void {
+    PluginFixtures::use(PluginFixtures::copy('warner'));
+    $manifest = PluginFixtures::manifest('warner');
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/warner', $manifest['version'], $manifest['capabilities'], [], $manifest['hooks'], null));
+    app()->forgetInstance(Elevation::class);
+    app(PluginLoader::class)->load();
+
+    $article = searchPublished($this->ada, 'Harbour notes', 'The ferry runs at dawn.');
+    $edit = '/admin/content/'.$article->id.'/edit';
+
+    $open = fn (User $person) => cmWaitUntil(
+        visit('/admin/login')
+            ->type('email', $person->email)
+            ->type('password', 'password')
+            ->click('[data-test="login-button"]')
+            ->assertPathIs('/admin')
+            ->navigate($edit),
+        "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'",
+    );
+
+    $ada = $open($this->ada);
+    $bea = $open($this->bea);
+
+    $bea->type('.teme-prose', 'Bea writes about the tide.')->assertSee('Saved');
+    $ada->type('.teme-prose', 'Ada writes about the ferry.')->assertSee('Bea Eze is also editing.');
+
+    $bea->keys('.teme-prose', 'Control+s');
+    $ada->type('.teme-prose', 'Ada writes about the ferry, and the tide.')
+        ->assertSee('Someone else changed this post')
+        ->click('button:has-text("Save mine as a new draft")')
+        ->assertPathIsNot($edit)
+        ->assertSee('This ad code looks incomplete.');
 });

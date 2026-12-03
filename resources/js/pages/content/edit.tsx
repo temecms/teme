@@ -562,20 +562,11 @@ export default function ContentEdit(page: ContentEditPage) {
             });
             const created = JSON.parse(response.data) as {
                 editUrl: string;
-                warnings?: string[];
             };
             // The person chose to take their work to a new draft.
             saving.release();
 
-            // A plugin's warning is shown here, because opening the new draft would lose it.
-            if ((created.warnings ?? []).length > 0) {
-                setNotice(
-                    `The new draft is saved. ${(created.warnings ?? []).join(' ')}`,
-                );
-
-                return null;
-            }
-
+            // A plugin's warning travels as the new draft page's toast, so the person lands on the draft.
             window.location.assign(created.editUrl);
 
             return null;

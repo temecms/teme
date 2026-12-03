@@ -163,6 +163,17 @@ it('shows the plugin’s warning on the answer to creating a draft from the list
         ->assertInertiaFlash('toast.message', 'This ad code looks incomplete.');
 });
 
+it('holds the plugin’s warning as the toast for the new draft page that a save as a new draft opens', function (): void {
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Original'));
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($this->author)
+        ->postJson(route('content.save-as-draft', ['content' => $content->id]), ['title' => 'Copy with a warning', 'document' => ['type' => 'doc', 'content' => []]])
+        ->assertCreated();
+
+    expect(session('inertia.flash_data.toast.message'))->toBe('This ad code looks incomplete.');
+});
+
 it('answers a save as a new draft with the plugin’s warnings, and keeps the item', function (): void {
     $content = app(CreateDraft::class)->execute(($this->draftInput)('Original'));
     hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));

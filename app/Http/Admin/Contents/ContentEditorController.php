@@ -318,10 +318,17 @@ final class ContentEditorController extends Controller
             terms: array_values(array_map('strval', (array) $request->input('terms', []))),
         ));
 
+        $taken = $warnings->take();
+
+        // The page that opens the new draft shows the warnings as its toast (the editor is left for the new draft).
+        if ($taken !== []) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => implode(' ', $taken)]);
+        }
+
         return response()->json([
             'id' => $draft->id,
             'editUrl' => route('content.edit', ['content' => $draft->id]),
-            'warnings' => $warnings->take(),
+            'warnings' => $taken,
         ], 201);
     }
 }
