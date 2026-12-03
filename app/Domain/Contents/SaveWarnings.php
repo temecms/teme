@@ -1,0 +1,62 @@
+<?php
+
+/**
+ * The warnings plugins gave for the saves of one request, held until the
+ * controller that made them shows each sentence beside the save.
+ *
+ * @package Teme
+ * @since   next
+ * @license MIT
+ */
+
+declare(strict_types=1);
+
+namespace App\Domain\Contents;
+
+/**
+ * The warnings plugins gave for the saves of one request. Scoped to the
+ * request, so a warning never outlives the save that gave it.
+ *
+ * @since next
+ */
+final class SaveWarnings
+{
+    /** Most warnings one save keeps; the rest are passed over. */
+    public const int MOST_PER_SAVE = 3;
+
+    /** Characters one warning keeps; a longer sentence is cut to this. */
+    public const int MOST_CHARACTERS = 300;
+
+    /** @var list<string> */
+    private array $warnings = [];
+
+    /**
+     * Keeps one warning sentence for the save being made, cut to 300
+     * characters, and passes it over once the save already has three.
+     *
+     * @since next
+     */
+    public function add(string $reason): void
+    {
+        if (count($this->warnings) >= self::MOST_PER_SAVE) {
+            return;
+        }
+
+        $this->warnings[] = mb_substr($reason, 0, self::MOST_CHARACTERS);
+    }
+
+    /**
+     * Returns the warnings held, in the order given, and empties the list.
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public function take(): array
+    {
+        $warnings = $this->warnings;
+        $this->warnings = [];
+
+        return $warnings;
+    }
+}

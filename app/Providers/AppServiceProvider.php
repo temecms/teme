@@ -17,6 +17,7 @@ namespace App\Providers;
 use App\Domain\Api\ApiPaths;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Policies\ContentPolicy;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Deployment\DestructiveCommands;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
@@ -49,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
         // queue worker's next job and Octane's next request start with
         // nobody kept, whatever a caller forgot (I-087).
         $this->app->scoped(Actors::class);
+        $this->app->scoped(SaveWarnings::class);
         // One reference for each request's failure, the log's and the 500 page's.
         $this->app->scoped(ErrorReference::class);
 

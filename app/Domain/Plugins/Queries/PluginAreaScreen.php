@@ -135,14 +135,15 @@ final readonly class PluginAreaScreen
     {
         $declared = $plugin->area->block($page, $block);
         $base = AreaContexts::for($plugin->code, $personId);
-        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart'], true);
+        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart'], true)
+            || (($declared['type'] ?? null) === 'table' && $this->pageHasStatistics($plugin, $page));
         $period = $needsPeriod ? AreaPeriods::of(AreaPeriods::id($periodId), $base->timezone) : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
 
         return match ($declared['type'] ?? null) {
             'figures' => $this->reads->figures($plugin, $page, $declared, $context),
             'chart' => $this->reads->chart($plugin, $page, $declared, $context),
-            'table' => $this->reads->rows($plugin, $declared, $this->query($declared, $ask), $context),
+            'table' => $this->reads->rows($plugin, $declared, $this->query($declared, $ask, $period), $context),
             default => null,
         };
     }
@@ -161,16 +162,7 @@ final readonly class PluginAreaScreen
             return null;
         }
 
-        $hasStats = false;
-
-        foreach ($current['blocks'] as $block) {
-            if (in_array($block['type'] ?? null, ['figures', 'chart'], true)) {
-                $hasStats = true;
-                break;
-            }
-        }
-
-        if (! $hasStats) {
+        if (! $this->pageHasStatistics($plugin, $page)) {
             return null;
         }
 
@@ -246,6 +238,21 @@ final readonly class PluginAreaScreen
     }
 
     /**
+     * Whether a page draws figures or a chart, and so offers the statistics period select; its tables
+     * follow that period, and a page without the select hands its tables none.
+     */
+    private function pageHasStatistics(AreaPlugin $plugin, string $page): bool
+    {
+        foreach ($plugin->area->page($page)['blocks'] ?? [] as $block) {
+            if (in_array($block['type'] ?? null, ['figures', 'chart'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * What a table asks of the plugin, from the request, every value held
      * to the declaration: at most the declared rows a page, page 1,000 at
      * most, a search of 100 characters, declared filters and options, and a
@@ -254,7 +261,7 @@ final readonly class PluginAreaScreen
      * @param  array<string, mixed>  $table
      * @param  TableAsk  $ask
      */
-    public function query(array $table, array $ask): TableQuery
+    public function query(array $table, array $ask, ?AreaPeriod $period = null): TableQuery
     {
         $perPage = is_int($table['perPage'] ?? null) ? min($table['perPage'], AreaValidator::MOST_PER_PAGE) : 20;
         $page = is_numeric($ask['page'] ?? null) ? max(1, min(AreaReads::MOST_PAGE, (int) $ask['page'])) : 1;
@@ -280,7 +287,7 @@ final readonly class PluginAreaScreen
 
         $sort = in_array($ask['sort'] ?? null, $sortable, true) ? (string) $ask['sort'] : null;
 
-        return new TableQuery($page, max(1, $perPage), $search, $filters, $sort, ($ask['direction'] ?? null) === 'asc' ? 'asc' : 'desc');
+        return new TableQuery($page, max(1, $perPage), $search, $filters, $sort, ($ask['direction'] ?? null) === 'asc' ? 'asc' : 'desc', $period);
     }
 
     /**

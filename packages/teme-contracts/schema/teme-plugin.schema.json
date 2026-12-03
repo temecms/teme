@@ -1607,8 +1607,8 @@
                         "properties": {
                             "output": {
                                 "type": "string",
-                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$",
-                                "description": "The output the sheet styles: card:<id> or insertion:<id>."
+                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$",
+                                "description": "The output the sheet styles: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once)."
                             },
                             "file": {
                                 "type": "string",
@@ -1629,8 +1629,8 @@
                         "properties": {
                             "output": {
                                 "type": "string",
-                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$",
-                                "description": "The output the script belongs to: card:<id> or insertion:<id>."
+                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$",
+                                "description": "The output the script belongs to: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once)."
                             },
                             "file": {
                                 "type": "string",

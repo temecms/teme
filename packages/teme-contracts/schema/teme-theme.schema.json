@@ -503,7 +503,7 @@
                     "description": "Each script as its plugin's code and output: code:card:<id> or code:insertion:<id>.",
                     "items": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$"
+                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$"
                     }
                 }
             }
@@ -519,7 +519,7 @@
                     "description": "Each stylesheet as its plugin's code and output: code:card:<id> or code:insertion:<id>.",
                     "items": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$"
+                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$"
                     }
                 }
             }

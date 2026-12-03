@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Teme\Contracts\Admin\AreaContext;
+use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\RowPage;
 use Teme\Contracts\Admin\TableQuery;
 use Tests\Fixtures\Plugins\Placard\PlacardArea;
@@ -350,4 +351,91 @@ it('lists the queued action on the row while the job waits, and clears it when f
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('block_ads', fn (Assert $reload) => $reload
                 ->where('block_ads.rows.0.queued', [])));
+});
+
+it('refuses, queuing nothing, a row action unavailable on a row past the first 1,000 rows', function (): void {
+    PlacardArea::$rowsById = true;
+    app(PluginLoader::class)->load();
+
+    $now = now();
+    $ads = [];
+
+    for ($position = 0; $position < 1_499; $position++) {
+        $ads[] = [
+            'name' => 'Filler '.$position,
+            'status' => 'active',
+            'impressions' => 5,
+            'data' => json_encode(['location' => 'between_items']),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    DB::table('placard_ads')->insert($ads);
+    $paused = (string) DB::table('placard_ads')->insertGetId([
+        'name' => 'Paused last',
+        'status' => 'paused',
+        'impressions' => 0,
+        'data' => json_encode(['location' => 'between_items']),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    expect(fn () => app(RunPluginAction::class)->execute(new RunPluginActionInput(
+        'placard',
+        'check-code',
+        (string) $this->editor->id,
+        'plugin.placard.manage',
+        $paused,
+    )))->toThrow(ValidationException::class);
+
+    expect(TrackedJob::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('gives a table on a page with no period select no statistics period, in the query or the context', function (): void {
+    $plugin = app(PluginAreaScreen::class)->plugin('placard', $this->editor);
+
+    app(PluginAreaScreen::class)->data($plugin, 'ads', 'ads', (string) $this->editor->id, [], AreaPeriod::LAST_7_DAYS);
+
+    $rows = collect(PlacardArea::$calls)->firstWhere(0, 'rows');
+
+    expect($rows[1][1]->period)->toBeNull()
+        ->and($rows[1][2]->period)->toBeNull();
+});
+
+it('lets through, queuing the job, a row action on a row past the first 1,000 rows when the plugin reads no row by id', function (): void {
+    $now = now();
+    $ads = [];
+
+    for ($position = 0; $position < 1_499; $position++) {
+        $ads[] = [
+            'name' => 'Filler '.$position,
+            'status' => 'active',
+            'impressions' => 5,
+            'data' => json_encode(['location' => 'between_items']),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    DB::table('placard_ads')->insert($ads);
+    $paused = (string) DB::table('placard_ads')->insertGetId([
+        'name' => 'Paused last',
+        'status' => 'paused',
+        'impressions' => 0,
+        'data' => json_encode(['location' => 'between_items']),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    app(RunPluginAction::class)->execute(new RunPluginActionInput(
+        'placard',
+        'check-code',
+        (string) $this->editor->id,
+        'plugin.placard.manage',
+        $paused,
+    ));
+
+    expect(TrackedJob::query()->count())->toBe(1);
 });

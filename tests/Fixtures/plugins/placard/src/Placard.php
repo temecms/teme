@@ -22,7 +22,7 @@ final class Placard implements HasPluginArea, Plugin, PluginHasJobs
 
     public function pluginArea(): PluginArea
     {
-        return new PlacardArea;
+        return PlacardArea::$rowsById ? new PlacardRowsArea : new PlacardArea;
     }
 
     /**

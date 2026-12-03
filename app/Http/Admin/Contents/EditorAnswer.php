@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Http\Admin\Contents;
 
 use App\Domain\Contents\Queries\EditorSession;
+use App\Domain\Contents\SaveWarnings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +25,12 @@ final class EditorAnswer
 {
     public static function to(Request $request, string $contentId, string $actorId, string $message): Response
     {
+        $warnings = app(SaveWarnings::class)->take();
+
+        if ($warnings !== []) {
+            $message = trim($message.' '.implode(' ', $warnings));
+        }
+
         if (! $request->expectsJson()) {
             Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 

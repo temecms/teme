@@ -561,9 +561,13 @@ export default function ContentEdit(page: ContentEditPage) {
                 },
                 headers: { Accept: 'application/json' },
             });
-            const created = JSON.parse(response.data) as { editUrl: string };
+            const created = JSON.parse(response.data) as {
+                editUrl: string;
+            };
             // The person chose to take their work to a new draft.
             saving.release();
+
+            // A plugin's warning travels as the new draft page's toast, so the person lands on the draft.
             window.location.assign(created.editUrl);
 
             return null;
@@ -691,11 +695,13 @@ export default function ContentEdit(page: ContentEditPage) {
         // A publish by hand ends any schedule; the answer says so.
         setSchedule(null);
         const missing = (answer.body.missingAlt as string[]) ?? [];
-        setNotice(
+        const warnings = (answer.body.warnings as string[] | undefined) ?? [];
+        const published =
             missing.length === 0
                 ? 'Published.'
-                : `Published. ${missing.length === 1 ? 'This image has' : 'These images have'} no alt text: ${missing.join(', ')}.`,
-        );
+                : `Published. ${missing.length === 1 ? 'This image has' : 'These images have'} no alt text: ${missing.join(', ')}.`;
+        // A plugin's warning goes through with the save, so its sentence is shown beside it.
+        setNotice([published, ...warnings].join(' '));
     };
 
     const scheduleRevision = async (

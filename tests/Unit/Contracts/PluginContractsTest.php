@@ -13,6 +13,7 @@ use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
 use Teme\Contracts\Admin\Row;
@@ -47,6 +48,7 @@ use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
+use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Editor\CheckedItem;
 use Teme\Contracts\Editor\CheckResult;
@@ -232,7 +234,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HasAreaCounts::class, '1.9.0'],
     [Figure::class, '1.0.0'],
     [Chart::class, '1.0.0'],
-    [TableQuery::class, '1.0.0'],
+    [TableQuery::class, '1.0.0', ['__construct' => 'next']],
     [RowPage::class, '1.0.0'],
     [Row::class, '1.0.0'],
     [Saved::class, '1.0.0'],
@@ -264,6 +266,8 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PersonJoined::class, '1.9.0'],
     [JobFailed::class, '1.9.0'],
     [AiSource::class, 'next'],
+    [HasRowById::class, 'next'],
+    [SaveWarning::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

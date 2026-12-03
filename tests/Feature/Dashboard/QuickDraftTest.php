@@ -6,6 +6,8 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Content\BeforeSave;
+use Teme\Contracts\Content\SaveWarning;
 
 uses(RefreshDatabase::class);
 
@@ -65,4 +67,15 @@ it('stores the lines as a document, never as HTML', function (): void {
         ->and($document['content'][0]['type'])->toBe('paragraph')
         ->and($document['content'][0]['content'][0]['text'])->toBe('<b>x</b>')
         ->and($document['content'][0]['content'][0])->not->toHaveKey('marks');
+});
+
+it('shows a plugin’s warning in the toast after the quick draft is saved, and still saves it', function (): void {
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($this->author)
+        ->post(route('dashboard.quick-draft'), ['title' => 'Warned idea', 'body' => 'An idea.'])
+        ->assertRedirect()
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Draft saved. This ad code looks incomplete.');
+
+    expect(DB::table('contents')->where('title', 'Warned idea')->where('status', 'draft')->count())->toBe(1);
 });
