@@ -45,3 +45,21 @@ it('gives the preview an empty alt text when the picture has none, since the tit
     expect($read['preview']['title'])->toBe('Pruning roses in spring')
         ->and($read['preview']['alt'])->toBe('');
 });
+
+it('gives the preview the picture’s own alt text when the library has one', function (): void {
+    $picture = mediaUpload($this->editor, mediaJpeg(1200, 800), 'harbour.jpg');
+    $picture->update(['alt' => 'A harbour at dusk']);
+
+    Linkfinder::$view = fn (EditorPanelContext $context): PanelView => new PanelView(
+        preview: new PanelPreview(title: 'Pruning roses in spring', mediaId: (string) $picture->id),
+    );
+
+    $read = app(PanelReads::class)->read(
+        app(EditorPanels::class)->find($this->post, (string) $this->editor->id, 'linkfinder', 'links'),
+        $this->post,
+        (string) $this->editor->id,
+    );
+
+    expect($read['preview']['alt'])->toBe('A harbour at dusk')
+        ->and($read['preview']['title'])->toBe('Pruning roses in spring');
+});

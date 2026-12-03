@@ -97,11 +97,13 @@ export function PanelPreview({
     return (
         <section className="grid gap-3" aria-labelledby={`${tool}-preview`}>
             <h3 id={`${tool}-preview`} className="text-ink font-semibold">
-                {__('How it will look')}
+                {__('How the post will look')}
             </h3>
             <figure
                 className="border-line bg-surface grid overflow-hidden rounded-md border"
-                aria-label={__('Preview of what :plugin will send', { plugin })}
+                aria-label={__('Preview of the post on :network', {
+                    network: plugin,
+                })}
                 data-test="plugin-panel-preview"
             >
                 {preview.picture !== null ? (
