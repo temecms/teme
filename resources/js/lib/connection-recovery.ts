@@ -22,7 +22,12 @@ import { useSyncExternalStore } from 'react';
  * save may or may not have gone through. `session`: the session has expired.
  */
 export type ConnectionState =
-    'updating' | 'resave' | 'nothing' | 'unknown' | 'session' | null;
+    | 'updating'
+    | 'resave'
+    | 'nothing'
+    | 'unknown'
+    | 'session'
+    | null;
 
 /** The request that will be sent again, and what to say if it is given up on. */
 type Plan = {

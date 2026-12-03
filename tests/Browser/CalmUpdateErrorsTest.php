@@ -394,7 +394,7 @@ it('keeps a save waiting through a plain router.reload() during its wait, and ca
 
     calmTickMedia($page);
     // Let the preference save and its plain reload finish, in the browser, while the save waits.
-    cmAnswer($page, "async () => { await new Promise((resolve) => setTimeout(resolve, 1500)); return true; }", 'calmPause');
+    cmAnswer($page, 'async () => { await new Promise((resolve) => setTimeout(resolve, 1500)); return true; }', 'calmPause');
 
     // The reload is not the save's visit, so the save still waits and its notice stays.
     $page->assertScript('document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
