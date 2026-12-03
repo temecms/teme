@@ -11,7 +11,8 @@
 // and their outcomes are dropped. Each outcome is applied when its visit
 // finishes, so an outcome is only ever read against the visit it came from.
 
-import { router } from '@inertiajs/react';
+import { http, router } from '@inertiajs/react';
+import { HttpError, HttpResponseError } from '@inertiajs/core';
 import type { Method, PendingVisit, VisitOptions } from '@inertiajs/core';
 import { useSyncExternalStore } from 'react';
 
@@ -78,7 +79,6 @@ const OWN_TO_ONE_REQUEST = new Set([
     'cached',
     'prefetch',
     'onBefore',
-    'onCancelToken',
     'onCancel',
 ]);
 
@@ -86,8 +86,10 @@ const listeners = new Set<() => void>();
 let state: ConnectionState = null;
 /** The person's visit in flight, or the retry's; cleared when it finishes. */
 let current: PendingVisit | null = null;
-/** What the request in flight has reported so far. */
-let outcome: Outcome = {};
+/** What the save's visit has reported so far. A visit's report is read only at its own finish. */
+let outcome: Outcome & { visitId: string | null } = { visitId: null };
+/** The URL of the request whose failure http.onError reported last; httpException is raised right after it. */
+let failedUrl: string | null = null;
 /** The retry that is waiting, or null. */
 let retry: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -127,13 +129,25 @@ function stopRetry(): void {
     retry = null;
 }
 
-/** A poll, a deferred prop or a prefetch: a request the person did not start. */
+/** A poll, a reload, a deferred prop or a prefetch: a request the person did not start. */
 function isBackground(visit: PendingVisit): boolean {
     return (
         visit.prefetch ||
+        ('async' in visit && visit.async === true) ||
         ('poll' in visit && visit.poll === true) ||
         ('deferredProps' in visit && visit.deferredProps === true)
     );
+}
+
+/** Whether a request URL is the save's, ignoring any hash. */
+function isSaveUrl(url: string, save: PendingVisit): boolean {
+    const asked = new URL(url, window.location.href);
+    const saved = new URL(String(save.url), window.location.href);
+
+    asked.hash = '';
+    saved.hash = '';
+
+    return asked.href === saved.href;
 }
 
 /** The options a visit was started with, minus what belongs to that one request, so the same callbacks and headers apply. */
@@ -317,12 +331,18 @@ function failed(visit: PendingVisit, reply: Reply): void {
 }
 
 /**
- * Installs the listeners once; app.tsx calls it before Inertia starts. The
- * person's visit is recorded when it starts. Each outcome is read when its
- * own visit finishes, so a background request's outcome is never applied to
- * the save.
+ * Installs the listeners once; app.tsx calls it before Inertia starts. Only
+ * the person's own visit is tracked, and what it reports is kept against its
+ * id. Background requests (polls, reloads, deferred props, prefetches) never
+ * touch that record, and a failed request is attributed to the save only when
+ * its URL is the save's.
  */
 export function installConnectionRecovery(): void {
+    // http.onError runs for a failed request before Inertia raises httpException for it.
+    http.onError((error) => {
+        failedUrl = error instanceof HttpResponseError ? (error.url ?? null) : null;
+    });
+
     router.on('before', (event) => {
         if (sendingRetry) {
             retryId = event.detail.visit.id;
@@ -332,11 +352,14 @@ export function installConnectionRecovery(): void {
     router.on('start', (event) => {
         const visit = event.detail.visit;
 
+        failedUrl = null;
+
         if (isBackground(visit)) {
             return;
         }
 
         current = visit;
+        outcome = { visitId: visit.id };
 
         if (visit.id === retryId) {
             return;
@@ -348,6 +371,9 @@ export function installConnectionRecovery(): void {
 
     router.on('httpException', (event) => {
         const { response } = event.detail;
+        const url = failedUrl;
+
+        failedUrl = null;
 
         // A reply with Inertia's header is a Teme page: Inertia draws it as usual.
         if (response.headers['x-inertia'] !== undefined) {
@@ -356,15 +382,31 @@ export function installConnectionRecovery(): void {
 
         event.preventDefault();
 
+        // Only a reply to the save's own URL is the save's. Inertia's raw overlay is cancelled for any other reply.
+        if (current === null || (url !== null && !isSaveUrl(url, current))) {
+            return;
+        }
+
         const html = String(response.headers['content-type'] ?? '').includes(
             'text/html',
         );
 
-        outcome = { ...outcome, reply: { status: response.status, html } };
+        outcome = {
+            ...outcome,
+            reply: { status: response.status, html },
+        };
     });
 
     router.on('networkError', (event) => {
         event.preventDefault();
+
+        const { error } = event.detail;
+        const url = error instanceof HttpError ? error.url : undefined;
+
+        // A failed prefetch or poll, or any request for another URL, is not the save's failure.
+        if (current === null || url === undefined || !isSaveUrl(url, current)) {
+            return;
+        }
 
         outcome = {
             ...outcome,
@@ -372,40 +414,49 @@ export function installConnectionRecovery(): void {
         };
     });
 
-    router.on('success', () => {
-        outcome = { ...outcome, success: true };
+    router.on('success', (event) => {
+        if (event.detail.visitId === outcome.visitId) {
+            outcome = { ...outcome, success: true };
+        }
     });
 
     // Teme answered with validation errors, so the request is no longer waiting.
-    router.on('error', () => {
-        outcome = { ...outcome, invalid: true };
+    router.on('error', (event) => {
+        if (event.detail.visitId === outcome.visitId) {
+            outcome = { ...outcome, invalid: true };
+        }
     });
 
-    router.on('navigate', () => {
-        outcome = { ...outcome, navigated: true };
+    router.on('navigate', (event) => {
+        if (event.detail.visitId === outcome.visitId) {
+            outcome = { ...outcome, navigated: true };
+        }
     });
 
     router.on('finish', (event) => {
         const visit = event.detail.visit;
-        const reported = outcome;
 
-        outcome = {};
+        failedUrl = null;
 
         if (current === null || visit.id !== current.id) {
             return;
         }
 
+        const reported = outcome;
+
+        outcome = { visitId: null };
         current = null;
 
-        if (reported.reply !== undefined) {
-            failed(visit, reported.reply);
+        // A save that landed is never reported as failed, whatever another request answered.
+        if (reported.success === true) {
+            stopRetry();
+            setState(null);
 
             return;
         }
 
-        if (reported.success === true) {
-            stopRetry();
-            setState(null);
+        if (reported.reply !== undefined) {
+            failed(visit, reported.reply);
 
             return;
         }
