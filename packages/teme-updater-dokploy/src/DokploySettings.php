@@ -4,7 +4,7 @@
  * The settings the Dokploy drivers declare for Settings › Updates.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 

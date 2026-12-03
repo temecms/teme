@@ -4,7 +4,7 @@
  * What a host driver implements so Teme's updater can move a site between releases on that host.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -21,14 +21,14 @@ use Teme\Contracts\Settings\Setting;
  * from the driver. A driver is a package built into the image and named by `TEME_UPDATER_PLATFORM`, never an
  * extension installed from the admin.
  *
- * @since next
+ * @since 1.10.0
  */
 interface UpdaterPlatform
 {
     /**
      * The host's name for people, for example "Dokploy".
      *
-     * @since next
+     * @since 1.10.0
      */
     public function name(): string;
 
@@ -43,7 +43,7 @@ interface UpdaterPlatform
      *                         has put back what it changed, a plain refusal; once the host was asked to deploy,
      *                         `PlatformRefused::afterAsking()`, which has the updater switch the site back
      *
-     * @since next
+     * @since 1.10.0
      */
     public function start(Start $start): void;
 
@@ -52,7 +52,7 @@ interface UpdaterPlatform
      *
      * @throws PlatformUnreadable when the host can't be read just now
      *
-     * @since next
+     * @since 1.10.0
      */
     public function deployment(): ?Deployment;
 
@@ -61,7 +61,7 @@ interface UpdaterPlatform
      *
      * @return string|null null when they work, otherwise Teme's own sentence saying what to fix
      *
-     * @since next
+     * @since 1.10.0
      */
     public function check(): ?string;
 
@@ -71,7 +71,7 @@ interface UpdaterPlatform
      *
      * @return list<Setting>
      *
-     * @since next
+     * @since 1.10.0
      */
     public function settings(): array;
 }

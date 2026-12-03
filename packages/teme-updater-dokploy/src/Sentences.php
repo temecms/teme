@@ -4,7 +4,7 @@
  * Teme's own sentences for the Dokploy drivers' refusals.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 

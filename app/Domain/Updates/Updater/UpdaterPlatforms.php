@@ -4,7 +4,7 @@
  * The host drivers installed in this image, by name, and the one this site's updater uses.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 

@@ -4,7 +4,7 @@
  * A driver whose host runs the updater as a service of its own.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -17,14 +17,14 @@ namespace Teme\Contracts\Updates;
  * on an image of its own, so a release has to ask the host to restart it. Without it the updater is taken to run
  * in the site's container, which a release replaces whole, and the update ends once the site is proven.
  *
- * @since next
+ * @since 1.10.0
  */
 interface HasUpdaterOfItsOwn
 {
     /**
      * Whether this host runs the updater apart from the site; false when it runs in the site's container.
      *
-     * @since next
+     * @since 1.10.0
      */
     public function hasUpdaterOfItsOwn(): bool;
 
@@ -37,7 +37,7 @@ interface HasUpdaterOfItsOwn
      *
      * @throws PlatformRefused when the host refuses; the update is still done, and says the updater didn't move
      *
-     * @since next
+     * @since 1.10.0
      */
     public function startUpdater(string $version, string $title): void;
 }

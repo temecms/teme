@@ -30,7 +30,7 @@ final readonly class Heartbeats
      * The host driver the updater runs, named in a row beside its beat: the web container has no
      * TEME_UPDATER_PLATFORM on a Compose site, so it learns the driver from here. At most one such row.
      *
-     * @since next
+     * @since 1.10.0
      */
     public const string UPDATER_PLATFORM_PREFIX = 'updater:platform:';
 
@@ -81,7 +81,7 @@ final readonly class Heartbeats
      * Records the name of the host driver the updater runs, or that it runs none (null); any earlier name is dropped.
      * Never throws, as beat() never does.
      *
-     * @since next
+     * @since 1.10.0
      */
     public function reportPlatform(?string $name): void
     {
@@ -104,7 +104,7 @@ final readonly class Heartbeats
     /**
      * The host driver name the updater last reported, or null when none has. Null too when the table can't be read.
      *
-     * @since next
+     * @since 1.10.0
      */
     public function reportedPlatform(): ?string
     {

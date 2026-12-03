@@ -4,7 +4,7 @@
  * The host, or the driver's own guard in front of it, refused a step of an update.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -20,14 +20,14 @@ use RuntimeException;
  * before refusing puts it back and throws a plain refusal; one that has asked the host to deploy throws
  * `afterAsking()`.
  *
- * @since next
+ * @since 1.10.0
  */
 final class PlatformRefused extends RuntimeException
 {
     /**
      * @param  bool  $asked  whether the host may already have been asked to deploy, so the site has to be switched back
      *
-     * @since next
+     * @since 1.10.0
      */
     public function __construct(string $message = '', public readonly bool $asked = false)
     {
@@ -38,7 +38,7 @@ final class PlatformRefused extends RuntimeException
      * A refusal after the host was asked to deploy: the old release is put back, as for any failed update. A
      * refusal before that leaves the host as it was and ends the update.
      *
-     * @since next
+     * @since 1.10.0
      */
     public static function afterAsking(string $message): self
     {

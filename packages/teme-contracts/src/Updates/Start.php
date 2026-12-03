@@ -4,7 +4,7 @@
  * One ask for the host to run a release, as the updater makes it.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Closure;
  * its own checks and before its first change, so the updater has written down what a later ask will need if it dies
  * midway.
  *
- * @since next
+ * @since 1.10.0
  */
 final readonly class Start
 {
@@ -32,7 +32,7 @@ final readonly class Start
      * @param  string|null  $undo  on a switch back, the text the first ask gave `began()` to keep, else null
      * @param  Closure(?string): void|null  $onBegan  the updater's own; a driver calls `began()`, never this
      *
-     * @since next
+     * @since 1.10.0
      */
     public function __construct(
         public string $version,
@@ -48,7 +48,7 @@ final readonly class Start
      * need to put the host as it was, such as a file about to be replaced; null when it needs nothing. Call it once,
      * on a first ask, before the first change.
      *
-     * @since next
+     * @since 1.10.0
      */
     public function began(?string $undo = null): void
     {

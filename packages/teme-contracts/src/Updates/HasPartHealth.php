@@ -4,7 +4,7 @@
  * A driver that can read each part's health on its host.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Updates;
  * Core waits on it for the workers and the scheduler. Without it those steps are the host's: they pass once the
  * deployment has succeeded.
  *
- * @since next
+ * @since 1.10.0
  */
 interface HasPartHealth
 {
@@ -28,7 +28,7 @@ interface HasPartHealth
      *
      * @throws PlatformUnreadable when the host can't be read just now
      *
-     * @since next
+     * @since 1.10.0
      */
     public function health(): array;
 }
