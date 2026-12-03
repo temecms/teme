@@ -32,8 +32,10 @@ final readonly class NewItem
      * @param  string|null  $slug  the last part of its address; null makes one from the title
      * @param  string|null  $translationOf  an existing item's ID, in another language, this is a version of
      * @param  list<string>  $credits  account IDs to credit, in order; empty credits the acting person
+     * @param  bool  $intoReview  true puts the new draft straight into review, as a person submitting it for review would; false leaves a draft
      *
      * @since 1.0.0
+     * @since next Takes $intoReview.
      */
     public function __construct(
         public string $type,
@@ -46,5 +48,6 @@ final readonly class NewItem
         public ?string $slug = null,
         public ?string $translationOf = null,
         public array $credits = [],
+        public bool $intoReview = false,
     ) {}
 }
