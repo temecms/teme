@@ -59,9 +59,9 @@ beforeEach(function (): void {
     };
 });
 
-it('shows a request as one row: who, which task and option, which item, how it ended, which model, the tokens and the cost (I-1307)', function (): void {
+it('shows a request as one row: who, which task and option, which item, how it ended, which model, the tokens, the web searches and the cost (I-1307)', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-12 14:03:22', 'UTC'));
-    $id = actvRow($this->eze, ['subjectId' => $this->item->id, 'model' => 'fake-text-2026-11', 'usage' => new AiUsage(input: 1_200, output: 80, cacheRead: 300, cacheWrite: 20)]);
+    $id = actvRow($this->eze, ['subjectId' => $this->item->id, 'model' => 'fake-text-2026-11', 'usage' => new AiUsage(input: 1_200, output: 80, cacheRead: 300, cacheWrite: 20, searches: 2)]);
 
     $page = ($this->list)();
 
@@ -85,6 +85,7 @@ it('shows a request as one row: who, which task and option, which item, how it e
             'tokens' => ['input' => 1_200, 'output' => 80, 'cacheRead' => 300, 'cacheWrite' => 20],
             'costMicrounits' => 1_400,
             'latencyMs' => 2_300,
+            'searches' => 2,
         ])
         ->and($page['newer'])->toBeNull()
         ->and($page['older'])->toBeNull();

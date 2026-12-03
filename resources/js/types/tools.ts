@@ -142,6 +142,8 @@ export type AiActivityRow = {
     };
     costMicrounits: number | null;
     latencyMs: number;
+    /** How many web searches the AI service ran for it; never what they looked for. */
+    searches: number;
     /** In the drawer's details only: the alt text from before and after a used alt-text suggestion (I-1312), or null. */
     altText?: { before: string | null; after: string } | null;
 };
