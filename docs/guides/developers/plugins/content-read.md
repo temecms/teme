@@ -52,7 +52,7 @@ The person must be the one the work acts for: the signed-in person of the reques
 
 `QueueQuery` takes the statuses to list, any of `draft`, `review` and `scheduled` (all three when not given), content-type keys (at most 10; none for every type), and a `limit` of 1 to 200. It also takes, all optional:
 
-- `scheduledFrom` and `scheduledTo`, `DateTimeImmutable` values that narrow the list to items scheduled between them, both ends included. A range that ends before it starts is refused.
+- `scheduledFrom` and `scheduledTo`, two date and time values that narrow the list to items scheduled between them, both ends included. A range that ends before it starts is refused.
 - `search`, up to five words, each of which the item's title must contain, in any case. At most 100 characters.
 - `sort`: `'id'` (the default, oldest first) or `'scheduledFor'`, which lists scheduled items soonest first. Items with no schedule are left out of that sort.
 
