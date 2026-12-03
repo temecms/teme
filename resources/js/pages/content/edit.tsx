@@ -690,11 +690,13 @@ export default function ContentEdit(page: ContentEditPage) {
         // A publish by hand ends any schedule; the answer says so.
         setSchedule(null);
         const missing = (answer.body.missingAlt as string[]) ?? [];
-        setNotice(
+        const warnings = (answer.body.warnings as string[] | undefined) ?? [];
+        const published =
             missing.length === 0
                 ? 'Published.'
-                : `Published. ${missing.length === 1 ? 'This image has' : 'These images have'} no alt text: ${missing.join(', ')}.`,
-        );
+                : `Published. ${missing.length === 1 ? 'This image has' : 'These images have'} no alt text: ${missing.join(', ')}.`;
+        // A plugin's warning goes through with the save, so its sentence is shown beside it.
+        setNotice([published, ...warnings].join(' '));
     };
 
     const scheduleRevision = async (

@@ -97,6 +97,20 @@ it('lets a save through with a warning, and holds the plugin’s sentence beside
         ->and(hkFaults())->toBe([]);
 });
 
+it('answers the editor’s publish with the plugin’s warning, and publishes the item', function (): void {
+    hkRecordFaults();
+    $editor = User::factory()->create()->assignRole('editor');
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Published with a warning'));
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($editor)
+        ->postJson(route('content.publish', ['content' => $content->id]), ['revision_id' => $content->working_revision_id])
+        ->assertOk()
+        ->assertJsonPath('warnings', ['This ad code looks incomplete.']);
+
+    expect($content->refresh()->status)->toBe('published');
+});
+
 it('still refuses a save when a plugin refuses it, whatever another plugin warns', function (): void {
     hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('Check the code.'));
     hkSubscriber('acme/two')->on(BeforeSave::class, fn (BeforeSave $hook): Veto => new Veto('Every post needs a summary.'));
