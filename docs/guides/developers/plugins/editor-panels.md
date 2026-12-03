@@ -29,7 +29,7 @@ A panel needs the `content.read` and `jobs` capabilities. Declare up to two unde
 - `icon`, one of the Tools links' icons or `sparkles`, `pen-line` and `list-checks`.
 - `types`, the content types whose editor shows it, at least one. Enabling refuses a type the site doesn't have.
 - `permission`, one of [your permissions](admin-area.md), when only some people should see the panel.
-- `actions`, up to three, each with an `id`, a `label`, the `job` it queues, an optional `confirm` sentence, and up to four `fields`: `text` (up to 500 characters), `textarea` (up to 2,000), `select` with its `options`, `boolean`, and `number` with `min` and `max`. Each field has a `key` and a `label`, and may have `required` and a `default`.
+- `actions`, up to three, each with an `id`, a `label`, the `job` it queues, an optional `confirm` sentence, and up to four `fields`: `text` (up to 500 characters), `textarea` (up to 2,000), `select` with its `options` or with `"choices": "plugin"`, `boolean`, and `number` with `min` and `max`. Each field has a `key` and a `label`, and may have `required` and a `default`.
 
 People enabling the plugin read, for each panel: "Add a panel to the editor for Posts: “Link suggestions”, which can start its work on the item you’re editing and suggest changes you choose to use."
 
@@ -80,6 +80,8 @@ $itemId = $context->payload()['itemId'];
 ```
 
 The job runs as the person, so it reads the draft with `ContentReader` and may ask the site's AI, as [Reading content](content-read.md) and [The site's AI connection](ai.md) show. It leaves its results for `view()` to return as suggestions, or writes a new revision through `ContentWriter`; the editor then tells the person the article changed elsewhere, as it does for any save. Report progress as any job does, in [Jobs and schedules](jobs.md): the panel shows the job's label, progress and message while it waits or runs, and for 15 minutes after it ends.
+
+A `select` with `"choices": "plugin"` takes its options from your panel's object, which then implements `Teme\Contracts\Editor\OffersFieldChoices`; enabling refuses the panel without it. Core asks `fieldChoices($action, $field)` each time the panel is read, and lists at most 50 `FieldChoice` values, each value once, with labels shown as plain text. The call has its own time budget. If the call throws, runs over, or gives the wrong shape, the field shows no options and says the choices couldn't be listed this time. The action still accepts the value the plugin saved for that field while its list is down, and refuses any other value. A value the list doesn't offer is refused when the action runs.
 
 ## Rows, a preview and saved values
 
