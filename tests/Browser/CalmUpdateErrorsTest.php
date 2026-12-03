@@ -115,7 +115,9 @@ it('carries a save on through a 503 once Teme answers, and the save lands once',
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
 
     expect(calmSiteTitle())->toBe('The Garden City Ledger');
-    $page->assertScript('document.getElementById("inertia-error-dialog") === null')
+    // The save's own callbacks ran, so the bar no longer says there are unsaved changes.
+    $page->assertScript('document.querySelector(\'[data-test="save-bar"]\').hidden === true')
+        ->assertScript('document.getElementById("inertia-error-dialog") === null')
         ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
 });
 

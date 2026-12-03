@@ -53,7 +53,9 @@ export function useLeaveGuard(dirty: boolean): {
                 visit.method !== 'get' ||
                 visit.only.length > 0 ||
                 visit.prefetch ||
-                visit.async
+                visit.async ||
+                // The admin's own retry of a visit the person already started (connection-recovery.ts).
+                visit.headers['X-Teme-Recovery'] !== undefined
             ) {
                 return true;
             }
