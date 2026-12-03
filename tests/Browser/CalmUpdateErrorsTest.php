@@ -45,6 +45,8 @@ beforeEach(function (): void {
     Route::any('/_proxy-bad-gateway', fn () => abort(502));
     // Teme's own failure: a server error.
     Route::any('/_server-error', fn () => abort(500));
+    // A proxy's plain 404 while the container is swapped.
+    Route::any('/_proxy-missing', fn () => response('404 page not found', 404)->header('Content-Type', 'text/plain'));
     // Teme's own 404 for a page that is gone, such as an item someone deleted.
     Route::any('/_missing', fn () => abort(404));
     // The session has expired.
@@ -67,6 +69,10 @@ function calmReroute(mixed $page, ?string $target): void
         if (!window.__calmInstalled) {
             window.__calmInstalled = true;
             XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                if (String(method).toUpperCase() === 'POST' && String(url).includes('/admin/settings/general')) {
+                    window.__calmPosts = (window.__calmPosts || 0) + 1;
+                }
+
                 if (window.__calmTarget && String(method).toUpperCase() === 'POST' && String(url).includes('/admin/settings/general')) {
                     url = window.__calmTarget;
                 }
@@ -180,5 +186,79 @@ it('asks for a save again after a dropped connection on a save, and writes nothi
     $page->assertScript('document.body.innerText.includes("Check your changes and save again.")')
         ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
 
+    expect(calmSiteTitle())->toBeNull();
+});
+
+it('carries a save on through a proxy\'s plain 404 once Teme answers, and the save lands once', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-missing');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+    expect(calmSiteTitle())->toBeNull();
+
+    calmReroute($page, null);
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+    expect(calmSiteTitle())->toBe('The Garden City Ledger');
+});
+
+it('keeps the save\'s retry on the save screen when the person hovers a sidebar link, and the hovered page never opens', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    calmSave($page, 'The Garden City Ledger');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    // Sidebar links prefetch on hover: the hover starts a prefetch while the save waits.
+    cmAnswer($page, "() => { document.querySelector('a[href=\"/admin/comments\"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return true; }");
+
+    calmReroute($page, null);
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+
+    expect(calmSiteTitle())->toBe('The Garden City Ledger');
+    $page->assertScript('window.location.pathname === "/admin/settings/general"');
+});
+
+it('stops retrying a save after two minutes, then says nothing was saved', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    calmSave($page, 'The Garden City Ledger');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    // The clock moves on by more than two minutes, so the next retry finds the time spent is too long.
+    cmAnswer($page, '() => { const real = Date.now; Date.now = () => real() + 150000; return true; }');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("Something went wrong, so nothing was saved. Try again.")');
+
+    expect(calmSiteTitle())->toBeNull();
+});
+
+it('drops a waiting save when the person starts another visit, and sends no more saves', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    calmSave($page, 'The Garden City Ledger');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    $posts = cmAnswer($page, '() => window.__calmPosts');
+    expect($posts)->toBe(1);
+
+    // Leaving a form with unsaved changes asks first; the person answers Discard and leave.
+    cmAnswer($page, "() => { document.querySelector('a[href=\"/admin/comments\"]').click(); return true; }");
+    cmWaitUntil($page, "[...document.querySelectorAll('button')].some((button) => button.textContent.trim() === 'Discard and leave')");
+    cmAnswer($page, "() => { [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Discard and leave').click(); return true; }");
+
+    cmWaitUntil($page, 'window.location.pathname === "/admin/comments"');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+
+    calmReroute($page, null);
+    usleep(4000000);
+
+    expect(cmAnswer($page, '() => window.__calmPosts'))->toBe(1);
     expect(calmSiteTitle())->toBeNull();
 });
