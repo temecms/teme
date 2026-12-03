@@ -486,11 +486,14 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
         ->and($menu)->toBe([]);
 })->with(['light', 'dark']);
 
-it('holds the wheel in only the sideways direction over a wide table, so the page still scrolls up and down (#434)', function (): void {
+// Pest's browser API has no wheel helper, so this checks the CSS that decides what a wheel turn does
+// (overscroll-behavior), not a turn itself. The page must be taller than the window for a turn to scroll it.
+it('sets the overscroll of a wide table to its sideways axis alone, leaving the page free to scroll up and down (#434)', function (): void {
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 700)->navigate('/admin/posts'));
 
     cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
 
+    $page->assertScript('document.documentElement.scrollHeight > window.innerHeight', true);
     $page->assertScript(<<<'JS'
         (() => {
             const area = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
