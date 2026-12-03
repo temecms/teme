@@ -14,7 +14,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Teme\Contracts\Ai\AiSource;
 
-// Web search through the services' own tools (issue 862).
+// Web search through the services' own tools (issue 862), and Anthropic's prompt cache (issue 863).
 
 uses(RefreshDatabase::class);
 
@@ -130,3 +130,26 @@ it('fails as search-off when Anthropic says web search is switched off, and as r
     'search switched off' => ['Web search is not enabled for your organization. Your draft says: the harbour plan', 'search-off'],
     'another refusal' => ['Your draft says: the harbour plan', 'refused'],
 ]);
+
+it('asks Anthropic to cache the request’s instructions and its end, and asks no other service', function (): void {
+    aiKey('anthropic_key', 'sk-anthropic-test');
+    aiKey('openai_key', 'sk-openai-test');
+    Http::fake(['api.anthropic.com/*' => Http::response(aiReply('anthropic', ['text' => '{"alt":"A ferry"}'])), 'api.openai.com/*' => Http::response(aiReply('openai'))]);
+
+    app(AiProviders::class)->find('anthropic')?->complete(aiRequest('claude-sonnet-5-5'));
+    app(AiProviders::class)->find('anthropic')?->complete(aiRequest('claude-sonnet-5-5', ['type' => 'object', 'properties' => ['alt' => ['type' => 'string']], 'required' => ['alt']]));
+    app(AiProviders::class)->find('openai')?->complete(aiRequest('gpt-6-luna'));
+
+    $sent = Http::recorded()->map(fn (array $pair): array => [
+        parse_url($pair[0]->url(), PHP_URL_HOST),
+        data_get($pair[0]->data(), 'cache_control.type'),
+        data_get($pair[0]->data(), 'system.0.cache_control.type'),
+        str_contains($pair[0]->body(), 'cache_control'),
+    ])->all();
+
+    expect($sent)->toBe([
+        ['api.anthropic.com', 'ephemeral', 'ephemeral', true],
+        ['api.anthropic.com', 'ephemeral', 'ephemeral', true],
+        ['api.openai.com', null, null, false],
+    ]);
+});

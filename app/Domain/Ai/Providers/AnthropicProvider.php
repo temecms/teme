@@ -3,7 +3,8 @@
 /**
  * Anthropic (I-315): its key, label, place in Settings › AI, its laravel/ai
  * driver, where Check key asks, how it is told to reason as little as it
- * can, and how its web search reports itself (issue 862).
+ * can and to cache what it is sent again, and how its web search reports
+ * itself (issue 862).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -48,11 +49,15 @@ final class AnthropicProvider extends LibraryProvider
         return ['x-api-key' => $key, 'anthropic-version' => '2023-06-01'];
     }
 
-    // Effort steers its adaptive thinking; some of its
-    // models refuse to switch thinking off, so Teme never asks.
+    // Effort steers its adaptive thinking; some of its models refuse to switch thinking off, so Teme never asks.
+    // It caches only when asked (issue 863): the request's end is marked here and its instructions by
+    // RequestAgent, so the next request that starts the same reads them for less.
     protected function reasoningOptions(Reasoning $reasoning): array
     {
-        return $reasoning === Reasoning::Lowest ? ['output_config' => ['effort' => 'low']] : [];
+        return [
+            'cache_control' => ['type' => 'ephemeral'],
+            ...($reasoning === Reasoning::Lowest ? ['output_config' => ['effort' => 'low']] : []),
+        ];
     }
 
     protected function searchesIn(array $answer): ?int

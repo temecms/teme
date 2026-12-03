@@ -3,7 +3,7 @@
 /**
  * OpenAI (I-315): its key, label, place in Settings › AI, its laravel/ai
  * driver, where Check key asks, how it is told to reason as little as it
- * can, and how its web search reports itself (issue 862).
+ * can, and how its web search reports itself (issue 862). It caches by itself.
  *
  * @package Teme
  * @since   0.7.0-alpha.2

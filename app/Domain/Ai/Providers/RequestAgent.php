@@ -5,7 +5,8 @@
  * instructions, any earlier user messages, the answer's token limit and the
  * options that set a model's reasoning. Made for one request and dropped: it
  * remembers nothing, and its only tools are the service's own, such as its
- * web search (issue 862).
+ * web search (issue 862). It asks a service that caches only when asked to
+ * cache its instructions, for the next request that sends the same.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -17,6 +18,7 @@ declare(strict_types=1);
 namespace App\Domain\Ai\Providers;
 
 use Illuminate\JsonSchema\Types\Type;
+use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -29,6 +31,7 @@ use Laravel\Ai\Providers\Tools\ProviderTool;
 /**
  * @phpstan-consistent-constructor
  */
+#[CacheInstructions]
 class RequestAgent implements Agent, Conversational, HasProviderOptions, HasTools
 {
     use Promptable;

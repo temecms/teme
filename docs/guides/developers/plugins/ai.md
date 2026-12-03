@@ -93,6 +93,8 @@ Tools › AI activity keeps how many searches a request ran, never what it searc
 
 Every request that was sent is recorded in Tools › AI activity under the plugin: the person, the task, the model, the tokens, the number of web searches, the cost and how it ended. The instructions, the inputs and the answer are never stored. The cost adds to the site's month and to the plugin's month, and Tools › AI activity can show one plugin's requests and each plugin's totals.
 
+Teme asks Anthropic to cache each request's instructions, so a task that sends the same long instructions again within a few minutes pays less for them; OpenAI and DeepSeek cache by themselves. Nothing changes for your plugin: the cached tokens count in the answer's `inputTokens` and the cost is what the service charged.
+
 The budgets and the hourly limit are soft: requests already running when one is reached may pass it a little.
 
 ## Long requests
