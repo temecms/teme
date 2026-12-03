@@ -1,5 +1,6 @@
 import type { FlashData, RequestPayload } from '@inertiajs/core';
-import { useEffect, useState } from 'react';
+import { Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { toast } from 'sonner';
 import ExtensionsController from '@/actions/App/Http/Admin/ExtensionsController';
 import { send } from '@/components/editor/editor-http';
@@ -21,6 +22,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { sizeWords } from '@/lib/backup-words';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
@@ -509,33 +511,45 @@ function SourceTab({
     );
 }
 
-/** Upload ZIP: Teme reads the package and version from the archive's composer.json. */
+/**
+ * Upload ZIP: a drop zone (or a button) takes the archive; Teme reads the
+ * package and version from its composer.json, and the sheet shows them with
+ * the version now installed.
+ */
 function UploadTab({
+    kind,
     uploadMax,
     installed,
     uploaded,
     onUploaded,
 }: {
+    kind: ExtensionKind;
     uploadMax: number;
     installed: Installed[];
     uploaded: ExtensionUpload | null;
     onUploaded: (upload: ExtensionUpload | null) => void;
 }) {
     const { ask, busy, password } = useAsk();
+    const picker = useRef<HTMLInputElement>(null);
+    const [file, setFile] = useState<{ name: string; size: number } | null>(
+        null,
+    );
+    const [dragging, setDragging] = useState(false);
     const megabytes = Math.max(1, Math.round(uploadMax / 1048576));
     const current =
         uploaded === null
             ? undefined
             : installed.find((one) => one.package === uploaded.package);
 
-    const choose = (file: File | undefined) => {
+    const choose = (picked: File | undefined) => {
         onUploaded(null);
+        setFile(null);
 
-        if (file === undefined) {
+        if (picked === undefined) {
             return;
         }
 
-        if (file.size > uploadMax) {
+        if (picked.size > uploadMax) {
             toast.error(
                 __('The archive is larger than :size MB.', {
                     size: megabytes,
@@ -545,9 +559,10 @@ function UploadTab({
             return;
         }
 
+        setFile({ name: picked.name, size: picked.size });
         ask({
             url: ExtensionsController.upload.url(),
-            data: { archive: file },
+            data: { archive: picked },
             onFlash: (flash) => {
                 const kept = flashed(flash, 'extensionUpload');
 
@@ -558,41 +573,137 @@ function UploadTab({
         });
     };
 
+    const drop = (event: DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        setDragging(false);
+
+        if (!busy) {
+            choose(event.dataTransfer.files[0]);
+        }
+    };
+
+    const help =
+        kind === 'plugin'
+            ? __(
+                  'A plugin made for Teme, up to :size MB. The site keeps the file as it is and reads only its name and version; the installer unpacks and checks it.',
+                  { size: megabytes },
+              )
+            : __(
+                  'A theme made for Teme, up to :size MB. The site keeps the file as it is and reads only its name and version; the installer unpacks and checks it.',
+                  { size: megabytes },
+              );
+
     return (
-        <div className="grid min-w-0 grid-cols-1 gap-4">
-            <Field
-                htmlFor="extension-upload"
-                label={__('ZIP archive')}
-                help={__(
-                    'A Composer package with its composer.json, at most :size MB.',
-                    { size: megabytes },
-                )}
-            >
-                <Input
-                    id="extension-upload"
-                    type="file"
-                    accept=".zip,application/zip"
-                    disabled={busy}
-                    data-test="extension-upload"
-                    onChange={(event) => choose(event.target.files?.[0])}
-                />
-            </Field>
-            {uploaded !== null && (
-                <Notice tone="info" data-test="extension-uploaded">
-                    <p className="break-words">
-                        {__('Read from the archive: :package :version', {
-                            package: uploaded.package,
-                            version: uploaded.version,
-                        })}
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <input
+                ref={picker}
+                id="extension-upload"
+                type="file"
+                aria-label={__('ZIP archive')}
+                accept=".zip,application/zip"
+                className="sr-only"
+                tabIndex={-1}
+                disabled={busy}
+                data-test="extension-upload"
+                onChange={(event) => {
+                    choose(event.target.files?.[0]);
+                }}
+            />
+            {file === null ? (
+                <div
+                    data-test="extension-drop"
+                    data-dragging={dragging ? 'true' : undefined}
+                    onDragOver={(event) => {
+                        event.preventDefault();
+                        setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={drop}
+                    className={cn(
+                        'border-input flex min-h-56 flex-1 flex-col items-center justify-center gap-3 rounded-md border border-dashed px-6 py-8 text-center',
+                        dragging && 'border-ring bg-select',
+                    )}
+                >
+                    <Upload aria-hidden className="text-ink-2 size-6" />
+                    <p className="text-body text-ink font-medium">
+                        {__('Drop a ZIP file here')}
                     </p>
-                    {current !== undefined && (
+                    <p className="text-small text-ink-2 max-w-prose">{help}</p>
+                    <Button
+                        type="button"
+                        variant="neutral"
+                        disabled={busy}
+                        onClick={() => picker.current?.click()}
+                        data-test="extension-choose-zip"
+                    >
+                        {__('Choose a ZIP file')}
+                    </Button>
+                </div>
+            ) : (
+                <div
+                    data-test="extension-file"
+                    className="border-line grid min-w-0 gap-3 rounded-md border p-4"
+                >
+                    <p className="break-all">
+                        <span className="font-medium">{file.name}</span>{' '}
+                        <span className="text-small text-ink-2">
+                            {sizeWords(file.size)}
+                        </span>
+                    </p>
+                    {busy && (
                         <p className="text-small text-ink-2">
-                            {__('It replaces :version, installed now.', {
-                                version: current.version,
-                            })}
+                            {__('Reading the archive…')}
                         </p>
                     )}
-                </Notice>
+                    {uploaded !== null && (
+                        <Notice tone="info" data-test="extension-uploaded">
+                            <dl className="grid gap-1 break-words">
+                                <div>
+                                    <dt className="text-ink-2 inline">
+                                        {__('Package')}{' '}
+                                    </dt>
+                                    <dd className="inline font-mono">
+                                        {uploaded.package}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-ink-2 inline">
+                                        {__('Version')}{' '}
+                                    </dt>
+                                    <dd className="inline font-mono">
+                                        {uploaded.version}
+                                    </dd>
+                                </div>
+                                {current !== undefined && (
+                                    <div data-test="extension-replaces">
+                                        <dt className="text-ink-2 inline">
+                                            {__('Installed now')}{' '}
+                                        </dt>
+                                        <dd className="inline font-mono">
+                                            {current.version}
+                                        </dd>
+                                        <dd className="inline">
+                                            {' · '}
+                                            {__('This replaces it')}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </Notice>
+                    )}
+                    <div>
+                        <Button
+                            type="button"
+                            variant="neutral"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => picker.current?.click()}
+                            data-test="extension-choose-another"
+                        >
+                            {__('Choose another file')}
+                        </Button>
+                    </div>
+                </div>
             )}
             {password}
         </div>
@@ -727,11 +838,11 @@ export function AddSheet({
                             : __('Choose where the theme comes from.')}
                     </SheetDescription>
                 </SheetHeader>
-                <ScrollArea className="min-h-0 flex-1">
+                <ScrollArea className="flex min-h-0 flex-1 flex-col">
                     <Tabs
                         value={tab}
                         onValueChange={(value) => switchTo(value as Tab)}
-                        className="min-w-0 px-6 pb-4"
+                        className="flex min-w-0 flex-1 flex-col px-6 pb-4"
                     >
                         <TabsList
                             aria-label={__('Where it comes from')}
@@ -820,8 +931,12 @@ export function AddSheet({
                                 onConstraint={setConstraint}
                             />
                         </TabsContent>
-                        <TabsContent value="upload">
+                        <TabsContent
+                            value="upload"
+                            className="flex flex-1 flex-col"
+                        >
                             <UploadTab
+                                kind={kind}
                                 uploadMax={data.uploadMax}
                                 installed={installed}
                                 uploaded={uploaded}

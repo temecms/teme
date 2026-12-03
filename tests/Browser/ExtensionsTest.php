@@ -127,3 +127,44 @@ JS;
     cmWaitUntil($page, 'document.querySelector("#extension-git-label") !== null');
     $page->assertScript($inside, true);
 });
+
+it('shows a drop zone for a ZIP, and then the package and version read from the chosen one', function (): void {
+    // The fixture package, zipped as a person would choose it (the ZIP is kept as data, not run).
+    $archive = sys_get_temp_dir().'/hello-extension.zip';
+    @unlink($archive);
+    $zip = new ZipArchive;
+    $zip->open($archive, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+    $folder = base_path('tests/Fixtures/Extensions/packages/hello-extension');
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS)) as $file) {
+        $zip->addFromString('hello-extension/'.str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($folder) + 1)), (string) file_get_contents($file->getPathname()));
+    }
+
+    $zip->close();
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
+    $page->click('[data-test="plugins-add"]');
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->click('[data-test="extension-tab-upload"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
+
+    $page->assertSee('Drop a ZIP file here')
+        ->assertSee('Choose a ZIP file')
+        ->assertSee('A plugin made for Teme, up to 32 MB.')
+        ->assertNoAccessibilityIssues(3);
+
+    $page->attach('[data-test="extension-upload"]', $archive);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    shellSettled($page, '[data-slot="dialog-content"]');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
+
+    $page->assertSee('hello-extension.zip')
+        ->assertSee('fixtures/hello-extension')
+        ->assertSee('1.0.0')
+        ->assertSee('Choose another file')
+        ->assertNoAccessibilityIssues(3);
+
+    @unlink($archive);
+});
