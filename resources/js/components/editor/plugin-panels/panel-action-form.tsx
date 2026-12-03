@@ -421,28 +421,37 @@ function PanelFieldControl({
     // A post or page, one at a time: a new choice replaces the one before it.
     if (field.type === 'items') {
         return (
-            <ItemsPicker
-                id={id}
-                inline
-                field={
-                    {
-                        key: field.key,
-                        label: field.label,
-                        description: '',
-                        chips,
-                        stale: [],
-                    } as unknown as AreaField
-                }
-                value={typeof value === 'string' && value !== '' ? [value] : []}
-                onChange={(next) => {
-                    const chosen = Array.isArray(next) ? next : [];
-                    onChange(
-                        chosen.length > 0
-                            ? String(chosen[chosen.length - 1])
-                            : null,
-                    );
-                }}
-            />
+            <Field
+                htmlFor={id}
+                label={field.label}
+                required={field.required}
+                error={error}
+            >
+                <ItemsPicker
+                    id={id}
+                    inline
+                    field={
+                        {
+                            key: field.key,
+                            label: field.label,
+                            description: '',
+                            chips,
+                            stale: [],
+                        } as unknown as AreaField
+                    }
+                    value={
+                        typeof value === 'string' && value !== '' ? [value] : []
+                    }
+                    onChange={(next) => {
+                        const chosen = Array.isArray(next) ? next : [];
+                        onChange(
+                            chosen.length > 0
+                                ? String(chosen[chosen.length - 1])
+                                : null,
+                        );
+                    }}
+                />
+            </Field>
         );
     }
 

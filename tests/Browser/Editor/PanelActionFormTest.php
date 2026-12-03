@@ -104,6 +104,9 @@ it('draws the post picker of a panel action as a list in the flow of the rail, n
     $page->assertPresent('[data-test="items-picker-post"] [data-slot="combobox-inline"]')
         ->assertScript('document.querySelector(\'[data-test="items-picker-post"] [data-slot="combobox-trigger"]\') === null', true);
 
+    // The picker has its field's label, linked to the list's own input.
+    $page->assertScript('Array.from(document.querySelectorAll(\'[data-test="panel-action-pick"] label\')).some((label) => label.textContent.trim() === "Post" && label.htmlFor !== "" && document.getElementById(label.htmlFor)?.closest(\'[data-test="items-picker-post"]\') !== null)', true);
+
     $page->type('[data-test="items-picker-post"] input', 'Pruning');
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="items-picker-post"] [role="option"]\').length > 0');
     $page->assertScript('document.querySelector(\'[data-radix-popper-content-wrapper]\') === null', true);
