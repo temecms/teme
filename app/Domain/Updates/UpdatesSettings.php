@@ -1,9 +1,9 @@
 <?php
 
 /**
- * The `updates` settings group, Settings › Updates: the Dokploy API key the updater uses to change and deploy
- * this site's service. Kept encrypted and read by the updater alone; a key set on the server as TEME_DOKPLOY_TOKEN
- * wins. Saving it needs the updates permission and the password given again.
+ * The `updates` settings group, Settings › Updates: the settings the chosen host driver declares, such as the address
+ * and token the updater uses to change and deploy this site's service. A token is kept encrypted and read by the
+ * updater alone; a token set on the server wins. Saving it needs the updates permission and the password given again.
  *
  * @package Teme
  * @since   1.0.0
@@ -21,12 +21,12 @@ final class UpdatesSettings
 {
     public const string GROUP = 'updates';
 
-    public const string DOKPLOY_API_KEY = 'dokploy_api_key';
-
     /**
-     * The group, as its provider registers it.
+     * The group with the settings the chosen driver declares.
+     *
+     * @param  list<Setting>  $settings
      */
-    public static function group(): SettingsGroup
+    public static function group(array $settings): SettingsGroup
     {
         return new SettingsGroup(
             key: self::GROUP,
@@ -34,12 +34,9 @@ final class UpdatesSettings
             description: 'How Teme reaches the platform that runs it, so Tools › Updates can update the site.',
             section: 'site',
             ability: 'updates.manage',
-            settings: [
-                Setting::secret(self::DOKPLOY_API_KEY, 'Dokploy API key', 'Lets Teme change and deploy this site’s service on Dokploy when you update from Tools › Updates. In Dokploy, open your profile, make an API key, and paste it here. It is kept encrypted and never shown again. The server can set it instead, as TEME_DOKPLOY_TOKEN.', '1.0.0')
-                    ->env('TEME_DOKPLOY_TOKEN'),
-            ],
+            settings: $settings,
             since: '1.0.0',
-            // The key can change and deploy every service the Dokploy account can reach.
+            // A token can change and deploy every service its account can reach.
             sensitive: true,
         );
     }

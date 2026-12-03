@@ -68,6 +68,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Tokens, styles and fonts](themes/tokens-and-styles.md)
 - [Overriding core's components](themes/components.md)
 - [The management API](outside/management-api.md)
+- [Writing a driver for the updater](updater-drivers.md)
 
 ## Generated reference
 

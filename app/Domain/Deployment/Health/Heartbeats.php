@@ -27,6 +27,14 @@ final readonly class Heartbeats
     public const string UPDATER = 'updater';
 
     /**
+     * The host driver the updater runs, named in a row beside its beat: the web container has no
+     * TEME_UPDATER_PLATFORM on a Compose site, so it learns the driver from here. At most one such row.
+     *
+     * @since next
+     */
+    public const string UPDATER_PLATFORM_PREFIX = 'updater:platform:';
+
+    /**
      * The installer, which carries out a plugin or theme request asked for from the admin (I-211).
      *
      * @since 1.0.0
@@ -67,6 +75,46 @@ final readonly class Heartbeats
         $at = DB::table('heartbeats')->where('name', $name)->value('beaten_at');
 
         return $at === null ? null : CarbonImmutable::parse((string) $at);
+    }
+
+    /**
+     * Records the name of the host driver the updater runs, or that it runs none (null); any earlier name is dropped.
+     * Never throws, as beat() never does.
+     *
+     * @since next
+     */
+    public function reportPlatform(?string $name): void
+    {
+        try {
+            $row = $name === null ? null : self::UPDATER_PLATFORM_PREFIX.$name;
+
+            DB::table('heartbeats')->where('name', 'like', self::UPDATER_PLATFORM_PREFIX.'%')->when($row !== null, fn ($query) => $query->where('name', '!=', $row))->delete();
+
+            if ($row !== null) {
+                DB::statement(
+                    'INSERT INTO heartbeats (name, beaten_at) VALUES (?, CAST(? AS timestamptz)) ON CONFLICT (name) DO UPDATE SET beaten_at = EXCLUDED.beaten_at',
+                    [$row, self::moment(CarbonImmutable::now())],
+                );
+            }
+        } catch (QueryException|PDOException) {
+            // Dropped: the next pass says it again.
+        }
+    }
+
+    /**
+     * The host driver name the updater last reported, or null when none has. Null too when the table can't be read.
+     *
+     * @since next
+     */
+    public function reportedPlatform(): ?string
+    {
+        try {
+            $row = DB::table('heartbeats')->where('name', 'like', self::UPDATER_PLATFORM_PREFIX.'%')->orderByDesc('beaten_at')->value('name');
+        } catch (QueryException|PDOException) {
+            return null;
+        }
+
+        return is_string($row) ? substr($row, strlen(self::UPDATER_PLATFORM_PREFIX)) : null;
     }
 
     /**

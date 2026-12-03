@@ -211,6 +211,10 @@ use Teme\Contracts\Search\SearchHit;
 use Teme\Contracts\Search\SearchRequest;
 use Teme\Contracts\Search\SiteSearch;
 use Teme\Contracts\Settings\SettingsReader;
+use Teme\UpdaterDokploy\ComposeTemplate;
+use Teme\UpdaterDokploy\DokployDriver;
+use Teme\UpdaterDokploy\DokployService;
+use Teme\UpdaterDokploy\DokploySettings;
 use Tests\Fixtures\Ai\FakeAiProvider;
 use Tests\Fixtures\Ai\FixtureTask;
 use Tests\Fixtures\Import\FakeCompanion;
@@ -4831,6 +4835,14 @@ function dpKey(?string $key): void
     app(SettingsWriter::class)->write(new SettingsWrite(
         group: UpdatesSettings::GROUP,
         values: [],
-        secrets: [UpdatesSettings::DOKPLOY_API_KEY => $key],
+        secrets: [DokploySettings::API_KEY => $key],
     ));
+}
+
+/**
+ * The Dokploy driver over a service, as the updater's own tests build it.
+ */
+function dokployDriver(DokployService $service): DokployDriver
+{
+    return new DokployDriver($service, new ComposeTemplate);
 }

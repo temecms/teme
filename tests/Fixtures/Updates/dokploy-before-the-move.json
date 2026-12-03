@@ -1,0 +1,526 @@
+{
+    "update": {
+        "calls": [
+            "compose.one",
+            "compose.one",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.one",
+            "compose.update",
+            "compose.one",
+            "compose.deploy",
+            "deployment.allByCompose",
+            "deployment.allByCompose",
+            "deployment.allByCompose",
+            "compose.one",
+            "docker.getContainersByAppNameMatch",
+            "compose.one",
+            "docker.getContainersByAppNameMatch",
+            "compose.one",
+            "docker.getContainersByAppNameMatch",
+            "deployment.allByCompose",
+            "compose.one",
+            "docker.getContainersByAppNameMatch",
+            "deployment.allByCompose",
+            "compose.one",
+            "docker.getContainersByAppNameMatch",
+            "deployment.allByCompose",
+            "compose.one",
+            "docker.getContainersByAppNameMatch",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.deploy"
+        ],
+        "titles": [
+            "Teme 0.1.0-rc.15",
+            "Teme 0.1.0-rc.15, the updater"
+        ],
+        "env": "APP_KEY=base64:planted\nTEME_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.15\nTEME_UPDATER_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.15\n",
+        "compose": "services:\n  web: {image: new}\n",
+        "status": "done",
+        "error": null,
+        "steps": [
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "deploy",
+                "state": "done",
+                "detail": null,
+                "compose": "services:\n  web: {image: old}\n",
+                "runsAfter": "2026-12-03T09:00:00.000000+00:00",
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "web",
+                "state": "done",
+                "detail": null,
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "worker",
+                "state": "done",
+                "detail": null,
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "worker-long",
+                "state": "done",
+                "detail": null,
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "scheduler",
+                "state": "done",
+                "detail": null,
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "check",
+                "state": "done",
+                "detail": null,
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": "dep0",
+                "step": "updater",
+                "state": "done",
+                "detail": "asked to start on 0.1.0-rc.15",
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            }
+        ]
+    },
+    "switch back": {
+        "calls": [
+            "compose.one",
+            "compose.one",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.one",
+            "compose.update",
+            "compose.one",
+            "compose.deploy",
+            "deployment.allByCompose",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.one",
+            "compose.update",
+            "compose.one",
+            "compose.deploy",
+            "deployment.allByCompose",
+            "deployment.allByCompose",
+            "deployment.allByCompose"
+        ],
+        "titles": [
+            "Teme 0.1.0-rc.15",
+            "Teme 0.1.0-rc.14, switched back"
+        ],
+        "env": "APP_KEY=base64:planted\nTEME_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\nTEME_UPDATER_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\n",
+        "compose": "services:\n  web: {image: old}\n",
+        "status": "switched_back",
+        "error": "web didn’t answer its health check with Teme 0.1.0-rc.15 within 15 minutes.",
+        "steps": [
+            {
+                "asks": 1,
+                "mark": "dep0",
+                "step": "deploy",
+                "state": "switched-back",
+                "detail": null,
+                "compose": "services:\n  web: {image: old}\n",
+                "runsAfter": "2026-12-03T09:00:00.000000+00:00",
+                "startedAt": "2026-12-03T10:16:00+00:00",
+                "finishedAt": "2026-12-03T10:16:00+00:00"
+            },
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "web",
+                "state": "switched-back",
+                "detail": null,
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:16:00+00:00"
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker-long",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "scheduler",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "check",
+                "state": "switched-back",
+                "detail": "web didn’t answer its health check with Teme 0.1.0-rc.15 within 15 minutes.",
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": "2026-12-03T10:16:00+00:00"
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "updater",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            }
+        ]
+    },
+    "refused deploy": {
+        "calls": [
+            "compose.one",
+            "compose.one",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.one",
+            "compose.update",
+            "compose.one",
+            "compose.deploy",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.one",
+            "compose.update",
+            "compose.one",
+            "compose.deploy",
+            "deployment.allByCompose",
+            "deployment.allByCompose",
+            "deployment.allByCompose"
+        ],
+        "titles": [
+            "Teme 0.1.0-rc.14, switched back"
+        ],
+        "env": "APP_KEY=base64:planted\nTEME_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\nTEME_UPDATER_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\n",
+        "compose": "services:\n  web: {image: old}\n",
+        "status": "failed",
+        "error": "Dokploy answered 500 to compose.deploy.",
+        "steps": [
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "deploy",
+                "state": "switched-back",
+                "detail": null,
+                "compose": "services:\n  web: {image: old}\n",
+                "runsAfter": "2026-12-03T09:00:00.000000+00:00",
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "web",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker-long",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "scheduler",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "check",
+                "state": "switched-back",
+                "detail": "Dokploy answered 500 to compose.deploy.",
+                "compose": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": "2026-12-03T10:00:00+00:00"
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "updater",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            }
+        ]
+    },
+    "refused setting": {
+        "calls": [
+            "compose.one",
+            "compose.one",
+            "deployment.allByCompose",
+            "compose.one",
+            "compose.one",
+            "compose.one",
+            "compose.saveEnvironment",
+            "compose.one",
+            "compose.one"
+        ],
+        "titles": [],
+        "env": "APP_KEY=base64:planted\nTEME_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\nTEME_UPDATER_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\n",
+        "compose": "services:\n  web: {image: old}\n",
+        "status": "failed",
+        "error": "Dokploy answered 500 to compose.saveEnvironment.",
+        "steps": [
+            {
+                "asks": 1,
+                "mark": null,
+                "step": "deploy",
+                "state": "started",
+                "detail": null,
+                "compose": "services:\n  web: {image: old}\n",
+                "runsAfter": "2026-12-03T09:00:00.000000+00:00",
+                "startedAt": "2026-12-03T10:00:00+00:00",
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "web",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker-long",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "scheduler",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "check",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "updater",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            }
+        ]
+    },
+    "edited compose": {
+        "calls": [
+            "compose.one",
+            "compose.one",
+            "deployment.allByCompose",
+            "compose.one"
+        ],
+        "titles": [],
+        "env": "APP_KEY=base64:planted\nTEME_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\nTEME_UPDATER_IMAGE=ghcr.io/temecms/teme:0.1.0-rc.14\n",
+        "compose": "services:\n  web: {image: edited}\n",
+        "status": "failed",
+        "error": "This site’s compose file was edited on the server, so it can’t be updated automatically. Paste the new template from https://templates.example.org/main/blueprints/teme/docker-compose.yml, then update.",
+        "steps": [
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "deploy",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "web",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "worker-long",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "scheduler",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "check",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            },
+            {
+                "asks": 0,
+                "mark": null,
+                "step": "updater",
+                "state": "pending",
+                "detail": null,
+                "runsAfter": null,
+                "startedAt": null,
+                "finishedAt": null
+            }
+        ]
+    }
+}
