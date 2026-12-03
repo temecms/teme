@@ -2,8 +2,8 @@
 
 /**
  * Counts one address's requests a minute for a rule set's rate, with no
- * query: in APCu when the server has it, otherwise in a cache store whose
- * driver is redis. A site with neither counts nothing, and a counter that
+ * query: in a cache store whose driver is redis, otherwise in APCu when the
+ * server has it. A site with neither counts nothing, and a counter that
  * fails lets the request through (issue 357).
  *
  * @package Teme
@@ -61,18 +61,20 @@ final class GateRates
     }
 
     /**
-     * Where rates are counted: `apcu`, the name of a cache store whose driver
-     * is redis, or null when the site has neither.
+     * Where rates are counted: the cache store named for them, or the default
+     * one, when its driver is redis, so every server counts together; else
+     * `apcu`, which counts on this server alone; null when the site has
+     * neither.
      */
     public static function counter(): ?string
     {
-        if (function_exists('apcu_enabled') && apcu_enabled()) {
-            return 'apcu';
-        }
-
         $store = config('teme.gates.rate_store');
         $store = is_string($store) && $store !== '' ? $store : (string) config('cache.default');
 
-        return config('cache.stores.'.$store.'.driver') === 'redis' ? $store : null;
+        if (config('cache.stores.'.$store.'.driver') === 'redis') {
+            return $store;
+        }
+
+        return function_exists('apcu_enabled') && apcu_enabled() ? 'apcu' : null;
     }
 }

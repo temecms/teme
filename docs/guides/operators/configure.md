@@ -187,13 +187,16 @@ A security plugin can give Teme rules that refuse visitors by address, country, 
 
 | Variable | Default | What it does |
 |---|---|---|
-| `TEME_GATES` | on | `off` turns every plugin's rules off at once, for a site the rules lock you out of. Turn it back on, or remove it, once the plugin is fixed or disabled. |
-| `TEME_GATE_ALLOW` | none | Addresses or ranges, separated by commas, that no rule refuses, such as `198.51.100.23,2001:db8::/48`. |
-| `TEME_GATE_COUNTRY_HEADER` | none | The header your proxy or CDN puts each visitor's two-letter country in, such as `CF-IPCountry` behind Cloudflare. Teme reads it only from a proxy in `TRUSTED_PROXIES`. Unset, rules by country refuse nobody. |
+| `TEME_GATES` | on | `off` turns every plugin's rules off at once, for a site the rules lock you out of. Empty or a yes (`on`, `true`, `1`, `yes`) means on; any other word, a typo included, means off. Turn it back on, or remove it, once the plugin is fixed or disabled. |
+| `TEME_GATE_ALLOW` | none | Addresses or ranges, separated by commas, that no rule refuses, such as `198.51.100.23,2001:db8::/48`. **Status** names any entry that isn't one. |
 
 Like the other variables, they take effect when the containers start again.
 
-The rules are compiled into a file in the page cache's folder, `PAGE_CACHE_PATH`, so every container that shares that folder reads them. A plugin's changes reach it at once, and the scheduler compiles it again every minute and the image when it starts. Pages served as static files by the web server, or by a CDN, never reach the gate: **Status** says so when it matters.
+A rule by country reads Cloudflare's `CF-IPCountry` header, and Teme believes it only when the request came from one of Cloudflare's addresses, straight or through a proxy in `TRUSTED_PROXIES`. Anyone else can send that header, so on a site that isn't behind Cloudflare, rules by country refuse nobody.
+
+Speed limits need a fast counter. Teme's image has the APCu extension, which counts on each container separately: a site with three web containers lets an address ask three times a plugin's limit. To count once for every container, set `CACHE_STORE=redis` and start Valkey. A site with neither enforces no speed limit, and **Status** says so; Teme never counts them in the database.
+
+The rules are compiled into a file in the page cache's folder, `PAGE_CACHE_PATH`, so every container that shares that folder reads them. A plugin's changes reach it at once. The scheduler compiles it again every minute, and the image when it starts, so a container that shares no folder with the others has a change within a minute. A file that can't be read refuses nobody, and **Status** says so. Pages served as static files by the web server, or by a CDN, never reach the gate: **Status** says so when it matters.
 
 ## Plugins and themes from the admin
 

@@ -45,7 +45,7 @@ A handler has 30 seconds. When it throws, Teme reports the exception to the site
 
 ## Cookies
 
-A route may set cookies, with `withCookie()` and a `Teme\Contracts\Routes\PublicCookie`, but only under your plugin's own name: the cookie's name is your code, an underscore, and up to 64 letters, digits, underscores and hyphens.
+A route may set cookies, with `withCookie()` and a `Teme\Contracts\Routes\PublicCookie`, but only under your plugin's own name: the cookie's name is your code, an underscore, and up to 64 letters, digits, underscores and hyphens. A name starting `teme_` is Teme's own, and is always refused; the plugin code `teme` is reserved for that reason.
 
 ```php
 return (new PublicResponse(200, 'text/html; charset=utf-8', $page))
