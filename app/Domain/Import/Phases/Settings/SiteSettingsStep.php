@@ -178,7 +178,7 @@ final readonly class SiteSettingsStep implements StepPhase
             : (count($names) === 1 ? $names[0] : implode(', ', array_slice($names, 0, -1)).' and '.end($names));
         $title = Str::limit((string) $page?->title, 200);
 
-        return ImportMessage::error(self::FRONT_EMPTY, "The front page, {$title}, came across empty: it was built from {$blocks}, layout Teme doesn’t bring. Show your latest posts on the home page in Settings › Reading, or rebuild the page in Teme.", ['item' => $front, 'blocks' => array_slice($names, 0, 10)]);
+        return ImportMessage::error(self::FRONT_EMPTY, "The front page, {$title}, came across empty: what it showed was made by {$blocks} that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Reading, or add content to {$title}.", ['item' => $front, 'blocks' => array_slice($names, 0, 10)]);
     }
 
     /**

@@ -184,13 +184,18 @@ it('says first, as something to look at before the switch, when the front page c
 
     expect(AddressSettings::current()->frontPageId)->toBe($home->id)
         ->and(array_map(fn (ImportMessage $message): array => [$message->level->value, $message->message], $empty))->toBe([[
-            'error', 'The front page, Welcome, came across empty: it was built from core/latest-posts, core/query, yoast-seo/table-of-contents and others, layout Teme doesn’t bring. Show your latest posts on the home page in Settings › Reading, or rebuild the page in Teme.',
+            'error', 'The front page, Welcome, came across empty: what it showed was made by core/latest-posts, core/query, yoast-seo/table-of-contents and others that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Reading, or add content to Welcome.',
         ]]);
 
     // Recorded beside the run's other messages, it comes first on the report.
     ImportRecords::message($this->run, null, $empty[0]->code, $empty[0]->message, 'error');
 
     expect(app(ImportScreen::class)->report($this->run)['messages'][0]['code'] ?? null)->toBe('setting.front-page-empty');
+
+    // The address check's verdict counts it: a finished run with only this to look at is not ready to switch.
+    DB::table('import_runs')->where('id', $this->run)->update(['state' => 'finished', 'phase' => null, 'phase_token' => null, 'ended_at' => now()]);
+
+    expect(app(ImportScreen::class)->report($this->run)['ready'])->toBeFalse();
 });
 
 it('says nothing of a front page that has content of its own, or that was empty on the old site too', function (): void {
