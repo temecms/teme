@@ -533,6 +533,8 @@ export type PanelField = {
     default: string | number | boolean | null;
     maxLength: number | null;
     options: { value: string; label: string }[];
+    /** "plugin" when the plugin lists the select's options each time the panel opens; null otherwise. */
+    choices: 'plugin' | null;
     min: number | null;
     max: number | null;
 };
@@ -620,6 +622,8 @@ export type PanelPreviewCard = {
     description: string;
     /** The picture's address from the library, or null for none. */
     picture: string | null;
+    /** The picture's own alt text, or empty when it has none: the title is already shown. */
+    alt: string;
     /** The site's own host, derived from its address. */
     host: string | null;
 };
@@ -641,4 +645,11 @@ export type PanelAnswer = {
     saved: Record<string, string | number | boolean | null>;
     /** When the saved values were saved, as an ISO 8601 string, or null. */
     savedAt: string | null;
+    /** The options the plugin lists for each select whose choices come from it, by action id then field key; null where it couldn't answer. */
+    choices: Record<
+        string,
+        Record<string, { value: string; label: string }[] | null>
+    >;
+    /** The titles of the saved items of each items field, by field key: only items the person may open. */
+    itemChips: Record<string, { value: string; label: string }[]>;
 };

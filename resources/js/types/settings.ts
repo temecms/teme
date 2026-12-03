@@ -18,6 +18,7 @@ export type FieldType =
     | 'pairs'
     | 'urls'
     | 'person'
+    | 'time'
     | 'hours'
     | 'term'
     | 'type'
@@ -39,8 +40,12 @@ export type FieldDefinition = {
     unit: string | null;
     /** A person setting's choices: who may write, by name, and the chosen person while they have an account. */
     people?: { value: string; label: string }[];
-    /** A term setting's: whether it holds several terms, ticked, rather than one. */
+    /** A term, type or person setting's: whether it holds several, ticked, rather than one. */
     multiple?: boolean;
+    /** A several-person setting's: how many of its accounts are gone, dropped from the list (issue 858). */
+    removed?: number;
+    /** A secret the server generates: the key's length, and the address that makes a new one (issue 868). */
+    generate?: { length: number; url: string } | null;
     /** The other settings' values this one shows for: every entry must hold (empty: always). */
     visibleWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
     /** A plugin's setting: the id of the section it sits in (docs/plans/plugin-sockets-2.md, A4), or null. */

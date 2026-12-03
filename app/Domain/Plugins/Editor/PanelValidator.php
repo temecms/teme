@@ -17,6 +17,7 @@ namespace App\Domain\Plugins\Editor;
 
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Types\ContentTypeRegistry;
+use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\HasEditorPanels;
 use Teme\Contracts\Plugins\Capability;
@@ -161,6 +162,16 @@ final class PanelValidator
         foreach ($declared as $id) {
             if (! (($given[$id] ?? null) instanceof EditorPanel)) {
                 $errors[] = __('It declares the editor panel “:id” but has no EditorPanel for it.', ['id' => $id]);
+            }
+        }
+
+        foreach ($entries as $entry) {
+            if (! is_array($entry) || ! is_string($entry['id'] ?? null) || ! $this->asksForChoices($entry)) {
+                continue;
+            }
+
+            if (! (($given[$entry['id']] ?? null) instanceof OffersFieldChoices)) {
+                $errors[] = __('Its editor panel “:id” has a select whose choices come from the plugin, so its EditorPanel must implement :interface.', ['id' => $entry['id'], 'interface' => OffersFieldChoices::class]);
             }
         }
 
@@ -319,7 +330,7 @@ final class PanelValidator
         $type = is_string($field['type'] ?? null) ? $field['type'] : '';
 
         foreach (array_keys($field) as $key) {
-            if (! in_array($key, ['key', 'type', 'label', 'required', 'default', 'maxLength', 'options', 'min', 'max'], true)) {
+            if (! in_array($key, ['key', 'type', 'label', 'required', 'default', 'maxLength', 'options', 'choices', 'min', 'max'], true)) {
                 $errors[] = __('A panel field can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -346,7 +357,15 @@ final class PanelValidator
                 : __('A :type field’s maxLength must be from 1 to :most.', ['type' => $type, 'most' => $most]);
         }
 
-        if ($type === 'select') {
+        if (array_key_exists('choices', $field) && ($type !== 'select' || $field['choices'] !== 'plugin')) {
+            $errors[] = __('Only a select field takes choices, and its choices can only be "plugin".');
+        }
+
+        if ($type === 'select' && ($field['choices'] ?? null) === 'plugin') {
+            if (array_key_exists('options', $field)) {
+                $errors[] = __('A select field takes either its options or "choices": "plugin", not both.');
+            }
+        } elseif ($type === 'select') {
             $options = $field['options'] ?? null;
 
             if (! is_array($options) || $options === [] || array_is_list($options) || count(array_filter($options, fn (mixed $label): bool => is_string($label) && trim($label) !== '')) !== count($options)) {
@@ -370,6 +389,24 @@ final class PanelValidator
     }
 
     /**
+     * Whether any action field of a declared panel takes its choices from the plugin.
+     *
+     * @param  array<array-key, mixed>  $entry
+     */
+    private function asksForChoices(array $entry): bool
+    {
+        foreach (is_array($entry['actions'] ?? null) ? $entry['actions'] : [] as $action) {
+            foreach (is_array($action) && is_array($action['fields'] ?? null) ? $action['fields'] : [] as $field) {
+                if (is_array($field) && ($field['choices'] ?? null) === 'plugin') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether a value fits the field as declared: its kind, length, option
      * or bounds. Used for a default and for what a person sends.
      *
@@ -381,7 +418,10 @@ final class PanelValidator
 
         return match ($type) {
             'text', 'textarea' => is_string($value) && mb_strlen($value) <= (is_int($field['maxLength'] ?? null) ? $field['maxLength'] : (int) self::FIELD_TYPES[$type]),
-            'select' => (is_string($value) || is_int($value)) && is_array($field['options'] ?? null) && array_key_exists($value, $field['options']),
+            // A select whose choices come from the plugin takes any value of a choice's length; whether the plugin offers it is checked when the action runs.
+            'select' => ($field['choices'] ?? null) === 'plugin'
+                ? is_string($value) && mb_strlen($value) <= 191
+                : (is_string($value) || is_int($value)) && is_array($field['options'] ?? null) && array_key_exists($value, $field['options']),
             'boolean' => is_bool($value),
             // One post or page, by its content ID; whether this person may open it is checked when the action runs.
             'items' => is_string($value) && $value !== '' && mb_strlen($value) <= 26,

@@ -14,12 +14,13 @@ A plugin does not draw its own settings screen. It declares its settings in `tem
 
 List them under `contributes.settings` in the manifest. Each entry needs a `key`, a `type`, a `label` and a `description`, for example `{"key": "api_key", "type": "secret", "label": "API key", "description": "The key the service gave you."}`.
 
-A key is 2 to 41 lower-case letters, digits and underscores, starting with a letter. The types are `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `url`, `urls`, `email`, `secret`, `color`, `person`, `term`, `type`, `code` and `repeater`. An entry may also give:
+A key is 2 to 41 lower-case letters, digits and underscores, starting with a letter. The types are `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `url`, `urls`, `email`, `secret`, `color`, `person`, `time`, `term`, `type`, `code` and `repeater`. An entry may also give:
 
 - `default`, the value before anyone changes it;
 - `options`, value to label, for a `select` or a `multiselect`;
 - `min` and `max` for a number, `maxLength` for text;
-- `taxonomy`, for a `term`, which it must name, and `multiple`, true to choose several terms or several types;
+- `taxonomy`, for a `term`, which it must name, and `multiple`, true to choose several terms, several types or several people;
+- `generate`, for a `secret`, the length of a random key from 16 to 128 characters that the settings page can make for the person;
 - `required`, `example` (a hint shown with the field) and `unit` (shown beside a number).
 
 Teme checks the declarations when the plugin is enabled and again each time it starts. If any one is wrong, it registers none of the plugin's contributions and the plugin doesn't start. Nothing is stored by declaring: a plugin that stops leaves its saved values in place for when it starts again.
@@ -57,9 +58,13 @@ The reader never answers a secret. Read the settings when you need them, not onc
 
 Store API keys, tokens and passwords as `secret` settings. A secret is encrypted in the database, never cached, and never sent to the browser: the form only shows whether one is set, and leaving the box empty keeps the saved one.
 
+A secret with `generate` can be made on the settings page instead of pasted in. The page makes a random key of that length and shows it once. A second generation replaces the key, and the page never shows the key again.
+
 Read a secret through `SecretReader` in your constructor, by group and key: `$this->secrets->secret('plugin.your-code', 'api_key')`.
 
 The reader Teme gives a plugin answers only that plugin's own group, and answers null for any other. It answers null too while nothing is saved, so check before you use it. Never log a secret, put it in a page, or hand it to a theme.
+
+A `time` setting is a time of day, stored as `HH:MM` in 24-hour time, in the site's time zone. A `person` setting with `"multiple": true` keeps a list of the people's IDs in the order chosen, with none twice, and it drops an account that has since gone, counting how many were dropped.
 
 ## Hosts from your settings
 
@@ -115,4 +120,4 @@ Next: [Hooks](../concepts/hooks.md), and the generated [Plugin manifest referenc
 
 A token from a connect flow, or a webhook secret for one record, is not a setting you declared: it arrives while the plugin runs. A plugin that declares at least one `secret` setting is also given the `PluginSecretStore` door, which keeps up to 100 such secrets, each up to 4 KB, encrypted at rest beside its settings. It has three calls: `put($key, $value, $actingPersonId)`, `get($key)` and `forget($key, $actingPersonId)`. A name is 2 to 64 lower-case letters, digits and underscores, starting with a letter.
 
-The person it writes for must be the one who started the work and must manage plugins, and the plugin must be enabled; otherwise the call is refused and nothing is written. A value is never shown back in the admin: the plugin reads it, and the administrator sees only that the change happened.
+The person it writes for must be the one who started the work and must manage plugins, and the plugin must be enabled; otherwise the call is refused and nothing is written. A value is never shown back in the admin: the plugin reads it, and the administrator sees only that the change happened. Writing one doesn't change the settings page's version, so a person who has the plugin's settings open can still save them.

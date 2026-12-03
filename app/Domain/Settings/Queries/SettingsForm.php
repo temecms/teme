@@ -82,6 +82,7 @@ final class SettingsForm
         }
 
         $values = $this->settings->group($group);
+        $removed = $this->keepExistingPeople($definition->settings, $values);
         $chosen = [];
 
         foreach ($definition->settings as $setting) {
@@ -102,7 +103,7 @@ final class SettingsForm
             ],
             'ability' => $definition->ability,
             'screen' => $definition->screen,
-            'fields' => $this->withPeople(array_map($this->field(...), $definition->settings), $values),
+            'fields' => $this->withPeople(array_map(fn (Setting $setting): array => $this->field($setting, $group), $definition->settings), $values, $removed),
             'values' => $values,
             'secrets' => $secrets,
             'media' => $media,
@@ -115,16 +116,18 @@ final class SettingsForm
 
     /**
      * Each person setting's field with the people it offers: who may write,
-     * by name, then the chosen person when they have an account but aren't
+     * by name, then the chosen people when they have an account but aren't
      * among them (suspended, or no longer writing). Who may write is read
-     * once a form, and only when the group has a person setting.
+     * once a form, and only when the group has a person setting. A several-
+     * person setting also says how many of its accounts are gone (issue 858).
      *
      * @param  list<array<string, mixed>>  $fields
      * @param  array<string, mixed>  $values
+     * @param  array<string, int>  $removed  each several-person setting's accounts that are gone, by key
      *
      * @return list<array<string, mixed>>
      */
-    private function withPeople(array $fields, array $values): array
+    private function withPeople(array $fields, array $values, array $removed = []): array
     {
         $writers = null;
 
@@ -137,18 +140,54 @@ final class SettingsForm
             $people = $writers;
             $chosen = $values[$field['key']] ?? '';
 
-            if (is_string($chosen) && preg_match('/^[1-9][0-9]{0,18}$/', $chosen) === 1 && ! in_array($chosen, array_column($people, 'value'), true)) {
-                $name = DB::table('users')->where('id', (int) $chosen)->value('name');
+            foreach (($field['multiple'] ?? false) === true ? (is_array($chosen) ? $chosen : []) : [$chosen] as $id) {
+                if (is_string($id) && preg_match('/^[1-9][0-9]{0,18}$/', $id) === 1 && ! in_array($id, array_column($people, 'value'), true)) {
+                    $name = DB::table('users')->where('id', (int) $id)->value('name');
 
-                if (is_string($name)) {
-                    $people[] = ['value' => $chosen, 'label' => $name];
+                    if (is_string($name)) {
+                        $people[] = ['value' => $id, 'label' => $name];
+                    }
                 }
             }
 
             $fields[$index]['people'] = $people;
+
+            if (($field['multiple'] ?? false) === true) {
+                $fields[$index]['removed'] = $removed[$field['key']] ?? 0;
+            }
         }
 
         return $fields;
+    }
+
+    /**
+     * Drops from each several-person setting's stored list the accounts
+     * that no longer exist, and counts them by key (issue 858). The form shows
+     * the rest, so a save keeps only what the form shows.
+     *
+     * @param  iterable<Setting>  $settings
+     * @param  array<string, mixed>  $values  by reference: the stored values, with the gone accounts dropped
+     *
+     * @return array<string, int>
+     */
+    private function keepExistingPeople(iterable $settings, array &$values): array
+    {
+        $removed = [];
+
+        foreach ($settings as $setting) {
+            if ($setting->type !== SettingType::Person || ! $setting->multiple || ! is_array($values[$setting->key] ?? null)) {
+                continue;
+            }
+
+            $ids = array_values(array_filter(array_map(strval(...), array_filter($values[$setting->key], is_scalar(...))), fn (string $id): bool => $id !== ''));
+            $existing = DB::table('users')->whereIn('id', array_map(intval(...), $ids))->pluck('id')->map(strval(...))->all();
+            $kept = array_values(array_filter($ids, fn (string $id): bool => in_array($id, $existing, true)));
+
+            $values[$setting->key] = $kept;
+            $removed[$setting->key] = count($ids) - count($kept);
+        }
+
+        return $removed;
     }
 
     /**
@@ -190,7 +229,7 @@ final class SettingsForm
     /**
      * @return array<string, mixed>
      */
-    private function field(Setting $setting): array
+    private function field(Setting $setting, ?string $group = null): array
     {
         $options = match ($setting->type) {
             SettingType::Timezone => self::timezones(),
@@ -218,7 +257,12 @@ final class SettingsForm
                 'fields' => array_map($this->field(...), $setting->fields),
                 'itemTitle' => $setting->itemTitle,
             ] : []),
-            ...(in_array($setting->type, [SettingType::Term, SettingType::ContentType], true) ? ['multiple' => $setting->multiple] : []),
+            ...(in_array($setting->type, [SettingType::Term, SettingType::ContentType, SettingType::Person], true) ? ['multiple' => $setting->multiple] : []),
+            // A secret the page generates: its key's length, and where the request goes (issue 868).
+            ...($setting->generates !== null && $group !== null ? ['generate' => [
+                'length' => $setting->generates,
+                'url' => route('settings.secrets.generate', ['group' => $group, 'key' => $setting->key]),
+            ]] : []),
         ];
     }
 

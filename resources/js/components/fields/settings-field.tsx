@@ -69,7 +69,9 @@ export function SettingsField({
     // Ticked boxes are a group: their name is a line that labels the group, not a label for one control.
     const group =
         field.type === 'multiselect' ||
-        ((field.type === 'term' || field.type === 'type') &&
+        ((field.type === 'term' ||
+            field.type === 'type' ||
+            field.type === 'person') &&
             field.multiple === true);
     const words = (
         <>

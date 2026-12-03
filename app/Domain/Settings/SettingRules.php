@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Settings;
 
 use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Users\Queries\AuthorOptions;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -79,11 +80,14 @@ final class SettingRules
             SettingType::Email => [$presence, 'email', 'max:255'],
             SettingType::Timezone => [$presence, 'timezone:all'],
             SettingType::Color => [$presence, 'regex:/^#[0-9a-fA-F]{6}$/'],
+            SettingType::Time => [$presence, 'regex:'.self::TIME],
             SettingType::MultiSelect => ['present', 'array'],
             SettingType::Media => [$presence, 'string', self::image(...)],
             SettingType::Pairs => ['nullable', self::pairs($setting)],
             SettingType::Urls => ['nullable', self::urls($setting)],
-            SettingType::Person => [$presence, 'string', self::person(...)],
+            SettingType::Person => $setting->multiple
+                ? ['nullable', 'array', 'max:'.self::MOST_TERMS, self::people(...)]
+                : [$presence, 'string', self::person(...)],
             SettingType::Hours => ['nullable', self::hours(...)],
             SettingType::Term => $setting->multiple
                 ? ['nullable', 'array', 'max:'.self::MOST_TERMS, self::terms($setting)]
@@ -161,6 +165,7 @@ final class SettingRules
             SettingType::Boolean => filter_var($raw, FILTER_VALIDATE_BOOLEAN),
             SettingType::Select, SettingType::Timezone => (string) $raw,
             SettingType::Color => strtolower(trim((string) $raw)),
+            SettingType::Time => trim((string) $raw),
             // Keeps the declared option order and drops empties and
             // duplicates, so equal selections compare equal.
             SettingType::MultiSelect => array_values(array_intersect(
@@ -170,7 +175,10 @@ final class SettingRules
             SettingType::Media => trim((string) $raw),
             SettingType::Pairs => self::rows($raw),
             SettingType::Urls => self::addresses($raw),
-            SettingType::Person => is_scalar($raw) ? trim((string) $raw) : '',
+            // Drops empties and repeats, keeping the order chosen.
+            SettingType::Person => $setting->multiple
+                ? array_values(array_unique(array_map(strval(...), array_filter((array) $raw, fn (mixed $id): bool => is_scalar($id) && trim((string) $id) !== ''))))
+                : (is_scalar($raw) ? trim((string) $raw) : ''),
             SettingType::Hours => self::week($raw),
             // Drops empties and duplicates, keeping the order chosen.
             SettingType::Term => $setting->multiple
@@ -368,6 +376,21 @@ final class SettingRules
     {
         if (! is_string($value) || preg_match('/^[1-9][0-9]{0,18}$/', $value) !== 1 || ! DB::table('users')->where('id', (int) $value)->exists()) {
             $fail('Choose someone with an account here.');
+        }
+    }
+
+    /**
+     * A several-person setting's rule (issue 858): each ID an account that may
+     * write content, the picker's own list (AuthorOptions::people()). An empty
+     * value clears the setting, and never reaches this rule.
+     */
+    private static function people(string $attribute, mixed $value, Closure $fail): void
+    {
+        $ids = array_values(array_unique(array_filter(is_array($value) ? $value : [$value], fn (mixed $id): bool => $id !== null && $id !== '')));
+
+        if (array_any($ids, fn (mixed $id): bool => ! is_string($id) || preg_match('/^[1-9][0-9]{0,18}$/', $id) !== 1)
+            || app(AuthorOptions::class)->people()->whereIn('id', array_map(intval(...), $ids))->count() !== count($ids)) {
+            $fail(__('Choose people who may write content here.'));
         }
     }
 

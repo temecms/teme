@@ -158,7 +158,8 @@ final class DeclaredSettings
             'email' => Setting::email($key, $label, $description, $version),
             'secret' => Setting::secret($key, $label, $description, $version),
             'color' => Setting::color($key, $label, $description, $version),
-            'person' => Setting::person($key, $label, $description, $version),
+            'time' => Setting::time($key, $label, $description, $version),
+            'person' => Setting::person($key, $label, $description, $version, ($declared['multiple'] ?? false) === true),
             'term' => Setting::term($key, $label, $description, $version, self::text($declared, 'taxonomy'), ($declared['multiple'] ?? false) === true),
             'type' => Setting::contentType($key, $label, $description, $version, ($declared['multiple'] ?? false) === true),
             'code' => Setting::code($key, $label, $description, $version),
@@ -188,6 +189,11 @@ final class DeclaredSettings
             if (is_string($declared['itemTitle'] ?? null)) {
                 $setting = $setting->itemTitle($declared['itemTitle']);
             }
+        }
+
+        // A secret the settings page generates: its key's length (issue 868).
+        if ($type === 'secret' && is_int($declared['generate'] ?? null)) {
+            $setting = $setting->generates($declared['generate']);
         }
 
         if ($type === 'code' && ($declared['scripts'] ?? false) === true) {

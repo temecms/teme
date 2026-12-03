@@ -12,6 +12,8 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Settings\SettingsWrite;
+use App\Domain\Settings\SettingsWriter;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -132,4 +134,15 @@ it('refuses a change to a plugin that is not enabled, writing nothing', function
     expect(fn () => app(ChangePluginSecret::class)->execute(new ChangePluginSecretInput('vault', 'token', 'value', (string) $this->admin->id)))
         ->toThrow(AuthorizationException::class)
         ->and(($this->stored)())->toBe([]);
+});
+
+// A free secret is never a visible setting, so writing one must not make an open settings form stale (issue 833).
+it('leaves the group’s version alone when a free secret is written, so an open form still saves', function (): void {
+    ($this->enable)();
+    $opened = (int) (SettingsGroupRecord::query()->whereKey('plugin.vault')->value('version') ?? 0);
+
+    ($this->door)((string) $this->admin->id)->put('oauth_token', 'token', (string) $this->admin->id);
+
+    expect(SettingsGroupRecord::query()->whereKey('plugin.vault')->value('version'))->toBe($opened)
+        ->and(app(SettingsWriter::class)->write(new SettingsWrite(group: 'plugin.vault', values: [], expectedVersion: $opened, actorId: (string) $this->admin->id)))->toBe($opened);
 });

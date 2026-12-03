@@ -57,6 +57,20 @@ export function FieldControl({
                     className={controlClass}
                 />
             );
+        case 'time':
+            // The browser's own picker, in the person's language; the value is HH:MM (issue 861).
+            return (
+                <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    type="time"
+                    name={name}
+                    defaultValue={text}
+                    required={field.required}
+                    disabled={disabled}
+                    className="w-40 tabular-nums"
+                />
+            );
         case 'number':
             return (
                 <div className="flex items-center gap-2">
@@ -227,6 +241,35 @@ export function FieldControl({
             // save asks for someone rather than sending their ID.
             const people = field.people ?? [];
 
+            if (field.multiple) {
+                // Several people, ticked, in the order chosen; the accounts
+                // that are gone were dropped from the list (issue 858).
+                return (
+                    <>
+                        <Choices
+                            id={id}
+                            name={name}
+                            options={Object.fromEntries(
+                                people.map((person) => [
+                                    person.value,
+                                    person.label,
+                                ]),
+                            )}
+                            value={value}
+                            disabled={disabled}
+                        />
+                        {(field.removed ?? 0) > 0 && (
+                            <p className="text-small text-warn-ink mt-2">
+                                {__(
+                                    'Removed :count person whose account is gone. Save to keep the list as shown.',
+                                    { count: String(field.removed) },
+                                )}
+                            </p>
+                        )}
+                    </>
+                );
+            }
+
             return (
                 <SelectField
                     id={id}
@@ -260,6 +303,7 @@ export function FieldControl({
                     describedBy={describedBy}
                     secret={secret}
                     disabled={disabled}
+                    generate={field.generate ?? null}
                 />
             );
         default:

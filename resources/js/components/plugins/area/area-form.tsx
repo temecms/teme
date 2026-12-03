@@ -67,17 +67,39 @@ function PluginChoicesSelect({
     const [retrying, setRetrying] = useState(false);
     const failed = field.choicesFailed != null;
     const wasFailed = useRef(false);
-    const saved = text(value);
+    // A multiselect holds a list; its saved values read as one line while the plugin can't answer (issue 875).
+    const multiple = field.type === 'multiselect';
+    const saved = multiple
+        ? Array.isArray(value)
+            ? value.map((item) => String(item)).join(', ')
+            : ''
+        : text(value);
 
     useEffect(() => {
         if (wasFailed.current && !failed && retrying === false) {
-            toast.success(__(':field listed.', { field: field.label }));
+            toast.success(
+                __(':field listed by :plugin.', {
+                    field: field.label,
+                    plugin: field.plugin ?? '',
+                }),
+            );
         }
 
         wasFailed.current = failed;
     }, [failed, retrying, field.label]);
 
     if (!failed) {
+        if (multiple) {
+            return (
+                <Choices
+                    id={id}
+                    field={field}
+                    value={value}
+                    onChange={onChange}
+                />
+            );
+        }
+
         return (
             <SelectField
                 id={id}
@@ -446,6 +468,25 @@ export function AreaFieldInput({
                     />
                 );
             case 'multiselect':
+                if (field.fromPlugin) {
+                    return (
+                        <PluginChoicesSelect
+                            id={id}
+                            field={field}
+                            value={value}
+                            onChange={onChange}
+                        />
+                    );
+                }
+
+                return (
+                    <Choices
+                        id={id}
+                        field={field}
+                        value={value}
+                        onChange={onChange}
+                    />
+                );
             case 'types':
                 return (
                     <Choices
@@ -471,6 +512,15 @@ export function AreaFieldInput({
                                     : Number(event.target.value),
                             )
                         }
+                    />
+                );
+            case 'time':
+                return (
+                    <Input
+                        id={id}
+                        type="time"
+                        value={text(value)}
+                        onChange={(event) => onChange(event.target.value)}
                     />
                 );
             case 'datetime':
