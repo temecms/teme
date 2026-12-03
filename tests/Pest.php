@@ -4834,3 +4834,40 @@ function dpKey(?string $key): void
         secrets: [UpdatesSettings::DOKPLOY_API_KEY => $key],
     ));
 }
+
+/**
+ * Sends the matching requests to $target while it is set, or to the real
+ * server when $target is null. A request that reaches the real server is
+ * counted in __calmReal, so a test can tell a save that wrote from one that
+ * was only tried. Every matching request is counted in __calmSeen.
+ */
+function calmReroute(mixed $page, ?string $target, string $match = '/admin/settings/general', string $method = 'POST'): void
+{
+    cmAnswer($page, '() => {
+        const open = XMLHttpRequest.prototype.open;
+
+        if (!window.__calmInstalled) {
+            window.__calmInstalled = true;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                const matches = String(method).toUpperCase() === window.__calmMethod && String(url).includes(window.__calmMatch);
+
+                if (matches) {
+                    window.__calmSeen = (window.__calmSeen || 0) + 1;
+
+                    if (window.__calmTarget) {
+                        url = window.__calmTarget;
+                    } else {
+                        window.__calmReal = (window.__calmReal || 0) + 1;
+                    }
+                }
+
+                return open.call(this, method, url, ...rest);
+            };
+        }
+
+        window.__calmMatch = '.json_encode($match).';
+        window.__calmMethod = '.json_encode($method).';
+        window.__calmTarget = '.json_encode($target).';
+        return true;
+    }', 'calmReroute');
+}

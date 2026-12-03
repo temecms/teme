@@ -49,42 +49,17 @@ beforeEach(function (): void {
     Route::any('/_proxy-missing', fn () => response('404 page not found', 404)->header('Content-Type', 'text/plain'));
     // Teme's own 404 for a page that is gone, such as an item someone deleted.
     Route::any('/_missing', fn () => abort(404));
+    // A proxy that holds the save open for a few seconds before it answers with a 503.
+    Route::any('/_slow-unavailable', function (): void {
+        sleep(3);
+
+        abort(503);
+    });
     // The session has expired.
     Route::any('/_session-expired', fn () => abort(419));
 
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
 });
-
-/**
- * Sends the General settings saves to $target while it is set, or to the real
- * server when $target is null. A save that goes to the real server is the only
- * one that writes. A null target also covers the window before the first
- * request, so it is set before the save is clicked.
- */
-function calmReroute(mixed $page, ?string $target): void
-{
-    cmAnswer($page, "() => {
-        const open = XMLHttpRequest.prototype.open;
-
-        if (!window.__calmInstalled) {
-            window.__calmInstalled = true;
-            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-                if (String(method).toUpperCase() === 'POST' && String(url).includes('/admin/settings/general')) {
-                    window.__calmPosts = (window.__calmPosts || 0) + 1;
-                }
-
-                if (window.__calmTarget && String(method).toUpperCase() === 'POST' && String(url).includes('/admin/settings/general')) {
-                    url = window.__calmTarget;
-                }
-
-                return open.call(this, method, url, ...rest);
-            };
-        }
-
-        window.__calmTarget = ".json_encode($target).';
-        return true;
-    }', 'calmReroute');
-}
 
 /** The site title as the database holds it, so a test can tell a save from a reply. */
 function calmSiteTitle(): ?string
@@ -204,22 +179,27 @@ it('carries a save on through a proxy\'s plain 404 once Teme answers, and the sa
     expect(calmSiteTitle())->toBe('The Garden City Ledger');
 });
 
-it('keeps the save\'s retry on the save screen when the person hovers a sidebar link, and the hovered page never opens', function (): void {
+it('lets a sidebar prefetch go while a save is in flight, and does not mistake it for the save\'s failure', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
 
-    calmReroute($page, '/_proxy-unavailable');
+    // The proxy holds the save for three seconds, so the hover happens while it is in flight.
+    calmReroute($page, '/_slow-unavailable');
     calmSave($page, 'The Garden City Ledger');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
 
-    // Sidebar links prefetch on hover: the hover starts a prefetch while the save waits.
     cmAnswer($page, "() => { document.querySelector('a[href=\"/admin/comments\"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return true; }");
+
+    // The prefetch is sent: the browser records it as an XHR to the hovered page.
+    cmWaitUntil($page, "performance.getEntriesByType('resource').some((entry) => entry.initiatorType === 'xmlhttprequest' && entry.name.includes('/admin/comments'))");
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
 
     calmReroute($page, null);
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
 
     expect(calmSiteTitle())->toBe('The Garden City Ledger');
-    $page->assertScript('window.location.pathname === "/admin/settings/general"');
+    $page->assertScript('window.location.pathname === "/admin/settings/general"')
+        ->assertScript('!document.body.innerText.includes("Check your changes and save again.")');
 });
 
 it('stops retrying a save after two minutes, then says nothing was saved', function (): void {
@@ -245,7 +225,7 @@ it('drops a waiting save when the person starts another visit, and sends no more
     calmSave($page, 'The Garden City Ledger');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
 
-    $posts = cmAnswer($page, '() => window.__calmPosts');
+    $posts = cmAnswer($page, '() => window.__calmSeen');
     expect($posts)->toBe(1);
 
     // Leaving a form with unsaved changes asks first; the person answers Discard and leave.
@@ -259,6 +239,51 @@ it('drops a waiting save when the person starts another visit, and sends no more
     calmReroute($page, null);
     usleep(4000000);
 
-    expect(cmAnswer($page, '() => window.__calmPosts'))->toBe(1);
+    expect(cmAnswer($page, '() => window.__calmSeen'))->toBe(1);
     expect(calmSiteTitle())->toBeNull();
+});
+
+it('draws Teme\'s own 404 for a save it cannot find as an Inertia page, not in the overlay', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/admin/no-such-page-for-calm');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') !== null || document.body.innerText.includes("Not found")');
+
+    $page->assertScript('document.getElementById("inertia-error-dialog") === null');
+});
+
+it('keeps a page visit waiting while the connection drops, then opens the page once Teme answers', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    // A port nothing listens on: the visit's request is a dropped connection.
+    calmReroute($page, 'http://127.0.0.1:9/', '/admin/comments', 'GET');
+    cmAnswer($page, "() => { document.querySelector('a[href=\"/admin/comments\"]').click(); return true; }");
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+    $page->assertScript('document.getElementById("inertia-error-dialog") === null');
+
+    calmReroute($page, null, '/admin/comments', 'GET');
+
+    cmWaitUntil($page, 'window.location.pathname === "/admin/comments"');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+});
+
+it('shows the validation errors of a carried-on save, clears the notice, and writes nothing invalid', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    // Spaces are not a title: the server trims them, finds it empty, and answers with the validation error.
+    calmSave($page, '   ');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    calmReroute($page, null);
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+    cmWaitUntil($page, 'document.body.innerText.includes("site title field is required")');
+
+    expect(calmSiteTitle())->toBeNull();
+    $page->assertScript('document.querySelector("#field-site_title").value.trim() === ""');
 });
