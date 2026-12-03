@@ -1,14 +1,16 @@
 <?php
 
 /**
- * What the admin does when Teme does not answer a save with a page: a proxy's
- * 502 during an update shows a calm bar that carries the save on once Teme
- * answers, a Teme 500 shows its own notice, and the form keeps what was typed.
- * No raw reply is drawn in Inertia's overlay.
+ * What the admin does when Teme does not answer a save with a page. A proxy's
+ * 503 during an update is carried on once Teme answers, and the save lands
+ * once. A proxy's 502 is never replayed: the person is asked to save again.
+ * A reply that may or may not have saved says so, and the form keeps what was
+ * typed. No raw reply is drawn in Inertia's overlay.
  *
- * The browser's requests to the General settings screen are rerouted, while a
- * window flag is set, to a route that fails the way a proxy or a broken server
- * does. The route is registered by the test, so the same process answers it.
+ * The browser's save requests to the General settings screen are rerouted,
+ * while a window flag is set, to a route that fails the way a proxy, a broken
+ * server or a dropped line does. The route is registered by the test, so the
+ * same process answers it.
  *
  * @package Teme
  * @license MIT
@@ -20,6 +22,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 
@@ -36,18 +39,25 @@ beforeEach(function (): void {
         app('cookie')->flushQueuedCookies();
     });
 
-    // A proxy answering for a container being swapped: a plain 502, not an Inertia page.
-    Route::any('/_proxy-reply', fn () => abort(502));
-    // Teme's own failure: a server error that is not an Inertia page.
+    // A proxy answering for a container being swapped: a 503 that Teme does not send.
+    Route::any('/_proxy-unavailable', fn () => abort(503));
+    // A proxy's bad gateway while the container is swapped.
+    Route::any('/_proxy-bad-gateway', fn () => abort(502));
+    // Teme's own failure: a server error.
     Route::any('/_server-error', fn () => abort(500));
+    // Teme's own 404 for a page that is gone, such as an item someone deleted.
+    Route::any('/_missing', fn () => abort(404));
+    // The session has expired.
+    Route::any('/_session-expired', fn () => abort(419));
 
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
 });
 
 /**
- * Sends the General settings requests to $target while it is set, or to the
- * real server when $target is null. Installed once per page; the window flag
- * is what the test flips.
+ * Sends the General settings saves to $target while it is set, or to the real
+ * server when $target is null. A save that goes to the real server is the only
+ * one that writes. A null target also covers the window before the first
+ * request, so it is set before the save is clicked.
  */
 function calmReroute(mixed $page, ?string $target): void
 {
@@ -57,7 +67,7 @@ function calmReroute(mixed $page, ?string $target): void
         if (!window.__calmInstalled) {
             window.__calmInstalled = true;
             XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-                if (window.__calmTarget && String(url).includes('/admin/settings/general')) {
+                if (window.__calmTarget && String(method).toUpperCase() === 'POST' && String(url).includes('/admin/settings/general')) {
                     url = window.__calmTarget;
                 }
 
@@ -70,42 +80,103 @@ function calmReroute(mixed $page, ?string $target): void
     }', 'calmReroute');
 }
 
-it('shows the calm bar and no overlay while a proxy answers, then carries the save on when Teme answers', function (): void {
-    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+/** The site title as the database holds it, so a test can tell a save from a reply. */
+function calmSiteTitle(): ?string
+{
+    $held = json_decode((string) (DB::table('settings')->where('group_key', 'general')->value('overrides') ?? '{}'), true);
+
+    return is_array($held) ? ($held['site_title'] ?? null) : null;
+}
+
+/** Opens General settings, types a new site title and clicks Save. */
+function calmSave(mixed $page, string $title): void
+{
     cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4");
 
-    calmReroute($page, '/_proxy-reply');
-
-    $page->type('#field-site_title', 'The Garden City Ledger');
+    $page->type('#field-site_title', $title);
     cmWaitUntil($page, "document.querySelector('[data-test=\"save-bar\"]').hidden === false");
     $page->click('[data-test="save-bar"] button[type="submit"]');
+}
+
+it('carries a save on through a 503 once Teme answers, and the save lands once', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    calmSave($page, 'The Garden City Ledger');
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
-
     $page->assertScript('document.body.innerText.includes("TemeCMS is updating. This page carries on in a moment.")')
         ->assertScript('document.getElementById("inertia-error-dialog") === null');
+
+    expect(calmSiteTitle())->toBeNull();
 
     calmReroute($page, null);
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
 
+    expect(calmSiteTitle())->toBe('The Garden City Ledger');
     $page->assertScript('document.getElementById("inertia-error-dialog") === null')
         ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
 });
 
-it('keeps what was typed after a 500 and says nothing was saved, with no overlay', function (): void {
+it('does not replay a save after a 502, asks for a save again, and keeps what was typed', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
-    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4");
 
-    calmReroute($page, '/_server-error');
+    calmReroute($page, '/_proxy-bad-gateway');
+    calmSave($page, 'The Garden City Ledger');
 
-    $page->type('#field-site_title', 'The Garden City Ledger');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"save-bar\"]').hidden === false");
-    $page->click('[data-test="save-bar"] button[type="submit"]');
-
+    // The save is not repeated: the check is a GET, and Teme answers it.
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
-
-    $page->assertScript('document.body.innerText.includes("Something went wrong, so nothing was saved. Try again.")')
+    $page->assertScript('document.body.innerText.includes("Check your changes and save again.")')
         ->assertScript('document.getElementById("inertia-error-dialog") === null')
         ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
+
+    expect(calmSiteTitle())->toBeNull();
+});
+
+it('says the site did not answer after a 500 on a save, and keeps what was typed', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_server-error');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("The site didn’t answer, so this may not have saved. Check it, then try again.")')
+        ->assertScript('document.getElementById("inertia-error-dialog") === null')
+        ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
+});
+
+it('says nothing was saved when Teme answers a save with its own 404', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_missing');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("Something went wrong, so nothing was saved. Try again.")')
+        ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
+});
+
+it('says the session expired after a 419 on a save', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_session-expired');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("Your session has expired, so nothing was saved. Sign in again.")');
+});
+
+it('asks for a save again after a dropped connection on a save, and writes nothing', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    // A port nothing listens on: the browser reports a dropped connection.
+    calmReroute($page, 'http://127.0.0.1:9/');
+    calmSave($page, 'The Garden City Ledger');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="warn"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("Check your changes and save again.")')
+        ->assertScript('document.querySelector("#field-site_title").value === "The Garden City Ledger"');
+
+    expect(calmSiteTitle())->toBeNull();
 });
