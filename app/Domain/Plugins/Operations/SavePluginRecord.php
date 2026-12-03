@@ -43,9 +43,9 @@ final class SavePluginRecord extends BaseOperation
     }
 
     /**
-     * The options the plugin lists, from validate() for perform() to use, so a save asks the plugin once (I-845).
+     * What validate() read from the plugin for this save, for perform() to use, so a save asks the plugin once for its stored values and once for each choice list (issue 845).
      *
-     * @var array{input: OperationInput, offered: array<string, list<array{value: string, label: string}>|null>}|null
+     * @var array{input: OperationInput, stored: array<string, mixed>, offered: array<string, list<array{value: string, label: string}>|null>}|null
      */
     private ?array $answered = null;
 
@@ -53,10 +53,11 @@ final class SavePluginRecord extends BaseOperation
     {
         /** @var SavePluginRecordInput $input */
         $plugin = $this->writable($input->code, $input->record, $input->actorId);
+        $stored = $this->stored($plugin, $input);
         $offered = $this->offered($plugin, $input->record);
-        $this->answered = ['input' => $input, 'offered' => $offered];
+        $this->answered = ['input' => $input, 'stored' => $stored, 'offered' => $offered];
 
-        AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $this->stored($plugin, $input), $offered);
+        AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $stored, $offered);
     }
 
     /**
@@ -66,9 +67,11 @@ final class SavePluginRecord extends BaseOperation
     {
         /** @var SavePluginRecordInput $input */
         $plugin = $this->writable($input->code, $input->record, $input->actorId);
-        $offered = $this->answered !== null && $this->answered['input'] === $input ? $this->answered['offered'] : $this->offered($plugin, $input->record);
+        $answered = $this->answered !== null && $this->answered['input'] === $input ? $this->answered : null;
+        $stored = $answered['stored'] ?? $this->stored($plugin, $input);
+        $offered = $answered['offered'] ?? $this->offered($plugin, $input->record);
         $this->answered = null;
-        $values = AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $this->stored($plugin, $input), $offered);
+        $values = AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $stored, $offered);
         $context = AreaContexts::for($input->code, $input->actorId);
         $record = AreaWords::text($plugin->code, (string) ($plugin->area->record($input->record)['label'] ?? ''));
 
