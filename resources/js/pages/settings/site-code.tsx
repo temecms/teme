@@ -317,11 +317,14 @@ function WebsiteKindField({
     label,
     hosts,
     error,
+    found,
 }: {
     kind: string;
     label: string;
     hosts: string[];
     error?: string;
+    /** Whether the addresses found in the code are shown under the fields. */
+    found: boolean;
 }) {
     const id = `site-code-websites-${kind}`;
 
@@ -337,6 +340,7 @@ function WebsiteKindField({
                 defaultValue={hosts.join('\n')}
                 aria-describedby={[
                     'site-code-origins-hint',
+                    found && 'site-code-found',
                     error && `${id}-error`,
                 ]
                     .filter(Boolean)
@@ -375,6 +379,7 @@ function OriginsField({
             label={one.label}
             hosts={websites[one.kind] ?? []}
             error={errors[`websites.${one.kind}`]}
+            found={entry !== null}
         />
     );
     const later = kinds.filter((one) => !one.first);

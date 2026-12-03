@@ -155,12 +155,13 @@ export function AdWebsites({
             data-test="ad-websites"
         >
             <div className="grid gap-1">
-                <h4
+                {/* A label, not a heading: the box sits inside a field, at whatever depth the form is. */}
+                <p
                     id={`${id}-websites`}
                     className="text-small text-ink font-semibold"
                 >
                     {__('This ad also loads from')}
-                </h4>
+                </p>
                 <p className="text-caption text-ink-3">
                     {__(
                         'Ad code often loads more from websites it doesn’t name, and pages block them until someone allows them. A website allowed here applies to everything :plugin shows.',
