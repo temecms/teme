@@ -1,3 +1,9 @@
+import { ChevronDown } from 'lucide-react';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Dialog,
     DialogContent,
@@ -7,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { originLabel } from '@/components/extensions/words';
 import { PluginIcon } from '@/components/ui/plugin-icon';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { __ } from '@/lib/i18n';
 import type { PluginRowPage } from '@/types';
 
@@ -29,6 +36,8 @@ export function DetailsDialog({
             {plugin !== null && (
                 <DialogContent
                     data-test="details-dialog"
+                    // Never taller than the window: the dialog scrolls inside it (I-877).
+                    className="max-h-(--dialog-xl-h)"
                     // The page gives focus back to the button that opened it.
                     onCloseAutoFocus={(event) => event.preventDefault()}
                 >
@@ -52,6 +61,7 @@ export function DetailsDialog({
                             </div>
                         </div>
                     </DialogHeader>
+                    <ScrollArea className="grid gap-4 max-h-(--dialog-xl-h)">
 
                     {plugin.agreed.length > 0 && (
                         <section
@@ -88,6 +98,24 @@ export function DetailsDialog({
                                     <li key={label}>{label}</li>
                                 ))}
                             </ul>
+                            {plugin.settings.length > 0 && (
+                                <Collapsible className="pt-1">
+<CollapsibleTrigger className="text-small text-accent-ink group focus-visible:outline-ring flex cursor-pointer items-center gap-1 rounded-md py-1 font-medium outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                                        {__('Show its settings')}
+                                        <ChevronDown aria-hidden="true" className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent className="text-small text-ink-2 pt-2">
+                                    <ul
+                                        data-test="details-settings"
+                                        className="mt-2 list-disc pl-5"
+                                    >
+                                        {plugin.settings.map((label) => (
+                                            <li key={label}>{label}</li>
+                                        ))}
+                                    </ul>
+                                </CollapsibleContent>
+                                </Collapsible>
+                            )}
                         </section>
                     )}
 
@@ -142,6 +170,7 @@ export function DetailsDialog({
                             </ul>
                         </section>
                     )}
+                    </ScrollArea>
                 </DialogContent>
             )}
         </Dialog>

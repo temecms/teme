@@ -1,5 +1,10 @@
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, ChevronDown } from 'lucide-react';
 import { ScriptSizeLine } from '@/components/plugins/script-size-line';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -12,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import { PluginIcon } from '@/components/ui/plugin-icon';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { StatusPill } from '@/components/ui/status-pill';
 import { formatCost } from '@/lib/ai-cost';
 import { __ } from '@/lib/i18n';
@@ -104,6 +110,8 @@ export function ConsentDialog({
             {plugin !== null && (
                 <DialogContent
                     data-test="consent-dialog"
+                    // Never taller than the window: the dialog scrolls inside it (I-877).
+                    className="max-h-(--dialog-xl-h)"
                     // The page gives focus back to the button that opened it.
                     onCloseAutoFocus={(event) => event.preventDefault()}
                 >
@@ -138,6 +146,7 @@ export function ConsentDialog({
                             </div>
                         </div>
                     </DialogHeader>
+                    <ScrollArea className="grid gap-4 max-h-(--dialog-xl-h)">
 
                     <Notice tone="warn" data-test="consent-trust">
                         <strong>{__('Plugins are trusted code.')}</strong>{' '}
@@ -254,6 +263,24 @@ export function ConsentDialog({
                                     </li>
                                 ))}
                             </ul>
+                            {plugin.settings.length > 0 && (
+                                <Collapsible className="pt-1">
+<CollapsibleTrigger className="text-small text-accent-ink group focus-visible:outline-ring flex cursor-pointer items-center gap-1 rounded-md py-1 font-medium outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                                        {__('Show its settings')}
+                                        <ChevronDown aria-hidden="true" className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent className="text-small text-ink-2 pt-2">
+                                    <ul
+                                        data-test="consent-settings"
+                                        className="mt-2 grid list-disc gap-1 pl-5"
+                                    >
+                                        {plugin.settings.map((label) => (
+                                            <li key={label}>{label}</li>
+                                        ))}
+                                    </ul>
+                                </CollapsibleContent>
+                                </Collapsible>
+                            )}
                         </section>
                     )}
 
@@ -320,6 +347,7 @@ export function ConsentDialog({
                         </section>
                     )}
 
+                    </ScrollArea>
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button type="button" variant="outline">

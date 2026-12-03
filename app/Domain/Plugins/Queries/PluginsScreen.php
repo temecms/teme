@@ -120,7 +120,9 @@ final readonly class PluginsScreen
                 'needsAttention' => in_array($row->state, self::NEEDS_ATTENTION, true),
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
                 'hasSettings' => $this->labels($manifest?->contributes()['settings'] ?? null) !== [],
-                'adds' => array_map(fn (string $label): string => $words->text($label, $locale), [...$this->labels($manifest?->contributes()['settings'] ?? null), ...$this->labels($manifest?->contributes()['admin'] ?? null)]),
+                'adds' => $this->places($manifest, $words, $locale),
+                // Every setting's label, shown in a collapsed part of the consent and details dialogs, never as a line of its own (I-877).
+                'settings' => array_map(fn (string $label): string => $words->text($label, $locale), $this->labels($manifest?->contributes()['settings'] ?? null)),
                 'agreedVersion' => $record?->version,
                 'agreed' => [
                     ...$this->accessLines($row->consent['capabilities'] ?? [], $row->consent['hosts'] ?? [], [], [], $row->consent['routes'] ?? [], [], Consent::agreedImports($row->consent), false, array_values(array_filter($aiTasks, fn (DeclaredAiTask $task): bool => array_key_exists($task->id, is_array($row->consent['aiTasks'] ?? null) ? $row->consent['aiTasks'] : []))), notices: $notices, securityKinds: $securityKinds, downloadBytes: isset($row->consent['downloads']) ? $row->consent['downloads']['maxBytes'] : null),
@@ -302,6 +304,71 @@ final readonly class PluginsScreen
 
             return ['name' => $name, 'rows' => $rows];
         }, $names);
+    }
+
+    /**
+     * The places a plugin adds to the admin, each named once, in words
+     * (I-877): its settings page with the count of its settings, its area and
+     * the menu it sits in, a Tools card, its panels in the editor, its columns
+     * and actions on lists, and its buttons on its settings page. Not one line
+     * per setting.
+     *
+     * @return list<string>
+     */
+    private function places(?Manifest $manifest, ManifestText $words, string $locale): array
+    {
+        $contributes = $manifest?->contributes() ?? [];
+        $count = fn (mixed $entries): int => is_array($entries) ? count(array_filter($entries, is_array(...))) : 0;
+        $lines = [];
+
+        $settings = count($this->labels($contributes['settings'] ?? null));
+
+        if ($settings > 0) {
+            $lines[] = trans_choice('A settings page (:count setting) under Settings › From plugins|A settings page (:count settings) under Settings › From plugins', $settings, ['count' => $settings]);
+        }
+
+        $area = $contributes['area'] ?? null;
+
+        if (is_array($area) && is_string($area['label'] ?? null)) {
+            $menu = match ($area['menu'] ?? 'content') {
+                'site' => __('Site'),
+                'tools' => __('Tools'),
+                default => __('Content'),
+            };
+            $lines[] = __('Its own area, :area, in the :menu menu', ['area' => $words->text($area['label'], $locale), 'menu' => $menu]);
+        }
+
+        $tools = count(array_filter(is_array($contributes['admin'] ?? null) ? $contributes['admin'] : [], fn (mixed $entry): bool => is_array($entry) && ($entry['surface'] ?? null) === 'tools'));
+
+        if ($tools > 0) {
+            $lines[] = __('A Tools card');
+        }
+
+        $panels = $count($contributes['editorPanels'] ?? null);
+
+        if ($panels > 0) {
+            $lines[] = trans_choice('A panel in the editor|:count panels in the editor', $panels, ['count' => $panels]);
+        }
+
+        $columns = $count($contributes['columns'] ?? null);
+
+        if ($columns > 0) {
+            $lines[] = trans_choice('A column on a list|:count columns on lists', $columns, ['count' => $columns]);
+        }
+
+        $listActions = $count($contributes['listActions'] ?? null);
+
+        if ($listActions > 0) {
+            $lines[] = trans_choice('An action on a list|:count actions on lists', $listActions, ['count' => $listActions]);
+        }
+
+        $buttons = $count($contributes['actions'] ?? null);
+
+        if ($buttons > 0) {
+            $lines[] = trans_choice('A button on its settings page|:count buttons on its settings page', $buttons, ['count' => $buttons]);
+        }
+
+        return $lines;
     }
 
     /**
