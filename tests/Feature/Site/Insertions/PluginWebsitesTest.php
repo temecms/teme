@@ -184,8 +184,16 @@ it('refuses a wildcard over anything anyone can register, a shared host, and any
     'a public suffix' => ['github.io', 'covers websites anyone can register'],
     'a shared content network' => ['cdn.jsdelivr.net', 'is a shared host'],
     'a wildcard over one' => ['*.jsdelivr.net', 'is a shared host'],
-    'a host under one' => ['d1234.cloudfront.net', 'is a shared host'],
+    'a wildcard over a shared network' => ['*.cloudfront.net', 'is a shared host'],
+    'a wildcard under one' => ['*.d1234.cloudfront.net', 'is a shared host'],
 ]);
+
+it('allows one exact address on a shared network, which is a single customer\'s', function (): void {
+    pwAllow($this->admin, 'script', 'd1234.cloudfront.net');
+
+    expect(PluginWebsite::query()->sole()->host)->toBe('d1234.cloudfront.net')
+        ->and(pwPolicy()['script-src'])->toContain('https://d1234.cloudfront.net');
+});
 
 it('allows a narrow wildcard under a registrable domain, typed with https:// and in capitals', function (): void {
     pwAllow($this->admin, 'img', 'https://*.AdNet.example/');

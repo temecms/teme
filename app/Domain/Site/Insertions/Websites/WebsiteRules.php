@@ -19,8 +19,9 @@ use App\Domain\Plugins\HostPattern;
 /**
  * Checks a website a person enters for ads and plugins: ads.example.com, or
  * *.example.com for every website under a registrable domain. A wildcard on
- * a public suffix, and any shared host where anyone can publish a script,
- * are refused, since allowing one lets any code there run on the site.
+ * a public suffix, a shared host where anyone can publish a script, and a
+ * wildcard over a shared network are refused, since allowing one lets any
+ * code there run on the site; one exact address on a network is allowed.
  */
 final class WebsiteRules
 {
@@ -46,7 +47,8 @@ final class WebsiteRules
 
     /**
      * Shared hosts and content networks where anyone can publish a file:
-     * allowing one, or a wildcard over one, lets any script there run.
+     * allowing one, or a wildcard over or under one, lets any script there
+     * run. One exact address under a network stays allowed.
      */
     public const array SHARED = [
         'cdn.jsdelivr.net', 'unpkg.com', 'cdnjs.cloudflare.com', 'esm.sh', 'cdn.skypack.dev',
@@ -86,8 +88,9 @@ final class WebsiteRules
             return __('“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.', ['value' => $host]);
         }
 
+        // One exact address under a shared network is a single customer's, such as d1234.cloudfront.net; a wildcard over or under one isn't.
         foreach (self::SHARED as $shared) {
-            if (HostPattern::covers('*.'.$shared, $base) || $base === $shared || ($wildcard && HostPattern::covers($host, $shared))) {
+            if ($base === $shared || ($wildcard && (HostPattern::covers($host, $shared) || HostPattern::covers('*.'.$shared, $base)))) {
                 return __('“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.', ['value' => $host]);
             }
         }

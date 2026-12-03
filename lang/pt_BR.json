@@ -221,6 +221,5 @@
     "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "Sites demais aguardam uma decisão. Peça a um administrador que veja Configurações › Código do site.",
     "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "“:value” abrange sites que qualquer pessoa pode registrar. Informe um site, ou um curinga sob um domínio que você conhece, como *.example.com.",
     "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "“:value” é um host compartilhado onde qualquer pessoa pode publicar um script, então não pode ser permitido para anúncios ou plugins.",
-    "“:value” isn’t a website’s name.": "“:value” não é o nome de um site.",
     "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "“:value” não é o nome de um site. Escreva como ads.example.com, ou *.example.com para todos os sites abaixo dele, sem caminho nem porta."
 }
