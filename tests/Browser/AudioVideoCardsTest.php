@@ -80,8 +80,12 @@ it('places an audio card from Insert, plays the chosen file in the editor, and s
     // Warm the screen before the browser's first visit (I-638).
     $this->actingAs($this->editor)->get("/admin/content/{$draft->id}/edit")->assertOk();
 
-    $page = cmSignIn($this->editor)
-        ->navigate("/admin/content/{$draft->id}/edit")
+    $page = cmSignIn($this->editor)->navigate("/admin/content/{$draft->id}/edit");
+
+    // The toolbar draws after the screen's script runs: wait for the button before clicking it.
+    cmWaitUntil($page, "[...document.querySelectorAll('[role=\"toolbar\"] button')].some((button) => button.textContent.includes('Insert'))");
+
+    $page = $page
         ->click('[role="toolbar"] button:has-text("Insert")')
         ->click('[data-test="block-picker"] [role="option"]:has-text("A sound file from the library")')
         ->assertNotPresent('[data-test="block-picker"]')
