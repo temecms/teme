@@ -24,6 +24,10 @@ export type ComboboxOption = {
   disabled?: boolean
   /** Choosing it closes the list even where several may be chosen, as an action rather than a choice does. */
   closes?: boolean
+  /** Quiet text after a chosen option's label, such as a slug, shown in a chip. */
+  chipDetail?: string
+  /** The tone of a chosen option's chip: warn for one that no longer matches anything. */
+  chipTone?: 'neutral' | 'warn'
   /** A flat pill after the label, such as Draft. */
   pill?: string
   /** A quiet word after the label, such as Chosen, for an option that can't be chosen again. */
@@ -597,7 +601,7 @@ function Combobox(props: ComboboxProps) {
           {props.value.map((option, index) => (
             <StatusPill
               key={option.value}
-              tone="neutral"
+              tone={option.chipTone ?? 'neutral'}
               flat
               {...multipleSelection.getSelectedItemProps({ selectedItem: option, index })}
               onRemove={() => multipleSelection.removeSelectedItem(option)}
@@ -605,6 +609,9 @@ function Combobox(props: ComboboxProps) {
               className="outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               {option.label}
+              {option.chipDetail !== undefined && (
+                <span className="text-ink-2 ml-1 font-mono text-caption">{option.chipDetail}</span>
+              )}
             </StatusPill>
           ))}
         </div>

@@ -359,10 +359,26 @@ export function TermsPicker({
                 id={id}
                 multiple
                 options={search.options}
-                value={chosen.map((slug) => ({
-                    value: slug,
-                    label: names[slug] ?? slug,
-                }))}
+                value={chosen.map((slug) => {
+                    const stored = names[slug];
+                    const missing = stored === undefined || stored === null;
+
+                    return {
+                        value: slug,
+                        label: missing ? slug : stored,
+                        // A slug the site has no term for is marked, not hidden, so the person can remove it.
+                        chipTone:
+                            missing && field.storeAs === 'slug'
+                                ? 'warn'
+                                : 'neutral',
+                        chipDetail:
+                            field.storeAs === 'slug' && !missing
+                                ? slug
+                                : missing && field.storeAs === 'slug'
+                                  ? __('Not found')
+                                  : undefined,
+                    };
+                })}
                 onValueChange={(next) => onChange(next.map((one) => one.value))}
                 removeLabel={(item) => __('Remove :name', { name: item.label })}
                 placeholder={__('Search the site’s :plural', { plural })}
