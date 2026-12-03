@@ -219,6 +219,23 @@ final readonly class PluginWords
     }
 
     /**
+     * The consent's line for a plugin's own fields marked for search: their
+     * words reach the site's public search once an item is published.
+     *
+     * @param  list<string>  $labels  the fields' labels
+     *
+     * @since next
+     */
+    public static function searchableFields(array $labels): string
+    {
+        $quoted = array_map(fn (string $label): string => '“'.$label.'”', $labels);
+        $last = array_pop($quoted);
+        $named = $quoted === [] ? (string) $last : implode(', ', $quoted).' '.self::core(fn (): string => __('and')).' '.$last;
+
+        return self::core(fn (): string => __('The words in its fields :fields are found by the site’s public search once an item is published.', ['fields' => $named]));
+    }
+
+    /**
      * The consent's line naming the sitemaps a plugin adds.
      *
      * @param  list<string>  $labels

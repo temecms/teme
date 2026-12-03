@@ -36,9 +36,11 @@ use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Queries\PluginList;
 use App\Domain\Plugins\Queries\PluginRow;
 use App\Domain\Plugins\Queries\PluginsScreen;
+use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\SettingHosts;
 use App\Http\Admin\Requests\EnablePluginRequest;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -178,6 +180,19 @@ final class PluginsController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name’s data was removed (:n tables).', ['name' => $row->label, 'n' => count($tables)])]);
 
         return to_route('plugins.index');
+    }
+
+    /**
+     * How many items hold a plugin's own values, which the remove-data dialog
+     * asks for when it opens so the screen itself scans nothing.
+     *
+     * @since next
+     */
+    public function savedValues(string $code, PluginList $list): JsonResponse
+    {
+        $row = $this->row($list, $code);
+
+        return response()->json(['items' => PluginItemValues::itemCount($row->code)]);
     }
 
     /**

@@ -141,6 +141,11 @@ final class SeoDeclarations
             $lines[] = $section['placement'] === 'side'
                 ? PluginWords::sideSection($words->text($section['label'], $locale), $types)
                 : PluginWords::searchSection($words->text($section['label'], $locale), $types);
+            $searched = array_values(array_filter($section['fields'], fn (array $field): bool => ($field['search'] ?? false) === true));
+
+            if ($searched !== []) {
+                $lines[] = PluginWords::searchableFields(array_map(fn (array $field): string => $words->text((string) $field['label'], $locale), $searched));
+            }
         }
 
         $sitemaps = self::sitemaps($manifest);

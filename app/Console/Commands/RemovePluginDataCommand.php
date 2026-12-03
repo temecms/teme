@@ -2,7 +2,7 @@
 
 /**
  * `teme:plugins:remove-data`: drops a plugin's recorded tables as the
- * operator (I-3442), and its own values on items with --values (issue 856).
+ * operator, and its own values on items with --values (issue 856).
  * Lists the tables and asks unless --force.
  *
  * @package Teme

@@ -22,15 +22,12 @@ final class PluginItemValues
     public const array TABLES = ['contents', 'content_revisions', 'content_autosaves'];
 
     /**
-     * Returns how many items hold the plugin's values in any version, the
-     * trash included.
+     * Returns how many items hold the plugin's values in any version or
+     * unsaved work, the trash included: the items deleting them touches.
      */
     public static function itemCount(string $code): int
     {
-        return (int) DB::table('content_revisions')
-            ->whereRaw('jsonb_exists(fields, ?)', [SeoDeclarations::fieldsKey($code)])
-            ->distinct()
-            ->count('content_id');
+        return count(self::itemIds($code));
     }
 
     /**

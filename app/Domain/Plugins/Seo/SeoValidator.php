@@ -18,6 +18,7 @@ namespace App\Domain\Plugins\Seo;
 
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Types\ContentTypeRegistry;
+use Closure;
 use Teme\Contracts\Editor\HasEditorChecks;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Sitemaps\HasSitemaps;
@@ -268,40 +269,43 @@ final class SeoValidator
         }
 
         $errors = [];
+        // Named by where it is drawn: a tab in Search and social, or a section in the side panel.
+        $side = ($section['placement'] ?? null) === 'side';
+        $say = fn (string $tab, string $panel): string => $side ? $panel : $tab;
 
         foreach (array_keys($section) as $key) {
             if (! in_array($key, ['label', 'description', 'types', 'position', 'placement', 'fields'], true)) {
-                $errors[] = __('A Search and social section can’t have :key.', ['key' => (string) $key]);
+                $errors[] = $say(__('A Search and social section can’t have :key.', ['key' => (string) $key]), __('A side panel section can’t have :key.', ['key' => (string) $key]));
             }
         }
 
         $label = is_string($section['label'] ?? null) ? trim($section['label']) : '';
 
         if ($label === '' || mb_strlen($label) > 24) {
-            $errors[] = __('A Search and social section’s label must be 1 to 24 characters.');
+            $errors[] = $say(__('A Search and social section’s label must be 1 to 24 characters.'), __('A side panel section’s label must be 1 to 24 characters.'));
         }
 
         if (array_key_exists('description', $section) && (! is_string($section['description']) || mb_strlen($section['description']) > 160)) {
-            $errors[] = __('A Search and social section’s description must be text of at most 160 characters.');
+            $errors[] = $say(__('A Search and social section’s description must be text of at most 160 characters.'), __('A side panel section’s description must be text of at most 160 characters.'));
         }
 
         if (array_key_exists('position', $section) && ! in_array($section['position'], self::POSITIONS, true)) {
-            $errors[] = __('A Search and social section’s position must be after-search, after-social or last.');
+            $errors[] = $say(__('A Search and social section’s position must be after-search, after-social or last.'), __('A side panel section’s position must be after-search, after-social or last.'));
         }
 
         if (array_key_exists('placement', $section) && ! in_array($section['placement'], self::PLACEMENTS, true)) {
             $errors[] = __('A Search and social section’s placement must be tab or side.');
         }
 
-        $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, __('A Search and social section'), $checkTypes, everyType: true)];
+        $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, $say(__('A Search and social section'), __('A side panel section')), $checkTypes, everyType: true)];
         $fields = $section['fields'] ?? null;
 
         if (! is_array($fields) || $fields === [] || ! array_is_list($fields)) {
-            return [...$errors, __('A Search and social section needs a list of fields.')];
+            return [...$errors, $say(__('A Search and social section needs a list of fields.'), __('A side panel section needs a list of fields.'))];
         }
 
         if (count($fields) > self::MOST_FIELDS) {
-            $errors[] = __('A Search and social section can hold at most :most fields.', ['most' => self::MOST_FIELDS]);
+            $errors[] = $say(__('A Search and social section can hold at most :most fields.', ['most' => self::MOST_FIELDS]), __('A side panel section can hold at most :most fields.', ['most' => self::MOST_FIELDS]));
         }
 
         $keys = [];
@@ -311,13 +315,13 @@ final class SeoValidator
             $key = is_string($field['key'] ?? null) ? $field['key'] : '';
 
             if (preg_match(self::FIELD_KEY, $key) !== 1) {
-                $errors[] = __('A Search and social field’s key must be lower-case letters, digits and underscores, starting with a letter.');
+                $errors[] = $say(__('A Search and social field’s key must be lower-case letters, digits and underscores, starting with a letter.'), __('A side panel field’s key must be lower-case letters, digits and underscores, starting with a letter.'));
             } elseif (in_array($key, $keys, true)) {
-                $errors[] = __('Two Search and social fields can’t share the key :key.', ['key' => $key]);
+                $errors[] = $say(__('Two Search and social fields can’t share the key :key.', ['key' => $key]), __('Two side panel fields can’t share the key :key.', ['key' => $key]));
             }
 
             $keys[] = $key;
-            $errors = [...$errors, ...$this->fieldErrors($field)];
+            $errors = [...$errors, ...$this->fieldErrors($field, $say)];
         }
 
         return $errors;
@@ -325,32 +329,33 @@ final class SeoValidator
 
     /**
      * @param  array<array-key, mixed>  $field
+     * @param  Closure(string, string): string  $say  picks the tab's or the side panel's words
      *
      * @return list<string>
      */
-    private function fieldErrors(array $field): array
+    private function fieldErrors(array $field, Closure $say): array
     {
         $errors = [];
         $type = is_string($field['type'] ?? null) ? $field['type'] : '';
 
         foreach (array_keys($field) as $key) {
             if (! in_array($key, ['key', 'type', 'label', 'description', 'maxLength', 'options', 'min', 'max', 'summary', 'search'], true)) {
-                $errors[] = __('A Search and social field can’t have :key.', ['key' => (string) $key]);
+                $errors[] = $say(__('A Search and social field can’t have :key.', ['key' => (string) $key]), __('A side panel field can’t have :key.', ['key' => (string) $key]));
             }
         }
 
         if (! array_key_exists($type, self::FIELD_TYPES)) {
-            return [...$errors, __('A Search and social field’s type must be text, textarea, number, boolean, select, url, date, email, multiselect or list.')];
+            return [...$errors, $say(__('A Search and social field’s type must be text, textarea, number, boolean, select, url, date, email, multiselect or list.'), __('A side panel field’s type must be text, textarea, number, boolean, select, url, date, email, multiselect or list.'))];
         }
 
         $label = is_string($field['label'] ?? null) ? trim($field['label']) : '';
 
         if ($label === '' || mb_strlen($label) > 40) {
-            $errors[] = __('A Search and social field’s label must be 1 to 40 characters.');
+            $errors[] = $say(__('A Search and social field’s label must be 1 to 40 characters.'), __('A side panel field’s label must be 1 to 40 characters.'));
         }
 
         if (array_key_exists('description', $field) && (! is_string($field['description']) || mb_strlen($field['description']) > 200)) {
-            $errors[] = __('A Search and social field’s description must be text of at most 200 characters.');
+            $errors[] = $say(__('A Search and social field’s description must be text of at most 200 characters.'), __('A side panel field’s description must be text of at most 200 characters.'));
         }
 
         if (array_key_exists('maxLength', $field) && (! in_array($type, ['text', 'textarea', 'list'], true) || ! is_int($field['maxLength']) || $field['maxLength'] < 1 || $field['maxLength'] > 2_000)) {
@@ -374,7 +379,7 @@ final class SeoValidator
         }
 
         if (array_key_exists('summary', $field) && ! is_bool($field['summary'])) {
-            $errors[] = __('A Search and social field’s summary must be true or false.');
+            $errors[] = $say(__('A Search and social field’s summary must be true or false.'), __('A side panel field’s summary must be true or false.'));
         }
 
         if (array_key_exists('search', $field) && (! is_bool($field['search']) || ($field['search'] && ! in_array($type, self::SEARCHABLE, true)))) {

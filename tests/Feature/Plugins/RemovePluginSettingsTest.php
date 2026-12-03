@@ -87,13 +87,13 @@ it('removes nothing when the password check is refused', function (): void {
 it('tells the plugins screen what saved settings and secrets will go', function (): void {
     $row = collect(app(PluginsScreen::class)->rows())->firstWhere('name', 'tests/tables');
 
-    expect($row['savedData'])->toBe(['saved' => true, 'secrets' => 1, 'items' => 0]);
+    expect($row['savedData'])->toBe(['saved' => true, 'secrets' => 1, 'mayHoldValues' => false]);
 
     app(RemovePluginData::class)->execute(new RemovePluginDataInput('tests/tables', null));
 
     $row = collect(app(PluginsScreen::class)->rows())->firstWhere('name', 'tests/tables');
 
-    expect($row['savedData'])->toBe(['saved' => false, 'secrets' => 0, 'items' => 0]);
+    expect($row['savedData'])->toBe(['saved' => false, 'secrets' => 0, 'mayHoldValues' => false]);
 });
 
 it('deletes the plugin’s download folder with its data, and leaves another plugin’s', function (): void {

@@ -27,6 +27,9 @@ final readonly class PluginSearchFields
     /** What every plugin's key in an item's fields starts with. */
     public const string PREFIX = 'plugin_';
 
+    /** The longest text an import keeps for a plugin that is off, as the longest any field takes. */
+    public const int LONGEST_IMPORTED = 2_000;
+
     public function __construct(
         private SeoPlugins $plugins,
         private SeoValidator $validator,
@@ -112,10 +115,23 @@ final readonly class PluginSearchFields
             }
 
             $fields = array_column($sections[$key]['section']['fields'], null, 'key');
+            $held = is_array($current[$key] ?? null) ? $current[$key] : [];
             $kept = [];
 
             foreach ($values as $name => $value) {
                 $field = $fields[$name] ?? null;
+
+                // A list's blank lines, which the request makes null, are left out before it is checked.
+                if (($field['type'] ?? null) === 'list' && is_array($value) && array_is_list($value)) {
+                    $value = array_values(array_filter($value, fn (mixed $entry): bool => $entry !== null && (! is_string($entry) || trim($entry) !== '')));
+                }
+
+                // What the item already holds, sent back as it is: an import's key the plugin doesn't declare, or a value its field doesn't take, is dropped, never a reason to refuse the save.
+                $unchanged = array_key_exists($name, $held) && $held[$name] === $value;
+
+                if ($unchanged && ($field === null || ! $this->validator->fits($field, $value))) {
+                    continue;
+                }
 
                 if ($field === null) {
                     $errors["fields.{$key}.{$name}"] = __('“:tab” has no field :name.', ['tab' => $sections[$key]['section']['label'], 'name' => (string) $name]);
@@ -176,12 +192,14 @@ final readonly class PluginSearchFields
     /**
      * Whether an imported plugin's values have the shape any section's take:
      * an object of at most the most fields, each a plain value or a list of
-     * them.
+     * them, and no text longer than any field takes.
      */
     private static function carried(mixed $values): bool
     {
+        $fits = fn (mixed $value): bool => is_scalar($value) && (! is_string($value) || mb_strlen($value) <= self::LONGEST_IMPORTED);
+
         return is_array($values) && $values !== [] && ! array_is_list($values) && count($values) <= SeoValidator::MOST_FIELDS
-            && array_all($values, fn (mixed $value): bool => is_scalar($value) || (is_array($value) && array_is_list($value) && count($value) <= SeoValidator::MOST_LIST_ENTRIES && array_all($value, fn (mixed $entry): bool => is_scalar($entry))));
+            && array_all($values, fn (mixed $value): bool => $fits($value) || (is_array($value) && array_is_list($value) && count($value) <= SeoValidator::MOST_LIST_ENTRIES && array_all($value, fn (mixed $entry): bool => $fits($entry))));
     }
 
     /**

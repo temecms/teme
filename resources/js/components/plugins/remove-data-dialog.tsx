@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useHttp } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import PluginsController from '@/actions/App/Http/Admin/PluginsController';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -12,14 +14,15 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { __ } from '@/lib/i18n';
+import { __, __n } from '@/lib/i18n';
 import type { PluginRowPage } from '@/types';
 
 /**
  * Confirms removing a plugin’s recorded tables (I-3442): lists each table
  * with its approximate rows, offers to delete its own values on items too,
- * unticked so they are kept, then the danger button. The password is asked
- * on Teme’s password screen, as Enable is.
+ * unticked so they are kept, then the danger button. The items holding
+ * values are counted only once the dialog opens, and only for a plugin that
+ * may keep some. The password is asked on Teme’s password screen, as Enable is.
  */
 export function RemoveDataDialog({
     plugin,
@@ -31,6 +34,41 @@ export function RemoveDataDialog({
     onConfirm: (plugin: PluginRowPage, deleteValues: boolean) => void;
 }) {
     const [deleteValues, setDeleteValues] = useState(false);
+    const [items, setItems] = useState<{ code: string; count: number } | null>(
+        null,
+    );
+    const { submit } = useHttp();
+    const code = plugin?.savedData.mayHoldValues ? plugin.code : null;
+
+    useEffect(() => {
+        if (code === null) {
+            return;
+        }
+
+        let current = true;
+        void submit(PluginsController.savedValues(code))
+            .then((answer) => {
+                if (current) {
+                    setItems({
+                        code,
+                        count: (answer as { items: number }).items,
+                    });
+                }
+            })
+            .catch(() => undefined);
+
+        return () => {
+            current = false;
+        };
+    }, [code, submit]);
+
+    const itemCount =
+        plugin !== null && items?.code === plugin.code ? items.count : 0;
+    // Nothing else to remove: Confirm waits for the box, so it never deletes nothing.
+    const onlyValues =
+        plugin !== null &&
+        plugin.tables.length === 0 &&
+        !plugin.savedData.saved;
 
     return (
         <Dialog
@@ -38,6 +76,7 @@ export function RemoveDataDialog({
             onOpenChange={(next) => {
                 if (!next) {
                     setDeleteValues(false);
+                    setItems(null);
                     onClose();
                 }
             }}
@@ -92,7 +131,7 @@ export function RemoveDataDialog({
                             )}
                         </ul>
                     </ScrollArea>
-                    {plugin.savedData.items > 0 && (
+                    {itemCount > 0 && (
                         <div className="flex items-start gap-2">
                             <Checkbox
                                 id="remove-data-values"
@@ -109,9 +148,9 @@ export function RemoveDataDialog({
                                     )}
                                 </Label>
                                 <p className="text-ink-2 text-caption">
-                                    {__(
-                                        'They are on :count items, in every version. Left unticked, they are kept.',
-                                        { count: plugin.savedData.items },
+                                    {__n(
+                                        'They are on :count item, in every version. Left unticked, they are kept.|They are on :count items, in every version. Left unticked, they are kept.',
+                                        itemCount,
                                     )}
                                 </p>
                             </div>
@@ -127,9 +166,11 @@ export function RemoveDataDialog({
                             type="button"
                             variant="destructive"
                             data-test="remove-data-confirm"
+                            disabled={onlyValues && !deleteValues}
                             onClick={() => {
                                 onConfirm(plugin, deleteValues);
                                 setDeleteValues(false);
+                                setItems(null);
                             }}
                         >
                             {__('Remove data')}
