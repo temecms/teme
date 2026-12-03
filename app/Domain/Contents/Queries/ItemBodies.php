@@ -34,7 +34,7 @@ final readonly class ItemBodies
 
     /**
      * Returns the published public item's body, or refuses when it isn't a
-     * published public item or its body is too large.
+     * published public item or its body and fields together are too large.
      *
      * @throws ReadRefused
      */
@@ -50,8 +50,9 @@ final readonly class ItemBodies
 
         $revision = ContentRevision::query()->whereKey($content->published_revision_id)->firstOrFail(['id', 'title', 'document', 'fields']);
         $document = (array) $revision->document;
+        $fields = (array) $revision->fields;
 
-        if (strlen((string) json_encode($document)) > self::MOST_BYTES) {
+        if (strlen((string) json_encode($document)) + strlen((string) json_encode($fields)) > self::MOST_BYTES) {
             throw new ReadRefused(__('That item is too large to read in one piece.'));
         }
 
@@ -71,7 +72,7 @@ final readonly class ItemBodies
             (string) $revision->id,
             // A plugin never reads a region's Custom HTML code (docs/architecture/security.md).
             $content->type === CoreTypes::REGION ? RegionCode::redact($document) : $document,
-            $this->snapshots->byHandle((string) $content->type, (array) $revision->fields),
+            $this->snapshots->byHandle((string) $content->type, $fields),
         );
     }
 }

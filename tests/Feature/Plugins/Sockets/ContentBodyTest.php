@@ -102,11 +102,30 @@ it('refuses a body a draft, private, protected, scheduled, trashed or missing it
         },
         'Only a published public item has a body to read.',
     ],
+    'a scheduled item' => [
+        function (User $author): string {
+            $item = lifecycleDraft($author, 'Later harbour');
+            schedFor($item, $author, now()->addDay()->toIso8601String());
+
+            return $item->id;
+        },
+        'Only a published public item has a body to read.',
+    ],
     'a missing item' => [
         fn (): string => '01ARZ3NDEKTSV4RRFFQ69G5FAV',
         'Only a published public item has a body to read.',
     ],
 ]);
+
+it('refuses a body whose fields are too large to read in one piece, with the document', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+    $item = pageArticle($author, 'Heavy fields', words: 1);
+    DB::table('content_revisions')
+        ->where('id', $item->published_revision_id)
+        ->update(['fields' => json_encode(['x' => str_repeat('y', 1_100_000)])]);
+
+    expect(fn () => ($this->reader)()->body($item->id))->toThrow(ReadRefused::class, 'That item is too large to read in one piece.');
+});
 
 it('refuses a body too large to read in one piece', function (): void {
     $author = User::factory()->create()->assignRole('editor');
