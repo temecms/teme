@@ -74,6 +74,12 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         waiting: props.scripts.waiting,
         approve: props.scripts.approver ? approval.approve : undefined,
         busy: approval.busy,
+        websites: {
+            plugin: plugin.code,
+            pluginName: props.scripts.websites.pluginName,
+            rows: props.scripts.websites.rows,
+            approver: props.scripts.approver,
+        },
     };
 
     const waitingCount = Object.values(props.scripts.waiting).reduce(

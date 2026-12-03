@@ -69,6 +69,7 @@ use Teme\Contracts\Insertions\PageFacts;
 use Teme\Contracts\Insertions\PageInsertion;
 use Teme\Contracts\Insertions\PageInsertionContributor;
 use Teme\Contracts\Insertions\PagePosition;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\JobContext;
 use Teme\Contracts\Jobs\JobFailed;
 use Teme\Contracts\Jobs\JobHandler;
@@ -193,6 +194,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0']],
     [PageFacts::class, '1.0.0'],
     [InlineScripts::class, '1.0.0'],
+    [WebsiteSuggestions::class, 'next'],
     [SiteAi::class, '1.0.0'],
     [AiAsk::class, '1.0.0'],
     [AiAnswer::class, '1.0.0'],

@@ -40,7 +40,7 @@ it('records a rebuild a release asks for, once, waiting to be queued (I-3113)', 
 });
 
 it('refuses a rebuild this code doesn\'t know, so the migration that asks for it fails', function (): void {
-    expect(fn () => ReleaseRebuilds::ask('serach'))->toThrow(InvalidArgumentException::class, 'No rebuild is called serach. A release asks only for one of: addresses, search.')
+    expect(fn () => ReleaseRebuilds::ask('serach'))->toThrow(InvalidArgumentException::class, 'No rebuild is called serach. A release asks only for one of: addresses, search, plugin-websites.')
         ->and(DB::table('release_rebuilds')->count())->toBe(0);
 });
 

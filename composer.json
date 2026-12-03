@@ -12,6 +12,7 @@
         "gapple/structured-fields": "2.3.3",
         "inertiajs/inertia-laravel": "^3.3",
         "intervention/image": "^4",
+        "jeremykendall/php-domain-parser": "^6.4.1",
         "laravel/ai": "^1.2",
         "laravel/fortify": "^1.39",
         "laravel/framework": "^13.0",

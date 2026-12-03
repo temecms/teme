@@ -265,7 +265,7 @@ final class SettingsController extends Controller
      *
      * @param  array<string, mixed>  $values
      *
-     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool}|null
+     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>}}|null
      */
     private function pluginScripts(SettingsRegistry $registry, string $group, array $values, Request $request): ?array
     {
@@ -281,6 +281,7 @@ final class SettingsController extends Controller
             'code' => $code,
             'waiting' => CodeScripts::waiting($code, CodeScripts::inSettings($definition->settings, $values)),
             'approver' => CodeScripts::approver($request->user()),
+            'websites' => CodeScripts::websites($code),
         ];
     }
 

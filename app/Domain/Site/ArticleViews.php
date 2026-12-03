@@ -36,6 +36,7 @@ use App\Domain\Site\Insertions\InsertionPoints;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Site\Insertions\PlanBuilder;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
+use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Links\ArticleLinkAttributes;
 use App\Domain\Site\ViewModels\ArticleView;
 use App\Domain\Site\ViewModels\Block;
@@ -227,12 +228,11 @@ final readonly class ArticleViews
             $result = InsertionCleaner::clean($insertion->html, $code === null ? [] : ApprovedScripts::for($code));
             $cleaned[] = new Insertion($insertion->key, $insertion->at, $result['html']);
             $hashes = [...$hashes, ...$result['scripts']];
-            $declared = $code === null || trim($result['html']) === '' ? [] : app(InsertionOrigins::class)->declared($code);
+            // A plugin's markup loads only from websites a person allowed or its consent covers (issue 872).
+            $found = $code === null ? $result['origins'] : app(MarkupWebsites::class)->for($code, $result['origins'], trim($result['html']) !== '');
 
-            foreach ([$result['origins'], $declared] as $found) {
-                foreach ($found as $directive => $hosts) {
-                    $origins[$directive] = array_values(array_unique([...($origins[$directive] ?? []), ...$hosts]));
-                }
+            foreach ($found as $directive => $hosts) {
+                $origins[$directive] = array_values(array_unique([...($origins[$directive] ?? []), ...$hosts]));
             }
         }
 

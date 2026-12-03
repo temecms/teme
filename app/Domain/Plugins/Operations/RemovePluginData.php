@@ -31,6 +31,8 @@ use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
+use App\Domain\Site\Insertions\Websites\PluginWebsite;
+use App\Domain\Site\Insertions\Websites\PluginWebsites;
 use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +131,9 @@ final class RemovePluginData extends BaseOperation implements RequiresElevation
 
         // Its scripts' approvals go with its data (docs/plans/plugin-sockets-2.md, B4).
         PluginScript::query()->where('plugin_code', $record->code)->delete();
+        // And the websites allowed for its markup (issue 872).
+        PluginWebsite::query()->where('plugin_code', $record->code)->delete();
+        DB::afterCommit(PluginWebsites::forget(...));
 
         // So do its permissions, and who held them (docs/plans/plugin-sockets-2.md, A1).
         PluginPermissions::remove($record->code);

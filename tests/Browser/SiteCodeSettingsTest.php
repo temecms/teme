@@ -63,7 +63,7 @@ it('saves code with a wildcard host when the password is fresh', function (): vo
         ->click('[data-test="site-code-add"]')
         ->type('#site-code-name', 'Visitor analytics')
         ->type('#site-code-code', $code)
-        ->type('#site-code-origins', '*.example.org')
+        ->type('#site-code-websites-script', '*.example.org')
         ->click('[data-test="site-code-save"]');
 
     ($this->textShown)($page, 'Code added. Every public page includes “Visitor analytics” in the head.');
@@ -78,7 +78,7 @@ it('asks for a lapsed password in place and keeps the wildcard host', function (
         ->click('[data-test="site-code-add"]')
         ->type('#site-code-name', 'Visitor analytics')
         ->type('#site-code-code', $code)
-        ->type('#site-code-origins', '*.example.org')
+        ->type('#site-code-websites-script', '*.example.org')
         ->click('[data-test="site-code-save"]');
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
@@ -122,7 +122,7 @@ it('saves the hosts the code also connects to, shows what it found, and shows a 
     $add = fn (mixed $page): mixed => $page->click('[data-test="site-code-add"]')
         ->type('#site-code-name', 'Visitor analytics')
         ->type('#site-code-code', $code)
-        ->type('#site-code-origins', 'plausible.io');
+        ->type('#site-code-websites-script', 'plausible.io');
 
     $page = cmSignIn($this->admin)->navigate('/admin/settings/site-code');
     $add($page)
@@ -137,18 +137,18 @@ it('saves the hosts the code also connects to, shows what it found, and shows a 
     cmWaitUntil($page, 'document.querySelector(\'[role="dialog"]\') === null')->click('[data-test="site-code-edit"]');
     ($this->textShown)($page, 'Found in the code: https://stats.example.org.');
 
-    $page->assertValue('#site-code-origins', 'plausible.io')
+    $page->assertValue('#site-code-websites-script', 'plausible.io')
         ->assertSeeIn('[data-test="site-code-found"] code', 'https://stats.example.org')
-        ->assertAttributeContains('#site-code-origins', 'aria-describedby', 'site-code-found')
+        ->assertAttributeContains('#site-code-websites-script', 'aria-describedby', 'site-code-found')
         ->assertNoAccessibilityIssues(3);
 
-    $page->clear('#site-code-origins')
-        ->type('#site-code-origins', 'https://plausible.io')
+    $page->clear('#site-code-websites-script')
+        ->type('#site-code-websites-script', 'plausible.io/js')
         ->click('[data-test="site-code-save"]');
-    ($this->textShown)($page, '“https://plausible.io” isn\'t a host name.');
+    ($this->textShown)($page, '“plausible.io/js” isn’t a website’s name.');
 
-    $page->assertSeeIn('#site-code-origins-error', '“https://plausible.io” isn\'t a host name. Write it as plausible.io or *.example.com, without https://, a path or a port.')
-        ->assertAttribute('#site-code-origins', 'aria-invalid', 'true');
+    $page->assertSeeIn('#site-code-websites-script-error', '“plausible.io/js” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.')
+        ->assertAttribute('#site-code-websites-script', 'aria-invalid', 'true');
 
     expect(SiteCodeEntry::query()->sole()->origins)->toBe(['plausible.io']);
 });

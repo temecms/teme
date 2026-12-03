@@ -25,6 +25,8 @@ final readonly class SaveSiteCodeInput implements OperationInput
         public string $actorId,
         /** @var list<string> */
         public array $origins = [],
+        /** @var array<string, list<string>> each kind's websites, one or more a line, as SiteCodePolicy::KINDS names the kinds (issue 872) */
+        public array $websites = [],
     ) {}
 
     public function actorId(): string

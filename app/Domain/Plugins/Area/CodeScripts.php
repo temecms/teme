@@ -20,6 +20,8 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
 use App\Domain\Site\Insertions\Scripts\ScriptRequests;
+use App\Domain\Site\Insertions\Websites\MarkupWebsites;
+use App\Domain\SiteCode\Queries\PluginWebsitesList;
 use App\Domain\SiteCode\SiteCode;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -69,6 +71,8 @@ final class CodeScripts
             $name = mb_substr($field['name'], 0, 80);
             $before = ScriptRequests::waiting($pluginCode);
             ScriptRequests::fromMarkup($pluginCode, $name, $field['markup'], $actorId);
+            // The websites it names wait under the field too, until a person allows them (issue 872).
+            app(MarkupWebsites::class)->suggestFrom($pluginCode, $field['markup'], $actorId, $name);
             $asked ??= ScriptRequests::waiting($pluginCode) > $before ? $name : null;
         }
 
@@ -140,6 +144,21 @@ final class CodeScripts
         }
 
         return $waiting;
+    }
+
+    /**
+     * The plugin's name, and the websites its markup may load from and
+     * those that wait or were refused, for the box under its code fields
+     * (issue 872), as PluginWebsitesList gives them.
+     *
+     * @return array{pluginName: string, rows: list<array<string, mixed>>}
+     */
+    public static function websites(string $pluginCode): array
+    {
+        $name = PluginRecord::query()->where('code', $pluginCode)->value('name');
+        $label = (is_string($name) ? app(PluginRegistry::class)->find($name)?->manifest?->label() : null) ?? $pluginCode;
+
+        return ['pluginName' => $label, 'rows' => app(PluginWebsitesList::class)->all($pluginCode)];
     }
 
     /**

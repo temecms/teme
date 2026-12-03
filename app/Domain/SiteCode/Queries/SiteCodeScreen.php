@@ -86,6 +86,7 @@ final readonly class SiteCodeScreen
                     'on' => $entry->enabled,
                     'structuredData' => $entry->holdsStructuredData(),
                     'origins' => $entry->origins,
+                    'websites' => (object) $entry->websites,
                     'found' => self::found($entry->code),
                     'changedBy' => $who($entry->updated_by),
                     'changedAt' => CarbonImmutable::parse((string) $entry->updated_at)->utc()->toIso8601String(),

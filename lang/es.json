@@ -209,5 +209,17 @@
     "You’re signed in, so you’ll comment as": "Iniciaste sesión, así que comentarás como",
     "You’ve already said that here.": "Ya dijiste eso aquí.",
     "{1} You’ve sent several comments in a short time. Try again in a minute.|[2,*] You’ve sent several comments in a short time. Try again in :minutes minutes.": "{1} Enviaste varios comentarios en poco tiempo. Inténtalo de nuevo dentro de un minuto.|[2,*] Enviaste varios comentarios en poco tiempo. Inténtalo de nuevo dentro de :minutes minutos.",
-    "Site": "Sitio"
+    "Site": "Sitio",
+    "A suggestion’s note is at most 200 characters.": "La nota de una sugerencia tiene como máximo 200 caracteres.",
+    "A website is suggested by a plugin or found in its markup.": "Un sitio web lo sugiere un plugin o se encuentra en su código.",
+    "A website is suggested for scripts, frames, images or connections.": "Un sitio web se sugiere para scripts, marcos, imágenes o conexiones.",
+    "Choose what the ad loads from the website: scripts, frames, images or connections.": "Elige qué carga el anuncio desde el sitio web: scripts, marcos, imágenes o conexiones.",
+    "Only a website that waits for a decision can be refused.": "Solo se puede rechazar un sitio web que espera una decisión.",
+    "Only an allowed website can be removed.": "Solo se puede quitar un sitio web permitido.",
+    "This plugin isn’t installed.": "Este plugin no está instalado.",
+    "This website was decided on while you had it open.": "Alguien decidió sobre este sitio web mientras lo tenías abierto.",
+    "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "Demasiados sitios web esperan una decisión. Pide a un administrador que revise Ajustes › Código del sitio.",
+    "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "«:value» abarca sitios web que cualquiera puede registrar. Indica un sitio web, o un comodín bajo un dominio que conozcas, como *.example.com.",
+    "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "«:value» es un host compartido donde cualquiera puede publicar un script, así que no se puede permitir para anuncios ni plugins.",
+    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "«:value» no es el nombre de un sitio web. Escríbelo como ads.example.com, o *.example.com para todos los sitios web que hay debajo, sin ruta ni puerto."
 }

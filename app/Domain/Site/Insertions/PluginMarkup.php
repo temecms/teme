@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Site\Insertions;
 
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
+use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Policy\PagePolicy;
 use Illuminate\Contracts\Container\Container;
 
@@ -27,13 +28,14 @@ final readonly class PluginMarkup
 {
     public function __construct(
         private Container $container,
-        private InsertionOrigins $origins,
+        private MarkupWebsites $websites,
     ) {}
 
     /**
-     * The markup, cleaned. Its origins and its plugin's approved scripts
-     * join the page's policy, and, when $hosts and anything is kept, the
-     * hosts the plugin declared for what it inserts.
+     * The markup, cleaned. Its plugin's approved scripts join the page's
+     * policy, and of its origins those a person allowed or the plugin's
+     * consent covers, and, when $hosts and anything is kept, the websites
+     * allowed for the plugin and the hosts it declared for what it inserts.
      *
      * @param  string|null  $code  the plugin's code; null for a contributor that isn't a plugin's
      */
@@ -43,16 +45,13 @@ final readonly class PluginMarkup
         $cleaned = $head ? HeadCleaner::clean($html, $approved) : InsertionCleaner::clean($html, $approved);
         $policy = $this->container->make(PagePolicy::class);
 
-        foreach ($cleaned['origins'] as $directive => $origins) {
-            $policy->allowOrigins($directive, $origins);
-        }
-
         $policy->allowScriptHashes($cleaned['scripts']);
 
-        if ($code !== null && $hosts && trim($cleaned['html']) !== '') {
-            foreach ($this->origins->declared($code) as $directive => $origins) {
-                $policy->allowOrigins($directive, $origins);
-            }
+        // A plugin's markup loads only from websites a person allowed or its consent covers (issue 872).
+        $origins = $code === null ? $cleaned['origins'] : $this->websites->for($code, $cleaned['origins'], $hosts && trim($cleaned['html']) !== '');
+
+        foreach ($origins as $directive => $listed) {
+            $policy->allowOrigins($directive, $listed);
         }
 
         return $cleaned['html'];

@@ -1,3 +1,4 @@
+import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { Head, setLayoutProps } from '@inertiajs/react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
@@ -17,6 +18,8 @@ type PluginScripts = {
     code: string;
     waiting: Record<string, { id: string; script: string }[]>;
     approver: boolean;
+    /** The websites the plugin's markup may load from (issue 872). */
+    websites?: { pluginName: string; rows: PluginWebsiteRow[] };
 };
 
 /**

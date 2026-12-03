@@ -34,11 +34,23 @@ final class SiteCodePolicy
     ];
 
     /**
-     * @param  list<string>  $declared  host names, already checked
+     * Each kind of website an entry may name, and the one directive it
+     * joins (issue 872); `form` only when someone names it.
+     *
+     * @var array<string, string>
+     */
+    public const array KINDS = [
+        'script' => 'script-src', 'style' => 'style-src', 'font' => 'font-src', 'img' => 'img-src',
+        'media' => 'media-src', 'connect' => 'connect-src', 'frame' => 'frame-src', 'form' => 'form-action',
+    ];
+
+    /**
+     * @param  list<string>  $declared  host names, already checked, which join every directive a declared host joins
+     * @param  array<string, list<string>>  $websites  host names by kind, already checked, each joining only its kind's directive
      *
      * @return array{scripts: list<string>, handlers: list<string>, origins: array<string, list<string>>}
      */
-    public static function of(string $code, array $declared): array
+    public static function of(string $code, array $declared, array $websites = []): array
     {
         // HTML's own parser: it turns CR LF into LF and decodes attributes, as a browser does before it hashes.
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$code, LIBXML_NOERROR, 'UTF-8');
@@ -78,6 +90,14 @@ final class SiteCodePolicy
 
             foreach (PagePolicy::DECLARED as $directive) {
                 $origins[$directive]['https://'.$host] = true;
+            }
+        }
+
+        foreach ($websites as $kind => $hosts) {
+            foreach (isset(self::KINDS[$kind]) ? $hosts : [] as $host) {
+                if (preg_match(HostPattern::PATTERN, $host) === 1) {
+                    $origins[self::KINDS[$kind]]['https://'.$host] = true;
+                }
             }
         }
 

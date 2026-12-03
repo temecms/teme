@@ -83,6 +83,9 @@ enum SecurityEventType: string
     case RequestRefused = 'request.refused';
     case GateRulesPublished = 'gate.published';
     case GateRulesWithdrawn = 'gate.withdrawn';
+    case PluginWebsiteAllowed = 'plugin_website.allowed';
+    case PluginWebsiteRefused = 'plugin_website.refused';
+    case PluginWebsiteRemoved = 'plugin_website.removed';
 
     /**
      * Counted per subject, address and hour instead of one row each.

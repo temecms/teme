@@ -209,5 +209,17 @@
     "You’re signed in, so you’ll comment as": "आप साइन इन हैं, इसलिए कमेंट इस नाम से जाएगा:",
     "You’ve already said that here.": "आप यह बात यहाँ पहले ही कह चुके हैं।",
     "{1} You’ve sent several comments in a short time. Try again in a minute.|[2,*] You’ve sent several comments in a short time. Try again in :minutes minutes.": "{1} आपने थोड़े समय में कई कमेंट भेज दिए हैं। एक मिनट बाद दोबारा कोशिश करें।|[2,*] आपने थोड़े समय में कई कमेंट भेज दिए हैं। :minutes मिनट बाद दोबारा कोशिश करें।",
-    "Site": "साइट"
+    "Site": "साइट",
+    "A suggestion’s note is at most 200 characters.": "किसी सुझाव का नोट अधिकतम 200 अक्षरों का होता है।",
+    "A website is suggested by a plugin or found in its markup.": "कोई वेबसाइट किसी प्लगइन द्वारा सुझाई जाती है या उसके मार्कअप में मिलती है।",
+    "A website is suggested for scripts, frames, images or connections.": "कोई वेबसाइट स्क्रिप्ट, फ़्रेम, चित्र या कनेक्शन के लिए सुझाई जाती है।",
+    "Choose what the ad loads from the website: scripts, frames, images or connections.": "चुनें कि विज्ञापन वेबसाइट से क्या लोड करता है: स्क्रिप्ट, फ़्रेम, चित्र या कनेक्शन।",
+    "Only a website that waits for a decision can be refused.": "केवल वही वेबसाइट अस्वीकार की जा सकती है जो फ़ैसले की प्रतीक्षा में हो।",
+    "Only an allowed website can be removed.": "केवल अनुमति पाई वेबसाइट ही हटाई जा सकती है।",
+    "This plugin isn’t installed.": "यह प्लगइन इंस्टॉल नहीं है।",
+    "This website was decided on while you had it open.": "जब यह वेबसाइट आपके पास खुली थी, तभी इस पर फ़ैसला हो गया।",
+    "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "बहुत सारी वेबसाइटें फ़ैसले की प्रतीक्षा में हैं। किसी व्यवस्थापक से सेटिंग्स › साइट कोड देखने को कहें।",
+    "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "“:value” में वे वेबसाइटें आती हैं जिन्हें कोई भी पंजीकृत कर सकता है। एक वेबसाइट बताएँ, या अपने जाने-पहचाने डोमेन के नीचे एक वाइल्डकार्ड, जैसे *.example.com।",
+    "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "“:value” एक साझा होस्ट है जहाँ कोई भी स्क्रिप्ट प्रकाशित कर सकता है, इसलिए विज्ञापनों या प्लगइनों के लिए इसकी अनुमति नहीं दी जा सकती।",
+    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "“:value” किसी वेबसाइट का नाम नहीं है। इसे ads.example.com के रूप में लिखें, या उसके नीचे की हर वेबसाइट के लिए *.example.com, बिना पाथ या पोर्ट के।"
 }

@@ -17,6 +17,7 @@ namespace App\Domain\Deployment;
 
 use App\Domain\Addresses\Jobs\RecomputeAddresses;
 use App\Domain\Contents\Jobs\ReindexSearchJob;
+use App\Domain\Site\Insertions\Jobs\KeepPluginWebsitesJob;
 use App\Domain\Support\Security\JobActor;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,14 +33,16 @@ final readonly class ReleaseRebuilds
      *
      * @var list<string>
      */
-    public const array KEYS = ['addresses', 'search'];
+    public const array KEYS = ['addresses', 'search', 'plugin-websites'];
 
     /**
      * Records that this release needs $rebuild, called in a migration's
      * up(). Asked again after it was queued, it waits to be queued again.
      * search rebuilds only items whose search_config is NULL or another
      * language's, so a migration asking for it first sets search_config to
-     * NULL on the items it wants rebuilt; addresses moves every address.
+     * NULL on the items it wants rebuilt; addresses moves every address;
+     * plugin-websites keeps the websites in the ad code each plugin saved
+     * before the update, for the plugins the migration marked.
      *
      * @throws InvalidArgumentException for one this code doesn't know, which fails the migration
      */
@@ -64,6 +67,7 @@ final readonly class ReleaseRebuilds
         return match ($rebuild) {
             'addresses' => new RecomputeAddresses($actor),
             'search' => new ReindexSearchJob($actor),
+            'plugin-websites' => new KeepPluginWebsitesJob($actor),
             default => null,
         };
     }
