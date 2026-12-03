@@ -21,22 +21,20 @@ use Teme\Contracts\Updates\HasPartHealth;
 use Teme\Contracts\Updates\HasUpdaterOfItsOwn;
 use Teme\Contracts\Updates\PlatformRefused;
 use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\Start;
 use Teme\Contracts\Updates\UpdaterPlatform;
 
 /**
  * The updater's driver for Dokploy, over one DokployService: a Compose service or one Application. A release is
- * started by setting the image, replacing the Compose file when the template released a newer one, and deploying;
- * Dokploy lists a deployment only later, so the id this driver gives holds the newest deployment it saw before it
- * asked, and the deployment is the newest one that isn't that. The id also holds the Compose file a switch back
- * puts in place again. Dokploy's own text is never read into a sentence.
+ * started by setting the image, replacing the Compose file when the template released a newer one, and deploying.
+ * Dokploy lists a deployment only later, so core counts the newest one that isn't the one it saw before it asked;
+ * the Compose file replaced is handed to core before the first change, for a switch back to put in place again.
+ * Dokploy's own text is never read into a sentence.
  *
  * @since next
  */
 final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfItsOwn, UpdaterPlatform
 {
-    /** What marks an id this driver made. */
-    private const string PREFIX = 'dokploy1.';
-
     public function __construct(
         private readonly DokployService $service,
         private readonly ComposeTemplate $template,
@@ -55,55 +53,52 @@ final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfIt
         return DokploySettings::declared();
     }
 
-    public function start(string $version, string $title, ?string $replacing = null): string
+    public function start(Start $start): void
     {
-        $image = ImageName::for($version);
-        $earlier = $replacing === null ? null : self::decode($replacing);
-        $after = $this->newest()?->id;
-        $keep = $earlier['compose'] ?? null;
+        $keep = null;
         $put = null;
 
-        if ($replacing === null) {
-            // Decided before anything is changed: a refusal here leaves the service as it was.
+        if (! $start->again) {
+            // Decided before anything is changed: a refusal here leaves the service as it was, and records nothing.
             $change = $this->composeChange();
             $keep = $change['old'] ?? null;
             $put = $change['new'] ?? null;
-        } elseif ($earlier !== null && $earlier['version'] !== $version) {
-            // A switch back puts the file the first ask replaced back in place, in the same deploy.
-            $put = $keep;
+            // The file the deploy replaces is kept before the first change, for a switch back to put in place again.
+            $start->began($keep);
+        } else {
+            // A switch back puts the file the first ask replaced back in place, in the same deploy; asking again
+            // for the same release changes only the image.
+            $put = $start->undo;
         }
 
-        $before = $replacing === null ? $this->service->image(ImageSetting::Site) : null;
-
         try {
-            $this->service->setImage(ImageSetting::Site, $image);
+            $this->service->setImage(ImageSetting::Site, ImageName::for($start->version));
 
             if ($put !== null) {
                 $this->service->setCompose($put);
             }
         } catch (PlatformRefused $refused) {
-            if ($replacing === null) {
+            if (! $start->again) {
                 // Nothing was deployed, so the containers are the old ones: the settings go back.
-                $this->putBack($before, $keep);
+                $this->putBack($start->running, $keep);
             }
 
             throw $refused;
         }
 
-        $this->service->deploy($title);
-
-        return self::encode($after, $version, $keep);
+        try {
+            $this->service->deploy($start->title);
+        } catch (PlatformRefused $refused) {
+            // The deploy may have been queued: the site is switched back.
+            throw PlatformRefused::afterAsking($refused->getMessage());
+        }
     }
 
-    public function deployment(?string $id = null): ?Deployment
+    public function deployment(): ?Deployment
     {
         $newest = $this->newest();
 
         if ($newest === null) {
-            return null;
-        }
-
-        if ($id !== null && $newest->id === (self::decode($id)['after'] ?? null)) {
             return null;
         }
 
@@ -128,10 +123,9 @@ final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfIt
 
             return null;
         } catch (PlatformRefused $refused) {
-            // Teme's own words: the services build every refusal themselves, never from Dokploy's answer.
-            return $refused->getMessage() === Sentences::NO_KEY
-                ? __('Updating from Tools › Updates needs a Dokploy API key. Paste it below.')
-                : $refused->getMessage();
+            // Teme's own words: the services build every refusal themselves, never from Dokploy's answer. Settings ›
+            // Updates translates it where it shows it, for each viewer, so a missing key points to the field below.
+            return $refused->getMessage();
         }
     }
 
@@ -149,15 +143,10 @@ final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfIt
         return $this->service->hasUpdaterOfItsOwn();
     }
 
-    public function startUpdater(string $version, string $title): string
+    public function startUpdater(string $version, string $title): void
     {
-        $image = ImageName::for($version);
-        $after = $this->newest()?->id;
-
-        $this->service->setImage(ImageSetting::Updater, $image);
+        $this->service->setImage(ImageSetting::Updater, ImageName::for($version));
         $this->service->deploy($title);
-
-        return self::encode($after, $version, null);
     }
 
     public function refusal(string $from, string $to): ?string
@@ -235,14 +224,12 @@ final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfIt
     }
 
     /**
-     * Sets the image, and the compose file the first ask replaced, back on Dokploy; deploys nothing.
+     * Sets the old release's image, and the compose file the first ask replaced, back on Dokploy; deploys nothing.
      */
-    private function putBack(?string $image, ?string $compose): void
+    private function putBack(string $running, ?string $compose): void
     {
         try {
-            if ($image !== null) {
-                $this->service->setImage(ImageSetting::Site, $image);
-            }
+            $this->service->setImage(ImageSetting::Site, ImageName::for($running));
 
             if ($compose !== null) {
                 $this->service->setCompose($compose);
@@ -250,38 +237,5 @@ final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfIt
         } catch (PlatformRefused) {
             // Dokploy is what failed: the reason already given is the one to show.
         }
-    }
-
-    private static function encode(?string $after, string $version, ?string $compose): string
-    {
-        return self::PREFIX.rtrim(strtr(base64_encode((string) gzcompress(json_encode(['after' => $after, 'version' => $version, 'compose' => $compose], JSON_THROW_ON_ERROR))), '+/', '-_'), '=');
-    }
-
-    /**
-     * What an id holds. An id that isn't this driver's own is the deployment the service listed before it was asked,
-     * as an earlier release recorded it.
-     *
-     * @return array{after: ?string, version: ?string, compose: ?string}
-     */
-    private static function decode(string $id): array
-    {
-        $plain = ['after' => $id, 'version' => null, 'compose' => null];
-
-        if (! str_starts_with($id, self::PREFIX)) {
-            return $plain;
-        }
-
-        $json = gzuncompress((string) base64_decode(strtr(substr($id, strlen(self::PREFIX)), '-_', '+/'), true));
-        $held = is_string($json) ? json_decode($json, true) : null;
-
-        if (! is_array($held)) {
-            return ['after' => null, 'version' => null, 'compose' => null];
-        }
-
-        return [
-            'after' => is_string($held['after'] ?? null) ? $held['after'] : null,
-            'version' => is_string($held['version'] ?? null) ? $held['version'] : null,
-            'compose' => is_string($held['compose'] ?? null) ? $held['compose'] : null,
-        ];
     }
 }

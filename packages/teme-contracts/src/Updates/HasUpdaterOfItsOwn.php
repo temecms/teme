@@ -29,7 +29,7 @@ interface HasUpdaterOfItsOwn
     public function hasUpdaterOfItsOwn(): bool;
 
     /**
-     * Asks the host to restart the updater on this release and returns the host's id for the deployment it began.
+     * Asks the host to restart the updater on this release.
      * Core asks once more if the host lists nothing, and never waits on the updater replacing itself.
      *
      * @param  string  $version  the release the updater should run
@@ -39,5 +39,5 @@ interface HasUpdaterOfItsOwn
      *
      * @since next
      */
-    public function startUpdater(string $version, string $title): string;
+    public function startUpdater(string $version, string $title): void;
 }

@@ -10,6 +10,7 @@ use Teme\Contracts\Updates\HasUpdaterOfItsOwn;
 use Teme\Contracts\Updates\PartHealth;
 use Teme\Contracts\Updates\PlatformRefused;
 use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\Start;
 use Teme\Contracts\Updates\UpdaterPlatform;
 use Teme\Contracts\Updates\UpdaterPlatformRegistrar;
 
@@ -61,6 +62,7 @@ it('gives every updater contract its @since and nothing from a framework', funct
     [DeploymentState::class],
     [PartHealth::class],
     [PlatformRefused::class],
+    [Start::class],
     [PlatformUnreadable::class],
 ]);
 

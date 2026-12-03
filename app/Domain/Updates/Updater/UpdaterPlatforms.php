@@ -32,8 +32,8 @@ final class UpdaterPlatforms implements UpdaterPlatformRegistrar
     /** @var array<string, Closure(): bool> */
     private array $automatic = [];
 
-    /** The updater's reported driver name, read once; false until read. */
-    private string|false|null $reported = false;
+    /** The driver name the updater reported, once learned for a request that needs it; null until then. */
+    private ?string $reported = null;
 
     public function register(string $name, Closure $make, ?Closure $automatic = null): void
     {
@@ -78,22 +78,13 @@ final class UpdaterPlatforms implements UpdaterPlatformRegistrar
         return null;
     }
 
-    private function reported(): ?string
-    {
-        if ($this->reported === false) {
-            $this->reported = app(Heartbeats::class)->reportedPlatform();
-        }
-
-        return $this->reported;
-    }
-
     /**
      * The name Settings › Updates goes by: this container's own choice, else the driver the updater reported. The web
      * container of a Compose site chooses nothing, since only the `updater` service has TEME_UPDATER_PLATFORM.
      */
     public function shown(): ?string
     {
-        return $this->chosen() ?? $this->reported();
+        return $this->chosen() ?? $this->reported;
     }
 
     /**
@@ -102,20 +93,20 @@ final class UpdaterPlatforms implements UpdaterPlatformRegistrar
     public function report(): void
     {
         app(Heartbeats::class)->reportPlatform($this->chosen());
-        $this->reported = false;
     }
 
     /**
-     * Forgets the name read from the updater's report, so the next read asks again.
+     * Reads the driver name the updater last reported, for a container that chooses nothing. Only the requests that
+     * show or save Settings › Updates ask; everything else declares every installed driver's settings.
      */
-    public function forgetReported(): void
+    public function learn(): void
     {
-        $this->reported = false;
+        $this->reported = $this->chosen() === null ? app(Heartbeats::class)->reportedPlatform() : null;
     }
 
     /**
      * The settings Settings › Updates declares: the shown driver's, and none for a name no driver has. When no
-     * container has chosen one and no updater has reported, the settings of every installed driver, so nothing a
+     * container has chosen one and none has been learned from the updater, the settings of every installed driver, so nothing a
      * site had goes missing.
      *
      * @return list<Setting>

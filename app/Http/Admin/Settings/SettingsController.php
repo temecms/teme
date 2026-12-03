@@ -66,6 +66,8 @@ final class SettingsController extends Controller
             return to_route('settings.show', ['group' => $page]);
         }
 
+        $this->learnDriver($page);
+
         $data = $form->find(SettingsPlacement::groupShownOn($page));
 
         abort_if($data === null, 404);
@@ -146,6 +148,7 @@ final class SettingsController extends Controller
 
         $actorId = (string) $request->user()?->getAuthIdentifier();
         $page = SettingsPlacement::pageShowing($group);
+        $this->learnDriver($page);
 
         try {
             $result = $save->execute(new SaveSettingsPageInput(
@@ -196,6 +199,17 @@ final class SettingsController extends Controller
     }
 
     /**
+     * Before Settings › Updates is shown or saved, learns which driver the updater runs: the web container of a
+     * Compose site has no TEME_UPDATER_PLATFORM of its own.
+     */
+    private function learnDriver(string $page): void
+    {
+        if ($page === UpdatesSettings::GROUP) {
+            app(UpdaterPlatforms::class)->learn();
+        }
+    }
+
+    /**
      * The sentence Settings › Updates says above its form: that no installed driver has the name the server gives
      * (naming the ones that are), else the driver's own sentence from its last check.
      */
@@ -209,7 +223,8 @@ final class SettingsController extends Controller
                 : __('TEME_UPDATER_PLATFORM names “:name”, but no installed driver has that name. The installed drivers are :names.', ['name' => (string) $platforms->shown(), 'names' => implode(', ', $names)]);
         }
 
-        return $sentence;
+        // The driver's sentence is in English; each viewer reads it in their own language.
+        return $sentence === null ? null : __($sentence);
     }
 
     /**

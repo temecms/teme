@@ -41,6 +41,7 @@ use Teme\Contracts\Updates\HasUpdaterOfItsOwn;
 use Teme\Contracts\Updates\PartHealth;
 use Teme\Contracts\Updates\PlatformRefused;
 use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\Start;
 use Teme\Contracts\Updates\UpdaterPlatform;
 
 final readonly class UpdateRunner
@@ -232,8 +233,7 @@ final readonly class UpdateRunner
             return;
         }
 
-        // Until the driver has given the deployment's id there is none to count: a crash between the ask and the record.
-        $deployment = $this->counted($entry, needsMark: true);
+        $deployment = $this->counted($entry);
 
         if ($deployment?->state === DeploymentState::Failed && $this->age($entry) >= self::LIST_GRACE_SECONDS) {
             $this->failDeploy($update, "The platform’s deployment of Teme {$update->to} ended in error before the deploy ran. See the service’s deployment log on the platform.");
@@ -279,19 +279,35 @@ final readonly class UpdateRunner
             $detail = self::ASKED_ANYWAY;
         }
 
-        $mark = DB::table('deploy_runs')->max('finished_at');
-        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, runsAfter: $mark === null ? null : CarbonImmutable::parse((string) $mark)->format('Y-m-d\TH:i:s.uP'));
+        $finished = DB::table('deploy_runs')->max('finished_at');
+        $runsAfter = $finished === null ? null : CarbonImmutable::parse((string) $finished)->format('Y-m-d\TH:i:s.uP');
+        $recorded = false;
+
+        // The driver says when its own checks have passed and before it changes anything: only then is the step
+        // recorded, with the deployment the host listed before the ask and what a switch back will need.
+        $began = function (?string $undo) use ($update, $detail, $runsAfter, $latest, &$recorded): void {
+            $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, runsAfter: $runsAfter, mark: $latest?->id, compose: $undo);
+            $recorded = true;
+        };
 
         try {
-            $id = $this->platform->start($update->to, "Teme {$update->to}");
+            $this->platform->start(new Start($update->to, "Teme {$update->to}", $update->from, onBegan: $began));
         } catch (PlatformRefused $refused) {
+            if ($refused->asked) {
+                // The host may have queued the deploy: the old release is put back.
+                throw $refused;
+            }
+
             // Nothing was deployed, and the driver has put back anything it changed: the update ends.
             $this->end($update, UpdateStatus::Failed, $refused->getMessage());
 
             return;
         }
 
-        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, mark: $id);
+        if (! $recorded) {
+            // A driver with nothing to keep: recorded as soon as it has asked.
+            $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, runsAfter: $runsAfter, mark: $latest?->id);
+        }
     }
 
     /**
@@ -486,18 +502,16 @@ final readonly class UpdateRunner
 
         try {
             if ($state === UpdateStep::PENDING) {
-                $this->record($update, UpdateStep::Updater, UpdateStep::STARTED);
-                $id = $this->platform->startUpdater($update->to, "Teme {$update->to}, the updater");
-                $this->record($update, UpdateStep::Updater, UpdateStep::STARTED, mark: $id);
-            } elseif ($this->counted($entry, needsMark: true) === null) {
+                $this->recordAsking($update, UpdateStep::Updater);
+                $this->platform->startUpdater($update->to, "Teme {$update->to}, the updater");
+            } elseif ($this->counted($entry) === null) {
                 if ($this->age($entry) < self::LIST_GRACE_SECONDS) {
                     return;
                 }
 
                 if ($this->mayAskAgain($entry)) {
                     $this->record($update, UpdateStep::Updater, UpdateStep::STARTED, $entry['detail'] ?? null, asks: 2);
-                    $id = $this->platform->startUpdater($update->to, "Teme {$update->to}, the updater");
-                    $this->record($update, UpdateStep::Updater, UpdateStep::STARTED, $entry['detail'] ?? null, mark: $id);
+                    $this->platform->startUpdater($update->to, "Teme {$update->to}, the updater");
                 }
             }
         } catch (PlatformRefused|PlatformUnreadable) {
@@ -577,10 +591,22 @@ final readonly class UpdateRunner
             return;
         }
 
-        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED);
-        // The deployment it replaces goes with the ask, for a driver that kept something there to put back.
-        $id = $this->platform->start($update->from, "Teme {$update->from}, switched back", $this->deployMark($update));
-        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, mark: $id);
+        // The deployment the host lists now is marked first, so a crash or an unreadable host after it never
+        // counts the forward deployment as the switch back's.
+        $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, mark: $latest?->id);
+        $this->startOld($update, $entry);
+    }
+
+    /**
+     * Asks the host for the old release again, with the text the deploy step kept for it.
+     *
+     * @param  array<string, mixed>  $entry  the deploy step's record
+     *
+     * @throws PlatformRefused
+     */
+    private function startOld(TemeUpdate $update, array $entry): void
+    {
+        $this->platform->start(new Start($update->from, "Teme {$update->from}, switched back", $update->to, again: true, undo: is_string($entry['compose'] ?? null) ? $entry['compose'] : null));
     }
 
     /**
@@ -596,8 +622,7 @@ final readonly class UpdateRunner
                 $this->switchBackFailed($update, 'the service didn’t finish deploying within 15 minutes');
             } elseif ($this->mayAskAgain($entry)) {
                 $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $entry['detail'] ?? null, asks: 2);
-                $id = $this->platform->start($update->from, "Teme {$update->from}, switched back", $this->deployMark($update));
-                $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $entry['detail'] ?? null, mark: $id);
+                $this->startOld($update, $entry);
             }
 
             return;
@@ -734,14 +759,13 @@ final readonly class UpdateRunner
     }
 
     /**
-     * Returns the deployment with that id, or the host's newest when there is no id, or null when it lists none; a
-     * refused read is PlatformUnreadable.
+     * Returns the host's newest deployment, or null when it lists none; a refused read is PlatformUnreadable.
      *
      * @throws PlatformUnreadable
      */
-    private function latest(?string $id = null): ?Deployment
+    private function latest(): ?Deployment
     {
-        return $this->platform->deployment($id);
+        return $this->platform->deployment();
     }
 
     /**
@@ -773,44 +797,43 @@ final readonly class UpdateRunner
         $this->end->execute(new EndTemeUpdateInput($update->id, $status, $error));
     }
 
-    private function record(TemeUpdate $update, UpdateStep $step, string $state, ?string $detail = null, ?string $backupRunId = null, ?string $deployRunId = null, ?int $asks = null, ?string $runsAfter = null, ?string $mark = null): void
+    private function record(TemeUpdate $update, UpdateStep $step, string $state, ?string $detail = null, ?string $backupRunId = null, ?string $deployRunId = null, ?int $asks = null, ?string $runsAfter = null, ?string $mark = null, ?string $compose = null): void
     {
         // A step that starts from another state has asked the platform once, as its record is made.
         $asks ??= $state === UpdateStep::STARTED && $update->state($step) !== UpdateStep::STARTED ? 1 : null;
 
-        $this->record->execute(new RecordTemeUpdateStepInput($update->id, $step, $state, $detail, $backupRunId, $deployRunId, $asks, $runsAfter, $mark));
+        $this->record->execute(new RecordTemeUpdateStepInput($update->id, $step, $state, $detail, $backupRunId, $deployRunId, $asks, $runsAfter, $mark, compose: $compose));
     }
 
     /**
-     * Asks once more for the deploy of the service, for a step whose deployment never listed or was lost, and keeps
-     * the id of the new ask on the step.
+     * Records the step started, with the newest deployment the host lists now as its mark. The host is read
+     * first, so a refusal there leaves the step as it was.
+     */
+    private function recordAsking(TemeUpdate $update, UpdateStep $step): void
+    {
+        $this->record($update, $step, UpdateStep::STARTED, mark: $this->latest()?->id);
+    }
+
+    /**
+     * Asks once more for the deploy of the service, for a step whose deployment never listed or was lost. Its mark
+     * stays: the deployment it counts is still the newest one the host listed after it.
      *
      * @param  array<string, mixed>  $entry
      */
     private function askAgain(TemeUpdate $update, UpdateStep $step, array $entry): void
     {
         $this->record($update, $step, UpdateStep::STARTED, $entry['detail'] ?? null, asks: 2);
-        $id = $this->platform->start($update->to, "Teme {$update->to}", $this->deployMark($update));
-        $this->record($update, $step, UpdateStep::STARTED, $entry['detail'] ?? null, mark: $id);
+        $this->platform->start(new Start($update->to, "Teme {$update->to}", $update->from, again: true));
     }
 
     /**
-     * Returns the id the host gave the deployment the update's steps count: the latest one any step holds, since each
-     * step starts from the one before it and an ask made again gives the step in hand a new one.
+     * Returns the deployment the host listed before the deploy step asked, which the later steps count against.
      */
     private function deployMark(TemeUpdate $update): ?string
     {
-        $found = null;
+        $mark = $update->entry(UpdateStep::Deploy)['mark'] ?? null;
 
-        foreach ([UpdateStep::Deploy, UpdateStep::Web, UpdateStep::Worker, UpdateStep::WorkerLong, UpdateStep::Scheduler, UpdateStep::Check] as $step) {
-            $mark = $update->entry($step)['mark'] ?? null;
-
-            if (is_string($mark)) {
-                $found = $mark;
-            }
-        }
-
-        return $found;
+        return is_string($mark) ? $mark : null;
     }
 
     /**
@@ -833,23 +856,16 @@ final readonly class UpdateRunner
     }
 
     /**
-     * Returns the deployment the step asked for, by the id the host gave it, or the host's newest when the step holds
-     * none, and null when the host lists none, or the one it lists is a cancelled one, which is a job the host lost
-     * and never a failure. A step that must hold an id (needsMark) counts nothing without one. No clock is compared.
+     * Returns the host's newest deployment when the step asked for it: not the one the host listed before the step
+     * asked, and not a cancelled one, which is a job the host lost and never a failure. No clock is compared.
      *
      * @param  array<string, mixed>  $entry
      */
-    private function counted(array $entry, bool $needsMark = false): ?Deployment
+    private function counted(array $entry): ?Deployment
     {
-        $mark = is_string($entry['mark'] ?? null) ? $entry['mark'] : null;
+        $deployment = $this->latest();
 
-        if ($needsMark && $mark === null) {
-            return null;
-        }
-
-        $deployment = $this->latest($mark);
-
-        if ($deployment === null || $deployment->state === DeploymentState::Cancelled) {
+        if ($deployment === null || $deployment->id === ($entry['mark'] ?? null) || $deployment->state === DeploymentState::Cancelled) {
             return null;
         }
 

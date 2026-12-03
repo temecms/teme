@@ -17,9 +17,12 @@ use Teme\Contracts\Updates\Deployment;
 use Teme\Contracts\Updates\DeploymentState;
 use Teme\Contracts\Updates\PartHealth;
 use Teme\Contracts\Updates\PlatformRefused;
+use Teme\Contracts\Updates\PlatformUnreadable;
 use Teme\Contracts\Updates\UpdaterPlatform;
 use Tests\Fixtures\Updates\FakeUpdaterPlatform;
+use Tests\Fixtures\Updates\FakeUpdaterPlatformGuarded;
 use Tests\Fixtures\Updates\FakeUpdaterPlatformWithHealth;
+use Tests\Fixtures\Updates\FakeUpdaterPlatformWithUpdater;
 
 /*
  * The runner against a driver that knows only the published interface: no image, no Compose file, no updater of
@@ -59,7 +62,8 @@ beforeEach(function (): void {
     $this->states = fn (): array => array_column(json_decode((string) DB::table('teme_updates')->value('steps'), true), 'state', 'step');
 });
 
-it('starts the release by its version, keeps the host’s id for the deployment, and watches that deployment', function (): void {
+it('starts the release by its version, marks the deployment the host listed before it asked, and counts the newest one after', function (): void {
+    $this->platform->deployments[] = new Deployment('old', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
     ($this->request)();
     $this->site = '0.1.0-rc.15';
     ($this->tick)();
@@ -68,9 +72,10 @@ it('starts the release by its version, keeps the host’s id for the deployment,
 
     expect(($this->row)()->status)->toBe('done')
         ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15'])
-        ->and(($this->entry)('deploy')['mark'])->toBe('h1')
-        ->and(($this->entry)('web')['mark'])->toBe('h1')
-        ->and(($this->entry)('check')['mark'])->toBe('h1');
+        ->and(($this->entry)('deploy')['mark'])->toBe('old')
+        ->and(($this->entry)('deploy')['compose'])->toBe('the file the deploy replaces')
+        ->and(($this->entry)('web')['mark'])->toBe('old')
+        ->and(($this->entry)('check')['mark'])->toBe('old');
 });
 
 it('passes the parts the host can’t read as checked by the host once the deployment has succeeded, and runs no updater of its own', function (): void {
@@ -106,7 +111,107 @@ it('waits for a part’s health when the host can read it', function (): void {
         ->and(($this->entry)('worker')['detail'])->toBeNull();
 });
 
-it('switches back by starting the old version, naming the deployment it replaces', function (): void {
+it('asks the host’s own updater to restart after the site is proven, when the host runs one', function (): void {
+    ($this->use)($host = new FakeUpdaterPlatformWithUpdater);
+    $host->deployments[] = new Deployment('old', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
+    ($this->request)();
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    $this->site = '0.1.0-rc.15';
+    ($this->ticks)(20);
+
+    expect(($this->row)()->status)->toBe('done')
+        ->and($host->calls)->toBe(['start 0.1.0-rc.15', 'startUpdater 0.1.0-rc.15'])
+        ->and(($this->entry)('updater')['detail'])->toBe('asked to start on 0.1.0-rc.15')
+        ->and(($this->entry)('updater')['mark'])->toBe('h2');
+});
+
+it('ends the request before it begins when the host’s own guard says no, recording nothing', function (): void {
+    ($this->use)($host = new FakeUpdaterPlatformGuarded);
+    $host->refusal = 'The host says it can’t be updated yet.';
+    ($this->request)();
+
+    ($this->ticks)(3);
+
+    expect(($this->row)()->status)->toBe('failed')
+        ->and(($this->row)()->error)->toBe('The host says it can’t be updated yet.')
+        ->and($host->calls)->toBe([]);
+});
+
+it('records nothing and ends the request failed when the driver refuses before it says it began', function (): void {
+    $this->platform->refuseBeforeBegan = new PlatformRefused('The host said no.');
+    ($this->request)();
+
+    ($this->ticks)(3);
+
+    expect(($this->row)()->status)->toBe('failed')
+        ->and(($this->row)()->error)->toBe('The host said no.')
+        ->and(($this->states)()['deploy'])->toBe('pending')
+        ->and($this->platform->calls)->toBe([]);
+});
+
+it('ends the request failed, without a switch back, when the driver refused and put back what it had changed', function (): void {
+    $this->platform->refuseAfterBegan = new PlatformRefused('The host refused the setting.');
+    ($this->request)();
+
+    ($this->ticks)(4);
+
+    expect(($this->row)()->status)->toBe('failed')
+        ->and(($this->row)()->error)->toBe('The host refused the setting.')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15']);
+});
+
+it('switches back, with what the driver kept, when the host refuses the deploy it was asked for', function (): void {
+    $this->platform->refuseDeploy = true;
+    ($this->request)();
+
+    ($this->ticks)(6);
+
+    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 again, undo the file the deploy replaces']);
+
+    $this->site = '0.1.0-rc.14';
+    ($this->ticks)(8);
+
+    expect(($this->row)()->status)->toBe('failed')
+        ->and(($this->row)()->error)->toBe('The host refused the deploy.');
+});
+
+it('has written down the deployment seen before the ask, and what a switch back needs, before the driver changes anything', function (): void {
+    $this->platform->deployments[] = new Deployment('old', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
+    $this->platform->dieAfterBegan = true;
+    ($this->request)();
+
+    expect(fn () => ($this->tick)())->toThrow(RuntimeException::class);
+
+    expect(($this->states)()['deploy'])->toBe('started')
+        ->and(($this->entry)('deploy')['mark'])->toBe('old')
+        ->and(($this->entry)('deploy')['compose'])->toBe('the file the deploy replaces');
+
+    // The next pass finds no deployment after the one it saw, asks once more after the grace, and keeps what it kept.
+    $this->platform->dieAfterBegan = false;
+    $this->travel(31)->seconds();
+    ($this->ticks)(2);
+
+    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.15 again'])
+        ->and(($this->entry)('deploy')['compose'])->toBe('the file the deploy replaces');
+});
+
+it('does not ask twice when the updater died after the host was asked to deploy', function (): void {
+    $this->platform->deployments[] = new Deployment('old', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
+    $this->platform->dieAfterDeploy = true;
+    ($this->request)();
+
+    expect(fn () => ($this->tick)())->toThrow(RuntimeException::class);
+
+    $this->platform->dieAfterDeploy = false;
+    $this->travel(31)->seconds();
+    ($this->ticks)(3);
+
+    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15'])
+        ->and(($this->entry)('deploy')['mark'])->toBe('old');
+});
+
+it('switches back by starting the old version, with what the first ask kept', function (): void {
     ($this->request)();
     ($this->tick)();
     updDeployed('0.1.0-rc.15', 0);
@@ -117,18 +222,34 @@ it('switches back by starting the old version, naming the deployment it replaces
     ($this->ticks)(8);
 
     expect(($this->row)()->status)->toBe('switched_back')
-        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 (replacing h1)']);
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 again, undo the file the deploy replaces']);
 });
 
-it('ends the request failed, changing nothing more, when the driver refuses the start', function (): void {
-    $this->platform->refuseStart = new PlatformRefused('The host said no.');
+it('marks the deployment the host lists first when it switches back, so the forward one is never read as the switch back’s', function (): void {
+    $this->platform->outcome = DeploymentState::Failed;
+    $this->platform->unreadableStarts = [2 => new PlatformUnreadable('The host can’t be read.')];
     ($this->request)();
+    ($this->tick)();
+    $this->travel(31)->seconds();
+    ($this->ticks)(3);                       // the forward deployment failed: the switch back begins, and its ask is unreadable
+
+    expect(($this->states)()['deploy'])->toBe('started')
+        ->and(($this->entry)('deploy')['mark'])->toBe('h1');
 
     ($this->ticks)(3);
 
+    expect(($this->row)()->status)->toBe('running');
+
+    // The forward deployment, failed, is not the switch back's: it asks again after the grace, and only then.
+    $this->platform->outcome = DeploymentState::Succeeded;
+    $this->travel(31)->seconds();
+    ($this->ticks)(2);
+    $this->site = '0.1.0-rc.14';
+    ($this->ticks)(8);
+
     expect(($this->row)()->status)->toBe('failed')
-        ->and(($this->row)()->error)->toBe('The host said no.')
-        ->and($this->platform->calls)->toBe([]);
+        ->and(($this->row)()->error)->not->toContain('Switching back')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 again, undo the file the deploy replaces']);
 });
 
 it('never counts another deployment for the one it asked for, and treats a cancelled one as lost', function (): void {
@@ -136,7 +257,6 @@ it('never counts another deployment for the one it asked for, and treats a cance
     ($this->request)();
     ($this->tick)();
     updDeployed('0.1.0-rc.15', 0);
-    $this->platform->deployments['other'] = new Deployment('other', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
     ($this->ticks)(3);
 
     expect(($this->states)()['web'])->toBe('started');
@@ -147,7 +267,7 @@ it('never counts another deployment for the one it asked for, and treats a cance
     $this->travel(31)->seconds();
     ($this->ticks)(3);
 
-    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.15 (replacing h1)']);
+    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.15 again']);
 });
 
 it('counts nothing for a host that can’t be read just now, and carries on when it can', function (): void {

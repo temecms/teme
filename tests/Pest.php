@@ -4830,14 +4830,6 @@ function hkPng(int $width, int $height): string
 /**
  * The Dokploy API key as Settings › Updates keeps it, encrypted in the updates group; null removes it.
  */
-/**
- * The Dokploy driver over a service, as the updater's own tests build it.
- */
-function dokployDriver(DokployService $service): DokployDriver
-{
-    return new DokployDriver($service, new ComposeTemplate);
-}
-
 function dpKey(?string $key): void
 {
     app(SettingsWriter::class)->write(new SettingsWrite(
@@ -4845,4 +4837,12 @@ function dpKey(?string $key): void
         values: [],
         secrets: [DokploySettings::API_KEY => $key],
     ));
+}
+
+/**
+ * The Dokploy driver over a service, as the updater's own tests build it.
+ */
+function dokployDriver(DokployService $service): DokployDriver
+{
+    return new DokployDriver($service, new ComposeTemplate);
 }

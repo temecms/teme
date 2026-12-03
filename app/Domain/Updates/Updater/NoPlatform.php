@@ -16,6 +16,7 @@ use Teme\Contracts\Updates\Deployment;
 use Teme\Contracts\Updates\GuardsUpdate;
 use Teme\Contracts\Updates\PlatformRefused;
 use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\Start;
 use Teme\Contracts\Updates\UpdaterPlatform;
 
 final class NoPlatform implements GuardsUpdate, UpdaterPlatform
@@ -28,12 +29,12 @@ final class NoPlatform implements GuardsUpdate, UpdaterPlatform
         return 'No platform';
     }
 
-    public function start(string $version, string $title, ?string $replacing = null): string
+    public function start(Start $start): void
     {
         throw new PlatformRefused(self::SENTENCE);
     }
 
-    public function deployment(?string $id = null): ?Deployment
+    public function deployment(): ?Deployment
     {
         throw new PlatformUnreadable(self::SENTENCE);
     }

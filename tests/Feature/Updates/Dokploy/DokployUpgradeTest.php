@@ -10,16 +10,19 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Sleep;
-use Teme\UpdaterDokploy\ComposeHash;
 
 /*
  * A site set up for Dokploy before the drivers moved out of core: TEME_UPDATER_PLATFORM=dokploy, the token pasted in
- * Settings › Updates, and the Compose service's environment as it was. It updates through every step as before:
- * the same calls to Dokploy in the same order, and the same records on the update's row.
+ * Settings › Updates, and the Compose service's environment as it was. Each scenario runs the update and compares
+ * every call Dokploy was sent, reads included and in order, and the full records of the update's steps, with what
+ * the release before the move made for the same scenario (tests/Fixtures/Updates/dokploy-before-the-move.json).
+ * With TEME_DUMP_UPGRADE_FIXTURE set to a path, the same scenarios write that file instead; that is how the fixture
+ * was made, on the release before the move.
  */
 
 uses(RefreshDatabase::class);
@@ -34,6 +37,7 @@ beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
     Notification::fake();
     Sleep::fake();
+    Carbon::setTestNow('2026-12-03 10:00:00');
     updSite('0.1.0-rc.14', ['0.1.0-rc.15', '0.1.0-rc.14']);
     config([
         'teme.updater.platform' => 'dokploy',
@@ -53,6 +57,9 @@ beforeEach(function (): void {
     $this->site = '0.1.0-rc.14';
     $this->oldCompose = "services:\n  web: {image: old}\n";
     $this->newCompose = "services:\n  web: {image: new}\n";
+    // The compose hash is the same function in the release before the move and now, in another namespace.
+    $this->hash = fn (string $text): string => (is_dir(base_path('packages/teme-updater-dokploy')) ? 'Teme\\UpdaterDokploy\\ComposeHash' : 'App\\Domain\\Updates\\Updater\\ComposeHash')::of($text);
+    $this->failing = [];
 
     // Dokploy as the test leaves it: the service's environment and compose file, its deployments, and every call it was sent.
     $this->dokploy = (object) ['env' => "APP_KEY=base64:planted\nTEME_IMAGE={$this->old}\nTEME_UPDATER_IMAGE={$this->old}\n", 'compose' => $this->oldCompose, 'deployments' => [], 'calls' => [], 'titles' => []];
@@ -62,6 +69,14 @@ beforeEach(function (): void {
         DUP_BASE.'/api/*' => function (Request $request) {
             $procedure = substr((string) parse_url($request->url(), PHP_URL_PATH), strlen('/api/'));
             $this->dokploy->calls[] = $procedure;
+
+            // A call the scenario has Dokploy refuse, once.
+            if (isset($this->failing[$procedure])) {
+                $status = $this->failing[$procedure];
+                unset($this->failing[$procedure]);
+
+                return Http::response('', $status);
+            }
 
             expect($request->header('x-api-key'))->toBe([DUP_TOKEN]);
 
@@ -78,7 +93,7 @@ beforeEach(function (): void {
                 default => Http::response('', 404),
             };
         },
-        DUP_HASHES => Http::response(['format' => 1, 'current' => ComposeHash::of($this->newCompose), 'released' => [ComposeHash::of($this->oldCompose), ComposeHash::of($this->newCompose)]]),
+        DUP_HASHES => Http::response(['format' => 1, 'current' => ($this->hash)($this->newCompose), 'released' => [($this->hash)($this->oldCompose), ($this->hash)($this->newCompose)]]),
         DUP_TEMPLATE => fn () => Http::response($this->newCompose),
         'https://example.org/up' => fn () => Http::response('', 200, ['X-Teme-Version' => $this->site]),
     ]);
@@ -87,6 +102,50 @@ beforeEach(function (): void {
     $this->writes = fn (): array => array_values(array_filter($this->dokploy->calls, fn (string $call): bool => in_array($call, ['compose.saveEnvironment', 'compose.update', 'compose.deploy'], true)));
     $this->steps = fn (): array => json_decode((string) DB::table('teme_updates')->value('steps'), true);
 });
+
+/**
+ * Runs one scenario's update to its end and returns what it made: every call Dokploy was sent in order, the titles
+ * it was given, what it was left with, how the update ended, and the full records of its steps.
+ *
+ * @return array<string, mixed>
+ */
+function dupOutcome(object $test): array
+{
+    $row = DB::table('teme_updates')->first();
+
+    return [
+        'calls' => $test->dokploy->calls,
+        'titles' => $test->dokploy->titles,
+        'env' => $test->dokploy->env,
+        'compose' => $test->dokploy->compose,
+        'status' => $row->status,
+        'error' => $row->error,
+        'steps' => ($test->steps)(),
+    ];
+}
+
+/**
+ * Compares a scenario with the fixture, or writes it there when the fixture is being made.
+ *
+ * @param  array<string, mixed>  $outcome
+ */
+function dupCheck(string $scenario, array $outcome): void
+{
+    $dump = getenv('TEME_DUMP_UPGRADE_FIXTURE');
+
+    if (is_string($dump) && $dump !== '') {
+        $all = is_file($dump) ? json_decode((string) file_get_contents($dump), true, flags: JSON_THROW_ON_ERROR) : [];
+        $all[$scenario] = $outcome;
+        file_put_contents($dump, json_encode($all, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
+        expect(true)->toBeTrue();
+
+        return;
+    }
+
+    $fixture = json_decode((string) file_get_contents(base_path('tests/Fixtures/Updates/dokploy-before-the-move.json')), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($outcome)->toBe($fixture[$scenario]);
+}
 
 it('updates a site set up before the move through every step, with the calls and records it always had', function (): void {
     app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.15', UpdateKind::Update, null));
@@ -98,16 +157,9 @@ it('updates a site set up before the move through every step, with the calls and
         ($this->tick)();
     }
 
-    $row = DB::table('teme_updates')->first();
+    expect(DB::table('teme_updates')->value('status'))->toBe('done');
 
-    expect($row->status)->toBe('done')
-        ->and($row->error)->toBeNull()
-        ->and(array_column(($this->steps)(), 'state', 'step'))->toBe(['deploy' => 'done', 'web' => 'done', 'worker' => 'done', 'worker-long' => 'done', 'scheduler' => 'done', 'check' => 'done', 'updater' => 'done'])
-        ->and(($this->writes)())->toBe(['compose.saveEnvironment', 'compose.update', 'compose.deploy', 'compose.saveEnvironment', 'compose.deploy'])
-        ->and($this->dokploy->titles)->toBe(['Teme 0.1.0-rc.15', 'Teme 0.1.0-rc.15, the updater'])
-        ->and($this->dokploy->env)->toBe("APP_KEY=base64:planted\nTEME_IMAGE={$this->new}\nTEME_UPDATER_IMAGE={$this->new}\n")
-        ->and($this->dokploy->compose)->toBe($this->newCompose)
-        ->and(array_column(($this->steps)(), 'detail', 'step')['updater'])->toBe('asked to start on 0.1.0-rc.15');
+    dupCheck('update', dupOutcome($this));
 });
 
 it('puts the old image and the old compose file back in one deploy when the new release never answers', function (): void {
@@ -129,8 +181,51 @@ it('puts the old image and the old compose file back in one deploy when the new 
     }
 
     expect(DB::table('teme_updates')->value('status'))->toBe('switched_back')
-        ->and(($this->writes)())->toBe(['compose.saveEnvironment', 'compose.update', 'compose.deploy', 'compose.saveEnvironment', 'compose.update', 'compose.deploy'])
-        ->and($this->dokploy->env)->toContain("TEME_IMAGE={$this->old}")
-        ->and($this->dokploy->compose)->toBe($this->oldCompose)
-        ->and($this->dokploy->titles)->toBe(['Teme 0.1.0-rc.15', 'Teme 0.1.0-rc.14, switched back']);
+        ->and($this->dokploy->compose)->toBe($this->oldCompose);
+
+    dupCheck('switch back', dupOutcome($this));
+});
+
+it('puts the old image and the old compose file back when Dokploy refuses the first deploy', function (): void {
+    $this->failing = ['compose.deploy' => 500];
+    app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.15', UpdateKind::Update, null));
+
+    foreach (range(1, 6) as $ignored) {
+        ($this->tick)();
+    }
+
+    $this->site = '0.1.0-rc.14';
+
+    foreach (range(1, 10) as $ignored) {
+        ($this->tick)();
+    }
+
+    expect($this->dokploy->compose)->toBe($this->oldCompose)
+        ->and($this->dokploy->env)->toContain("TEME_IMAGE={$this->old}");
+
+    dupCheck('refused deploy', dupOutcome($this));
+});
+
+it('puts the settings back and ends the update when Dokploy refuses the image setting', function (): void {
+    $this->failing = ['compose.saveEnvironment' => 500];
+    app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.15', UpdateKind::Update, null));
+
+    foreach (range(1, 5) as $ignored) {
+        ($this->tick)();
+    }
+
+    dupCheck('refused setting', dupOutcome($this));
+});
+
+it('ends the update without changing anything when the compose file was edited on the server', function (): void {
+    $this->dokploy->compose = "services:\n  web: {image: edited}\n";
+    app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.15', UpdateKind::Update, null));
+
+    foreach (range(1, 5) as $ignored) {
+        ($this->tick)();
+    }
+
+    expect($this->dokploy->compose)->toBe("services:\n  web: {image: edited}\n");
+
+    dupCheck('edited compose', dupOutcome($this));
 });
