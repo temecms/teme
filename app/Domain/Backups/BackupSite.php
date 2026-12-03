@@ -442,6 +442,26 @@ final readonly class BackupSite
             throw new BackupRefused($appKey->sentence($place->name), [...$outcomes, $place->id => PlaceOutcome::failed($appKey, $place->name)]);
         }
 
+        // The list of plugins and themes installed from the admin, for a server that has any folder for them (issue 643).
+        $extensions = null;
+        $list = ExtensionsList::current();
+
+        if ($list !== null) {
+            $this->stillLocked();
+            $say('Keeping the list of installed plugins and themes with the backup.');
+            $extensions = $this->restic->run(
+                $repository,
+                ['backup', ...BackupSnapshots::partFlags($runId, BackupSnapshots::EXTENSIONS), '--stdin', '--stdin-filename', BackupSnapshots::EXTENSIONS_FILE],
+                input: $list,
+            );
+
+            if (! $extensions->succeeded()) {
+                $this->log('keeping the list of plugins and themes', $place, $extensions);
+
+                throw new BackupRefused($extensions->sentence($place->name), [...$outcomes, $place->id => PlaceOutcome::failed($extensions, $place->name)]);
+            }
+        }
+
         $this->stillLocked();
         $say('Writing the manifest.');
         $written = $this->restic->run(
@@ -460,7 +480,7 @@ final readonly class BackupSite
         $tables = $manifest->tables();
         $added = 0;
 
-        foreach ([$dump, $files, $appKey, $written] as $part) {
+        foreach (array_filter([$dump, $files, $appKey, $extensions, $written]) as $part) {
             $added += (int) ($part->message('summary')['data_added'] ?? 0);
         }
 

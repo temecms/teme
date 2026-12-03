@@ -19,14 +19,18 @@ use App\Domain\Extensions\CorePins;
 use App\Domain\Extensions\ExtensionAction;
 use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Models\ExtensionSourceRecord;
+use App\Domain\Extensions\Operations\AskForNextRestoredExtension;
 use App\Domain\Extensions\Operations\BeginExtensionRequest;
 use App\Domain\Extensions\Operations\EndExtensionRequest;
+use App\Domain\Extensions\Operations\Input\AskForNextRestoredExtensionInput;
 use App\Domain\Extensions\Operations\Input\BeginExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\EndExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\RecordExtensionStepInput;
 use App\Domain\Extensions\Operations\RecordExtensionStep;
+use App\Domain\Extensions\Operations\RequestExtensionChange;
 use App\Domain\Extensions\RequestStatus;
 use App\Domain\Extensions\RequestStep;
+use App\Domain\Extensions\RestoredExtensionQueue;
 use App\Domain\Extensions\Sources\DirectorySource;
 use App\Domain\Extensions\Sources\ExtensionRequest;
 use App\Domain\Extensions\Sources\ExtensionSource;
@@ -101,7 +105,8 @@ final class InstallerRunner
     /** Whether a request runs now, so the loop looks again sooner. */
     public function running(): bool
     {
-        return DB::table('extension_requests')->where('status', RequestStatus::Running->value)->exists();
+        return DB::table('extension_requests')->whereIn('status', [RequestStatus::Running->value, RequestStatus::Requested->value])->exists()
+            || (RestoredExtensionQueue::hasPending() && ! DB::table('extension_requests')->whereIn('status', RequestExtensionChange::OPEN)->exists());
     }
 
     /**
@@ -113,6 +118,9 @@ final class InstallerRunner
         $row = DB::table('extension_requests')->whereIn('status', ['requested', 'running', 'waiting'])->orderBy('requested_at')->first();
 
         if ($row === null) {
+            // The next plugin or theme a restored backup listed, now that none is open (issue 643).
+            app(AskForNextRestoredExtension::class)->execute(new AskForNextRestoredExtensionInput);
+
             // A request cancelled from the admin ended without the installer: what it left is cleared here.
             $this->sweep();
 

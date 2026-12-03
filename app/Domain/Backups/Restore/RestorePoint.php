@@ -21,6 +21,7 @@ final readonly class RestorePoint
     /**
      * @param  list<array{role: string, from: string, to: string}>  $mediaPairs
      * @param  list<array{name: string, repository_id: string}>  $placesBefore
+     * @param  array{project: array<string, mixed>, lock: array<string, mixed>}|null  $extensions  the backup's list of plugins and themes, when it holds one
      */
     public function __construct(
         public RestorePlan $plan,
@@ -32,5 +33,6 @@ final readonly class RestorePoint
         public array $mediaPairs,
         public array $placesBefore,
         public bool $named = false,
+        public ?array $extensions = null,
     ) {}
 }

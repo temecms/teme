@@ -76,8 +76,8 @@ Plugins and themes in the extensions folder are not part of the image, so updati
 
 ## Backing up the folder
 
-Backups don't hold the extensions folder yet. A site restored onto a new server comes back with its plugins' settings and data but not their code. Until backups hold it, keep a copy of the current copy's `composer.json` and `composer.lock`: they list every package installed from the admin and its exact version, so you can ask for the same ones again on the new server.
+Every backup holds the list of what is installed from the admin: the current copy's `composer.json` and `composer.lock`, a few kilobytes naming each package and its exact version. The packages' code isn't in the backup, because the installer fetches it again from where it came from. You do nothing extra.
 
-```bash
-docker compose exec -T installer tar -czf - -C /var/teme/extensions/current composer.json composer.lock > extensions.tar.gz
-```
+After a restore, Teme asks for the same plugins and themes at the same versions, one install request each, as if you had pressed **Add plugin** for them. They wait for the installer, so start it if it isn't running (`docker compose run --rm installer --once`, or `php artisan teme:installer --once` as the folder's owner). The restore itself runs no Composer and writes nothing to the folder. A plugin comes back as not enabled: enable it again on Site › Plugins.
+
+A package that can't be fetched again, such as one from a private source whose key isn't saved here, or one its author has removed, isn't left out silently. Settings › Status lists it, and the request that failed says why on the Install requests tab. Install it from another source, or leave it out. A backup made before this release, or on a server with no extensions folder, holds no list, and the restore says so.

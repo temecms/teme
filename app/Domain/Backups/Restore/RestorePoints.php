@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Backups\Restore;
 
 use App\Domain\Backups\BackupDestinationKind;
+use App\Domain\Backups\ExtensionsList;
 use App\Domain\Backups\Manifest;
 use App\Domain\Backups\Models\BackupDestination;
 use App\Domain\Backups\NewPlace;
@@ -79,6 +80,7 @@ final readonly class RestorePoints
         $say('Reading the backup of '.$this->inSiteZone($run->time)->format('j F Y \a\t H:i').'.');
         $manifest = $this->manifest($repository, $run, $placeName);
         $appKey = $this->appKey($repository, $run, $placeName);
+        [$extensions, $extensionsNote] = $this->extensions($repository, $run, $placeName);
 
         $compatible = RestoreCompatibility::check($manifest);
         $media = MediaRestore::pairs($manifest);
@@ -111,7 +113,7 @@ final readonly class RestorePoints
         }
 
         // Where a role the backup left in a bucket is (I-3456).
-        $notes = [...$compatible['notes'], ...$media['notes']];
+        $notes = [...$compatible['notes'], ...$media['notes'], ...($extensionsNote === null ? [] : [$extensionsNote])];
 
         if ($unfinished !== null) {
             $since = $this->inSiteZone(CarbonImmutable::parse($unfinished['since']))->format('j F Y \a\t H:i');
@@ -146,6 +148,7 @@ final readonly class RestorePoints
             $media['pairs'],
             $placesBefore,
             $request->from !== null,
+            $extensions,
         );
     }
 
@@ -381,6 +384,35 @@ final readonly class RestorePoints
 
             throw new RestoreRefused(["This backup’s APP_KEY couldn’t be read from {$place}."]);
         }
+    }
+
+    /**
+     * The list of plugins and themes the backup holds (issue 643): its
+     * composer.json and composer.lock, decoded, or null with a note for the
+     * plan when the backup has none (made before backups kept it, or on a
+     * server with no extensions folder) or its copy can't be read. Never
+     * stops a restore: the packages are fetched again afterwards, and the
+     * site's own data doesn't wait for them.
+     *
+     * @return array{0: array{project: array<string, mixed>, lock: array<string, mixed>}|null, 1: string|null}
+     */
+    private function extensions(ResticRepository $repository, SnapshotRun $run, string $place): array
+    {
+        if (! isset($run->parts[BackupSnapshots::EXTENSIONS])) {
+            return [null, null];
+        }
+
+        $read = $this->restic->run($repository, ['dump', $run->parts[BackupSnapshots::EXTENSIONS], BackupSnapshots::EXTENSIONS_FILE], timeout: PlaceRepositories::ANSWER_SECONDS);
+        $part = $read->succeeded() ? $read->json() : null;
+        $list = is_array($part) ? ExtensionsList::read($part) : null;
+
+        if ($list === null) {
+            Log::warning("Backups: reading the list of plugins and themes at {$place}: {$read->detail()}");
+
+            return [null, 'This backup’s list of installed plugins and themes couldn’t be read, so they aren’t asked for again. Add them again from Site › Plugins and Site › Themes.'];
+        }
+
+        return [$list, null];
     }
 
     /**

@@ -63,6 +63,12 @@ The other banner has the same lead: some changes can show late. It says that a p
 
 The banner repeats the first thing wrong with the backups, in the words of the backups screen. Choose **See the backups** and read the verdict; the page [backups](backups.md) explains it. An administrator sees this banner.
 
+## What to do when the banner says plugins or themes from the backup couldn't be fetched
+
+<!-- banner: ExtensionsFromBackup -->
+
+After a site is restored, Teme asks for the plugins and themes the backup listed, one after another, once the installer is running. The banner names the ones it couldn't get back: a package from a private source whose key isn't saved here, one its author has removed, or one from a source this server doesn't allow. Choose **See the install requests**, read why on the request that failed, then install the package again from another source from the Plugins or Themes screen, or leave it out. The banner goes when each is installed or asked for again. An administrator sees it.
+
 ## What to do when the banner says no menu is chosen
 
 <!-- banner: NavigationSlotsBound -->
