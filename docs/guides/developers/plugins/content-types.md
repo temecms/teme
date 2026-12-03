@@ -28,6 +28,12 @@ Teme reads the file before it enables the plugin. A missing file, one that isn't
 
 While the plugin is enabled its types, taxonomies and fields work like any other: they are in the menu, the lists and the editor, their items are at their addresses on the site, and search, sitemaps, feeds and the REST API include them. Settings › Types shows each with your plugin's mark and "Comes from" its name, read-only. Nobody changes their keys, names, addresses or fields there, and nobody deletes them: your updates do.
 
+## Fields on posts and pages
+
+The file may also add fields to the site's own types, such as `post` and `page`, with no type of its own: list them under `fields` with that `type`. They are site fields the plugin owns, as a type's fields are: each kept in items under its ULID `key`, drawn with the other fields in the editor's Details, read-only in Settings › Types, and taken off the editor while the plugin is off, each item keeping its value. They suit a field the site owner should see as part of the type.
+
+A value that belongs to the plugin itself, such as a focus keyphrase its jobs fill in, goes under `searchSection` instead (see the [search engine plugins guide](seo.md)): kept under the plugin's own key, drawn under the plugin's name, read and written through the content doors as `own`, and deleted with the plugin's data when someone asks.
+
 ## Taking over types a site already has
 
 A site may already have the type you bring, made by hand or by an import. If a type, taxonomy or field in your file has the same key as one on the site, enabling makes it your plugin's, keeping all its items and values. A field is also found by its type and its handle, keeping the site's own key, because items keep their values under it.
