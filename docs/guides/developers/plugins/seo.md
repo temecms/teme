@@ -57,7 +57,7 @@ Declare `searchSection` and core draws the plugin's own fields in the editor, ma
 
 The `label` is at most 24 characters. A `description` of at most 160 characters may follow it. `types` names the content types whose editor shows the fields, any of the site's, the plugin's own among them, or `["*"]` alone for every content type. A theme's regions never show them.
 
-`placement` says where the editor draws them: `tab`, the default, a tab in Search and social, or `side`, a section in the side panel, under the item's taxonomies. For a tab, the `position` is `after-search`, `after-social` or `last`, the default.
+`placement` says where the editor draws them: `tab`, the default, a tab in Search and social, or `side`, a section in the side panel, under the item's taxonomies, which starts closed so it never crowds the panel. A check that names one of its fields opens it. For a tab, the `position` is `after-search`, `after-social` or `last`, the default.
 
 Give one to 24 fields. Each has a `key` of lower-case letters, digits and underscores, starting with a letter, a `label` of at most 40 characters, an optional `description` of at most 200, and a type:
 
@@ -165,4 +165,4 @@ Each call has two seconds. Pages are cached and purged as core's are: when a lis
 
 ## What the person agrees to
 
-When the plugin is turned on, the Plugins screen and `teme:plugins:enable` say in plain words what each part may do: check the types named and show what it finds, add a tab to Search and social or a section to the editor's side panel whose values are saved with each item, add tags and structured data to public pages, and add its sitemaps to the index, naming them.
+When the plugin is turned on, the Plugins screen and `teme:plugins:enable` say in plain words what each part may do: check the types named and show what it finds, add a tab to Search and social or a section to the editor's side panel whose values are saved with each item, and that the words of fields marked `search: true` are found by the site's public search, add tags and structured data to public pages, and add its sitemaps to the index, naming them.

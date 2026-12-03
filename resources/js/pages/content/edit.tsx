@@ -1093,6 +1093,17 @@ export default function ContentEdit(page: ContentEditPage) {
                     setSearchTab(own.key);
                 }
             });
+
+            // A side section starts closed: open it before going to its field.
+            const trigger = document.getElementById(`editor-side-${own.key}`);
+
+            if (
+                own.placement === 'side' &&
+                trigger?.getAttribute('aria-expanded') === 'false'
+            ) {
+                flushSync(() => trigger.click());
+            }
+
             document
                 .getElementById(pluginFieldId(own.key, result.ownField))
                 ?.focus();

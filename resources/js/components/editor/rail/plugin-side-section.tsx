@@ -12,8 +12,9 @@ type Values = Record<string, unknown>;
 /**
  * A plugin's own fields in the editor's side panel
  * (docs/guides/developers/plugins/seo.md): a rail section under the
- * plugin's name and mark, its line, then each field over its control. Drawn
- * by core from the manifest; its values are saved with the item's revision.
+ * plugin's name and mark, its line, then each field over its control. It
+ * starts closed, so a plugin never crowds the panel. Drawn by core from the
+ * manifest; its values are saved with the item's revision.
  */
 export function PluginSideSection({
     tab,
@@ -46,6 +47,7 @@ export function PluginSideSection({
             plugin={tab.plugin}
             triggerId={`editor-side-${tab.key}`}
             testId={`side-section-${tab.code}`}
+            defaultOpen={false}
         >
             <div className="grid gap-4 px-3 pt-1 pb-4">
                 {tab.description !== '' && (
