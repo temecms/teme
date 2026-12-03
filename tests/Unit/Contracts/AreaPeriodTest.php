@@ -82,3 +82,16 @@ it('refuses a period with an unknown id or a bad date', function (): void {
         ->and(fn () => new AreaPeriod(AreaPeriod::LAST_7_DAYS, '1 Jan', '2026-01-07', '2025-12-25', '2025-12-31'))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('builds today and yesterday, each against the same day a week before', function (): void {
+    $now = new DateTimeImmutable('2026-12-03 09:00:00', new DateTimeZone('UTC'));
+
+    expect(AreaPeriods::of(AreaPeriod::TODAY, 'UTC', $now))->toMatchObject(['start' => '2026-12-03', 'end' => '2026-12-03', 'compareStart' => '2026-11-26', 'compareEnd' => '2026-11-26'])
+        ->and(AreaPeriods::of(AreaPeriod::YESTERDAY, 'UTC', $now))->toMatchObject(['start' => '2026-12-02', 'end' => '2026-12-02', 'compareStart' => '2026-11-25', 'compareEnd' => '2026-11-25']);
+});
+
+it('builds the last 12 months, and compares them with the 12 months before', function (): void {
+    $now = new DateTimeImmutable('2026-12-03 12:00:00', new DateTimeZone('UTC'));
+
+    expect(AreaPeriods::of(AreaPeriod::LAST_12_MONTHS, 'UTC', $now))->toMatchObject(['start' => '2026-01-01', 'end' => '2026-12-03', 'compareStart' => '2025-01-01', 'compareEnd' => '2025-12-31']);
+});

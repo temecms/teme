@@ -117,7 +117,7 @@ Implement `HasRecordHeader` beside `PluginArea` to supply a record's status pill
 
 Implement `HasAreaCounts` to answer counts by page id for the area's tabs. Core loads them after the page; until they arrive other tabs show a quiet "Counting" pill. The open tab still uses its first table's total when you send none. A missing, failed or over-large count shows no number.
 
-Core offers six statistics periods (`Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `This month`, `Last month`, `This year`) when a page has figures or charts. Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
+Core offers these statistics periods when a page has figures or charts: `Today` and `Yesterday` (each compared with the same day a week before), `Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `Last 12 months` (compared with the 12 months before), `This month`, `Last month` and `This year`. Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
 
 Exactly which calls receive the period: `figures`, `chart` and `rows` receive it, as `$context->period` and, for `rows`, also as the `TableQuery`'s `period`. `values`, `save`, `act`, `header` and the tab `counts` do not; a record's own figures come from `values`, which has no period. Home panels use the last 30 days for their figures, charts and tables.
 

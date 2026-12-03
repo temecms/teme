@@ -68,15 +68,17 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('defaults the overview to the last 30 days and lists the six periods', function (): void {
+it('defaults the overview to the last 30 days and lists the periods in order', function (): void {
     $this->actingAs($this->editor)
         ->get(route('plugins.area.show', ['code' => 'placard']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('period.id', AreaPeriod::LAST_30_DAYS)
-            ->where('period.options.0.label', 'Last 7 days')
-            ->where('period.options.1.label', 'Last 30 days')
-            ->where('period.options.5.label', 'This year')
+            ->where('period.options.0.label', 'Today')
+            ->where('period.options.1.label', 'Yesterday')
+            ->where('period.options.3.label', 'Last 30 days')
+            ->where('period.options.5.label', 'Last 12 months')
+            ->where('period.options.8.label', 'This year')
             ->has('period.range')
             ->has('period.compare'));
 });
