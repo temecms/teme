@@ -8,6 +8,15 @@ const AXES = {
   both: "overflow-auto",
 } as const
 
+// Each axis holds the wheel in only the direction it scrolls: a sideways area
+// still lets the page scroll up and down, because overflow-x makes it a
+// vertical scroll container too (issue 434).
+const OVERSCROLL = {
+  y: "overscroll-y-contain",
+  x: "overscroll-x-contain",
+  both: "overscroll-contain",
+} as const
+
 /**
  * Every scrolling area (docs/architecture/design-system.md, sections 2.14
  * and 4.40): the scrollbar's style comes from the base rules. An area that
@@ -27,8 +36,9 @@ function ScrollArea({
     <div
       data-slot="scroll-area"
       className={cn(
-        "min-h-0 min-w-0 overscroll-contain",
+        "min-h-0 min-w-0",
         AXES[axis],
+        OVERSCROLL[axis],
         label !== undefined &&
           "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className
