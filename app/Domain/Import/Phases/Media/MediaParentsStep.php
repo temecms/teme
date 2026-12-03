@@ -77,7 +77,7 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
             SQL, [$context->sourceId, $cursor ?? '', self::PAGE]);
 
         $messages = [];
-        // One choice for the whole import: pages lead to the file, or to the post they were uploaded for (#650).
+        // One choice for the whole import: pages lead to the file, or to the post they were uploaded for (issue 650).
         $toFile = $context->choice('attachment_pages') === 'file';
 
         foreach ($rows as $row) {
@@ -125,10 +125,12 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
             return null;
         }
 
-        $moving = $row->redirect_id !== null && $parentId !== null
-            && $row->redirect_origin === 'import'
-            && $row->redirect_kind === RedirectTarget::MEDIA
-            && $row->redirect_target === $mediaId;
+        // The import's own redirect here, made for this file or this file's post: a later import that chose otherwise moves it on.
+        $ours = $row->redirect_id !== null && $row->redirect_origin === 'import'
+            && (($row->redirect_kind === RedirectTarget::MEDIA && $row->redirect_target === $mediaId)
+                || ($row->redirect_kind === RedirectTarget::CONTENT && $row->parent_id !== null && $row->redirect_target === (string) $row->parent_id));
+        $leads = $parentId === null ? [RedirectTarget::MEDIA, $mediaId] : [RedirectTarget::CONTENT, $parentId];
+        $moving = $ours && [$row->redirect_kind, $row->redirect_target] !== $leads;
 
         if (($row->redirect_id !== null && ! $moving) || ($row->redirect_id === null && Paths::find($page) !== null)) {
             return null;
@@ -139,8 +141,8 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
                 from: '/'.$page.'/',
                 contentId: $parentId,
                 mediaId: $parentId === null ? $mediaId : null,
-                replacing: $moving ? $mediaId : null,
                 actorId: $context->actorId(),
+                overImport: $moving,
             ));
         } catch (ValidationException $refused) {
             $reason = (string) (Arr::first(Arr::flatten($refused->errors())) ?? '');

@@ -238,15 +238,15 @@ final readonly class SiteAnalysis
     }
 
     /**
-     * Whether the site report names an SEO plugin that sends an attachment's
-     * page to its file by default (Yoast SEO, Rank Math), so readers and
-     * search engines never met those pages on the old site.
+     * Returns where an old attachment page leads by default, from the SEO
+     * plugin the site report names, as that plugin sent it: Rank Math to the
+     * post the file belongs to, Yoast SEO and any other, or none, to the file.
      *
      * @since next
      */
-    public function redirectsAttachmentPages(): bool
+    public function attachmentPagesDefault(): string
     {
-        return in_array($this->seo, [self::SEO_PLUGINS['yoast'], self::SEO_PLUGINS['rank_math']], true);
+        return $this->seo === self::SEO_PLUGINS['rank_math'] ? 'post' : 'file';
     }
 
     /**

@@ -589,7 +589,7 @@ function FileChoices({
                                 value="file"
                                 label={__('Send them to the file')}
                                 description={__(
-                                    'What Yoast SEO and Rank Math do by default',
+                                    'What Yoast SEO does by default',
                                 )}
                             />
                             <RadioGroupChoice
@@ -599,7 +599,7 @@ function FileChoices({
                                     'Send them to the post or page the file was uploaded for',
                                 )}
                                 description={__(
-                                    'A file with no post goes to the file',
+                                    'What Rank Math does by default. A file with no post goes to the file',
                                 )}
                             />
                         </RadioGroup>

@@ -26,6 +26,7 @@ use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Import\ImportRecords;
 use Tests\Fixtures\Import\OldSite;
 use Tests\Fixtures\Languages\Languages;
+use Tests\Fixtures\Languages\LanguageSite;
 
 uses(RefreshDatabase::class);
 
@@ -43,13 +44,13 @@ beforeEach(function (): void {
  * An imported attachment of the source, uploaded for WordPress's post 7,
  * whose page was at this path; its media item.
  */
-function apAttachment(string $sourceId, string $runId, User $actor, int $id, string $page): Media
+function apAttachment(string $sourceId, string $runId, User $actor, int $id, string $page, int $parent = 7): Media
 {
     $media = mediaUpload($actor, mediaJpeg(100 + $id, 100), "photo-{$id}.jpg");
     ImportRecords::entry($sourceId, $runId, 'attachment', (string) $id, 'created', [
         'teme_type' => 'media',
         'teme_id' => $media->id,
-        'facts' => json_encode(['duplicate' => false, 'parent' => 7, 'page_path' => $page], JSON_THROW_ON_ERROR),
+        'facts' => json_encode(['duplicate' => false, 'parent' => $parent, 'page_path' => $page], JSON_THROW_ON_ERROR),
     ]);
 
     return $media;
@@ -158,13 +159,13 @@ it('makes the redirect of a page that can start one to the file when the import 
         ->and($media->fresh()?->uploaded_for)->toBe($this->post->id);
 });
 
-it('offers the file as the default when the site report names an SEO plugin that sends attachment pages there, else the post', function (string $plugin, string $expected): void {
+it('offers the default of the SEO plugin the old site used: Yoast SEO the file, Rank Math the post, any other or none the file', function (string $plugin, string $expected): void {
     $report = ['sections' => ['seo' => ['plugins' => [$plugin => '1.0']]]];
     $form = app(ImportChoices::class)->form(SiteAnalysis::fromReport($report), (string) $this->importer->id);
 
     expect($form['attachmentPages'])->toBe($expected)
-        ->and(app(ImportChoices::class)->form(SiteAnalysis::noReport(), (string) $this->importer->id)['attachmentPages'])->toBe('post');
-})->with([['yoast', 'file'], ['rank_math', 'file'], ['aioseo', 'post'], ['seopress', 'post']]);
+        ->and(app(ImportChoices::class)->form(SiteAnalysis::noReport(), (string) $this->importer->id)['attachmentPages'])->toBe('file');
+})->with([['yoast', 'file'], ['rank_math', 'post'], ['aioseo', 'file'], ['seopress', 'file']]);
 
 it('checks the choice against the two it offers, and keeps it with the run’s other choices', function (): void {
     $analysis = SiteAnalysis::noReport();
@@ -172,7 +173,8 @@ it('checks the choice against the two it offers, and keeps it with the run’s o
     $choices = app(ImportChoices::class);
 
     expect($choices->validated([...$input, 'attachment_pages' => 'file'], $analysis)['choices']['attachment_pages'])->toBe('file')
-        ->and($choices->validated($input, $analysis)['choices']['attachment_pages'])->toBe('post');
+        ->and($choices->validated([...$input, 'attachment_pages' => 'post'], $analysis)['choices']['attachment_pages'])->toBe('post')
+        ->and($choices->validated($input, $analysis)['choices']['attachment_pages'])->toBe('file');
 
     expect(fn () => $choices->validated([...$input, 'attachment_pages' => 'home'], $analysis))->toThrow(ValidationException::class);
 });
@@ -210,6 +212,45 @@ it('says ready to switch once every old attachment page is handled', function ()
     apCheck($source, $run, $token, $site, ['attachment_pages' => 'file']);
     DB::table('import_runs')->where('id', $run)->update(['state' => 'finished', 'phase' => null, 'phase_token' => null, 'ended_at' => now()]);
 
-    expect(DB::table('import_messages')->where('run_id', $run)->pluck('message', 'code')->all())->toBe(['check.attachment-pages' => '1 old attachment page now redirects to their files in the media library.'])
+    expect(DB::table('import_messages')->where('run_id', $run)->pluck('message', 'code')->all())->toBe(['check.attachment-pages' => '1 old attachment page now redirects to its file in the media library.'])
         ->and(app(ImportScreen::class)->report($run)['ready'])->toBeTrue();
+});
+
+it('sends a page under a language’s prefix to the post of its own language, not the media’s Uploaded for', function (): void {
+    $site = LanguageSite::build();
+    apPost($this->source, $this->run, 7, Content::query()->findOrFail($site->post));
+    apPost($this->source, $this->run, 8, Content::query()->findOrFail($site->postFr));
+    $french = apAttachment($this->source, $this->run, $this->importer, 12, 'fr/bonjour/photo-12', 8);
+    $english = apAttachment($this->source, $this->run, $this->importer, 13, 'hello/photo-13', 7);
+    DB::table('media')->whereIn('id', [$french->id, $english->id])->update(['uploaded_for' => $site->post]);
+    DB::table('import_runs')->where('id', $this->run)->update(['choices' => json_encode(['attachment_pages' => 'post'])]);
+
+    $fr = (string) addrGet('/fr/bonjour/photo-12/')->headers->get('Location');
+    $en = (string) addrGet('/hello/photo-13/')->headers->get('Location');
+
+    expect($fr)->toStartWith('http://localhost/fr/')
+        ->and($en)->not->toBe('')
+        ->and($en)->not->toContain('/fr/')
+        ->and($fr)->not->toBe($en);
+});
+
+it('moves the earlier import’s attachment-page redirects on when a later import chooses the other way', function (): void {
+    apPost($this->source, $this->run, 7, $this->post);
+    $media = apAttachment($this->source, $this->run, $this->importer, 12, 'photo-12');
+    $leads = fn (): array => Redirect::query()->sole()->only(['target_kind', 'target', 'origin']);
+
+    apRun($this->source, $this->run, ['attachment_pages' => 'post']);
+    expect($leads())->toBe(['target_kind' => 'content', 'target' => $this->post->id, 'origin' => 'import']);
+
+    apRun($this->source, $this->run, ['attachment_pages' => 'file']);
+    expect($leads())->toBe(['target_kind' => 'media', 'target' => $media->id, 'origin' => 'import']);
+
+    apRun($this->source, $this->run, ['attachment_pages' => 'post']);
+    expect($leads())->toBe(['target_kind' => 'content', 'target' => $this->post->id, 'origin' => 'import']);
+
+    // A person's own redirect there stays, whatever is chosen.
+    Redirect::query()->update(['origin' => 'manual']);
+    apRun($this->source, $this->run, ['attachment_pages' => 'file']);
+
+    expect(Redirect::query()->sole()->target_kind)->toBe('content');
 });

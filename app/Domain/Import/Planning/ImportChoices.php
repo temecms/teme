@@ -53,7 +53,7 @@ final readonly class ImportChoices
     /**
      * Where an old attachment page sends readers, for the whole import: to
      * the media file itself, or to the post or page it was uploaded for
-     * (the file when it has none) (#650).
+     * (the file when it has none) (issue 650).
      *
      * @since next
      */
@@ -82,8 +82,8 @@ final readonly class ImportChoices
             'outsideHosts' => array_map(fn (string $host, int $count): array => ['host' => $host, 'count' => $count], array_keys($analysis->outsideHosts()), $analysis->outsideHosts()),
             'pause' => StartImportRun::OPTIONS['pause_ms'],
             'media' => 'download',
-            // Where the old attachment pages lead: the file when the SEO plugin already sent them there, else the post.
-            'attachmentPages' => $analysis->redirectsAttachmentPages() ? 'file' : 'post',
+            // Where the old attachment pages lead, as the site's SEO plugin sent them: Rank Math to the post, else the file.
+            'attachmentPages' => $analysis->attachmentPagesDefault(),
             'pauses' => array_map(fn (int $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(self::PAUSES), self::PAUSES),
         ];
     }
@@ -125,7 +125,7 @@ final readonly class ImportChoices
             $errors['media'] = 'Choose how the media files come across.';
         }
 
-        $pages = $input['attachment_pages'] ?? ($analysis->redirectsAttachmentPages() ? 'file' : 'post');
+        $pages = $input['attachment_pages'] ?? ($analysis->attachmentPagesDefault());
 
         if (! is_string($pages) || ! in_array($pages, self::ATTACHMENT_PAGES, true)) {
             $errors['attachment_pages'] = 'Choose where the old attachment pages lead.';

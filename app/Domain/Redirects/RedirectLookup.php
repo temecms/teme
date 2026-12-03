@@ -156,11 +156,10 @@ final class RedirectLookup
             return null;
         }
 
-        [$media, $source] = $found;
+        [$media, $source, $parent] = $found;
 
-        if (self::attachmentPagesGoTo($source) !== 'file') {
-            $post = DB::table('media')->where('id', $media)->value('uploaded_for');
-            $address = is_string($post) ? self::itemAddress($post) : null;
+        if ($parent !== null && self::attachmentPagesGoTo($source) !== 'file') {
+            $address = self::itemAddress($parent);
 
             if ($address !== null) {
                 return $address;
@@ -172,13 +171,15 @@ final class RedirectLookup
 
     /**
      * Returns the media item an old attachment page is the page of, and the
-     * source whose import brought it, from the import map's attachments, the
-     * oldest source first; null for any other path, or an item no longer
+     * source whose import brought it, and the post or page the old site
+     * uploaded it for as that import brought it, in the page's own language
+     * (null when none came), from the import map's attachments, the oldest
+     * source first; null for any other path, or an item no longer
      * here.
      *
      * @since next
      *
-     * @return array{0: string, 1: string}|null
+     * @return array{0: string, 1: string, 2: string|null}|null
      */
     public function oldAttachmentPageItem(string $rawPath): ?array
     {
@@ -191,15 +192,19 @@ final class RedirectLookup
         $row = DB::table('import_map as map')
             ->join('media', 'media.id', '=', 'map.teme_id')
             ->join('import_sources as source', 'source.id', '=', 'map.source_id')
+            ->leftJoin('import_map as parent', fn ($join) => $join->on('parent.source_id', '=', 'map.source_id')
+                ->where('parent.object_type', 'post')
+                ->whereNotNull('parent.teme_id')
+                ->whereRaw("parent.object_id = (map.facts->>'parent') COLLATE \"C\""))
             ->where('map.object_type', 'attachment')
             ->whereNotNull('map.teme_id')
             ->whereRaw("(map.facts->>'page_path') COLLATE \"C\" = ?", [$path])
             ->whereNull('media.deleted_at')
             ->orderBy('source.created_at')
             ->orderBy('map.object_id')
-            ->first(['map.teme_id', 'map.source_id']);
+            ->first(['map.teme_id', 'map.source_id', 'parent.teme_id as parent_id']);
 
-        return $row === null ? null : [(string) $row->teme_id, (string) $row->source_id];
+        return $row === null ? null : [(string) $row->teme_id, (string) $row->source_id, $row->parent_id === null ? null : (string) $row->parent_id];
     }
 
     /**

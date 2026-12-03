@@ -175,10 +175,11 @@ final readonly class CheckStep implements StepPhase
         }
 
         if ($pages > 0) {
-            $words = $context->choice('attachment_pages') === 'file' ? 'to their files in the media library' : 'to their posts, or to the file when a page has none';
-            $messages[] = new ImportMessage('check.attachment-pages', ($pages === 1
-                ? '1 old attachment page now redirects '
-                : number_format($pages).' old attachment pages now redirect ').$words.'.', ['count' => $pages]);
+            $file = $context->choice('attachment_pages') === 'file';
+            $words = $pages === 1
+                ? ($file ? '1 old attachment page now redirects to its file in the media library.' : '1 old attachment page now redirects to its post, or to the file when it has none.')
+                : number_format($pages).' old attachment pages now redirect '.($file ? 'to their files in the media library.' : 'to their posts, or to the file when a page has none.');
+            $messages[] = new ImportMessage('check.attachment-pages', $words, ['count' => $pages]);
         }
 
         if ($context->bringsMediaLater()) {
