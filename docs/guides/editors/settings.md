@@ -131,6 +131,8 @@ Code added to every public page. Administrators change it.
 
 The AI services Teme may use, the model each task uses, and how much people may ask. Administrators change it.
 
+A plugin whose AI tasks search the web has a "Web search for" switch here, under its name. It is on once you agree to the plugin, and switching it off stops those tasks. The AI service picks its search words from what the task sends, so a search may quote a draft, and each search adds a fee that counts against the AI budgets.
+
 ### Languages
 
 The language your site is written in, and the other languages it publishes in. **Default language** names the language every item is in unless it says otherwise; change it on **General**. **Other languages** lists each one with its address prefix, whether readers see it, and how much is written in it: **Add a language** adds another, **Change** changes its prefix or hides it from readers while it is translated, and **Remove** removes it once nothing is written in it. **Translated content** says which content types and taxonomies have versions in other languages. Administrators change it.

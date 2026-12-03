@@ -84,7 +84,10 @@ $pages = array_map(fn (AiSource $source): string => $source->url, $answer->sourc
 - **Which services.** Anthropic, OpenAI and OpenRouter models can search. DeepSeek's can't, so Settings › AI doesn't offer them for the task, and a task whose model can't search stands at `model-lacks`. A fallback model that can't search is skipped rather than asked without its search.
 - **The administrator's say.** The consent tells the administrator that the AI service picks its search words from what the task sends, so a search may quote a draft. An update that adds `web-search` to a task waits until they agree again. Settings › AI also has a "Web search for" switch for each plugin with such a task; while it is off, the task stands at `no-search`.
 - **The answer.** `searches` says how many searches ran and `sources` lists the pages the answer cited, each an `AiSource` with `url`, `title` and `citedText`. A service may cite nothing; `sources` is then empty.
-- **What it costs.** Each search has a fee on top of the tokens: $10 for a thousand at Anthropic and OpenAI. Teme adds it to the request's cost, so it counts against the site's budget and the plugin's. When the service doesn't say how many searches ran, Teme counts the request's most as run, so spend is never under-counted.
+- **What it costs.** Each search has a fee on top of the tokens: $10 for a thousand at Anthropic and OpenAI. OpenRouter's fee depends on the search engine it picks, so Teme counts each OpenRouter search at $15 a thousand, the most it asks. Teme adds the fees to the request's cost, so they count against the site's budget and the plugin's. When the service doesn't say how many searches ran, Teme counts the request's most as run, so spend is never under-counted.
+- **OpenAI takes no limit.** OpenAI's search accepts no cap, so `maxSearches` isn't enforced there. Each search that ran is still counted and costed.
+- **The pages are other people's text.** A page the service reads may try to steer the answer, as any text from the web can. Treat `text` and `data` from a task that searches as untrusted, as you would a visitor's words. Teme gives the model no tools of its own, so a page can change the answer but never act on the site.
+- **Show the sources.** Where people read the answer, show `sources` as links to the pages: the AI services' terms ask for it.
 - **The refusals.** `no-search` comes before anything is sent: the switch is off, the task doesn't need `web-search`, the request asks for more searches than the task declares, or it isn't inside a long job. `search-off` comes after: the service refused because web search is switched off for the site's account, as an Anthropic organisation can do. That request is recorded as failed.
 
 Tools › AI activity keeps how many searches a request ran, never what it searched for or which pages it read.
@@ -93,7 +96,7 @@ Tools › AI activity keeps how many searches a request ran, never what it searc
 
 Every request that was sent is recorded in Tools › AI activity under the plugin: the person, the task, the model, the tokens, the number of web searches, the cost and how it ended. The instructions, the inputs and the answer are never stored. The cost adds to the site's month and to the plugin's month, and Tools › AI activity can show one plugin's requests and each plugin's totals.
 
-Teme asks Anthropic to cache each request's instructions, so a task that sends the same long instructions again within a few minutes pays less for them; OpenAI and DeepSeek cache by themselves. Nothing changes for your plugin: the cached tokens count in the answer's `inputTokens` and the cost is what the service charged.
+Teme asks Anthropic to cache each request's instructions, so a task that sends the same long instructions again within a few minutes pays less for them; OpenAI and DeepSeek cache by themselves. Nothing changes for your plugin: the cached tokens count in the answer's `inputTokens`. The cost Teme records and returns is its own estimate, from its list of each model's prices, not the service's bill.
 
 The budgets and the hourly limit are soft: requests already running when one is reached may pass it a little.
 

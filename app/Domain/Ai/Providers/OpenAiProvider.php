@@ -60,7 +60,7 @@ final class OpenAiProvider extends LibraryProvider
         return is_array($output) ? count(array_filter($output, fn (mixed $item): bool => is_array($item) && ($item['type'] ?? null) === 'web_search_call')) : null;
     }
 
-    // A citation marks the stretch of the answer's text it supports.
+    // A citation marks the stretch of the answer's own text it supports, which is kept as its cited text: OpenAI gives no quote from the page.
     protected function citationsIn(array $answer): array
     {
         $citations = [];

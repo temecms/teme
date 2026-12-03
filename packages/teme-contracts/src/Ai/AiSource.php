@@ -25,7 +25,7 @@ final readonly class AiSource
     /**
      * @param  string  $url  the page's address, http or https
      * @param  string  $title  the page's title; empty when the service gave none
-     * @param  string  $citedText  the text the answer quoted from it; empty when the service gave none
+     * @param  string  $citedText  the text the answer quoted from it; empty when the service gave none. From OpenAI it is the stretch of the answer's own text the citation supports, not a quote from the page.
      *
      * @since next
      */
