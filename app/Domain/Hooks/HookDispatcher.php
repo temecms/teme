@@ -20,6 +20,8 @@ use Closure;
 use Illuminate\Support\Facades\Log;
 use LogicException;
 use ReflectionClass;
+use Teme\Contracts\Content\BeforeSave;
+use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Hooks\Collect;
 use Teme\Contracts\Hooks\Failure;
 use Teme\Contracts\Hooks\Gate;
@@ -170,11 +172,16 @@ final class HookDispatcher
      * With a budget, the gate fails open instead: a listener that fails,
      * answers the wrong type or runs over the budget is recorded and passed
      * over, so the change goes ahead.
+     *
+     * A BeforeSave listener's warning is kept in $warnings and lets the save
+     * go ahead; every other gate refuses what it does not answer with a Veto.
+     *
+     * @param  list<string>|null  $warnings
      */
-    public function gate(Gate $hook, ?TimeBudget $budget = null): ?Refusal
+    public function gate(Gate $hook, ?TimeBudget $budget = null, ?array &$warnings = null): ?Refusal
     {
         if ($budget !== null) {
-            return $this->gateWithin($hook, $budget);
+            return $this->gateWithin($hook, $budget, $warnings);
         }
 
         $listeners = $this->enter($hook);
@@ -183,6 +190,12 @@ final class HookDispatcher
             foreach ($listeners as $listener) {
                 try {
                     $answer = ($listener->callback)($hook);
+
+                    if ($answer instanceof SaveWarning && $hook instanceof BeforeSave) {
+                        $warnings[] = $answer->reason;
+
+                        continue;
+                    }
 
                     if ($answer !== null && ! $answer instanceof Veto) {
                         throw $this->wrongType($hook, '?'.Veto::class, $answer);
@@ -485,7 +498,10 @@ final class HookDispatcher
      * the budget, and one that fails, answers the wrong type or runs over is
      * recorded and passed over; the first Veto still refuses.
      */
-    private function gateWithin(Gate $hook, TimeBudget $budget): ?Refusal
+    /**
+     * @param  list<string>|null  $warnings
+     */
+    private function gateWithin(Gate $hook, TimeBudget $budget, ?array &$warnings = null): ?Refusal
     {
         $listeners = $this->enter($hook);
 
@@ -519,6 +535,12 @@ final class HookDispatcher
                 }
 
                 if ($answer === null) {
+                    continue;
+                }
+
+                if ($answer instanceof SaveWarning && $hook instanceof BeforeSave) {
+                    $warnings[] = $answer->reason;
+
                     continue;
                 }
 

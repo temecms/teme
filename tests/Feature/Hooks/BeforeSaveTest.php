@@ -11,6 +11,7 @@ use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\SchedulePublication;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Import\ImportMode;
 use App\Domain\Import\ImportRunKind;
@@ -30,6 +31,7 @@ use Teme\Contracts\Content\BeforeSave;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\ItemChanges;
 use Teme\Contracts\Content\NewItem;
+use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Hooks\Veto;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -80,6 +82,29 @@ it('stops a saved draft and a publish when a plugin refuses them, and writes not
 
     expect($content->refresh()->title)->toBe('Kept as it was')
         ->and($content->status)->toBe('draft');
+});
+
+it('lets a save through with a warning, and holds the plugin’s sentence beside it', function (): void {
+    hkRecordFaults();
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Warned'));
+
+    expect($content->title)->toBe('Warned')
+        ->and(Content::query()->count())->toBe(1)
+        ->and(app(SaveWarnings::class)->take())->toBe(['This ad code looks incomplete.'])
+        ->and(app(SaveWarnings::class)->take())->toBe([])
+        ->and(hkFaults())->toBe([]);
+});
+
+it('still refuses a save when a plugin refuses it, whatever another plugin warns', function (): void {
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('Check the code.'));
+    hkSubscriber('acme/two')->on(BeforeSave::class, fn (BeforeSave $hook): Veto => new Veto('Every post needs a summary.'));
+
+    expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Refused again')))
+        ->toThrow(fn (ValidationException $failure) => expect($failure->errors()['title'])->toBe(['Every post needs a summary.']));
+
+    expect(Content::query()->count())->toBe(0);
 });
 
 it('lets a save through when a listener fails, and records the fault', function (): void {

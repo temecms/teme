@@ -32,6 +32,7 @@ final readonly class BeforeSaveCheck
 
     public function __construct(
         private HookDispatcher $dispatcher,
+        private SaveWarnings $warnings,
     ) {}
 
     /**
@@ -74,10 +75,16 @@ final readonly class BeforeSaveCheck
             ),
         );
 
+        $warnings = [];
         $refusal = $this->dispatcher->gate(
             new BeforeSave($itemId, $type, $language, $title, $document, $fields, $actorId),
             $budget,
+            $warnings,
         );
+
+        foreach ($warnings as $warning) {
+            $this->warnings->add($warning);
+        }
 
         if ($refusal !== null) {
             throw ValidationException::withMessages([$key => $refusal->reason]);

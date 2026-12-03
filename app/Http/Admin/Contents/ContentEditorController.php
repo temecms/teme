@@ -34,6 +34,7 @@ use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Contents\Queries\EditorPresence;
 use App\Domain\Contents\Queries\EditorSession;
 use App\Domain\Contents\Queries\RevisionAuthor;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\Slugs;
 use App\Domain\Fields\FieldManifest;
 use App\Domain\Media\Queries\MissingAltText;
@@ -149,7 +150,7 @@ final class ContentEditorController extends Controller
      * so PublishRevision applies it in the same transaction, including its
      * redirect.
      */
-    public function publish(Request $request, string $content, PublishRevision $publish, MissingAltText $missingAlt): JsonResponse
+    public function publish(Request $request, string $content, PublishRevision $publish, MissingAltText $missingAlt, SaveWarnings $warnings): JsonResponse
     {
         $actorId = (string) $request->user()?->getAuthIdentifier();
         $revisionId = $request->string('revision_id')->toString();
@@ -175,6 +176,7 @@ final class ContentEditorController extends Controller
             'unpublishedChanges' => $session?->unpublishedChanges,
             'missingAlt' => $missingAlt->inPublished($content),
             'slug' => $session?->slug,
+            'warnings' => $warnings->take(),
         ]);
     }
 
@@ -300,7 +302,7 @@ final class ContentEditorController extends Controller
      * Someone's refused work, kept as a new draft of the same type, so
      * nobody's text is lost to a stale save. The article is not touched.
      */
-    public function saveAsDraft(Request $request, string $content, CreateDraft $create): JsonResponse
+    public function saveAsDraft(Request $request, string $content, CreateDraft $create, SaveWarnings $warnings): JsonResponse
     {
         $actorId = (string) $request->user()?->getAuthIdentifier();
         $type = EditorSession::for($content, $actorId)?->type;
@@ -319,6 +321,7 @@ final class ContentEditorController extends Controller
         return response()->json([
             'id' => $draft->id,
             'editUrl' => route('content.edit', ['content' => $draft->id]),
+            'warnings' => $warnings->take(),
         ], 201);
     }
 }
