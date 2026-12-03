@@ -1,0 +1,57 @@
+# Copies packages/teme-updater-dokploy to the read-only repository
+# temecms/updater-dokploy, which Packagist reads as teme/updater-dokploy. Every
+# push to main that changes the driver copies it; a tag named
+# updater-dokploy-v<version> tags the copy v<version>, since the driver's
+# version is its own, apart from Teme's.
+name: updater-dokploy split
+
+on:
+  push:
+    branches: [main]
+    paths: ['packages/teme-updater-dokploy/**']
+    tags: ['updater-dokploy-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: updater-dokploy-split
+  cancel-in-progress: false
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.CONTRACTS_SPLIT_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Copy the driver
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: danharrin/monorepo-split-github-action@14e42e2437f674b8987c1f50ca3689116aea1893 # v2.4.5
+        with:
+          package_directory: packages/teme-updater-dokploy
+          repository_organization: temecms
+          repository_name: updater-dokploy
+          branch: main
+          user_name: TemeCMS
+          user_email: 4592796+iamkingsleyf@users.noreply.github.com
+
+      - name: The driver's own version
+        if: startsWith(github.ref, 'refs/tags/')
+        id: version
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: echo "tag=v${REF_NAME#updater-dokploy-v}" >> "$GITHUB_OUTPUT"
+
+      - name: Copy and tag the driver
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: danharrin/monorepo-split-github-action@14e42e2437f674b8987c1f50ca3689116aea1893 # v2.4.5
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+          package_directory: packages/teme-updater-dokploy
+          repository_organization: temecms
+          repository_name: updater-dokploy
+          branch: main
+          user_name: TemeCMS
+          user_email: 4592796+iamkingsleyf@users.noreply.github.com
