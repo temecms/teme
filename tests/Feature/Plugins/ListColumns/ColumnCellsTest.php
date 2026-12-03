@@ -7,6 +7,7 @@ use App\Domain\Plugins\Columns\ColumnAnswerRefused;
 use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\Columns\ColumnTooSlow;
 use App\Domain\Plugins\Columns\PluginColumns;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
@@ -298,3 +299,13 @@ it('cleans text before it is shown', function (string $input, ?string $expected,
     'blank' => ['  ', null, 'text'],
     'markup kept' => ['<img src=x onerror=alert(1)>', '<img src=x onerror=alert(1)>', 'text'],
 ]);
+
+it('asks a column while only reading it, so its write doors refuse meanwhile (issue 442)', function (): void {
+    ($this->enable)('columns');
+    ListColumnCalls::reset();
+
+    app(PluginColumns::class)->cells('post', ['plugin:columns:score'], ($this->rows)());
+
+    expect(ListColumnCalls::$reading)->toBe([true])
+        ->and(app(ReadingWindow::class)->isOpen())->toBeFalse();
+});

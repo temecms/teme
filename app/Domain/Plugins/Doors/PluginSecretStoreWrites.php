@@ -37,11 +37,15 @@ final readonly class PluginSecretStoreWrites implements PluginSecretStore
 
     public function put(string $key, string $value, string $actingPersonId): void
     {
+        ReadingWindow::refuseWrites();
+
         $this->change($key, $value, $actingPersonId);
     }
 
     public function forget(string $key, string $actingPersonId): void
     {
+        ReadingWindow::refuseWrites();
+
         $this->change($key, null, $actingPersonId);
     }
 

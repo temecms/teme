@@ -37,6 +37,8 @@ final readonly class PluginRedirects implements RedirectWriter
 
     public function add(string $from, string $to, int $status = 301, string $note = ''): RedirectRef
     {
+        ReadingWindow::refuseWrites();
+
         if (! in_array($status, [301, 302], true)) {
             throw new WriteRefused(__('A redirect a plugin adds answers 301 or 302; to say a path is gone, use gone().'));
         }
@@ -46,6 +48,8 @@ final readonly class PluginRedirects implements RedirectWriter
 
     public function gone(string $from, string $note = ''): RedirectRef
     {
+        ReadingWindow::refuseWrites();
+
         return $this->create($from, 410, '', $note);
     }
 
@@ -56,6 +60,8 @@ final readonly class PluginRedirects implements RedirectWriter
 
     public function remove(array $ids): int
     {
+        ReadingWindow::refuseWrites();
+
         $ids = array_values(array_unique(array_filter($ids, is_string(...))));
 
         if ($ids === []) {

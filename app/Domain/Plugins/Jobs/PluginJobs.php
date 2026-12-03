@@ -18,6 +18,7 @@ use App\Domain\Jobs\JobState;
 use App\Domain\Jobs\Operations\Input\StartJobInput;
 use App\Domain\Jobs\Operations\StartJob;
 use App\Domain\Plugins\Doors\CurrentJobActor;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\Models\PluginRecord;
@@ -47,6 +48,8 @@ final readonly class PluginJobs implements Jobs
 
     public function queue(string $key, array $payload = [], ?string $label = null, ?QueueOptions $options = null): string
     {
+        ReadingWindow::refuseWrites();
+
         $payload = $this->ready($payload);
         $declared = $this->declared($key);
         $actor = $this->actor();

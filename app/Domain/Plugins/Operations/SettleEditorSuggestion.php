@@ -19,6 +19,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Plugins\Columns\ColumnClock;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Editor\EditorPanels;
 use App\Domain\Plugins\Editor\PanelPlugin;
 use App\Domain\Plugins\Editor\PanelReads;
@@ -68,7 +69,13 @@ final class SettleEditorSuggestion extends BaseOperation
         $started = $this->clock->nanoseconds();
 
         try {
-            $data->settled($input->suggestion, $input->used, PanelReads::context($panel, $content, $input->actorId, $this->languages));
+            $settle = fn () => $data->settled($input->suggestion, $input->used, PanelReads::context($panel, $content, $input->actorId, $this->languages));
+            // A Discard only tells the plugin: its write doors refuse meanwhile (issue 442).
+            if ($input->used) {
+                $settle();
+            } else {
+                app(ReadingWindow::class)->during($settle);
+            }
         } catch (WriteRefused $refused) {
             throw ValidationException::withMessages(['suggestion' => $refused->getMessage() !== '' ? $refused->getMessage() : $this->unsaved($panel)]);
         } catch (ValidationException|AuthorizationException $refused) {

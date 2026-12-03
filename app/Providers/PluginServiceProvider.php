@@ -27,6 +27,7 @@ use App\Domain\Plugins\Contributions\RecordedStatusFaults;
 use App\Domain\Plugins\Contributions\StatusFaults;
 use App\Domain\Plugins\Doors\CurrentJobActor;
 use App\Domain\Plugins\Doors\PluginDoors;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Plugins\LoadedPlugins;
@@ -59,6 +60,8 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->scoped(PluginCommands::class);
         // Scoped: holds the job actor for one job/request only (I-087).
         $this->app->scoped(CurrentJobActor::class);
+        // Open while core only reads a plugin, so its write doors refuse (issue 442).
+        $this->app->scoped(ReadingWindow::class);
         $this->app->scoped(PluginWrites::class);
         // Scoped: the compiled list changes when a plugin is enabled or
         // disabled in this request; Octane and the queue forget it between.

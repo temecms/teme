@@ -27,6 +27,7 @@ use App\Domain\Media\Models\Media;
 use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Columns\CellText;
 use App\Domain\Plugins\Columns\ColumnClock;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use DateTimeInterface;
 use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\EditorPanelContext;
@@ -220,7 +221,9 @@ final readonly class PanelReads
         $started = $this->clock->nanoseconds();
 
         try {
-            $view = $panel->data->view($context);
+            // Only reading: its write doors refuse meanwhile (issue 442).
+            $data = $panel->data;
+            $view = app(ReadingWindow::class)->during(fn (): PanelView => $data->view($context));
         } catch (Throwable $failure) {
             $this->fault($panel, $failure);
 

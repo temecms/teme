@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Site\Insertions\Scripts;
 
 use App\Domain\Plugins\Doors\CurrentJobActor;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Site\Insertions\Operations\Input\RequestPluginScriptInput;
 use App\Domain\Site\Insertions\Operations\RequestPluginScript;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -29,6 +30,8 @@ final readonly class PluginInlineScripts implements InlineScripts
 
     public function request(string $name, string $script): void
     {
+        ReadingWindow::refuseWrites();
+
         $person = $this->person() ?? throw new WriteRefused(__('A plugin asks for a script on behalf of a person, and none is using it.'));
 
         try {

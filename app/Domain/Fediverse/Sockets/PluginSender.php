@@ -18,6 +18,7 @@ namespace App\Domain\Fediverse\Sockets;
 use App\Domain\Fediverse\Models\Activity;
 use App\Domain\Fediverse\Sockets\Operations\Input\SendPluginActivityInput;
 use App\Domain\Fediverse\Sockets\Operations\SendPluginActivity;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Models\PluginRecord;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +32,8 @@ final readonly class PluginSender implements FediverseSender
 
     public function send(string $type, array|string $object, ?string $actorUri = null): string
     {
+        ReadingWindow::refuseWrites();
+
         try {
             /** @var Activity $activity */
             $activity = app(SendPluginActivity::class)->execute(new SendPluginActivityInput($this->plugin, $type, $object, $actorUri, $this->person()));
