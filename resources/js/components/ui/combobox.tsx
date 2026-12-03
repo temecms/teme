@@ -56,6 +56,8 @@ type ComboboxBase = {
   footer?: string
   /** The words shown while a remote search runs, in place of the default. */
   searchingText?: string
+  /** Drawn in the flow of the page, always open, instead of in a popover behind a button. */
+  inline?: boolean
 }
 
 export type ComboboxProps = ComboboxBase &
@@ -290,7 +292,8 @@ function Combobox(props: ComboboxProps) {
   const baseId = React.useId()
   const inputRef = React.useRef<HTMLInputElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = React.useState(false)
+  const inline = props.inline === true
+  const [open, setOpen] = React.useState(inline)
   const [localSearch, setLocalSearch] = React.useState("")
   const [opening, setOpening] = React.useState<ComboboxOption[]>([])
   const searchValue = search?.value ?? localSearch
@@ -314,11 +317,11 @@ function Combobox(props: ComboboxProps) {
       }
     }
 
-    setOpen(next)
+    setOpen(inline ? true : next)
   }
 
   const shown =
-    multiple && searchValue === "" && open
+    multiple && searchValue === "" && open && !inline
       ? opening
       : search
         ? options
@@ -442,53 +445,9 @@ function Combobox(props: ComboboxProps) {
     }
   }
 
-  return (
-    <div data-slot="combobox" className="grid min-w-0 gap-2">
-      <Popover open={open} onOpenChange={(next) => changeOpen(next)}>
-        <PopoverTrigger asChild>
-          <button
-            ref={triggerRef}
-            type="button"
-            id={id}
-            disabled={disabled}
-            data-slot="combobox-trigger"
-            data-size={size}
-            data-placeholder={buttonText === null ? "" : undefined}
-            aria-describedby={describedBy}
-            aria-invalid={props["aria-invalid"]}
-            {...dropdownProps}
-            onKeyDown={(event) => {
-              onTriggerKeyDown(event)
-              ;(dropdownProps as { onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement> }).onKeyDown?.(event)
-            }}
-            className="relative flex w-full min-w-0 items-center gap-2 rounded-md border border-edge bg-surface ps-3 pe-8 text-start text-body text-ink transition-[border-color] duration-(--dur-1) ease-(--ease) outline-none focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-0 focus-visible:outline-ring aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 data-[placeholder]:text-ink-3 data-[size=md]:h-(--ctl-h) data-[size=sm]:h-(--ctl-h-sm)"
-          >
-            {buttonText === null ? (
-              <span className="truncate">{placeholder}</span>
-            ) : typeof buttonText === "string" ? (
-              <span className="truncate">{buttonText}</span>
-            ) : multiple ? (
-              <ChosenNames names={buttonText} />
-            ) : (
-              <span id={valueId} className="truncate">
-                {buttonText.join(", ")}
-              </span>
-            )}
-            <ChevronsUpDownIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute end-3 size-4 text-ink-2"
-            />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          aria-label={searchPlaceholder}
-          className="w-(--radix-popover-trigger-width) min-w-60 p-1"
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            inputRef.current?.focus()
-          }}
-        >
+  // The list and its search, drawn inside the popover or, inline, in the flow.
+  const panelContent = (
+    <>
           <div
             data-slot="combobox-search"
             className="flex h-(--ctl-h) items-center gap-2 border-b border-line px-3"
@@ -594,8 +553,68 @@ function Combobox(props: ComboboxProps) {
               </p>
             )}
           </ScrollArea>
+    </>
+  )
+
+  return (
+    <div data-slot="combobox" className="grid min-w-0 gap-2">
+      {inline ? (
+        <div
+          data-slot="combobox-inline"
+          className="border-line bg-surface min-w-0 rounded-md border p-1"
+        >
+          {panelContent}
+        </div>
+      ) : (
+      <Popover open={open} onOpenChange={(next) => changeOpen(next)}>
+        <PopoverTrigger asChild>
+          <button
+            ref={triggerRef}
+            type="button"
+            id={id}
+            disabled={disabled}
+            data-slot="combobox-trigger"
+            data-size={size}
+            data-placeholder={buttonText === null ? "" : undefined}
+            aria-describedby={describedBy}
+            aria-invalid={props["aria-invalid"]}
+            {...dropdownProps}
+            onKeyDown={(event) => {
+              onTriggerKeyDown(event)
+              ;(dropdownProps as { onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement> }).onKeyDown?.(event)
+            }}
+            className="relative flex w-full min-w-0 items-center gap-2 rounded-md border border-edge bg-surface ps-3 pe-8 text-start text-body text-ink transition-[border-color] duration-(--dur-1) ease-(--ease) outline-none focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-0 focus-visible:outline-ring aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 data-[placeholder]:text-ink-3 data-[size=md]:h-(--ctl-h) data-[size=sm]:h-(--ctl-h-sm)"
+          >
+            {buttonText === null ? (
+              <span className="truncate">{placeholder}</span>
+            ) : typeof buttonText === "string" ? (
+              <span className="truncate">{buttonText}</span>
+            ) : multiple ? (
+              <ChosenNames names={buttonText} />
+            ) : (
+              <span id={valueId} className="truncate">
+                {buttonText.join(", ")}
+              </span>
+            )}
+            <ChevronsUpDownIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute end-3 size-4 text-ink-2"
+            />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          aria-label={searchPlaceholder}
+          className="w-(--radix-popover-trigger-width) min-w-60 p-1"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            inputRef.current?.focus()
+          }}
+        >
+          {panelContent}
         </PopoverContent>
       </Popover>
+      )}
       {props.multiple === true && props.value.length > 0 && (
         <div data-slot="combobox-chosen" className="flex flex-wrap gap-1">
           {props.value.map((option, index) => (

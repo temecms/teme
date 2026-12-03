@@ -173,11 +173,14 @@ export function ItemsPicker({
     field,
     value,
     onChange,
+    inline = false,
 }: {
     id: string;
     field: AreaField;
     value: unknown;
     onChange: (value: unknown) => void;
+    /** Drawn in the flow of the page, as a list, in place of a popover. */
+    inline?: boolean;
 }) {
     const [query, setQuery] = useState('');
     const titles = useRef<Record<string, string>>({});
@@ -219,6 +222,7 @@ export function ItemsPicker({
             <Combobox
                 id={id}
                 multiple
+                inline={inline}
                 options={options}
                 value={chosenOptions}
                 onValueChange={(next) => onChange(next.map((one) => one.value))}

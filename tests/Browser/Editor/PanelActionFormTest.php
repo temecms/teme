@@ -91,3 +91,25 @@ it('keeps what is typed in a prefilled field while a job runs and the panel asks
     $page->click('[data-test="panel-action-pick"] button:text-is("Use the saved message")');
     $page->assertValue($this->focus, 'Prune roses in late winter.');
 });
+
+it('draws the post picker of a panel action as a list in the flow of the rail, not in a popover, and shows the chosen post by its title', function (): void {
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-panel\"]')?.innerText.includes('2 links found') === true");
+
+    // The list is there without a click, and no popover opens over the rail.
+    $page->assertPresent('[data-test="items-picker-post"] [data-slot="combobox-inline"]')
+        ->assertScript('document.querySelector(\'[data-test="items-picker-post"] [data-slot="combobox-trigger"]\') === null', true);
+
+    $page->type('[data-test="items-picker-post"] input', 'Pruning');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="items-picker-post"] [role="option"]\').length > 0');
+    $page->assertScript('document.querySelector(\'[data-radix-popper-content-wrapper]\') === null', true);
+
+    $page->click('[data-test="items-picker-post"] [role="option"]:has-text("Pruning roses")');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="items-picker-post"] [data-slot="combobox-chosen"]\')?.textContent.includes("Pruning roses") === true');
+
+    cmNoJavaScriptErrors($page);
+});

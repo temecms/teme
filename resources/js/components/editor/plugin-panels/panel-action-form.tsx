@@ -423,6 +423,7 @@ function PanelFieldControl({
         return (
             <ItemsPicker
                 id={id}
+                inline
                 field={
                     {
                         key: field.key,
