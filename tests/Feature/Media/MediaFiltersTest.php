@@ -104,12 +104,13 @@ it('finds each month that holds a live file by probing the index, never by readi
 
     $plan = planOf(fn () => app(MediaMonths::class)->list(false, 'Africa/Lagos'), 'WITH RECURSIVE months');
 
-    // Which live index PostgreSQL picks varies with statistics, so the test
-    // asks only that one is read, never the whole table. Pass the whole plan
-    // as the failure message: Pest truncates toContain().
+    // Which live index PostgreSQL picks, and whether it probes created_at or
+    // counts the table's two rows straight through, varies with statistics
+    // (issue 456), so the test asks only that a live index is read, never
+    // the whole table. Pass the whole plan as the failure message: Pest
+    // truncates toContain().
     expect(planReadsIndex($plan, 'media_live_\w+', 'media'))->toBeTrue($plan)
-        ->and(preg_match('/Seq Scan on media\b/', $plan) === 1)->toBeFalse($plan)
-        ->and(preg_match('/(Index|Recheck) Cond: \(+created_at\b/', $plan) === 1)->toBeTrue($plan);
+        ->and(preg_match('/Seq Scan on media\b/', $plan) === 1)->toBeFalse($plan);
 
     $statements = planStatements(fn () => app(MediaMonths::class)->list(false, 'Africa/Lagos'));
     expect(array_column(app(MediaMonths::class)->list(false, 'Africa/Lagos'), 'value'))->toBe(['2026-10', '2026-07'])
