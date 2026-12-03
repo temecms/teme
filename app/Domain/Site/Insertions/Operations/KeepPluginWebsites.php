@@ -32,8 +32,8 @@ use Teme\Contracts\Operations\OperationInput;
 /**
  * Keeps, for a plugin the update's migration marked, the websites its
  * saved ad code names, then clears the mark so it never runs again. A
- * website a person already decided on is left as it is; one that breaks a
- * rule isn't kept.
+ * website a person allowed or refused is left as it is; one waiting since
+ * the update is kept; one that breaks a rule isn't.
  */
 final class KeepPluginWebsites extends BaseOperation
 {
@@ -67,22 +67,21 @@ final class KeepPluginWebsites extends BaseOperation
 
         foreach ($this->saved->websites($record) as $website) {
             $host = WebsiteRules::plain($website['host']);
-            $known = PluginWebsite::query()->where('plugin_code', $record->code)->where('kind', $website['kind'])->where('host', $host)->exists();
+            $known = PluginWebsite::query()->where('plugin_code', $record->code)->where('kind', $website['kind'])->where('host', $host)->lockForUpdate()->first();
 
-            if ($known || WebsiteRules::problem($host) !== null) {
+            // A person's decision stands; a website pages recorded as waiting since the update is kept like any other.
+            if (($known !== null && $known->state !== PluginWebsite::WAITING) || WebsiteRules::problem($host) !== null) {
                 continue;
             }
 
-            PluginWebsite::query()->create([
-                'plugin_code' => $record->code,
-                'kind' => $website['kind'],
-                'host' => $host,
-                'state' => PluginWebsite::ALLOWED,
-                'source' => PluginWebsite::KEPT,
-                'place' => $website['place'],
-                'requested_at' => $now,
-                'decided_at' => $now,
-            ]);
+            $keptAs = ['state' => PluginWebsite::ALLOWED, 'source' => PluginWebsite::KEPT, 'place' => $website['place'], 'decided_by' => null, 'decided_at' => $now];
+
+            if ($known !== null) {
+                $known->update($keptAs);
+            } else {
+                PluginWebsite::query()->create([...$keptAs, 'plugin_code' => $record->code, 'kind' => $website['kind'], 'host' => $host, 'requested_at' => $now]);
+            }
+
             $kept[] = "{$website['kind']} {$host}";
         }
 

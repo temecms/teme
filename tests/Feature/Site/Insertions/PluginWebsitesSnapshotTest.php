@@ -12,10 +12,12 @@ use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
 use App\Domain\Plugins\Operations\SavePluginRecord;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Site\Insertions\InsertionCleaner;
 use App\Domain\Site\Insertions\Operations\AllowPluginWebsite;
 use App\Domain\Site\Insertions\Operations\Input\AllowPluginWebsiteInput;
 use App\Domain\Site\Insertions\Operations\Input\KeepPluginWebsitesInput;
 use App\Domain\Site\Insertions\Operations\KeepPluginWebsites;
+use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Insertions\Websites\PluginWebsite;
 use App\Domain\Site\Insertions\Websites\PluginWebsites;
 use App\Domain\Support\Security\Elevation;
@@ -88,6 +90,35 @@ it('keeps exactly the websites in the ad code saved before the update, shown as 
         ['kind' => 'script', 'host' => 'tag.adnet.example', 'state' => 'allowed', 'source' => 'kept', 'place' => 'Ad: Ad code'],
     ])->and(DB::table('plugins')->where('code', 'placard')->value('websites_snapshot_pending'))->toBeFalse()
         ->and(PluginWebsites::allows('placard', 'script', 'tag.adnet.example'))->toBeTrue();
+});
+
+it('keeps the websites pages recorded as waiting before the snapshot ran, and lets them into the page\'s policy', function (): void {
+    // Between the migration and the job, a page draws the saved ad and records its websites as waiting.
+    $ad = '<script src="https://tag.adnet.example/t.js"></script><iframe src="https://show.adnet.example/f"></iframe>';
+    $drawn = app(MarkupWebsites::class)->for('placard', InsertionCleaner::clean($ad)['origins']);
+    app(MarkupWebsites::class)->record();
+
+    expect($drawn['script-src'] ?? [])->not->toContain('https://tag.adnet.example')
+        ->and(PluginWebsite::query()->where('host', 'tag.adnet.example')->value('state'))->toBe(PluginWebsite::WAITING);
+
+    ($this->snapshot)();
+    app()->forgetScopedInstances();
+    $policy = app(MarkupWebsites::class)->for('placard', InsertionCleaner::clean($ad)['origins']);
+
+    expect(($this->kept)())->toBe([
+        ['kind' => 'frame', 'host' => 'show.adnet.example', 'state' => 'allowed', 'source' => 'kept', 'place' => 'Ad: Ad code'],
+        ['kind' => 'img', 'host' => 'pix.adnet.example', 'state' => 'allowed', 'source' => 'kept', 'place' => 'Settings: Fallback code'],
+        ['kind' => 'script', 'host' => 'tag.adnet.example', 'state' => 'allowed', 'source' => 'kept', 'place' => 'Ad: Ad code'],
+    ])->and($policy['script-src'])->toContain('https://tag.adnet.example')
+        ->and($policy['frame-src'])->toContain('https://show.adnet.example');
+});
+
+it('leaves a website a person refused refused', function (): void {
+    PluginWebsite::query()->create(['plugin_code' => 'placard', 'kind' => 'script', 'host' => 'tag.adnet.example', 'state' => PluginWebsite::REFUSED, 'source' => PluginWebsite::FROM_PAGE, 'requested_at' => now(), 'decided_at' => now()]);
+
+    ($this->snapshot)();
+
+    expect(PluginWebsite::query()->where('host', 'tag.adnet.example')->first(['state', 'source'])?->toArray())->toBe(['state' => 'refused', 'source' => 'page']);
 });
 
 it('keeps the saved ad code of a plugin that is disabled at the update', function (): void {
