@@ -82,12 +82,13 @@ final readonly class BeforeSaveCheck
             $warnings,
         );
 
-        foreach ($warnings as $warning) {
-            $this->warnings->add($warning);
-        }
-
         if ($refusal !== null) {
             throw ValidationException::withMessages([$key => $refusal->reason]);
+        }
+
+        // Warnings are kept only for a save that goes ahead (a refused save shows its refusal alone).
+        foreach ($warnings as $warning) {
+            $this->warnings->add($warning);
         }
     }
 }

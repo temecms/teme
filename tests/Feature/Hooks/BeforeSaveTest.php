@@ -112,6 +112,31 @@ it('answers the editor’s publish with the plugin’s warning, and publishes th
     expect($content->refresh()->status)->toBe('published');
 });
 
+it('keeps at most three warnings a save, each cut to 300 characters', function (): void {
+    hkRecordFaults();
+    foreach (['acme/one', 'acme/two', 'acme/three', 'acme/four'] as $owner) {
+        hkSubscriber($owner)->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning(str_repeat('w', 400)));
+    }
+
+    app(CreateDraft::class)->execute(($this->draftInput)('Many warnings'));
+
+    $warnings = app(SaveWarnings::class)->take();
+
+    expect($warnings)->toHaveCount(3)
+        ->and(array_map(strlen(...), $warnings))->toBe([300, 300, 300])
+        ->and(hkFaults())->toBe([]);
+});
+
+it('keeps no warning from a save that a plugin refuses', function (): void {
+    hkRecordFaults();
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+    hkSubscriber('acme/two')->on(BeforeSave::class, fn (BeforeSave $hook): Veto => new Veto('Every post needs a summary.'));
+
+    expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Refused')))
+        ->toThrow(ValidationException::class)
+        ->and(app(SaveWarnings::class)->take())->toBe([]);
+});
+
 it('answers a schedule with the plugin’s warning in its message', function (): void {
     hkRecordFaults();
     $editor = User::factory()->create()->assignRole('editor');
