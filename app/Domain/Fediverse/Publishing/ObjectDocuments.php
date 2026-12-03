@@ -68,6 +68,7 @@ final readonly class ObjectDocuments
         $revision = ContentRevision::query()->find($item->published_revision_id);
         $type = $this->settings->objectType();
         $url = (string) Addresses::urlFor($item);
+        $title = (string) ($revision->title ?? $item->title);
         $html = $this->body->html($revision === null ? ['type' => 'doc', 'content' => []] : $revision->document);
         $published = $item->published_at === null ? null : CarbonImmutable::parse((string) $item->published_at)->utc();
 
@@ -76,8 +77,8 @@ final readonly class ObjectDocuments
             'type' => $type,
             'url' => $url,
             'attributedTo' => $actor->uri,
-            'name' => $type === 'Article' ? (string) $item->title : null,
-            'content' => $type === 'Note' ? '<p><a href="'.e($url).'">'.e((string) $item->title).'</a></p>'.$html : $html,
+            'name' => $type === 'Article' ? $title : null,
+            'content' => $type === 'Note' ? '<p><a href="'.e($url).'">'.e($title).'</a></p>'.$html : $html,
             'mediaType' => 'text/html',
             'published' => $published?->toIso8601ZuluString(),
             'updated' => $updated && $revision?->created_at !== null ? CarbonImmutable::parse((string) $revision->created_at)->utc()->toIso8601ZuluString() : null,

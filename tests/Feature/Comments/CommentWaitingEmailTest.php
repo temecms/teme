@@ -180,3 +180,10 @@ it('sends from the queue as no one in particular: its job carries its actor, ask
     expect($job->actorId)->toBeNull();
     Notification::assertSentTo([$this->editor, $this->author], CommentWaitingNotice::class);
 });
+
+it('names the published title in the moderators\' email while a draft over the item waits', function (): void {
+    docSave($this->item, $this->author, docWith(docText('A new draft.')), null, null, 'Harbour news, draft');
+    cmSubmit($this->item, 'Is the ferry running?');
+
+    expect(cmMail($this->editor, CommentWaitingNotice::class)->subject)->toBe('A comment is waiting for approval on “Harbour news”');
+});

@@ -168,7 +168,7 @@ final class ChangeVisibility extends BaseOperation
         if ($from !== $wanted->value) {
             $to = $wanted->value;
             $actorId = $input->actorId();
-            $this->notifyAfterCommit(ContentVisibilityChanged::class, fn (): ContentVisibilityChanged => new ContentVisibilityChanged(Payloads::item($content), $from, $to, $formerUrl, $actorId));
+            $this->notifyAfterCommit(ContentVisibilityChanged::class, fn (): ContentVisibilityChanged => new ContentVisibilityChanged(Payloads::liveItem($content), $from, $to, $formerUrl, $actorId));
         }
 
         return true;

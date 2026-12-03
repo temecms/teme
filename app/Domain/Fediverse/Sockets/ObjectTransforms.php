@@ -54,7 +54,7 @@ final readonly class ObjectTransforms
             return $object;
         }
 
-        $ref = Payloads::item($item);
+        $ref = Payloads::liveItem($item);
         $builder = $builds ? $this->builder($item->type) : null;
 
         if ($builder !== null) {

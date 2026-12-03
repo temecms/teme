@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CardLayout } from '@/types/list-pages';
 import { ListCards } from './list-cards';
@@ -292,7 +293,16 @@ export function DataTable<Row>({
                     selectedKeys={selectedKeys}
                 />
             ) : (
-                <ScrollArea axis="x" ref={scroller}>
+                <ScrollArea
+                    axis="x"
+                    ref={scroller}
+                    className="focus-visible:-outline-offset-2 focus-visible:outline-solid"
+                    label={
+                        edges.wide
+                            ? __(':list table', { list: caption })
+                            : undefined
+                    }
+                >
                     <table
                         className="w-full border-separate border-spacing-0"
                         aria-describedby={describedBy}

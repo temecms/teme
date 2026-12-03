@@ -233,7 +233,7 @@ final class SubmitComment extends BaseOperation
 
         $status = (string) $comment->status;
         $actorId = $input->actorId();
-        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged((string) $id, Payloads::item($item), null, $status, $actorId));
+        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged((string) $id, Payloads::liveItem($item), null, $status, $actorId));
 
         return new SubmittedComment($comment->id, $comment->status);
     }
