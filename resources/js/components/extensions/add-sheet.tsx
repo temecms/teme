@@ -609,102 +609,106 @@ function UploadTab({
                     choose(event.target.files?.[0]);
                 }}
             />
-            {file === null ? (
-                <div
-                    data-test="extension-drop"
-                    data-dragging={dragging ? 'true' : undefined}
-                    onDragOver={(event) => {
-                        event.preventDefault();
-                        setDragging(true);
-                    }}
-                    onDragLeave={() => setDragging(false)}
-                    onDrop={drop}
-                    className={cn(
-                        'border-input flex min-h-56 flex-1 flex-col items-center justify-center gap-3 rounded-md border border-dashed px-6 py-8 text-center',
-                        dragging && 'border-ring bg-select',
-                    )}
-                >
-                    <Upload aria-hidden className="text-ink-2 size-6" />
-                    <p className="text-body text-ink font-medium">
-                        {__('Drop a ZIP file here')}
-                    </p>
-                    <p className="text-small text-ink-2 max-w-prose">{help}</p>
-                    <Button
-                        type="button"
-                        variant="neutral"
-                        disabled={busy}
-                        onClick={() => picker.current?.click()}
-                        data-test="extension-choose-zip"
-                    >
-                        {__('Choose a ZIP file')}
-                    </Button>
-                </div>
-            ) : (
-                <div
-                    data-test="extension-file"
-                    className="border-line grid min-w-0 gap-3 rounded-md border p-4"
-                >
-                    <p className="break-all">
-                        <span className="font-medium">{file.name}</span>{' '}
-                        <span className="text-small text-ink-2">
-                            {sizeWords(file.size)}
-                        </span>
-                    </p>
-                    {busy && (
-                        <p className="text-small text-ink-2">
-                            {__('Reading the archive…')}
+            <div
+                data-test="extension-drop"
+                data-dragging={dragging ? 'true' : undefined}
+                onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={drop}
+                className={cn(
+                    'border-input flex min-h-56 flex-1 flex-col rounded-md border border-dashed p-6',
+                    dragging && 'border-ring bg-select',
+                )}
+            >
+                {file === null ? (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                        <Upload aria-hidden className="text-ink-2 size-6" />
+                        <p className="text-body text-ink font-medium">
+                            {__('Drop a ZIP file here')}
                         </p>
-                    )}
-                    {uploaded !== null && (
-                        <Notice tone="info" data-test="extension-uploaded">
-                            <dl className="grid gap-1 break-words">
-                                <div>
-                                    <dt className="text-ink-2 inline">
-                                        {__('Package')}{' '}
-                                    </dt>
-                                    <dd className="inline font-mono">
-                                        {uploaded.package}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt className="text-ink-2 inline">
-                                        {__('Version')}{' '}
-                                    </dt>
-                                    <dd className="inline font-mono">
-                                        {uploaded.version}
-                                    </dd>
-                                </div>
-                                {current !== undefined && (
-                                    <div data-test="extension-replaces">
-                                        <dt className="text-ink-2 inline">
-                                            {__('Installed now')}{' '}
-                                        </dt>
-                                        <dd className="inline font-mono">
-                                            {current.version}
-                                        </dd>
-                                        <dd className="inline">
-                                            {' · '}
-                                            {__('This replaces it')}
-                                        </dd>
-                                    </div>
-                                )}
-                            </dl>
-                        </Notice>
-                    )}
-                    <div>
+                        <p className="text-small text-ink-2 max-w-prose">
+                            {help}
+                        </p>
                         <Button
                             type="button"
                             variant="neutral"
-                            size="sm"
                             disabled={busy}
                             onClick={() => picker.current?.click()}
-                            data-test="extension-choose-another"
+                            data-test="extension-choose-zip"
                         >
-                            {__('Choose another file')}
+                            {__('Choose a ZIP file')}
                         </Button>
                     </div>
-                </div>
-            )}
+                ) : (
+                    <div
+                        data-test="extension-file"
+                        className="flex min-w-0 flex-1 flex-col gap-3"
+                    >
+                        <p className="break-all">
+                            <span className="font-medium">{file.name}</span>{' '}
+                            <span className="text-small text-ink-2">
+                                {sizeWords(file.size)}
+                            </span>
+                        </p>
+                        {busy && (
+                            <p className="text-small text-ink-2">
+                                {__('Reading the archive…')}
+                            </p>
+                        )}
+                        {uploaded !== null && (
+                            <Notice tone="info" data-test="extension-uploaded">
+                                <dl className="grid gap-1 break-words">
+                                    <div>
+                                        <dt className="text-ink-2 inline">
+                                            {__('Package')}{' '}
+                                        </dt>
+                                        <dd className="inline font-mono">
+                                            {uploaded.package}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-ink-2 inline">
+                                            {__('Version')}{' '}
+                                        </dt>
+                                        <dd className="inline font-mono">
+                                            {uploaded.version}
+                                        </dd>
+                                    </div>
+                                    {current !== undefined && (
+                                        <div data-test="extension-replaces">
+                                            <dt className="text-ink-2 inline">
+                                                {__('Installed now')}{' '}
+                                            </dt>
+                                            <dd className="inline font-mono">
+                                                {current.version}
+                                            </dd>
+                                            <dd className="inline">
+                                                {' · '}
+                                                {__('This replaces it')}
+                                            </dd>
+                                        </div>
+                                    )}
+                                </dl>
+                            </Notice>
+                        )}
+                        <div className="mt-auto">
+                            <Button
+                                type="button"
+                                variant="neutral"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => picker.current?.click()}
+                                data-test="extension-choose-another"
+                            >
+                                {__('Choose another file')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </div>
             {password}
         </div>
     );

@@ -165,3 +165,35 @@ it('shows a drop zone for a ZIP, and then the name and size of the chosen file',
 
     @unlink($archive);
 });
+
+it('fills the Upload ZIP panel down to the sheet footer, with no file and with one chosen', function (): void {
+    $archive = sys_get_temp_dir().'/hello-extension-fill.zip';
+    @unlink($archive);
+    $zip = new ZipArchive;
+    $zip->open($archive, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('hello-extension/composer.json', (string) file_get_contents(base_path('tests/Fixtures/Extensions/packages/hello-extension/composer.json')));
+    $zip->close();
+
+    // The drop zone reaches the footer's buttons: at most one paragraph of footer text between them.
+    $fills = <<<'JS'
+(() => {
+    const box = document.querySelector('[data-test="extension-drop"]').getBoundingClientRect();
+    const ask = document.querySelector('[data-test="extension-ask"]').getBoundingClientRect();
+
+    return box.height >= 240 && ask.top - box.bottom <= 96;
+})()
+JS;
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
+    $page->click('[data-test="plugins-add"]');
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->click('[data-test="extension-tab-upload"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
+    $page->assertScript($fills, true);
+
+    $page->attach('[data-test="extension-upload"]', $archive);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-file"]\') !== null');
+    $page->assertScript($fills, true);
+
+    @unlink($archive);
+});
