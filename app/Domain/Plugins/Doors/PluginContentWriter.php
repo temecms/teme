@@ -2,8 +2,9 @@
 
 /**
  * A plugin's content.write door: creates, changes, publishes, unpublishes and schedules
- * items, sets their slugs and credits and links language versions, through
- * Teme's Operations, always on behalf of a named person
+ * items, sets their slugs and credits and links language versions, and sets
+ * the plugin's own values on an item (issue 864), never another plugin's,
+ * through Teme's Operations, always on behalf of a named person
  * (docs/proposals/plugin-content-write.md).
  *
  * @package Teme
@@ -37,6 +38,8 @@ use App\Domain\Fields\FieldRegistry;
 use App\Domain\Hooks\Payloads;
 use App\Domain\People\Operations\Input\SetBylinesInput;
 use App\Domain\People\Operations\SetBylines;
+use App\Domain\Plugins\Seo\PluginSearchFields;
+use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Operations\CreateTerm;
 use App\Domain\Taxonomy\Operations\Input\SaveTermInput;
@@ -118,6 +121,11 @@ final readonly class PluginContentWriter implements ContentWriter
                 $changes->featuredImage,
                 $currentFields,
             );
+
+        if ($changes->own !== null) {
+            $fields = $this->own((string) $content->type, $changes->own, $fields);
+        }
+
         try {
             $content = DB::transaction(function () use ($content, $revision, $changes, $title, $body, $fields, $actingPersonId, $credits) {
                 $terms = $changes->terms === null
@@ -309,6 +317,45 @@ final readonly class PluginContentWriter implements ContentWriter
                 'decorative' => false,
             ];
         }
+
+        return $fields;
+    }
+
+    /**
+     * The fields with the plugin's own values changed as asked: each key
+     * given set, each given null cleared, the rest left. SaveDraft checks
+     * each value against its field, as it does a person's save.
+     *
+     * @param  array<array-key, mixed>  $own
+     * @param  array<string, mixed>  $fields  keyed as a revision stores them
+     *
+     * @return array<string, mixed>
+     *
+     * @throws WriteRefused when the plugin keeps no values on this type
+     */
+    private function own(string $type, array $own, array $fields): array
+    {
+        $key = SeoDeclarations::fieldsKey($this->code);
+
+        if (! array_key_exists($key, app(PluginSearchFields::class)->for($type))) {
+            throw new WriteRefused(__('This plugin keeps no values of its own on a :type.', ['type' => $type]));
+        }
+
+        if ($own !== [] && array_is_list($own)) {
+            throw new WriteRefused(__('The plugin’s own values must be given by their field keys.'));
+        }
+
+        $values = PluginSearchFields::valuesOf($this->code, $fields);
+
+        foreach ($own as $name => $value) {
+            if ($value === null) {
+                unset($values[(string) $name]);
+            } else {
+                $values[(string) $name] = $value;
+            }
+        }
+
+        $fields[$key] = $values;
 
         return $fields;
     }

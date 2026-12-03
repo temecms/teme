@@ -4,7 +4,8 @@
  * A plugin's content.read door (docs/plans/plugin-sockets-3.md): published,
  * public items for anyone, a published public item's card, and an item's
  * draft and the queue of unpublished items only for the person the work acts
- * for, as far as they may edit them.
+ * for, as far as they may edit them, with the plugin's own values on it
+ * (issue 864).
  *
  * @package Teme
  * @since   1.0.0
@@ -41,6 +42,7 @@ final readonly class PluginContentReader implements ContentReader, ItemCardReade
         private QueuedItems $queued,
         private ItemCards $cards,
         private bool $nameOwners = false,
+        private ?string $code = null,
     ) {}
 
     public function published(ItemQuery $query): ItemPage
@@ -63,7 +65,7 @@ final readonly class PluginContentReader implements ContentReader, ItemCardReade
             throw new ReadRefused(__('You can’t edit this item, so its draft can’t be read for you.'));
         }
 
-        return $this->snapshots->of($content, $this->nameOwners);
+        return $this->snapshots->of($content, $this->nameOwners, $this->code);
     }
 
     public function queue(QueueQuery $query, string $actingPersonId): QueuePage

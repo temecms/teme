@@ -40,6 +40,16 @@ Three more parts, each set inside the same transaction as the create or the chan
 
 To link items that already exist, call `linkTranslations()` with their IDs, between 2 and the site's number of languages, and the person's ID. Every version each already has joins one group, under the same refusals.
 
+## The plugin's own values
+
+A plugin that declares fields of its own on items, under `searchSection` (see the [search engine plugins guide](seo.md)), sets them with `own` on `ItemChanges`, by the keys it declared. Each key given is set, a key given null is cleared, and the rest are left as they are; leaving `own` out leaves them all. This is how a job fills in an item's focus keyphrase:
+
+```php
+$writer->change($item, new ItemChanges(own: ['focus' => 'ferry fares']), $personId);
+```
+
+Each value is checked against its field as a person's save is, and one that doesn't fit, or a key the plugin didn't declare, refuses the change. A plugin writes only its own values: another plugin's are never reached, through `own` or through `fields`. The change is refused when the plugin's fields aren't on the item's type. The content reader's `draft()` gives the values back as `own` on the `ItemSnapshot`.
+
 ## When a write is refused
 
 Every refusal is a `WriteRefused` exception, with a message that says why: no person, the wrong person, a permission the person lacks, an item that doesn't exist, a field the type doesn't have, or a value that fails the type's checks. Nothing is written when one is thrown. Catch it where you can tell the person, and let it fail a job otherwise, so the run is marked failed with that message.

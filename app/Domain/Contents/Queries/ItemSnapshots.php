@@ -4,7 +4,8 @@
  * An item's working revision as the content reader gives it to a plugin
  * (docs/plans/plugin-sockets-3.md): its body, fields by handle, terms by
  * taxonomy, slug, the accounts it credits, its other language versions, and
- * its owner (id always; display name only when people.read was granted).
+ * its owner (id always; display name only when people.read was granted),
+ * and the reading plugin's own values (issue 864), never another plugin's.
  * It reads only, and never checks who asks: the reader does.
  *
  * @package Teme
@@ -20,6 +21,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Fields\FieldRegistry;
 use App\Domain\Hooks\Payloads;
+use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\SiteCode\RegionCode;
 use App\Domain\Types\CoreTypes;
 use Carbon\CarbonImmutable;
@@ -33,9 +35,10 @@ final readonly class ItemSnapshots
 
     /**
      * Returns the item's working revision as plain values. The owner's
-     * display name is filled only when $nameOwner is true (people.read).
+     * display name is filled only when $nameOwner is true (people.read),
+     * and `own` holds the values of the plugin $ownCode names, when one does.
      */
-    public function of(Content $content, bool $nameOwner = false): ItemSnapshot
+    public function of(Content $content, bool $nameOwner = false, ?string $ownCode = null): ItemSnapshot
     {
         /** @var ContentRevision $revision */
         $revision = ContentRevision::query()->findOrFail($content->working_revision_id);
@@ -47,19 +50,22 @@ final readonly class ItemSnapshots
             $ownerName = is_string($ownerName) ? $ownerName : null;
         }
 
+        $fields = (array) $revision->fields;
+
         return new ItemSnapshot(
             Payloads::item($content),
             (string) $revision->id,
             (string) $content->slug,
             // A plugin never reads a region's Custom HTML code (docs/architecture/security.md).
             $content->type === CoreTypes::REGION ? RegionCode::redact((array) $revision->document) : (array) $revision->document,
-            $this->byHandle((string) $content->type, (array) $revision->fields),
+            $this->byHandle((string) $content->type, $fields),
             self::terms(array_map(strval(...), (array) $revision->terms)),
             self::credits((string) $content->id),
             self::translations($content),
             $content->scheduled_for === null ? null : Payloads::date(CarbonImmutable::parse($content->scheduled_for)),
             $ownerId,
             $ownerName,
+            $ownCode === null ? [] : PluginSearchFields::valuesOf($ownCode, $fields),
         );
     }
 
