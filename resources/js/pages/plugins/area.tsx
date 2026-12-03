@@ -151,7 +151,8 @@ export default function PluginArea(props: PluginAreaPageProps) {
                         .filter(
                             (block) =>
                                 block.type === 'figures' ||
-                                block.type === 'chart',
+                                block.type === 'chart' ||
+                                block.type === 'table',
                         )
                         .map((block) => `block_${block.id}` as const),
                 ],

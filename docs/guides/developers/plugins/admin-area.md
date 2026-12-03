@@ -100,7 +100,7 @@ The class named under `plugin` in the manifest implements `HasPluginArea` beside
 |---|---|
 | `figures($page, $block, $context)` | `Figure` values by item id: `Figure::number()`, `Figure::percent()` or `Figure::text()`, with an optional change, 0.12 for up 12%. An empty array shows a dash for each figure unless the figures block declares `empty`: `true` uses core's "Figures appear once there is something to count.", a string uses those words, for the "No statistics yet" state. Read `$context->period` for the window's dates in the **site's** time zone |
 | `chart($page, $block, $context)` | A `Chart` of labels, at most 366, and one value a label for each series; pass earlier-period values as the optional third `$compare` argument for dashed lines |
-| `rows($record, $query, $context)` | A `RowPage` of up to 100 `Row` values for the `TableQuery`'s page, search, filters and sort, and the total when you know it. The `TableQuery`'s `period` and `$context->period` are both the statistics period the table's page shows, so a table of records can follow it |
+| `rows($record, $query, $context)` | A `RowPage` of up to 100 `Row` values for the `TableQuery`'s page, search, filters and sort, and the total when you know it. On a page with figures or a chart, the period select is shown, and the table's `TableQuery` `period` and `$context->period` are that period, so a table of records follows it. On a page with no figures or chart there is no select, and the table's `period` is null |
 | `values($record, $id, $context)` | The record's stored values by field key, or null when there is no such record |
 | `save($record, $id, $values, $context)` | Stores the checked values and answers `Saved` with the record's id; `$id` is null for a new one |
 | `act($record, $action, $ids, $context)` | Runs `duplicate`, `enable`, `disable` or `delete` on those records |
@@ -119,7 +119,7 @@ Implement `HasAreaCounts` to answer counts by page id for the area's tabs. Core 
 
 Core offers these statistics periods when a page has figures or charts: `Today` and `Yesterday` (each compared with the same day a week before), `Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `Last 12 months` (compared with the 12 months before), `This month`, `Last month` and `This year`. Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
 
-Exactly which calls receive the period: `figures`, `chart` and `rows` receive it, as `$context->period` and, for `rows`, also as the `TableQuery`'s `period`. `values`, `save`, `act`, `header` and the tab `counts` do not; a record's own figures come from `values`, which has no period. Home panels use the last 30 days for their figures, charts and tables.
+Exactly which calls receive the period: `figures` and `chart` always receive it, as `$context->period`. `rows` receives it, as `$context->period` and the `TableQuery`'s `period`, only on a page that has figures or a chart; on any other page both are null. `values`, `save`, `act`, `header` and the tab `counts` never receive it. Home panels have no period select, so their figures and charts use the last 30 days and their tables receive none.
 
 ## Budgets and refusals
 

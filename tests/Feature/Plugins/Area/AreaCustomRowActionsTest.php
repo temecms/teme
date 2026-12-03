@@ -393,15 +393,15 @@ it('refuses, queuing nothing, a row action unavailable on a row past the first 1
     Queue::assertNothingPushed();
 });
 
-it('passes the chosen statistics period to a table’s rows, in the query and the context', function (): void {
+it('gives a table on a page with no period select no statistics period, in the query or the context', function (): void {
     $plugin = app(PluginAreaScreen::class)->plugin('placard', $this->editor);
 
     app(PluginAreaScreen::class)->data($plugin, 'ads', 'ads', (string) $this->editor->id, [], AreaPeriod::LAST_7_DAYS);
 
     $rows = collect(PlacardArea::$calls)->firstWhere(0, 'rows');
 
-    expect($rows[1][1]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS)
-        ->and($rows[1][2]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS);
+    expect($rows[1][1]->period)->toBeNull()
+        ->and($rows[1][2]->period)->toBeNull();
 });
 
 it('lets through, queuing the job, a row action on a row past the first 1,000 rows when the plugin reads no row by id', function (): void {

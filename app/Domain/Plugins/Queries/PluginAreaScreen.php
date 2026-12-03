@@ -135,7 +135,8 @@ final readonly class PluginAreaScreen
     {
         $declared = $plugin->area->block($page, $block);
         $base = AreaContexts::for($plugin->code, $personId);
-        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart', 'table'], true);
+        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart'], true)
+            || (($declared['type'] ?? null) === 'table' && $this->pageHasStatistics($plugin, $page));
         $period = $needsPeriod ? AreaPeriods::of(AreaPeriods::id($periodId), $base->timezone) : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
 
@@ -161,16 +162,7 @@ final readonly class PluginAreaScreen
             return null;
         }
 
-        $hasStats = false;
-
-        foreach ($current['blocks'] as $block) {
-            if (in_array($block['type'] ?? null, ['figures', 'chart'], true)) {
-                $hasStats = true;
-                break;
-            }
-        }
-
-        if (! $hasStats) {
+        if (! $this->pageHasStatistics($plugin, $page)) {
             return null;
         }
 
@@ -230,7 +222,7 @@ final readonly class PluginAreaScreen
         $frame = $this->blockFrame($plugin, $declared, $words);
         $id = is_string($declared['id'] ?? null) ? $declared['id'] : '';
         $base = AreaContexts::for($plugin->code, $personId);
-        $period = in_array($frame['type'], ['figures', 'chart', 'table'], true)
+        $period = in_array($frame['type'], ['figures', 'chart'], true)
             ? AreaPeriods::of(AreaPeriod::LAST_30_DAYS, $base->timezone)
             : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
@@ -238,11 +230,26 @@ final readonly class PluginAreaScreen
         $data = match ($frame['type']) {
             'figures' => $this->reads->figures($plugin, $page, $declared, $context),
             'chart' => $this->reads->chart($plugin, $page, $declared, $context),
-            'table' => $this->reads->rows($plugin, $declared, $this->query(['perPage' => 5], [], $period), $context),
+            'table' => $this->reads->rows($plugin, $declared, $this->query(['perPage' => 5], []), $context),
             default => null,
         };
 
         return [...$frame, 'id' => $id, 'data' => $data];
+    }
+
+    /**
+     * Whether a page draws figures or a chart, and so offers the statistics period select; its tables
+     * follow that period, and a page without the select hands its tables none.
+     */
+    private function pageHasStatistics(AreaPlugin $plugin, string $page): bool
+    {
+        foreach ($plugin->area->page($page)['blocks'] ?? [] as $block) {
+            if (in_array($block['type'] ?? null, ['figures', 'chart'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
