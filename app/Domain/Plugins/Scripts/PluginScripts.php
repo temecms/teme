@@ -61,7 +61,7 @@ final class PluginScripts
             }
 
             foreach (DeclaredScripts::entries($found['manifest']->contributes()) as $script) {
-                if (! $this->covers($script['output'], $entry['output'])) {
+                if (! DeclaredScripts::covers($script['output'], $entry['output'])) {
                     continue;
                 }
 
@@ -97,17 +97,6 @@ final class PluginScripts
         $this->budget($sizes, $versions);
 
         return $links;
-    }
-
-    /**
-     * Whether a declared script's output covers an output drawn: the same output, or every insertion for
-     * the insertions output.
-     *
-     * @since next
-     */
-    private function covers(string $declared, string $drawn): bool
-    {
-        return $declared === $drawn || ($declared === DeclaredScripts::EVERY_INSERTION && str_starts_with($drawn, 'insertion:'));
     }
 
     /**

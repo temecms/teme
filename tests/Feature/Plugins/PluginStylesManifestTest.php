@@ -48,7 +48,7 @@ it('accepts a stylesheet declared for a card or an insertion the plugin has', fu
 
 it('refuses a stylesheet for the page, which is not an output this release', function (): void {
     expect(app(ContributionsValidator::class)->errors(stylesContributes([['output' => 'page', 'file' => 'dist/page.css']]), '1.0.0', []))
-        ->toContain('A stylesheet’s output must be card:<id> or insertion:<id>.');
+        ->toContain('A stylesheet’s output must be card:<id>, insertion:<id> or insertions.');
 });
 
 it('refuses a stylesheet for a card the plugin doesn’t declare', function (): void {

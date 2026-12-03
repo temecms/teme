@@ -25,6 +25,17 @@ final class DeclaredScripts
     /** The output that covers every insertion the plugin draws, linked once per page. @since next */
     public const string EVERY_INSERTION = 'insertions';
 
+    /**
+     * Whether a declared output covers an output drawn: the same output, or every insertion for the
+     * insertions output.
+     *
+     * @since next
+     */
+    public static function covers(string $declared, string $drawn): bool
+    {
+        return $declared === $drawn || ($declared === self::EVERY_INSERTION && str_starts_with($drawn, 'insertion:'));
+    }
+
     /** Most scripts a plugin may declare. */
     private const int MOST = 40;
 

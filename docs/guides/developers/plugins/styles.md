@@ -20,7 +20,7 @@ The plugin lists its stylesheets under `styles`, one per output:
 ]
 ```
 
-- `output` is `card:` and the card's id, or `insertion:` and the insertion's id. The card must be one the plugin declares. Each output has at most one sheet, and there are at most 40 entries. Anything else is refused at enable.
+- `output` is `card:` and the card's id, `insertion:` and the insertion's id, or `insertions` for every insertion the plugin draws. A sheet declared for `insertions` is linked once in the head on a page that draws any of the plugin's insertions. The card must be one the plugin declares. Each output has at most one sheet, and there are at most 40 entries. Anything else is refused at enable.
 - `file` is a `.css` file inside the package, relative to its root. A path with `..`, a leading slash or a backslash is refused at enable.
 
 An insertion's id is the part of its key after the plugin's code and a dot, so a key `billboard.top` is `insertion:top`. An id must be lower-case letters, digits and hyphens to be declared.
