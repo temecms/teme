@@ -50,11 +50,15 @@ The person must be the one the work acts for: the signed-in person of the reques
 
 `queue()` takes a `QueueQuery` and the person's account ID, and answers a `QueuePage`: the unpublished items that person may edit, oldest first, each a `QueuedItem` with its `ItemRef` and `scheduledFor`. It lists what was waiting before the plugin was enabled as well, so a plugin that keeps its own queue can start from the site's.
 
-`QueueQuery` takes the statuses to list, any of `draft`, `review` and `scheduled` (all three when not given), content-type keys (at most 10; none for every type), and a `limit` of 1 to 200. It also takes, all optional:
+`QueueQuery` takes the statuses to list, any of `draft`, `review` and `scheduled` (all three when not given), content-type keys (at most 10; none for every type), and a `limit` of 1 to 200. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
+
+The queue also takes, all optional:
 
 - `scheduledFrom` and `scheduledTo`, two date and time values that narrow the list to items scheduled between them, both ends included. A range that ends before it starts is refused.
 - `search`, up to five words, each of which the item's title must contain, in any case. At most 100 characters.
 - `sort`: `'id'` (the default, oldest first) or `'scheduledFor'`, which lists scheduled items soonest first. Items with no schedule are left out of that sort.
+
+The count is separate from the list.
 
 `QueueCounter` is given beside `ContentReader` to a plugin granted `content.read`. Its `count($query, $personId)` answers how many items the queue would list for the same filters, ignoring the cursor and the limit, so a plugin shows a total without walking every page. It counts up to 10,000; a larger queue reports 10,000. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
 

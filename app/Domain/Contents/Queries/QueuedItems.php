@@ -21,6 +21,7 @@ use App\Domain\Hooks\Payloads;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -68,7 +69,7 @@ final readonly class QueuedItems
 
         $rows = $this->filtered($query, $person)
             ->select('contents.*')
-            ->when($bySchedule, fn (Builder $q) => $q->whereNotNull('contents.scheduled_for')
+            ->when($bySchedule, fn (Builder $q) => $q
                 ->when($after !== null, fn (Builder $later) => $later->whereRaw('(contents.scheduled_for, contents.id) > (CAST(? AS timestamptz), ?)', [$after['at'], $after['id']]))
                 ->orderBy('contents.scheduled_for')
                 ->orderBy('contents.id'))
@@ -129,8 +130,11 @@ final readonly class QueuedItems
                     }
                 }
             })
-            ->when($query->scheduledFrom !== null, fn (Builder $q) => $q->where('contents.scheduled_for', '>=', $query->scheduledFrom))
-            ->when($query->scheduledTo !== null, fn (Builder $q) => $q->where('contents.scheduled_for', '<=', $query->scheduledTo))
+            // Only the list sorted by schedule leaves out unscheduled items; the count of it must leave them out too.
+            ->when($query->sort === self::SORT_BY_SCHEDULE, fn (Builder $q) => $q->whereNotNull('contents.scheduled_for'))
+            // The database compares times in UTC, so a range built in another zone is converted first.
+            ->when($query->scheduledFrom !== null, fn (Builder $q) => $q->where('contents.scheduled_for', '>=', $query->scheduledFrom->setTimezone(new DateTimeZone('UTC'))))
+            ->when($query->scheduledTo !== null, fn (Builder $q) => $q->where('contents.scheduled_for', '<=', $query->scheduledTo->setTimezone(new DateTimeZone('UTC'))))
             ->when($query->search !== null && trim($query->search) !== '', function (Builder $q) use ($query): void {
                 foreach (self::words((string) $query->search) as $word) {
                     $q->where('contents.title', 'ilike', '%'.addcslashes($word, '%_\\').'%');
