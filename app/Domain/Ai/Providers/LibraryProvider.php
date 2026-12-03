@@ -76,6 +76,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
         'rerank' => 'Reranking',
         'images-out' => 'Making images',
         'decide' => 'Decisions',
+        'web-search' => 'Web search',
     ];
 
     public function __construct(
@@ -282,7 +283,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
                 ->env($this->environmentVariable()),
             Setting::text($this->setting('other_model'), "Another {$label} model", "A model Teme’s list doesn’t have yet, written as {$label} writes it. Save it here, then choose it under Models as {$this->key()}:its-name.", '0.1.0')
                 ->maxLength(200),
-            Setting::multiselect($this->setting('other_abilities'), "What the other {$label} model can do", 'Teme offers it only for the tasks it can do.', '0.1.0', self::ABILITIES),
+            Setting::multiselect($this->setting('other_abilities'), "What the other {$label} model can do", 'Teme offers it only for the tasks it can do.', '0.1.0', $this->abilityChoices()),
             Setting::boolean($this->setting('other_reasons'), "The other {$label} model reasons before answering", 'Teme then asks it to reason as little as it can. Reasoning models are slower and cost more.', '0.1.0')
                 ->default(false),
             Setting::text($this->setting('other_input_price'), "The other {$label} model’s input price", 'US dollars per million tokens sent to it, such as 3 or 0.25. Leave both prices empty if you don’t know them: its cost then shows as unknown, and the budget can’t count it.', '0.1.0')
@@ -370,6 +371,17 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
     }
 
     /**
+     * What another model may be marked able to do: all of it, but web search
+     * only where the service can search (issue 862).
+     *
+     * @return array<string, string>
+     */
+    private function abilityChoices(): array
+    {
+        return $this->searchesTheWeb() ? self::ABILITIES : array_diff_key(self::ABILITIES, ['web-search' => true]);
+    }
+
+    /**
      * The capabilities chosen, as the form sent them or as stored.
      *
      * @param  array<string, mixed>  $values
@@ -382,7 +394,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
         $abilities = [];
 
         foreach (is_array($chosen) ? $chosen : [] as $value) {
-            $ability = is_string($value) ? AiCapability::tryFrom($value) : null;
+            $ability = is_string($value) && array_key_exists($value, $this->abilityChoices()) ? AiCapability::tryFrom($value) : null;
 
             if ($ability !== null) {
                 $abilities[] = $ability;
