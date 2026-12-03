@@ -248,7 +248,7 @@ it('drops a waiting save when the person starts another visit, and sends no more
     expect(calmSiteTitle())->toBeNull();
 });
 
-it('draws Teme\'s own 404 for a save it cannot find as an Inertia page, not in the overlay', function (): void {
+it('shows the notice when Teme\'s own HTML 404 answers a save, not the overlay', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
 
     calmReroute($page, '/admin/no-such-page-for-calm');
@@ -375,4 +375,71 @@ it('says to check and save again when a poll runs during a save a proxy answered
         $backups->delete();
         TemporaryRepository::remove($folder);
     }
+});
+
+/** Opens the personalise menu and ticks Media, which is a plain router.reload({ only: ['nav'] }) after its preference is saved. */
+function calmTickMedia(mixed $page): void
+{
+    $page->click('[data-test="personalise-menu"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="personalise-menu-panel"]\') !== null');
+    $page->click('[data-test="personalise-media"]');
+}
+
+it('keeps a save waiting through a plain router.reload() during its wait, and carries it on once', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    calmSave($page, 'The Garden City Ledger');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    calmTickMedia($page);
+    // Let the preference save and its plain reload finish, in the browser, while the save waits.
+    cmAnswer($page, "async () => { await new Promise((resolve) => setTimeout(resolve, 1500)); return true; }", 'calmPause');
+
+    // The reload is not the save's visit, so the save still waits and its notice stays.
+    $page->assertScript('document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    calmReroute($page, null);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+
+    expect(calmSiteTitle())->toBe('The Garden City Ledger');
+    expect(cmAnswer($page, '() => window.__calmReal || 0'))->toBe(1);
+});
+
+it('keeps a save waiting when a background reload during its wait fails, and carries it on once', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
+
+    calmReroute($page, '/_proxy-unavailable');
+    calmSave($page, 'The Garden City Ledger');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    // The page's own reload is answered with a server error while the save waits.
+    calmReroute($page, '/_server-error', '/admin/settings/general', 'GET');
+    calmTickMedia($page);
+    cmWaitUntil($page, '(window.__calmSeen || 0) >= 2');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"][data-tone="info"]\') !== null');
+
+    calmReroute($page, null);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
+
+    expect(calmSiteTitle())->toBe('The Garden City Ledger');
+    expect(cmAnswer($page, '() => window.__calmReal || 0'))->toBe(1);
+});
+
+it('draws Teme\'s own 404 page for a signed-in GET, with its own text', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900);
+    cmNavigate($page, '/admin/no-such-page-for-calm');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="error-404-in-admin"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("Error 404")');
+});
+
+it('draws Teme\'s own 403 page for a signed-in GET, with its own text', function (): void {
+    $author = User::factory()->create(['name' => 'Ada Author'])->assignRole('author');
+
+    $page = cmSignIn($author)->resize(1440, 900);
+    cmNavigate($page, '/admin/settings/ai');
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="error-403-in-admin"]\') !== null');
+    $page->assertScript('document.body.innerText.includes("Settings is for administrators.")');
 });
