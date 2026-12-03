@@ -131,7 +131,7 @@ it('fails as search-off when Anthropic says web search is switched off, and as r
     'another refusal' => ['Your draft says: the harbour plan', 'refused'],
 ]);
 
-it('asks Anthropic to cache the request’s instructions and its end, and asks no other service', function (): void {
+it('asks Anthropic to cache the request’s instructions, and asks no other service', function (): void {
     aiKey('anthropic_key', 'sk-anthropic-test');
     aiKey('openai_key', 'sk-openai-test');
     Http::fake(['api.anthropic.com/*' => Http::response(aiReply('anthropic', ['text' => '{"alt":"A ferry"}'])), 'api.openai.com/*' => Http::response(aiReply('openai'))]);
@@ -148,8 +148,8 @@ it('asks Anthropic to cache the request’s instructions and its end, and asks n
     ])->all();
 
     expect($sent)->toBe([
-        ['api.anthropic.com', 'ephemeral', 'ephemeral', true],
-        ['api.anthropic.com', 'ephemeral', 'ephemeral', true],
+        ['api.anthropic.com', null, 'ephemeral', true],
+        ['api.anthropic.com', null, 'ephemeral', true],
         ['api.openai.com', null, null, false],
     ]);
 });
