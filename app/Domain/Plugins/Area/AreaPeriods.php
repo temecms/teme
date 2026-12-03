@@ -136,6 +136,15 @@ final class AreaPeriods
     }
 
     /**
+     * Whether charts for this period group points by month ("by month"), as the
+     * last 12 months do.
+     */
+    public static function byMonth(string $id): bool
+    {
+        return self::id($id) === AreaPeriod::LAST_12_MONTHS;
+    }
+
+    /**
      * Whether charts for this period group points by week ("by week") rather
      * than by day. Long windows (90 days and this year) do.
      */
@@ -155,8 +164,9 @@ final class AreaPeriods
     private static function lastTwelveMonths(DateTimeImmutable $today): AreaPeriod
     {
         $start = $today->modify('first day of this month')->modify('-11 months');
+        $days = (int) $start->diff($today)->days + 1;
         $compareEnd = $start->sub(new DateInterval('P1D'));
-        $compareStart = $start->modify('-12 months');
+        $compareStart = $compareEnd->sub(new DateInterval('P'.($days - 1).'D'));
 
         return new AreaPeriod(AreaPeriod::LAST_12_MONTHS, $start->format('Y-m-d'), $today->format('Y-m-d'), $compareStart->format('Y-m-d'), $compareEnd->format('Y-m-d'));
     }

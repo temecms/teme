@@ -91,11 +91,14 @@ export function AreaChart({
     const Chart = block.kind === 'bar' ? BarChart : LineChart;
     // Long periods group by week; the rest by day — from the period id, not
     // how many points the plugin returned.
+    const byMonth = period?.id === 'last_12_months';
     const byWeek = period?.id === 'last_90_days' || period?.id === 'this_year';
     // One sentence per unit, so a translator can put the label where their language needs it.
-    const title = byWeek
-        ? __(':label by week', { label: block.label })
-        : __(':label by day', { label: block.label });
+    const title = byMonth
+        ? __(':label by month', { label: block.label })
+        : byWeek
+          ? __(':label by week', { label: block.label })
+          : __(':label by day', { label: block.label });
     const ariaLabel =
         period !== null && period !== undefined
             ? `${title}: ${period.range}.`
