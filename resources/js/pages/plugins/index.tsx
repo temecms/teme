@@ -96,6 +96,8 @@ type Pending =
           kind: 'migrate' | 'remove-data' | 'forget';
           code: string;
           name?: string;
+          /** Remove data only: also delete its own values on items. */
+          deleteValues?: boolean;
           at: number;
       };
 
@@ -131,6 +133,9 @@ function readPending(): Pending | null {
                     typeof (parsed as { name?: string }).name === 'string'
                         ? (parsed as { name?: string }).name
                         : undefined,
+                deleteValues:
+                    (parsed as { deleteValues?: unknown }).deleteValues ===
+                    true,
                 at: parsed.at,
             };
         }
@@ -262,7 +267,9 @@ export default function Plugins({
                 ? pending.post
                 : pending.kind === 'forget'
                   ? { name: pending.name ?? '' }
-                  : {},
+                  : pending.kind === 'remove-data'
+                    ? { delete_values: pending.deleteValues === true }
+                    : {},
             {
                 headers: { 'X-Teme-Ask-In-Place': '1' },
                 onHttpException: (response) => {
@@ -317,16 +324,17 @@ export default function Plugins({
         );
     };
 
-    const removeData = (plugin: PluginRowPage) => {
+    const removeData = (plugin: PluginRowPage, deleteValues: boolean) => {
         setRemoving(null);
         router.post(
             PluginsController.removeData.url({ code: plugin.code }),
-            {},
+            { delete_values: deleteValues },
             {
                 onBefore: () =>
                     writePending({
                         kind: 'remove-data',
                         code: plugin.code,
+                        deleteValues,
                         at: Date.now(),
                     }),
                 onSuccess: (page) => {

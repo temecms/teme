@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogClose,
@@ -8,13 +10,15 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { __ } from '@/lib/i18n';
 import type { PluginRowPage } from '@/types';
 
 /**
  * Confirms removing a plugin’s recorded tables (I-3442): lists each table
- * with its approximate rows, then the danger button. The password is asked
+ * with its approximate rows, offers to delete its own values on items too,
+ * unticked so they are kept, then the danger button. The password is asked
  * on Teme’s password screen, as Enable is.
  */
 export function RemoveDataDialog({
@@ -24,12 +28,19 @@ export function RemoveDataDialog({
 }: {
     plugin: PluginRowPage | null;
     onClose: () => void;
-    onConfirm: (plugin: PluginRowPage) => void;
+    onConfirm: (plugin: PluginRowPage, deleteValues: boolean) => void;
 }) {
+    const [deleteValues, setDeleteValues] = useState(false);
+
     return (
         <Dialog
             open={plugin !== null}
-            onOpenChange={(next) => !next && onClose()}
+            onOpenChange={(next) => {
+                if (!next) {
+                    setDeleteValues(false);
+                    onClose();
+                }
+            }}
         >
             {plugin !== null && (
                 <DialogContent
@@ -81,6 +92,31 @@ export function RemoveDataDialog({
                             )}
                         </ul>
                     </ScrollArea>
+                    {plugin.savedData.items > 0 && (
+                        <div className="flex items-start gap-2">
+                            <Checkbox
+                                id="remove-data-values"
+                                data-test="remove-data-values"
+                                checked={deleteValues}
+                                onCheckedChange={(next) =>
+                                    setDeleteValues(next === true)
+                                }
+                            />
+                            <div className="grid gap-1">
+                                <Label htmlFor="remove-data-values">
+                                    {__(
+                                        'Also delete this plugin’s saved values',
+                                    )}
+                                </Label>
+                                <p className="text-ink-2 text-caption">
+                                    {__(
+                                        'They are on :count items, in every version. Left unticked, they are kept.',
+                                        { count: plugin.savedData.items },
+                                    )}
+                                </p>
+                            </div>
+                        </div>
+                    )}
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button type="button" variant="outline">
@@ -91,7 +127,10 @@ export function RemoveDataDialog({
                             type="button"
                             variant="destructive"
                             data-test="remove-data-confirm"
-                            onClick={() => onConfirm(plugin)}
+                            onClick={() => {
+                                onConfirm(plugin, deleteValues);
+                                setDeleteValues(false);
+                            }}
                         >
                             {__('Remove data')}
                         </Button>

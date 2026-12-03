@@ -6,7 +6,9 @@
  * after their password, or the operator. The plugin must be disabled, or
  * its code gone. Works from the row alone, so a plugin whose code is gone
  * can still have its data removed. Keeps the row and its consent. Field
- * values in items stay until the type is removed. Returns the tables dropped.
+ * values in items stay until the type is removed. Its own values on items
+ * (PluginItemValues) stay too, unless asked to go, when they leave every
+ * version of every item. Returns the tables dropped.
  *
  * @package Teme
  * @since   0.8.0-alpha.1
@@ -17,6 +19,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Operations;
 
+use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\SearchText;
 use App\Domain\Plugins\Area\PluginPermissions;
 use App\Domain\Plugins\Downloads\DownloadFolders;
 use App\Domain\Plugins\Models\PluginRecord;
@@ -24,6 +28,8 @@ use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
 use App\Domain\Plugins\Operations\Input\RemovePluginDataInput;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Seo\PluginItemValues;
+use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
@@ -68,7 +74,7 @@ final class RemovePluginData extends BaseOperation implements RequiresElevation
             throw ValidationException::withMessages(['plugin' => ['Disable it before you remove its data.']]);
         }
 
-        if ($this->migrations->ownedTables($record->migrations) === [] && ! $this->hasSettings($record->code)) {
+        if ($this->migrations->ownedTables($record->migrations) === [] && ! $this->hasSettings($record->code) && ! $this->hasValues($record->code, $input->deleteValues)) {
             throw ValidationException::withMessages(['plugin' => ['It has no tables to remove.']]);
         }
     }
@@ -89,7 +95,7 @@ final class RemovePluginData extends BaseOperation implements RequiresElevation
             throw ValidationException::withMessages(['plugin' => ['Disable it before you remove its data.']]);
         }
 
-        if ($this->migrations->ownedTables($record->migrations) === [] && ! $this->hasSettings($record->code)) {
+        if ($this->migrations->ownedTables($record->migrations) === [] && ! $this->hasSettings($record->code) && ! $this->hasValues($record->code, $input->deleteValues)) {
             throw ValidationException::withMessages(['plugin' => ['It has no tables to remove.']]);
         }
 
@@ -133,11 +139,14 @@ final class RemovePluginData extends BaseOperation implements RequiresElevation
         // So do its permissions, and who held them (docs/plans/plugin-sockets-2.md, A1).
         PluginPermissions::remove($record->code);
 
+        $items = $input->deleteValues ? $this->deleteValues($record->code) : 0;
+
         $this->log->record(SecurityEventType::PluginDataRemoved, $input->actorId(), context: [
             'plugin' => $input->name,
             'tables' => $tables,
             'settings_removed' => $saved !== null,
             'secrets_removed' => $secrets,
+            'items_cleared' => $items,
         ]);
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, 'plugin:'.$record->code, ['plugin:'.$record->code]));
 
@@ -154,6 +163,35 @@ final class RemovePluginData extends BaseOperation implements RequiresElevation
     {
         ApprovedScripts::forget();
         parent::invalidateCache($result);
+    }
+
+    /**
+     * Takes the plugin's own values out of every item, every version and
+     * every unsaved work, and brings each published item's search words into
+     * line. Returns how many items held them.
+     */
+    private function deleteValues(string $code): int
+    {
+        $key = SeoDeclarations::fieldsKey($code);
+        $ids = PluginItemValues::itemIds($code);
+
+        foreach (PluginItemValues::TABLES as $table) {
+            DB::update("UPDATE {$table} SET fields = fields - ? WHERE jsonb_exists(fields, ?)", [$key, $key]);
+        }
+
+        foreach (array_chunk($ids, 500) as $chunk) {
+            Content::withTrashed()->whereKey($chunk)->lockForUpdate()->get()->each(SearchText::sync(...));
+        }
+
+        return count($ids);
+    }
+
+    /**
+     * Whether its own values on items are asked to go and any item holds them.
+     */
+    private function hasValues(string $code, bool $asked): bool
+    {
+        return $asked && PluginItemValues::itemIds($code) !== [];
     }
 
     /**

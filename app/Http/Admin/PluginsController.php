@@ -158,7 +158,8 @@ final class PluginsController extends Controller
     }
 
     /**
-     * Drops a disabled plugin's recorded tables.
+     * Drops a disabled plugin's recorded tables, and its own values on items
+     * when `delete_values` is ticked.
      *
      * @since 0.8.0-alpha.1
      */
@@ -167,7 +168,7 @@ final class PluginsController extends Controller
         $row = $this->row($list, $code);
 
         try {
-            $tables = $remove->execute(new RemovePluginDataInput($row->name, (string) $request->user()?->getAuthIdentifier()));
+            $tables = $remove->execute(new RemovePluginDataInput($row->name, (string) $request->user()?->getAuthIdentifier(), $request->boolean('delete_values')));
         } catch (ValidationException $refused) {
             Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
 
