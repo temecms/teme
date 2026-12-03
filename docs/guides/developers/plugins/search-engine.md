@@ -12,10 +12,12 @@ A plugin can replace core's search with its own engine, such as an outside index
 
 ## Declaring it
 
-The plugin lists the slot under `provides`:
+The plugin lists the slot under `contributes.provides`:
 
 ```json
-"provides": ["search"]
+"contributes": {
+  "provides": ["search"]
+}
 ```
 
 Its class implements `HasSearchEngine`, whose `engine()` returns a `SiteSearch`. The engine answers each search with a `SearchHits`. Each hit is a content ID and a snippet. The site checks each item's visibility before showing it, so an index that still holds a draft never shows it.
@@ -30,11 +32,11 @@ A search page draws the lists of the types it searches, and it is purged when th
 
 ## What the engine receives
 
-The plugin asks for `search.read`, which the person agrees to at enable time, and lists the slot under `provides`:
+The plugin asks for `search.read`, which the person agrees to at enable time, and lists the slot under `contributes.provides`:
 
 ```json
 "capabilities": ["search.read"],
-"provides": ["search"]
+"contributes": { "provides": ["search"] }
 ```
 
 Teme refuses to enable a search engine that does not ask for `search.read`. The engine then receives each visitor's search words, and the text of each published item it is sent to index, and nothing else. It is sent no draft, and no private or password-protected item.

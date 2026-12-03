@@ -21,9 +21,7 @@ A plugin's scripts run in visitors' browsers, so the plugin asks for the `site.s
 The plugin lists its scripts under `contributes.scripts`, one per output:
 
 ```json
-"scripts": [
-  { "output": "card:gallery", "file": "dist/gallery.js" }
-]
+"contributes": { "scripts": [ { "output": "card:gallery", "file": "dist/gallery.js" } ] }
 ```
 
 - `output` is `card:` and the card's id, or `insertion:` and the insertion's id. The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
@@ -49,6 +47,7 @@ Scripts come from Teme's own origin, so the site's `'self'` rule admits them. Th
 A theme can switch a plugin's script off by output, so it does without the script on that output:
 
 ```json
+// teme-theme.json
 "plugin_scripts": { "off": ["gallery:card:gallery"] }
 ```
 

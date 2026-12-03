@@ -21,9 +21,7 @@ Add `contributes.homePanels` next to the area. Up to three panels, each with:
 - `blocks`: one to four ids of blocks on that page.
 
 ```json
-"homePanels": [
-    {"id": "ads", "title": "Ads", "size": "medium", "page": "overview", "blocks": ["totals", "daily", "hint"]}
-]
+"contributes": { "homePanels": [ {"id": "ads", "title": "Ads", "size": "medium", "page": "overview", "blocks": ["totals", "daily", "hint"]} ] }
 ```
 
 A block on a Home panel may be a figures block, a chart, a table or a notice. A table shows its first five rows, read only: sorting, search, filters and row actions stay on the plugin's own screen. A block of any other kind, a block of another page, or a block id the page lacks is refused when the plugin is enabled, with the reason in plain words.

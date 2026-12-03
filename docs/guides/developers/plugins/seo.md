@@ -24,7 +24,9 @@ The handbook's example plugin answers all four, in `docs/guides/developers/examp
 Declare each check under `editorChecks`, at most 20. The plugin must ask for `content.read`.
 
 ```json
-"editorChecks": [ { "id": "keyphrase", "label": "Focus keyphrase", "types": ["post"] } ]
+"contributes": {
+  "editorChecks": [ { "id": "keyphrase", "label": "Focus keyphrase", "types": ["post"] } ]
+}
 ```
 
 Each `id` is 2 to 24 lower-case letters, digits and hyphens, starting with a letter. The `label` is at most 60 characters, and `types` names the content types the check applies to. Then implement `HasEditorChecks`:
@@ -51,8 +53,7 @@ The call has 250 milliseconds. A result for a check that isn't declared for the 
 Declare `searchSection` and core draws a tab of the plugin's fields in the Search and social box, marked as the plugin's. No code is needed.
 
 ```json
-"searchSection": { "label": "Keyphrase", "types": ["post"], "position": "after-search",
-    "fields": [ { "key": "focus", "type": "text", "label": "Focus keyphrase", "maxLength": 60, "summary": true } ] }
+"contributes": { "searchSection": { "label": "Keyphrase", "types": ["post"], "position": "after-search", "fields": [ { "key": "focus", "type": "text", "label": "Focus keyphrase", "maxLength": 60, "summary": true } ] } }
 ```
 
 The `label` is at most 24 characters. A `description` of at most 160 characters may follow it. The `position` is `after-search`, `after-social` or `last`, the default. Give one to eight fields. Each has a `key` of lower-case letters, digits and underscores, starting with a letter, a `label` of at most 40 characters, an optional `description` of at most 200, and a type:
@@ -116,7 +117,9 @@ A plugin that asks for `pages.head` and implements `HasStructuredData` adds node
 Core merges the nodes into its graph by `@id` under its own rules, so a node with the `@id` of one of core's adds to it. A node is left out, and recorded, when its `@id` isn't on this site, or when it uses a type or property neither core's list nor the plugin's `structuredData` declaration names. Declare the schema.org types and properties you use beyond core's:
 
 ```json
-"structuredData": { "types": ["FAQPage", "Question", "Answer"], "properties": ["mainEntity", "acceptedAnswer", "text"] }
+"contributes": {
+  "structuredData": { "types": ["FAQPage", "Question", "Answer"], "properties": ["mainEntity", "acceptedAnswer", "text"] }
+}
 ```
 
 Give at most 50 nodes a page. Core's own checks on what search engines require still apply to them.
@@ -135,7 +138,9 @@ Every address in them is absolute.
 A plugin that asks for `sitemaps` declares each sitemap, at most four, and implements `HasSitemaps`, which returns a `PluginSitemap` for each by its `id`:
 
 ```json
-"sitemaps": [ { "id": "landing", "label": "Landing pages" } ]
+"contributes": {
+  "sitemaps": [ { "id": "landing", "label": "Landing pages" } ]
+}
 ```
 
 Core lists each in the sitemap index as `sitemap-plugin-{code}-{id}.xml`. `starts()` returns the key each later page starts at, if the sitemap has more than one page, and each is listed as `sitemap-plugin-{code}-{id}.{key}.xml`. A key is 1 to 26 lower-case letters and digits. `entries()` is asked for the page that starts at a key, or at the beginning for null, and returns at most 1,000 `SitemapEntry`:

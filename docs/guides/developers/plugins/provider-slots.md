@@ -12,10 +12,12 @@ Some services need exactly one active provider: the image service, and later sea
 
 ## Declaring it
 
-The plugin lists the slots it fills under `provides`, by name, at most three:
+The plugin lists the slots it fills under `contributes.provides`, by name, at most three:
 
 ```json
-"provides": ["image-service"]
+"contributes": {
+  "provides": ["image-service"]
+}
 ```
 
 The plugin's class must implement the contract of each slot it names. The image service slot's contract is `HasImageService`, and the plugin must also declare its `imageService`. A plugin that names a slot Teme doesn't offer yet is refused when it is enabled.

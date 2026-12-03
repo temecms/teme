@@ -15,7 +15,9 @@ These are the sockets a plugin uses to tell services outside the site about its 
 A plugin can add a `<link rel="hub">` to every feed the site serves: the site's own, each language's, each type's archive, each term's and each author's. It asks for the `feeds.links` capability, which the person enabling it sees as "Add links to your site’s feeds, such as the hub feed readers subscribe through", and declares the links under `contributes.feedLinks`, at most two:
 
 ```json
-"feedLinks": [{ "rel": "hub", "href": "{hub_url}" }]
+"contributes": {
+  "feedLinks": [{ "rel": "hub", "href": "{hub_url}" }]
+}
 ```
 
 - `rel` is `hub`. The feed's own `self` link is core's.
