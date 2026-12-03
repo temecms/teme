@@ -84,8 +84,8 @@ it('draws the rows, then the card with its note, and the no-picture words, with 
         ->assertSeeIn('[data-test="plugin-panel-preview"]', 'Pruning roses in winter')
         ->assertSeeIn('[data-test="plugin-panel-preview"]', 'This article has no featured image, so the card shows none.')
         ->assertSeeIn($this->panel, 'Shows the draft as you last saved it. It looks different on each network; this is the shape they share.')
-        ->assertScript("document.querySelector('[data-test=\"plugin-panel-preview\"]').getAttribute('aria-label') === 'Preview of what Link Finder will send'")
-        ->assertScript("Array.from(document.querySelectorAll('{$this->panel} h3'), (heading) => heading.textContent).join('|') === 'This article on the networks|How it will look|Ask'");
+        ->assertScript("document.querySelector('[data-test=\"plugin-panel-preview\"]').getAttribute('aria-label') === 'Preview of the post on Link Finder'")
+        ->assertScript("Array.from(document.querySelectorAll('{$this->panel} h3'), (heading) => heading.textContent).join('|') === 'This article on the networks|How the post will look|Ask'");
 
     expect(cmAxeViolations($page))->toBe([])
         ->and(($this->sideways)($page))->toBe(0);
