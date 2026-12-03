@@ -296,6 +296,7 @@ export function DataTable<Row>({
                 <ScrollArea
                     axis="x"
                     ref={scroller}
+                    className="focus-visible:-outline-offset-2 focus-visible:outline-solid"
                     label={
                         edges.wide
                             ? __(':list table', { list: caption })

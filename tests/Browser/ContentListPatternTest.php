@@ -521,7 +521,19 @@ it('lets the keyboard reach a wide table by its name and scroll it sideways with
         })()
         JS, true);
 
-    $page->keys('[data-slot="table-frame"] [data-slot="scroll-area"]', 'ArrowRight');
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]').scrollLeft > 0");
+    // Tab from the top of the page until the table's area has focus, as a keyboard user reaches it.
+    $area = "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]')";
+    $page->script("document.querySelector('a[href], button')?.focus()");
+
+    for ($tabs = 0; $tabs < 80 && ! $page->script("document.activeElement === {$area}"); $tabs++) {
+        $page->keys(':focus', 'Tab');
+    }
+
+    $page->assertScript("document.activeElement === {$area}", true)
+        ->assertScript("{$area}.matches(':focus-visible')", true)
+        ->assertScript("getComputedStyle({$area}).outlineStyle === 'solid' && parseFloat(getComputedStyle({$area}).outlineOffset) < 0", true);
+
+    $page->keys(':focus', 'ArrowRight');
+    cmWaitUntil($page, "{$area}.scrollLeft > 0");
     $page->assertNoAccessibilityIssues(3);
 });
