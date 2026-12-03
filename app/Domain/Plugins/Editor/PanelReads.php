@@ -48,6 +48,7 @@ final readonly class PanelReads
         private PluginAiTasks $aiTasks,
         private PluginAiSection $aiSection,
         private PluginAiSpend $aiSpend,
+        private PanelChoices $choiceLists,
     ) {}
 
     /**
@@ -74,7 +75,7 @@ final readonly class PanelReads
      * The rows, preview and saved values are plain values; a row's date is
      * sent as an ISO 8601 string for the page to format.
      *
-     * @return array{status: string|null, tone: string, suggestions: list<array<string, mixed>>, failed: string|null, jobs: list<array<string, mixed>>, busy: bool, ai: string|null, rowsHeading: string|null, rows: list<array<string, mixed>>, preview: array<string, mixed>|null, saved: array<string, mixed>, savedAt: string|null}
+     * @return array{status: string|null, tone: string, suggestions: list<array<string, mixed>>, failed: string|null, jobs: list<array<string, mixed>>, busy: bool, ai: string|null, rowsHeading: string|null, rows: list<array<string, mixed>>, preview: array<string, mixed>|null, saved: array<string, mixed>, savedAt: string|null, choices: array<string, array<string, list<array{value: string, label: string}>|null>>}
      */
     public function read(PanelPlugin $panel, Content $content, string $personId): array
     {
@@ -82,7 +83,7 @@ final readonly class PanelReads
         $view = $this->view($panel, self::context($panel, $content, $personId, $this->languages));
 
         if ($view === null) {
-            return ['status' => null, 'tone' => 'neutral', 'suggestions' => [], 'failed' => __('This panel couldn’t be shown this time.'), 'jobs' => $jobs, 'busy' => PanelJobs::busy($jobs), 'ai' => $this->ai($panel), ...$this->details(null)];
+            return ['status' => null, 'tone' => 'neutral', 'suggestions' => [], 'failed' => __('This panel couldn’t be shown this time.'), 'jobs' => $jobs, 'busy' => PanelJobs::busy($jobs), 'ai' => $this->ai($panel), ...$this->details(null), 'choices' => $this->choices($panel)];
         }
 
         $suggestions = [];
@@ -112,7 +113,30 @@ final readonly class PanelReads
             'busy' => PanelJobs::busy($jobs),
             'ai' => $this->ai($panel),
             ...$this->details($view),
+            'choices' => $this->choices($panel),
         ];
+    }
+
+    /**
+     * The options of each action field whose choices come from the plugin,
+     * by action id and field key: asked each time the panel is read, null
+     * where the plugin couldn't answer in time.
+     *
+     * @return array<string, array<string, list<array{value: string, label: string}>|null>>
+     */
+    private function choices(PanelPlugin $panel): array
+    {
+        $choices = [];
+
+        foreach ($panel->panel->actions as $action) {
+            foreach ($action['fields'] as $field) {
+                if (($field['choices'] ?? null) === 'plugin') {
+                    $choices[$action['id']][(string) $field['key']] = $this->choiceLists->forAction($panel, $action['id'], (string) $field['key']);
+                }
+            }
+        }
+
+        return $choices;
     }
 
     /**

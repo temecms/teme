@@ -1,4 +1,6 @@
-import { useEffect, useId, useState } from 'react';
+import { RotateCw } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import EditorPanelController from '@/actions/App/Http/Admin/Contents/EditorPanelController';
 import { send } from '@/components/editor/editor-http';
 import { Button } from '@/components/ui/button';
@@ -7,6 +9,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ItemsPicker } from '@/components/plugins/area/record-pickers';
+import { Notice } from '@/components/ui/notice';
 import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import type { AreaField } from '@/types/plugin-area';
@@ -21,6 +24,9 @@ import type {
 import { PANEL_WORDS } from './panel-words';
 
 type Value = string | number | boolean | null;
+
+/** The options a plugin lists for one select, or null where it couldn't answer. */
+type Listed = { value: string; label: string }[] | null;
 
 /** Each field's starting value: its default, else empty. */
 function starting(fields: PanelField[]): Record<string, Value> {
@@ -48,6 +54,8 @@ export function PanelActionForm({
     onAnswer,
     saved,
     savedAt,
+    choices,
+    onRetry,
 }: {
     action: PanelAction;
     panel: EditorPluginPanel;
@@ -59,6 +67,10 @@ export function PanelActionForm({
     /** The saved values by field key; they start a field the person hasn't touched. */
     saved: PanelAnswer['saved'];
     savedAt: string | null;
+    /** The options the plugin lists for this action's selects, by field key. */
+    choices: Record<string, Listed>;
+    /** Reads the panel again, which asks the plugin for its choices again. */
+    onRetry: () => void;
 }) {
     const id = useId();
     const [values, setValues] = useState<Record<string, Value>>(() =>
@@ -197,6 +209,13 @@ export function PanelActionForm({
                         <PanelFieldControl
                             id={`${id}-${field.key}`}
                             field={field}
+                            listed={
+                                field.choices === 'plugin'
+                                    ? (choices[field.key] ?? null)
+                                    : undefined
+                            }
+                            plugin={panel.plugin}
+                            onRetry={onRetry}
                             value={values[field.key] ?? null}
                             error={errors[field.key]}
                             onChange={(value) => set(field.key, value)}
@@ -283,16 +302,111 @@ export function PanelActionForm({
     );
 }
 
+/**
+ * A select whose options the plugin lists when the panel opens. While the
+ * plugin can't answer, the saved value stays, disabled, with a line that
+ * says so and Try again, which reads the panel again. Listing again that
+ * works says so in a toast.
+ */
+function PluginChoiceSelect({
+    id,
+    field,
+    listed,
+    plugin,
+    value,
+    onChange,
+    onRetry,
+}: {
+    id: string;
+    field: PanelField;
+    listed: Listed;
+    plugin: string;
+    value: Value;
+    onChange: (value: Value) => void;
+    onRetry: () => void;
+}) {
+    const failed = listed === null;
+    const wasFailed = useRef(false);
+    const saved = value === null ? '' : String(value);
+
+    useEffect(() => {
+        if (wasFailed.current && !failed) {
+            toast.success(
+                __(':field listed by :plugin.', {
+                    field: field.label,
+                    plugin,
+                }),
+            );
+        }
+
+        wasFailed.current = failed;
+    }, [failed, field.label, plugin]);
+
+    if (listed !== null) {
+        return (
+            <SelectField
+                id={id}
+                options={listed}
+                emptyLabel={field.required ? undefined : __('None')}
+                value={saved}
+                onValueChange={(next) => onChange(next === '' ? null : next)}
+            />
+        );
+    }
+
+    return (
+        <div className="grid gap-2">
+            <SelectField
+                id={id}
+                disabled
+                options={[
+                    {
+                        value: saved,
+                        label:
+                            saved === ''
+                                ? __('None, as saved')
+                                : __(':value, as saved', { value: saved }),
+                    },
+                ]}
+                value={saved}
+                onValueChange={() => undefined}
+            />
+            <Notice tone="danger" role="alert">
+                <p>{__('The choices couldn’t be listed this time.')}</p>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                        wasFailed.current = true;
+                        onRetry();
+                    }}
+                >
+                    <RotateCw aria-hidden className="size-4" />
+                    {__('Try again')}
+                </Button>
+            </Notice>
+        </div>
+    );
+}
+
 /** One field of an action's form, drawn as core's own fields are. */
 function PanelFieldControl({
     id,
     field,
+    listed,
+    plugin,
+    onRetry,
     value,
     error,
     onChange,
 }: {
     id: string;
     field: PanelField;
+    /** A select whose choices the plugin lists: its options, or null where it couldn't answer. Undefined otherwise. */
+    listed?: Listed;
+    plugin: string;
+    onRetry: () => void;
     value: Value;
     error?: string;
     onChange: (value: Value) => void;
@@ -351,7 +465,17 @@ function PanelFieldControl({
             required={field.required}
             error={error}
         >
-            {field.type === 'select' ? (
+            {field.type === 'select' && field.choices === 'plugin' ? (
+                <PluginChoiceSelect
+                    id={id}
+                    field={field}
+                    listed={listed ?? null}
+                    plugin={plugin}
+                    value={value}
+                    onChange={onChange}
+                    onRetry={onRetry}
+                />
+            ) : field.type === 'select' ? (
                 <SelectField
                     id={id}
                     options={field.options}

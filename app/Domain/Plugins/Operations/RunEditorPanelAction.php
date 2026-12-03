@@ -21,6 +21,7 @@ use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Jobs\Operations\StartJob;
 use App\Domain\Plugins\Area\AreaForms;
 use App\Domain\Plugins\Editor\EditorPanels;
+use App\Domain\Plugins\Editor\PanelChoices;
 use App\Domain\Plugins\Editor\PanelPlugin;
 use App\Domain\Plugins\Editor\PanelValidator;
 use App\Domain\Plugins\Jobs\PluginJobs;
@@ -43,6 +44,7 @@ final class RunEditorPanelAction extends BaseOperation
         private readonly PanelValidator $validator,
         private readonly StartJob $start,
         private readonly PluginRegistry $registry,
+        private readonly PanelChoices $choices,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -77,6 +79,11 @@ final class RunEditorPanelAction extends BaseOperation
 
             if (! $this->validator->fits($field, $value) || $unreadable) {
                 throw ValidationException::withMessages(["values.{$key}" => __(':field isn’t a value this action takes.', ['field' => (string) ($field['label'] ?? $key)])]);
+            }
+
+            // A choice the plugin lists is checked as the action runs. The saved value, which the form may keep when the plugin can't answer, is taken without asking.
+            if (($field['choices'] ?? null) === 'plugin' && (string) $value !== (string) ($field['default'] ?? '')) {
+                $this->offeredChoice($this->panel($input), (string) $action['id'], $key, (string) $value, (string) ($field['label'] ?? $key));
             }
         }
 
@@ -119,6 +126,25 @@ final class RunEditorPanelAction extends BaseOperation
         );
 
         return ['job' => $id];
+    }
+
+    /**
+     * Refuses a choice the plugin doesn't list now, or one that can't be
+     * checked because the plugin couldn't answer in time.
+     *
+     * @throws ValidationException when the choice isn't offered, or can't be checked
+     */
+    private function offeredChoice(PanelPlugin $panel, string $action, string $field, string $value, string $label): void
+    {
+        $options = $this->choices->forAction($panel, $action, $field);
+
+        if ($options === null) {
+            throw ValidationException::withMessages(["values.{$field}" => __(':field couldn’t be checked this time. Try again.', ['field' => $label])]);
+        }
+
+        if (! in_array($value, array_column($options, 'value'), true)) {
+            throw ValidationException::withMessages(["values.{$field}" => __(':field isn’t a value this action takes.', ['field' => $label])]);
+        }
     }
 
     /**

@@ -39,6 +39,14 @@
                             { "key": "most", "type": "number", "label": "At most", "min": 1, "max": 20, "default": 5 },
                             { "key": "fresh", "type": "boolean", "label": "Forget earlier suggestions" }
                         ]
+                    },
+                    {
+                        "id": "pick",
+                        "label": "Pick a link",
+                        "job": "find-links",
+                        "fields": [
+                            { "key": "choice", "type": "select", "label": "Which link", "choices": "plugin", "default": "a" }
+                        ]
                     }
                 ]
             }

@@ -259,7 +259,7 @@ export function FieldControl({
                             disabled={disabled}
                         />
                         {(field.removed ?? 0) > 0 && (
-                            <p className="mt-2 text-small text-warn-ink">
+                            <p className="text-small text-warn-ink mt-2">
                                 {__(
                                     'Removed :count person whose account is gone. Save to keep the list as shown.',
                                     { count: String(field.removed) },

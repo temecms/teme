@@ -146,207 +146,214 @@ export function ConsentDialog({
                             </div>
                         </div>
                     </DialogHeader>
-                    <ScrollArea className="grid gap-4 max-h-(--dialog-xl-h)">
-
-                    <Notice tone="warn" data-test="consent-trust">
-                        <strong>{__('Plugins are trusted code.')}</strong>{' '}
-                        {__(
-                            ':name runs inside Teme with the same access to the server as Teme itself.',
-                            { name: plugin.label },
-                        )}{' '}
-                        {__(
-                            'Teme holds it to the list below wherever it hands out services, but it cannot stop a plugin that means harm. Enable plugins only from people you trust.',
-                        )}
-                    </Notice>
-
-                    {plugin.agreedBefore && plugin.asksMore && (
-                        <p
-                            className="text-small"
-                            data-test="consent-agree-again"
-                        >
-                            {plugin.enabled
-                                ? __(
-                                      'You agreed to what version :agreed asks. Version :version adds the items marked New. :name keeps running; agreeing adds the invite and join events and owner names.',
-                                      {
-                                          agreed: plugin.agreedVersion ?? '',
-                                          version: plugin.version,
-                                          name: plugin.label,
-                                      },
-                                  )
-                                : __(
-                                      'You agreed to what version :agreed asks. Version :version adds the items marked New. Until you agree, :name stays disabled.',
-                                      {
-                                          agreed: plugin.agreedVersion ?? '',
-                                          version: plugin.version,
-                                          name: plugin.label,
-                                      },
-                                  )}
-                        </p>
-                    )}
-
-                    {plugin.asks.length > 0 && (
-                        <section
-                            aria-labelledby="consent-asks"
-                            className="grid gap-2"
-                        >
-                            <h3
-                                id="consent-asks"
-                                className="text-small font-semibold"
-                            >
-                                {__('It asks to')}
-                            </h3>
-                            <ul
-                                data-test="consent-asks"
-                                className="text-small grid gap-3"
-                            >
-                                {plugin.asks.map((line) => (
-                                    <AccessLine
-                                        key={line.words}
-                                        line={line}
-                                        hosts={settingHosts}
-                                    />
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-
-                    <ScriptSizeLine
-                        scripts={plugin.scripts}
-                        testId="consent-scripts"
-                    />
-
-                    {plugin.shown.capabilities.includes('ai') && (
-                        <p
-                            data-test="consent-ai-controls"
-                            className="text-small text-ink-2"
-                        >
+                    <ScrollArea className="grid max-h-(--dialog-xl-h) gap-4">
+                        <Notice tone="warn" data-test="consent-trust">
+                            <strong>{__('Plugins are trusted code.')}</strong>{' '}
                             {__(
-                                'It spends the site’s AI budget (:budget a month) and the site’s hourly request limit (:limit requests an hour). An administrator can switch it off, give it its own budget, or change its limits in Settings › AI.',
-                                {
-                                    budget:
-                                        aiSite.budgetMicrounits === null
-                                            ? __('none set')
-                                            : formatCost(
-                                                  aiSite.budgetMicrounits,
-                                              ),
-                                    limit: String(aiSite.hourlyLimit),
-                                },
+                                ':name runs inside Teme with the same access to the server as Teme itself.',
+                                { name: plugin.label },
+                            )}{' '}
+                            {__(
+                                'Teme holds it to the list below wherever it hands out services, but it cannot stop a plugin that means harm. Enable plugins only from people you trust.',
                             )}
-                        </p>
-                    )}
+                        </Notice>
 
-                    {plugin.adds.length > 0 && (
-                        <section
-                            aria-labelledby="consent-adds"
-                            className="grid gap-2"
-                        >
-                            <h3
-                                id="consent-adds"
-                                className="text-small font-semibold"
+                        {plugin.agreedBefore && plugin.asksMore && (
+                            <p
+                                className="text-small"
+                                data-test="consent-agree-again"
                             >
-                                {__('What it adds to the admin')}
-                            </h3>
-                            <ul
-                                data-test="consent-adds"
-                                className="text-small grid gap-2"
+                                {plugin.enabled
+                                    ? __(
+                                          'You agreed to what version :agreed asks. Version :version adds the items marked New. :name keeps running; agreeing adds the invite and join events and owner names.',
+                                          {
+                                              agreed:
+                                                  plugin.agreedVersion ?? '',
+                                              version: plugin.version,
+                                              name: plugin.label,
+                                          },
+                                      )
+                                    : __(
+                                          'You agreed to what version :agreed asks. Version :version adds the items marked New. Until you agree, :name stays disabled.',
+                                          {
+                                              agreed:
+                                                  plugin.agreedVersion ?? '',
+                                              version: plugin.version,
+                                              name: plugin.label,
+                                          },
+                                      )}
+                            </p>
+                        )}
+
+                        {plugin.asks.length > 0 && (
+                            <section
+                                aria-labelledby="consent-asks"
+                                className="grid gap-2"
                             >
-                                {plugin.adds.map((label) => (
-                                    <li
-                                        key={label}
-                                        className="flex items-baseline gap-2"
-                                    >
-                                        <CheckIcon
-                                            aria-hidden="true"
-                                            className="text-ok-ink size-4 shrink-0"
+                                <h3
+                                    id="consent-asks"
+                                    className="text-small font-semibold"
+                                >
+                                    {__('It asks to')}
+                                </h3>
+                                <ul
+                                    data-test="consent-asks"
+                                    className="text-small grid gap-3"
+                                >
+                                    {plugin.asks.map((line) => (
+                                        <AccessLine
+                                            key={line.words}
+                                            line={line}
+                                            hosts={settingHosts}
                                         />
-                                        <span>{label}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                            {plugin.settings.length > 0 && (
-                                <Collapsible className="pt-1">
-<CollapsibleTrigger className="text-small text-accent-ink group focus-visible:outline-ring flex cursor-pointer items-center gap-1 rounded-md py-1 font-medium outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
-                                        {__('Show its settings')}
-                                        <ChevronDown aria-hidden="true" className="size-4 transition-transform group-data-[state=open]:rotate-180" />
-                                    </CollapsibleTrigger>
-                                    <CollapsibleContent className="text-small text-ink-2 pt-2">
-                                    <ul
-                                        data-test="consent-settings"
-                                        className="mt-2 grid list-disc gap-1 pl-5"
-                                    >
-                                        {plugin.settings.map((label) => (
-                                            <li key={label}>{label}</li>
-                                        ))}
-                                    </ul>
-                                </CollapsibleContent>
-                                </Collapsible>
-                            )}
-                        </section>
-                    )}
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
 
-                    {plugin.listensFor.length > 0 && (
-                        <section
-                            aria-labelledby="consent-listens"
-                            className="grid gap-2"
-                        >
-                            <h3
-                                id="consent-listens"
-                                className="text-small font-semibold"
-                            >
-                                {__('It listens for')}
-                            </h3>
-                            <ul
-                                data-test="consent-listens"
-                                className="text-small grid gap-2"
-                            >
-                                {plugin.listensFor.map((words) => (
-                                    <li
-                                        key={words}
-                                        className="flex items-baseline gap-2"
-                                    >
-                                        <CheckIcon
-                                            aria-hidden="true"
-                                            className="text-ok-ink size-4 shrink-0"
-                                        />
-                                        <span>{words}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
+                        <ScriptSizeLine
+                            scripts={plugin.scripts}
+                            testId="consent-scripts"
+                        />
 
-                    {plugin.requires.length > 0 && (
-                        <section
-                            aria-labelledby="consent-needs"
-                            className="grid gap-2"
-                        >
-                            <h3
-                                id="consent-needs"
-                                className="text-small font-semibold"
+                        {plugin.shown.capabilities.includes('ai') && (
+                            <p
+                                data-test="consent-ai-controls"
+                                className="text-small text-ink-2"
                             >
-                                {__('It needs')}
-                            </h3>
-                            <ul
-                                data-test="consent-requires"
-                                className="text-small grid gap-2"
-                            >
-                                {plugin.requires.map((line) => (
-                                    <li
-                                        key={line.words}
-                                        className="flex flex-wrap items-baseline gap-2"
-                                    >
-                                        <CheckIcon
-                                            aria-hidden="true"
-                                            className="text-ok-ink size-4 shrink-0"
-                                        />
-                                        <span>{line.words}</span>
-                                        {line.new && <NewMark />}
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
+                                {__(
+                                    'It spends the site’s AI budget (:budget a month) and the site’s hourly request limit (:limit requests an hour). An administrator can switch it off, give it its own budget, or change its limits in Settings › AI.',
+                                    {
+                                        budget:
+                                            aiSite.budgetMicrounits === null
+                                                ? __('none set')
+                                                : formatCost(
+                                                      aiSite.budgetMicrounits,
+                                                  ),
+                                        limit: String(aiSite.hourlyLimit),
+                                    },
+                                )}
+                            </p>
+                        )}
 
+                        {plugin.adds.length > 0 && (
+                            <section
+                                aria-labelledby="consent-adds"
+                                className="grid gap-2"
+                            >
+                                <h3
+                                    id="consent-adds"
+                                    className="text-small font-semibold"
+                                >
+                                    {__('What it adds to the admin')}
+                                </h3>
+                                <ul
+                                    data-test="consent-adds"
+                                    className="text-small grid gap-2"
+                                >
+                                    {plugin.adds.map((label) => (
+                                        <li
+                                            key={label}
+                                            className="flex items-baseline gap-2"
+                                        >
+                                            <CheckIcon
+                                                aria-hidden="true"
+                                                className="text-ok-ink size-4 shrink-0"
+                                            />
+                                            <span>{label}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                {plugin.settings.length > 0 && (
+                                    <Collapsible className="pt-1">
+                                        <CollapsibleTrigger className="text-small text-accent-ink group focus-visible:outline-ring flex cursor-pointer items-center gap-1 rounded-md py-1 font-medium outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                                            {__('Show its settings')}
+                                            <ChevronDown
+                                                aria-hidden="true"
+                                                className="size-4 transition-transform group-data-[state=open]:rotate-180"
+                                            />
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent className="text-small text-ink-2 pt-2">
+                                            <ul
+                                                data-test="consent-settings"
+                                                className="mt-2 grid list-disc gap-1 pl-5"
+                                            >
+                                                {plugin.settings.map(
+                                                    (label) => (
+                                                        <li key={label}>
+                                                            {label}
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </CollapsibleContent>
+                                    </Collapsible>
+                                )}
+                            </section>
+                        )}
+
+                        {plugin.listensFor.length > 0 && (
+                            <section
+                                aria-labelledby="consent-listens"
+                                className="grid gap-2"
+                            >
+                                <h3
+                                    id="consent-listens"
+                                    className="text-small font-semibold"
+                                >
+                                    {__('It listens for')}
+                                </h3>
+                                <ul
+                                    data-test="consent-listens"
+                                    className="text-small grid gap-2"
+                                >
+                                    {plugin.listensFor.map((words) => (
+                                        <li
+                                            key={words}
+                                            className="flex items-baseline gap-2"
+                                        >
+                                            <CheckIcon
+                                                aria-hidden="true"
+                                                className="text-ok-ink size-4 shrink-0"
+                                            />
+                                            <span>{words}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+
+                        {plugin.requires.length > 0 && (
+                            <section
+                                aria-labelledby="consent-needs"
+                                className="grid gap-2"
+                            >
+                                <h3
+                                    id="consent-needs"
+                                    className="text-small font-semibold"
+                                >
+                                    {__('It needs')}
+                                </h3>
+                                <ul
+                                    data-test="consent-requires"
+                                    className="text-small grid gap-2"
+                                >
+                                    {plugin.requires.map((line) => (
+                                        <li
+                                            key={line.words}
+                                            className="flex flex-wrap items-baseline gap-2"
+                                        >
+                                            <CheckIcon
+                                                aria-hidden="true"
+                                                className="text-ok-ink size-4 shrink-0"
+                                            />
+                                            <span>{line.words}</span>
+                                            {line.new && <NewMark />}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
                     </ScrollArea>
                     <DialogFooter>
                         <DialogClose asChild>

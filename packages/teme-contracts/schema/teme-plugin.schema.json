@@ -1293,6 +1293,10 @@
                                                         "maximum": 2000,
                                                         "description": "For text, up to 500; for textarea, up to 2,000."
                                                     },
+                                                    "choices": {
+                                                        "enum": ["plugin"],
+                                                        "description": "A select whose options the plugin lists each time the panel opens. Takes no options."
+                                                    },
                                                     "options": {
                                                         "type": "object",
                                                         "minProperties": 1,
@@ -1422,6 +1426,10 @@
                                         "minimum": 1,
                                         "maximum": 2000,
                                         "description": "The longest text a text or textarea field takes; 200 and 2,000 when absent."
+                                    },
+                                    "choices": {
+                                        "enum": ["plugin"],
+                                        "description": "A select whose options the plugin lists each time the panel opens. Takes no options."
                                     },
                                     "options": {
                                         "type": "object",

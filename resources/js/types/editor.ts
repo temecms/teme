@@ -521,6 +521,8 @@ export type PanelField = {
     default: string | number | boolean | null;
     maxLength: number | null;
     options: { value: string; label: string }[];
+    /** "plugin" when the plugin lists the select's options each time the panel opens; null otherwise. */
+    choices: 'plugin' | null;
     min: number | null;
     max: number | null;
 };
@@ -629,4 +631,9 @@ export type PanelAnswer = {
     saved: Record<string, string | number | boolean | null>;
     /** When the saved values were saved, as an ISO 8601 string, or null. */
     savedAt: string | null;
+    /** The options the plugin lists for each select whose choices come from it, by action id then field key; null where it couldn't answer. */
+    choices: Record<
+        string,
+        Record<string, { value: string; label: string }[] | null>
+    >;
 };
