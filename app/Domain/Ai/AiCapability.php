@@ -3,8 +3,9 @@
 /**
  * What a model can do (I-887). A model declares its own; a task names what it
  * needs, and only models with all of it are offered for that task. Only the
- * first three have tasks yet; the rest are declared so a later task can pick
- * its own model and provider.
+ * first three and web-search have tasks yet; the rest are declared so a later
+ * task can pick its own model and provider. Web search is the provider's own
+ * tool, run inside the request (issue 862).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -24,4 +25,5 @@ enum AiCapability: string
     case Rerank = 'rerank';
     case ImagesOut = 'images-out';
     case Decide = 'decide';
+    case WebSearch = 'web-search';
 }

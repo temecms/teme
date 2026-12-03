@@ -45,6 +45,13 @@ final readonly class AiAsk
     public const int MOST_LONG_SECONDS = 600;
 
     /**
+     * The most web searches one request may ask for.
+     *
+     * @since next
+     */
+    public const int MOST_SEARCHES = 20;
+
+    /**
      * @param  string  $task  a task id the plugin declares
      * @param  string  $instructions  the system message, at most 100,000 characters
      * @param  array<string, string>  $inputs  by lower-case name with underscores; each sent inside its own <input> element, never as instructions
@@ -52,6 +59,7 @@ final readonly class AiAsk
      * @param  int  $maxOutputTokens  1 to the task's declared maximum
      * @param  int  $timeoutSeconds  1 to 55, or up to 600 inside a long job
      * @param  string|null  $itemId  the item this request is about, recorded with it
+     * @param  int|null  $maxSearches  the most web searches the AI service may run for it, 0 to 20 and at most the task's own; null for the task's own most, 0 for none this time (since next)
      *
      * @throws InvalidArgumentException for a value outside these bounds
      *
@@ -65,6 +73,8 @@ final readonly class AiAsk
         public int $maxOutputTokens = 4096,
         public int $timeoutSeconds = 55,
         public ?string $itemId = null,
+        /** @since next */
+        public ?int $maxSearches = null,
     ) {
         if (trim($task) === '') {
             throw new InvalidArgumentException('An AI request names one of the plugin’s declared tasks.');
@@ -99,6 +109,10 @@ final readonly class AiAsk
 
         if ($itemId !== null && preg_match('/^[0-9a-hjkmnp-tv-z]{26}$/', $itemId) !== 1) {
             throw new InvalidArgumentException('An AI request’s item is a content ID.');
+        }
+
+        if ($maxSearches !== null && ($maxSearches < 0 || $maxSearches > self::MOST_SEARCHES)) {
+            throw new InvalidArgumentException('An AI request’s searches must be between 0 and 20.');
         }
     }
 }

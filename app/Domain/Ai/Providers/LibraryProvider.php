@@ -43,10 +43,12 @@ use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Files\Base64Image;
 use Laravel\Ai\Messages\UserMessage;
+use Laravel\Ai\Providers\Tools\WebSearch;
 use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\Step;
 use Laravel\Ai\Responses\StructuredAgentResponse;
+use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
 use Throwable;
@@ -55,6 +57,13 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
 {
     /** Room for a reasoning model to think within the answer's limit (I-1360). */
     public const int REASONING_ALLOWANCE = 4_096;
+
+    /** The most sources an answer keeps, and the longest a source's title and cited text may be. */
+    private const int MOST_SOURCES = 50;
+
+    private const int MOST_TITLE = 300;
+
+    private const int MOST_CITED = 2_000;
 
     /** A model's name as a service writes it: no spaces, at most 200 characters. */
     private const string MODEL_NAME = '/^[A-Za-z0-9~][A-Za-z0-9._:\/@~-]{0,199}$/';
@@ -93,6 +102,47 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
      * @return array<string, mixed>
      */
     abstract protected function reasoningOptions(Reasoning $reasoning): array;
+
+    /**
+     * Whether the service can search the web for a request, with its own tool.
+     */
+    protected function searchesTheWeb(): bool
+    {
+        return true;
+    }
+
+    /**
+     * How many web searches the service says one of its answers ran, or null
+     * when it doesn't say.
+     *
+     * @param  array<array-key, mixed>  $answer  the service's answer, decoded
+     */
+    protected function searchesIn(array $answer): ?int
+    {
+        return null;
+    }
+
+    /**
+     * The pages one of the service's answers cites, each with its address,
+     * title and the text quoted, as the service wrote them.
+     *
+     * @param  array<array-key, mixed>  $answer  the service's answer, decoded
+     *
+     * @return list<array{url: mixed, title: mixed, cited: mixed}>
+     */
+    protected function citationsIn(array $answer): array
+    {
+        return [];
+    }
+
+    /**
+     * Whether a refused request was refused because the service has web
+     * search switched off for the account.
+     */
+    protected function searchSwitchedOff(RequestException $exception): bool
+    {
+        return false;
+    }
 
     public function keySetting(): string
     {
@@ -175,9 +225,15 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
         $reasoning = $this->reasoning($request->model);
         $limit = $request->maxOutputTokens + ($reasoning === Reasoning::Lowest ? self::REASONING_ALLOWANCE : 0);
         $options = $this->reasoningOptions($reasoning);
+
+        if ($request->maxSearches > 0 && ! $this->searchesTheWeb()) {
+            throw AiFailure::refused();
+        }
+
+        $tools = $request->maxSearches > 0 ? [new WebSearch($request->maxSearches)] : [];
         $agent = $request->schema === null
-            ? new RequestAgent($system, $earlier, $limit, $options)
-            : new StructuredRequestAgent($system, $earlier, $limit, $options, $this->outputTypes($request->schema));
+            ? new RequestAgent($system, $earlier, $limit, $options, [], $tools)
+            : new StructuredRequestAgent($system, $earlier, $limit, $options, $this->outputTypes($request->schema), $tools);
         $images = array_map(fn (AiImage $image): Base64Image => new Base64Image($image->base64(), $image->mediaType), $request->images);
         $started = hrtime(true);
 
@@ -186,7 +242,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
             $response = $agent->prompt($last, attachments: $images, provider: $provider->name(), model: $request->model, timeout: $request->timeoutSeconds);
         } catch (AiException|HttpClientException|JsonException $exception) {
             // A new failure, never the original: its message can quote the draft (I-314).
-            throw $this->failure($exception);
+            throw $this->failure($exception, $request->maxSearches > 0);
         }
 
         return $this->result($request, $response, intdiv(hrtime(true) - $started, 1_000_000));
@@ -373,31 +429,91 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
             throw AiFailure::unavailable();
         }
 
+        [$searches, $sources] = $request->maxSearches > 0 ? $this->searched($response, $request->maxSearches) : [0, []];
+
         // Output already includes reasoning, so it's charged once, as output (I-1360).
         $usage = new AiUsage(
             input: max(0, $response->usage->uncachedInputTokens()),
             output: $response->usage->outputTokens,
             cacheRead: $response->usage->cacheReadInputTokens ?? 0,
             cacheWrite: $response->usage->cacheWriteInputTokens ?? 0,
+            searches: $searches,
         );
         $model = $response->meta->model !== null && $response->meta->model !== '' ? $response->meta->model : $request->model;
 
         if ($request->schema !== null) {
             $data = $response instanceof StructuredAgentResponse ? $response->structured : [];
 
-            return $data === [] ? throw AiFailure::invalidOutput() : new AiResult($model, $usage, $latencyMs, data: $data);
+            return $data === [] ? throw AiFailure::invalidOutput() : new AiResult($model, $usage, $latencyMs, data: $data, sources: $sources);
         }
 
-        return trim($response->text) === '' ? throw AiFailure::invalidOutput() : new AiResult($model, $usage, $latencyMs, text: $response->text);
+        return trim($response->text) === '' ? throw AiFailure::invalidOutput() : new AiResult($model, $usage, $latencyMs, text: $response->text, sources: $sources);
     }
 
-    private function failure(Throwable $exception): AiFailure
+    /**
+     * How many searches a request that could search ran, and the pages its
+     * answer cites, from each of the service's answers along the way. When
+     * the service doesn't say how many ran, the most the request allowed
+     * counts as run, so spend is never under-counted.
+     *
+     * @return array{0: int, 1: list<AiSource>}
+     */
+    private function searched(AgentResponse $response, int $most): array
+    {
+        $counted = null;
+        $sources = [];
+
+        foreach ($response->steps as $step) {
+            $answer = $step->raw?->json();
+
+            if (! is_array($answer)) {
+                continue;
+            }
+
+            $searches = $this->searchesIn($answer);
+            $counted = $searches === null ? $counted : ($counted ?? 0) + max(0, $searches);
+
+            foreach ($this->citationsIn($answer) as $citation) {
+                $source = $this->source($citation);
+
+                if ($source !== null && ! array_key_exists($source->url, $sources) && count($sources) < self::MOST_SOURCES) {
+                    $sources[$source->url] = $source;
+                }
+            }
+        }
+
+        return [$counted ?? $most, array_values($sources)];
+    }
+
+    /**
+     * One cited page as an answer carries it: a web address, its title and
+     * the text quoted, each cut to its length; null for anything else.
+     *
+     * @param  array{url: mixed, title: mixed, cited: mixed}  $citation
+     */
+    private function source(array $citation): ?AiSource
+    {
+        $url = is_string($citation['url']) ? trim($citation['url']) : '';
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        if ($url === '' || mb_strlen($url) > 2_000 || ! in_array($scheme, ['http', 'https'], true) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
+        $title = is_string($citation['title']) ? mb_substr(trim($citation['title']), 0, self::MOST_TITLE) : '';
+        $cited = is_string($citation['cited']) ? mb_substr(trim($citation['cited']), 0, self::MOST_CITED) : '';
+
+        return new AiSource($url, $title, $cited);
+    }
+
+    private function failure(Throwable $exception, bool $searching): AiFailure
     {
         return match (true) {
             $exception instanceof RateLimitedException => AiFailure::rateLimited($this->retryAfter($exception)),
             $exception instanceof ProviderConnectionException, $exception instanceof ConnectionException => $this->timedOut($exception) ? AiFailure::timedOut() : AiFailure::unavailable(),
             $exception instanceof RequestException => match (true) {
                 $exception->response->status() === 408 => AiFailure::timedOut(),
+                $searching && $exception->response->status() === 400 && $this->searchSwitchedOff($exception) => AiFailure::searchOff(),
                 in_array($exception->response->status(), [400, 413, 422], true) => AiFailure::refused(),
                 default => AiFailure::unavailable(),
             },

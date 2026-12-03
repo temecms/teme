@@ -22,6 +22,7 @@ use Teme\Contracts\Admin\TableQuery;
 use Teme\Contracts\Ai\AiAnswer;
 use Teme\Contracts\Ai\AiAsk;
 use Teme\Contracts\Ai\AiRefused;
+use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Ai\AiStanding;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ArticleLinks;
@@ -246,6 +247,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PersonInvited::class, '1.9.0'],
     [PersonJoined::class, '1.9.0'],
     [JobFailed::class, '1.9.0'],
+    [AiSource::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

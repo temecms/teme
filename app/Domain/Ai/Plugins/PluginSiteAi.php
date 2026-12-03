@@ -6,7 +6,10 @@
  * for, through the model chosen for the task in Settings › AI, its inputs
  * fenced as core's own (I-316), and every request that was sent recorded under
  * the plugin, its figures and never its words (I-318). A request refused
- * before sending costs nothing and is not recorded.
+ * before sending costs nothing and is not recorded. A task that needs
+ * web-search lets the service search the web inside a long job's request,
+ * up to its count; the record keeps how many searches ran, never what they
+ * looked for (issue 862).
  *
  * @package Teme
  * @since   1.0.0
@@ -17,12 +20,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Plugins;
 
+use App\Domain\Ai\AiCapability;
 use App\Domain\Ai\AiFailureType;
 use App\Domain\Ai\AiOutcome;
 use App\Domain\Ai\AiPrompt;
+use App\Domain\Ai\AiProviders;
 use App\Domain\Ai\AiRequest;
 use App\Domain\Ai\AiSubjectType;
 use App\Domain\Ai\ModelCall;
+use App\Domain\Ai\ModelChoice;
 use App\Domain\Ai\ModelChoices;
 use App\Domain\Ai\ModelRef;
 use App\Domain\Ai\Operations\Input\RecordAiActivityInput;
@@ -89,10 +95,12 @@ final readonly class PluginSiteAi implements SiteAi
 
         $choice = app(ModelChoices::class)->forStem(PluginAiTasks::stem($this->code, $task->id))
             ?? throw new AiRefused('no-model', $standing->sentence);  // standing checked it
+        $searches = $ask->maxSearches ?? $task->maxSearches;
+        $choice = $searches > 0 ? $this->searching($choice) : $choice;
         $prompt = new AiPrompt($task->id, 1, $ask->instructions, AiPrompt::hashOf($ask->instructions));
         $request = fn (ModelRef $ref, int $seconds): AiRequest => new AiRequest(
             $ref->model, $prompt->messages($ask->inputs), $ask->maxOutputTokens, $seconds,
-            schema: $ask->schema, long: $seconds > AiRequest::MAX_TIMEOUT,
+            schema: $ask->schema, long: $seconds > AiRequest::MAX_TIMEOUT || $searches > 0, maxSearches: $searches,
         );
 
         $id = strtolower((string) Str::ulid());
@@ -123,7 +131,7 @@ final readonly class PluginSiteAi implements SiteAi
 
         $usage = $call->usage;
 
-        return new AiAnswer($call->model, $call->result->text, $call->result->data, $usage->input + $usage->cacheRead + $usage->cacheWrite, $usage->output, $call->cost, $id);
+        return new AiAnswer($call->model, $call->result->text, $call->result->data, $usage->input + $usage->cacheRead + $usage->cacheWrite, $usage->output, $call->cost, $id, $usage->searches, $call->result->sources);
     }
 
     /**
@@ -145,6 +153,29 @@ final readonly class PluginSiteAi implements SiteAi
         if ($ask->timeoutSeconds > AiRequest::MAX_TIMEOUT && ! $this->long) {
             throw new AiRefused('too-long', __('A request longer than 55 seconds runs only inside a long job.'));
         }
+
+        if (($ask->maxSearches ?? 0) > 0 && ! $task->searches()) {
+            throw new AiRefused('no-search', __(':task doesn’t need web-search, so it can’t search the web.', ['task' => $task->label]));
+        }
+
+        if (($ask->maxSearches ?? 0) > $task->maxSearches && $task->searches()) {
+            throw new AiRefused('no-search', __(':task searches the web at most :searches times a request.', ['task' => $task->label, 'searches' => $task->maxSearches]));
+        }
+
+        if (($ask->maxSearches ?? $task->maxSearches) > 0 && ! $this->long) {
+            throw new AiRefused('no-search', __('A request that searches the web runs only inside a long job.'));
+        }
+    }
+
+    /**
+     * The choice for a request that searches: its fallback is left out when
+     * that model can't search, so the request is never sent without its search.
+     */
+    private function searching(ModelChoice $choice): ModelChoice
+    {
+        $fallback = $choice->fallback === null ? null : app(AiProviders::class)->model($choice->fallback);
+
+        return $fallback !== null && $fallback->can(AiCapability::WebSearch) ? $choice : new ModelChoice($choice->primary);
     }
 
     /**

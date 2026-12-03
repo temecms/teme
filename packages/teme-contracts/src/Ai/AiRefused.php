@@ -2,8 +2,8 @@
 
 /**
  * Refused before sending (reason as AiStanding's, or no-person, no-permission,
- * in-transaction, no-task, task-waiting, too-many-tokens, no-schema, too-long), or failed
- * after (unavailable, rate-limited, invalid-output, timeout, refused).
+ * in-transaction, no-task, task-waiting, too-many-tokens, no-schema, too-long, no-search), or failed
+ * after (unavailable, rate-limited, invalid-output, timeout, refused, search-off).
  *
  * @package Teme
  * @since   1.0.0
@@ -18,8 +18,8 @@ use RuntimeException;
 
 /**
  * Refused before sending (reason as AiStanding's, or no-person, no-permission,
- * in-transaction, no-task, task-waiting, too-many-tokens, no-schema, too-long), or failed
- * after (unavailable, rate-limited, invalid-output, timeout, refused). Its
+ * in-transaction, no-task, task-waiting, too-many-tokens, no-schema, too-long, no-search), or failed
+ * after (unavailable, rate-limited, invalid-output, timeout, refused, search-off). Its
  * message is one plain sentence, never the AI service's own words.
  *
  * @since 1.0.0

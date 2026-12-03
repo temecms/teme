@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Why a request failed, in five types (I-314), and the one plain sentence
+ * Why a request failed, in five types (I-314) and a sixth for a service
+ * whose web search is switched off (issue 862), and the one plain sentence
  * each that people read, wherever a failure is shown. Never the service's
  * own words.
  *
@@ -21,6 +22,7 @@ enum AiFailureType: string
     case Refused = 'refused';
     case InvalidOutput = 'invalid-output';
     case Timeout = 'timeout';
+    case SearchOff = 'search-off';
 
     public function sentence(): string
     {
@@ -30,6 +32,7 @@ enum AiFailureType: string
             self::Refused => 'The AI service declined to answer.',
             self::InvalidOutput => 'The AI service’s answer couldn’t be used.',
             self::Timeout => 'The AI service took too long to answer.',
+            self::SearchOff => 'The AI service has web search switched off for this site’s account.',
         };
     }
 

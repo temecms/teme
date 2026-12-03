@@ -2,8 +2,8 @@
 
 /**
  * Anthropic (I-315): its key, label, place in Settings › AI, its laravel/ai
- * driver, where Check key asks, and how it is told to reason as little as it
- * can.
+ * driver, where Check key asks, how it is told to reason as little as it
+ * can, and how its web search reports itself (issue 862).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -13,6 +13,8 @@
 declare(strict_types=1);
 
 namespace App\Domain\Ai\Providers;
+
+use Illuminate\Http\Client\RequestException;
 
 final class AnthropicProvider extends LibraryProvider
 {
@@ -51,5 +53,40 @@ final class AnthropicProvider extends LibraryProvider
     protected function reasoningOptions(Reasoning $reasoning): array
     {
         return $reasoning === Reasoning::Lowest ? ['output_config' => ['effort' => 'low']] : [];
+    }
+
+    protected function searchesIn(array $answer): ?int
+    {
+        $searches = $answer['usage']['server_tool_use']['web_search_requests'] ?? null;
+
+        return is_int($searches) ? $searches : null;
+    }
+
+    protected function citationsIn(array $answer): array
+    {
+        $citations = [];
+
+        foreach (is_array($answer['content'] ?? null) ? $answer['content'] : [] as $block) {
+            if (! is_array($block) || ($block['type'] ?? null) !== 'text') {
+                continue;
+            }
+
+            foreach (is_array($block['citations'] ?? null) ? $block['citations'] : [] as $citation) {
+                if (is_array($citation) && ($citation['type'] ?? null) === 'web_search_result_location') {
+                    $citations[] = ['url' => $citation['url'] ?? null, 'title' => $citation['title'] ?? null, 'cited' => $citation['cited_text'] ?? null];
+                }
+            }
+        }
+
+        return $citations;
+    }
+
+    // An organisation can switch web search off; the request is then refused with
+    // a 400 that says so. Its words are read here and never kept.
+    protected function searchSwitchedOff(RequestException $exception): bool
+    {
+        $message = strtolower((string) $exception->response->json('error.message'));
+
+        return str_contains($message, 'web search') && (str_contains($message, 'not enabled') || str_contains($message, 'disabled'));
     }
 }

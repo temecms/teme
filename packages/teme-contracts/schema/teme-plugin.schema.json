@@ -1127,10 +1127,11 @@
                                     "enum": [
                                         "text",
                                         "images-in",
-                                        "structured-output"
+                                        "structured-output",
+                                        "web-search"
                                     ]
                                 },
-                                "description": "What a model must be able to do for this task."
+                                "description": "What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it."
                             },
                             "sends": {
                                 "enum": ["brief", "published", "draft"],
@@ -1141,6 +1142,12 @@
                                 "minimum": 1,
                                 "maximum": 64000,
                                 "description": "The most tokens one answer may hold."
+                            },
+                            "maxSearches": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20,
+                                "description": "The most web searches one request may run, only for a task that needs web-search. 5 when left out."
                             }
                         }
                     }
