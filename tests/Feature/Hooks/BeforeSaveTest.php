@@ -20,6 +20,7 @@ use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Types\ContentTypeRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,6 +110,44 @@ it('answers the editor’s publish with the plugin’s warning, and publishes th
         ->assertJsonPath('warnings', ['This ad code looks incomplete.']);
 
     expect($content->refresh()->status)->toBe('published');
+});
+
+it('answers a schedule with the plugin’s warning in its message', function (): void {
+    hkRecordFaults();
+    $editor = User::factory()->create()->assignRole('editor');
+    $content = lifecycleDraft($this->author, 'Scheduled with a warning');
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($editor)
+        ->postJson(route('content.schedule.store', ['content' => $content->id]), [
+            'revision_id' => $content->refresh()->working_revision_id,
+            'action' => 'publish',
+            'run_at' => now()->addDay()->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'This ad code looks incomplete.'));
+});
+
+it('shows the plugin’s warning on the answer to creating a draft from the list', function (): void {
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $segment = app(ContentTypeRegistry::class)->get('post')->segment;
+
+    $this->actingAs($this->author)
+        ->post(route('content.store', ['type' => $segment]), ['title' => 'Listed with a warning'])
+        ->assertInertiaFlash('toast.message', 'This ad code looks incomplete.');
+});
+
+it('answers a save as a new draft with the plugin’s warnings, and keeps the item', function (): void {
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Original'));
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($this->author)
+        ->postJson(route('content.save-as-draft', ['content' => $content->id]), ['title' => 'Copy with a warning', 'document' => ['type' => 'doc', 'content' => []]])
+        ->assertCreated()
+        ->assertJsonPath('warnings', ['This ad code looks incomplete.']);
+
+    expect(Content::query()->count())->toBe(2);
 });
 
 it('still refuses a save when a plugin refuses it, whatever another plugin warns', function (): void {
