@@ -485,3 +485,20 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
         ->and($sheet)->toBe([])
         ->and($menu)->toBe([]);
 })->with(['light', 'dark']);
+
+it('holds the wheel in only the sideways direction over a wide table, so the page still scrolls up and down (#434)', function (): void {
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 700)->navigate('/admin/posts'));
+
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const area = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
+            const style = getComputedStyle(area);
+
+            return area.scrollWidth > area.clientWidth
+                && style.overscrollBehaviorX === 'contain'
+                && style.overscrollBehaviorY !== 'contain';
+        })()
+        JS, true);
+});
