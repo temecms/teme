@@ -94,6 +94,15 @@ it('accepts a value the plugin offers when the action runs', function (): void {
     expect(($this->run)(['choice' => 'b']))->toHaveKey('job');
 });
 
+it('accepts the value the plugin saved while its choices can’t be reached', function (): void {
+    Linkfinder::$view = fn (EditorPanelContext $context): PanelView => new PanelView(saved: ['choice' => 'b']);
+    Linkfinder::$choices = function (): array {
+        throw new RuntimeException('The list is down.');
+    };
+
+    expect(($this->run)(['choice' => 'b']))->toHaveKey('job');
+});
+
 it('refuses a choice the plugin can’t be asked for when its list is down and the value is not the saved one', function (): void {
     Linkfinder::$choices = function (): array {
         throw new RuntimeException('The list is down.');

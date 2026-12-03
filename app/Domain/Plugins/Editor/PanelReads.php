@@ -154,6 +154,19 @@ final readonly class PanelReads
     }
 
     /**
+     * The values the plugin saved for the panel's action forms on this item,
+     * by field key; none when the panel couldn't answer in time.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function savedValues(PanelPlugin $panel, Content $content, string $personId): array
+    {
+        $view = $this->view($panel, self::context($panel, $content, $personId, $this->languages));
+
+        return $view === null ? [] : $view->saved;
+    }
+
+    /**
      * The options of each action field whose choices come from the plugin,
      * by action id and field key: asked each time the panel is read, null
      * where the plugin couldn't answer in time.

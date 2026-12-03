@@ -23,6 +23,7 @@ use App\Domain\Plugins\Area\AreaForms;
 use App\Domain\Plugins\Editor\EditorPanels;
 use App\Domain\Plugins\Editor\PanelChoices;
 use App\Domain\Plugins\Editor\PanelPlugin;
+use App\Domain\Plugins\Editor\PanelReads;
 use App\Domain\Plugins\Editor\PanelValidator;
 use App\Domain\Plugins\Jobs\PluginJobs;
 use App\Domain\Plugins\Operations\Input\RunEditorPanelActionInput;
@@ -45,6 +46,7 @@ final class RunEditorPanelAction extends BaseOperation
         private readonly StartJob $start,
         private readonly PluginRegistry $registry,
         private readonly PanelChoices $choices,
+        private readonly PanelReads $reads,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -83,7 +85,7 @@ final class RunEditorPanelAction extends BaseOperation
 
             // A choice the plugin lists is checked as the action runs. The saved value, which the form may keep when the plugin can't answer, is taken without asking.
             if (($field['choices'] ?? null) === 'plugin' && (string) $value !== (string) ($field['default'] ?? '')) {
-                $this->offeredChoice($this->panel($input), (string) $action['id'], $key, (string) $value, (string) ($field['label'] ?? $key));
+                $this->offeredChoice($this->panel($input), $input, (string) $action['id'], $key, (string) $value, (string) ($field['label'] ?? $key));
             }
         }
 
@@ -129,16 +131,24 @@ final class RunEditorPanelAction extends BaseOperation
     }
 
     /**
-     * Refuses a choice the plugin doesn't list now, or one that can't be
-     * checked because the plugin couldn't answer in time.
+     * Refuses a choice the plugin doesn't list now. When the plugin can't
+     * answer in time, the value the plugin saved is still accepted; any other
+     * value can't be checked, so it is refused.
      *
      * @throws ValidationException when the choice isn't offered, or can't be checked
      */
-    private function offeredChoice(PanelPlugin $panel, string $action, string $field, string $value, string $label): void
+    private function offeredChoice(PanelPlugin $panel, RunEditorPanelActionInput $input, string $action, string $field, string $value, string $label): void
     {
         $options = $this->choices->forAction($panel, $action, $field);
 
         if ($options === null) {
+            $content = Content::query()->find($input->contentId);
+            $saved = $content === null ? [] : $this->reads->savedValues($panel, $content, $input->actorId);
+
+            if (isset($saved[$field]) && (string) $saved[$field] === $value) {
+                return;
+            }
+
             throw ValidationException::withMessages(["values.{$field}" => __(':field couldn’t be checked this time. Try again.', ['field' => $label])]);
         }
 
