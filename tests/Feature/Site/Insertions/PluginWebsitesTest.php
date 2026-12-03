@@ -182,11 +182,20 @@ it('refuses a wildcard over anything anyone can register, a shared host, and any
     'a public suffix\'s wildcard' => ['*.co.uk', 'covers websites anyone can register'],
     'a hosting platform\'s wildcard' => ['*.github.io', 'covers websites anyone can register'],
     'a public suffix' => ['github.io', 'covers websites anyone can register'],
+    'a country\'s second level, from the public suffix list' => ['*.co.ma', 'covers websites anyone can register'],
+    'a shop platform, from the public suffix list' => ['*.myshopify.com', 'covers websites anyone can register'],
     'a shared content network' => ['cdn.jsdelivr.net', 'is a shared host'],
     'a wildcard over one' => ['*.jsdelivr.net', 'is a shared host'],
     'a wildcard over a shared network' => ['*.cloudfront.net', 'is a shared host'],
     'a wildcard under one' => ['*.d1234.cloudfront.net', 'is a shared host'],
 ]);
+
+it('allows a wildcard under a website registered beneath a country\'s second level', function (): void {
+    pwAllow($this->admin, 'frame', '*.example.co.uk');
+
+    expect(PluginWebsite::query()->sole()->host)->toBe('*.example.co.uk')
+        ->and(pwPolicy()['frame-src'])->toContain('https://*.example.co.uk');
+});
 
 it('allows one exact address on a shared network, which is a single customer\'s', function (): void {
     pwAllow($this->admin, 'script', 'd1234.cloudfront.net');

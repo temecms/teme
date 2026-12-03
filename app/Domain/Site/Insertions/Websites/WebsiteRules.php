@@ -3,7 +3,8 @@
 /**
  * Which outside websites a person may allow for ads and plugins (issue
  * 872): a website's name, or a narrow wildcard under a registrable domain;
- * never a scheme, a public suffix, or a shared host anyone can publish to.
+ * never a scheme, a public suffix (by the public suffix list Teme carries),
+ * or a shared host anyone can publish to.
  *
  * @package Teme
  * @since   next
@@ -15,6 +16,9 @@ declare(strict_types=1);
 namespace App\Domain\Site\Insertions\Websites;
 
 use App\Domain\Plugins\HostPattern;
+use Pdp\CannotProcessHost;
+use Pdp\Domain;
+use Pdp\Rules;
 
 /**
  * Checks a website a person enters for ads and plugins: ads.example.com, or
@@ -25,25 +29,8 @@ use App\Domain\Plugins\HostPattern;
  */
 final class WebsiteRules
 {
-    /**
-     * Suffixes under which anyone may register a name, beyond a top-level
-     * domain: country second levels and hosting platforms. A wildcard or a
-     * website on one of these is refused. Teme carries no public suffix
-     * list, so this is the common part of it.
-     */
-    public const array PUBLIC_SUFFIXES = [
-        'co.uk', 'org.uk', 'me.uk', 'ltd.uk', 'plc.uk', 'net.uk', 'ac.uk', 'gov.uk',
-        'com.au', 'net.au', 'org.au', 'edu.au', 'gov.au', 'id.au',
-        'co.nz', 'org.nz', 'net.nz', 'co.jp', 'ne.jp', 'or.jp', 'ac.jp', 'go.jp',
-        'co.kr', 'or.kr', 'co.in', 'net.in', 'org.in', 'co.za', 'org.za', 'co.id', 'co.il', 'co.th',
-        'com.br', 'net.br', 'org.br', 'com.cn', 'net.cn', 'org.cn', 'com.mx', 'com.ar', 'com.co',
-        'com.tr', 'com.sg', 'com.hk', 'com.tw', 'com.my', 'com.ph', 'com.pk', 'com.ng', 'com.vn',
-        'com.ua', 'com.pl', 'com.es', 'com.pe', 'com.eg', 'com.sa', 'com.bd', 'com.gh', 'co.ke',
-        'github.io', 'gitlab.io', 'herokuapp.com', 'netlify.app', 'vercel.app', 'pages.dev',
-        'workers.dev', 'web.app', 'firebaseapp.com', 'appspot.com', 'azurewebsites.net',
-        'blogspot.com', 'wordpress.com', 'wixsite.com', 'glitch.me', 'onrender.com', 'fly.dev',
-        'ngrok.io', 'ngrok-free.app', 'trycloudflare.com', 'r2.dev', 'replit.app', 'surge.sh',
-    ];
+    /** Teme's copy of the public suffix list, from publicsuffix.org, under the base path; updated with a release, never fetched while the site runs. */
+    public const string LIST = 'resources/data/public_suffix_list.dat';
 
     /**
      * Shared hosts and content networks where anyone can publish a file:
@@ -84,10 +71,6 @@ final class WebsiteRules
         $wildcard = str_starts_with($host, '*.');
         $base = $wildcard ? substr($host, 2) : $host;
 
-        if (in_array($base, self::PUBLIC_SUFFIXES, true) || ($wildcard && substr_count($base, '.') === 0)) {
-            return __('“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.', ['value' => $host]);
-        }
-
         // One exact address under a shared network is a single customer's, such as d1234.cloudfront.net; a wildcard over or under one isn't.
         foreach (self::SHARED as $shared) {
             if ($base === $shared || ($wildcard && (HostPattern::covers($host, $shared) || HostPattern::covers('*.'.$shared, $base)))) {
@@ -95,6 +78,31 @@ final class WebsiteRules
             }
         }
 
+        if (self::isPublicSuffix($base) || ($wildcard && substr_count($base, '.') === 0)) {
+            return __('“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.', ['value' => $host]);
+        }
+
         return null;
+    }
+
+    /**
+     * Whether anyone may register a name directly under this host: it is a
+     * suffix on the public suffix list, such as co.uk, github.io or
+     * myshopify.com, by the copy Teme carries; never fetched while the site
+     * runs.
+     */
+    private static function isPublicSuffix(string $host): bool
+    {
+        try {
+            return self::rules()->resolve(Domain::fromIDNA2008($host))->registrableDomain()->value() === null;
+        } catch (CannotProcessHost) {
+            return true;
+        }
+    }
+
+    /** The public suffix list, read from Teme's copy once a process. */
+    private static function rules(): Rules
+    {
+        return once(fn (): Rules => Rules::fromPath(base_path(self::LIST)));
     }
 }
