@@ -136,7 +136,7 @@ final class SettingsController extends Controller
 
     /**
      * Generates a secret setting's key and answers it once, as JSON that is
-     * never cached: the page shows it, and reloading loses it (I-868).
+     * never cached: the page shows it, and reloading loses it (issue 868).
      */
     public function generate(Request $request, string $group, string $key, GenerateSettingSecret $generate): JsonResponse
     {

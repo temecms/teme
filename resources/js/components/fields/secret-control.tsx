@@ -13,7 +13,7 @@ import type { SecretStatus } from '@/types';
  * A secret setting's control: its state as a pill (Saved, Not set, or Set by
  * the server) and a button that reveals the password field. The field is
  * only in the form once asked for, so a save without it keeps the secret.
- * A secret the server generates (I-868) gets a button for a new key, which
+ * A secret the server generates (issue 868) gets a button for a new key, which
  * is shown once, in this control, and never again.
  */
 export function SecretControl({

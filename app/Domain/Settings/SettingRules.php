@@ -380,7 +380,7 @@ final class SettingRules
     }
 
     /**
-     * A several-person setting's rule (I-858): each ID an account that may
+     * A several-person setting's rule (issue 858): each ID an account that may
      * write content, the picker's own list (AuthorOptions::people()). An empty
      * value clears the setting, and never reaches this rule.
      */

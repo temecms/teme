@@ -63,7 +63,7 @@ export type PluginRowPage = {
     action: 'enable' | 'review' | 'migrate' | 'disable' | null;
     hasSettings: boolean;
     adds: string[];
-    /** Every setting's label, for the collapsed "Show its settings" part of the dialogs (I-877). */
+    /** Every setting's label, for the collapsed "Show its settings" part of the dialogs (issue 877). */
     settings: string[];
     agreedVersion: string | null;
     agreed: PluginAccessLine[];

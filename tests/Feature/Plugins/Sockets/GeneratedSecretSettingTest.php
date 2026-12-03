@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Settings\Setting;
 
-// A secret a plugin's settings page generates: a random key shown once, stored encrypted, never shown again (I-868).
+// A secret a plugin's settings page generates: a random key shown once, stored encrypted, never shown again (issue 868).
 
 uses(RefreshDatabase::class);
 

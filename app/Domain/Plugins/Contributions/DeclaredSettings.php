@@ -191,7 +191,7 @@ final class DeclaredSettings
             }
         }
 
-        // A secret the settings page generates: its key's length (I-868).
+        // A secret the settings page generates: its key's length (issue 868).
         if ($type === 'secret' && is_int($declared['generate'] ?? null)) {
             $setting = $setting->generates($declared['generate']);
         }

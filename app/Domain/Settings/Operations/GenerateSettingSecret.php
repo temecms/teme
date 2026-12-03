@@ -3,7 +3,7 @@
 /**
  * Generates a random key for one secret setting that declares its length,
  * stores it encrypted, and returns it once: the caller shows it, and it is
- * never shown again (I-868). The person must hold the group's ability, and
+ * never shown again (issue 868). The person must hold the group's ability, and
  * a secret the server provides from its environment can't be generated.
  *
  * @package Teme

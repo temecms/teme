@@ -42,9 +42,9 @@ export type FieldDefinition = {
     people?: { value: string; label: string }[];
     /** A term, type or person setting's: whether it holds several, ticked, rather than one. */
     multiple?: boolean;
-    /** A several-person setting's: how many of its accounts are gone, dropped from the list (I-858). */
+    /** A several-person setting's: how many of its accounts are gone, dropped from the list (issue 858). */
     removed?: number;
-    /** A secret the server generates: the key's length, and the address that makes a new one (I-868). */
+    /** A secret the server generates: the key's length, and the address that makes a new one (issue 868). */
     generate?: { length: number; url: string } | null;
     /** The other settings' values this one shows for: every entry must hold (empty: always). */
     visibleWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;

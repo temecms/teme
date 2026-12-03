@@ -58,7 +58,7 @@ export function FieldControl({
                 />
             );
         case 'time':
-            // The browser's own picker, in the person's language; the value is HH:MM (I-861).
+            // The browser's own picker, in the person's language; the value is HH:MM (issue 861).
             return (
                 <Input
                     id={id}
@@ -243,7 +243,7 @@ export function FieldControl({
 
             if (field.multiple) {
                 // Several people, ticked, in the order chosen; the accounts
-                // that are gone were dropped from the list (I-858).
+                // that are gone were dropped from the list (issue 858).
                 return (
                     <>
                         <Choices

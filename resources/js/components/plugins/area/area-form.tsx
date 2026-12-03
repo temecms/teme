@@ -64,7 +64,7 @@ function PluginChoicesSelect({
     const [retrying, setRetrying] = useState(false);
     const failed = field.choicesFailed != null;
     const wasFailed = useRef(false);
-    // A multiselect holds a list; its saved values read as one line while the plugin can't answer (I-875).
+    // A multiselect holds a list; its saved values read as one line while the plugin can't answer (issue 875).
     const multiple = field.type === 'multiselect';
     const saved = multiple
         ? Array.isArray(value)

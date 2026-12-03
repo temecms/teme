@@ -23,7 +23,7 @@ use Teme\Contracts\Admin\FieldChoice;
 use Tests\Fixtures\Plugins\Placard\PlacardArea;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
-// A multiselect may take its options from the plugin too (I-875), as a select does.
+// A multiselect may take its options from the plugin too (issue 875), as a select does.
 
 uses(RefreshDatabase::class);
 

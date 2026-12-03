@@ -239,7 +239,7 @@ final class Setting
 
     /**
      * A time of day, stored as `HH:MM` in 24-hour time, or `''` when none is
-     * set. It is a wall-clock time in the site's time zone (I-861).
+     * set. It is a wall-clock time in the site's time zone (issue 861).
      *
      * @since 1.11.0
      */
@@ -496,7 +496,7 @@ final class Setting
 
     /**
      * Lets the settings page generate this secret: a random key of $length
-     * characters, shown to the person once and stored encrypted (I-868).
+     * characters, shown to the person once and stored encrypted (issue 868).
      * Only a secret takes it, at 16 to 128 characters.
      *
      * @since 1.11.0

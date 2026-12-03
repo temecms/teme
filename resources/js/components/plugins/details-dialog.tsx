@@ -36,7 +36,7 @@ export function DetailsDialog({
             {plugin !== null && (
                 <DialogContent
                     data-test="details-dialog"
-                    // Never taller than the window: the dialog scrolls inside it (I-877).
+                    // Never taller than the window: the dialog scrolls inside it (issue 877).
                     className="max-h-(--dialog-xl-h)"
                     // The page gives focus back to the button that opened it.
                     onCloseAutoFocus={(event) => event.preventDefault()}

@@ -119,7 +119,7 @@ final class SettingsForm
      * by name, then the chosen people when they have an account but aren't
      * among them (suspended, or no longer writing). Who may write is read
      * once a form, and only when the group has a person setting. A several-
-     * person setting also says how many of its accounts are gone (I-858).
+     * person setting also says how many of its accounts are gone (issue 858).
      *
      * @param  list<array<string, mixed>>  $fields
      * @param  array<string, mixed>  $values
@@ -162,7 +162,7 @@ final class SettingsForm
 
     /**
      * Drops from each several-person setting's stored list the accounts
-     * that no longer exist, and counts them by key (I-858). The form shows
+     * that no longer exist, and counts them by key (issue 858). The form shows
      * the rest, so a save keeps only what the form shows.
      *
      * @param  iterable<Setting>  $settings
@@ -258,7 +258,7 @@ final class SettingsForm
                 'itemTitle' => $setting->itemTitle,
             ] : []),
             ...(in_array($setting->type, [SettingType::Term, SettingType::ContentType, SettingType::Person], true) ? ['multiple' => $setting->multiple] : []),
-            // A secret the page generates: its key's length, and where the request goes (I-868).
+            // A secret the page generates: its key's length, and where the request goes (issue 868).
             ...($setting->generates !== null && $group !== null ? ['generate' => [
                 'length' => $setting->generates,
                 'url' => route('settings.secrets.generate', ['group' => $group, 'key' => $setting->key]),

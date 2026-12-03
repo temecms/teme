@@ -711,7 +711,7 @@ final class AreaValidator
             }
         }
 
-        // A select's or a multiselect's choices may come from the plugin, when its form opens, instead of its own options (I-875).
+        // A select's or a multiselect's choices may come from the plugin, when its form opens, instead of its own options (issue 875).
         if (array_key_exists('choices', $field)) {
             if (! in_array($type, ['select', 'multiselect'], true)) {
                 $errors[] = __('Only a select field may take its choices from the plugin.');

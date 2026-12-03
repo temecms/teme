@@ -19,7 +19,7 @@ use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Settings\SettingType;
 
-// A time of day, such as a publishing window's start, stored as HH:MM (I-861).
+// A time of day, such as a publishing window's start, stored as HH:MM (issue 861).
 
 uses(RefreshDatabase::class);
 
