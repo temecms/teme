@@ -16,6 +16,7 @@ use App\Domain\Settings\SettingsRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsGroup;
@@ -143,4 +144,50 @@ it('answers 404 for an object whose item is no longer public, or no longer feder
     app(TrashContent::class)->execute(new ContentActionInput($item->id, (string) $this->author->id));
 
     Requests::get(fpubPath($uri))->assertNotFound();
+});
+
+it('serves a live item with its published title while a draft over it waits, and the new title once the draft is published', function (string $type): void {
+    fpubSettings($type);
+    $item = addrPublished($this->author, 'Harbour news');
+    docSave($item, $this->author, docWith(docText('The ferry is late.')));
+    listsPublish($item, $this->author);
+    $path = fpubPath(FediverseObject::query()->where('content_id', $item->id)->value('uri'));
+    $servedTitle = function () use ($path, $type): string {
+        $object = Requests::get($path)->assertOk()->json();
+
+        if ($type === 'Note') {
+            preg_match('/<a href="[^"]*">(.*?)<\/a>/', (string) $object['content'], $link);
+
+            return $link[1];
+        }
+
+        return $object['name'];
+    };
+
+    docSave($item, $this->author, docWith(docText('The ferry is late, again.')), null, null, 'Harbour news, draft');
+
+    expect($servedTitle())->toBe('Harbour news');
+
+    listsPublish($item->refresh(), $this->author);
+
+    expect($servedTitle())->toBe('Harbour news, draft');
+})->with(['Article', 'Note']);
+
+it('answers a live item with the same number of queries whether or not a draft waits over it', function (): void {
+    $item = addrPublished($this->author, 'Harbour news');
+    docSave($item, $this->author, docWith(docText('The ferry is late.')));
+    listsPublish($item, $this->author);
+    $path = fpubPath(FediverseObject::query()->where('content_id', $item->id)->value('uri'));
+    Requests::get($path)->assertOk();
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    Requests::get($path)->assertOk();
+    $plain = count(DB::getQueryLog());
+
+    docSave($item, $this->author, docWith(docText('The ferry is late, again.')), null, null, 'Harbour news, draft');
+    DB::flushQueryLog();
+    Requests::get($path)->assertOk();
+
+    expect(count(DB::getQueryLog()))->toBe($plain);
 });
