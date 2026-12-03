@@ -31,6 +31,7 @@ use App\Domain\Support\Security\JobActor;
 use App\Domain\Users\Actors;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\TableQuery;
 use Teme\Contracts\Jobs\QueueOptions;
@@ -158,8 +159,8 @@ final class RunPluginAction extends BaseOperation
     /**
      * Fresh unavailable action ids for this row, read under the area's
      * budgets; false when a read failed or ran over, and null when the row
-     * isn't on the pages read (up to 1,000 rows). Later: a socket that reads
-     * one row by id would close that last gap.
+     * isn't on the pages read (up to 1,000 rows). A plugin that reads one row
+     * by id (HasRowById) is asked for that row instead, so no page limit applies.
      *
      * @param  array<string, mixed>  $table
      *
@@ -174,6 +175,10 @@ final class RunPluginAction extends BaseOperation
         }
 
         $context = AreaContexts::for($plugin->code, $actorId);
+
+        if ($plugin->data instanceof HasRowById) {
+            return $this->reads->rowById($plugin, is_string($table['record'] ?? null) ? $table['record'] : '', $recordId, $context);
+        }
 
         for ($page = 1; $page <= 10; $page++) {
             $given = $this->reads->rows($plugin, $table, new TableQuery($page, 100, '', [], null, 'asc'), $context);

@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Teme\Contracts\Admin\AreaContext;
+use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\RowPage;
 use Teme\Contracts\Admin\TableQuery;
 use Tests\Fixtures\Plugins\Placard\PlacardArea;
@@ -286,6 +287,7 @@ it('refuses, queuing nothing, a row action posted with a kind whose tables don�
 
 it('refuses, queuing nothing, a row action when the plugin’s rows can’t be read', function (): void {
     PlacardArea::$on['rows'] = fn (): never => throw new RuntimeException('The ads table is gone.');
+    PlacardArea::$on['row'] = fn (): never => throw new RuntimeException('The ads table is gone.');
 
     $this->actingAs($this->editor)
         ->from(route('plugins.area.show', ['code' => 'placard', 'page' => 'ads']))
@@ -350,4 +352,52 @@ it('lists the queued action on the row while the job waits, and clears it when f
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps('block_ads', fn (Assert $reload) => $reload
                 ->where('block_ads.rows.0.queued', [])));
+});
+
+it('refuses, queuing nothing, a row action unavailable on a row past the first 1,000 rows', function (): void {
+    $now = now();
+    $ads = [];
+
+    for ($position = 0; $position < 1_499; $position++) {
+        $ads[] = [
+            'name' => 'Filler '.$position,
+            'status' => 'active',
+            'impressions' => 5,
+            'data' => json_encode(['location' => 'between_items']),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    DB::table('placard_ads')->insert($ads);
+    $paused = (string) DB::table('placard_ads')->insertGetId([
+        'name' => 'Paused last',
+        'status' => 'paused',
+        'impressions' => 0,
+        'data' => json_encode(['location' => 'between_items']),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    expect(fn () => app(RunPluginAction::class)->execute(new RunPluginActionInput(
+        'placard',
+        'check-code',
+        (string) $this->editor->id,
+        'plugin.placard.manage',
+        $paused,
+    )))->toThrow(ValidationException::class);
+
+    expect(TrackedJob::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('passes the chosen statistics period to a table’s rows, in the query and the context', function (): void {
+    $plugin = app(PluginAreaScreen::class)->plugin('placard', $this->editor);
+
+    app(PluginAreaScreen::class)->data($plugin, 'ads', 'ads', (string) $this->editor->id, [], AreaPeriod::LAST_7_DAYS);
+
+    $rows = collect(PlacardArea::$calls)->firstWhere(0, 'rows');
+
+    expect($rows[1][1]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS)
+        ->and($rows[1][2]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS);
 });

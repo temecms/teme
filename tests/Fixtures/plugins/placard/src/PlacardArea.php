@@ -13,6 +13,7 @@ use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
@@ -28,7 +29,7 @@ use Teme\Contracts\Lists\Cell;
  * the query builder as the handbook allows. Each call can be replaced by a
  * test through $on, and every call is remembered in $calls.
  */
-final class PlacardArea implements HasAreaCounts, HasRecordHeader, OffersFieldChoices, PluginArea
+final class PlacardArea implements HasAreaCounts, HasRecordHeader, HasRowById, OffersFieldChoices, PluginArea
 {
     /** @var array<string, Closure> what a test makes a call do instead, by method */
     public static array $on = [];
@@ -90,39 +91,18 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, OffersFieldCh
 
             $total = $builder->count();
             $builder->orderBy($query->sort === 'impressions' ? 'impressions' : 'id', $query->direction);
-            $rows = $builder->forPage($query->page, $query->perPage)->get()->map(function (object $ad): Row {
-                /** @var array<string, mixed> $data */
-                $data = json_decode((string) ($ad->data ?? '{}'), true) ?: [];
-                $location = is_string($data['location'] ?? null) ? $data['location'] : 'between_items';
-                $unavailable = [$ad->status === 'active' ? 'enable' : 'disable'];
-
-                // Check only on active ads; Reset only when there are impressions.
-                if ($ad->status !== 'active') {
-                    $unavailable[] = 'check-code';
-                }
-
-                if ((int) $ad->impressions <= 0) {
-                    $unavailable[] = 'reset-stats';
-                }
-
-                return new Row(
-                    (string) $ad->id,
-                    [
-                        'name' => Cell::text((string) $ad->name),
-                        'position' => Cell::text(match ($location) {
-                            'after_paragraph' => 'After a paragraph',
-                            'region' => 'In a theme region',
-                            default => 'Between items on lists',
-                        }),
-                        'status' => Cell::badge($ad->status === 'active' ? 'Active' : 'Paused', $ad->status === 'active' ? 'ok' : 'neutral'),
-                        'report' => Cell::link('Open report', 'https://ads.example/report/'.$ad->id),
-                        'impressions' => Cell::number((int) $ad->impressions),
-                    ],
-                    $unavailable,
-                );
-            })->all();
+            $rows = $builder->forPage($query->page, $query->perPage)->get()->map(fn (object $ad): Row => $this->adRow($ad))->all();
 
             return new RowPage(array_values($rows), $total);
+        });
+    }
+
+    public function row(string $record, string $id, AreaContext $context): ?Row
+    {
+        return $this->called(__FUNCTION__, func_get_args(), function () use ($id): ?Row {
+            $ad = DB::table('placard_ads')->where('id', (int) $id)->first();
+
+            return $ad === null ? null : $this->adRow($ad);
         });
     }
 
@@ -205,6 +185,40 @@ final class PlacardArea implements HasAreaCounts, HasRecordHeader, OffersFieldCh
             'overview' => 0,
             'ads' => (int) DB::table('placard_ads')->count(),
         ]);
+    }
+
+    /** One ad as its table row, with the actions it doesn't offer. */
+    private function adRow(object $ad): Row
+    {
+        /** @var array<string, mixed> $data */
+        $data = json_decode((string) ($ad->data ?? '{}'), true) ?: [];
+        $location = is_string($data['location'] ?? null) ? $data['location'] : 'between_items';
+        $unavailable = [$ad->status === 'active' ? 'enable' : 'disable'];
+
+        // Check only on active ads; Reset only when there are impressions.
+        if ($ad->status !== 'active') {
+            $unavailable[] = 'check-code';
+        }
+
+        if ((int) $ad->impressions <= 0) {
+            $unavailable[] = 'reset-stats';
+        }
+
+        return new Row(
+            (string) $ad->id,
+            [
+                'name' => Cell::text((string) $ad->name),
+                'position' => Cell::text(match ($location) {
+                    'after_paragraph' => 'After a paragraph',
+                    'region' => 'In a theme region',
+                    default => 'Between items on lists',
+                }),
+                'status' => Cell::badge($ad->status === 'active' ? 'Active' : 'Paused', $ad->status === 'active' ? 'ok' : 'neutral'),
+                'report' => Cell::link('Open report', 'https://ads.example/report/'.$ad->id),
+                'impressions' => Cell::number((int) $ad->impressions),
+            ],
+            $unavailable,
+        );
     }
 
     /**
