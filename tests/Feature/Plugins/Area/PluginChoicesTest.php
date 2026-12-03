@@ -168,7 +168,7 @@ it('refuses, writing nothing, a value the plugin does not offer', function (): v
     }
 });
 
-it('asks the plugin for its options once when a save runs, not once to check and once to write (I-845)', function (): void {
+it('asks the plugin for its options once when a save runs, not once to check and once to write (issue 845)', function (): void {
     PlacardArea::$choices = [new FieldChoice('acc-1', 'Main account')];
     PlacardArea::$choiceAsks = 0;
 

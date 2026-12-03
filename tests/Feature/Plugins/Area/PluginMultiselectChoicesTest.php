@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Area\PluginAreas;
+use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
@@ -121,4 +122,46 @@ it('keeps the saved accounts, and saves the rest, when the plugin can’t answer
 
     expect($data['account'] ?? null)->toBe(['acc-1'])
         ->and(DB::table('placard_ads')->where('id', $id)->value('name'))->toBe('Renamed banner');
+});
+
+it('keeps at most fifty accounts, drops a repeated value, and cleans each label to plain text', function (): void {
+    PlacardArea::$choices = [new FieldChoice('acc-0', '<b>Bold</b> account'), new FieldChoice('acc-0', 'Repeat'), ...array_map(fn (int $n): FieldChoice => new FieldChoice("acc-{$n}", "Account {$n}"), range(1, 60))];
+
+    $form = app(PluginRecordForm::class)->find($this->plugin, 'ad', null, (string) $this->editor->id);
+    $field = collect($form['sections'])->flatMap(fn (array $section): array => $section['fields'])->firstWhere('key', 'account');
+
+    expect($field['choices'])->toHaveCount(50)
+        ->and($field['choices'][0])->toBe(['value' => 'acc-0', 'label' => 'Bold account'])
+        ->and(array_column($field['choices'], 'label'))->not->toContain('Repeat')
+        ->and(count(array_unique(array_column($field['choices'], 'value'))))->toBe(50);
+});
+
+it('says the plugin couldn’t list its accounts when it throws, and the form still opens', function (): void {
+    PlacardArea::$choicesThrow = true;
+
+    $form = app(PluginRecordForm::class)->find($this->plugin, 'ad', null, (string) $this->editor->id);
+    $field = collect($form['sections'])->flatMap(fn (array $section): array => $section['fields'])->firstWhere('key', 'account');
+
+    expect($field['choices'])->toBe([])
+        ->and($field['choicesFailed'])->toBeString();
+});
+
+it('lists no accounts when the plugin runs over its time, as a select does', function (): void {
+    // Each clock reading is 1.5 seconds on, so one answer runs over the page's one-second budget.
+    app()->instance(ColumnClock::class, new class implements ColumnClock
+    {
+        private int $now = 0;
+
+        public function nanoseconds(): int
+        {
+            return $this->now += 1_500_000_000;
+        }
+    });
+    PlacardArea::$choices = [new FieldChoice('acc-1', 'Main account')];
+
+    $form = app(PluginRecordForm::class)->find($this->plugin, 'ad', null, (string) $this->editor->id);
+    $field = collect($form['sections'])->flatMap(fn (array $section): array => $section['fields'])->firstWhere('key', 'account');
+
+    expect($field['choices'])->toBe([])
+        ->and($field['choicesFailed'])->toBeString();
 });
