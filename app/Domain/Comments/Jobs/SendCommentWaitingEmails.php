@@ -27,6 +27,7 @@ use App\Domain\Comments\Notifications\CommentWaitingNotice;
 use App\Domain\Comments\Queries\CommentRecipients;
 use App\Domain\Comments\Queries\CommentsWaiting;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentRevision;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Teme\Contracts\Settings\SettingsReader;
@@ -60,6 +61,7 @@ final class SendCommentWaitingEmails implements ShouldQueue
         $leaveOut = array_values(array_filter([$comment->author_user_id, $this->actorId === null ? null : (int) $this->actorId]));
         $reason = is_array($comment->moderation) && is_string($comment->moderation['reason'] ?? null) ? $comment->moderation['reason'] : null;
         $site = $settings->string('general', 'site_title');
+        $revision = ContentRevision::query()->find($item->published_revision_id);
 
         foreach ($recipients->moderators($item, $leaveOut, CommentEmails::WAITING) as $person) {
             $person->notifyNow(new CommentWaitingNotice(
@@ -67,7 +69,7 @@ final class SendCommentWaitingEmails implements ShouldQueue
                 (string) $comment->author_name,
                 CommentText::plain($comment->body ?? []),
                 $reason,
-                (string) $item->title,
+                (string) ($revision->title ?? $item->title),
                 $waiting->countFor($person),
                 $site,
             ));
