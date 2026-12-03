@@ -238,6 +238,18 @@ final readonly class SiteAnalysis
     }
 
     /**
+     * Whether the site report names an SEO plugin that sends an attachment's
+     * page to its file by default (Yoast SEO, Rank Math), so readers and
+     * search engines never met those pages on the old site.
+     *
+     * @since next
+     */
+    public function redirectsAttachmentPages(): bool
+    {
+        return in_array($this->seo, [self::SEO_PLUGINS['yoast'], self::SEO_PLUGINS['rank_math']], true);
+    }
+
+    /**
      * Returns how many languages the site report says Polylang has, or null
      * when it doesn't say Polylang is on.
      *

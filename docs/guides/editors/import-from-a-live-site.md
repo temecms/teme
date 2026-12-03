@@ -74,6 +74,7 @@ Under **Your choices**, the plan asks what the site can't say. Teme uses these f
 - **Media files**: how the files come across.
   - **Download them with the articles** copies each file as the import reaches it.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives.
+- **Old attachment pages**: WordPress gave every uploaded file a page of its own, which Teme doesn't have. Teme sends anyone who follows an old one on, as one choice for the whole import: **Send them to the file**, or **Send them to the post or page the file was uploaded for** (to the file when it has none). When the site report shows Yoast SEO or Rank Math, the file is chosen, as they do by default. The report counts these in one line, and they don't hold up "Ready to switch".
 - **Pause between requests**: how long Teme waits between its requests to the old site, from none to five seconds. The old site stays live while Teme reads it, and a pause keeps it quick for its readers.
 
 People come across with their WordPress roles and their passwords.

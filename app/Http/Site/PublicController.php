@@ -144,14 +144,17 @@ final class PublicController extends Controller
                 return new Response('', 503, ['Retry-After' => '60', 'Cache-Control' => 'no-store, private']);
             }
 
-            if ($file === null) {
+            // An old WordPress attachment page of a media item an import brought: to its file or its post, as that import chose.
+            $page = $file === null ? app(RedirectLookup::class)->oldAttachmentPage($request->getPathInfo()) : null;
+
+            if ($file === null && $page === null) {
                 return null;
             }
 
-            $response = new RedirectResponse($file, 301);
+            $response = new RedirectResponse($file ?? (string) $page, 301);
 
             if (! app()->isProduction()) {
-                $response->headers->set('X-Teme-Address', 'old-file');
+                $response->headers->set('X-Teme-Address', $file === null ? 'old-attachment-page' : 'old-file');
             }
 
             return $response;

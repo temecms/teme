@@ -310,6 +310,9 @@ function FileChoices({
         }
     }, [answers, form.media]);
 
+    const [attachmentPages, setAttachmentPages] = useState<string>(
+        form.attachmentPages,
+    );
     const [drafts, setDrafts] = useState(form.drafts);
     const [comments, setComments] = useState(form.comments);
     const [types, setTypes] = useState<string[]>(
@@ -561,6 +564,48 @@ function FileChoices({
                         <InputError
                             id="import-media-error"
                             message={errors.media}
+                        />
+                    </fieldset>
+
+                    <fieldset
+                        className={GROUP}
+                        aria-describedby="import-attachment-pages-error"
+                    >
+                        <legend className={LEGEND}>
+                            {__('Old attachment pages')}
+                        </legend>
+                        <p className="text-small text-ink-2">
+                            {__(
+                                'WordPress gave every uploaded file a page of its own. Teme has none, so readers and search engines who follow an old one are sent on.',
+                            )}
+                        </p>
+                        <RadioGroup
+                            name="attachment_pages"
+                            value={attachmentPages}
+                            onValueChange={setAttachmentPages}
+                        >
+                            <RadioGroupChoice
+                                id="import-attachment-pages-file"
+                                value="file"
+                                label={__('Send them to the file')}
+                                description={__(
+                                    'What Yoast SEO and Rank Math do by default',
+                                )}
+                            />
+                            <RadioGroupChoice
+                                id="import-attachment-pages-post"
+                                value="post"
+                                label={__(
+                                    'Send them to the post or page the file was uploaded for',
+                                )}
+                                description={__(
+                                    'A file with no post goes to the file',
+                                )}
+                            />
+                        </RadioGroup>
+                        <InputError
+                            id="import-attachment-pages-error"
+                            message={errors.attachment_pages}
                         />
                     </fieldset>
 

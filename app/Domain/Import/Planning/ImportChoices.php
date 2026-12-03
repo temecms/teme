@@ -50,6 +50,15 @@ final readonly class ImportChoices
      */
     public const array LIVE_MEDIA = ['download', 'later'];
 
+    /**
+     * Where an old attachment page sends readers, for the whole import: to
+     * the media file itself, or to the post or page it was uploaded for
+     * (the file when it has none) (#650).
+     *
+     * @since next
+     */
+    public const array ATTACHMENT_PAGES = ['file', 'post'];
+
     /** An address's base: words of letters, digits, hyphens and underscores, between slashes. */
     private const string BASE = '/^[a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*)*$/';
 
@@ -59,7 +68,7 @@ final readonly class ImportChoices
      * Returns what the choices step draws: each choice's options, and its
      * default, for this site's analysis and the person choosing.
      *
-     * @return array{roles: list<array{key: string, value: string}>, roleOptions: list<array{value: string, label: string}>, owner: string, people: list<array{value: string, label: string}>, outsideHosts: list<array{host: string, count: int}>, pause: int, media: string, pauses: list<array{value: int, label: string}>}
+     * @return array{roles: list<array{key: string, value: string}>, roleOptions: list<array{value: string, label: string}>, owner: string, people: list<array{value: string, label: string}>, outsideHosts: list<array{host: string, count: int}>, pause: int, media: string, attachmentPages: string, pauses: list<array{value: int, label: string}>}
      */
     public function form(SiteAnalysis $analysis, string $personId): array
     {
@@ -73,6 +82,8 @@ final readonly class ImportChoices
             'outsideHosts' => array_map(fn (string $host, int $count): array => ['host' => $host, 'count' => $count], array_keys($analysis->outsideHosts()), $analysis->outsideHosts()),
             'pause' => StartImportRun::OPTIONS['pause_ms'],
             'media' => 'download',
+            // Where the old attachment pages lead: the file when the SEO plugin already sent them there, else the post.
+            'attachmentPages' => $analysis->redirectsAttachmentPages() ? 'file' : 'post',
             'pauses' => array_map(fn (int $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(self::PAUSES), self::PAUSES),
         ];
     }
@@ -85,7 +96,7 @@ final readonly class ImportChoices
      *
      * @param  array<string, mixed>  $input
      *
-     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, media: string}, pauseMs: int}
+     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, media: string, attachment_pages: string}, pauseMs: int}
      *
      * @throws ValidationException under each field that doesn't fit
      */
@@ -114,6 +125,12 @@ final readonly class ImportChoices
             $errors['media'] = 'Choose how the media files come across.';
         }
 
+        $pages = $input['attachment_pages'] ?? ($analysis->redirectsAttachmentPages() ? 'file' : 'post');
+
+        if (! is_string($pages) || ! in_array($pages, self::ATTACHMENT_PAGES, true)) {
+            $errors['attachment_pages'] = 'Choose where the old attachment pages lead.';
+        }
+
         $pause = $input['pause'] ?? (string) StartImportRun::OPTIONS['pause_ms'];
 
         if (! is_numeric($pause) || ! array_key_exists((int) $pause, self::PAUSES)) {
@@ -131,6 +148,7 @@ final readonly class ImportChoices
                 'owner' => $owner,
                 'outside_images' => $hosts ?? [],
                 'media' => (string) $media,
+                'attachment_pages' => (string) $pages,
             ],
             'pauseMs' => (int) $pause,
         ];
@@ -146,7 +164,7 @@ final readonly class ImportChoices
      *
      * @param  array<string, mixed>  $last
      *
-     * @return array{owner: string, people: list<array{value: string, label: string}>, pause: int, authors: list<array{login: string, name: string, email: string, items: int, matched: string|null, value: string}>, fileRoles: list<string>, types: list<array{key: string, label: string, count: int, type: string|null, typeLabel: string|null, value: string}>, media: string, categoryBase: string, tagBase: string, categoryExample: string, tagExample: string, polylang: bool, drafts: bool, comments: bool, notes: list<array{kind: string, group: string, count: int, examples: list<string>, sentence: string}>, postCount: int, pageCount: int, mediaCount: int}
+     * @return array{owner: string, people: list<array{value: string, label: string}>, pause: int, authors: list<array{login: string, name: string, email: string, items: int, matched: string|null, value: string}>, fileRoles: list<string>, types: list<array{key: string, label: string, count: int, type: string|null, typeLabel: string|null, value: string}>, media: string, attachmentPages: string, categoryBase: string, tagBase: string, categoryExample: string, tagExample: string, polylang: bool, drafts: bool, comments: bool, notes: list<array{kind: string, group: string, count: int, examples: list<string>, sentence: string}>, postCount: int, pageCount: int, mediaCount: int}
      */
     public function fileForm(SiteAnalysis $analysis, string $fileId, string $personId, array $last = []): array
     {
@@ -180,6 +198,7 @@ final readonly class ImportChoices
             'fileRoles' => self::FILE_ROLES,
             'types' => array_map(fn (array $type): array => [...$type, 'value' => array_key_exists($type['key'], $types) ? (string) $types[$type['key']] : (string) $type['type']], $this->customTypes($analysis)),
             'media' => (string) $kept('media', 'download'),
+            'attachmentPages' => (string) $kept('attachment_pages', $companion['attachmentPages']),
             'categoryBase' => (string) $kept('category_base', $bases['category_base']),
             'tagBase' => (string) $kept('tag_base', $bases['tag_base']),
             // A real category's and tag's slug, for the example under each box.
@@ -200,7 +219,7 @@ final readonly class ImportChoices
      *
      * @param  array<string, mixed>  $input
      *
-     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, authors: array<string, string>, media: string, category_base: string, tag_base: string, types: array<string, string|null>, drafts: bool, comments: bool}, pauseMs: int}
+     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, authors: array<string, string>, media: string, attachment_pages: string, category_base: string, tag_base: string, types: array<string, string|null>, drafts: bool, comments: bool}, pauseMs: int}
      *
      * @throws ValidationException under each field that doesn't fit
      */

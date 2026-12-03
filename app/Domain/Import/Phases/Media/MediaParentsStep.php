@@ -77,6 +77,8 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
             SQL, [$context->sourceId, $cursor ?? '', self::PAGE]);
 
         $messages = [];
+        // One choice for the whole import: pages lead to the file, or to the post they were uploaded for (#650).
+        $toFile = $context->choice('attachment_pages') === 'file';
 
         foreach ($rows as $row) {
             $mediaId = (string) $row->media_id;
@@ -92,7 +94,7 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
                 }
             }
 
-            $message = $this->redirect($row, $mediaId, $parentId, $context);
+            $message = $this->redirect($row, $mediaId, $toFile ? null : $parentId, $context);
 
             if ($message !== null) {
                 $messages[] = $message;
@@ -106,14 +108,20 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
 
     /**
      * The attachment page's redirect, to the parent or the file, unless its
-     * page has a query, a live address or another redirect holds it; what
-     * to say when Teme refuses it, else null.
+     * page has a query, starts where the site itself answers, a live address
+     * or another redirect holds it; what to say when Teme refuses it, else
+     * null.
      */
     private function redirect(object $row, string $mediaId, ?string $parentId, ImportContext $context): ?ImportMessage
     {
         $page = $row->page_path === null ? null : (string) $row->page_path;
 
         if ($page === null) {
+            return null;
+        }
+
+        // Under a language's prefix, or another start the site itself answers, no redirect can begin: the rule for old attachment pages answers it (issue 650).
+        if (Paths::taken(explode('/', $page)[0])) {
             return null;
         }
 

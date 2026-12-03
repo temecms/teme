@@ -137,6 +137,87 @@ final class RedirectLookup
     }
 
     /**
+     * Returns where an old WordPress attachment page sends readers, for a
+     * page of a media item an import brought: the item's file, or the post
+     * or page it was uploaded for, as that import's one choice says (the
+     * post, when none is made). One rule for every such page, whatever its
+     * address begins with, a language's prefix or a post's own address too,
+     * which no redirect of its own can be made from. Asked after every
+     * redirect, so a person's own wins. Null for any other path, or when its
+     * file or post isn't here.
+     *
+     * @since next
+     */
+    public function oldAttachmentPage(string $rawPath): ?string
+    {
+        $found = $this->oldAttachmentPageItem($rawPath);
+
+        if ($found === null) {
+            return null;
+        }
+
+        [$media, $source] = $found;
+
+        if (self::attachmentPagesGoTo($source) !== 'file') {
+            $post = DB::table('media')->where('id', $media)->value('uploaded_for');
+            $address = is_string($post) ? self::itemAddress($post) : null;
+
+            if ($address !== null) {
+                return $address;
+            }
+        }
+
+        return self::fileAddress($media);
+    }
+
+    /**
+     * Returns the media item an old attachment page is the page of, and the
+     * source whose import brought it, from the import map's attachments, the
+     * oldest source first; null for any other path, or an item no longer
+     * here.
+     *
+     * @since next
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function oldAttachmentPageItem(string $rawPath): ?array
+    {
+        $path = PublicRequestPath::normalise($rawPath);
+
+        if ($path === '' || ! RedirectSource::readable($path) || mb_strlen($path) > RedirectSource::LONGEST) {
+            return null;
+        }
+
+        $row = DB::table('import_map as map')
+            ->join('media', 'media.id', '=', 'map.teme_id')
+            ->join('import_sources as source', 'source.id', '=', 'map.source_id')
+            ->where('map.object_type', 'attachment')
+            ->whereNotNull('map.teme_id')
+            ->whereRaw("(map.facts->>'page_path') COLLATE \"C\" = ?", [$path])
+            ->whereNull('media.deleted_at')
+            ->orderBy('source.created_at')
+            ->orderBy('map.object_id')
+            ->first(['map.teme_id', 'map.source_id']);
+
+        return $row === null ? null : [(string) $row->teme_id, (string) $row->source_id];
+    }
+
+    /**
+     * What the source's latest import that made the choice says: `file`, or
+     * `post`, which is also what an import before the choice existed did.
+     */
+    private static function attachmentPagesGoTo(string $source): string
+    {
+        $chosen = DB::table('import_runs')->where('source_id', $source)
+            ->whereRaw("choices->>'attachment_pages' IS NOT NULL")
+            ->orderByDesc('created_at')
+            ->selectRaw("choices->>'attachment_pages' AS pages")
+            ->first();
+
+        return ($chosen->pages ?? null) === 'file' ? 'file' : 'post';
+    }
+
+    /**
      * The path below the uploads folder as the file map keys it, from the
      * raw path: never the normalised one, whose Unicode lower-casing would
      * miss a key. Null for a path outside the folder.
