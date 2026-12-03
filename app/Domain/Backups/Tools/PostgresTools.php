@@ -62,7 +62,8 @@ final readonly class PostgresTools
 
     /**
      * pg_dump's command for one consistent copy of the database (I-357): in
-     * custom format, with its planner statistics, every structure-only
+     * custom format left uncompressed so restic can deduplicate it (issue 645),
+     * with its planner statistics, every structure-only
      * table's rows left out, and, given the snapshot a transaction exported
      * with pg_export_snapshot(), the database exactly as that transaction
      * sees it. For restic's --stdin-from-command, with environment() in the
@@ -72,7 +73,7 @@ final readonly class PostgresTools
      */
     public function dumpCommand(?string $snapshot = null): array
     {
-        $command = [$this->tools->postgres(PostgresProgram::Dump), '--format=custom', '--statistics', '--no-password'];
+        $command = [$this->tools->postgres(PostgresProgram::Dump), '--format=custom', '--compress=0', '--statistics', '--no-password'];
 
         foreach (BackupTables::STRUCTURE_ONLY as $table) {
             $command[] = '--exclude-table-data='.$table;

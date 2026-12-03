@@ -7,9 +7,11 @@ use App\Domain\Backups\Tools\BackupTools;
 use App\Domain\Backups\Tools\PostgresProgram;
 use App\Domain\Backups\Tools\PostgresTools;
 use App\Domain\Backups\Tools\Restic;
+use App\Domain\Backups\Verify\SpareDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Backups\TemporaryRepository;
+use Tests\Fixtures\Backups\VerifyDatabase;
 
 uses(RefreshDatabase::class);
 
@@ -68,13 +70,13 @@ it('refuses a connection that names no host, or several', function (): void {
         ->toThrow(InvalidArgumentException::class, 'Teme backs up one database server: the connection must name one host.');
 });
 
-it('dumps in custom format with statistics, leaving out every structure-only table\'s rows (I-357)', function (): void {
+it('dumps in custom format, uncompressed, with statistics, leaving out every structure-only table\'s rows (I-357)', function (): void {
     $tools = app(PostgresTools::class);
     $command = $tools->dumpCommand();
 
     expect($command[0])->toBe(app(BackupTools::class)->postgres(PostgresProgram::Dump))
-        ->and(array_slice($command, 1, 3))->toBe(['--format=custom', '--statistics', '--no-password'])
-        ->and(array_slice($command, 4))->toBe(array_map(fn (string $table): string => '--exclude-table-data='.$table, BackupTables::STRUCTURE_ONLY))
+        ->and(array_slice($command, 1, 4))->toBe(['--format=custom', '--compress=0', '--statistics', '--no-password'])
+        ->and(array_slice($command, 5))->toBe(array_map(fn (string $table): string => '--exclude-table-data='.$table, BackupTables::STRUCTURE_ONLY))
         ->and(array_slice($tools->dumpCommand('00000003-0000001B-1'), -1))->toBe(['--snapshot=00000003-0000001B-1'])
         ->and(fn () => $tools->dumpCommand('1; DROP TABLE users'))
         ->toThrow(InvalidArgumentException::class, '[1; DROP TABLE users] isn’t a snapshot PostgreSQL exported.');
@@ -123,4 +125,33 @@ it('makes no backup when pg_dump fails, and says so', function (): void {
         ->and($backup->exitCode)->toBe(1)
         ->and($backup->detail())->toContain('command failed')
         ->and(app(Restic::class)->run($made->repository, ['snapshots'])->json())->toBe([]);
+});
+
+it('restores a dump the old way, compressed, and the new way, uncompressed, alike (issue 645)', function (): void {
+    $postgres = app(PostgresTools::class);
+    $compressed = $this->files[] = TemporaryRepository::freshFolder().'.dump';
+    $plain = $this->files[] = TemporaryRepository::freshFolder().'.dump';
+    $uncompressedCommand = array_slice($postgres->dumpCommand(), 1);
+    $oldCommand = array_values(array_diff($uncompressedCommand, ['--compress=0']));
+
+    expect($postgres->run(PostgresProgram::Dump, [...$oldCommand, '--file='.$compressed])->successful())->toBeTrue()
+        ->and($postgres->run(PostgresProgram::Dump, [...$uncompressedCommand, '--file='.$plain])->successful())->toBeTrue()
+        ->and(filesize($plain))->toBeGreaterThan(filesize($compressed));
+
+    $spares = [];
+
+    try {
+        foreach ([$compressed, $plain] as $dump) {
+            $spares[] = $spare = VerifyDatabase::make();
+            $opened = SpareDatabase::open();
+            $opened->empty();
+
+            expect($opened->restore($postgres, $dump))->toBeNull()
+                ->and($spare->tables())->toContain('users');
+        }
+    } finally {
+        foreach ($spares as $spare) {
+            $spare->drop();
+        }
+    }
 });
