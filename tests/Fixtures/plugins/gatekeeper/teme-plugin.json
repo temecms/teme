@@ -42,6 +42,20 @@
                 "varyAccept": false,
                 "lifetime": 3600
             }
+        },
+        {
+            "id": "anywhere",
+            "method": "GET",
+            "path": "/{rest}",
+            "handler": "Tests\\Fixtures\\Plugins\\Gatekeeper\\GrantPass",
+            "when": {
+                "query": {
+                    "gatekeeper-pass": "^1$"
+                }
+            },
+            "where": {
+                "rest": ".*"
+            }
         }
     ]
 }

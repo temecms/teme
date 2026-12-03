@@ -45,7 +45,7 @@ final class GateRuleSets
      * The rule set as Teme keeps it: its ranges in CIDR form, countries in
      * capitals, browser words and paths in lower case.
      *
-     * @return array{scopes: list<string>, deny: list<string>, allow: list<string>, countries: list<string>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null}
+     * @return array{scopes: list<string>, deny: list<string>, allow: list<string>, countries: list<string>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passGeneration: int}
      *
      * @throws InvalidArgumentException with one plain sentence, when it is malformed or too wide
      */
@@ -108,6 +108,10 @@ final class GateRuleSets
             throw new InvalidArgumentException(__('A refusal answers 403 or 451.'));
         }
 
+        if ($rules->passGeneration < 0) {
+            throw new InvalidArgumentException(__('A pass generation is a whole number, 0 or more.'));
+        }
+
         if ($rules->passes && $rules->passRoute === null) {
             throw new InvalidArgumentException(__('A rule set that lets a pass through names the route that grants it.'));
         }
@@ -124,6 +128,7 @@ final class GateRuleSets
             'status' => $rules->status,
             'passes' => $rules->passes,
             'passRoute' => $rules->passRoute,
+            'passGeneration' => $rules->passGeneration,
         ];
     }
 
@@ -148,16 +153,18 @@ final class GateRuleSets
             status: is_int($kept['status'] ?? null) ? $kept['status'] : 403,
             passes: ($kept['passes'] ?? false) === true,
             passRoute: is_string($kept['passRoute'] ?? null) ? $kept['passRoute'] : null,
+            passGeneration: is_int($kept['passGeneration'] ?? null) ? $kept['passGeneration'] : 0,
         );
     }
 
     /**
      * A kept rule set as the compiled file holds it: scopes and countries as
-     * keys, ranges packed, and the pass route as the pattern of its path.
+     * keys, ranges packed, and the pass route by its id and the literal
+     * start of its path, which only this plugin's own rules let through.
      *
      * @param  array<string, mixed>  $kept
      *
-     * @return array{scopes: array<string, true>, deny4: string, deny6: string, allow4: string, allow6: string, countries: array<string, true>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passPath: string|null}
+     * @return array{scopes: array<string, true>, deny4: string, deny6: string, allow4: string, allow6: string, countries: array<string, true>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passPath: string|null, passGeneration: int}
      */
     public static function compile(array $kept, ?string $passPath): array
     {
@@ -179,7 +186,9 @@ final class GateRuleSets
             'message' => is_string($kept['message'] ?? null) ? $kept['message'] : '',
             'status' => is_int($kept['status'] ?? null) ? $kept['status'] : 403,
             'passes' => ($kept['passes'] ?? false) === true,
+            'passRoute' => is_string($kept['passRoute'] ?? null) ? $kept['passRoute'] : null,
             'passPath' => $passPath,
+            'passGeneration' => is_int($kept['passGeneration'] ?? null) ? $kept['passGeneration'] : 0,
         ];
     }
 

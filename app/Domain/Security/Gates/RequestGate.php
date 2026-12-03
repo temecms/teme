@@ -56,24 +56,19 @@ final readonly class RequestGate
             return null;
         }
 
-        foreach ($sets as $set) {
-            if (is_string($set['passPath'] ?? null) && preg_match($set['passPath'], $raw) === 1) {
-                return null;
-            }
-        }
-
         $scope = GatePaths::scope($path);
         $country = self::country($request);
         $agent = strtolower((string) $request->userAgent());
         $family = strlen($address) === 4 ? '4' : '6';
 
         foreach ($sets as $code => $set) {
-            if (! isset($set['scopes'][$scope])) {
+            // A plugin's pass route is past its own rules only, never another plugin's.
+            if (! isset($set['scopes'][$scope]) || (is_string($set['passPath'] ?? null) && GatePaths::under($path, [$set['passPath']]))) {
                 continue;
             }
 
             if (AddressRanges::has($address, (string) $set['allow'.$family])
-                || ($set['passes'] === true && GatePass::holds($request, (string) $code))) {
+                || ($set['passes'] === true && GatePass::holds($request, (string) $code, (int) ($set['passGeneration'] ?? 0)))) {
                 continue;
             }
 

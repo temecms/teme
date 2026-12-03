@@ -153,6 +153,9 @@ final readonly class ManifestValidator
 
         if (! is_string($code) || preg_match(self::CODE, $code) !== 1) {
             $errors[] = 'The plugin code must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter or digit.';
+        } elseif ($code === 'teme') {
+            // Teme's own cookies and names start teme_, which a plugin's would too.
+            $errors[] = 'The plugin code teme is Teme’s own.';
         }
 
         foreach (['label', 'description'] as $key) {

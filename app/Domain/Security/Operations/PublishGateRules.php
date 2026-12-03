@@ -103,7 +103,7 @@ final class PublishGateRules extends BaseOperation
         }
 
         if ($kept['passRoute'] !== null && ! $this->declares($input->plugin, $kept['passRoute'])) {
-            throw ValidationException::withMessages(['rules' => __('The pass route is not one of the plugin’s public routes.')]);
+            throw ValidationException::withMessages(['rules' => __('The pass route must be one of the plugin’s own GET routes under /:code/, with no condition.', ['code' => $input->plugin])]);
         }
 
         foreach ($this->publishers($input) as [$address, $country, $agent]) {
@@ -116,17 +116,14 @@ final class PublishGateRules extends BaseOperation
     }
 
     /**
-     * Whether the plugin's manifest declares a public route with this id.
+     * Whether the plugin's manifest declares this route, as one a pass may
+     * come from: an unconditional GET route under its own /<code>/.
      */
     private function declares(string $code, string $id): bool
     {
         foreach ($this->plugins->all() as $plugin) {
-            if ($plugin->code === $code) {
-                foreach ($plugin->manifest?->routes() ?? [] as $route) {
-                    if (($route['id'] ?? null) === $id) {
-                        return true;
-                    }
-                }
+            if ($plugin->code === $code && $plugin->manifest !== null) {
+                return GateCompiler::passPrefix($plugin->manifest, $id) !== null;
             }
         }
 

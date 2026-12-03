@@ -105,7 +105,7 @@ final class RouteDispatcher
             set_time_limit((int) $previous);
         }
 
-        return $this->toSymfony($answer, $route);
+        return $this->toSymfony($answer, $route, $request);
     }
 
     private function handler(DeclaredRoute $route): PublicRoute
@@ -238,7 +238,7 @@ final class RouteDispatcher
         );
     }
 
-    private function toSymfony(PublicResponse $answer, DeclaredRoute $route): SymfonyResponse
+    private function toSymfony(PublicResponse $answer, DeclaredRoute $route, Request $request): SymfonyResponse
     {
         $headers = ['Content-Type' => $answer->contentType];
         $refused = [];
@@ -265,11 +265,15 @@ final class RouteDispatcher
                 }
             }
 
-            $pass = $answer->passSeconds === null ? null : PublicCookies::pass($route, $answer->passSeconds);
+            $pass = $answer->passSeconds === null ? null : PublicCookies::pass($route, $answer->passSeconds, $request->getHost());
 
             if ($pass !== null) {
                 $cookies[] = $pass;
-                $headers[GatePass::HEADER] = (string) $pass->getValue();
+
+                // Only an API client is handed the pass where a page's scripts could read it.
+                if ($request->wantsJson()) {
+                    $headers[GatePass::HEADER] = (string) $pass->getValue();
+                }
             } elseif ($answer->passSeconds !== null) {
                 $refused[] = 'a pass, which only its pass route may grant';
             }

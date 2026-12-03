@@ -33,7 +33,7 @@ final class PublicCookies
      */
     public static function make(string $code, PublicCookie $cookie): ?Cookie
     {
-        if (preg_match('/^'.preg_quote($code, '/').'_[A-Za-z0-9_-]{1,64}$/D', $cookie->name) !== 1
+        if (preg_match('/^'.preg_quote($code, '/').'_[A-Za-z0-9_-]{1,64}$/D', $cookie->name) !== 1 || str_starts_with(strtolower($cookie->name), 'teme_')
             || strlen($cookie->value) > self::LONGEST_VALUE
             || $cookie->seconds < 0 || $cookie->seconds > PublicResponse::LONGEST_SECONDS
             || ! in_array($cookie->sameSite, PublicCookie::SAME_SITE, true)) {
@@ -44,19 +44,21 @@ final class PublicCookies
     }
 
     /**
-     * The pass cookie for $seconds, or null unless this route is its
-     * plugin's declared pass route and its rule set lets a pass through.
+     * The pass for $seconds, or null unless this route is its plugin's
+     * declared pass route and its rule set lets a pass through. It is signed
+     * for the plugin's pass generation and the host the visitor asked.
      */
-    public static function pass(DeclaredRoute $route, int $seconds): ?Cookie
+    public static function pass(DeclaredRoute $route, int $seconds, string $host): ?Cookie
     {
         $set = GateFile::sets()[$route->owner] ?? null;
 
-        if (! is_array($set) || ($set['passes'] ?? false) !== true || ($set['passPath'] ?? null) !== $route->pathPattern()) {
+        if (! is_array($set) || ($set['passes'] ?? false) !== true || ($set['passRoute'] ?? null) !== $route->id || ! is_string($set['passPath'] ?? null)) {
             return null;
         }
 
         $seconds = max(1, min(PublicResponse::LONGEST_SECONDS, $seconds));
+        $pass = GatePass::make($route->owner, $seconds, (int) ($set['passGeneration'] ?? 0), $host);
 
-        return Cookie::create(GatePass::COOKIE.$route->owner, GatePass::make($route->owner, $seconds), Date::now()->getTimestamp() + $seconds, '/', null, true, true, false, Cookie::SAMESITE_LAX);
+        return Cookie::create(GatePass::COOKIE.$route->owner, $pass, Date::now()->getTimestamp() + $seconds, '/', null, true, true, false, Cookie::SAMESITE_LAX);
     }
 }

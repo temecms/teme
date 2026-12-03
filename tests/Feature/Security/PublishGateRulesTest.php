@@ -114,6 +114,8 @@ it('refuses rules that are too wide, writing nothing', function (GateRuleSet $ru
     'a status that isn’t a refusal' => [new GateRuleSet(status: 200)],
     'a pass with no route' => [new GateRuleSet(passes: true)],
     'a pass route the plugin doesn’t declare' => [new GateRuleSet(passes: true, passRoute: 'nowhere')],
+    'a conditional pass route that matches any path' => [new GateRuleSet(passes: true, passRoute: 'anywhere')],
+    'a negative pass generation' => [new GateRuleSet(passes: true, passRoute: 'pass', passGeneration: -1)],
     'not a range' => [new GateRuleSet(deny: ['example.com'])],
     'markup in the text' => [new GateRuleSet(message: '<b>No</b>')],
 ]);

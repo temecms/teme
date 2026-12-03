@@ -235,29 +235,68 @@ it('keeps no new address’s line once the hour has its most, and goes on counti
 });
 
 it('refuses a forged or ended pass, and lets a pass the plugin granted through', function (): void {
-    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '#^/gatekeeper/pass$#');
+    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '/gatekeeper/pass');
     $withPass = fn (string $pass) => ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', $pass)->get('/_teme/edge-probe');
 
     expect($withPass('gatekeeper.'.(time() + 3600).'.forged')->status())->toBe(403)
-        ->and($withPass(GatePass::make('another', 3600))->status())->toBe(403)
-        ->and($withPass(GatePass::make('gatekeeper', 3600))->status())->toBe(200)
-        ->and(($this->visitor)()->withHeader(GatePass::HEADER, GatePass::make('gatekeeper', 3600))->get('/_teme/edge-probe')->status())->toBe(200);
+        ->and($withPass(GatePass::make('another', 3600, 0, 'localhost'))->status())->toBe(403)
+        ->and($withPass(GatePass::make('gatekeeper', 3600, 0, 'localhost'))->status())->toBe(200)
+        ->and(($this->visitor)()->withHeader(GatePass::HEADER, GatePass::make('gatekeeper', 3600, 0, 'localhost'))->get('/_teme/edge-probe')->status())->toBe(200);
 
-    $ending = GatePass::make('gatekeeper', 3600);
+    $ending = GatePass::make('gatekeeper', 3600, 0, 'localhost');
     $this->travel(2)->hours();
     expect($withPass($ending)->status())->toBe(403);
+});
+
+it('refuses a pass whose end was moved, one for another host, and one longer than 30 days', function (): void {
+    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '/gatekeeper/pass');
+    $withPass = fn (string $pass) => ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', $pass)->get('/_teme/edge-probe');
+    [$code, $ends, $signature] = explode('.', GatePass::make('gatekeeper', 3600, 0, 'localhost'));
+
+    expect($withPass(implode('.', [$code, (int) $ends + 86_400, $signature]))->status())->toBe(403)
+        ->and($withPass(GatePass::make('gatekeeper', 3600, 0, 'copy.example.org'))->status())->toBe(403)
+        ->and($withPass(GatePass::make('gatekeeper', 31 * 86_400, 0, 'localhost'))->status())->toBe(403);
+});
+
+it('voids every pass the plugin granted once its pass generation is raised', function (): void {
+    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '/gatekeeper/pass');
+    $pass = GatePass::make('gatekeeper', 3600, 0, 'localhost');
+    $withPass = fn () => ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', $pass)->get('/_teme/edge-probe');
+
+    $withPass()->assertOk();
+
+    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass', passGeneration: 1), passPath: '/gatekeeper/pass');
+
+    $withPass()->assertStatus(403);
+    ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', GatePass::make('gatekeeper', 3600, 1, 'localhost'))->get('/_teme/edge-probe')->assertOk();
+});
+
+it('honours no pass while the site has no key', function (): void {
+    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '/gatekeeper/pass');
+    config(['app.key' => '']);
+
+    ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', GatePass::make('gatekeeper', 3600, 0, 'localhost'))->get('/_teme/edge-probe')->assertStatus(403);
 });
 
 it('lets no pass through rules that don’t let passes through', function (): void {
     gatesFor(new GateRuleSet(deny: [Edge::READER]));
 
-    ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', GatePass::make('gatekeeper', 3600))->get('/_teme/edge-probe')->assertStatus(403);
+    ($this->visitor)()->withUnencryptedCookie(GatePass::COOKIE.'gatekeeper', GatePass::make('gatekeeper', 3600, 0, 'localhost'))->get('/_teme/edge-probe')->assertStatus(403);
 });
 
-it('never refuses the plugin’s pass route', function (): void {
-    gatesFor(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '#^/gatekeeper/pass$#');
+it('lets the pass route past its own plugin’s rules only, and nothing else past them', function (): void {
+    gatesFor(new GateRuleSet(scopes: ['public', 'sign-in'], deny: [Edge::READER], passes: true, passRoute: 'pass'), passPath: '/gatekeeper/pass');
 
-    expect(($this->visitor)()->get('/gatekeeper/pass')->status())->not->toBe(403);
+    expect(($this->visitor)()->get('/gatekeeper/pass')->status())->not->toBe(403)
+        ->and(($this->visitor)()->get('/some-post')->status())->toBe(403)
+        ->and(($this->visitor)()->get('/admin/login')->status())->toBe(403);
+
+    GateFile::write([
+        'gatekeeper' => GateRuleSets::compile(GateRuleSets::read(new GateRuleSet(deny: [Edge::READER], passes: true, passRoute: 'pass')), '/gatekeeper/pass'),
+        'warden' => GateRuleSets::compile(GateRuleSets::read(new GateRuleSet(deny: [Edge::READER])), null),
+    ]);
+
+    ($this->visitor)()->get('/gatekeeper/pass')->assertStatus(403);
 });
 
 it('reads no file and refuses nothing when no plugin published rules', function (): void {
