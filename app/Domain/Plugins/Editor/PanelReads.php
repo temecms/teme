@@ -171,7 +171,7 @@ final readonly class PanelReads
      * its ID, and the site's own host. A picture that isn't in the library is
      * left out.
      *
-     * @return array{title: string, description: string, picture: string|null, host: string|null}
+     * @return array{title: string, description: string, picture: string|null, alt: string, host: string|null}
      */
     private function preview(PanelPreview $preview): array
     {
@@ -182,6 +182,8 @@ final readonly class PanelReads
             'title' => (string) CellText::clean($preview->title, PanelPreview::MOST_TITLE),
             'description' => (string) CellText::clean($preview->description, PanelPreview::MOST_DESCRIPTION),
             'picture' => $media === null ? null : MediaUrls::largest($media->variants, (string) $media->id),
+            // The picture's own alt text, or empty: the title is already shown beside it.
+            'alt' => $media === null ? '' : (string) CellText::clean((string) $media->alt, 200),
             'host' => is_string($host) ? $host : null,
         ];
     }

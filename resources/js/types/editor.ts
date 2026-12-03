@@ -610,6 +610,8 @@ export type PanelPreviewCard = {
     description: string;
     /** The picture's address from the library, or null for none. */
     picture: string | null;
+    /** The picture's own alt text, or empty when it has none: the title is already shown. */
+    alt: string;
     /** The site's own host, derived from its address. */
     host: string | null;
 };

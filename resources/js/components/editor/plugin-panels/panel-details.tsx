@@ -107,7 +107,7 @@ export function PanelPreview({
                 {preview.picture !== null ? (
                     <img
                         src={preview.picture}
-                        alt={preview.title}
+                        alt={preview.alt}
                         className="aspect-[191/100] w-full object-cover"
                     />
                 ) : (
