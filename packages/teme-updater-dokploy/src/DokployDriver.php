@@ -4,7 +4,7 @@
  * The updater's driver for Dokploy: moves Teme's service by an image setting, perhaps a Compose file, and one deploy.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -31,7 +31,7 @@ use Teme\Contracts\Updates\UpdaterPlatform;
  * the Compose file replaced is handed to core before the first change, for a switch back to put in place again.
  * Dokploy's own text is never read into a sentence.
  *
- * @since next
+ * @since 1.0.0
  */
 final class DokployDriver implements GuardsUpdate, HasPartHealth, HasUpdaterOfItsOwn, UpdaterPlatform
 {

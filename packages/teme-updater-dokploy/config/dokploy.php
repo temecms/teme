@@ -9,7 +9,7 @@
  * and only when compose_hashes_url lists the service's file as released.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 

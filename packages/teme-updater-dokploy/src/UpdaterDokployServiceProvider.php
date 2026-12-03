@@ -4,7 +4,7 @@
  * Registers the two Dokploy drivers of Teme's updater under their names.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Teme\Contracts\Updates\UpdaterPlatformRegistrar;
  * configuration under the keys earlier releases read. `dokploy-application` is also the choice of a container that
  * runs every role and was given a Dokploy App Name, when `TEME_UPDATER_PLATFORM` names nothing.
  *
- * @since next
+ * @since 1.0.0
  */
 final class UpdaterDokployServiceProvider extends ServiceProvider
 {

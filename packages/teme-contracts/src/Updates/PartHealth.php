@@ -4,7 +4,7 @@
  * How a part's container stands on the host.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -15,19 +15,19 @@ namespace Teme\Contracts\Updates;
 /**
  * How a part's container stands on the host: healthy, still starting, unhealthy, or not there.
  *
- * @since next
+ * @since 1.10.0
  */
 enum PartHealth
 {
-    /** @since next */
+    /** @since 1.10.0 */
     case Healthy;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Starting;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Unhealthy;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Missing;
 }

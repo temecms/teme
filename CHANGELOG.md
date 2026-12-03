@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.10.0] — 2026-12-03
+
+### Added
+
+- **Updater drivers for any host:** Teme's updater now reaches your host through a driver, chosen with `TEME_UPDATER_PLATFORM`. A driver for another host can be added without changing Teme's updater. Drivers come with Teme's official image (#853).
+- **For driver authors:** one published interface in `teme/contracts`, `UpdaterPlatform`, plus three optional ones, `HasPartHealth`, `GuardsUpdate` and `HasUpdaterOfItsOwn`. A new guide, *Writing a driver for the updater*, covers them (#853).
+
+### Changed
+
+- **Dokploy's drivers moved into their own package,** `teme/updater-dokploy`, which ships with Teme. Nothing changes for a Dokploy site: the same setting names, the same saved API key, and the same calls to Dokploy (#853).
+- **Settings › Updates** shows the chosen driver's settings, including on a Compose site's web part, which learns the driver from the updater. When no installed driver has the name you set, it says so plainly (#853).
+
 ## [1.9.1] — 2026-11-29
 
 ### Fixed

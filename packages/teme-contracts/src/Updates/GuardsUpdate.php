@@ -4,7 +4,7 @@
  * A driver that checks its host before an update begins.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Updates;
  * it expects before it changes anything, such as the image a release is set to. Core asks after its own checks and
  * ends the request with the sentence, changing nothing.
  *
- * @since next
+ * @since 1.10.0
  */
 interface GuardsUpdate
 {
@@ -26,7 +26,7 @@ interface GuardsUpdate
      *
      * @throws PlatformRefused when the host refuses the read
      *
-     * @since next
+     * @since 1.10.0
      */
     public function refusal(string $from, string $to): ?string;
 
@@ -34,7 +34,7 @@ interface GuardsUpdate
      * The sentence to say when this updater runs a different release from the one the request starts from, and the
      * host explains why, or null when it has nothing to add.
      *
-     * @since next
+     * @since 1.10.0
      */
     public function staleUpdater(string $from, string $running): ?string;
 }

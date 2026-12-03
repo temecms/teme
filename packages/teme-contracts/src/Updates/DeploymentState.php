@@ -4,7 +4,7 @@
  * How a host's deployment stands.
  *
  * @package Teme
- * @since   next
+ * @since   1.10.0
  * @license MIT
  */
 
@@ -16,25 +16,25 @@ namespace Teme\Contracts\Updates;
  * How a host's deployment stands. Waiting is a deployment that needs a person to choose something in the host's
  * own dashboard before it goes on.
  *
- * @since next
+ * @since 1.10.0
  */
 enum DeploymentState
 {
-    /** @since next */
+    /** @since 1.10.0 */
     case Queued;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Running;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Waiting;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Succeeded;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Failed;
 
-    /** @since next */
+    /** @since 1.10.0 */
     case Cancelled;
 }

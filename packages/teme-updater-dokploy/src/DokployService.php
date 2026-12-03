@@ -4,7 +4,7 @@
  * One Dokploy service as the updater's driver moves it: a Compose service or one Application.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 

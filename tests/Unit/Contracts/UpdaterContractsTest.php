@@ -17,14 +17,14 @@ use Teme\Contracts\Updates\UpdaterPlatformRegistrar;
 it('gives every updater contract its @since and nothing from a framework', function (string $class): void {
     $reflection = new ReflectionClass($class);
 
-    expect($reflection->getDocComment())->toContain('@since next');
+    expect($reflection->getDocComment())->toContain('@since 1.10.0');
 
     foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
         if ($method->getDeclaringClass()->getName() !== $class || ! $method->isUserDefined()) {
             continue;
         }
 
-        expect($method->getDocComment())->toContain('@since next');
+        expect($method->getDocComment())->toContain('@since 1.10.0');
     }
 
     $types = array_map(fn (ReflectionProperty $property): ?ReflectionType => $property->getType(), $reflection->getProperties(ReflectionProperty::IS_PUBLIC));
