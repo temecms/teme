@@ -13,7 +13,7 @@
  * declares AI tasks, HookSender when it declares hooks of its own, and
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
- * granted terms.write.
+ * granted terms.write, and GateRules when it was granted requests.gate.
  * Bound as the loader's PluginServices.
  *
  * @package Teme
@@ -77,6 +77,7 @@ use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Redirects\RedirectWriter;
+use Teme\Contracts\Security\GateRules;
 use Teme\Contracts\Security\SecurityLines;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
@@ -221,6 +222,11 @@ final readonly class PluginDoors implements PluginServices
         // Its lines under the plugin's name, of the kinds its manifest declares (docs/guides/developers/plugins/security-log.md).
         if (in_array(Capability::SecurityLog->value, $capabilities, true)) {
             $offered[SecurityLines::class] = new PluginSecurityLines($code, $manifest === null ? [] : DeclaredSecurityKinds::of($manifest), $this->securityLog);
+        }
+
+        // Its one rule set, which Teme enforces itself (docs/guides/developers/plugins/request-gates.md).
+        if (in_array(Capability::RequestsGate->value, $capabilities, true)) {
+            $offered[GateRules::class] = new PluginGateRules($code);
         }
 
         $declaredHooks = $manifest === null ? [] : DeclaredHooks::of($manifest);

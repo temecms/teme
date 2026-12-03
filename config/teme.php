@@ -236,6 +236,28 @@ return [
     ],
 
     /*
+     * The request gates security plugins publish rules for (issue 357).
+     * TEME_GATES=off switches every gate off for the whole site; unset or
+     * empty means on, a yes means on, and any other word means off, so in an
+     * emergency a mistyped value never leaves a gate on. TEME_GATE_ALLOW
+     * lists addresses and ranges, comma-separated, that no gate refuses;
+     * loopback always passes. TEME_GATE_COUNTRY_HEADER names the header a
+     * trusted proxy puts the visitor's country in, such as CF-IPCountry; no
+     * country rule applies without it. The compiled rules live beside the
+     * page cache, in the folder every process shares, and a rule set's rate
+     * is counted in APCu, or the cache store named here (the default one
+     * when empty).
+     */
+    'gates' => [
+        'enabled' => in_array(env('TEME_GATES'), [null, ''], true)
+            || filter_var(env('TEME_GATES'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === true,
+        'allow' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('TEME_GATE_ALLOW', ''))))),
+        'country_header' => (string) env('TEME_GATE_COUNTRY_HEADER', ''),
+        'path' => rtrim((string) env('PAGE_CACHE_PATH', storage_path('page-cache')), '/').'/gates',
+        'rate_store' => null,
+    ],
+
+    /*
      * The commands that empty a database (migrate:fresh, db:wipe and the
      * like) run only on a test or benchmark database, unless this is set
      * for one run (issue 792).

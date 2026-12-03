@@ -45,6 +45,8 @@ namespace Teme\Contracts\Plugins;
  * TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns.
  * SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts,
  * run in visitors' browsers on the public pages that draw its output (@since 1.9.0).
+ * RequestsGate opens GateRules, to publish the rules Teme refuses visitors with:
+ * by address, country, browser, path and rate (@since next).
  *
  * @since 0.5.0
  */
@@ -133,4 +135,7 @@ enum Capability: string
 
     /** @since 1.9.0 */
     case SiteScripts = 'site.scripts';
+
+    /** @since next */
+    case RequestsGate = 'requests.gate';
 }

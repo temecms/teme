@@ -113,7 +113,8 @@
                     "import.read",
                     "security.log",
                     "terms.write",
-                    "site.scripts"
+                    "site.scripts",
+                    "requests.gate"
                 ]
             }
         },

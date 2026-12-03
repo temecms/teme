@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Fediverse\Sockets\PluginSender;
 use App\Domain\Plugins\Doors\PluginContentWriter;
+use App\Domain\Plugins\Doors\PluginGateRules;
 use App\Domain\Plugins\Doors\PluginRedirects;
 use App\Domain\Plugins\Doors\PluginSecretStoreWrites;
 use App\Domain\Plugins\Doors\PluginSecurityLines;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Content\Submission;
 use Teme\Contracts\Content\WriteRefused;
+use Teme\Contracts\Security\GateRuleSet;
 
 uses(RefreshDatabase::class);
 
@@ -35,6 +37,7 @@ it('refuses every write door while Teme is only reading a plugin, writing nothin
     'settings' => [fn () => (new PluginSettingsWrites('sharely'))->write(['mode' => 'on'], '1')],
     'secrets' => [fn () => (new PluginSecretStoreWrites('sharely'))->put('token', 'secret', '1')],
     'the security log' => [fn () => (new PluginSecurityLines('sharely', ['probe' => 'Probe'], app(SecurityLog::class)))->write('probe', 'A probe')],
+    'gate rules' => [fn () => (new PluginGateRules('sharely'))->publish(new GateRuleSet(deny: ['203.0.113.7']))],
     'inline scripts' => [fn () => (new PluginInlineScripts('sharely'))->request('hello', 'console.log(1)')],
     'the fediverse' => [fn () => (new PluginSender('tests/sharely'))->send('Note', ['content' => 'Hi'])],
 ]);

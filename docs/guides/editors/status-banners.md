@@ -119,3 +119,8 @@ The banner says an enabled plugin can't run, and why, or that Teme disabled a pl
 
 The banner says a provider slot's chosen plugin is no longer enabled or installed, so Teme's own provider stands until someone chooses again. Choose **Open Provider choices** to pick another plugin for that slot, or none; the link is not shown on that page itself. A choice cleared because its plugin was turned off does not show this banner: the notice on that page says so.
 
+## What to do when the banner says a security plugin's visitors can still see pages
+
+<!-- banner: GatesUnseenPages -->
+
+A security plugin refuses some visitors, but the site's stored pages are served without asking Teme, by the web server or by a CDN in front of the site, so those visitors can still read them. The banner has no button, and an administrator sees it. Tell whoever runs the server: they can keep pages in a store Teme answers from, or refuse the same visitors at the CDN.

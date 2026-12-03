@@ -16,6 +16,7 @@ namespace App\Domain\Plugins;
 
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
+use App\Domain\Security\Gates\GateCompiler;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
@@ -58,12 +59,14 @@ final readonly class PluginRecords
      * After a plugin is enabled or disabled, once committed: forgets the
      * enabled rows, so the next read asks the table, and tells the queue's
      * workers, which started their plugins at boot, to restart, as
-     * `queue:restart` does.
+     * `queue:restart` does, and compiles the request gates again.
      */
     public function changed(): void
     {
         Cache::memo()->forget(self::CACHE_KEY);
         Cache::forever('illuminate:queue:restart', CarbonImmutable::now()->getTimestamp());
         app(PublicRouteRegistry::class)->flush();
+        // A plugin enabled, disabled or forgotten gates requests by its rules, or stops (issue 357).
+        app(GateCompiler::class)->compileQuietly();
     }
 }

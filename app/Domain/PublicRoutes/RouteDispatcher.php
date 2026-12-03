@@ -21,6 +21,7 @@ use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Seams\PluginServices;
+use App\Domain\Security\Gates\GatePass;
 use Closure;
 use Composer\Autoload\ClassLoader;
 use Illuminate\Http\Request;
@@ -240,20 +241,57 @@ final class RouteDispatcher
     private function toSymfony(PublicResponse $answer, DeclaredRoute $route): SymfonyResponse
     {
         $headers = ['Content-Type' => $answer->contentType];
+        $refused = [];
 
         foreach ($answer->headers as $name => $value) {
-            if (in_array(strtolower($name), PublicResponse::HEADER_ALLOW_LIST, true)) {
+            if (in_array(strtolower($name), [...PublicResponse::HEADER_ALLOW_LIST, ...PublicResponse::MORE_HEADERS], true)) {
                 $headers[$name] = $value;
+            } else {
+                $refused[] = 'the header '.$name;
             }
         }
 
-        if ($route->isCacheable()) {
+        $cookies = [];
+
+        // A plugin's cookies under its own name only, and its pass from its declared pass route only (issue 867).
+        if ($route->owner !== DeclaredRoute::OWNER_CORE) {
+            foreach ($answer->cookies as $cookie) {
+                $made = PublicCookies::make($route->owner, $cookie);
+
+                if ($made === null) {
+                    $refused[] = 'the cookie '.$cookie->name;
+                } else {
+                    $cookies[] = $made;
+                }
+            }
+
+            $pass = $answer->passSeconds === null ? null : PublicCookies::pass($route, $answer->passSeconds);
+
+            if ($pass !== null) {
+                $cookies[] = $pass;
+                $headers[GatePass::HEADER] = (string) $pass->getValue();
+            } elseif ($answer->passSeconds !== null) {
+                $refused[] = 'a pass, which only its pass route may grant';
+            }
+        }
+
+        if ($refused !== []) {
+            $this->faults->record('plugin:'.$route->owner, $route->entryKey(), '', new RuntimeException('Teme dropped what its answer may not set: '.implode(', ', $refused).'.'));
+        }
+
+        if ($route->isCacheable() && $cookies === []) {
             $lifetime = is_int($route->cache['lifetime'] ?? null) ? (int) $route->cache['lifetime'] : 3600;
             $headers['Cache-Control'] = 'public, max-age=0, s-maxage='.min(60, $lifetime);
         } else {
             $headers['Cache-Control'] = 'no-store, private';
         }
 
-        return new Response($answer->body, $answer->status, $headers);
+        $response = new Response($answer->body, $answer->status, $headers);
+
+        foreach ($cookies as $cookie) {
+            $response->headers->setCookie($cookie);
+        }
+
+        return $response;
     }
 }

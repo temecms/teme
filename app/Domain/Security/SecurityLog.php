@@ -84,6 +84,47 @@ final class SecurityLog
         ]);
     }
 
+    /**
+     * Counts one refused request from this address this hour, under the
+     * request gates' type (issue 357): one row an address an hour, the first
+     * refusal's context kept, and no new row once the hour has $cap of them,
+     * though the rows it has go on counting.
+     *
+     * @param  array<string, scalar|null>  $context
+     */
+    public function countRefusal(string $address, array $context, int $cap): void
+    {
+        $now = Date::now();
+        $type = SecurityEventType::RequestRefused->value;
+        $hour = $now->copy()->startOfHour();
+
+        $counted = DB::table('security_events')
+            ->where(['type' => $type, 'subject' => 'none', 'ip' => $address, 'hour' => $hour, 'counted' => true])
+            ->update(['count' => DB::raw('count + 1'), 'last_at' => $now]);
+
+        if ($counted > 0) {
+            return;
+        }
+
+        DB::statement(<<<'SQL'
+            INSERT INTO security_events (type, subject, user_id, ip, hour, context, first_at, last_at, counted, count)
+            SELECT :type, 'none', NULL, :ip, :hour, CAST(:context AS jsonb), :first_at, :last_at, true, 1
+            WHERE (SELECT count(*) FROM security_events WHERE type = :type_again AND hour = :hour_again AND counted) < :cap
+            ON CONFLICT (type, subject, ip, hour) WHERE counted
+            DO UPDATE SET count = security_events.count + 1, last_at = EXCLUDED.last_at
+            SQL, [
+            'type' => $type,
+            'ip' => $address,
+            'hour' => $hour,
+            'context' => json_encode($context, JSON_THROW_ON_ERROR),
+            'first_at' => $now,
+            'last_at' => $now,
+            'type_again' => $type,
+            'hour_again' => $hour,
+            'cap' => $cap,
+        ]);
+    }
+
     public static function subject(int|string|null $userId, ?string $email): string
     {
         if ($userId !== null) {

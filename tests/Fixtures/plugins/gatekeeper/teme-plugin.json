@@ -1,0 +1,47 @@
+{
+    "manifest": 1,
+    "name": "tests/gatekeeper",
+    "code": "gatekeeper",
+    "label": "Gatekeeper",
+    "description": "A fixture security plugin that publishes request gate rules and grants passes.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Gatekeeper\\Gatekeeper",
+    "capabilities": [
+        "requests.gate",
+        "routes.public"
+    ],
+    "routes": [
+        {
+            "id": "pass",
+            "method": "GET",
+            "path": "/{code}/pass",
+            "handler": "Tests\\Fixtures\\Plugins\\Gatekeeper\\GrantPass"
+        },
+        {
+            "id": "other",
+            "method": "GET",
+            "path": "/{code}/other",
+            "handler": "Tests\\Fixtures\\Plugins\\Gatekeeper\\GrantPass"
+        },
+        {
+            "id": "cookies",
+            "method": "GET",
+            "path": "/{code}/cookies",
+            "handler": "Tests\\Fixtures\\Plugins\\Gatekeeper\\SetCookies"
+        },
+        {
+            "id": "stored",
+            "method": "GET",
+            "path": "/{code}/stored",
+            "handler": "Tests\\Fixtures\\Plugins\\Gatekeeper\\SetCookies",
+            "cache": {
+                "query": [],
+                "varyAccept": false,
+                "lifetime": 3600
+            }
+        }
+    ]
+}

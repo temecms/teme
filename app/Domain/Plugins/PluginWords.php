@@ -89,6 +89,7 @@ final readonly class PluginWords
             Capability::SecurityLog->value => __('Write lines into your site’s security log under its own name: :kinds', ['kinds' => implode('; ', $securityKinds)]),
             Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
             Capability::SiteScripts->value => __('Run its own code in visitors’ browsers on the pages that show its output'),
+            Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             default => $capability,
         });
     }

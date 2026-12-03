@@ -80,12 +80,15 @@ enum SecurityEventType: string
     case PluginScriptApproved = 'plugin_script.approved';
     case PluginScriptRefused = 'plugin_script.refused';
     case PluginScriptRevoked = 'plugin_script.revoked';
+    case RequestRefused = 'request.refused';
+    case GateRulesPublished = 'gate.published';
+    case GateRulesWithdrawn = 'gate.withdrawn';
 
     /**
      * Counted per subject, address and hour instead of one row each.
      */
     public function isCounted(): bool
     {
-        return in_array($this, [self::SignInFailed, self::SignInThrottled, self::TwoFactorFailed], true);
+        return in_array($this, [self::SignInFailed, self::SignInThrottled, self::TwoFactorFailed, self::RequestRefused], true);
     }
 }
