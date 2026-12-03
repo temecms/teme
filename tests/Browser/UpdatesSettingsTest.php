@@ -31,9 +31,7 @@ beforeEach(function (): void {
     });
 
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
-    // The group shows the key field of the driver the site is set up for, and the sentence that driver's check left.
-    config(['teme.updater.platform' => 'dokploy']);
-    Cache::put(PlatformCheck::KEY, ['refusal' => 'Updating from Tools › Updates needs a Dokploy API key. Paste it below.', 'checkedAt' => now()->toIso8601String()], now()->addDay());
+    Cache::put(PlatformCheck::KEY, ['refusal' => 'Teme has no Dokploy API key. Paste one in Settings › Updates.', 'checkedAt' => now()->toIso8601String()], now()->addDay());
 
     // Warm the screen before the browser's first visit (I-638).
     $this->actingAs($this->admin)->get('/admin/settings/updates')->assertOk();

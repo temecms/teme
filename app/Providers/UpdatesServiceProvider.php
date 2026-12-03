@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Registers the Status banner that tells administrators a newer Teme release exists (I-221), and the host driver the updater moves Teme through.
+ * Registers the Status banner that tells administrators a newer Teme release exists, and the host driver the updater moves Teme through.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -30,7 +30,7 @@ final class UpdatesServiceProvider extends ServiceProvider
         $this->app->scoped(UpdaterPlatforms::class);
         $this->app->alias(UpdaterPlatforms::class, UpdaterPlatformRegistrar::class);
 
-        // No platform until one is set up (I-3326): the updater then ends a request saying to update by hand.
+        // No platform until one is set up: the updater then ends a request saying to update by hand.
         $this->app->bind(UpdaterPlatform::class, fn (Application $app): UpdaterPlatform => $app->make(UpdaterPlatforms::class)->platform());
     }
 
@@ -41,8 +41,8 @@ final class UpdatesServiceProvider extends ServiceProvider
         // Settings › Updates shows what the chosen driver declares, built again when the choice changes.
         $this->app->make(SettingsRegistry::class)->derive(
             UpdatesSettings::GROUP,
-            fn () => UpdatesSettings::group($this->app->make(UpdaterPlatforms::class)->platform()->settings()),
-            fn (): string => (string) $this->app->make(UpdaterPlatforms::class)->chosen(),
+            fn () => UpdatesSettings::group($this->app->make(UpdaterPlatforms::class)->declared()),
+            fn (): string => $this->app->make(UpdaterPlatforms::class)->stamp(),
         );
     }
 }

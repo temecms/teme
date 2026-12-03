@@ -19,6 +19,7 @@ use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Domain\Updates\Updater\PlatformCheck;
 use App\Domain\Updates\Updater\UpdateRunner;
+use App\Domain\Updates\Updater\UpdaterPlatforms;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,8 @@ final class RunUpdater extends Command
     public function pass(): void
     {
         app(Heartbeats::class)->beat(Heartbeats::UPDATER);
+        // The web container can't see this container's TEME_UPDATER_PLATFORM: it reads the name from here.
+        app(UpdaterPlatforms::class)->report();
 
         try {
             // Taken at the start of every pass, never kept: a reconnect would drop a kept lock without a word.

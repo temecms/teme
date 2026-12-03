@@ -28,10 +28,53 @@ beforeEach(function (): void {
     $this->keys = fn (): array => array_map(fn (Setting $setting): string => $setting->key, app(SettingsRegistry::class)->find('updates')->settings);
 });
 
-it('declares no settings until a driver is chosen', function (): void {
-    config(['teme.updater.platform' => null, 'teme.role' => null]);
+it('declares every installed driver’s settings on a container that chooses nothing, until an updater has reported', function (): void {
+    // A Compose site's web container: no TEME_UPDATER_PLATFORM, and not the role that runs everything.
+    config(['teme.updater.platform' => null, 'teme.role' => 'web']);
 
-    expect(($this->keys)())->toBe([]);
+    expect(($this->keys)())->toBe(['dokploy_api_key']);
+});
+
+it('declares only the driver the updater reported, to a container that chooses nothing', function (): void {
+    config(['teme.updater.platform' => null, 'teme.role' => 'web']);
+    $fake = new FakeUpdaterPlatform;
+    $fake->declared = [Setting::url('address', 'Address', 'Where the host answers.', 'next')];
+    app(UpdaterPlatforms::class)->register('elsewhere', fn () => $fake);
+
+    // The updater service has the name, and says so each pass.
+    config(['teme.updater.platform' => 'dokploy']);
+    app(UpdaterPlatforms::class)->report();
+    config(['teme.updater.platform' => null]);
+    app(UpdaterPlatforms::class)->forgetReported();
+
+    expect(($this->keys)())->toBe(['dokploy_api_key']);
+
+    config(['teme.updater.platform' => 'elsewhere']);
+    app(UpdaterPlatforms::class)->report();
+    config(['teme.updater.platform' => null]);
+    app(UpdaterPlatforms::class)->forgetReported();
+
+    expect(($this->keys)())->toBe(['address']);
+});
+
+it('says the reported name has no installed driver, to a container that chooses nothing', function (): void {
+    config(['teme.updater.platform' => 'elsewhere', 'teme.role' => 'web']);
+    app(UpdaterPlatforms::class)->report();
+    config(['teme.updater.platform' => null]);
+    app(UpdaterPlatforms::class)->forgetReported();
+
+    expect(($this->keys)())->toBe([])
+        ->and(($this->notice)())->toBe('TEME_UPDATER_PLATFORM names “elsewhere”, but no installed driver has that name. The installed drivers are dokploy, dokploy-application.');
+});
+
+it('forgets a name the updater no longer has', function (): void {
+    config(['teme.updater.platform' => 'dokploy', 'teme.role' => 'web']);
+    app(UpdaterPlatforms::class)->report();
+    config(['teme.updater.platform' => null]);
+    app(UpdaterPlatforms::class)->report();
+    app(UpdaterPlatforms::class)->forgetReported();
+
+    expect(app(UpdaterPlatforms::class)->shown())->toBeNull();
 });
 
 it('declares the settings of the driver that is chosen, and of no other', function (): void {

@@ -26,8 +26,6 @@ uses(RefreshDatabase::class);
 const DOKPLOY_KEY = 'dkp_test_4f9a1c7e2b8d';
 
 beforeEach(function (): void {
-    // The group declares the settings of the driver the site is set up for.
-    config(['teme.updater.platform' => 'dokploy']);
     $this->seed(RoleSeeder::class);
     $this->admin = User::factory()->create()->assignRole('administrator');
     $this->editor = User::factory()->create()->assignRole('editor');

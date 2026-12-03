@@ -205,8 +205,8 @@ final class SettingsController extends Controller
             $names = $platforms->names();
 
             return $names === []
-                ? __('TEME_UPDATER_PLATFORM names “:name”, and this site has no updater driver installed.', ['name' => (string) $platforms->chosen()])
-                : __('TEME_UPDATER_PLATFORM names “:name”, but no installed driver has that name. The installed drivers are :names.', ['name' => (string) $platforms->chosen(), 'names' => implode(', ', $names)]);
+                ? __('TEME_UPDATER_PLATFORM names “:name”, and this site has no updater driver installed.', ['name' => (string) $platforms->shown()])
+                : __('TEME_UPDATER_PLATFORM names “:name”, but no installed driver has that name. The installed drivers are :names.', ['name' => (string) $platforms->shown(), 'names' => implode(', ', $names)]);
         }
 
         return $sentence;
