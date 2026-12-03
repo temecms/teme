@@ -71,7 +71,7 @@ final class DeclaredScripts
             $file = is_string($script['file'] ?? null) ? $script['file'] : '';
 
             if (preg_match(self::OUTPUT, $output) !== 1) {
-                $errors[] = __('A script’s output must be card:<id> or insertion:<id>.');
+                $errors[] = __('A script’s output must be card:<id>, insertion:<id> or insertions.');
             } elseif (str_starts_with($output, 'card:') && ! in_array(substr($output, 5), $cards, true)) {
                 $errors[] = __('A script names a card the plugin doesn’t declare.');
             }
