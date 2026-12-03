@@ -13,6 +13,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuedItem;
@@ -207,3 +208,31 @@ it('refuses a sort, search or date range outside the queue’s bounds', function
     'more than five words' => [new QueueQuery(search: 'one two three four five six')],
     'a range that ends before it starts' => [new QueueQuery(scheduledFrom: CarbonImmutable::now()->addDays(2), scheduledTo: CarbonImmutable::now())],
 ]);
+
+it('answers a large queue within budget, in a query count bounded by its page', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+
+    for ($number = 1; $number <= 200; $number++) {
+        $item = lifecycleDraft($editor, "Bulk harbour {$number}");
+
+        if ($number % 2 === 0) {
+            schedFor($item, $editor, CarbonImmutable::now()->addDays($number % 30 + 1)->toIso8601String());
+        }
+    }
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $started = microtime(true);
+    $page = ($this->reader)()->queue(new QueueQuery(['scheduled', 'draft'], limit: 50, search: 'bulk harbour', sort: 'scheduledFor'), (string) $editor->id);
+    $counted = ($this->counter)()->count(new QueueQuery(search: 'bulk harbour'), (string) $editor->id);
+    $elapsed = microtime(true) - $started;
+    $queries = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect(count($page->items))->toBe(50)
+        ->and($page->next)->not->toBeNull()
+        ->and($counted)->toBe(200)
+        ->and($queries)->toBeLessThanOrEqual(2 * 50 + 10)
+        ->and($elapsed)->toBeLessThan(2.0);
+});
