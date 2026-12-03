@@ -135,14 +135,14 @@ final readonly class PluginAreaScreen
     {
         $declared = $plugin->area->block($page, $block);
         $base = AreaContexts::for($plugin->code, $personId);
-        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart'], true);
+        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart', 'table'], true);
         $period = $needsPeriod ? AreaPeriods::of(AreaPeriods::id($periodId), $base->timezone) : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
 
         return match ($declared['type'] ?? null) {
             'figures' => $this->reads->figures($plugin, $page, $declared, $context),
             'chart' => $this->reads->chart($plugin, $page, $declared, $context),
-            'table' => $this->reads->rows($plugin, $declared, $this->query($declared, $ask), $context),
+            'table' => $this->reads->rows($plugin, $declared, $this->query($declared, $ask, $period), $context),
             default => null,
         };
     }
@@ -230,7 +230,7 @@ final readonly class PluginAreaScreen
         $frame = $this->blockFrame($plugin, $declared, $words);
         $id = is_string($declared['id'] ?? null) ? $declared['id'] : '';
         $base = AreaContexts::for($plugin->code, $personId);
-        $period = in_array($frame['type'], ['figures', 'chart'], true)
+        $period = in_array($frame['type'], ['figures', 'chart', 'table'], true)
             ? AreaPeriods::of(AreaPeriod::LAST_30_DAYS, $base->timezone)
             : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
@@ -238,7 +238,7 @@ final readonly class PluginAreaScreen
         $data = match ($frame['type']) {
             'figures' => $this->reads->figures($plugin, $page, $declared, $context),
             'chart' => $this->reads->chart($plugin, $page, $declared, $context),
-            'table' => $this->reads->rows($plugin, $declared, $this->query(['perPage' => 5], []), $context),
+            'table' => $this->reads->rows($plugin, $declared, $this->query(['perPage' => 5], [], $period), $context),
             default => null,
         };
 
@@ -254,7 +254,7 @@ final readonly class PluginAreaScreen
      * @param  array<string, mixed>  $table
      * @param  TableAsk  $ask
      */
-    public function query(array $table, array $ask): TableQuery
+    public function query(array $table, array $ask, ?AreaPeriod $period = null): TableQuery
     {
         $perPage = is_int($table['perPage'] ?? null) ? min($table['perPage'], AreaValidator::MOST_PER_PAGE) : 20;
         $page = is_numeric($ask['page'] ?? null) ? max(1, min(AreaReads::MOST_PAGE, (int) $ask['page'])) : 1;
@@ -280,7 +280,7 @@ final readonly class PluginAreaScreen
 
         $sort = in_array($ask['sort'] ?? null, $sortable, true) ? (string) $ask['sort'] : null;
 
-        return new TableQuery($page, max(1, $perPage), $search, $filters, $sort, ($ask['direction'] ?? null) === 'asc' ? 'asc' : 'desc');
+        return new TableQuery($page, max(1, $perPage), $search, $filters, $sort, ($ask['direction'] ?? null) === 'asc' ? 'asc' : 'desc', $period);
     }
 
     /**
