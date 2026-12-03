@@ -51,16 +51,23 @@ final class PluginScripts
         $links = [];
         $sizes = [];
         $versions = [];
+        $linked = [];
 
         foreach ($this->usage->entries() as $entry) {
             $found = $served[$entry['code']] ?? null;
 
-            if ($found === null || in_array($entry['code'].':'.$entry['output'], $switchedOff, true)) {
+            if ($found === null) {
                 continue;
             }
 
             foreach (DeclaredScripts::entries($found['manifest']->contributes()) as $script) {
-                if ($script['output'] !== $entry['output']) {
+                if (! $this->covers($script['output'], $entry['output'])) {
+                    continue;
+                }
+
+                $key = $entry['code'].':'.$script['output'];
+
+                if (in_array($key, $switchedOff, true) || in_array($key, $linked, true)) {
                     continue;
                 }
 
@@ -76,11 +83,12 @@ final class PluginScripts
                     continue;
                 }
 
+                $linked[] = $key;
                 $sizes[$found['name']] = ($sizes[$found['name']] ?? 0) + $verdict['gzip'];
                 $versions[$found['name']] = $found['version'];
                 $this->allowOrigins($found['manifest'], $found['consent']);
                 $links[] = [
-                    'key' => $entry['code'].':'.$entry['output'],
+                    'key' => $key,
                     'href' => route('teme.plugins.scripts', ['code' => $entry['code'], 'file' => $script['file']]).'?v='.$verdict['hash'],
                 ];
             }
@@ -89,6 +97,17 @@ final class PluginScripts
         $this->budget($sizes, $versions);
 
         return $links;
+    }
+
+    /**
+     * Whether a declared script's output covers an output drawn: the same output, or every insertion for
+     * the insertions output.
+     *
+     * @since next
+     */
+    private function covers(string $declared, string $drawn): bool
+    {
+        return $declared === $drawn || ($declared === DeclaredScripts::EVERY_INSERTION && str_starts_with($drawn, 'insertion:'));
     }
 
     /**

@@ -141,6 +141,19 @@ it('links a script on the insertion output it declares', function (): void {
         ->and(app(PluginScripts::class)->links()[0]['key'])->toBe('cardbox:insertion:top');
 });
 
+it('links one script declared for every insertion the plugin draws, once, and none when it draws none', function (): void {
+    ($this->enable)(scripts: [['output' => 'insertions', 'file' => 'dist/note.js']]);
+    app(PluginStyleUsage::class)->record('cardbox', 'insertion:top');
+    app(PluginStyleUsage::class)->record('cardbox', 'insertion:side');
+
+    expect(app(PluginScripts::class)->links())->toHaveCount(1)
+        ->and(app(PluginScripts::class)->links()[0]['key'])->toBe('cardbox:insertions');
+
+    app(PluginStyleUsage::class)->start();
+
+    expect(app(PluginScripts::class)->links())->toBe([]);
+});
+
 it('switches a plugin’s script off under a theme that names it, while the card itself is drawn', function (): void {
     ($this->enable)(theme: 'styles-off');
     ($this->drawCard)('styles-off');

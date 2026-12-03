@@ -20,7 +20,10 @@ use Teme\Contracts\Plugins\Capability;
 final class DeclaredScripts
 {
     /** An output: `card:<id>` or `insertion:<id>`. */
-    private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$/';
+    private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/';
+
+    /** The output that covers every insertion the plugin draws, linked once per page. @since next */
+    public const string EVERY_INSERTION = 'insertions';
 
     /** Most scripts a plugin may declare. */
     private const int MOST = 40;
