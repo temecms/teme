@@ -17,16 +17,16 @@ A driver is a Composer package in the image, never a plugin or theme installed f
 A driver implements `Teme\Contracts\Updates\UpdaterPlatform`, which has five methods:
 
 - `name()` is the host's name for people, such as "Dokploy".
-- `start()` asks the host to run a release, by its version, and returns the host's id for the deployment it began. It throws `PlatformRefused` when the host or your own guard says no, and when it does, nothing is left half changed.
-- `deployment()` returns the deployment with a given id, or the host's newest when the id is null, and null when the host has none. It throws `PlatformUnreadable` when the host can't be read just now.
+- `start()` asks the host to run a release. It is handed a `Start`: the version to run, a title for the host's own list, the release the host runs now, and whether this is a repeat ask. It throws `PlatformRefused` when the host or your own guard says no.
+- `deployment()` returns the host's newest deployment, or null when the host has none. It throws `PlatformUnreadable` when the host can't be read just now.
 - `check()` proves the address and the token work without deploying anything. It returns null when they do, and otherwise one sentence in Teme's own words saying what to fix.
 - `settings()` returns the settings the driver needs, as `Setting` declarations.
 
-The whole of a small driver, for a made-up host, fits one file:
+The whole of a small driver, for a made-up host, fits one file. Starting a release is one call:
 
 ```php
 // docs/guides/developers/examples/updater-driver/ExampleHostDriver.php
-    public function start(string $version, string $title, ?string $replacing = null): string
+    public function start(Start $start): void
     {
         $token = $this->secrets->secret('updates', 'example_host_token');
 
@@ -34,9 +34,57 @@ The whole of a small driver, for a made-up host, fits one file:
             throw new PlatformRefused('Teme has no Example Host token. Paste one in Settings › Updates.');
         }
 
-        return $this->host->deploy($token, "ghcr.io/temecms/teme:{$version}", $title);
+        // Nothing here to keep for a switch back, so nothing is passed to began(): the host's own deployment of the
+        // old version is all a switch back needs.
+        $start->began();
+        $this->host->deploy($token, "ghcr.io/temecms/teme:{$start->version}", $start->title);
     }
 ```
+
+And reading the newest deployment maps the host's statuses onto Teme's states:
+
+```php
+// docs/guides/developers/examples/updater-driver/ExampleHostDriver.php
+    public function deployment(): ?Deployment
+    {
+        $row = $this->host->newestDeployment();
+
+        if ($row === false) {
+            throw new PlatformUnreadable('Example Host can’t be read just now.');
+        }
+
+        if ($row === null) {
+            return null;
+        }
+
+        $state = match ($row['status']) {
+            'queued' => DeploymentState::Queued,
+            'running' => DeploymentState::Running,
+            'needs-approval' => DeploymentState::Waiting,
+            'ok' => DeploymentState::Succeeded,
+            'cancelled' => DeploymentState::Cancelled,
+            default => DeploymentState::Failed,
+        };
+
+        // Teme's own words for a failure: never what the host said, which may echo what it was sent.
+        $reason = $state === DeploymentState::Failed ? 'Example Host stopped the deployment.' : null;
+
+        return new Deployment($row['id'], $state, $reason, new DateTimeImmutable($row['started']), null);
+    }
+```
+
+## Starting a release
+
+`start()` is handed a `Start`. Its `version` is the release to run, its `title` a short line for the host's own deployment list, and its `running` the release the host runs as the ask is made. Core reads the host's newest deployment before it asks and counts the newest one after it, so a host that lists a deployment a moment late needs nothing more from you.
+
+Do your own checks first, and change nothing if one fails. Then, on a first ask, call `$start->began()` once, before your first change, with any text a switch back will need to put the host as it was, such as a file you are about to replace; pass nothing when there is none. Core writes the text down at that moment, so an updater that dies midway can still switch back. Then change the host and deploy.
+
+A repeat ask has `again` set. Core makes one when the host never listed the deployment (a job it lost), and again to switch back. A switch back is `start()` for the old version with `again` set and the text you gave `began()` in `undo`; put that text back as part of the same deploy. A repeat ask for the same release has no `undo` and needs to change only what that deploy needs.
+
+When you throw `PlatformRefused`:
+
+- before `began()`, or after you have put back what you changed, throw it plainly: nothing was deployed and the update ends;
+- once the host was asked to deploy, throw `PlatformRefused::afterAsking()`: the host may have queued the deploy, so core switches the site back to the old release as for any failed update.
 
 ## Deployment states
 
@@ -51,19 +99,17 @@ The whole of a small driver, for a made-up host, fits one file:
 | Failed | The host gave up. |
 | Cancelled | The host dropped it. Core treats this as a job the host lost, never as a failure, and asks once more. |
 
-The reason is Teme's own words, never the host's raw text, which may echo what Teme sent, a token included. The example above shows the mapping from a host's statuses.
+The reason is Teme's own words, never the host's raw text, which may echo what Teme sent, a token included. The second excerpt above shows the mapping from a host's statuses.
 
 ## What core does around the driver
 
 You write none of this. Core keeps the request, the password and the emails, the release check, and one update at a time. Around your driver it:
 
 - takes the backup, through `teme:deploy`, and waits for the deploy's own record, so the database is migrated before the parts are judged;
-- watches the deployment by the id `start()` gave, and counts nothing for a read that failed;
+- marks the deployment the host lists before it asks, and then watches for a newer one, counting nothing for a read that failed;
 - proves the new version with a probe of the site's own address, which has to answer the new version three times in a row;
-- switches back when the release isn't healthy, by calling `start()` again with the old version and the id of the deployment it replaces, and proves the old version answers;
-- records every step on the update's row, with your id kept in it.
-
-A driver that must put something back when switching back, a file or a setting the first start replaced, can keep it inside the id it returns and read it from the id core hands back.
+- switches back when the release isn't healthy, by calling `start()` again for the old version with `again` set and the text you kept, and proves the old version answers;
+- records every step on the update's row, with the text you kept written down before your first change.
 
 ## Part health
 
@@ -71,12 +117,13 @@ The workers and the scheduler are Teme's parts besides the web container. A driv
 
 Without it, those steps are recorded as checked by the host, and pass once the deployment has succeeded. The web step and the last check still need the probe to answer.
 
-## Optional guards and the updater's own service
+## Optional interfaces
 
-Two more optional interfaces cover what only some hosts have:
+Each is implemented on the same class as `UpdaterPlatform`, and only when your host needs it.
 
-- `GuardsUpdate` lets a driver refuse before anything changes, with its own sentence, such as when the host's image setting isn't on the release the site runs.
-- `HasUpdaterOfItsOwn` is for a host that runs the updater as a service of its own. Core then asks the driver to restart the updater on the new release once the site is proven, and ends the update without waiting on it.
+- **`HasPartHealth`**, above, is for a host that can say how each part's container stands. Without it the host's word that the deployment succeeded is all core has.
+- **`GuardsUpdate`** lets a driver refuse before anything changes. Its `refusal()` answers with your own sentence when the host shouldn't be asked to move from this release to that one, or null. Implement it when the host keeps something that can be out of step with the release the site runs: a pinned image, a version setting, a configuration someone edited by hand. Its `staleUpdater()` gives the sentence to say when the updater itself runs a different release from the one the request started from and the host can explain why; return null when you have nothing to add.
+- **`HasUpdaterOfItsOwn`** is for a host that runs the updater as a service of its own, on an image of its own. Its `hasUpdaterOfItsOwn()` says whether it does, and `startUpdater()` restarts it on the new release. Core asks once the site is proven and ends the update without waiting on the updater replacing itself. A host that runs the updater inside the site's own container needs none of this: that container is replaced whole.
 
 ## Settings and secrets
 
@@ -107,7 +154,8 @@ A package may import `teme/contracts`, PHP and the Laravel framework, and nothin
 
 Test the driver against the host's API answered in memory, never a real host. Cover at least:
 
-- `start()` sends the version and the title, and returns an id that `deployment()` finds;
+- `start()` sends the version and the title, calls `began()` before its first change, and `deployment()` then finds the new deployment;
+- a refusal after the host was asked to deploy is `PlatformRefused::afterAsking()`, and one before it, with what you changed put back, is a plain one;
 - a refusal from the host becomes a `PlatformRefused` whose sentence is yours, and whose text holds neither the token nor the host's own words;
 - `deployment()` maps every status the host has onto a state, and says null when the host lists none;
 - an unreadable host is a `PlatformUnreadable`, never a refusal;

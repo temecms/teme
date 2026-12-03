@@ -2303,7 +2303,7 @@ Implemented on the same class as UpdaterPlatform by a driver that can read each 
 Implemented on the same class as UpdaterPlatform by a driver whose host runs the updater apart from the site, on an image of its own, so a release has to ask the host to restart it. Without it the updater is taken to run in the site's container, which a release replaces whole, and the update ends once the site is proven.
 
 - `hasUpdaterOfItsOwn(): bool` — Whether this host runs the updater apart from the site; false when it runs in the site's container. Since next.
-- `startUpdater(string $version, string $title): string` — Asks the host to restart the updater on this release and returns the host's id for the deployment it began. Since next.
+- `startUpdater(string $version, string $title): void` — Asks the host to restart the updater on this release. Since next.
 
 ### PartHealth
 
@@ -2320,7 +2320,10 @@ How a part's container stands on the host: healthy, still starting, unhealthy, o
 
 `Teme\Contracts\Updates\PlatformRefused`, class. Since next.
 
-The host, or the driver's own guard in front of it, refused a step of an update. The message is a sentence people read, in Teme's own words, never the host's text and never a token.
+The host, or the driver's own guard in front of it, refused a step of an update. The message is a sentence people read, in Teme's own words, never the host's text and never a token. A driver that changed something before refusing puts it back and throws a plain refusal; one that has asked the host to deploy throws `afterAsking()`.
+
+- `__construct(string $message = '', bool $asked = false)`. Since next.
+- `afterAsking(string $message): self` — A refusal after the host was asked to deploy: the old release is put back, as for any failed update. Since next.
 
 ### PlatformUnreadable
 
@@ -2330,15 +2333,24 @@ The host refused a read the updater makes while watching an update. A refused re
 
 - `from(PlatformRefused $refused): self` — Wraps a refusal as an unreadable host, keeping its sentence. Since next.
 
+### Start
+
+`Teme\Contracts\Updates\Start`, class. Since next.
+
+One ask for the host to run a release. It is the first ask of an update, or an ask made again (a deploy the host never listed, or a switch back to the old release). A driver reads what it needs and calls `began()` once, after its own checks and before its first change, so the updater has written down what a later ask will need if it dies midway.
+
+- `__construct(string $version, string $title, string $running, bool $again = false, ?string $undo = null, ?Closure $onBegan = null)`. Since next.
+- `began(?string $undo = null): void` — Says the driver's own checks passed and it is about to change something. Since next.
+
 ### UpdaterPlatform
 
 `Teme\Contracts\Updates\UpdaterPlatform`, interface. Since next.
 
-The one interface a host driver implements. The admin's Update button asks the updater, and the updater asks the driver of the host that runs the site to start a release and to say how that deployment goes. Everything else an update does, the backup, proving the new version answers and switching back, is Teme's own and needs nothing from the driver. A driver is a package built into the image and named by `TEME_UPDATER_PLATFORM`, never an extension installed from the admin.
+The one interface a host driver implements. The admin's Update button asks the updater, and the updater asks the driver of the host that runs the site to start a release and to say how its newest deployment goes. Everything else an update does, the backup, proving the new version answers and switching back, is Teme's own and needs nothing from the driver. A driver is a package built into the image and named by `TEME_UPDATER_PLATFORM`, never an extension installed from the admin.
 
 - `name(): string` — The host's name for people, for example "Dokploy". Since next.
-- `start(string $version, string $title, ?string $replacing = null): string` — Asks the host to run this Teme release and returns the host's id for the deployment it began. Since next.
-- `deployment(?string $id = null): ?Deployment` — The deployment with that id, or the host's newest when $id is null; null when the host has none. Since next.
+- `start(Start $start): void` — Asks the host to run the release in `$start`. Since next.
+- `deployment(): ?Deployment` — The host's newest deployment, or null when it has none. Since next.
 - `check(): ?string` — Proves the address and the token work, without deploying anything. Since next.
 - `settings(): array` — The settings this driver needs, such as its address and its token. Since next.
 

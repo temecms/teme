@@ -19,6 +19,7 @@ use Teme\Contracts\Updates\Deployment;
 use Teme\Contracts\Updates\DeploymentState;
 use Teme\Contracts\Updates\PlatformRefused;
 use Teme\Contracts\Updates\PlatformUnreadable;
+use Teme\Contracts\Updates\Start;
 use Teme\Contracts\Updates\UpdaterPlatform;
 
 final class ExampleHostDriver implements UpdaterPlatform
@@ -30,7 +31,7 @@ final class ExampleHostDriver implements UpdaterPlatform
         return 'Example Host';
     }
 
-    public function start(string $version, string $title, ?string $replacing = null): string
+    public function start(Start $start): void
     {
         $token = $this->secrets->secret('updates', 'example_host_token');
 
@@ -38,12 +39,15 @@ final class ExampleHostDriver implements UpdaterPlatform
             throw new PlatformRefused('Teme has no Example Host token. Paste one in Settings › Updates.');
         }
 
-        return $this->host->deploy($token, "ghcr.io/temecms/teme:{$version}", $title);
+        // Nothing here to keep for a switch back, so nothing is passed to began(): the host's own deployment of the
+        // old version is all a switch back needs.
+        $start->began();
+        $this->host->deploy($token, "ghcr.io/temecms/teme:{$start->version}", $start->title);
     }
 
-    public function deployment(?string $id = null): ?Deployment
+    public function deployment(): ?Deployment
     {
-        $row = $this->host->deployment($id);
+        $row = $this->host->newestDeployment();
 
         if ($row === false) {
             throw new PlatformUnreadable('Example Host can’t be read just now.');
