@@ -187,7 +187,13 @@ it('says first, as something to look at before the switch, when the front page c
             'error', 'The front page, Welcome, came across empty: what it showed was made by core/latest-posts, core/query, yoast-seo/table-of-contents and others that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Reading, or add content to Welcome.',
         ]]);
 
-    // Recorded beside the run's other messages, it comes first on the report.
+    // Recorded beside the run's other messages, which outnumber it and one an error too, it still comes first on the report.
+    foreach (range(1, 3) as $n) {
+        ImportRecords::message($this->run, null, 'check.not-found', "/gone-{$n}/ answers not found.", 'error');
+    }
+
+    ImportRecords::message($this->run, null, 'media.skipped', 'A file was skipped.', 'warning');
+    ImportRecords::message($this->run, null, 'media.skipped', 'A file was skipped.', 'warning');
     ImportRecords::message($this->run, null, $empty[0]->code, $empty[0]->message, 'error');
 
     expect(app(ImportScreen::class)->report($this->run)['messages'][0]['code'] ?? null)->toBe('setting.front-page-empty');
