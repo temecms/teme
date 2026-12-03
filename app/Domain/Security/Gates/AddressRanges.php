@@ -21,8 +21,8 @@ final class AddressRanges
     /** The widest IPv4 range a rule set may list: a /8. */
     public const int WIDEST_V4 = 8;
 
-    /** The widest IPv6 range a rule set may list: a /16. */
-    public const int WIDEST_V6 = 16;
+    /** The widest IPv6 range a rule set may list: a /32. */
+    public const int WIDEST_V6 = 32;
 
     /**
      * One range, as its first and last address in network order, 4 bytes

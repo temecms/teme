@@ -22,7 +22,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->gates = sys_get_temp_dir().'/teme-gates-'.getmypid().'-'.uniqid();
-    config(['teme.gates.path' => $this->gates, 'teme.gates.enabled' => true, 'teme.gates.allow' => [], 'teme.gates.country_header' => '']);
+    config(['teme.gates.path' => $this->gates, 'teme.gates.enabled' => true, 'teme.gates.allow' => []]);
     Edge::probe();
     $this->visitor = fn (string $address = Edge::READER, array $more = []) => $this->withServerVariables(['REMOTE_ADDR' => $address, ...$more]);
 });
@@ -143,19 +143,21 @@ it('refuses a browser or a path the rules name', function (): void {
     ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
 });
 
-it('reads the country only from the header the operator names, sent by a trusted proxy', function (): void {
+it('believes CF-IPCountry only from Cloudflare’s addresses, straight or through a trusted proxy', function (): void {
     gatesFor(new GateRuleSet(countries: ['XX']));
     Edge::trustProxies('private');
-    $through = fn (array $headers) => $this->withServerVariables([...Edge::viaTraefik(Edge::READER), ...$headers])->get('/_teme/edge-probe');
+    $through = fn (string $chain, string $country) => $this->withServerVariables([...Edge::viaTraefik($chain), 'HTTP_CF_IPCOUNTRY' => $country])->get('/_teme/edge-probe');
 
-    expect($through(['HTTP_CF_IPCOUNTRY' => 'XX'])->status())->toBe(200);
+    expect($through(Edge::READER.', '.Edge::CLOUDFLARE, 'xx')->status())->toBe(403)
+        ->and($through(Edge::READER.', '.Edge::CLOUDFLARE, 'FR')->status())->toBe(200)
+        // A trusted proxy that took the request from anyone but Cloudflare passes on the visitor's own word.
+        ->and($through(Edge::READER, 'XX')->status())->toBe(200);
 
-    config(['teme.gates.country_header' => 'CF-IPCountry']);
-    expect($through(['HTTP_CF_IPCOUNTRY' => 'xx'])->status())->toBe(403)
-        ->and($through(['HTTP_CF_IPCOUNTRY' => 'FR'])->status())->toBe(200);
-
-    // Sent straight to Teme, the header is the visitor's own word.
-    ($this->visitor)(Edge::READER, ['HTTP_CF_IPCOUNTRY' => 'XX'])->get('/_teme/edge-probe')->assertOk();
+    Edge::trustProxies('');
+    expect(($this->visitor)(Edge::CLOUDFLARE, ['HTTP_CF_IPCOUNTRY' => 'XX'])->get('/_teme/edge-probe')->status())->toBe(403)
+        ->and(($this->visitor)(Edge::READER, ['HTTP_CF_IPCOUNTRY' => 'XX'])->get('/_teme/edge-probe')->status())->toBe(200)
+        // Cloudflare's address claimed by an untrusted sender is not a hop of the chain.
+        ->and(($this->visitor)(Edge::READER, ['HTTP_CF_IPCOUNTRY' => 'XX', 'HTTP_X_FORWARDED_FOR' => Edge::CLOUDFLARE])->get('/_teme/edge-probe')->status())->toBe(200);
 });
 
 it('answers 429 once an address asks more often than the rate, counted in Valkey', function (): void {

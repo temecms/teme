@@ -103,7 +103,8 @@ it('refuses rules that are too wide, writing nothing', function (GateRuleSet $ru
 })->with([
     'a range wider than a /8' => [new GateRuleSet(deny: ['10.0.0.0/7'])],
     'every address' => [new GateRuleSet(deny: ['0.0.0.0/0'])],
-    'an IPv6 range wider than a /16' => [new GateRuleSet(deny: ['2000::/3'])],
+    'an IPv6 range wider than a /32' => [new GateRuleSet(deny: ['2001:db8::/31'])],
+    'more IPv6 than 64 /32s' => [new GateRuleSet(deny: array_map(fn (int $index): string => sprintf('2001:%x::/32', $index), range(0, 64)))],
     'more than a quarter of IPv4' => [new GateRuleSet(deny: array_map(fn (int $first): string => $first.'.0.0.0/8', range(1, 65)))],
     'the whole site by path' => [new GateRuleSet(paths: ['/'])],
     'a browser word too short' => [new GateRuleSet(agents: ['a'])],

@@ -38,8 +38,8 @@ final class GateRuleSets
     /** The most of every IPv4 address deny ranges may cover together: a quarter. */
     private const float MOST_V4 = 2 ** 30;
 
-    /** The most of IPv6 deny ranges may cover together: a /12. */
-    private const float MOST_V6 = 2 ** 116;
+    /** The most of IPv6 deny ranges may cover together: 64 /32s, as IPv4's quarter is 64 /8s. */
+    private const float MOST_V6 = 2 ** 102;
 
     /**
      * The rule set as Teme keeps it: its ranges in CIDR form, countries in

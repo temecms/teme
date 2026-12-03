@@ -241,18 +241,17 @@ return [
      * empty means on, a yes means on, and any other word means off, so in an
      * emergency a mistyped value never leaves a gate on. TEME_GATE_ALLOW
      * lists addresses and ranges, comma-separated, that no gate refuses;
-     * loopback always passes. TEME_GATE_COUNTRY_HEADER names the header a
-     * trusted proxy puts the visitor's country in, such as CF-IPCountry; no
-     * country rule applies without it. The compiled rules live beside the
-     * page cache, in the folder every process shares, and a rule set's rate
-     * is counted in APCu, or the cache store named here (the default one
-     * when empty).
+     * loopback always passes. A country is believed only from Cloudflare's
+     * CF-IPCountry header, sent by Cloudflare's own addresses. The compiled
+     * rules live beside the page cache, in the folder every process shares,
+     * and a rule set's rate is counted in APCu, or the cache store named here
+     * (the default one when empty) when its driver is redis; otherwise not
+     * at all.
      */
     'gates' => [
         'enabled' => in_array(env('TEME_GATES'), [null, ''], true)
             || filter_var(env('TEME_GATES'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === true,
         'allow' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('TEME_GATE_ALLOW', ''))))),
-        'country_header' => (string) env('TEME_GATE_COUNTRY_HEADER', ''),
         'path' => rtrim((string) env('PAGE_CACHE_PATH', storage_path('page-cache')), '/').'/gates',
         'rate_store' => null,
     ],

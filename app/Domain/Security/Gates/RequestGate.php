@@ -15,8 +15,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Security\Gates;
 
+use App\Domain\Support\Security\TrustedProxies;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
  * Nothing is refused when TEME_GATES is `off`, from a loopback address or one
@@ -144,20 +146,59 @@ final readonly class RequestGate
     }
 
     /**
-     * The visitor's country, two capitals, from the header the operator
-     * names (TEME_GATE_COUNTRY_HEADER), and only when a trusted proxy sent
-     * the request; otherwise null, and no country rule applies.
+     * The visitor's country, two capitals, from Cloudflare's CF-IPCountry
+     * header, believed only when Cloudflare sent the request: the connection
+     * comes from one of its addresses, or a hop of the forwarded chain the
+     * site's trusted proxies vouch for is one. Otherwise null, and no country
+     * rule applies.
      */
     public static function country(Request $request): ?string
     {
-        $header = config('teme.gates.country_header');
-
-        if (! is_string($header) || $header === '' || ! $request->isFromTrustedProxy()) {
+        if (! self::fromCloudflare($request)) {
             return null;
         }
 
-        $country = strtoupper(trim((string) $request->headers->get($header)));
+        $country = strtoupper(trim((string) $request->headers->get('CF-IPCountry')));
 
         return preg_match('/^[A-Z]{2}$/D', $country) === 1 ? $country : null;
+    }
+
+    /**
+     * Whether Cloudflare sent the request, as country() reads it: walks the
+     * X-Forwarded-For chain from the connection back, through the proxies
+     * the site trusts, stopping at the first hop it doesn't.
+     */
+    private static function fromCloudflare(Request $request): bool
+    {
+        $remote = (string) $request->server->get('REMOTE_ADDR');
+
+        if (IpUtils::checkIp($remote, TrustedProxies::CLOUDFLARE)) {
+            return true;
+        }
+
+        // Trusting every proxy is kept as the word REMOTE_ADDR.
+        $trusted = array_map(fn (string $proxy): string => $proxy === 'REMOTE_ADDR' ? $remote : $proxy, Request::getTrustedProxies());
+
+        if ($trusted === [] || ! IpUtils::checkIp($remote, $trusted)) {
+            return false;
+        }
+
+        $hops = array_reverse(array_map(trim(...), explode(',', (string) $request->headers->get('X-Forwarded-For'))));
+
+        foreach ($hops as $hop) {
+            if ($hop === '' || filter_var($hop, FILTER_VALIDATE_IP) === false) {
+                return false;
+            }
+
+            if (IpUtils::checkIp($hop, TrustedProxies::CLOUDFLARE)) {
+                return true;
+            }
+
+            if (! IpUtils::checkIp($hop, $trusted)) {
+                return false;
+            }
+        }
+
+        return false;
     }
 }
