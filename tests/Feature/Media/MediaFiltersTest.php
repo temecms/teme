@@ -108,7 +108,12 @@ it('finds each month that holds a live file by probing the index, never by readi
     // asks only that one is read, never the whole table. Pass the whole plan
     // as the failure message: Pest truncates toContain().
     expect(planReadsIndex($plan, 'media_live_\w+', 'media'))->toBeTrue($plan)
-        ->and(preg_match('/Seq Scan on media\b/', $plan) === 1)->toBeFalse($plan);
+        ->and(preg_match('/Seq Scan on media\b/', $plan) === 1)->toBeFalse($plan)
+        ->and(preg_match('/Limit[^\n]*\n\s+->\s+Index (Only )?Scan (Backward )?using media_live_\w+ on media[^\n]*\n\s+Index Cond: \(created_at/', $plan) === 1)->toBeTrue($plan);
+
+    $statements = planStatements(fn () => app(MediaMonths::class)->list(false, 'Africa/Lagos'));
+    expect(array_column(app(MediaMonths::class)->list(false, 'Africa/Lagos'), 'value'))->toBe(['2026-10', '2026-07'])
+        ->and(count($statements))->toBe(1);
 });
 
 it('carries each file’s alt text, credit and licence on its row, in the library and the modal alike', function (): void {
