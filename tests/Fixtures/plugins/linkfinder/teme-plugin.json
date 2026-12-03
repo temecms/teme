@@ -46,7 +46,8 @@
                         "job": "find-links",
                         "fields": [
                             { "key": "choice", "type": "select", "label": "Which link", "choices": "plugin", "default": "a" },
-                            { "key": "post", "type": "items", "label": "Post" }
+                            { "key": "post", "type": "items", "label": "Post" },
+                            { "key": "note", "type": "textarea", "label": "Note" }
                         ]
                     }
                 ]

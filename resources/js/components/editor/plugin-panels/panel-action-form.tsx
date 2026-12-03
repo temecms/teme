@@ -496,6 +496,7 @@ function PanelFieldControl({
                 <>
                     <Textarea
                         id={id}
+                        data-test={`panel-field-${field.key}`}
                         rows={4}
                         maxLength={field.maxLength ?? undefined}
                         required={field.required}
@@ -531,6 +532,7 @@ function PanelFieldControl({
             ) : (
                 <Input
                     id={id}
+                    data-test={`panel-field-${field.key}`}
                     maxLength={field.maxLength ?? undefined}
                     required={field.required}
                     value={typeof value === 'string' ? value : ''}

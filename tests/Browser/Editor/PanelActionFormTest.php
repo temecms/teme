@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Jobs\JobState;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
+use Teme\Contracts\Editor\PanelView;
+use Tests\Fixtures\Plugins\Linkfinder\Linkfinder;
+use Tests\Fixtures\Plugins\PluginFixtures;
+
+require_once __DIR__.'/../../Feature/Plugins/Editor/Linkfinder.php';
+
+uses(RefreshDatabase::class);
+
+// A panel action form prefilled with the plugin's saved values, while its job runs and the panel asks again every 5 seconds.
+
+beforeEach(function (): void {
+    // TestCase turns Vite off for PHP tests; the admin in a real browser needs its script.
+    $this->withVite();
+    $this->seed(RoleSeeder::class);
+
+    // Each request starts afresh, as on a real server.
+    Event::listen(RequestHandled::class, function (): void {
+        app()->forgetScopedInstances();
+        auth()->forgetGuards();
+        app('session.store')->flush();
+        app('cookie')->flushQueuedCookies();
+    });
+
+    // The job waits, so its progress shows.
+    Queue::fake();
+    linkfinderEnabled();
+
+    $this->editor = User::factory()->create(['name' => 'Eze Editor'])->assignRole('editor');
+    $this->post = docSave(lifecycleDraft($this->editor, 'Pruning roses'), $this->editor, docWith(docText('Prune in winter, then think about feeding.')));
+    $this->edit = "/admin/content/{$this->post->id}/edit";
+
+    // The saved focus, saved a day ago, so the form shows where it came from.
+    Linkfinder::$view = fn (): PanelView => new PanelView(
+        status: '2 links found',
+        tone: 'ok',
+        saved: ['note' => 'Prune roses in late winter.'],
+        savedAt: new DateTimeImmutable('2026-12-02T09:00:00Z'),
+    );
+
+    $this->panel = '[data-test="plugin-panel"]';
+    $this->focus = '[data-test="panel-field-note"]';
+
+    // Warm the screen before the browser's first visit (I-638).
+    $this->actingAs($this->editor)->get($this->edit)->assertOk();
+});
+
+afterEach(function (): void {
+    Linkfinder::reset();
+    PluginFixtures::forget();
+});
+
+it('keeps what is typed in a prefilled field while a job runs and the panel asks again, and restores the saved message on request', function (): void {
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-panel\"]')?.innerText.includes('2 links found') === true");
+
+    // A job starts from the Find links action, and is running: the panel asks again every 5 seconds.
+    $page->click('[data-test="panel-action-find"] button:text-is("Find links")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-panel\"]')?.innerText.includes('Waiting for a free worker') === true");
+    DB::table('tracked_jobs')->update(['state' => JobState::Running->value, 'done' => 2, 'total' => 5]);
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-panel\"]')?.innerText.includes('2 of 5') === true");
+
+    // The prefilled field shows the saved focus; the person types after it.
+    $page->assertValue($this->focus, 'Prune roses in late winter.');
+    $page->page()->locator($this->focus)->press('End');
+    $page->page()->locator($this->focus)->type(' Thanks.');
+    $page->assertValue($this->focus, 'Prune roses in late winter. Thanks.');
+
+    // Two refreshes pass while the job still runs.
+    sleep(11);
+
+    $page->assertValue($this->focus, 'Prune roses in late winter. Thanks.')
+        ->assertSeeIn('[data-test="panel-action-pick"]', 'You changed it');
+
+    // Use the saved message puts the saved text back.
+    $page->click('[data-test="panel-action-pick"] button:text-is("Use the saved message")');
+    $page->assertValue($this->focus, 'Prune roses in late winter.');
+});
