@@ -113,7 +113,7 @@ it('shows a Spanish-speaking administrator the plugin’s settings, Tools link, 
     expect($row['label'])->toBe('Banco de trabajo')
         ->and($row['description'])->toBe('Un plugin de las pruebas.')
         ->and($row['settings'])->toContain('Clave del sitio')
-        ->and($row['adds'])->toContain('A Tools card');
+        ->and($row['adds'])->toContain('A Tools card, Estado del servicio');
 });
 
 it('falls back to English for a word the plugin’s file lacks, and never takes core’s line for it', function (): void {

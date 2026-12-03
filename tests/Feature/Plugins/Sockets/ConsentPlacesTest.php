@@ -11,7 +11,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
-// "What it adds to the admin" names the places a plugin adds, not each of its settings (I-877).
+// "What it adds to the admin" names the places a plugin adds, not each of its settings (issue 877).
 
 uses(RefreshDatabase::class);
 
@@ -41,7 +41,7 @@ it('names a plugin’s settings page with the count of its settings, not a line 
     $row = ($this->row)();
 
     expect($row['adds'])->toContain('A settings page (27 settings) under Settings › From plugins')
-        ->and($row['adds'])->toContain('A Tools card')
+        ->and($row['adds'])->toContain('A Tools card, Service status')
         ->and($row['adds'])->not->toContain('Setting 1')
         ->and(count($row['adds']))->toBeLessThanOrEqual(4);
 });
@@ -60,4 +60,18 @@ it('says one setting in the singular', function (): void {
     PluginFixtures::use(PluginFixtures::copy('workbench', ['contributes' => $contributes]));
 
     expect(($this->row)()['adds'])->toContain('A settings page (1 setting) under Settings › From plugins');
+});
+
+it('says a plugin’s settings are on the Settings tab of its area, when it has one', function (): void {
+    $contributes = PluginFixtures::manifest('placard')['contributes'];
+    $contributes['settings'] = [
+        ['key' => 'first', 'type' => 'text', 'label' => 'First', 'description' => 'One.'],
+        ['key' => 'second', 'type' => 'text', 'label' => 'Second', 'description' => 'Two.'],
+    ];
+    PluginFixtures::use(PluginFixtures::copy('placard', ['contributes' => $contributes]));
+
+    $row = collect(app(PluginsScreen::class)->rows())->firstWhere('name', 'tests/placard');
+
+    expect($row['adds'])->toContain('Its settings (2 settings) are on the Settings tab of its area')
+        ->and(implode(' ', $row['adds']))->not->toContain('From plugins');
 });

@@ -121,7 +121,7 @@ final readonly class PluginsScreen
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
                 'hasSettings' => $this->labels($manifest?->contributes()['settings'] ?? null) !== [],
                 'adds' => $this->places($manifest, $words, $locale),
-                // Every setting's label, shown in a collapsed part of the consent and details dialogs, never as a line of its own (I-877).
+                // Every setting's label, shown in a collapsed part of the consent and details dialogs, never as a line of its own (issue 877).
                 'settings' => array_map(fn (string $label): string => $words->text($label, $locale), $this->labels($manifest?->contributes()['settings'] ?? null)),
                 'agreedVersion' => $record?->version,
                 'agreed' => [
@@ -308,7 +308,7 @@ final readonly class PluginsScreen
 
     /**
      * The places a plugin adds to the admin, each named once, in words
-     * (I-877): its settings page with the count of its settings, its area and
+     * (issue 877): its settings page with the count of its settings, its area and
      * the menu it sits in, a Tools card, its panels in the editor, its columns
      * and actions on lists, and its buttons on its settings page. Not one line
      * per setting.
@@ -322,12 +322,13 @@ final readonly class PluginsScreen
         $lines = [];
 
         $settings = count($this->labels($contributes['settings'] ?? null));
+        $area = $contributes['area'] ?? null;
 
-        if ($settings > 0) {
+        if ($settings > 0 && is_array($area) && is_string($area['label'] ?? null)) {
+            $lines[] = trans_choice('Its settings (:count setting) are on the Settings tab of its area|Its settings (:count settings) are on the Settings tab of its area', $settings, ['count' => $settings]);
+        } elseif ($settings > 0) {
             $lines[] = trans_choice('A settings page (:count setting) under Settings › From plugins|A settings page (:count settings) under Settings › From plugins', $settings, ['count' => $settings]);
         }
-
-        $area = $contributes['area'] ?? null;
 
         if (is_array($area) && is_string($area['label'] ?? null)) {
             $menu = match ($area['menu'] ?? 'content') {
@@ -338,10 +339,11 @@ final readonly class PluginsScreen
             $lines[] = __('Its own area, :area, in the :menu menu', ['area' => $words->text($area['label'], $locale), 'menu' => $menu]);
         }
 
-        $tools = count(array_filter(is_array($contributes['admin'] ?? null) ? $contributes['admin'] : [], fn (mixed $entry): bool => is_array($entry) && ($entry['surface'] ?? null) === 'tools'));
+        $toolsCards = array_values(array_filter(is_array($contributes['admin'] ?? null) ? $contributes['admin'] : [], fn (mixed $entry): bool => is_array($entry) && ($entry['surface'] ?? null) === 'tools'));
 
-        if ($tools > 0) {
-            $lines[] = __('A Tools card');
+        if ($toolsCards !== []) {
+            $card = is_string($toolsCards[0]['label'] ?? null) ? $words->text($toolsCards[0]['label'], $locale) : '';
+            $lines[] = $card === '' ? __('A Tools card') : __('A Tools card, :card', ['card' => $card]);
         }
 
         $panels = $count($contributes['editorPanels'] ?? null);
