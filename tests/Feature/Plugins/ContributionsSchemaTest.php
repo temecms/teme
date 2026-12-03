@@ -9,6 +9,7 @@ use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
 use App\Domain\Plugins\Readers\ImportReaderDeclaration;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
+use App\Domain\Plugins\Seo\SeoValidator;
 use App\Domain\Plugins\Types\PluginTypesFile;
 
 it('states the contributions’ types, surfaces, icons and patterns as the validator does', function (): void {
@@ -61,4 +62,17 @@ it('states the contributions’ types, surfaces, icons and patterns as the valid
         ->and($contributes['cards']['items']['properties']['fields']['maxItems'])->toBe(ContributionsValidator::MOST_CARD_FIELDS)
         ->and($contributes['cards']['items']['properties']['fields']['items']['properties']['type']['enum'])->toBe(ContributionsValidator::CARD_FIELD_TYPES)
         ->and($contributes['cards']['items']['properties']['fields']['items']['properties']['key']['pattern'])->toBe($between(ContributionsValidator::KEY));
+});
+
+it('states the plugin’s own fields on items as the validator does', function (): void {
+    $schema = json_decode((string) file_get_contents(base_path('packages/teme-contracts/schema/teme-plugin.schema.json')), true, 512, JSON_THROW_ON_ERROR);
+    $section = $schema['properties']['contributes']['properties']['searchSection']['properties'];
+    $field = $section['fields']['items']['properties'];
+
+    expect($section['fields']['maxItems'])->toBe(SeoValidator::MOST_FIELDS)
+        ->and($section['placement']['enum'])->toBe(SeoValidator::PLACEMENTS)
+        ->and($section['position']['enum'])->toBe(SeoValidator::POSITIONS)
+        ->and($section['types']['items']['pattern'])->toBe('^(\\'.SeoValidator::EVERY_TYPE.'|'.substr(ContributionsValidator::TYPE_KEY, 2, -3).')$')
+        ->and($field['type']['enum'])->toBe(array_keys(SeoValidator::FIELD_TYPES))
+        ->and($field['search']['type'])->toBe('boolean');
 });

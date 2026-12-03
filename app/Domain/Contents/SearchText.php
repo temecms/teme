@@ -2,8 +2,8 @@
 
 /**
  * Keeps an item's search columns equal to its published revision: the title
- * and plain text, and the words of its fields marked for search, while the
- * item is live and published, stemmed by its
+ * and plain text, and the words of its fields marked for search, a plugin's
+ * own fields among them (issue 856), while the item is live and published, stemmed by its
  * language's rules (I-435), nothing otherwise, so a draft's words are never
  * found before they are public.
  *
@@ -18,6 +18,7 @@ namespace App\Domain\Contents;
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Site\SiteLanguage;
 use Illuminate\Support\Facades\DB;
 
@@ -50,6 +51,8 @@ final class SearchText
                 $words[] = trim($field->type->text($field, $fields[$field->key] ?? null));
             }
         }
+
+        $words = [...$words, ...app(PluginSearchFields::class)->searchWords($content->type, $fields)];
 
         $extra = trim(implode(' ', array_filter($words, fn (string $word): bool => $word !== '')));
         $language = app(SiteLanguage::class);

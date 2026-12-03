@@ -206,6 +206,19 @@ final readonly class PluginWords
     }
 
     /**
+     * The consent's line for a plugin's own fields drawn in the editor's side
+     * panel, by the section's label and the types' names.
+     *
+     * @param  list<string>  $types  the types' names, as the admin shows them
+     *
+     * @since next
+     */
+    public static function sideSection(string $label, array $types): string
+    {
+        return __('Add a section, “:label”, to the editor’s side panel for :types, whose values are saved with each item.', ['label' => $label, 'types' => implode(', ', $types)]);
+    }
+
+    /**
      * The consent's line naming the sitemaps a plugin adds.
      *
      * @param  list<string>  $labels

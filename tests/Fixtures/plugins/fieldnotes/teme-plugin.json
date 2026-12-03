@@ -1,0 +1,73 @@
+{
+    "manifest": 1,
+    "name": "tests/fieldnotes",
+    "code": "field-notes",
+    "label": "Field Notes",
+    "description": "A plugin the tests enable, which keeps its own fields on every content type, in the editor's side panel, and fills them from its jobs through the content doors.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Fieldnotes\\Fieldnotes",
+    "capabilities": [
+        "content.read",
+        "content.write"
+    ],
+    "contributes": {
+        "searchSection": {
+            "label": "Field notes",
+            "description": "What Field Notes keeps on this item.",
+            "types": [
+                "*"
+            ],
+            "placement": "side",
+            "fields": [
+                {
+                    "key": "keyphrase",
+                    "type": "text",
+                    "label": "Focus keyphrase",
+                    "maxLength": 60,
+                    "summary": true,
+                    "search": true
+                },
+                {
+                    "key": "reviewed",
+                    "type": "boolean",
+                    "label": "Reviewed"
+                },
+                {
+                    "key": "phrases",
+                    "type": "list",
+                    "label": "Related phrases",
+                    "maxLength": 40,
+                    "search": true
+                },
+                {
+                    "key": "note",
+                    "type": "textarea",
+                    "label": "Private note"
+                },
+                {
+                    "key": "due",
+                    "type": "date",
+                    "label": "Review by"
+                },
+                {
+                    "key": "contact",
+                    "type": "email",
+                    "label": "Contact"
+                },
+                {
+                    "key": "audiences",
+                    "type": "multiselect",
+                    "label": "Audiences",
+                    "options": {
+                        "visitors": "Visitors",
+                        "sailors": "Sailors",
+                        "locals": "Locals"
+                    }
+                }
+            ]
+        }
+    }
+}

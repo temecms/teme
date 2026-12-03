@@ -36,16 +36,28 @@ final class SeoValidator
     public const int MOST_CHECKS = 20;
 
     /** The most fields one Search and social section may hold. */
-    public const int MOST_FIELDS = 8;
+    public const int MOST_FIELDS = 24;
 
     /** The most sitemaps one plugin may declare. */
     public const int MOST_SITEMAPS = 4;
 
-    /** The kinds of field a section may hold, and the longest text each takes by default. */
-    public const array FIELD_TYPES = ['text' => 200, 'textarea' => 2_000, 'number' => null, 'boolean' => null, 'select' => null, 'url' => 2_000];
+    /** The kinds of field a section may hold, and the longest text each takes by default; a list's is each entry's. */
+    public const array FIELD_TYPES = ['text' => 200, 'textarea' => 2_000, 'number' => null, 'boolean' => null, 'select' => null, 'url' => 2_000, 'date' => null, 'email' => 254, 'multiselect' => null, 'list' => 100];
+
+    /** The kinds of field whose words may join the item's search text. */
+    public const array SEARCHABLE = ['text', 'textarea', 'list'];
+
+    /** The most entries a list field holds. */
+    public const int MOST_LIST_ENTRIES = 20;
 
     /** Where a section's tab may sit among core's. */
     public const array POSITIONS = ['after-search', 'after-social', 'last'];
+
+    /** Where the editor draws a section: a tab in Search and social, or a section in the side panel. */
+    public const array PLACEMENTS = ['tab', 'side'];
+
+    /** The type a section names to be shown on every content type. */
+    public const string EVERY_TYPE = '*';
 
     /** A schema.org type a plugin may declare. */
     public const string SCHEMA_TYPE = '/^[A-Z][A-Za-z0-9]{1,63}$/D';
@@ -181,6 +193,12 @@ final class SeoValidator
 
         return $value === null || match ($type) {
             'text', 'textarea' => is_string($value) && mb_strlen($value) <= $most,
+            'email' => is_string($value) && mb_strlen($value) <= $most && ($value === '' || filter_var($value, FILTER_VALIDATE_EMAIL) !== false),
+            'date' => is_string($value) && ($value === '' || self::isDate($value)),
+            'list' => is_array($value) && array_is_list($value) && count($value) <= self::MOST_LIST_ENTRIES
+                && array_all($value, fn (mixed $entry): bool => is_string($entry) && mb_strlen($entry) <= $most),
+            'multiselect' => is_array($value) && array_is_list($value) && is_array($field['options'] ?? null) && count(array_unique($value, SORT_REGULAR)) === count($value)
+                && array_all($value, fn (mixed $entry): bool => (is_string($entry) || is_int($entry)) && array_key_exists($entry, $field['options'])),
             'url' => is_string($value) && mb_strlen($value) <= $most && ($value === '' || (filter_var($value, FILTER_VALIDATE_URL) !== false && preg_match('~^https?://~i', $value) === 1)),
             'select' => (is_string($value) || is_int($value)) && is_array($field['options'] ?? null) && array_key_exists($value, $field['options']),
             'boolean' => is_bool($value),
@@ -189,6 +207,14 @@ final class SeoValidator
                 && (! is_numeric($field['max'] ?? null) || $value <= $field['max']),
             default => false,
         };
+    }
+
+    /**
+     * Whether a value is a calendar date written YYYY-MM-DD.
+     */
+    private static function isDate(string $value): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts) === 1 && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
     }
 
     /**
@@ -244,7 +270,7 @@ final class SeoValidator
         $errors = [];
 
         foreach (array_keys($section) as $key) {
-            if (! in_array($key, ['label', 'description', 'types', 'position', 'fields'], true)) {
+            if (! in_array($key, ['label', 'description', 'types', 'position', 'placement', 'fields'], true)) {
                 $errors[] = __('A Search and social section can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -263,7 +289,11 @@ final class SeoValidator
             $errors[] = __('A Search and social section’s position must be after-search, after-social or last.');
         }
 
-        $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, __('A Search and social section'), $checkTypes)];
+        if (array_key_exists('placement', $section) && ! in_array($section['placement'], self::PLACEMENTS, true)) {
+            $errors[] = __('A Search and social section’s placement must be tab or side.');
+        }
+
+        $errors = [...$errors, ...$this->typeErrors($section['types'] ?? null, __('A Search and social section'), $checkTypes, everyType: true)];
         $fields = $section['fields'] ?? null;
 
         if (! is_array($fields) || $fields === [] || ! array_is_list($fields)) {
@@ -271,7 +301,7 @@ final class SeoValidator
         }
 
         if (count($fields) > self::MOST_FIELDS) {
-            $errors[] = __('A Search and social section can hold at most 8 fields.');
+            $errors[] = __('A Search and social section can hold at most :most fields.', ['most' => self::MOST_FIELDS]);
         }
 
         $keys = [];
@@ -304,13 +334,13 @@ final class SeoValidator
         $type = is_string($field['type'] ?? null) ? $field['type'] : '';
 
         foreach (array_keys($field) as $key) {
-            if (! in_array($key, ['key', 'type', 'label', 'description', 'maxLength', 'options', 'min', 'max', 'summary'], true)) {
+            if (! in_array($key, ['key', 'type', 'label', 'description', 'maxLength', 'options', 'min', 'max', 'summary', 'search'], true)) {
                 $errors[] = __('A Search and social field can’t have :key.', ['key' => (string) $key]);
             }
         }
 
         if (! array_key_exists($type, self::FIELD_TYPES)) {
-            return [...$errors, __('A Search and social field’s type must be text, textarea, number, boolean, select or url.')];
+            return [...$errors, __('A Search and social field’s type must be text, textarea, number, boolean, select, url, date, email, multiselect or list.')];
         }
 
         $label = is_string($field['label'] ?? null) ? trim($field['label']) : '';
@@ -323,18 +353,18 @@ final class SeoValidator
             $errors[] = __('A Search and social field’s description must be text of at most 200 characters.');
         }
 
-        if (array_key_exists('maxLength', $field) && (! in_array($type, ['text', 'textarea'], true) || ! is_int($field['maxLength']) || $field['maxLength'] < 1 || $field['maxLength'] > 2_000)) {
-            $errors[] = __('Only a text or textarea field takes a maxLength, from 1 to 2,000.');
+        if (array_key_exists('maxLength', $field) && (! in_array($type, ['text', 'textarea', 'list'], true) || ! is_int($field['maxLength']) || $field['maxLength'] < 1 || $field['maxLength'] > 2_000)) {
+            $errors[] = __('Only a text, textarea or list field takes a maxLength, from 1 to 2,000.');
         }
 
-        if ($type === 'select') {
+        if (in_array($type, ['select', 'multiselect'], true)) {
             $options = $field['options'] ?? null;
 
             if (! is_array($options) || $options === [] || array_is_list($options) || count(array_filter($options, fn (mixed $label): bool => is_string($label) && trim($label) !== '')) !== count($options)) {
-                $errors[] = __('A select field needs its options, each a value and a label.');
+                $errors[] = __('A select or multiselect field needs its options, each a value and a label.');
             }
         } elseif (array_key_exists('options', $field)) {
-            $errors[] = __('Only a select field takes options.');
+            $errors[] = __('Only a select or multiselect field takes options.');
         }
 
         foreach (['min', 'max'] as $bound) {
@@ -345,6 +375,10 @@ final class SeoValidator
 
         if (array_key_exists('summary', $field) && ! is_bool($field['summary'])) {
             $errors[] = __('A Search and social field’s summary must be true or false.');
+        }
+
+        if (array_key_exists('search', $field) && (! is_bool($field['search']) || ($field['search'] && ! in_array($type, self::SEARCHABLE, true)))) {
+            $errors[] = __('Only a text, textarea or list field takes search, and it must be true or false.');
         }
 
         return $errors;
@@ -428,12 +462,18 @@ final class SeoValidator
     }
 
     /**
+     * @param  bool  $everyType  whether `["*"]` may name every content type
+     *
      * @return list<string>
      */
-    private function typeErrors(mixed $types, string $what, bool $checkTypes): array
+    private function typeErrors(mixed $types, string $what, bool $checkTypes, bool $everyType = false): array
     {
         if (! is_array($types) || $types === [] || ! array_is_list($types)) {
             return [__(':what must name at least one content type.', ['what' => $what])];
+        }
+
+        if ($everyType && in_array(self::EVERY_TYPE, $types, true)) {
+            return $types === [self::EVERY_TYPE] ? [] : [__(':what names every content type with "*" alone.', ['what' => $what])];
         }
 
         $errors = [];

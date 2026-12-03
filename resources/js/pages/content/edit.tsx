@@ -54,6 +54,7 @@ import { DocumentOverview } from '@/components/editor/rail/document-panel';
 import { AssistantPanel } from '@/components/editor/rail/assistant-panel';
 import { HistoryPanel } from '@/components/editor/rail/history-panel';
 import { MetadataProposal } from '@/components/editor/rail/metadata-proposal';
+import { PluginSideSection } from '@/components/editor/rail/plugin-side-section';
 import { PrimaryCategory } from '@/components/editor/rail/primary-category';
 import { addressOf } from '@/components/editor/rail/publish-panel';
 import { SearchPanel } from '@/components/editor/rail/search-panel';
@@ -1078,14 +1079,19 @@ export default function ContentEdit(page: ContentEditPage) {
     // to an unreachable article, or the first card with an image that has no
     // alt text, which opens its inspector.
     // A plugin's check puts the cursor on the field it names: one of the
-    // plugin's own in its Search and social tab, or one of the item's.
+    // plugin's own, in its Search and social tab or its section in the side
+    // panel, or one of the item's.
     const goToPlugin = (code: string, result: PluginCheckResult) => {
         const own = page.searchTabs.find((each) => each.code === code);
 
         if (result.ownField !== null && own !== undefined) {
             flushSync(() => {
-                setSearchOpen(true);
-                setSearchTab(own.key);
+                if (own.placement === 'side') {
+                    setRailOpen(true);
+                } else {
+                    setSearchOpen(true);
+                    setSearchTab(own.key);
+                }
             });
             document
                 .getElementById(pluginFieldId(own.key, result.ownField))
@@ -1558,6 +1564,18 @@ export default function ContentEdit(page: ContentEditPage) {
                                     />
                                 ) : undefined
                             }
+                            pluginSections={page.searchTabs
+                                .filter((each) => each.placement === 'side')
+                                .map((each) => (
+                                    <PluginSideSection
+                                        key={each.key}
+                                        tab={each}
+                                        value={values[each.key]}
+                                        onChange={(next) =>
+                                            setValue(each.key, next)
+                                        }
+                                    />
+                                ))}
                             onOpenHistory={openHistory}
                             template={
                                 templateField
@@ -1748,7 +1766,9 @@ export default function ContentEdit(page: ContentEditPage) {
                             onGoToCheck={goToCheck}
                             tab={searchTab}
                             onTabChange={setSearchTab}
-                            pluginTabs={page.searchTabs}
+                            pluginTabs={page.searchTabs.filter(
+                                (each) => each.placement !== 'side',
+                            )}
                             pluginChecks={pluginChecks}
                             onGoToPlugin={goToPlugin}
                         />
