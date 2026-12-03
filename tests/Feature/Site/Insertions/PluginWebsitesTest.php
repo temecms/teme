@@ -170,6 +170,22 @@ it('writes nothing and purges nothing when allowing is refused: for an editor, w
     expect(cacheEntry('/'))->toBeNull();
 });
 
+it('drops the cached pages that show the plugin\'s cards when a website is allowed or removed', function (): void {
+    cacheOn();
+    cachePage('/card-page', tags: ['plugin:billboard']);
+    cachePage('/other-page', tags: ['plugin:someone-else']);
+
+    $allowed = pwAllow($this->admin, 'frame', 'show.adnet.example');
+
+    expect(cacheEntry('/card-page'))->toBeNull()
+        ->and(cacheEntry('/other-page'))->not->toBeNull();
+
+    cachePage('/card-page', tags: ['plugin:billboard']);
+    scElevated(fn () => app(RemovePluginWebsite::class)->execute(new RemovePluginWebsiteInput($allowed['id'], (string) $this->admin->id)));
+
+    expect(cacheEntry('/card-page'))->toBeNull();
+});
+
 it('refuses a wildcard over anything anyone can register, a shared host, and anything but a website\'s name', function (string $host, string $message): void {
     expect(fn () => pwAllow($this->admin, 'script', $host))->toThrow(ValidationException::class, $message)
         ->and(PluginWebsite::query()->count())->toBe(0);

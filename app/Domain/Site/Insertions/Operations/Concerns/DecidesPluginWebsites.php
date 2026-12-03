@@ -4,7 +4,7 @@
  * What allowing, refusing and removing a plugin's website share with site
  * code's own changes (issue 872): who may decide, the host's switch, the
  * password asked again, the security log's before and after, and the pages
- * that drew insertions purged after commit.
+ * that drew insertions or the plugin's cards purged after commit.
  *
  * @package Teme
  * @since   next
@@ -47,7 +47,8 @@ trait DecidesPluginWebsites
 
     /**
      * The decision in the security log, with the website before and after
-     * it, flat, and the pages that drew insertions purged after commit.
+     * it, flat, and the pages that drew insertions or the plugin's cards
+     * purged after commit.
      *
      * @param  array{plugin: string, kind: string, host: string, state: string, source: string}|null  $before
      * @param  array{plugin: string, kind: string, host: string, state: string, source: string}  $after
@@ -57,6 +58,6 @@ trait DecidesPluginWebsites
         $context = ['website' => $websiteId, 'plugin' => $after['plugin'], 'kind' => $after['kind'], 'host' => $after['host'], 'before_state' => $before['state'] ?? null, 'after_state' => $after['state']];
 
         app(SecurityLog::class)->record($type, $input->actorId(), context: $context);
-        $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SETTINGS, 'plugin-websites', [PageTags::INSERTIONS, PageTags::PAGE_INSERTIONS]));
+        $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SETTINGS, 'plugin-websites', [PageTags::INSERTIONS, PageTags::PAGE_INSERTIONS, 'plugin:'.$after['plugin']]));
     }
 }
