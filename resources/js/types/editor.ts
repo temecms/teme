@@ -638,4 +638,6 @@ export type PanelAnswer = {
         string,
         Record<string, { value: string; label: string }[] | null>
     >;
+    /** The titles of the saved items of each items field, by field key: only items the person may open. */
+    itemChips: Record<string, { value: string; label: string }[]>;
 };

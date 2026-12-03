@@ -159,3 +159,19 @@ it('refuses a plugin choices setting on anything but a select, or a select that 
         ->and(implode(' ', $validator->errors($panel(['key' => 'choice', 'type' => 'select', 'label' => 'Which', 'choices' => 'plugin', 'options' => ['a' => 'Alpha']]), [], null)))
         ->toContain('either its options or');
 });
+
+it('shows a saved item by its title, and leaves out an item that is not there', function (): void {
+    Linkfinder::$view = fn (EditorPanelContext $context): PanelView => new PanelView(
+        saved: ['post' => $this->post->id],
+    );
+
+    $titles = ($this->read)()['itemChips'];
+
+    expect($titles['post'])->toBe([['value' => $this->post->id, 'label' => 'Pruning roses']]);
+
+    Linkfinder::$view = fn (EditorPanelContext $context): PanelView => new PanelView(
+        saved: ['post' => '01ZZZZZZZZZZZZZZZZZZZZZZZZ'],
+    );
+
+    expect(($this->read)()['itemChips']['post'])->toBe([]);
+});

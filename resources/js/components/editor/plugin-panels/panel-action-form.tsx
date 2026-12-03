@@ -55,6 +55,7 @@ export function PanelActionForm({
     saved,
     savedAt,
     choices,
+    titles,
     onRetry,
 }: {
     action: PanelAction;
@@ -69,6 +70,8 @@ export function PanelActionForm({
     savedAt: string | null;
     /** The options the plugin lists for this action's selects, by field key. */
     choices: Record<string, Listed>;
+    /** The titles of the saved items of each items field, by field key. */
+    titles: Record<string, { value: string; label: string }[]>;
     /** Reads the panel again, which asks the plugin for its choices again. */
     onRetry: () => void;
 }) {
@@ -215,6 +218,7 @@ export function PanelActionForm({
                                     : undefined
                             }
                             plugin={panel.plugin}
+                            chips={titles[field.key] ?? []}
                             onRetry={onRetry}
                             value={values[field.key] ?? null}
                             error={errors[field.key]}
@@ -396,6 +400,7 @@ function PanelFieldControl({
     field,
     listed,
     plugin,
+    chips,
     onRetry,
     value,
     error,
@@ -403,6 +408,8 @@ function PanelFieldControl({
 }: {
     id: string;
     field: PanelField;
+    /** The saved items' titles, shown as chips in place of their IDs. */
+    chips: { value: string; label: string }[];
     /** A select whose choices the plugin lists: its options, or null where it couldn't answer. Undefined otherwise. */
     listed?: Listed;
     plugin: string;
@@ -421,7 +428,7 @@ function PanelFieldControl({
                         key: field.key,
                         label: field.label,
                         description: '',
-                        chips: [],
+                        chips,
                         stale: [],
                     } as unknown as AreaField
                 }

@@ -64,6 +64,9 @@ const NO_SAVED: PanelAnswer['saved'] = {};
 /** No choices listed yet: one object, for the same reason as NO_SAVED. */
 const NO_CHOICES: NonNullable<PanelAnswer['choices'][string]> = {};
 
+/** No saved item titles yet: one object, for the same reason as NO_SAVED. */
+const NO_TITLES: PanelAnswer['itemChips'] = {};
+
 /** How often the panel asks again while its work waits or runs, and for how long at most. */
 const POLL_MS = 5_000;
 const POLL_FOR_MS = 15 * 60_000;
@@ -256,6 +259,7 @@ export function PluginPanel({
                                 choices={
                                     answer?.choices?.[action.id] ?? NO_CHOICES
                                 }
+                                titles={answer?.itemChips ?? NO_TITLES}
                                 onRetry={() => void read()}
                             />
                         ))}
