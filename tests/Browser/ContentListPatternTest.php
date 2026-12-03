@@ -485,3 +485,55 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
         ->and($sheet)->toBe([])
         ->and($menu)->toBe([]);
 })->with(['light', 'dark']);
+
+// Pest's browser API has no wheel helper, so this checks the CSS that decides what a wheel turn does
+// (overscroll-behavior), not a turn itself. The page must be taller than the window for a turn to scroll it.
+it('sets the overscroll of a wide table to its sideways axis alone, leaving the page free to scroll up and down (#434)', function (): void {
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 700)->navigate('/admin/posts'));
+
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
+
+    $page->assertScript('document.documentElement.scrollHeight > window.innerHeight', true);
+    $page->assertScript(<<<'JS'
+        (() => {
+            const area = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
+            const style = getComputedStyle(area);
+
+            return area.scrollWidth > area.clientWidth
+                && style.overscrollBehaviorX === 'contain'
+                && style.overscrollBehaviorY !== 'contain';
+        })()
+        JS, true);
+});
+
+it('lets the keyboard reach a wide table by its name and scroll it sideways with the arrow keys (#435)', function (): void {
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 900)->navigate('/admin/posts'));
+
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const area = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
+
+            return area.getAttribute('role') === 'region'
+                && area.tabIndex === 0
+                && (area.getAttribute('aria-label') ?? '').endsWith(' table');
+        })()
+        JS, true);
+
+    // Tab from the top of the page until the table's area has focus, as a keyboard user reaches it.
+    $area = "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]')";
+    $page->script("document.querySelector('a[href], button')?.focus()");
+
+    for ($tabs = 0; $tabs < 80 && ! $page->script("document.activeElement === {$area}"); $tabs++) {
+        $page->keys(':focus', 'Tab');
+    }
+
+    $page->assertScript("document.activeElement === {$area}", true)
+        ->assertScript("{$area}.matches(':focus-visible')", true)
+        ->assertScript("getComputedStyle({$area}).outlineStyle === 'solid' && parseFloat(getComputedStyle({$area}).outlineOffset) < 0", true);
+
+    $page->keys(':focus', 'ArrowRight');
+    cmWaitUntil($page, "{$area}.scrollLeft > 0");
+    $page->assertNoAccessibilityIssues(3);
+});

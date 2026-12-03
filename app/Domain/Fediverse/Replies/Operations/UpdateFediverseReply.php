@@ -128,7 +128,7 @@ final class UpdateFediverseReply extends BaseOperation
 
         $id = $comment->id;
         $item = Content::withTrashed()->findOrFail($comment->content_id);
-        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($id, Payloads::item($item), CommentStatus::APPROVED, CommentStatus::PENDING, null));
+        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($id, Payloads::liveItem($item), CommentStatus::APPROVED, CommentStatus::PENDING, null));
 
         return $comment->id;
     }

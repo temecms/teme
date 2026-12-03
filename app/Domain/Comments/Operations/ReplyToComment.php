@@ -138,7 +138,7 @@ final class ReplyToComment extends BaseOperation
         $this->purgeAfterCommit(CommentPurges::arrived($item->id));
 
         $actorId = $input->actorId();
-        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($id, Payloads::item($item), null, CommentStatus::APPROVED, $actorId));
+        $this->notifyAfterCommit(CommentStatusChanged::class, fn (): CommentStatusChanged => new CommentStatusChanged($id, Payloads::liveItem($item), null, CommentStatus::APPROVED, $actorId));
 
         return new PostedReply($reply->id, $approvedAnswered, $answered->author_name);
     }

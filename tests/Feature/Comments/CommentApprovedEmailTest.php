@@ -132,3 +132,11 @@ it('carries no IP address, browser or email address in either email (E5, E6, I-2
             ->not->toContain('ada@example.com')->not->toContain('bola@example.com');
     }
 });
+
+it('names the published title in the email while a draft over the item waits (D8)', function (): void {
+    docSave($this->item, $this->author, docWith(docText('A new draft.')), null, null, 'Harbour news, draft');
+    cmSettings(['approve_returning' => false]);
+    cmSubmit($this->item, 'Lovely piece about the harbour.');
+
+    expect(cmMail($this->author, CommentApprovedNotice::class)->subject)->toBe('New comment on “Harbour news”');
+});

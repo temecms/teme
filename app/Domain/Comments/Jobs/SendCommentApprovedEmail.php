@@ -27,6 +27,7 @@ use App\Domain\Comments\Models\Comment;
 use App\Domain\Comments\Notifications\CommentApprovedNotice;
 use App\Domain\Comments\Queries\CommentRecipients;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Visibility;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -66,11 +67,13 @@ final class SendCommentApprovedEmail implements ShouldQueue
             return;
         }
 
+        $revision = ContentRevision::query()->find($item->published_revision_id);
+
         $author->notifyNow(new CommentApprovedNotice(
             $comment->id,
             (string) $comment->author_name,
             CommentText::plain($comment->body ?? []),
-            (string) $item->title,
+            (string) ($revision->title ?? $item->title),
             mb_strtolower($types->get($item->type)->singular),
             CommentModeration::allows($author, $item),
         ));
