@@ -49,7 +49,14 @@ final class AreaValidator
     public const array BULK_ACTIONS = ['duplicate', 'enable', 'disable', 'delete'];
 
     /** The types a record's field may take. */
-    public const array FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'email', 'url', 'color', 'code', 'datetime', 'time', 'types', 'terms', 'region', 'repeater', 'items'];
+    public const array FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'email', 'url', 'color', 'code', 'datetime', 'time', 'types', 'terms', 'region', 'repeater', 'items', 'person'];
+
+    /**
+     * The most accounts a several-person field holds, as a several-person setting does.
+     *
+     * @since next
+     */
+    public const int MOST_PEOPLE = 100;
 
     /** The most pages, blocks a page, records, sections a form, fields a section and fields a form. */
     public const int MOST_PAGES = 8;
@@ -679,7 +686,7 @@ final class AreaValidator
     {
         $type = $field['type'] ?? null;
         $key = is_string($field['key'] ?? null) ? $field['key'] : '';
-        $errors = $this->unknownKeys($field, ['key', 'type', 'label', 'description', 'required', 'maxLength', 'min', 'max', 'options', 'default', 'visibleWhen', 'scripts', 'taxonomy', 'storeAs', 'fields', 'minItems', 'maxItems', 'itemLabel', 'itemTitle', 'choices']);
+        $errors = $this->unknownKeys($field, ['key', 'type', 'label', 'description', 'required', 'maxLength', 'min', 'max', 'options', 'default', 'visibleWhen', 'scripts', 'taxonomy', 'storeAs', 'fields', 'minItems', 'maxItems', 'itemLabel', 'itemTitle', 'choices', 'multiple']);
 
         if (preg_match(ContributionsValidator::KEY, $key) !== 1) {
             $errors[] = __('A field’s key must be 2 to 41 lower-case letters, digits and underscores, starting with a letter.');
@@ -746,6 +753,11 @@ final class AreaValidator
         // A terms field stores each term's ID, or its slug, the short form in its address.
         if (array_key_exists('storeAs', $field) && ($type !== 'terms' || ! in_array($field['storeAs'], ['id', 'slug'], true))) {
             $errors[] = __('Only a terms field may store its terms by id or by slug, as storeAs says.');
+        }
+
+        // A person field may hold several accounts, as a person setting does (issue 894).
+        if (array_key_exists('multiple', $field) && ($type !== 'person' || ! is_bool($field['multiple']))) {
+            $errors[] = __('Only a person field may say whether it holds several people, true or false.');
         }
 
         if ($type === 'repeater') {

@@ -21,6 +21,7 @@ use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Domain\Users\Actors;
+use App\Domain\Users\Queries\AuthorOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -149,6 +150,8 @@ final class AreaForms
             'number' => null,
             'boolean' => false,
             'multiselect', 'types', 'terms', 'items', 'repeater' => [],
+            // A several-person field starts empty as a list; a single one as nobody chosen (issue 894).
+            'person' => ($field['multiple'] ?? false) === true ? [] : '',
             'select' => array_key_first(is_array($field['options']) ? $field['options'] : []) ?? '',
             default => '',
         };
@@ -163,6 +166,9 @@ final class AreaForms
             'number' => $value === null || is_int($value) || is_float($value),
             'boolean' => is_bool($value),
             'multiselect', 'types', 'terms', 'items' => is_array($value) && array_is_list($value) && array_filter($value, fn (mixed $one): bool => ! is_string($one)) === [],
+            'person' => ($field['multiple'] ?? false) === true
+                ? is_array($value) && array_is_list($value) && array_filter($value, fn (mixed $one): bool => ! is_string($one)) === []
+                : is_string($value),
             'repeater' => is_array($value) && array_is_list($value),
             default => is_string($value),
         };
@@ -269,6 +275,28 @@ final class AreaForms
                 }
 
                 return $list ?? [];
+
+            case 'person':
+                // Several people: IDs that may write, in the order chosen, as a person setting (issue 894).
+                if (($field['multiple'] ?? false) === true) {
+                    $ids = is_array($value)
+                        ? array_values(array_unique(array_filter(array_map(fn (mixed $one): string => is_scalar($one) ? (string) $one : '', $value), fn (string $id): bool => $id !== '')))
+                        : null;
+
+                    if ($ids === null || count($ids) > AreaValidator::MOST_PEOPLE
+                        || array_any($ids, fn (string $id): bool => preg_match('/^[1-9][0-9]{0,18}$/', $id) !== 1)
+                        || app(AuthorOptions::class)->people()->whereIn('id', array_map(intval(...), $ids))->count() !== count($ids)) {
+                        $errors[$path] = __('Choose people who may write content here.');
+                    }
+
+                    return $ids ?? [];
+                }
+
+                if (! is_string($value) || preg_match('/^[1-9][0-9]{0,18}$/', $value) !== 1 || ! DB::table('users')->where('id', (int) $value)->exists()) {
+                    $errors[$path] = __('Choose someone with an account here.');
+                }
+
+                return is_string($value) ? $value : '';
 
             case 'region':
                 if (! is_string($value) || ! array_key_exists($value, app(RegionDeclarations::class)->forActive())) {

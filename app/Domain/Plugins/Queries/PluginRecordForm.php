@@ -26,6 +26,7 @@ use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
+use App\Domain\Users\Queries\AuthorOptions;
 use Illuminate\Support\Facades\DB;
 
 final readonly class PluginRecordForm
@@ -34,6 +35,7 @@ final readonly class PluginRecordForm
         private AreaReads $reads,
         private ContentTypeRegistry $types,
         private RegionDeclarations $regions,
+        private AuthorOptions $authors,
     ) {}
 
     /**
@@ -70,6 +72,9 @@ final readonly class PluginRecordForm
             $values[$field['key']] = array_key_exists($field['key'], $stored) ? $stored[$field['key']] : AreaForms::empty($field);
         }
 
+        // Drop accounts that are gone from each several-person field, and count them (issue 894).
+        $removed = $this->dropGonePeople($fields, $values);
+
         // The options of each select whose choices come from the plugin, asked as the form opens.
         $answers = [];
 
@@ -102,7 +107,7 @@ final readonly class PluginRecordForm
                 'id' => $section['id'],
                 'label' => $words($section['label']),
                 'description' => $words($section['description']),
-                'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId), $section['fields']),
+                'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId, $removed), $section['fields']),
             ], $declared['sections']),
             'values' => $values,
             'failed' => $failed,
@@ -154,6 +159,10 @@ final readonly class PluginRecordForm
             'plugin' => $plugin->label,
             'chips' => [],
             'stale' => [],
+            // A person field: who may write, and whether several may be chosen (issue 894).
+            'multiple' => $type === 'person' ? ($field['multiple'] ?? false) === true : false,
+            'people' => [],
+            'removed' => 0,
             'fields' => array_map(fn (array $sub): array => $this->field($sub, $plugin), is_array($field['fields']) ? array_values($field['fields']) : []),
             'minItems' => $field['minItems'],
             'maxItems' => $field['maxItems'],
@@ -206,15 +215,17 @@ final readonly class PluginRecordForm
 
     /**
      * What a picker field needs beside its value: the chips of the chosen
-     * items (only those the person may open), and for a terms field that
-     * stores slugs, each chip's name, and the slugs no term has now.
+     * items (only those the person may open), for a terms field that
+     * stores slugs, each chip's name and the slugs no term has now, and for
+     * a person field, who may write (issue 894).
      *
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $values
+     * @param  array<string, int>  $removed  each several-person field's accounts that are gone, by key
      *
      * @return array<string, mixed>
      */
-    private function decorate(array $field, array $values, string $personId): array
+    private function decorate(array $field, array $values, string $personId, array $removed = []): array
     {
         // A repeater's pickers get the chips of every item's choices: a chip is only looked up by its value.
         if ($field['type'] === 'repeater') {
@@ -253,6 +264,58 @@ final readonly class PluginRecordForm
             $field['stale'] = array_values(array_diff($stored, AreaForms::termSlugs($taxonomy, $stored)));
         }
 
+        if ($field['type'] === 'person') {
+            $writers = array_map(fn (array $author): array => ['value' => (string) $author['value'], 'label' => $author['label']], $this->authors->all());
+            $people = $writers;
+            $chosen = $values[$field['key']] ?? '';
+
+            foreach (($field['multiple'] ?? false) === true ? (is_array($chosen) ? $chosen : []) : [$chosen] as $id) {
+                if (is_string($id) && preg_match('/^[1-9][0-9]{0,18}$/', $id) === 1 && ! in_array($id, array_column($people, 'value'), true)) {
+                    $name = DB::table('users')->where('id', (int) $id)->value('name');
+
+                    if (is_string($name)) {
+                        $people[] = ['value' => $id, 'label' => $name];
+                    }
+                }
+            }
+
+            $field['people'] = $people;
+
+            if (($field['multiple'] ?? false) === true) {
+                $field['removed'] = $removed[$field['key']] ?? 0;
+            }
+        }
+
         return $field;
+    }
+
+    /**
+     * Drops from each several-person field's stored list the accounts that
+     * no longer exist, and counts them by key (issue 894). The form shows
+     * the rest, so a save keeps only what the form shows.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  array<string, mixed>  $values  by reference: the stored values, with the gone accounts dropped
+     *
+     * @return array<string, int>
+     */
+    private function dropGonePeople(array $fields, array &$values): array
+    {
+        $removed = [];
+
+        foreach ($fields as $field) {
+            if ($field['type'] !== 'person' || ($field['multiple'] ?? false) !== true || ! is_array($values[$field['key']] ?? null)) {
+                continue;
+            }
+
+            $ids = array_values(array_filter(array_map(strval(...), array_filter($values[$field['key']], is_scalar(...))), fn (string $id): bool => $id !== ''));
+            $existing = DB::table('users')->whereIn('id', array_map(intval(...), $ids))->pluck('id')->map(strval(...))->all();
+            $kept = array_values(array_filter($ids, fn (string $id): bool => in_array($id, $existing, true)));
+
+            $values[$field['key']] = $kept;
+            $removed[$field['key']] = count($ids) - count($kept);
+        }
+
+        return $removed;
     }
 }
