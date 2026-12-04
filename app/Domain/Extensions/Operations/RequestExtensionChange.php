@@ -90,7 +90,19 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
         $this->validate($input);
 
         $id = strtolower((string) Str::ulid());
-        DB::table('extension_requests')->insert([
+        DB::table('extension_requests')->insert($this->row($input, $id));
+
+        return $id;
+    }
+
+    /**
+     * The row a request is recorded as, waiting for the installer.
+     *
+     * @return array<string, mixed>
+     */
+    public function row(RequestExtensionChangeInput $input, string $id): array
+    {
+        return [
             'id' => $id,
             'action' => $input->action->value,
             'kind' => $input->kind->value,
@@ -102,15 +114,15 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
             'status' => RequestStatus::Requested->value,
             'requested_by' => $input->actorId() === null ? null : (int) $input->actorId(),
             'requested_at' => CarbonImmutable::now(),
-        ]);
-
-        return $id;
+        ];
     }
 
     /**
      * Why this request can't be recorded now, in words people read, or null when it can.
+     * A request that waits for the open one, as a restore's do, passes
+     * $behindOpen and is not refused for it.
      */
-    private function refusal(RequestExtensionChangeInput $input): ?string
+    public function refusal(RequestExtensionChangeInput $input, bool $behindOpen = false): ?string
     {
         if ($input->action === ExtensionAction::Rebuild) {
             return __('Teme rebuilds the installed plugins and themes itself after an update; it can’t be asked for.');
@@ -122,7 +134,7 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
             return __('“:name” isn’t a Composer package name, such as acme/link-suggestions.', ['name' => $package]);
         }
 
-        if (DB::table('extension_requests')->whereIn('status', self::OPEN)->exists()) {
+        if (! $behindOpen && DB::table('extension_requests')->whereIn('status', self::OPEN)->exists()) {
             return __('Another plugin or theme request is under way. Wait for it to end, or cancel it.');
         }
 

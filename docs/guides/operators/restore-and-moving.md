@@ -33,6 +33,8 @@ Code never travels in a backup, so install the same version of Teme first.
 
    Answer `site` and the server's backups resume. Answer `copy` and the backup places are removed from this server, so a copy never writes into the real site's backups. Until you answer, backups are paused and the Status page says so.
 
+The backup holds the list of plugins and themes installed from the admin, and the restore asks for them again once it has finished: see [Backing up the folder](extensions.md#backing-up-the-folder).
+
 The restore takes a safety backup of whatever the server holds first, unless you pass `teme:backup:restore --without-safety-backup`. It asks before it replaces anything, unless you pass `teme:backup:restore --force`. While it runs, the site is in maintenance mode and `/up` fails on purpose.
 
 ## To move to a new domain

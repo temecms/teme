@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\Import\ExportFiles;
 use Tests\Fixtures\Import\FakeCompanion;
@@ -173,6 +174,25 @@ it('takes the articles first, then the pictures, as a file’s media choice (#71
 
     expect(app(ImportChoices::class)->validatedFile($input, $analysis, $file->id)['choices']['media'])->toBe('later')
         ->and(app(ImportChoices::class)->validatedFile([...$input, 'media' => 'links'], $analysis, $file->id)['choices']['media'])->toBe('links');
+});
+
+it('offers and checks a file’s old attachment pages choice, kept from the site’s last import', function (): void {
+    $file = FileImports::ready('companion-site.xml', $this->admin);
+    $analysis = app(ImportAnalysis::class)->read((string) $file->source_id);
+    $choices = app(ImportChoices::class);
+    $input = [
+        'owner' => (string) $this->admin->id, 'pause' => '1000',
+        'authors' => ['ada' => 'new:editor', 'grace' => 'new:author', 'harbour' => 'to:'.$this->admin->id, 'seo' => 'new:author', 'reader' => 'new:contributor'],
+        'media' => 'download', 'category_base' => 'category', 'tag_base' => 'tag', 'types' => [],
+    ];
+    $default = $analysis->attachmentPagesDefault();
+    $other = $default === 'file' ? 'post' : 'file';
+
+    expect($choices->fileForm($analysis, $file->id, (string) $this->admin->id)['attachmentPages'])->toBe($default)
+        ->and($choices->fileForm($analysis, $file->id, (string) $this->admin->id, ['attachment_pages' => $other])['attachmentPages'])->toBe($other)
+        ->and($choices->validatedFile($input, $analysis, $file->id)['choices']['attachment_pages'])->toBe($default)
+        ->and($choices->validatedFile([...$input, 'attachment_pages' => $other], $analysis, $file->id)['choices']['attachment_pages'])->toBe($other)
+        ->and(fn () => $choices->validatedFile([...$input, 'attachment_pages' => 'home'], $analysis, $file->id))->toThrow(ValidationException::class);
 });
 
 it('checks the old site again on a second plan reload', function (): void {

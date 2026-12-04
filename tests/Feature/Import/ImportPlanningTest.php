@@ -142,6 +142,7 @@ it('offers each choice from the analysis and from Teme, each with its default (I
         'outsideHosts' => [['host' => 'cdn.partner.example', 'count' => 40], ['host' => 'photos.friend.example', 'count' => 12]],
         'pause' => 1000,
         'media' => 'download',
+        'attachmentPages' => 'file',
         'pauses' => [
             ['value' => 0, 'label' => 'No pause'],
             ['value' => 500, 'label' => 'Half a second'],
@@ -180,6 +181,7 @@ it('keeps choices that fit as the run’s choices, with the pause as an option, 
             'owner' => (string) $this->admin->id,
             'outside_images' => ['cdn.partner.example'],
             'media' => 'later',
+            'attachment_pages' => 'file',
         ],
         'pauseMs' => 2000,
     ]);

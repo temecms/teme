@@ -238,6 +238,18 @@ final readonly class SiteAnalysis
     }
 
     /**
+     * Returns where an old attachment page leads by default, from the SEO
+     * plugin the site report names, as that plugin sent it: Rank Math to the
+     * post the file belongs to, Yoast SEO and any other, or none, to the file.
+     *
+     * @since next
+     */
+    public function attachmentPagesDefault(): string
+    {
+        return $this->seo === self::SEO_PLUGINS['rank_math'] ? 'post' : 'file';
+    }
+
+    /**
      * Returns how many languages the site report says Polylang has, or null
      * when it doesn't say Polylang is on.
      *

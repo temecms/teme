@@ -137,6 +137,8 @@ export type ChoicesForm = {
     pause: number;
     /** download, or later: the articles first, then the pictures in the background. */
     media: string;
+    /** file, or post: where an old attachment page leads. */
+    attachmentPages: string;
     pauses: { value: number; label: string }[];
 };
 
@@ -166,6 +168,8 @@ export type FileChoicesForm = {
         value: string;
     }[];
     media: string;
+    /** file, or post: where an old attachment page leads. */
+    attachmentPages: string;
     categoryBase: string;
     tagBase: string;
     /** A real category's and tag's slug from the file, for the examples; empty when it has none. */
@@ -194,6 +198,7 @@ export type RememberedChoices = {
     owner: string;
     outside_images: string[];
     media?: string;
+    attachment_pages?: string;
     pause: number;
 };
 

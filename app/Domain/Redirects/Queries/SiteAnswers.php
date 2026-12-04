@@ -60,6 +60,13 @@ final readonly class SiteAnswers
 
         $file = $this->redirects->oldFile($path);
 
-        return $file === null ? new SiteAnswer(404, null, 'not found') : new SiteAnswer(301, $file, 'old file');
+        if ($file !== null) {
+            return new SiteAnswer(301, $file, 'old file');
+        }
+
+        // An old attachment page of a media item an import brought.
+        $page = $this->redirects->oldAttachmentPage($path);
+
+        return $page === null ? new SiteAnswer(404, null, 'not found') : new SiteAnswer(301, $page, 'old attachment page');
     }
 }
