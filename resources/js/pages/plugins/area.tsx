@@ -1,17 +1,27 @@
-import { Deferred, Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import {
+    Deferred,
+    Head,
+    Link,
+    router,
+    setLayoutProps,
+    usePage,
+} from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { AreaActions } from '@/components/plugins/area/area-actions';
 import { AreaChart } from '@/components/plugins/area/area-chart';
 import { AreaFigures } from '@/components/plugins/area/area-figures';
 import { AreaTable, areaTableAdd } from '@/components/plugins/area/area-table';
+import {
+    PeriodMenu,
+    periodQuery,
+    usePeriodChange,
+} from '@/components/plugins/area/period-menu';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/panel';
-import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { __ } from '@/lib/i18n';
 import type {
@@ -89,7 +99,25 @@ export default function PluginArea(props: PluginAreaPageProps) {
     // The area's home page is the area alone; other pages add the tab after it.
     const onHome =
         tabs[0] !== undefined && (tabs[0].current || current.id === tabs[0].id);
-    const [periodLoading, setPeriodLoading] = useState(false);
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const statisticsBlocks = blocks
+        .filter(
+            (block) =>
+                block.type === 'figures' ||
+                block.type === 'chart' ||
+                block.type === 'table',
+        )
+        .map((block) => `block_${block.id}`);
+    // The period menu and its keys (issue 891): the blocks reload, the page stays.
+    const periodChange = usePeriodChange({
+        url: PluginAreaController.show.url({
+            code: plugin.code,
+            page: current.id,
+        }),
+        query: { t: asks },
+        only: statisticsBlocks,
+    });
+    const periodLoading = periodChange.loading;
 
     setLayoutProps({
         breadcrumbs: onHome
@@ -116,9 +144,7 @@ export default function PluginArea(props: PluginAreaPageProps) {
             }),
             {
                 t: { ...asks, [block]: next },
-                ...(period !== null && period !== undefined
-                    ? { period: period.id }
-                    : {}),
+                ...periodQuery(period),
             },
             {
                 preserveState: true,
@@ -133,37 +159,6 @@ export default function PluginArea(props: PluginAreaPageProps) {
             only: [`block_${block}`],
         });
 
-    const changePeriod = (next: string) => {
-        setPeriodLoading(true);
-        router.get(
-            PluginAreaController.show.url({
-                code: plugin.code,
-                page: current.id,
-            }),
-            { period: next, t: asks },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-                only: [
-                    'period',
-                    ...blocks
-                        .filter(
-                            (block) =>
-                                block.type === 'figures' ||
-                                block.type === 'chart' ||
-                                block.type === 'table',
-                        )
-                        .map((block) => `block_${block.id}` as const),
-                ],
-                onFinish: () => {
-                    setPeriodLoading(false);
-                    document.getElementById('area-period')?.focus();
-                },
-            },
-        );
-    };
-
     const tableBlocks = blocks.filter(
         (block): block is AreaTableBlock => block.type === 'table',
     );
@@ -175,28 +170,12 @@ export default function PluginArea(props: PluginAreaPageProps) {
     const countsReady = counts !== undefined;
     const periodSelect =
         period !== null && period !== undefined ? (
-            <div
-                className="flex min-w-40 flex-col gap-1 max-sm:w-full"
-                data-test="area-period"
-            >
-                <label
-                    htmlFor="area-period"
-                    className="text-small text-ink-3 font-medium"
-                >
-                    {__('Period')}
-                </label>
-                <SelectField
-                    id="area-period"
-                    aria-label={__('Period')}
-                    value={period.id}
-                    options={period.options.map((option) => ({
-                        value: option.id,
-                        label: option.label,
-                    }))}
-                    onValueChange={changePeriod}
-                    className="max-sm:w-full"
-                />
-            </div>
+            <PeriodMenu
+                period={period}
+                refused={errors.period ?? null}
+                onChoose={periodChange.choose}
+                onCompare={periodChange.compare}
+            />
         ) : null;
 
     return (
@@ -291,7 +270,9 @@ export default function PluginArea(props: PluginAreaPageProps) {
                     >
                         {periodLoading
                             ? __('Loading the new period…')
-                            : `${period.range} ${period.compare}`}
+                            : [period.range, period.compare]
+                                  .filter(Boolean)
+                                  .join(' ')}
                     </p>
                 )}
                 {waitingScripts > 0 && (

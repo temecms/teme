@@ -39,6 +39,8 @@ final class BuiltInPreferences
         $registry->register(new PreferenceDefinition('lists.per_page', 'select', 10, 'Rows per page', 'How many posts, pages, media items or comments a list shows before it starts a new page.', options: [10 => '10', 25 => '25', 50 => '50', 100 => '100']));
         $registry->register(new PreferenceDefinition('appearance.mode', 'select', 'system', 'Light or dark', 'Light, dark, or whatever your system is set to.', options: ['light' => 'Light', 'dark' => 'Dark', 'system' => 'Match the system']));
         $registry->register(new PreferenceDefinition('dashboard.getting_started_hidden', 'boolean', false, 'Hide Getting started', 'The checklist a new site shows on Home. Turn this off to see it again.'));
+        // The period menu's Compare switch on a plugin's statistics (issue 891).
+        $registry->register(new PreferenceDefinition('plugins.statistics.compare', 'boolean', true, 'Compare with before', 'Statistics in a plugin’s area show each figure’s change and the period before as a dashed line.'));
 
         // One choice per kind of notice a person may turn off (I-691):
         // Account › Notifications draws them, worded for each person.

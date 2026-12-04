@@ -26,8 +26,10 @@ use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Models\User;
 use Closure;
+use InvalidArgumentException;
 use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\TableQuery;
 
@@ -36,6 +38,9 @@ use Teme\Contracts\Admin\TableQuery;
  */
 final readonly class PluginAreaScreen
 {
+    /** The person's Compare switch, a preference of their own (issue 891). @since next */
+    public const string COMPARE = 'plugins.statistics.compare';
+
     public function __construct(
         private PluginAreas $areas,
         private AreaReads $reads,
@@ -131,13 +136,12 @@ final readonly class PluginAreaScreen
      *
      * @return array<string, mixed>|null
      */
-    public function data(AreaPlugin $plugin, string $page, string $block, string $personId, array $ask = [], ?string $periodId = null): ?array
+    public function data(AreaPlugin $plugin, string $page, string $block, string $personId, array $ask = [], ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): ?array
     {
         $declared = $plugin->area->block($page, $block);
-        $base = AreaContexts::for($plugin->code, $personId);
         $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart'], true)
             || (($declared['type'] ?? null) === 'table' && $this->pageHasStatistics($plugin, $page));
-        $period = $needsPeriod ? AreaPeriods::of(AreaPeriods::id($periodId), $base->timezone) : null;
+        $period = $needsPeriod ? $this->resolve($plugin, $personId, $periodId, $from, $to, $compares) : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
 
         return match ($declared['type'] ?? null) {
@@ -149,12 +153,14 @@ final readonly class PluginAreaScreen
     }
 
     /**
-     * The statistics period the page draws: its id, options, range line parts
-     * and comparison phrase. Null when the page has no figures or charts.
+     * The statistics period the page draws: its id, the menu's groups (and
+     * the flat options), range line parts, the comparison phrase (null when
+     * the person compares nothing), whether they compare, the chart's unit,
+     * and a custom range's dates. Null when the page has no figures or charts.
      *
-     * @return array{id: string, options: list<array{id: string, label: string}>, range: string, compare: string, timezone: string, lower: string, before: string}|null
+     * @return array{id: string, options: list<array{id: string, label: string}>, groups: list<array{id: string, label: string, options: list<array{id: string, label: string, key: string|null}>}>, label: string, range: string, compare: string|null, compares: bool, unit: string, from: string|null, to: string|null, timezone: string, lower: string, before: string}|null
      */
-    public function period(AreaPlugin $plugin, string $page, string $personId, ?string $periodId = null): ?array
+    public function period(AreaPlugin $plugin, string $page, string $personId, ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): ?array
     {
         $current = $plugin->area->page($page);
 
@@ -166,25 +172,103 @@ final readonly class PluginAreaScreen
             return null;
         }
 
+        return $this->periodProps($plugin, $personId, $periodId, $from, $to, $compares);
+    }
+
+    /**
+     * The period's props for any screen that draws the period menu: a page
+     * of the area, or a record's Statistics tab.
+     *
+     * @return array{id: string, options: list<array{id: string, label: string}>, groups: list<array{id: string, label: string, options: list<array{id: string, label: string, key: string|null}>}>, label: string, range: string, compare: string|null, compares: bool, unit: string, from: string|null, to: string|null, timezone: string, lower: string, before: string}
+     *
+     * @since next
+     */
+    public function periodProps(AreaPlugin $plugin, string $personId, ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): array
+    {
         $context = AreaContexts::for($plugin->code, $personId);
-        $period = AreaPeriods::of(AreaPeriods::id($periodId), $context->timezone);
+        $earliest = $this->reads->earliest($plugin, $context);
+        $period = $this->build($context->timezone, $periodId, $from, $to, $compares ?? $this->compares($personId), $earliest);
+        $groups = AreaPeriods::groups($earliest !== null);
+        $label = '';
+
+        foreach ($groups as $group) {
+            foreach ($group['options'] as $option) {
+                if ($option['id'] === $period->id) {
+                    $label = $period->id === AreaPeriod::CUSTOM ? __('Custom range') : $option['label'];
+                }
+            }
+        }
 
         return [
             'id' => $period->id,
             'options' => AreaPeriods::options(),
+            'groups' => $groups,
+            'label' => $label,
             'range' => __(':start to :end, in the :zone time zone.', [
                 'start' => AreaPeriods::shown($period->start, $context->timezone, $context->locale),
                 'end' => AreaPeriods::shown($period->end, $context->timezone, $context->locale),
                 'zone' => $context->timezone,
             ]),
-            'compare' => __('Compared with :start to :end.', [
+            'compare' => $period->compares ? __('Compared with :start to :end.', [
                 'start' => AreaPeriods::shown($period->compareStart, $context->timezone, $context->locale),
                 'end' => AreaPeriods::shown($period->compareEnd, $context->timezone, $context->locale),
-            ]),
+            ]) : null,
+            'compares' => $this->compares($personId, $compares),
+            'unit' => AreaPeriods::unit($period),
+            'from' => $period->id === AreaPeriod::CUSTOM ? $period->start : null,
+            'to' => $period->id === AreaPeriod::CUSTOM ? $period->end : null,
             'timezone' => $context->timezone,
             'lower' => AreaPeriods::lower($period->id),
             'before' => AreaPeriods::before($period->id),
         ];
+    }
+
+    /**
+     * The period this person's blocks read: the asked id, All time from the
+     * plugin's first day, a custom range from its dates, and their Compare
+     * switch. A custom range that is refused, or All time the plugin can't
+     * date, reads as the last 30 days.
+     *
+     * @since next
+     */
+    public function resolve(AreaPlugin $plugin, string $personId, ?string $periodId, ?string $from = null, ?string $to = null, ?bool $compares = null): AreaPeriod
+    {
+        $context = AreaContexts::for($plugin->code, $personId);
+        $earliest = AreaPeriods::id($periodId) === AreaPeriod::ALL_TIME ? $this->reads->earliest($plugin, $context) : null;
+
+        return $this->build($context->timezone, $periodId, $from, $to, $compares ?? $this->compares($personId), $earliest);
+    }
+
+    /**
+     * Whether this person compares with the period before: the Compare
+     * switch they last set, on unless they turned it off. A given answer wins.
+     *
+     * @since next
+     */
+    public function compares(string $personId, ?bool $given = null): bool
+    {
+        if ($given !== null) {
+            return $given;
+        }
+
+        $user = User::query()->find($personId);
+
+        return $user === null || (PreferencesFor::user($user)[self::COMPARE] ?? true) !== false;
+    }
+
+    private function build(string $timezone, ?string $periodId, ?string $from, ?string $to, bool $compares, ?string $earliest): AreaPeriod
+    {
+        $id = AreaPeriods::id($periodId);
+
+        if ($id === AreaPeriod::ALL_TIME) {
+            return AreaPeriods::of($id, $timezone, null, $compares, $earliest);
+        }
+
+        try {
+            return AreaPeriods::of($id, $timezone, null, $compares, $from, $to);
+        } catch (InvalidArgumentException) {
+            return AreaPeriods::of(AreaPeriod::LAST_30_DAYS, $timezone, null, $compares);
+        }
     }
 
     /**

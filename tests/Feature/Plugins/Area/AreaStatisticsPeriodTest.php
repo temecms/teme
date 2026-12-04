@@ -136,9 +136,9 @@ it('writes period dates in the person’s language, in that language’s own ord
 
     expect($shown)->toBe('18 oct. 2026')
         ->and(AreaPeriods::shown('2026-10-18', 'UTC', 'en'))->toBe('Oct 18, 2026')
-        ->and(AreaPeriods::byWeek(AreaPeriod::THIS_YEAR))->toBeTrue()
-        ->and(AreaPeriods::byWeek(AreaPeriod::LAST_90_DAYS))->toBeTrue()
-        ->and(AreaPeriods::byWeek(AreaPeriod::LAST_7_DAYS))->toBeFalse();
+        ->and(AreaPeriods::of(AreaPeriod::THIS_YEAR, 'UTC', new DateTimeImmutable('2026-06-30'))->unit)->toBe(AreaPeriod::UNIT_WEEK)
+        ->and(AreaPeriods::of(AreaPeriod::LAST_90_DAYS, 'UTC')->unit)->toBe(AreaPeriod::UNIT_DAY)
+        ->and(AreaPeriods::of(AreaPeriod::LAST_7_DAYS, 'UTC')->unit)->toBe(AreaPeriod::UNIT_DAY);
 });
 
 it('marks a figures block empty when the plugin returns no figures and declared empty words', function (): void {

@@ -1,0 +1,139 @@
+{
+    "manifest": 1,
+    "name": "tests/tally",
+    "code": "tally",
+    "label": "Tally",
+    "description": "A plugin the tests enable, which counts visits to short links: an overview, a table of links, and each link's own statistics.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Tally\\Tally",
+    "contributes": {
+        "permissions": [
+            {
+                "id": "manage",
+                "label": "Manage links",
+                "description": "Create and change short links, and see their statistics.",
+                "roles": [
+                    "editor"
+                ]
+            }
+        ],
+        "area": {
+            "label": "Links",
+            "description": "Short links and how often they are followed.",
+            "permission": "manage",
+            "menu": "tools",
+            "pages": [
+                {
+                    "id": "overview",
+                    "label": "Overview",
+                    "blocks": [
+                        {
+                            "type": "figures",
+                            "id": "totals",
+                            "items": [
+                                {
+                                    "id": "visits",
+                                    "label": "Visits",
+                                    "format": "number"
+                                },
+                                {
+                                    "id": "share",
+                                    "label": "Share from search",
+                                    "format": "percent"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "chart",
+                            "id": "daily",
+                            "label": "Visits",
+                            "kind": "line",
+                            "series": [
+                                {
+                                    "id": "visits",
+                                    "label": "Visits"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "links",
+                    "label": "Links",
+                    "blocks": [
+                        {
+                            "type": "table",
+                            "id": "links",
+                            "record": "link",
+                            "columns": [
+                                {
+                                    "id": "name",
+                                    "label": "Name",
+                                    "kind": "text"
+                                }
+                            ],
+                            "search": true,
+                            "perPage": 20,
+                            "rowActions": [
+                                "edit"
+                            ],
+                            "bulkActions": []
+                        }
+                    ]
+                }
+            ],
+            "records": [
+                {
+                    "id": "link",
+                    "label": "Link",
+                    "plural": "Links",
+                    "titleField": "name",
+                    "sections": [
+                        {
+                            "id": "basics",
+                            "label": "Basics",
+                            "fields": [
+                                {
+                                    "key": "name",
+                                    "type": "text",
+                                    "label": "Name",
+                                    "required": true,
+                                    "maxLength": 120
+                                },
+                                {
+                                    "key": "target",
+                                    "type": "text",
+                                    "label": "Goes to",
+                                    "maxLength": 200
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "note",
+                    "label": "Note",
+                    "plural": "Notes",
+                    "titleField": "title",
+                    "sections": [
+                        {
+                            "id": "basics",
+                            "label": "Basics",
+                            "fields": [
+                                {
+                                    "key": "title",
+                                    "type": "text",
+                                    "label": "Title",
+                                    "maxLength": 120
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

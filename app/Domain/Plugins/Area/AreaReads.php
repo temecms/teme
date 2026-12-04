@@ -25,12 +25,15 @@ use App\Domain\Plugins\Columns\PluginColumns;
 use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Contracts\Container\Container;
 use Teme\Contracts\Admin\AreaContext;
 use Teme\Contracts\Admin\Chart;
 use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
+use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\HasRecordHeader;
 use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\OffersFieldChoices;
@@ -116,15 +119,17 @@ final class AreaReads
             }
 
             $label = AreaWords::text($plugin->code, is_string($item['label'] ?? null) ? $item['label'] : '');
+            $compares = $context->period !== null && $context->period->compares;
 
             $items[] = [
                 'id' => $item['id'],
                 'label' => $label,
                 'format' => $format,
                 'value' => $value === '' ? null : $value,
-                'change' => $change,
+                // Compare off: core drops the change, whatever the plugin sent (issue 891).
+                'change' => $compares || $context->period === null ? $change : null,
                 'thing' => $label !== '' ? mb_strtolower($label) : null,
-                'before' => $context->period !== null ? AreaPeriods::before($context->period->id) : null,
+                'before' => $compares ? AreaPeriods::before($context->period->id) : null,
             ];
         }
 
@@ -158,7 +163,8 @@ final class AreaReads
         }
 
         $series = [];
-        $before = $context->period !== null ? AreaPeriods::beforeLabel($context->period->id) : null;
+        // Compare off: no dashed series, whatever the plugin sent (issue 891).
+        $before = $context->period !== null && $context->period->compares ? AreaPeriods::beforeLabel($context->period->id) : null;
 
         foreach (is_array($block['series'] ?? null) ? $block['series'] : [] as $one) {
             if (! is_array($one) || ! is_string($one['id'] ?? null)) {
@@ -187,6 +193,40 @@ final class AreaReads
             'series' => $series,
             'failed' => null,
         ];
+    }
+
+    /**
+     * The first day the plugin has data for, as Y-m-d, or null when it
+     * doesn't say, says something else, or the read fails; a day after
+     * today reads as today.
+     *
+     * @since next
+     */
+    public function earliest(AreaPlugin $plugin, AreaContext $context): ?string
+    {
+        if (! $plugin->data instanceof HasAreaEarliest) {
+            return null;
+        }
+
+        $given = $this->call($plugin, 'earliest', fn (PluginArea $data): ?string => $data instanceof HasAreaEarliest ? $data->earliest($context) : null);
+
+        if ($given === null) {
+            return null;
+        }
+
+        $date = is_string($given) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $given) === 1
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $given, new DateTimeZone($context->timezone !== '' ? $context->timezone : 'UTC'))
+            : false;
+
+        if ($date === false || $date->format('Y-m-d') !== $given) {
+            $this->fault($plugin, new AreaAnswerRefused('The earliest day answered with the wrong shape.'));
+
+            return null;
+        }
+
+        $today = (new DateTimeImmutable('now', $date->getTimezone()))->format('Y-m-d');
+
+        return min($given, $today);
     }
 
     /**

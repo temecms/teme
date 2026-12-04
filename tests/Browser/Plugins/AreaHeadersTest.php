@@ -129,7 +129,7 @@ it('draws the period select and range line on overview', function (): void {
     $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="area-period"]\') !== null');
 
-    $page->assertSee('Period')
+    $page->assertAttributeContains('#area-period', 'aria-label', 'Period')
         ->assertSee('Last 30 days')
         ->assertSee('in the')
         ->assertSee('time zone')
@@ -214,8 +214,8 @@ it('shows Loading the new period… and skeletons, then the Last 7 days range', 
         JS);
 
     $page->click('#area-period');
-    cmWaitUntil($page, 'document.querySelector(\'[role="option"]\') !== null');
-    $page->click('[role="option"] >> text="Last 7 days"');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="area-period-option"]\') !== null');
+    $page->click('[data-test="area-period-option"][data-period="last_7_days"]');
 
     cmWaitUntil($page, 'window.__seenPeriodLoading === true');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="area-period-range"]\')?.textContent?.includes("Compared with") === true && !document.body.innerText.includes("Loading the new period…")');
@@ -310,8 +310,8 @@ it('reloads the table beside the figures when the period changes', function (): 
         JS);
 
     $page->click('#area-period');
-    cmWaitUntil($page, 'document.querySelector(\'[role="option"]\') !== null');
-    $page->click('[role="option"] >> text="Last 7 days"');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="area-period-option"]\') !== null');
+    $page->click('[data-test="area-period-option"][data-period="last_7_days"]');
 
     cmWaitUntil($page, 'window.__reloadOnly.some((only) => only.includes("block_ads")) === true');
     cmNoJavaScriptErrors($page);

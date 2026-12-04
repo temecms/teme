@@ -11,6 +11,7 @@ use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\Chart;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
+use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Admin\HasRecordHeader;
 use Teme\Contracts\Admin\HasRowById;
@@ -228,7 +229,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HasPluginArea::class, '1.0.0'],
     [PluginArea::class, '1.0.0'],
     [AreaContext::class, '1.0.0'],
-    [AreaPeriod::class, '1.9.0'],
+    [AreaPeriod::class, '1.9.0', ['__construct' => 'next', 'days' => 'next']],
     [HasRecordHeader::class, '1.9.0'],
     [RecordHeader::class, '1.9.0'],
     [HasAreaCounts::class, '1.9.0'],
@@ -268,6 +269,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [AiSource::class, '1.11.0'],
     [HasRowById::class, '1.11.0'],
     [SaveWarning::class, '1.11.0'],
+    [HasAreaEarliest::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
