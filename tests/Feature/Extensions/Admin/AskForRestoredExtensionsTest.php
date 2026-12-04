@@ -54,7 +54,7 @@ it('asks for the backup’s plugins and themes one at a time, each at its locked
     Process::fake();
 
     $result = ($this->ask)();
-    $first = DB::table('extension_requests')->get();
+    $first = DB::table('extension_requests')->where('status', 'requested')->get();
 
     // Only one request may be open: the first is asked for, the next waits its turn.
     expect($result['asked'])->toBe(['acme/hello', 'acme/skin'])
@@ -194,19 +194,49 @@ it('replaces what an earlier restore left, which comes back inside the restored 
     expect(DB::table('restored_extensions')->where('package', 'acme/stale')->exists())->toBeFalse();
 });
 
-it('counts a cancelled request as a package left out, and a newer restore clears the list', function (): void {
+it('lists a refused package on Install requests with its reason, and the warning clears once it is installed', function (): void {
     extFolder();
     ($this->ask)();
-    DB::table('extension_requests')->where('package', 'acme/hello')->update(['status' => 'cancelled', 'finished_at' => now()]);
+    $failed = DB::table('extension_requests')->where('package', 'acme/private')->first();
 
-    expect(app(ExtensionsFromBackup::class)->banner()?->message)->not->toContain('acme/hello')->toContain('acme/private');
+    expect($failed->status)->toBe('failed')
+        ->and($failed->error)->toBe('That upload is gone. Upload the archive again.')
+        ->and($failed->finished_at)->not->toBeNull()
+        ->and(DB::table('restored_extensions')->where('package', 'acme/private')->value('request_id'))->toBe($failed->id)
+        ->and(app(ExtensionsFromBackup::class)->banner()?->message)->toContain('acme/private');
+
+    // Installed again, by hand.
+    extRequestRow('done', ['package' => 'acme/private', 'requested_at' => now()->addSecond()]);
+
+    expect(app(ExtensionsFromBackup::class)->banner()?->message ?? '')->not->toContain('acme/private');
+});
+
+it('counts a cancelled request as a package that didn’t come back, and a newer restore clears the list', function (): void {
+    extFolder();
+    ($this->ask)();
+    DB::table('extension_requests')->where('package', 'acme/hello')->where('status', 'requested')->update(['status' => 'cancelled', 'finished_at' => now()]);
+
+    expect(app(ExtensionsFromBackup::class)->banner()?->message)->toContain('acme/hello', 'acme/private');
 
     // A newer restore of another backup whose list holds nothing that fails.
-    $this->project = ['require' => new stdClass, 'extra' => []];
-    $this->lock = ['packages' => []];
     app(AskForRestoredExtensions::class)->execute(new AskForRestoredExtensionsInput('01jnewerrun00000000000000', [], []));
 
     expect(app(ExtensionsFromBackup::class)->banner())->toBeNull();
+});
+
+it('uses this server’s Install row over a wrong "packagist" an older Teme wrote into the backup', function (): void {
+    extFolder();
+    $source = strtolower((string) Str::ulid());
+    DB::table('extension_sources')->insert(['id' => $source, 'kind' => 'git', 'label' => 'Acme', 'url' => 'https://git.example.com/acme/hello.git', 'created_at' => now(), 'updated_at' => now()]);
+    extRequestRow('done', ['package' => 'acme/hello', 'action' => 'install', 'source_kind' => 'git', 'source_id' => $source]);
+    $this->project['extra']['teme']['sources']['acme/hello'] = 'packagist';
+
+    ($this->ask)();
+    $row = DB::table('restored_extensions')->where('package', 'acme/hello')->first();
+
+    expect($row->source_kind)->toBe('git')
+        ->and($row->source_id)->toBe($source)
+        ->and(DB::table('extension_requests')->where('package', 'acme/hello')->where('status', 'requested')->value('source_kind'))->toBe('git');
 });
 
 it('keeps the installer going when the table isn’t there', function (): void {

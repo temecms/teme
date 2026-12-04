@@ -67,7 +67,7 @@ The banner repeats the first thing wrong with the backups, in the words of the b
 
 <!-- banner: ExtensionsFromBackup -->
 
-After a site is restored, Teme asks for the plugins and themes the backup listed, one after another, once the installer is running. The banner names the ones it couldn't get back: a package from a private source whose key isn't saved here, one its author has removed, or one from a source this server doesn't allow. Choose **See the install requests**, read why on the request that failed, then install the package again from another source from the Plugins or Themes screen, or leave it out. The banner goes when each is installed or asked for again. An administrator sees it.
+After a site is restored, Teme asks for the plugins and themes the backup listed, one after another, once the installer is running. The banner names the ones it couldn't get back: a package from a private source whose key isn't saved here, one its author has removed, or one from a source this server doesn't allow. Choose **See the install requests**, read why on the request that failed, then install the package again from its source on the Plugins or Themes screen. The banner goes when each is installed again, or when a newer restore replaces the list; there is nothing to remove. An administrator sees it.
 
 ## What to do when the banner says no menu is chosen
 

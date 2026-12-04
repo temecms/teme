@@ -75,8 +75,13 @@ final class AskForRestoredExtensions extends BaseOperation
             }
 
             $from = $this->installedFrom($package);
-            // The source the installer wrote into composer.json first; a request here only when it agrees (never Packagist by default).
+            // The source the installer wrote into composer.json first, but this server's own install record beats a "packagist" an older Teme wrote there for a package it never asked Packagist for. Never Packagist by default.
             $kind = $wanted['source'] ?? ($from->source_kind ?? null);
+
+            if ($kind === 'packagist' && $from !== null && $from->source_kind !== null && $from->source_kind !== 'packagist') {
+                $kind = $from->source_kind;
+            }
+
             $same = $from !== null && $from->source_kind === $kind;
             $request = new RequestExtensionChangeInput(
                 $here !== null && $here['requested'] ? ExtensionAction::Update : ExtensionAction::Install,
@@ -92,8 +97,23 @@ final class AskForRestoredExtensions extends BaseOperation
                 ? __('Teme doesn’t know which source :name came from. Install it again from its source.', ['name' => $package])
                 : $this->requests->refusal($request, behindOpen: true);
             $now = CarbonImmutable::now();
+            $requestId = null;
+
+            if ($reason !== null) {
+                // A package that couldn't come back shows on Install requests as a failed request saying why.
+                $requestId = strtolower((string) Str::ulid());
+                DB::table('extension_requests')->insert([
+                    ...$this->requests->row($request, $requestId),
+                    'source_kind' => $kind,
+                    'status' => RequestStatus::Failed->value,
+                    'error' => $reason,
+                    'finished_at' => $now,
+                ]);
+            }
+
             DB::table('restored_extensions')->insert([
                 'id' => strtolower((string) Str::ulid()),
+                'request_id' => $requestId,
                 'run_id' => $input->runId,
                 'package' => $package,
                 'kind' => $wanted['kind']->value,
