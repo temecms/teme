@@ -8,7 +8,7 @@ import {
     usePage,
 } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { FormPanel } from '@/components/patterns/form-page';
@@ -68,6 +68,16 @@ function RecordStatistics(props: PluginRecordPageProps) {
         query: { tab: 'statistics' },
         only,
     });
+
+    // The blocks are read only once this tab opens (issue 892): fetch them the first time it does.
+    const unread = only.length > 0 && props[only[0] as `block_${string}`] === undefined;
+
+    useEffect(() => {
+        if (unread) {
+            router.reload({ only });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [unread]);
 
     if (period === null || period === undefined) {
         return null;

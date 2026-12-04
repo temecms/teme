@@ -322,9 +322,13 @@ final class PluginAreaController extends Controller
             $compares = $screen->compares($personId);
             $period = $screen->periodProps($plugin, $personId, $periodId, $from, $to, $compares);
 
+            // The plugin is asked only once the Statistics tab opens: deferred on `?tab=statistics`, otherwise optional and fetched by the tab.
+            $statisticsOpen = $request->query('tab') === 'statistics';
+
             foreach ($statistics as $block) {
                 $blockId = (string) $block['id'];
-                $blocks["block_{$blockId}"] = Inertia::defer(fn (): ?array => $screen->recordData($plugin, $record, $id, $blockId, $personId, $period['id'], $from, $to, $compares), "block_{$blockId}");
+                $read = fn (): ?array => $screen->recordData($plugin, $record, $id, $blockId, $personId, $period['id'], $from, $to, $compares);
+                $blocks["block_{$blockId}"] = $statisticsOpen ? Inertia::defer($read, "block_{$blockId}") : Inertia::optional($read);
             }
         }
 

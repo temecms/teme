@@ -103,11 +103,11 @@ afterEach(function (): void {
 });
 
 it('draws a record’s own figures and chart, for that record and never another', function (): void {
-    ($this->link)($this->editor, '2', ['period' => AreaPeriod::LAST_7_DAYS])
+    ($this->link)($this->editor, '2', ['period' => AreaPeriod::LAST_7_DAYS, 'tab' => 'statistics'])
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('plugins/record')
-            ->where('tab', 'details')
+            ->where('tab', 'statistics')
             ->where('statistics.0.type', 'figures')
             ->where('statistics.0.items.0.label', 'Visits')
             ->where('statistics.1.type', 'chart')
@@ -125,6 +125,31 @@ it('draws a record’s own figures and chart, for that record and never another'
     expect($asked)->toHaveCount(2)
         ->and($asked->every(fn (array $call): bool => $call[1][0] === 'link' && $call[1][1] === '2'))->toBeTrue()
         ->and($asked->first()[1][3]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS);
+});
+
+it('asks the plugin for nothing while the record opens on Details, and for its figures once Statistics opens', function (): void {
+    $details = ($this->link)($this->editor, '1')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'details')
+            ->where('statistics.0.type', 'figures')
+            ->missing('block_link-totals')
+            ->missing('block_link-daily'));
+
+    expect(collect(TallyArea::$calls)->pluck(0)->intersect(['recordFigures', 'recordChart'])->all())->toBe([]);
+
+    // The tab asks for the blocks with a partial reload on the same address.
+    $this->actingAs($this->editor)
+        ->get(route('plugins.area.edit', ['code' => 'tally', 'record' => 'link', 'id' => '1']), [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $details->viewData('page')['version'],
+            'X-Inertia-Partial-Component' => 'plugins/record',
+            'X-Inertia-Partial-Data' => 'block_link-totals,block_link-daily',
+        ])
+        ->assertOk()
+        ->assertJsonPath('props.block_link-totals.items.0.label', 'Visits');
+
+    expect(collect(TallyArea::$calls)->pluck(0)->intersect(['recordFigures', 'recordChart'])->values()->all())->toBe(['recordFigures', 'recordChart']);
 });
 
 it('opens the Statistics tab from the address', function (): void {
@@ -156,7 +181,7 @@ it('shows one line in place of a block whose read fails or runs slow, and the fo
         return new Chart(['2026-11-01'], ['visits' => [1]]);
     };
 
-    ($this->link)($this->editor, '1')
+    ($this->link)($this->editor, '1', ['tab' => 'statistics'])
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('values.name', 'Spring launch')
