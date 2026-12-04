@@ -16,6 +16,9 @@ use Teme\Contracts\Plugins\Plugin;
  */
 final class Inserts implements InsertionContributor, Plugin
 {
+    /** @var list<Insertion>|null what it gives in place of its own; null for its own */
+    public static ?array $gives = null;
+
     public function register(Hooks $hooks): void
     {
         //
@@ -28,7 +31,7 @@ final class Inserts implements InsertionContributor, Plugin
 
     public function insertions(ArticleFacts $article): array
     {
-        return [
+        return self::$gives ?? [
             new Insertion('inserts.after-2', Position::afterParagraph(2), '<div data-test="insertion">Inserted</div>'),
         ];
     }
