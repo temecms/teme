@@ -75,7 +75,7 @@ final readonly class MenusPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
-        if (LeftBehind::of($context->choices)->has('menus')) {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::MENUS)) {
             return [];
         }
 

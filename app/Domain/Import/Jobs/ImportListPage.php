@@ -36,8 +36,10 @@ use App\Domain\Import\Phases\ImportStopped;
 use App\Domain\Import\Phases\ListPhase;
 use App\Domain\Import\Phases\Media\MediaPhase;
 use App\Domain\Import\Phases\Media\MediaRestPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportRuns;
 use App\Domain\Import\Source\SourcePage;
@@ -85,6 +87,9 @@ final class ImportListPage implements ShouldQueue
      * inside $timeout (#254).
      */
     public const int SECONDS = 45;
+
+    /** Where an item's hash reads the kinds its run left behind: no key WordPress sends. */
+    private const string LEFT_KEY = 'teme_left_behind';
 
     public function __construct(
         public readonly string $runId,
@@ -245,7 +250,12 @@ final class ImportListPage implements ShouldQueue
                 continue;
             }
 
-            $hash = ImportMap::hashOf(self::hashable($item), $list->ignore);
+            // A kind left behind on Choose is passed over whole: nothing is written of it (issue 656).
+            if ($phase instanceof PassesOverLeftKinds && $phase->leftBehind($item, $context)) {
+                continue;
+            }
+
+            $hash = ImportMap::hashOf(self::hashable($item, $context), $list->ignore);
 
             if (! ImportMap::wants($map->entry($sourceId, $ref), $hash)) {
                 continue;
@@ -303,16 +313,27 @@ final class ImportListPage implements ShouldQueue
      * The item as its hash reads it: a post's password keyed with the site's
      * key first, so the map holds no unkeyed hash a copy of the database
      * could test guesses against, while a changed password still changes the
-     * hash; any other item as it is (I-1700). The phase reads the item itself.
+     * hash; any other item as it is (I-1700). The kinds the run leaves
+     * behind are read with it, so a later run that brings a kind back
+     * imports each item again with it, while a catch-up leaving the same
+     * kinds skips what didn't change (issue 656). The phase reads the item
+     * itself.
      *
      * @param  array<string, mixed>  $item
      *
      * @return array<string, mixed>
      */
-    private static function hashable(array $item): array
+    private static function hashable(array $item, ImportContext $context): array
     {
         if (is_string($item['password'] ?? null) && $item['password'] !== '') {
             $item['password'] = hash_hmac('sha256', $item['password'], (string) config('app.key'));
+        }
+
+        $left = LeftBehind::of($context->choices)->kinds();
+
+        if ($left !== []) {
+            sort($left);
+            $item[self::LEFT_KEY] = $left;
         }
 
         return $item;

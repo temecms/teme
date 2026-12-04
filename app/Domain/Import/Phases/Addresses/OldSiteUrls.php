@@ -47,14 +47,26 @@ final readonly class OldSiteUrls
      */
     public static function kindsFor(ImportContext $context): array
     {
-        $left = LeftBehind::of($context->choices);
+        return self::kindsLeaving(LeftBehind::of($context->choices), $context->keepsOldSiteMedia());
+    }
+
+    /**
+     * The kinds of addresses asked of the old site when $left is left behind,
+     * less its media's too when $mediaKept: they stay on the old site.
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public static function kindsLeaving(LeftBehind $left, bool $mediaKept = false): array
+    {
         $omit = [];
 
-        if ($context->keepsOldSiteMedia() || $left->has('media')) {
+        if ($mediaKept || $left->has(LeftBehind::MEDIA)) {
             $omit = [...$omit, ...self::MEDIA_KINDS];
         }
 
-        if ($left->has('people')) {
+        if ($left->has(LeftBehind::PEOPLE)) {
             $omit[] = 'author';
         }
 
@@ -93,30 +105,6 @@ final readonly class OldSiteUrls
         }
 
         return false;
-    }
-
-    /**
-     * The count of addresses left out by choice, and the words for what was
-     * left: null when nothing that has addresses was left behind. The count
-     * is null when the analysis didn't count one of the kinds.
-     *
-     * @return array{kinds: list<string>, labels: list<string>, count: int|null}|null
-     *
-     * @since next
-     */
-    public static function leftOut(LeftBehind $left): ?array
-    {
-        $kinds = $left->addressKindsLeft();
-
-        if ($kinds === []) {
-            return null;
-        }
-
-        $counts = $left->counts();
-        $known = array_filter(array_map(fn (string $kind): ?int => $counts[$kind] ?? null, $kinds), fn (?int $count): bool => $count !== null);
-        $labels = array_map(fn (string $kind): string => mb_strtolower(LeftBehind::LABELS[$kind]), $kinds);
-
-        return ['kinds' => $kinds, 'labels' => $labels, 'count' => count($known) === count($kinds) ? array_sum($known) : null];
     }
 
     /**

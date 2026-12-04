@@ -48,14 +48,19 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
 use App\Domain\Import\Phases\Media\ImportedMedia;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
+use App\Domain\Import\Queries\ImportSources;
+use App\Domain\Import\Source\SourceReaders;
+use App\Domain\Import\Source\SourceRefused;
 use App\Domain\Import\Translations\ImportedLanguages;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\OutsideImage;
+use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Taxonomy\TermRules;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
@@ -68,7 +73,7 @@ use Illuminate\Support\Str;
 use LogicException;
 use Teme\Contracts\Settings\SettingsReader;
 
-final class ContentPhase implements ListPhase, PreparesObjects
+final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObjects
 {
     /** Items a page: the companion's own default without rendered pages. */
     public const int PAGE = 50;
@@ -105,6 +110,8 @@ final class ContentPhase implements ListPhase, PreparesObjects
         private readonly TaxonomyRegistry $taxonomies,
         private readonly FieldRegistry $fields,
         private readonly SettingsReader $settings,
+        private readonly ImportSources $sources,
+        private readonly SourceReaders $readers,
     ) {}
 
     public function key(): string
@@ -134,7 +141,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
 
         foreach ($this->types->all() as $type) {
             // Posts and pages left behind on Choose are never asked for; reusable blocks and custom types still are.
-            if ($type->listed && $type->wordpress !== null && ! self::leftBehind($type->key, $left)) {
+            if ($type->listed && $type->wordpress !== null && ! $left->hasContentType($type->key)) {
                 $types[] = $type->wordpress;
             }
         }
@@ -149,18 +156,26 @@ final class ContentPhase implements ListPhase, PreparesObjects
         return [new ImportList('content', $query, self::PAGE, ['comment_count'])];
     }
 
+    /**
+     * A post or page of a kind the person left behind, or a draft, pending
+     * or scheduled item when they left those out: never written, never
+     * said, whatever the list sent (issue 656).
+     */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        $type = $this->typeOf($item);
+
+        if ($type !== null && LeftBehind::of($context->choices)->hasContentType($type->key)) {
+            return true;
+        }
+
+        return $context->choice('drafts', true) === false
+            && ! in_array($item['status'] ?? null, explode(',', self::PUBLISHED_STATUSES), true);
+    }
+
     public function identify(ImportList $list, array $item, int|string $key): SourceRef
     {
         return SourceRef::of('post', (int) $item['id']);
-    }
-
-    /**
-     * Whether a content type's items were left behind on Choose: posts for
-     * the post type, pages for the page type; a custom type never is.
-     */
-    private static function leftBehind(string $typeKey, LeftBehind $left): bool
-    {
-        return $left->hasContentType($typeKey);
     }
 
     /**
@@ -183,7 +198,45 @@ final class ContentPhase implements ListPhase, PreparesObjects
             new ImportedMedia($context->sourceId),
             new MapTargets($context->sourceId, $context->keepsOldSiteMedia(), $context->bringsMediaLater()),
             new ConversionItem((int) $ref->id, self::shortcodes($item)),
-        ), $this->site);
+        ), $this->site, $this->liveFeatured($item, $context));
+    }
+
+    /**
+     * A live site's featured image when its media stay on the old site as
+     * links: its attachment as the companion lists it, asked for by its ID,
+     * so the post keeps showing it from there (issue 656). Null for a file,
+     * for media that come across, for an attachment Teme has, or when the
+     * companion doesn't answer.
+     *
+     * @param  array<string, mixed>  $item
+     *
+     * @return array<string, mixed>|null
+     */
+    private function liveFeatured(array $item, ImportContext $context): ?array
+    {
+        $featured = self::number($item['featured_media'] ?? null);
+
+        if ($featured < 1 || $context->readsFile() || ! $context->keepsOldSiteMedia() || $context->bringsMediaLater()
+            || (new ImportedMedia($context->sourceId))->attachment($featured) !== null) {
+            return null;
+        }
+
+        $source = $this->sources->find($context->sourceId);
+
+        if ($source === null) {
+            return null;
+        }
+
+        try {
+            // The media list pages by ID: the one page after the ID before it starts with this attachment, when WordPress has it.
+            $page = $this->readers->forSource($source)->page('media', [], $featured - 1, 1);
+        } catch (SourceRefused|AddressRefused) {
+            return null;
+        }
+
+        $row = $page->items[0] ?? null;
+
+        return is_array($row) && self::number($row['id'] ?? null) === $featured ? $row : null;
     }
 
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult
@@ -216,10 +269,11 @@ final class ContentPhase implements ListPhase, PreparesObjects
         }
 
         $entry = $this->map->entry($context->sourceId, $ref);
+        $featured = $prepared->featured;
 
         return $entry?->teme_id !== null
-            ? $this->again($ref, $entry, $item, $type, $state, $conversion, $site, $context)
-            : $this->create($ref, $item, $type, $state, $conversion, $site, $context);
+            ? $this->again($ref, $entry, $item, $type, $state, $conversion, $site, $context, $featured)
+            : $this->create($ref, $item, $type, $state, $conversion, $site, $context, $featured);
     }
 
     /**
@@ -227,8 +281,9 @@ final class ContentPhase implements ListPhase, PreparesObjects
      *
      * @param  array<string, mixed>  $item
      * @param  array{status: string, visibility: string|null, trashed: bool, dropped: bool}  $state
+     * @param  array<string, mixed>|null  $featured  a live site's featured attachment as the companion listed it
      */
-    private function create(SourceRef $ref, array $item, ContentType $type, array $state, Conversion $conversion, ConversionSite $site, ImportContext $context): ImportResult
+    private function create(SourceRef $ref, array $item, ContentType $type, array $state, Conversion $conversion, ConversionSite $site, ImportContext $context, ?array $featured = null): ImportResult
     {
         $id = strtolower((string) Str::ulid());
         // Created in its language at its old address, linked to its translations at the end (I-3446).
@@ -245,7 +300,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
             }
         }
 
-        [$decided, $decideNotes, $extra] = $this->decide($ref, $item, $type, $state, $conversion, $site, $context, $language);
+        [$decided, $decideNotes, $extra] = $this->decide($ref, $item, $type, $state, $conversion, $site, $context, $language, $featured);
         $notes = [...$notes, ...$decideNotes];
         $same = $this->sameHere($decided, $context->sourceId);
 
@@ -270,8 +325,9 @@ final class ContentPhase implements ListPhase, PreparesObjects
      *
      * @param  array<string, mixed>  $item
      * @param  array{status: string, visibility: string|null, trashed: bool, dropped: bool}  $state
+     * @param  array<string, mixed>|null  $featured  a live site's featured attachment as the companion listed it
      */
-    private function again(SourceRef $ref, ImportMapEntry $entry, array $item, ContentType $type, array $state, Conversion $conversion, ConversionSite $site, ImportContext $context): ImportResult
+    private function again(SourceRef $ref, ImportMapEntry $entry, array $item, ContentType $type, array $state, Conversion $conversion, ConversionSite $site, ImportContext $context, ?array $featured = null): ImportResult
     {
         $contentId = (string) $entry->teme_id;
         $content = Content::withTrashed()->find($contentId);
@@ -298,7 +354,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
                 : self::changedHere());
         }
 
-        [$decided, $notes, $extra] = $this->decide($ref, $item, $type, $state, $conversion, $site, $context, $content->language);
+        [$decided, $notes, $extra] = $this->decide($ref, $item, $type, $state, $conversion, $site, $context, $content->language, $featured);
         [$decided, $slugNotes] = $this->freeSlug($decided, $contentId, $context);
         $written = app(UpdateImportedContent::class)->execute(new UpdateImportedContentInput($contentId, $record, $decided, $context->actorId()));
 
@@ -348,12 +404,13 @@ final class ContentPhase implements ListPhase, PreparesObjects
      *
      * @param  array<string, mixed>  $item
      * @param  array{status: string, visibility: string|null, trashed: bool, dropped: bool}  $state
+     * @param  array<string, mixed>|null  $liveFeatured  a live site's featured attachment as the companion listed it
      *
      * @return array{0: ImportedItem, 1: list<ImportMessage>, 2: array{pending_canonical: string|null, missing: bool, waiting: list<string>, featured: int|null}}
      *
      * @throws ImportFailed when nobody can own it
      */
-    private function decide(SourceRef $ref, array $item, ContentType $type, array $state, Conversion $conversion, ConversionSite $site, ImportContext $context, ?string $language): array
+    private function decide(SourceRef $ref, array $item, ContentType $type, array $state, Conversion $conversion, ConversionSite $site, ImportContext $context, ?string $language, ?array $liveFeatured = null): array
     {
         $now = CarbonImmutable::now('UTC');
         $title = WordPressPost::title($item);
@@ -398,6 +455,13 @@ final class ContentPhase implements ListPhase, PreparesObjects
                     $outside = self::outsideFeatured($context, $featured, $site);
                     $waiting = ["a:{$featured}", ...($outside['key'] === null ? [] : [$outside['key']])];
                     $waitingFeatured = $featured;
+
+                    if ($outside['value'] !== null) {
+                        $fields[BuiltInFields::FEATURED_IMAGE] = $outside['value'];
+                    }
+                } elseif ($context->keepsOldSiteMedia()) {
+                    // Media kept on the old site as links, chosen or left behind on Choose: the featured image keeps showing from there (issue 656).
+                    $outside = self::outsideFeatured($context, $featured, $site, $liveFeatured);
 
                     if ($outside['value'] !== null) {
                         $fields[BuiltInFields::FEATURED_IMAGE] = $outside['value'];
@@ -460,6 +524,8 @@ final class ContentPhase implements ListPhase, PreparesObjects
             visibility: Visibility::from($state['visibility'] ?? 'public'),
             password: WordPressPost::password($item),
             language: $language,
+            // Categories or tags left behind: an item keeps those an earlier import gave it (issue 656).
+            keptTaxonomies: array_values(array_filter($type->taxonomies, fn (string $key): bool => LeftBehind::of($context->choices)->hasTaxonomy($key))),
         );
 
         return [$decided, $notes, ['pending_canonical' => $seo['pendingCanonical'], 'missing' => $missing, 'waiting' => $waiting, 'featured' => $waitingFeatured]];
@@ -566,11 +632,13 @@ final class ContentPhase implements ListPhase, PreparesObjects
             return [$mapped, []];
         }
 
-        $missing = new ImportMessage('post.author-missing', 'Its author on the old site didn’t come across as a person here, so it’s credited to the person you chose under Items whose author is gone.');
+        // People left behind on Choose: every item is the owner's, as the person chose, and that's no warning (issue 656).
+        $chosen = LeftBehind::of($context->choices)->has(LeftBehind::PEOPLE);
+        $missing = $chosen ? [] : [new ImportMessage('post.author-missing', 'Its author on the old site didn’t come across as a person here, so it’s credited to the person you chose under Items whose author is gone.')];
 
         foreach ([$context->choice('owner'), $context->actorId()] as $candidate) {
             if (is_string($candidate) && ctype_digit($candidate) && User::query()->whereKey($candidate)->exists()) {
-                return [$candidate, [$missing]];
+                return [$candidate, $missing];
             }
         }
 
@@ -580,7 +648,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
             throw new ImportFailed(ImportMessage::error('post.no-owner', 'Its author on the old site didn’t come across, and Teme has no administrator to own it, so it wasn’t imported.'));
         }
 
-        return [(string) $first, [$missing]];
+        return [(string) $first, $missing];
     }
 
     /**
@@ -771,19 +839,22 @@ final class ContentPhase implements ListPhase, PreparesObjects
     }
 
     /**
-     * An export file's featured image while its file is on the way: the old
-     * site's address, size and alt text as the file gives them, and the
-     * file's waiting key; nothing to show for a live site, whose post names
-     * only the attachment's ID, for a file that isn't an image, nor for an
-     * address on another site than the old one's (issue 737).
+     * A featured image shown from the old site: its address, size and alt
+     * text as the export file gives them, or as the companion listed them
+     * ($listed, for a live site whose media stay there as links), and the
+     * file's waiting key; nothing to show for a live site's post with no
+     * such listing, for a file that isn't an image, nor for an address on
+     * another site than the old one's (issue 737).
+     *
+     * @param  array<string, mixed>|null  $listed
      *
      * @return array{value: array{source: string, width: int, height: int, alt: string|null, decorative: false}|null, key: string|null}
      */
-    private static function outsideFeatured(ImportContext $context, int $attachmentId, ConversionSite $site): array
+    private static function outsideFeatured(ImportContext $context, int $attachmentId, ConversionSite $site, ?array $listed = null): array
     {
-        $payload = $context->fileId === null ? null : DB::table('import_file_rows')
+        $payload = $listed !== null || $context->fileId === null ? null : DB::table('import_file_rows')
             ->where('file_id', $context->fileId)->where('list', ItemRows::MEDIA)->where('object_id', $attachmentId)->value('payload');
-        $row = is_string($payload) ? (array) json_decode($payload, true) : [];
+        $row = $listed ?? (is_string($payload) ? (array) json_decode($payload, true) : []);
         $file = is_string($row['file'] ?? null) && $row['file'] !== '' ? 'f:'.ImageTrace::original(strtolower($row['file'])) : null;
         $url = is_string($row['url'] ?? null) ? $row['url'] : '';
         $width = is_array($row['metadata'] ?? null) ? ($row['metadata']['width'] ?? null) : null;

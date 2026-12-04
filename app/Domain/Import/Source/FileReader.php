@@ -60,9 +60,9 @@ final class FileReader implements SourceReader
     public function page(string $list, array $query, int $afterId, int $limit): SourcePage
     {
         return match ($list) {
-            ItemRows::USERS => $this->left()->has('people') ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
-            ItemRows::MEDIA => $this->left()->has('media') ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
-            ItemRows::COMMENTS => ($this->choices['comments'] ?? true) === false || $this->left()->has('comments') ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
+            ItemRows::USERS => $this->left()->has(LeftBehind::PEOPLE) ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
+            ItemRows::MEDIA => $this->left()->has(LeftBehind::MEDIA) ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
+            ItemRows::COMMENTS => ($this->choices['comments'] ?? true) === false || $this->left()->has(LeftBehind::COMMENTS) ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
             ItemRows::TERMS => $this->termPage($afterId, $limit),
             ItemRows::CONTENT => $this->content($query, $afterId, $limit),
             'urls' => $this->urls((string) ($query['kind'] ?? ''), $afterId, $limit),
@@ -75,7 +75,7 @@ final class FileReader implements SourceReader
         return match ($list) {
             'analyze' => ['report' => $this->report()],
             'settings' => $this->settings(),
-            'menus' => $this->left()->has('menus') ? ['menus' => [], 'navigation' => [], 'assigned_locations' => []] : $this->menus(),
+            'menus' => $this->left()->has(LeftBehind::MENUS) ? ['menus' => [], 'navigation' => [], 'assigned_locations' => []] : $this->menus(),
             // A reader's languages become the site's; a WordPress file's Polylang terms only warn.
             'languages' => $this->languages(),
             'urls' => ['items' => [['id' => 0, 'kind' => 'home', 'url' => $this->home().'/']]],
@@ -374,11 +374,11 @@ final class FileReader implements SourceReader
 
         $gone = [];
 
-        if ($this->left()->has('posts')) {
+        if ($this->left()->hasPosts()) {
             $gone[] = 'post';
         }
 
-        if ($this->left()->has('pages')) {
+        if ($this->left()->hasPages()) {
             $gone[] = 'page';
         }
 

@@ -46,7 +46,7 @@ final readonly class CommentCountsStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
-        if (LeftBehind::of($context->choices)->has('comments')) {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::COMMENTS)) {
             return StepResult::done();
         }
 

@@ -67,12 +67,12 @@ final readonly class SiteAnalysis
 
     /**
      * The analysis of a site report, as the companion's analyze answers it.
-     * A live site also lists redirects and site settings among what comes
-     * across (issue 656); an export file does not.
+     * A live site, read with $live, also lists redirects and site settings
+     * among what comes across (issue 656); an export file does not.
      *
      * @param  array<mixed>  $report
      */
-    public static function fromReport(array $report, bool $live = true): self
+    public static function fromReport(array $report, bool $live = false): self
     {
         $sections = self::map($report['sections'] ?? null);
         $contentTypes = self::map($sections['content_types'] ?? null);

@@ -80,11 +80,10 @@ final readonly class FidelityStep implements StepPhase
 
         $left = LeftBehind::of($context->choices);
         $kept = $this->keptTypes($left);
-        $notes = $cursor === null ? self::leftOut($left) : [];
 
-        // Posts and pages left behind on Choose have no words here to compare.
+        // Posts and pages left behind on Choose have no words here to compare; the report lists them as left (issue 656).
         if ($kept === [] && $left->any()) {
-            return StepResult::done($notes);
+            return StepResult::done();
         }
 
         $started = microtime(true);
@@ -93,11 +92,11 @@ final readonly class FidelityStep implements StepPhase
         $query = ['types' => implode(',', array_values($kept)), 'statuses' => self::STATUSES, 'include' => 'rendered'];
 
         do {
-            $due = self::due($context->sourceId, $position, $left->has('posts') || $left->has('pages') ? array_keys($kept) : null);
+            $due = self::due($context->sourceId, $position, $left->contentKindsLeft() !== [] ? array_keys($kept) : null);
 
             // A batch cut short is read again from the same place: what it checked is no longer due.
             if (! $this->check($due, $context, $reader, $query, $started, $reads)) {
-                return StepResult::continueAt($position === '' ? '0' : $position, $notes);
+                return StepResult::continueAt($position === '' ? '0' : $position);
             }
 
             if ($due !== []) {
@@ -105,32 +104,7 @@ final readonly class FidelityStep implements StepPhase
             }
         } while (count($due) === self::BATCH && microtime(true) - $started < self::BUDGET);
 
-        return count($due) < self::BATCH ? StepResult::done($notes) : StepResult::continueAt($position, $notes);
-    }
-
-    /**
-     * One note, said once at the start, of the posts and pages left out of
-     * the comparison because they were left behind by choice.
-     *
-     * @return list<ImportMessage>
-     */
-    private static function leftOut(LeftBehind $left): array
-    {
-        $kinds = $left->contentKindsLeft();
-
-        if ($kinds === []) {
-            return [];
-        }
-
-        $counts = $left->counts();
-        $known = array_filter(array_map(fn (string $kind): ?int => $counts[$kind] ?? null, $kinds), fn (?int $count): bool => $count !== null);
-        $count = count($known) === count($kinds) ? array_sum($known) : null;
-        $what = implode(' and ', $kinds);
-        $words = $count === null
-            ? "The {$what} you left behind weren’t compared with WordPress."
-            : ($count === 1 ? "1 of the {$what} you left behind wasn’t compared with WordPress." : number_format($count)." of the {$what} you left behind weren’t compared with WordPress.");
-
-        return [new ImportMessage('fidelity.left-behind', $words, ['kinds' => $kinds, 'count' => $count])];
+        return count($due) < self::BATCH ? StepResult::done() : StepResult::continueAt($position);
     }
 
     /**
@@ -162,10 +136,10 @@ final readonly class FidelityStep implements StepPhase
     private static function due(string $sourceId, string $after, ?array $typeKeys = null): array
     {
         return DB::table('import_map as m')
-            ->join('contents as c', 'c.id', '=', 'm.teme_id')
+            ->join('contents', 'contents.id', '=', 'm.teme_id')
             ->where('m.source_id', $sourceId)->where('m.object_type', self::OBJECT)->where('m.object_id', '>', $after)
-            ->where('m.teme_type', 'content')->whereNull('c.deleted_at')->when($typeKeys !== null, fn ($rows) => $rows->whereIn('c.type', $typeKeys))
-            ->whereRaw("c.working_revision_id::text IS DISTINCT FROM (m.facts->>'checked')")
+            ->where('m.teme_type', 'content')->whereNull('contents.deleted_at')->when($typeKeys !== null, fn ($rows) => $rows->whereIn('contents.type', $typeKeys))
+            ->whereRaw("contents.working_revision_id::text IS DISTINCT FROM (m.facts->>'checked')")
             ->orderBy('m.object_id')->limit(self::BATCH)
             ->get(['m.object_id', 'm.teme_id', 'm.facts'])->all();
     }

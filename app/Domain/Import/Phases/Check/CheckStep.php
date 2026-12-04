@@ -96,7 +96,7 @@ final readonly class CheckStep implements StepPhase
 
         $host = OldSiteUrls::hostOf($context->sourceId);
         $started = microtime(true);
-        $messages = $cursor === null ? self::leftOut($context) : [];
+        $messages = [];
         $others = [];
         $left = LeftBehind::of($context->choices);
         // The old file addresses the uploads rule answers, and the address totals and count, across jobs after the cursor's |.
@@ -172,36 +172,12 @@ final readonly class CheckStep implements StepPhase
 
         if ($context->bringsMediaLater()) {
             $messages[] = new ImportMessage('check.media-later', "The media files come after the articles, in the background: until each one is copied here, posts show it from {$host}. Keep that site up until the pictures are done.", ['host' => $host]);
-        } elseif ($kept && $context->fileId !== null) {
+        } elseif ($kept && $context->fileId !== null && ! $left->has(LeftBehind::MEDIA)) {
+            // Media left behind on Choose are listed on the report as left, never as a warning (issue 656).
             $messages = [...$messages, ...self::keptMedia($context->fileId, $context->sourceId, $host)];
         }
 
         return StepResult::done($messages);
-    }
-
-    /**
-     * One note, said once at the start of a check, of the addresses left
-     * unchecked because their kinds were left behind by choice: a note, never
-     * an error, so "Ready to switch" isn't held up by what the person chose.
-     *
-     * @return list<ImportMessage>
-     */
-    private static function leftOut(ImportContext $context): array
-    {
-        $left = OldSiteUrls::leftOut(LeftBehind::of($context->choices));
-
-        if ($left === null) {
-            return [];
-        }
-
-        $what = implode(', ', $left['labels']);
-        $words = $left['count'] === null
-            ? "The old addresses of {$what} weren’t checked, because you chose to leave them behind."
-            : ($left['count'] === 1
-                ? "1 old address of {$what} wasn’t checked, because you chose to leave it behind."
-                : number_format($left['count'])." old addresses of {$what} weren’t checked, because you chose to leave them behind.");
-
-        return [new ImportMessage('check.left-behind', $words, ['kinds' => $left['kinds'], 'count' => $left['count']])];
     }
 
     /**

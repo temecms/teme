@@ -18,13 +18,43 @@ use App\Domain\Types\CoreTypes;
 
 final readonly class LeftBehind
 {
+    /** The kind for the core post type's items. */
+    public const string POSTS = 'posts';
+
+    /** The kind for the core page type's items. */
+    public const string PAGES = 'pages';
+
+    /** The kind for the media library's files. */
+    public const string MEDIA = 'media';
+
+    /** The kind for the core category taxonomy's terms. */
+    public const string CATEGORIES = 'categories';
+
+    /** The kind for the core tag taxonomy's terms. */
+    public const string TAGS = 'tags';
+
+    /** The kind for the old site's people. */
+    public const string PEOPLE = 'people';
+
+    /** The kind for readers' comments. */
+    public const string COMMENTS = 'comments';
+
+    /** The kind for menus. */
+    public const string MENUS = 'menus';
+
+    /** The kind for the old site's redirect rules (a live site only). */
+    public const string REDIRECTS = 'redirects';
+
+    /** The kind for the old site's settings (a live site only). */
+    public const string SETTINGS = 'settings';
+
     /**
      * Every kind a live site may leave behind, in the plan's order.
      *
      * @var list<string>
      */
     public const array LIVE = [
-        'posts', 'pages', 'media', 'categories', 'tags', 'people', 'comments', 'menus', 'redirects', 'settings',
+        self::POSTS, self::PAGES, self::MEDIA, self::CATEGORIES, self::TAGS, self::PEOPLE, self::COMMENTS, self::MENUS, self::REDIRECTS, self::SETTINGS,
     ];
 
     /**
@@ -33,7 +63,7 @@ final readonly class LeftBehind
      * @var list<string>
      */
     public const array FILE = [
-        'posts', 'pages', 'media', 'categories', 'tags', 'people', 'comments', 'menus',
+        self::POSTS, self::PAGES, self::MEDIA, self::CATEGORIES, self::TAGS, self::PEOPLE, self::COMMENTS, self::MENUS,
     ];
 
     /**
@@ -44,11 +74,11 @@ final readonly class LeftBehind
      * @var array<string, list<string>>
      */
     private const array PHASES = [
-        'people' => ['users', 'authors-waiting'],
-        'comments' => ['comments', 'comment-pages', 'comment-counts'],
-        'menus' => ['menus', 'unplaced-menus'],
-        'redirects' => ['redirects'],
-        'settings' => ['settings'],
+        self::PEOPLE => ['users', 'authors-waiting'],
+        self::COMMENTS => ['comments', 'fediverse-replies', 'comment-counts', 'comment-pages'],
+        self::MENUS => ['menus', 'unplaced-menus'],
+        self::REDIRECTS => ['redirects'],
+        self::SETTINGS => ['settings'],
     ];
 
     /**
@@ -57,17 +87,25 @@ final readonly class LeftBehind
      * @var array<string, string>
      */
     public const array LABELS = [
-        'posts' => 'Posts',
-        'pages' => 'Pages',
-        'media' => 'Media files',
-        'categories' => 'Categories',
-        'tags' => 'Tags',
-        'people' => 'People',
-        'comments' => 'Comments',
-        'menus' => 'Menus',
-        'redirects' => 'Redirects',
-        'settings' => 'Site settings',
+        self::POSTS => 'Posts',
+        self::PAGES => 'Pages',
+        self::MEDIA => 'Media files',
+        self::CATEGORIES => 'Categories',
+        self::TAGS => 'Tags',
+        self::PEOPLE => 'People',
+        self::COMMENTS => 'Comments',
+        self::MENUS => 'Menus',
+        self::REDIRECTS => 'Redirects',
+        self::SETTINGS => 'Site settings',
     ];
+
+    /**
+     * A kind's label in the admin's language, or the kind itself when Teme has no label for it.
+     */
+    public static function label(string $kind): string
+    {
+        return array_key_exists($kind, self::LABELS) ? __(self::LABELS[$kind]) : $kind;
+    }
 
     /**
      * @param  list<string>  $kinds
@@ -124,7 +162,7 @@ final readonly class LeftBehind
      */
     public function hasPosts(): bool
     {
-        return $this->has('posts');
+        return $this->has(self::POSTS);
     }
 
     /**
@@ -132,7 +170,7 @@ final readonly class LeftBehind
      */
     public function hasPages(): bool
     {
-        return $this->has('pages');
+        return $this->has(self::PAGES);
     }
 
     /**
@@ -140,7 +178,7 @@ final readonly class LeftBehind
      */
     public function hasCategories(): bool
     {
-        return $this->has('categories');
+        return $this->has(self::CATEGORIES);
     }
 
     /**
@@ -148,7 +186,7 @@ final readonly class LeftBehind
      */
     public function hasTags(): bool
     {
-        return $this->has('tags');
+        return $this->has(self::TAGS);
     }
 
     /**
@@ -197,26 +235,14 @@ final readonly class LeftBehind
         $kinds = [];
 
         if ($this->hasPosts()) {
-            $kinds[] = 'posts';
+            $kinds[] = self::POSTS;
         }
 
         if ($this->hasPages()) {
-            $kinds[] = 'pages';
+            $kinds[] = self::PAGES;
         }
 
         return $kinds;
-    }
-
-    /**
-     * Kinds left behind that have public addresses the check and clash walk.
-     *
-     * @return list<string>
-     */
-    public function addressKindsLeft(): array
-    {
-        $allowed = ['posts', 'pages', 'media', 'categories', 'tags', 'people'];
-
-        return array_values(array_filter($this->kinds, fn (string $kind): bool => in_array($kind, $allowed, true)));
     }
 
     /**
@@ -258,22 +284,6 @@ final readonly class LeftBehind
     }
 
     /**
-     * Counts kept for the report, keyed by kind.
-     *
-     * @return array<string, int|null>
-     */
-    public function counts(): array
-    {
-        $out = [];
-
-        foreach ($this->kinds as $kind) {
-            $out[$kind] = $this->counts[$kind] ?? null;
-        }
-
-        return $out;
-    }
-
-    /**
      * Rows for the report's "Left behind by your choice" section.
      *
      * @return list<array{key: string, label: string, count: int|null}>
@@ -282,7 +292,7 @@ final readonly class LeftBehind
     {
         return array_map(fn (string $kind): array => [
             'key' => $kind,
-            'label' => self::LABELS[$kind] ?? $kind,
+            'label' => self::label($kind),
             'count' => $this->counts[$kind] ?? null,
         ], $this->kinds);
     }

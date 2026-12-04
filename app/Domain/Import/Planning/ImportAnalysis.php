@@ -68,7 +68,7 @@ final readonly class ImportAnalysis
             return self::ofFile($reader);
         }
         $report = $reader->whole('analyze')['report'] ?? null;
-        $analysis = is_array($report) ? SiteAnalysis::fromReport($report) : SiteAnalysis::noReport();
+        $analysis = is_array($report) ? SiteAnalysis::fromReport($report, live: true) : SiteAnalysis::noReport();
         $languages = app(ImportedLanguages::class)->refresh($sourceId, $reader);
         $polylang = is_array($report) ? SiteAnalysis::polylangLanguages($report) : null;
 
@@ -110,7 +110,7 @@ final readonly class ImportAnalysis
      */
     private static function ofFile(FileReader $reader): SiteAnalysis
     {
-        return SiteAnalysis::fromReport($reader->report(), live: false);
+        return SiteAnalysis::fromReport($reader->report());
     }
 
     /**

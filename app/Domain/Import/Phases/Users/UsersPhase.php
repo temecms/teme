@@ -75,7 +75,7 @@ final readonly class UsersPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
-        if (LeftBehind::of($context->choices)->has('people')) {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::PEOPLE)) {
             return [];
         }
 

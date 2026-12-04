@@ -190,6 +190,9 @@ it('keeps the choices across the password’s confirmation, so nothing is chosen
         'owner' => (string) $this->admin->id,
         'outside_images' => [],
         'media' => 'download',
+        'left' => [],
+        'left_counts' => [],
+        'drafts' => true,
         'pause' => 1000,
     ];
 

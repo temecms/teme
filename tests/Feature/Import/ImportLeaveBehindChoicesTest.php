@@ -106,7 +106,35 @@ it('names the phases each left kind skips', function (): void {
     expect($left->has('tags'))->toBeTrue()
         ->and($left->has('posts'))->toBeFalse()
         ->and($left->phaseKeys())->toEqualCanonicalizing([
-            'comments', 'comment-pages', 'comment-counts', 'menus', 'unplaced-menus', 'users', 'authors-waiting',
+            'comments', 'fediverse-replies', 'comment-pages', 'comment-counts', 'menus', 'unplaced-menus', 'users', 'authors-waiting',
         ])
         ->and(LeftBehind::of([])->phaseKeys())->toBe([]);
+});
+
+it('asks an export file for no author when people are left behind, and keeps the owner chosen (issue 656)', function (): void {
+    $file = FileImports::ready('companion-site.xml', $this->admin);
+    $grace = User::factory()->create(['name' => 'Grace Editor'])->assignRole('editor');
+    $input = [
+        'owner' => (string) $grace->id,
+        'pause' => '1000',
+        'media' => 'download',
+        'category_base' => 'category',
+        'tag_base' => 'tag',
+        'types' => [],
+        'drafts' => '1',
+    ];
+    $analysis = app(ImportAnalysis::class)->read((string) $file->source_id);
+
+    $kept = app(ImportChoices::class)->validatedFile([...$input, 'left' => ['people']], $analysis, $file->id);
+
+    expect($kept['choices']['authors'])->toBe([])
+        ->and($kept['choices']['owner'])->toBe((string) $grace->id)
+        ->and($kept['choices']['left'])->toBe(['people']);
+
+    try {
+        app(ImportChoices::class)->validatedFile([...$input, 'left' => []], $analysis, $file->id);
+        $this->fail('The choices were kept without an answer for each author.');
+    } catch (ValidationException $refused) {
+        expect(array_keys($refused->errors()))->toContain('authors.ada');
+    }
 });

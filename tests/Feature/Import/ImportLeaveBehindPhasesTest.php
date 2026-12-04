@@ -6,7 +6,6 @@ use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Phases\ImportPhases;
-use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\Terms\TermsPhase;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportRuns;
@@ -16,6 +15,7 @@ use App\Domain\Support\Security\JobActor;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Import\FileImports;
@@ -43,10 +43,10 @@ it('skips the phases a left kind names, and still resumes a recorded skipped pha
         ->and($keys)->not->toContain('comment-pages')
         ->and($keys)->not->toContain('menus')
         ->and($keys)->not->toContain('unplaced-menus')
-        ->and($phases->resume('comments', ImportRunKind::Full, $skip)?->key())->not->toBe('comments');
+        ->and($phases->resume('comments', ImportRunKind::Full, $skip)?->key())->toBe('redirects');
 });
 
-it('skips a tag the person left behind', function (): void {
+it('passes over a tag the person left behind, saying nothing (issue 656)', function (): void {
     $this->fake = importFake();
     $source = importSource($this->admin);
     $run = importRun($source, $this->admin, choices: [
@@ -60,15 +60,12 @@ it('skips a tag the person left behind', function (): void {
     ]);
     $context = app(ImportRuns::class)->context($run, JobActor::of((string) $this->admin->id));
 
-    $result = app(TermsPhase::class)->import(
-        SourceRef::of('term', 9),
-        ['id' => 9, 'taxonomy' => 'post_tag', 'name' => 'News', 'slug' => 'news', 'parent' => 0],
-        $context,
-        null,
-    );
+    $phase = app(TermsPhase::class);
 
-    expect($result->outcome->value)->toBe('skipped')
-        ->and($result->messages[0]->code ?? null)->toBe('term.left-behind');
+    expect($phase->leftBehind(['id' => 9, 'taxonomy' => 'post_tag', 'name' => 'News', 'slug' => 'news', 'parent' => 0], $context))->toBeTrue()
+        ->and($phase->leftBehind(['id' => 5, 'taxonomy' => 'category', 'name' => 'News', 'slug' => 'news', 'parent' => 0], $context))->toBeFalse()
+        ->and(DB::table('import_map')->where('object_type', 'term')->where('object_id', '9')->exists())->toBeFalse()
+        ->and(DB::table('import_messages')->where('code', 'term.left-behind')->exists())->toBeFalse();
 });
 
 it('reads nothing of the kinds a file import left behind', function (): void {

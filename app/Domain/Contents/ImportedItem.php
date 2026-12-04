@@ -34,6 +34,7 @@ final readonly class ImportedItem
      * @param  Visibility  $visibility  who may read it once published (I-1700)
      * @param  string|null  $password  the password readers give, only for a protected item
      * @param  string|null  $language  its language as `language` stores it: null for the site's default (I-3446)
+     * @param  list<string>  $keptTaxonomies  taxonomies the import leaves as they are: an item keeps the terms of these an earlier import gave it (issue 656)
      */
     public function __construct(
         public string $type,
@@ -57,6 +58,7 @@ final readonly class ImportedItem
         public Visibility $visibility = Visibility::Public,
         #[SensitiveParameter] public ?string $password = null,
         public ?string $language = null,
+        public array $keptTaxonomies = [],
     ) {}
 
     /**
@@ -68,6 +70,7 @@ final readonly class ImportedItem
             $this->type, $this->title, $slug, $this->status, $this->publishedAt, $this->createdAt, $this->modifiedAt,
             $this->trashedAt, $this->authorId, $this->schedulerId, $this->discussion, $this->document, $this->fields,
             $this->terms, $this->guid, $this->wordpressPath, $this->oldSlugs, $this->oldDates, $this->visibility, $this->password, $this->language,
+            $this->keptTaxonomies,
         );
     }
 }

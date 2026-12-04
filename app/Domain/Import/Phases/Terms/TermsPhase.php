@@ -23,6 +23,7 @@ use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Planning\LeftBehind;
@@ -37,7 +38,7 @@ use App\Domain\Taxonomy\TermSlugs;
 use App\Domain\Types\Taxonomy;
 use App\Domain\Types\TaxonomyRegistry;
 
-final readonly class TermsPhase implements ListPhase
+final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
 {
     /** WordPress's taxonomy for post formats, which Teme doesn't carry (I-447). */
     public const string POST_FORMAT = 'post_format';
@@ -75,6 +76,16 @@ final readonly class TermsPhase implements ListPhase
         return SourceRef::of('term', (int) $item['id']);
     }
 
+    /**
+     * A category or tag the person left behind: never written, never said (issue 656).
+     */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        $taxonomy = $this->taxonomyFor((string) ($item['taxonomy'] ?? ''), ($item['reader'] ?? false) === true);
+
+        return $taxonomy !== null && LeftBehind::of($context->choices)->hasTaxonomy($taxonomy->key);
+    }
+
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult
     {
         $wordpressTaxonomy = (string) ($item['taxonomy'] ?? '');
@@ -84,12 +95,6 @@ final readonly class TermsPhase implements ListPhase
             return ImportResult::skipped($wordpressTaxonomy === self::POST_FORMAT
                 ? new ImportMessage('term.post-format', 'A post format, which Teme doesn’t carry over, so it wasn’t imported.')
                 : new ImportMessage('term.other-taxonomy', "A term of {$wordpressTaxonomy}, a taxonomy Teme doesn’t have, so it wasn’t imported.", ['taxonomy' => $wordpressTaxonomy]));
-        }
-
-        $left = LeftBehind::of($context->choices);
-
-        if ($left->hasTaxonomy($taxonomy->key)) {
-            return ImportResult::skipped(new ImportMessage('term.left-behind', __('You left these behind when you chose what to bring, so it wasn’t imported.')));
         }
 
         // A term the site's export file brought under its term ID is this one (docs/architecture/import.md).

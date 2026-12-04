@@ -49,7 +49,7 @@ final readonly class AuthorsWaitingStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
-        if (LeftBehind::of($context->choices)->has('people')) {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::PEOPLE)) {
             return StepResult::done();
         }
 

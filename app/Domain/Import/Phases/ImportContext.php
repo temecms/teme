@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\Phases;
 
 use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Support\Security\JobActor;
 use Carbon\CarbonImmutable;
 
@@ -72,7 +73,11 @@ final readonly class ImportContext
      */
     public function keepsOldSiteMedia(): bool
     {
-        return $this->bringsMediaLater() || $this->choice('media') === 'links';
+        if ($this->bringsMediaLater()) {
+            return true;
+        }
+
+        return $this->choice('media') === 'links' && ($this->readsFile() || LeftBehind::of($this->choices)->has(LeftBehind::MEDIA));
     }
 
     /**

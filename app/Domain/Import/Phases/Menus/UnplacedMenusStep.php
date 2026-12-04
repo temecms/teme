@@ -49,7 +49,7 @@ final readonly class UnplacedMenusStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
-        if (LeftBehind::of($context->choices)->has('menus')) {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::MENUS)) {
             return StepResult::done();
         }
 

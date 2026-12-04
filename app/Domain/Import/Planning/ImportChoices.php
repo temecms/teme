@@ -471,7 +471,7 @@ final readonly class ImportChoices
 
         return array_map(fn (string $kind): array => [
             'key' => $kind,
-            'label' => LeftBehind::LABELS[$kind] ?? $kind,
+            'label' => LeftBehind::label($kind),
             'count' => $counts[$kind] ?? null,
         ], $allowed);
     }

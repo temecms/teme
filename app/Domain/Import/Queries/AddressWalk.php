@@ -19,6 +19,7 @@ use App\Domain\Addresses\Paths;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Phases\Addresses\OldSiteUrls;
 use App\Domain\Import\Phases\Check\CheckStep;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReaders;
 use App\Domain\Redirects\RedirectSource;
 use Closure;
@@ -31,7 +32,7 @@ final readonly class AddressWalk
     /** The statuses that send readers on. */
     private const array ONWARD = [301, 302, 307, 308];
 
-    public function __construct(private SourceReaders $readers, private OldSiteUrls $urls) {}
+    public function __construct(private SourceReaders $readers, private OldSiteUrls $urls, private ImportRuns $runs) {}
 
     /**
      * Asks for every address the source lists, calling $each once for each
@@ -51,12 +52,19 @@ final readonly class AddressWalk
         $host = OldSiteUrls::hostOf((string) $source->id);
         $counts = ['direct' => 0, 'moved' => 0, 'away' => 0, 'bad' => 0, 'others' => 0];
         $cursor = null;
+        // The kinds the last finished import left behind on Choose aren't Teme's to answer, so they aren't asked (issue 656).
+        $left = LeftBehind::of($this->runs->lastFinished((string) $source->id)->choices ?? []);
+        $kinds = OldSiteUrls::kindsLeaving($left);
 
         do {
-            $page = $this->urls->page($reader, OldSiteUrls::KINDS, $cursor);
+            $page = $this->urls->page($reader, $kinds, $cursor);
             $cursor = $page['cursor'];
 
             foreach ($page['items'] as $item) {
+                if (OldSiteUrls::leftItem($page['kind'], $item, $left)) {
+                    continue;
+                }
+
                 foreach ($this->addresses($page['kind'], $item) as $address) {
                     $this->ask($address, $host, $each, $counts);
                 }

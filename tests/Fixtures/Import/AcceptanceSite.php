@@ -81,14 +81,17 @@ final class AcceptanceSite
      * Starts an import of the source and works the database queue's two queues, the long one first, in this
      * process until it is empty, as a worker would: one job at a time, so
      * what a job queues after its commit (an image's variants) runs before
-     * the steps that come after it. The run, fresh.
+     * the steps that come after it. The run, fresh. $choices are made on
+     * top of the site's own, as leaving kinds behind is.
+     *
+     * @param  array<string, mixed>  $choices
      */
-    public function import(ImportSource $source, ImportRunKind $kind = ImportRunKind::Full): ImportRun
+    public function import(ImportSource $source, ImportRunKind $kind = ImportRunKind::Full, array $choices = []): ImportRun
     {
         config(['queue.default' => 'database', 'queue.connections.database-long.driver' => 'database']);
 
         /** @var array{runId: string} $started */
-        $started = scElevated(fn (): array => app(StartImportRun::class)->execute(new StartImportRunInput($source->id, $kind, ['pause_ms' => 0], $this->choices())));
+        $started = scElevated(fn (): array => app(StartImportRun::class)->execute(new StartImportRunInput($source->id, $kind, ['pause_ms' => 0], [...$this->choices(), ...$choices])));
 
         for ($jobs = 0; $jobs < 2000 && DB::table('jobs')->exists(); $jobs++) {
             Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long,default', '--once' => true, '--sleep' => 0]);
