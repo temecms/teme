@@ -58,6 +58,7 @@ final class ImportMessageGroups
         'catch-up.deleted' => ['group' => 'Gone on WordPress', 'sentence' => 'WordPress no longer has this. Nothing was deleted here; it is only listed.'],
         'catch-up.more' => ['group' => 'More items gone on WordPress', 'sentence' => null],
         'catch-up.not-retried' => ['group' => 'Earlier failures not retried', 'sentence' => null],
+        'check.attachment-pages' => ['group' => 'Old attachment pages sent on', 'sentence' => null],
         'check.media-kept' => ['group' => 'Pictures still shown from the old site', 'sentence' => null],
         'check.media-later' => ['group' => 'Media still to be copied', 'sentence' => null],
         'check.not-brought' => ['group' => 'Old addresses for things Teme doesn’t bring', 'sentence' => null],

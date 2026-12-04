@@ -77,6 +77,8 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
             SQL, [$context->sourceId, $cursor ?? '', self::PAGE]);
 
         $messages = [];
+        // One choice for the whole import: pages lead to the file, or to the post they were uploaded for (issue 650).
+        $toFile = $context->choice('attachment_pages') === 'file';
 
         foreach ($rows as $row) {
             $mediaId = (string) $row->media_id;
@@ -92,7 +94,7 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
                 }
             }
 
-            $message = $this->redirect($row, $mediaId, $parentId, $context);
+            $message = $this->redirect($row, $mediaId, $toFile ? null : $parentId, $context);
 
             if ($message !== null) {
                 $messages[] = $message;
@@ -106,8 +108,9 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
 
     /**
      * The attachment page's redirect, to the parent or the file, unless its
-     * page has a query, a live address or another redirect holds it; what
-     * to say when Teme refuses it, else null.
+     * page has a query, starts where the site itself answers, a live address
+     * or another redirect holds it; what to say when Teme refuses it, else
+     * null.
      */
     private function redirect(object $row, string $mediaId, ?string $parentId, ImportContext $context): ?ImportMessage
     {
@@ -117,10 +120,17 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
             return null;
         }
 
-        $moving = $row->redirect_id !== null && $parentId !== null
-            && $row->redirect_origin === 'import'
-            && $row->redirect_kind === RedirectTarget::MEDIA
-            && $row->redirect_target === $mediaId;
+        // Under a language's prefix, or another start the site itself answers, no redirect can begin: the rule for old attachment pages answers it (issue 650).
+        if (Paths::taken(explode('/', $page)[0])) {
+            return null;
+        }
+
+        // The import's own redirect here, made for this file or this file's post: a later import that chose otherwise moves it on.
+        $ours = $row->redirect_id !== null && $row->redirect_origin === 'import'
+            && (($row->redirect_kind === RedirectTarget::MEDIA && $row->redirect_target === $mediaId)
+                || ($row->redirect_kind === RedirectTarget::CONTENT && $row->parent_id !== null && $row->redirect_target === (string) $row->parent_id));
+        $leads = $parentId === null ? [RedirectTarget::MEDIA, $mediaId] : [RedirectTarget::CONTENT, $parentId];
+        $moving = $ours && [$row->redirect_kind, $row->redirect_target] !== $leads;
 
         if (($row->redirect_id !== null && ! $moving) || ($row->redirect_id === null && Paths::find($page) !== null)) {
             return null;
@@ -131,8 +141,8 @@ final readonly class MediaParentsStep implements RunsInMediaPass, StepPhase
                 from: '/'.$page.'/',
                 contentId: $parentId,
                 mediaId: $parentId === null ? $mediaId : null,
-                replacing: $moving ? $mediaId : null,
                 actorId: $context->actorId(),
+                overImport: $moving,
             ));
         } catch (ValidationException $refused) {
             $reason = (string) (Arr::first(Arr::flatten($refused->errors())) ?? '');

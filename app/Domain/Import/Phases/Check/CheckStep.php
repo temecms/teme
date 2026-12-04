@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\Phases\Check;
 
 use App\Domain\Addresses\Paths;
+use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Import\File\ItemRows;
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\Models\ImportMessageRecord;
@@ -54,6 +55,9 @@ final readonly class CheckStep implements StepPhase
 
     /** The kinds of the old site's addresses that are its media's: left on the old site when a file's media are kept there as links. */
     private const array MEDIA_KINDS = ['attachment_page', 'attachment_file'];
+
+    /** What check() answers for an old attachment page that sends readers on to a file or a post that answers. */
+    private const string PAGE_SENT_ON = 'sent-on';
 
     /** The old site's address kind for its posts and pages: an import map kind, not a Teme content type. */
     private const string POST_KIND = 'post';
@@ -100,8 +104,8 @@ final readonly class CheckStep implements StepPhase
         $started = microtime(true);
         $messages = [];
         $others = [];
-        // The old file addresses the uploads rule answers, and the address totals and count, across jobs after the cursor's |.
-        [$position, $files, $known, $doneBefore] = self::counted($cursor);
+        // The old file addresses the uploads rule answers, the attachment pages sent on, and the address totals and count, across jobs after the cursor's |.
+        [$position, $files, $known, $doneBefore, $pages] = self::counted($cursor);
         // Media kept on the old site, as links or until the picture pass, as the person chose: their addresses aren't Teme's to answer yet.
         $kept = $context->keepsOldSiteMedia();
         $kinds = $kept ? array_values(array_diff(OldSiteUrls::KINDS, self::MEDIA_KINDS)) : OldSiteUrls::KINDS;
@@ -118,7 +122,7 @@ final readonly class CheckStep implements StepPhase
 
             foreach ($page['items'] as $item) {
                 $n = self::itemAddresses($page['kind'], $item);
-                $messages = [...$messages, ...$this->item($page['kind'], $item, $host, $others, $files, $kept)];
+                $messages = [...$messages, ...$this->item($page['kind'], $item, $host, $others, $files, $pages, $kept)];
                 $checked += $n;
 
                 // Out of time inside a page: carry on after this item. The home page and the archives come whole.
@@ -158,16 +162,24 @@ final readonly class CheckStep implements StepPhase
         if ($position !== null) {
             $mark = $position.'|'.$files;
 
-            return StepResult::continueAt(
-                $totals === null ? $mark : $mark.'|'.max($totals['all'], $done).'|'.$done.'|'.self::encodeKinds($totals['byKind']),
-                $messages,
-            );
+            // The pages come last, after the totals' three parts: left empty when no job has learned them.
+            $totalsMark = $totals === null ? ($pages === 0 ? '' : '|||') : '|'.max($totals['all'], $done).'|'.$done.'|'.self::encodeKinds($totals['byKind']);
+
+            return StepResult::continueAt($mark.$totalsMark.($pages === 0 ? '' : '|'.$pages), $messages);
         }
 
         if ($files > 0) {
             $messages[] = new ImportMessage('check.old-files', $files === 1
                 ? '1 old file address now redirects to the media library.'
                 : number_format($files).' old file addresses now redirect to the media library.', ['count' => $files]);
+        }
+
+        if ($pages > 0) {
+            $file = $context->choice('attachment_pages') === 'file';
+            $words = $pages === 1
+                ? ($file ? '1 old attachment page now redirects to its file in the media library.' : '1 old attachment page now redirects to its post, or to the file when it has none.')
+                : number_format($pages).' old attachment pages now redirect '.($file ? 'to their files in the media library.' : 'to their posts, or to the file when a page has none.');
+            $messages[] = new ImportMessage('check.attachment-pages', $words, ['count' => $pages]);
         }
 
         if ($context->bringsMediaLater()) {
@@ -182,22 +194,23 @@ final readonly class CheckStep implements StepPhase
     /**
      * The position a cursor holds, how many old file addresses the jobs
      * before counted, the address totals when an earlier job learned them,
-     * and how many addresses those jobs already checked.
+     * how many addresses those jobs already checked, and how many old
+     * attachment pages they saw sent on.
      *
-     * @return array{0: string|null, 1: int, 2: array{all: int, byKind: array<string, int>}|null, 3: int}
+     * @return array{0: string|null, 1: int, 2: array{all: int, byKind: array<string, int>}|null, 3: int, 4: int}
      */
     private static function counted(?string $cursor): array
     {
         if ($cursor === null) {
-            return [null, 0, null, 0];
+            return [null, 0, null, 0, 0];
         }
 
         // Legacy cursors were `kind:id` or `kind:id|files` before progress began storing the totals and count.
         if (! str_contains($cursor, '|')) {
-            return [$cursor, 0, null, 0];
+            return [$cursor, 0, null, 0, 0];
         }
 
-        $parts = explode('|', $cursor, 5);
+        $parts = explode('|', $cursor, 6);
         $all = isset($parts[2]) && $parts[2] !== '' ? max(0, (int) $parts[2]) : null;
         $byKind = isset($parts[4]) ? self::decodeKinds($parts[4]) : null;
         $known = $all === null || $byKind === null ? null : [
@@ -210,6 +223,7 @@ final readonly class CheckStep implements StepPhase
             max(0, (int) ($parts[1] ?? 0)),
             $known,
             isset($parts[3]) ? max(0, (int) $parts[3]) : 0,
+            isset($parts[5]) ? max(0, (int) $parts[5]) : 0,
         ];
     }
 
@@ -386,11 +400,12 @@ final readonly class CheckStep implements StepPhase
      * @param  array<string, mixed>  $item
      * @param  array<string, string>  $others  another host, and the first of its addresses met
      * @param  int  $files  the old file addresses the uploads rule answers, counted on
+     * @param  int  $pages  the old attachment pages sent on, counted on
      * @param  bool  $kept  whether a file's media stay on the old site as links
      *
      * @return list<ImportMessage>
      */
-    private function item(string $kind, array $item, string $host, array &$others, int &$files, bool $kept): array
+    private function item(string $kind, array $item, string $host, array &$others, int &$files, int &$pages, bool $kept): array
     {
         // WordPress's own records, such as a theme's custom CSS, are no page of the site's; only an item's address names their type.
         if (WordPressRecords::internal(is_string($item['type'] ?? null) ? $item['type'] : '', is_string($item['status'] ?? null) ? $item['status'] : '')) {
@@ -434,6 +449,13 @@ final readonly class CheckStep implements StepPhase
                 continue;
             }
 
+            // An old attachment page that now sends readers on, to its file or its post: counted in one line, not listed.
+            if ($message === self::PAGE_SENT_ON) {
+                $pages++;
+
+                continue;
+            }
+
             if ($message !== null) {
                 $messages[] = $message;
             }
@@ -446,11 +468,11 @@ final readonly class CheckStep implements StepPhase
      * What this site answers at one old address, as a message when it is
      * neither a page nor a redirect that reaches one, another site or the
      * site's own files; true for an old file address the uploads rule
-     * answers.
+     * answers, and PAGE_SENT_ON for an attachment page that sends readers on.
      *
      * @param  array{path: string, query: string}  $own
      */
-    private function check(array $own, string $kind, int $id, string $what, bool $brought): ImportMessage|true|null
+    private function check(array $own, string $kind, int $id, string $what, bool $brought): ImportMessage|string|true|null
     {
         $address = $own['path'].($own['query'] === '' ? '' : '?'.$own['query']);
         $context = ['address' => mb_substr($address, 0, 500), 'kind' => $kind, 'id' => $id];
@@ -468,12 +490,16 @@ final readonly class CheckStep implements StepPhase
             return true;
         }
 
+        // An attachment page the import sends on, by its rule or by a redirect it made, is handled once what it leads to answers: counted, not listed.
+        $sentOn = $kind === 'attachment_page' && $answer !== null && in_array($answer->status, self::ONWARD, true)
+            && ($answer->by === 'old attachment page' || ($answer->by === 'redirect' && $this->importMade($own['path']))) ? self::PAGE_SENT_ON : null;
+
         for ($hop = 0; $answer !== null && $hop < self::HOPS && in_array($answer->status, self::ONWARD, true); $hop++) {
             $next = $answer->location === null ? null : RedirectSource::onThisSite($answer->location);
 
             // Another site's, or the site's own files: nothing more to ask here.
             if ($next === null || ! str_starts_with($next, '/') || Paths::taken(explode('/', trim($next, '/'))[0])) {
-                return null;
+                return $sentOn;
             }
 
             $location = Str::limit((string) $answer->location, 300);
@@ -481,7 +507,7 @@ final readonly class CheckStep implements StepPhase
         }
 
         if ($answer !== null && ($answer->status === 200 || in_array($answer->status, self::ONWARD, true))) {
-            return null;
+            return $sentOn;
         }
 
         if ($answer === null || $answer->status === 404) {
@@ -499,6 +525,16 @@ final readonly class CheckStep implements StepPhase
         }
 
         return new ImportMessage('check.other-status', "{$shown}, {$what} on the old site, answers {$answer->status} here.", $context);
+    }
+
+    /**
+     * Whether a redirect an import made sits at this path.
+     */
+    private function importMade(string $path): bool
+    {
+        $source = PublicRequestPath::normalise($path);
+
+        return $source !== '' && RedirectSource::readable($source) && DB::table('redirects')->where('source', $source)->where('origin', 'import')->exists();
     }
 
     /**
