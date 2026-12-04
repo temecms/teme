@@ -1,6 +1,6 @@
 import { http } from '@inertiajs/react';
 import { XIcon } from 'lucide-react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import TermController from '@/actions/App/Http/Admin/Taxonomy/TermController';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -94,6 +94,8 @@ export function TermTreePicker({
     const [problem, setProblem] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [justAdded, setJustAdded] = useState<string | null>(null);
+    const addButton = useRef<HTMLButtonElement>(null);
+    const [refocusAdd, setRefocusAdd] = useState(false);
     const id = useId();
     const rows = useMemo(
         () => rowsOf(terms, value, query),
@@ -112,7 +114,15 @@ export function TermTreePicker({
         setName('');
         setParentId('');
         setProblem(null);
+        setRefocusAdd(true);
     };
+
+    useEffect(() => {
+        if (refocusAdd) {
+            addButton.current?.focus();
+            setRefocusAdd(false);
+        }
+    }, [refocusAdd]);
 
     const add = async () => {
         if (busy || name.trim() === '') {
@@ -206,6 +216,10 @@ export function TermTreePicker({
                     <div
                         className="border-line grid gap-2 border-t pt-2"
                         onKeyDown={(event) => {
+                            if (event.defaultPrevented) {
+                                return;
+                            }
+
                             if (event.key === 'Escape') {
                                 event.preventDefault();
                                 event.stopPropagation();
@@ -279,6 +293,7 @@ export function TermTreePicker({
                     </div>
                 ) : (
                     <Button
+                        ref={addButton}
                         type="button"
                         variant="ghost"
                         size="sm"

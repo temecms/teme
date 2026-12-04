@@ -139,11 +139,13 @@ it('closes the add-category box with ✕ and with Esc', function (): void {
 
     $page->click($close);
     cmWaitUntil($page, "document.querySelector('[data-test=\"rail-terms-category\"] label[for\$=\"-name\"] + input') === null");
+    $page->assertScript("document.activeElement?.textContent.trim() === '+ Add'");
 
     $page->click('[data-test="rail-terms-category"] button:text-is("+ Add")');
     $page->assertPresent($name);
     $page->page()->locator($name)->press('Escape');
     cmWaitUntil($page, "document.querySelector('[data-test=\"rail-terms-category\"] label[for\$=\"-name\"] + input') === null");
+    $page->assertScript("document.activeElement?.textContent.trim() === '+ Add'");
 
     $page->assertNoJavaScriptErrors();
 });
