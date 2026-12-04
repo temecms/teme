@@ -574,7 +574,13 @@ export function AreaFieldInput({
                         className="w-full"
                         options={people}
                         emptyLabel={__('Choose a person')}
-                        value={text(value)}
+                        value={
+                            people.some(
+                                (person) => person.value === text(value),
+                            )
+                                ? text(value)
+                                : ''
+                        }
                         onValueChange={onChange}
                     />
                 );

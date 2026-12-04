@@ -264,3 +264,13 @@ it('refuses a person field inside a repeater, in a plain sentence', function (bo
         ->toContain('A person field can’t go inside a repeater; put it in the form itself.')
         ->and(app(AreaValidator::class)->fieldErrors($field, [], true))->toBe([]);
 })->with(['one person' => [false], 'several people' => [true]]);
+
+it('shows a single person whose account is gone as nobody chosen, so a save doesn’t send their ID', function (): void {
+    $id = adWithEditor('999999');
+
+    $form = app(PluginRecordForm::class)->find($this->plugin, 'ad', $id, (string) $this->editor->id);
+    $editor = collect($form['sections'])->flatMap(fn (array $section): array => $section['fields'])->firstWhere('key', 'editor');
+
+    expect($form['values']['editor'])->toBe('')
+        ->and(collect($editor['people'])->pluck('value'))->not->toContain('999999');
+});

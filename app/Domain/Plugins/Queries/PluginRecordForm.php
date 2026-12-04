@@ -98,17 +98,27 @@ final readonly class PluginRecordForm
 
         $title = $id === null ? '' : (is_string($values[$declared['titleField']] ?? null) ? $values[$declared['titleField']] : '');
         $words = fn (string $english): string => AreaWords::text($plugin->code, $english);
+        $sections = array_map(fn (array $section): array => [
+            'id' => $section['id'],
+            'label' => $words($section['label']),
+            'description' => $words($section['description']),
+            'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId, $removed), $section['fields']),
+        ], $declared['sections']);
+
+        // A single person not in the field's list, such as an account that is gone, shows as nobody chosen, so a save doesn't send it.
+        foreach ($sections as $section) {
+            foreach ($section['fields'] as $field) {
+                if ($field['type'] === 'person' && $field['multiple'] !== true && ! in_array($values[$field['key']] ?? '', array_column($field['people'], 'value'), true)) {
+                    $values[$field['key']] = '';
+                }
+            }
+        }
 
         return [
             'record' => ['id' => $declared['id'], 'label' => $words($declared['label']), 'plural' => $words($declared['plural'])],
             'id' => $id,
             'title' => $title,
-            'sections' => array_map(fn (array $section): array => [
-                'id' => $section['id'],
-                'label' => $words($section['label']),
-                'description' => $words($section['description']),
-                'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId, $removed), $section['fields']),
-            ], $declared['sections']),
+            'sections' => $sections,
             'values' => $values,
             'failed' => $failed,
             'deletable' => in_array('delete', $plugin->area->actions($record), true),
