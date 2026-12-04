@@ -38,6 +38,7 @@ it('answers an AI request the update meets, asking the model once', function (st
     expect($this->fake->requests)->toHaveCount(1)
         ->and(DB::table('jobs')->count())->toBe(0);
 
+    // Today's outcome: only a request the update met between jobs keeps its answer (issue 911).
     if ($way === UpdateDrill::BETWEEN) {
         expect(app(AiSuggestions::class)->find($id)?->forPage())->toBe(['state' => 'ready', 'values' => ['text' => 'Fares rise Monday.'], 'sentTo' => ['Fake AI']])
             ->and(DB::table('failed_jobs')->count())->toBe(0);
@@ -46,5 +47,5 @@ it('answers an AI request the update meets, asking the model once', function (st
 
 it('keeps an AI answer, or asks once more, when the update cut the request off or handed it out again', function (): void {
     // AnswerAiRequest allows one try: a worker on the new release that takes it again never runs it and its failed
-    // handler marks the request failed, even when the answer was already ready (issue 796, reported to the maintainers).
+    // handler marks the request failed, even when the answer was already ready (issue 911).
 })->todo();

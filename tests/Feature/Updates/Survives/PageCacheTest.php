@@ -51,5 +51,5 @@ it('draws the pages a change removed again, and purges them at the CDN, when the
 
 it('records no failure for a warming the update cut off or handed out again', function (): void {
     // WarmPages allows one try: a worker on the new release that takes it again finds its one try spent and
-    // records it as failed, although the pages are drawn again (issue 796, reported to the maintainers).
+    // records it as failed, although the pages are drawn again (issue 910).
 })->todo();

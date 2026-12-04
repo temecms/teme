@@ -74,6 +74,7 @@ it('moves every address to where the settings put it when the update meets the m
         ->and(DB::table('jobs')->count())->toBe(0)
         ->and(DB::table('failed_jobs')->count())->toBe(0);
 
+    // Today's outcome: a part handed out again counts its batch twice (issue 912).
     if ($way !== UpdateDrill::HANDED_OUT_AGAIN) {
         expect($progress['done'])->toBe($progress['total']);
     }
@@ -81,7 +82,7 @@ it('moves every address to where the settings put it when the update meets the m
 
 it('moves the addresses once, and counts them once, when the update hands a finished part out again', function (): void {
     // A part handed out again rebuilds its batch again and queues the next part a second time, so the whole move
-    // runs twice and Settings › Addresses counts past its total (issue 796, reported to the maintainers).
+    // runs twice and Settings › Addresses counts past its total (issue 912).
 })->todo();
 
 it('rebuilds search when the update meets the rebuild, each item once', function (string $way): void {

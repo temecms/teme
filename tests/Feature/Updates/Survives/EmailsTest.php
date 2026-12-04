@@ -38,10 +38,11 @@ it('emails every administrator once when the update meets the emails being sent'
     }
 
     expect(DB::table('jobs')->count())->toBe(0)
+        // Today's outcome: a cut-off or re-delivered email job is recorded as failed (issue 910).
         ->and(DB::table('failed_jobs')->count())->toBe($way === UpdateDrill::BETWEEN ? 0 : 1);
 })->with(UpdateDrill::ways());
 
 it('takes a job that allows one try up again after the update cut it off or handed it out again, without recording it as failed', function (): void {
     // Each email job allows one try, so no one is emailed twice: but a worker on the new release that takes it again finds its one try spent, never runs it, records
-    // it as failed and calls its failed handler (issue 796, reported to the maintainers).
+    // it as failed and calls its failed handler (issue 910).
 })->todo();
