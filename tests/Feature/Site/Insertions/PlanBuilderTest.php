@@ -114,6 +114,20 @@ it('draws everyParagraphs only after paragraphs of the minimum length', function
     ]);
 });
 
+it('takes a camelCase editor node name as a block type', function (): void {
+    $document = ['type' => 'doc', 'content' => [
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'One']]],
+        ['type' => 'horizontalRule'],
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Two']]],
+    ]];
+
+    $plan = PlanBuilder::for($document, insertionFacts(2), [
+        new Insertion('rule', Position::afterBlock('horizontalRule'), '<i>r</i>'),
+    ]);
+
+    expect($plan->at())->toBe([2 => ['<i>r</i>']]);
+});
+
 it('refuses a position whose argument can never be met', function (Closure $make): void {
     expect($make)->toThrow(InvalidArgumentException::class);
 })->with([

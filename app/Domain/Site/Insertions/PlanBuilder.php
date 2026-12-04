@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Maps each insertion to the top-level document index it is drawn before
- * (I-064): paragraphs, headings and blocks only count as top-level nodes, so
- * a point never falls inside a list, card, quote, table or code block.
+ * Maps each insertion to the top-level document index it is drawn before:
+ * paragraphs, headings and blocks only count as top-level nodes, so a point
+ * never falls inside a list, card, quote, table or code block.
  *
  * @package Teme
  * @since   1.0.0
@@ -34,6 +34,8 @@ final class PlanBuilder
         $lengths = [];
         $headings = [];
         $blocks = [];
+        // Paragraph lengths are measured only when an insertion asks for a minimum.
+        $measure = array_filter($insertions, fn (Insertion $insertion): bool => (int) ($insertion->at->args['min'] ?? 0) > 0) !== [];
 
         foreach ($content as $i => $node) {
             $type = is_array($node) ? ($node['type'] ?? null) : null;
@@ -44,7 +46,7 @@ final class PlanBuilder
 
             if ($type === 'paragraph') {
                 $paragraphs[] = $i;
-                $lengths[$i] = self::textLength((array) $node);
+                $lengths[$i] = $measure ? self::textLength((array) $node) : 0;
             }
 
             if ($type === 'heading') {

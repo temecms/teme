@@ -47,19 +47,19 @@ final class Position
     /** @since 1.0.0 */
     public const string NEAR_END = 'near_end';
 
-    /** @since next */
+    /** Before the nth paragraph, counted from the first. @since next */
     public const string BEFORE_PARAGRAPH = 'before_paragraph';
 
-    /** @since next */
+    /** Before the nth paragraph, counted from the last. @since next */
     public const string BEFORE_PARAGRAPH_FROM_END = 'before_paragraph_from_end';
 
-    /** @since next */
+    /** After the nth paragraph, counted from the last. @since next */
     public const string AFTER_PARAGRAPH_FROM_END = 'after_paragraph_from_end';
 
-    /** @since next */
+    /** Before the nth top-level block of a type. @since next */
     public const string BEFORE_BLOCK = 'before_block';
 
-    /** @since next */
+    /** After the nth top-level block of a type. @since next */
     public const string AFTER_BLOCK = 'after_block';
 
     /**
@@ -242,7 +242,7 @@ final class Position
 
     private static function blockArgs(string $type, int $nth): void
     {
-        if (preg_match('/^[a-z][a-z0-9-]{0,63}$/', $type) !== 1) {
+        if (preg_match('/^[a-zA-Z][a-zA-Z0-9-]{0,63}$/', $type) !== 1) {
             throw new InvalidArgumentException("A block type [{$type}] isn't one.");
         }
 
