@@ -25,6 +25,7 @@ use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\FileReader;
 use App\Domain\Import\Translations\ImportedLanguages;
@@ -83,6 +84,12 @@ final readonly class TermsPhase implements ListPhase
             return ImportResult::skipped($wordpressTaxonomy === self::POST_FORMAT
                 ? new ImportMessage('term.post-format', 'A post format, which Teme doesn’t carry over, so it wasn’t imported.')
                 : new ImportMessage('term.other-taxonomy', "A term of {$wordpressTaxonomy}, a taxonomy Teme doesn’t have, so it wasn’t imported.", ['taxonomy' => $wordpressTaxonomy]));
+        }
+
+        $left = LeftBehind::of($context->choices);
+
+        if (($taxonomy->key === 'category' && $left->has('categories')) || ($taxonomy->key === 'tag' && $left->has('tags'))) {
+            return ImportResult::skipped(new ImportMessage('term.left-behind', __('You left these behind when you chose what to bring, so it wasn’t imported.')));
         }
 
         // A term the site's export file brought under its term ID is this one (docs/architecture/import.md).

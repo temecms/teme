@@ -51,6 +51,7 @@ use App\Domain\Import\Phases\Media\ImportedMedia;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Translations\ImportedLanguages;
 use App\Domain\Languages\SiteLanguages;
@@ -83,6 +84,9 @@ final class ContentPhase implements ListPhase, PreparesObjects
 
     /** The statuses the list asks for; the companion sends the trash once it can (I-1709). */
     private const string STATUSES = 'publish,future,draft,pending,private,trash';
+
+    /** The statuses a run without drafts asks for: published items, private ones and the trash, never drafts, pending or scheduled ones (issue 656). */
+    private const string PUBLISHED_STATUSES = 'publish,private,trash';
 
     /** What the converter says of media Teme hasn't got yet. */
     private const array MISSING = ['image.missing', 'media.missing', 'file.missing'];
@@ -125,15 +129,18 @@ final class ContentPhase implements ListPhase, PreparesObjects
 
     public function lists(ImportContext $context): array
     {
+        $left = LeftBehind::of($context->choices);
         $types = [];
 
         foreach ($this->types->all() as $type) {
-            if ($type->listed && $type->wordpress !== null) {
+            // Posts and pages left behind on Choose are never asked for; reusable blocks and custom types still are.
+            if ($type->listed && $type->wordpress !== null && ! self::leftBehind($type->key, $left)) {
                 $types[] = $type->wordpress;
             }
         }
 
-        $query = ['types' => implode(',', [...$types, self::REUSABLE]), 'statuses' => self::STATUSES];
+        $statuses = $context->choice('drafts', true) === false ? self::PUBLISHED_STATUSES : self::STATUSES;
+        $query = ['types' => implode(',', [...$types, self::REUSABLE]), 'statuses' => $statuses];
 
         if ($context->modifiedAfter !== null) {
             $query['modified_after'] = $context->modifiedAfter->utc()->format('Y-m-d H:i:s');
@@ -145,6 +152,19 @@ final class ContentPhase implements ListPhase, PreparesObjects
     public function identify(ImportList $list, array $item, int|string $key): SourceRef
     {
         return SourceRef::of('post', (int) $item['id']);
+    }
+
+    /**
+     * Whether a content type's items were left behind on Choose: posts for
+     * the post type, pages for the page type; a custom type never is.
+     */
+    private static function leftBehind(string $typeKey, LeftBehind $left): bool
+    {
+        return match ($typeKey) {
+            'post' => $left->has('posts'),
+            'page' => $left->has('pages'),
+            default => false,
+        };
     }
 
     /**
@@ -588,6 +608,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
 
         // A reader's post names its taxonomies as its terms do: by WordPress's name, else by the taxonomy's key.
         $reader = ($item['reader'] ?? false) === true;
+        $left = LeftBehind::of($context->choices);
 
         foreach ($type->taxonomies as $key) {
             $taxonomy = $this->taxonomies->get($key);
@@ -599,6 +620,11 @@ final class ContentPhase implements ListPhase, PreparesObjects
 
             $kept[] = $name;
             $primaryTaxonomy ??= $taxonomy->hierarchical ? $name : null;
+
+            // Categories or tags left behind on Choose: the item isn't filed under them, and says nothing of it.
+            if (($key === 'category' && $left->has('categories')) || ($key === 'tag' && $left->has('tags'))) {
+                continue;
+            }
 
             foreach (is_array($sent[$name] ?? null) ? $sent[$name] : [] as $value) {
                 $number = self::number($value);

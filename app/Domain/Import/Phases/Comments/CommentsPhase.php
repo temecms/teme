@@ -38,6 +38,7 @@ use App\Domain\Import\Phases\ListPhase;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\Terms\WordPressText;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportSources;
 use App\Models\User;
@@ -85,6 +86,10 @@ final readonly class CommentsPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
+        if (LeftBehind::of($context->choices)->has('comments')) {
+            return [];
+        }
+
         // In WordPress's ID order, 500 a page, so a parent is met before its replies.
         return [new ImportList('comments', [], 500)];
     }

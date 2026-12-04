@@ -22,6 +22,7 @@ use App\Domain\Import\Operations\MarkAuthorsWaiting;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 
 final readonly class AuthorsWaitingStep implements StepPhase
@@ -48,6 +49,10 @@ final readonly class AuthorsWaitingStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
+        if (LeftBehind::of($context->choices)->has('people')) {
+            return StepResult::done();
+        }
+
         app(MarkAuthorsWaiting::class)->execute(new MarkAuthorsWaitingInput($context->sourceId, $context->runId, $context->actorId()));
 
         return StepResult::done();

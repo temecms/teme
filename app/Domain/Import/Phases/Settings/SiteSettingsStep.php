@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Redirects\Operations\ImportRedirect;
@@ -74,7 +75,7 @@ final readonly class SiteSettingsStep implements StepPhase
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
         // An export file has none of this (docs/architecture/import.md).
-        if ($context->readsFile()) {
+        if ($context->readsFile() || LeftBehind::of($context->choices)->has('settings')) {
             return StepResult::done();
         }
 

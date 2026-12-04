@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\Facades\DB;
@@ -77,17 +78,26 @@ final readonly class FidelityStep implements StepPhase
             return StepResult::done();
         }
 
+        $left = LeftBehind::of($context->choices);
+        $kept = $this->keptTypes($left);
+        $notes = $cursor === null ? self::leftOut($left) : [];
+
+        // Posts and pages left behind on Choose have no words here to compare.
+        if ($kept === [] && $left->any()) {
+            return StepResult::done($notes);
+        }
+
         $started = microtime(true);
         $reads = 0;
         $position = $cursor ?? '';
-        $query = ['types' => implode(',', $this->wordpressTypes()), 'statuses' => self::STATUSES, 'include' => 'rendered'];
+        $query = ['types' => implode(',', array_values($kept)), 'statuses' => self::STATUSES, 'include' => 'rendered'];
 
         do {
-            $due = self::due($context->sourceId, $position);
+            $due = self::due($context->sourceId, $position, $left->has('posts') || $left->has('pages') ? array_keys($kept) : null);
 
             // A batch cut short is read again from the same place: what it checked is no longer due.
             if (! $this->check($due, $context, $reader, $query, $started, $reads)) {
-                return StepResult::continueAt($position === '' ? '0' : $position);
+                return StepResult::continueAt($position === '' ? '0' : $position, $notes);
             }
 
             if ($due !== []) {
@@ -95,21 +105,68 @@ final readonly class FidelityStep implements StepPhase
             }
         } while (count($due) === self::BATCH && microtime(true) - $started < self::BUDGET);
 
-        return count($due) < self::BATCH ? StepResult::done() : StepResult::continueAt($position);
+        return count($due) < self::BATCH ? StepResult::done($notes) : StepResult::continueAt($position, $notes);
+    }
+
+    /**
+     * One note, said once at the start, of the posts and pages left out of
+     * the comparison because they were left behind by choice.
+     *
+     * @return list<ImportMessage>
+     */
+    private static function leftOut(LeftBehind $left): array
+    {
+        $kinds = array_values(array_filter(['posts', 'pages'], fn (string $kind): bool => $left->has($kind)));
+
+        if ($kinds === []) {
+            return [];
+        }
+
+        $counts = $left->counts();
+        $known = array_filter(array_map(fn (string $kind): ?int => $counts[$kind] ?? null, $kinds), fn (?int $count): bool => $count !== null);
+        $count = count($known) === count($kinds) ? array_sum($known) : null;
+        $what = implode(' and ', $kinds);
+        $words = $count === null
+            ? "The {$what} you left behind weren’t compared with WordPress."
+            : ($count === 1 ? "1 of the {$what} you left behind wasn’t compared with WordPress." : number_format($count)." of the {$what} you left behind weren’t compared with WordPress.");
+
+        return [new ImportMessage('fidelity.left-behind', $words, ['kinds' => $kinds, 'count' => $count])];
+    }
+
+    /**
+     * The listed types the run didn't leave behind, by Teme key to WordPress name.
+     *
+     * @return array<string, string>
+     */
+    private function keptTypes(LeftBehind $left): array
+    {
+        $types = [];
+
+        foreach ($this->types->all() as $type) {
+            $gone = ($type->key === 'post' && $left->has('posts')) || ($type->key === 'page' && $left->has('pages'));
+
+            if ($type->listed && $type->wordpress !== null && ! $gone) {
+                $types[$type->key] = $type->wordpress;
+            }
+        }
+
+        return $types;
     }
 
     /**
      * The next rows after $after whose item, out of the trash, has a
      * working revision other than the one last compared.
      *
+     * @param  list<string>|null  $typeKeys  the Teme types whose items are compared when some were left behind; null for every type
+     *
      * @return list<object>
      */
-    private static function due(string $sourceId, string $after): array
+    private static function due(string $sourceId, string $after, ?array $typeKeys = null): array
     {
         return DB::table('import_map as m')
             ->join('contents as c', 'c.id', '=', 'm.teme_id')
             ->where('m.source_id', $sourceId)->where('m.object_type', self::OBJECT)->where('m.object_id', '>', $after)
-            ->where('m.teme_type', 'content')->whereNull('c.deleted_at')
+            ->where('m.teme_type', 'content')->whereNull('c.deleted_at')->when($typeKeys !== null, fn ($rows) => $rows->whereIn('c.type', $typeKeys))
             ->whereRaw("c.working_revision_id::text IS DISTINCT FROM (m.facts->>'checked')")
             ->orderBy('m.object_id')->limit(self::BATCH)
             ->get(['m.object_id', 'm.teme_id', 'm.facts'])->all();
@@ -201,25 +258,6 @@ final readonly class FidelityStep implements StepPhase
     private function record(ImportContext $context, int $id, string $checked, ?float $lost, ?ImportMessage $message): void
     {
         app(RecordFidelity::class)->execute(new RecordFidelityInput($context->runId, (string) $id, $checked, $lost, $message, $context->actorId()));
-    }
-
-    /**
-     * The WordPress names of the listed types that have one, without the
-     * reusable block.
-     *
-     * @return list<string>
-     */
-    private function wordpressTypes(): array
-    {
-        $types = [];
-
-        foreach ($this->types->all() as $type) {
-            if ($type->listed && $type->wordpress !== null) {
-                $types[] = $type->wordpress;
-            }
-        }
-
-        return $types;
     }
 
     /**

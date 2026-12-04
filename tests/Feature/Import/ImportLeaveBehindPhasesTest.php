@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\ImportRunState;
+use App\Domain\Import\Models\ImportRun;
+use App\Domain\Import\Phases\ImportPhases;
+use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Phases\Terms\TermsPhase;
+use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ImportRuns;
+use App\Domain\Import\Queries\ImportScreen;
+use App\Domain\Import\Source\FileReader;
+use App\Domain\Support\Security\JobActor;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Tests\Fixtures\Import\FileImports;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->seed(RoleSeeder::class);
+    $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good')]]);
+    themeActivate('good');
+});
+
+it('skips the phases a left kind names, and still resumes a recorded skipped phase', function (): void {
+    $skip = LeftBehind::of(['left' => ['comments', 'menus']])->phaseKeys();
+    $phases = app(ImportPhases::class);
+
+    $keys = [];
+
+    for ($phase = $phases->first(ImportRunKind::Full, $skip); $phase !== null; $phase = $phases->after($phase->key(), ImportRunKind::Full, $skip)) {
+        $keys[] = $phase->key();
+    }
+
+    expect($keys)->not->toContain('comments')
+        ->and($keys)->not->toContain('comment-pages')
+        ->and($keys)->not->toContain('menus')
+        ->and($keys)->not->toContain('unplaced-menus')
+        ->and($phases->resume('comments', ImportRunKind::Full, $skip)?->key())->not->toBe('comments');
+});
+
+it('skips a tag the person left behind', function (): void {
+    $this->fake = importFake();
+    $source = importSource($this->admin);
+    $run = importRun($source, $this->admin, choices: [
+        'owner' => (string) $this->admin->id,
+        'roles' => [],
+        'outside_images' => [],
+        'media' => 'download',
+        'left' => ['tags'],
+        'left_counts' => ['tags' => 85],
+        'drafts' => true,
+    ]);
+    $context = app(ImportRuns::class)->context($run, JobActor::of((string) $this->admin->id));
+
+    $result = app(TermsPhase::class)->import(
+        SourceRef::of('term', 9),
+        ['id' => 9, 'taxonomy' => 'post_tag', 'name' => 'News', 'slug' => 'news', 'parent' => 0],
+        $context,
+        null,
+    );
+
+    expect($result->outcome->value)->toBe('skipped')
+        ->and($result->messages[0]->code ?? null)->toBe('term.left-behind');
+});
+
+it('reads nothing of the kinds a file import left behind', function (): void {
+    Storage::fake('local');
+    Queue::fake();
+    $file = FileImports::ready('companion-site.xml', $this->admin);
+    $reader = new FileReader((string) $file->id, (string) $file->source_id, [
+        'left' => ['people', 'comments', 'menus', 'tags'],
+        'comments' => false,
+        'drafts' => true,
+    ]);
+
+    expect($reader->page('users', [], 0, 10)->items)->toBe([])
+        ->and($reader->page('comments', [], 0, 10)->items)->toBe([])
+        ->and($reader->whole('menus')['menus'])->toBe([])
+        ->and(array_column($reader->page('terms', [], 0, 500)->items, 'taxonomy'))->not->toContain('post_tag');
+});
+
+it('lists left kinds on the report, not as ready-blocking errors', function (): void {
+    $this->fake = importFake();
+    $source = importSource($this->admin);
+    $run = ImportRun::query()->create([
+        'source_id' => $source->id,
+        'kind' => ImportRunKind::Full,
+        'state' => ImportRunState::Finished,
+        'phase' => 'check',
+        'phase_token' => null,
+        'options' => ['pause_ms' => 0],
+        'choices' => [
+            'owner' => (string) $this->admin->id,
+            'roles' => [],
+            'outside_images' => [],
+            'media' => 'download',
+            'left' => ['tags', 'menus'],
+            'left_counts' => ['tags' => 85, 'menus' => 2],
+            'drafts' => true,
+        ],
+        'started_by' => $this->admin->id,
+        'started_at' => now(),
+        'ended_at' => now(),
+        'high_water_at' => now(),
+    ]);
+
+    $report = app(ImportScreen::class)->report((string) $run->id);
+
+    expect($report['leftBehind'])->toBe([
+        ['key' => 'tags', 'label' => 'Tags', 'count' => 85],
+        ['key' => 'menus', 'label' => 'Menus', 'count' => 2],
+    ])->and($report['problems'])->toBe(0);
+});

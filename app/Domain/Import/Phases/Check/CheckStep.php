@@ -31,6 +31,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Import\WordPressRecords;
@@ -51,9 +52,6 @@ final readonly class CheckStep implements StepPhase
 
     /** The statuses that send readers on. */
     private const array ONWARD = [301, 302, 307, 308];
-
-    /** The kinds of the old site's addresses that are its media's: left on the old site when a file's media are kept there as links. */
-    private const array MEDIA_KINDS = ['attachment_page', 'attachment_file'];
 
     /** The old site's address kind for its posts and pages: an import map kind, not a Teme content type. */
     private const string POST_KIND = 'post';
@@ -98,13 +96,15 @@ final readonly class CheckStep implements StepPhase
 
         $host = OldSiteUrls::hostOf($context->sourceId);
         $started = microtime(true);
-        $messages = [];
+        $messages = $cursor === null ? self::leftOut($context) : [];
         $others = [];
+        $left = LeftBehind::of($context->choices);
         // The old file addresses the uploads rule answers, and the address totals and count, across jobs after the cursor's |.
         [$position, $files, $known, $doneBefore] = self::counted($cursor);
         // Media kept on the old site, as links or until the picture pass, as the person chose: their addresses aren't Teme's to answer yet.
         $kept = $context->keepsOldSiteMedia();
-        $kinds = $kept ? array_values(array_diff(OldSiteUrls::KINDS, self::MEDIA_KINDS)) : OldSiteUrls::KINDS;
+        // Kinds the person left behind on Choose are never asked of the old site, whatever they were.
+        $kinds = OldSiteUrls::kindsFor($context);
         // Only when the run has a live job: estimate from what was imported, never a full old-site walk.
         $track = $this->tracking->liveJob($context->runId) !== null;
         $totals = $track ? ($known ?? $this->totals($context->sourceId, $kinds)) : null;
@@ -118,7 +118,7 @@ final readonly class CheckStep implements StepPhase
 
             foreach ($page['items'] as $item) {
                 $n = self::itemAddresses($page['kind'], $item);
-                $messages = [...$messages, ...$this->item($page['kind'], $item, $host, $others, $files, $kept)];
+                $messages = [...$messages, ...$this->item($page['kind'], $item, $host, $others, $files, $kept, $left)];
                 $checked += $n;
 
                 // Out of time inside a page: carry on after this item. The home page and the archives come whole.
@@ -177,6 +177,31 @@ final readonly class CheckStep implements StepPhase
         }
 
         return StepResult::done($messages);
+    }
+
+    /**
+     * One note, said once at the start of a check, of the addresses left
+     * unchecked because their kinds were left behind by choice: a note, never
+     * an error, so "Ready to switch" isn't held up by what the person chose.
+     *
+     * @return list<ImportMessage>
+     */
+    private static function leftOut(ImportContext $context): array
+    {
+        $left = OldSiteUrls::leftOut(LeftBehind::of($context->choices));
+
+        if ($left === null) {
+            return [];
+        }
+
+        $what = implode(', ', $left['labels']);
+        $words = $left['count'] === null
+            ? "The old addresses of {$what} weren’t checked, because you chose to leave them behind."
+            : ($left['count'] === 1
+                ? "1 old address of {$what} wasn’t checked, because you chose to leave it behind."
+                : number_format($left['count'])." old addresses of {$what} weren’t checked, because you chose to leave them behind.");
+
+        return [new ImportMessage('check.left-behind', $words, ['kinds' => $left['kinds'], 'count' => $left['count']])];
     }
 
     /**
@@ -387,11 +412,16 @@ final readonly class CheckStep implements StepPhase
      * @param  array<string, string>  $others  another host, and the first of its addresses met
      * @param  int  $files  the old file addresses the uploads rule answers, counted on
      * @param  bool  $kept  whether a file's media stay on the old site as links
+     * @param  LeftBehind  $left  the kinds left behind on Choose
      *
      * @return list<ImportMessage>
      */
-    private function item(string $kind, array $item, string $host, array &$others, int &$files, bool $kept): array
+    private function item(string $kind, array $item, string $host, array &$others, int &$files, bool $kept, LeftBehind $left): array
     {
+        if (OldSiteUrls::leftItem($kind, $item, $left)) {
+            return [];
+        }
+
         // WordPress's own records, such as a theme's custom CSS, are no page of the site's; only an item's address names their type.
         if (WordPressRecords::internal(is_string($item['type'] ?? null) ? $item['type'] : '', is_string($item['status'] ?? null) ? $item['status'] : '')) {
             return [];

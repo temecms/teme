@@ -25,6 +25,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\SourceReader;
 use Illuminate\Support\Str;
@@ -62,7 +63,7 @@ final readonly class RedirectsStep implements StepPhase
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
         // An export file has none of this (docs/architecture/import.md).
-        if ($context->readsFile()) {
+        if ($context->readsFile() || LeftBehind::of($context->choices)->has('redirects')) {
             return StepResult::done();
         }
 
