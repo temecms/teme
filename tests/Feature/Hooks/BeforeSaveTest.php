@@ -11,6 +11,7 @@ use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\SchedulePublication;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Import\ImportMode;
 use App\Domain\Import\ImportRunKind;
@@ -19,6 +20,7 @@ use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Types\ContentTypeRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,6 +32,7 @@ use Teme\Contracts\Content\BeforeSave;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\ItemChanges;
 use Teme\Contracts\Content\NewItem;
+use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Hooks\Veto;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -80,6 +83,117 @@ it('stops a saved draft and a publish when a plugin refuses them, and writes not
 
     expect($content->refresh()->title)->toBe('Kept as it was')
         ->and($content->status)->toBe('draft');
+});
+
+it('lets a save through with a warning, and holds the plugin’s sentence beside it', function (): void {
+    hkRecordFaults();
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Warned'));
+
+    expect($content->title)->toBe('Warned')
+        ->and(Content::query()->count())->toBe(1)
+        ->and(app(SaveWarnings::class)->take())->toBe(['This ad code looks incomplete.'])
+        ->and(app(SaveWarnings::class)->take())->toBe([])
+        ->and(hkFaults())->toBe([]);
+});
+
+it('answers the editor’s publish with the plugin’s warning, and publishes the item', function (): void {
+    hkRecordFaults();
+    $editor = User::factory()->create()->assignRole('editor');
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Published with a warning'));
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($editor)
+        ->postJson(route('content.publish', ['content' => $content->id]), ['revision_id' => $content->working_revision_id])
+        ->assertOk()
+        ->assertJsonPath('warnings', ['This ad code looks incomplete.']);
+
+    expect($content->refresh()->status)->toBe('published');
+});
+
+it('keeps at most three warnings a save, each cut to 300 characters', function (): void {
+    hkRecordFaults();
+    foreach (['acme/one', 'acme/two', 'acme/three', 'acme/four'] as $owner) {
+        hkSubscriber($owner)->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning(str_repeat('w', 400)));
+    }
+
+    app(CreateDraft::class)->execute(($this->draftInput)('Many warnings'));
+
+    $warnings = app(SaveWarnings::class)->take();
+
+    expect($warnings)->toHaveCount(3)
+        ->and(array_map(strlen(...), $warnings))->toBe([300, 300, 300])
+        ->and(hkFaults())->toBe([]);
+});
+
+it('keeps no warning from a save that a plugin refuses', function (): void {
+    hkRecordFaults();
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+    hkSubscriber('acme/two')->on(BeforeSave::class, fn (BeforeSave $hook): Veto => new Veto('Every post needs a summary.'));
+
+    expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Refused')))
+        ->toThrow(ValidationException::class)
+        ->and(app(SaveWarnings::class)->take())->toBe([]);
+});
+
+it('answers a schedule with the plugin’s warning in its message', function (): void {
+    hkRecordFaults();
+    $editor = User::factory()->create()->assignRole('editor');
+    $content = lifecycleDraft($this->author, 'Scheduled with a warning');
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($editor)
+        ->postJson(route('content.schedule.store', ['content' => $content->id]), [
+            'revision_id' => $content->refresh()->working_revision_id,
+            'action' => 'publish',
+            'run_at' => now()->addDay()->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'This ad code looks incomplete.'));
+});
+
+it('shows the plugin’s warning on the answer to creating a draft from the list', function (): void {
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $segment = app(ContentTypeRegistry::class)->get('post')->segment;
+
+    $this->actingAs($this->author)
+        ->post(route('content.store', ['type' => $segment]), ['title' => 'Listed with a warning'])
+        ->assertInertiaFlash('toast.message', 'This ad code looks incomplete.');
+});
+
+it('holds the plugin’s warning as the toast for the new draft page that a save as a new draft opens', function (): void {
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Original'));
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($this->author)
+        ->postJson(route('content.save-as-draft', ['content' => $content->id]), ['title' => 'Copy with a warning', 'document' => ['type' => 'doc', 'content' => []]])
+        ->assertCreated();
+
+    expect(session('inertia.flash_data.toast.message'))->toBe('This ad code looks incomplete.');
+});
+
+it('answers a save as a new draft with the plugin’s warnings, and keeps the item', function (): void {
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Original'));
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+
+    $this->actingAs($this->author)
+        ->postJson(route('content.save-as-draft', ['content' => $content->id]), ['title' => 'Copy with a warning', 'document' => ['type' => 'doc', 'content' => []]])
+        ->assertCreated()
+        ->assertJsonPath('warnings', ['This ad code looks incomplete.']);
+
+    expect(Content::query()->count())->toBe(2);
+});
+
+it('still refuses a save when a plugin refuses it, whatever another plugin warns', function (): void {
+    hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): SaveWarning => new SaveWarning('Check the code.'));
+    hkSubscriber('acme/two')->on(BeforeSave::class, fn (BeforeSave $hook): Veto => new Veto('Every post needs a summary.'));
+
+    expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Refused again')))
+        ->toThrow(fn (ValidationException $failure) => expect($failure->errors()['title'])->toBe(['Every post needs a summary.']));
+
+    expect(Content::query()->count())->toBe(0);
 });
 
 it('lets a save through when a listener fails, and records the fault', function (): void {

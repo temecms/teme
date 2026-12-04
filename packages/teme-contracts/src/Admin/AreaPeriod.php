@@ -27,11 +27,20 @@ use InvalidArgumentException;
 final readonly class AreaPeriod
 {
     /**
-     * The six periods core offers; plugins cannot add.
+     * The periods core offers; plugins cannot add.
      *
      * @since 1.9.0
      */
     public const string LAST_7_DAYS = 'last_7_days';
+
+    /** @since next */
+    public const string TODAY = 'today';
+
+    /** @since next */
+    public const string YESTERDAY = 'yesterday';
+
+    /** @since next */
+    public const string LAST_12_MONTHS = 'last_12_months';
 
     /** @since 1.9.0 */
     public const string LAST_30_DAYS = 'last_30_days';
@@ -61,7 +70,7 @@ final readonly class AreaPeriod
         public string $compareEnd,
     ) {
         if (! in_array($id, self::ids(), true)) {
-            throw new InvalidArgumentException('A period’s id must be one of the six core offers.');
+            throw new InvalidArgumentException('A period’s id must be one core offers.');
         }
 
         foreach ([$start, $end, $compareStart, $compareEnd] as $date) {
@@ -81,9 +90,12 @@ final readonly class AreaPeriod
     public static function ids(): array
     {
         return [
+            self::TODAY,
+            self::YESTERDAY,
             self::LAST_7_DAYS,
             self::LAST_30_DAYS,
             self::LAST_90_DAYS,
+            self::LAST_12_MONTHS,
             self::THIS_MONTH,
             self::LAST_MONTH,
             self::THIS_YEAR,

@@ -57,7 +57,7 @@ Every insertion is cleaned before it is drawn, in HTML, SVG and MathML alike:
 
 Everything else is kept as written: a `<style>`, an ad network's `<ins>` with its `data-*` attributes, a `<script src>`, an `<iframe>` and an `<img>`. An inline script is kept only when a person approved its exact text for your plugin; see [Inline scripts](page-insertions.md#inline-scripts).
 
-A `<script src>`, an `<iframe>` and an `<img>` are kept. Their `https` origins are added to that page's content security policy, under `script-src`, `frame-src` and `img-src`, so an ad network's script loads without the site allowing it everywhere.
+A `<script src>`, an `<iframe>` and an `<img>` are kept. Their `https` origins join that page's content security policy, under `script-src`, `frame-src` and `img-src`, once the site owner allows them for your plugin, so an ad network's script loads without the site allowing it everywhere. Before that, each is a suggestion that waits; see [Websites the site owner allows](page-insertions.md#websites-the-site-owner-allows).
 
 ## Where nothing is drawn
 

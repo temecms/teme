@@ -35,6 +35,10 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Taxonomy\TermWriter` | granted `terms.write` | 1.9.0 |
 | `Teme\Contracts\Security\SecurityLines` | granted `security.log` | 1.9.0 |
 | `Teme\Contracts\Content\ItemCardReader` | granted `content.read` | 1.9.0 |
+| `Teme\Contracts\Security\GateRules` | granted `requests.gate` | next |
+| `Teme\Contracts\Insertions\WebsiteSuggestions` | granted `content.insert` or `pages.insert` | next |
+| `Teme\Contracts\Content\QueueCounter` | granted `content.read` | next |
+| `Teme\Contracts\Content\ItemBodyReader` | granted `content.read` | next |
 
 ## Teme\Contracts\Admin
 
@@ -52,7 +56,10 @@ Who is looking at a plugin's area, in which language and time zone, and which of
 
 The statistics window core hands a plugin's area: its id, and the start and end dates of this period and the one to compare it with, as Y-m-d in the site's time zone. Plugins never invent a period; they only read these dates.
 
-- `LAST_7_DAYS` — The six periods core offers; plugins cannot add. Since 1.9.0.
+- `LAST_7_DAYS` — The periods core offers; plugins cannot add. Since 1.9.0.
+- `TODAY`. Since next.
+- `YESTERDAY`. Since next.
+- `LAST_12_MONTHS`. Since next.
 - `LAST_30_DAYS`. Since 1.9.0.
 - `LAST_90_DAYS`. Since 1.9.0.
 - `THIS_MONTH`. Since 1.9.0.
@@ -115,6 +122,14 @@ A plugin area that supplies a record's page header: its status and meta. Impleme
 
 - `header(string $record, string $id, AreaContext $context): ?RecordHeader` — The header for this record, or null when the page shows only the title. Since 1.9.0.
 
+### HasRowById
+
+`Teme\Contracts\Admin\HasRowById`, interface. Since next.
+
+A plugin area that reads one row by its id. Implemented on the same class as PluginArea. Core asks for it only to check a row action that the table's first pages did not reach; a plugin without it keeps the paged check. Null means no such row.
+
+- `row(string $record, string $id, AreaContext $context): ?Row` — The row for this record ID, or null when the record isn't there. Since next.
+
 ### OffersFieldChoices
 
 `Teme\Contracts\Admin\OffersFieldChoices`, interface. Since 1.9.0.
@@ -175,7 +190,7 @@ What a write did: the record's id, and whether anything changed, so core purges 
 
 What a table asks of a record's rows: its page, how many a page, the search, the chosen filters, and the sorted column and direction.
 
-- `__construct(int $page, int $perPage, string $search, array $filters, ?string $sort, string $direction)`. Since 1.0.0.
+- `__construct(int $page, int $perPage, string $search, array $filters, ?string $sort, string $direction, ?AreaPeriod $period = null)`. Since next.
 
 ## Teme\Contracts\Ai
 
@@ -183,9 +198,9 @@ What a table asks of a record's rows: its page, how many a page, the search, the
 
 `Teme\Contracts\Ai\AiAnswer`, class. Since 1.0.0.
 
-The answer: text, or data when a schema was sent; the model; the tokens; the cost when known; and the ID of the request's record.
+The answer: text, or data when a schema was sent; the model; the tokens; the cost when known; and the ID of the request's record. For a task that needs web-search, also how many searches ran and the pages it drew on (since next).
 
-- `__construct(string $model, ?string $text, ?array $data, int $inputTokens, int $outputTokens, ?int $costMicrodollars, string $requestId)`. Since 1.0.0.
+- `__construct(string $model, ?string $text, ?array $data, int $inputTokens, int $outputTokens, ?int $costMicrodollars, string $requestId, int $searches = 0, array $sources = [])`. Since 1.0.0.
 
 ### AiAsk
 
@@ -196,15 +211,24 @@ One request: the plugin's instructions, its named inputs (each fenced by core), 
 - `MOST_INSTRUCTIONS` — The longest the instructions may be, in characters. Since 1.0.0.
 - `MOST_SECONDS` — The longest a request may wait for its answer outside a long job, in seconds. Since 1.0.0.
 - `MOST_LONG_SECONDS` — The longest a request may wait for its answer inside a long job, in seconds. Since 1.0.0.
-- `__construct(string $task, string $instructions, array $inputs, ?array $schema = null, int $maxOutputTokens = 4096, int $timeoutSeconds = 55, ?string $itemId = null)`. Since 1.0.0.
+- `MOST_SEARCHES` — The most web searches one request may ask for. Since next.
+- `__construct(string $task, string $instructions, array $inputs, ?array $schema = null, int $maxOutputTokens = 4096, int $timeoutSeconds = 55, ?string $itemId = null, ?int $maxSearches = null)`. Since 1.0.0.
 
 ### AiRefused
 
 `Teme\Contracts\Ai\AiRefused`, class. Since 1.0.0.
 
-Refused before sending (reason as AiStanding's, or no-person, no-permission, in-transaction, no-task, task-waiting, too-many-tokens, no-schema, too-long), or failed after (unavailable, rate-limited, invalid-output, timeout, refused). Its message is one plain sentence, never the AI service's own words.
+Refused before sending (reason as AiStanding's, or no-person, no-permission, in-transaction, no-task, task-waiting, too-many-tokens, no-schema, too-long, no-search), or failed after (unavailable, rate-limited, invalid-output, timeout, refused, search-off). Its message is one plain sentence, never the AI service's own words.
 
 - `__construct(string $reason, string $sentence)`. Since 1.0.0.
+
+### AiSource
+
+`Teme\Contracts\Ai\AiSource`, class. Since next.
+
+One web page an answer drew on, as the AI service cited it while searching the web for a task that needs web-search: its address, its title when the service gave one, and the text it quoted from it when it gave that.
+
+- `__construct(string $url, string $title = '', string $citedText = '')`. Since next.
 
 ### AiStanding
 
@@ -503,6 +527,22 @@ One size of a published item's featured image: its name, pixel size and public a
 
 - `__construct(string $name, int $width, int $height, string $address)`. Since 1.9.0.
 
+### ItemBody
+
+`Teme\Contracts\Content\ItemBody`, class. Since next.
+
+A published public item's body for a plugin granted content.read: the published revision's document and fields, by handle. Nothing about the item's draft, its working copy or its owner.
+
+- `__construct(ItemRef $item, string $revisionId, array $document, array $fields)`. Since next.
+
+### ItemBodyReader
+
+`Teme\Contracts\Content\ItemBodyReader`, interface. Since next.
+
+A published public item's body for a plugin granted content.read, given beside ContentReader and ItemCardReader to the same plugins.
+
+- `body(string $itemId): ItemBody` — A published, public item's body: the document and fields of its published revision, never a draft, a later working copy, a private, password-protected, scheduled or trashed item. Since next.
+
 ### ItemCard
 
 `Teme\Contracts\Content\ItemCard`, class. Since 1.9.0.
@@ -525,7 +565,7 @@ A published public item's card for a plugin granted content.read, given beside C
 
 What a plugin asks ContentWriter::change() to save on an item's draft. Each null field leaves that part as it is.
 
-- `__construct(?string $title = null, ?array $body = null, ?array $fields = null, ?array $terms = null, ?MediaRef $featuredImage = null, ?string $slug = null, ?array $credits = null)`. Since 1.0.0.
+- `__construct(?string $title = null, ?array $body = null, ?array $fields = null, ?array $terms = null, ?MediaRef $featuredImage = null, ?string $slug = null, ?array $credits = null, ?array $own = null)`. Since 1.0.0.
 
 ### ItemPage
 
@@ -557,7 +597,7 @@ A content item as a hook tells of it: plain values read after the change was sav
 
 One item's working revision: its parts by handle and slug, never a model. The owner's account ID is always on a draft read under content.read; the owner's display name is only filled when the plugin was also granted people.read. Never an email, role or any other detail about them.
 
-- `__construct(ItemRef $item, string $revisionId, string $slug, array $body, array $fields, array $terms, array $credits, array $translations, ?DateTimeImmutable $scheduledFor = null, ?string $ownerId = null, ?string $ownerName = null)`. Since 1.0.0.
+- `__construct(ItemRef $item, string $revisionId, string $slug, array $body, array $fields, array $terms, array $credits, array $translations, ?DateTimeImmutable $scheduledFor = null, ?string $ownerId = null, ?string $ownerName = null, array $own = [])`. Since 1.0.0.
 
 ### LinkAttributes
 
@@ -575,7 +615,7 @@ What a plugin asks Teme to write on one link an article draws: rel values from a
 
 What a plugin asks ContentWriter::create() to make: a draft of this type with this title, body, fields and terms, and when given its slug, the people it credits and the item it is a translation of.
 
-- `__construct(string $type, string $title, array $body, array $fields = [], array $terms = [], ?MediaRef $featuredImage = null, ?string $language = null, ?string $slug = null, ?string $translationOf = null, array $credits = [])`. Since 1.0.0.
+- `__construct(string $type, string $title, array $body, array $fields = [], array $terms = [], ?MediaRef $featuredImage = null, ?string $language = null, ?string $slug = null, ?string $translationOf = null, array $credits = [], bool $intoReview = false)`. Since 1.0.0.
 
 ### OutboundLink
 
@@ -584,6 +624,14 @@ What a plugin asks ContentWriter::create() to make: a draft of this type with th
 One link an article draws, as ArticleLinks hands it to plugins: its absolute address, its host, whether it leads outside the site, and the words it is drawn on.
 
 - `__construct(string $href, string $host, bool $external, string $text)`. Since 1.0.0.
+
+### QueueCounter
+
+`Teme\Contracts\Content\QueueCounter`, interface. Since next.
+
+How many unpublished items ContentReader::queue() would list for a query, counted in one step instead of by walking every page. Given beside ContentReader to the same plugins, so classes that implement ContentReader keep working.
+
+- `count(QueueQuery $query, string $actingPersonId): int` — The number of items the queue would list for this query and person, ignoring its cursor and limit. Since next.
 
 ### QueuePage
 
@@ -599,7 +647,7 @@ One page of ContentReader::queue(): its items, and the cursor for the next page.
 
 Which unpublished items ContentReader::queue() lists, and from where.
 
-- `__construct(array $statuses = …, array $types = [], ?string $after = null, int $limit = 100)`. Since 1.0.0.
+- `__construct(array $statuses = …, array $types = [], ?string $after = null, int $limit = 100, ?DateTimeImmutable $scheduledFrom = null, ?DateTimeImmutable $scheduledTo = null, ?string $search = null, string $sort = 'id')`. Since 1.0.0.
 
 ### QueuedItem
 
@@ -614,6 +662,14 @@ One unpublished item in ContentReader::queue(): the item, whose status says wher
 `Teme\Contracts\Content\ReadRefused`, class. Since 1.0.0.
 
 Thrown when a plugin's read of a draft is refused. Its message is one plain sentence; nothing was read.
+
+### SaveWarning
+
+`Teme\Contracts\Content\SaveWarning`, class. Since next.
+
+A plugin's warning about a save that goes through anyway, such as an ad's code looking incomplete. A BeforeSave listener answers it instead of a Veto; a refusal still refuses. Its one sentence is shown beside the save.
+
+- `__construct(string $reason)`. Since next.
 
 ### Submission
 
@@ -1374,6 +1430,18 @@ Where an insertion sits among an article's top-level blocks: before or after the
 - `afterHeading(int $level, int $nth = 1): self`. Since 1.0.0.
 - `nearEnd(): self`. Since 1.0.0.
 
+### WebsiteSuggestions
+
+`Teme\Contracts\Insertions\WebsiteSuggestions`, interface. Since next.
+
+Suggests an outside website a plugin's markup loads from, such as the network an ad's script fetches more from at run time. A suggestion only waits, under the plugin's code fields and on Settings › Site code, until a person who may change site code allows or refuses it; a plugin never can allow one, and nothing joins a page's policy until a person does. Offered to a plugin granted content.insert or pages.insert.
+
+- `SCRIPT` — The kind for a website the markup loads scripts from. Since next.
+- `FRAME` — The kind for a website the markup draws frames from. Since next.
+- `IMAGE` — The kind for a website the markup loads pictures from. Since next.
+- `CONNECTION` — The kind for a website the markup's scripts send data to or fetch from. Since next.
+- `suggest(string $kind, string $host, string $note = ''): void` — Suggests that pages drawing this plugin's markup may load this kind from this website; nothing when it already waits, was allowed or was refused. Since next.
+
 ## Teme\Contracts\Jobs
 
 ### JobContext
@@ -1574,7 +1642,7 @@ A hook: its parameters are in the [hooks reference](hooks.md#mediaupdated).
 
 How a plugin granted media.write adds media, including from an outside address on a host the administrator agreed to.
 
-- `fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null): MediaRef` — Stores a file fetched from an agreed host. Since 1.0.0.
+- `fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null): MediaRef` — Stores a file fetched from an agreed host. Since 1.0.0.
 
 ## Teme\Contracts\Notices
 
@@ -1688,7 +1756,7 @@ One person as a plugin may know them: their account ID and display name.
 
 `Teme\Contracts\Plugins\Capability`, enum. Since 1.0.0`)..
 
-What a plugin can ask an administrator to let it do in the first release. ContentRead unlocks the content-reading hooks, ContentWrite the content door, MediaRead the media-reading hooks, MediaWrite the media door, ContentInsert the article insertion points, Http the outbound door to the hosts the plugin names, Jobs the door that queues the plugin's declared background work, RoutesPublic the door that answers the plugin's declared public addresses, and ImportWordPress hands an import the data the plugin declares under its manifest's `imports`, read from the WordPress site Teme imports. FediverseRead unlocks the fediverse hooks and who follows the site's accounts, and FediverseSend the door that sends activities to those followers. FeedsLinks lets the plugin add the links its manifest declares under `contributes.feedLinks`, such as a WebSub hub, to every feed (`@since 1.0.0`). PagesInsert unlocks the places to add content on every public page: the head, the top and bottom of the body, between the items of a list, beside a theme's regions, and fixed to the screen's edge. Ai opens SiteAi, the site's own AI connection, for the tasks the plugin declares (1.0.0). PeopleRead opens the door that names the site's people: who writes, who is invited, who joins; never an email or a role. NoticesSend opens the Notices door, for the kinds of notice the plugin declares, and ContentLinks the hook that sets attributes on the links an article draws. PagesHead lets the plugin add `<meta>` tags and structured data to public pages' heads, and Sitemaps its own sitemaps to the site's sitemap index, those its manifest declares (1.1.0). DirectoryRead opens VerifiedDirectory, Teme's plugin and theme directory as Teme verified it, and ContentSubmissions the Submissions door, which keeps what a visitor sends from a public form as an item waiting for review (1.3.0). SecurityLog opens the SecurityLines door, which writes lines of the kinds the plugin declares under `contributes.securityLog` into core's security log (next). Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects. TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns. SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts, run in visitors' browsers on the public pages that draw its output (@since 1.9.0).
+What a plugin can ask an administrator to let it do in the first release. ContentRead unlocks the content-reading hooks, ContentWrite the content door, MediaRead the media-reading hooks, MediaWrite the media door, ContentInsert the article insertion points, Http the outbound door to the hosts the plugin names, Jobs the door that queues the plugin's declared background work, RoutesPublic the door that answers the plugin's declared public addresses, and ImportWordPress hands an import the data the plugin declares under its manifest's `imports`, read from the WordPress site Teme imports. FediverseRead unlocks the fediverse hooks and who follows the site's accounts, and FediverseSend the door that sends activities to those followers. FeedsLinks lets the plugin add the links its manifest declares under `contributes.feedLinks`, such as a WebSub hub, to every feed (`@since 1.0.0`). PagesInsert unlocks the places to add content on every public page: the head, the top and bottom of the body, between the items of a list, beside a theme's regions, and fixed to the screen's edge. Ai opens SiteAi, the site's own AI connection, for the tasks the plugin declares (1.0.0). PeopleRead opens the door that names the site's people: who writes, who is invited, who joins; never an email or a role. NoticesSend opens the Notices door, for the kinds of notice the plugin declares, and ContentLinks the hook that sets attributes on the links an article draws. PagesHead lets the plugin add `<meta>` tags and structured data to public pages' heads, and Sitemaps its own sitemaps to the site's sitemap index, those its manifest declares (1.1.0). DirectoryRead opens VerifiedDirectory, Teme's plugin and theme directory as Teme verified it, and ContentSubmissions the Submissions door, which keeps what a visitor sends from a public form as an item waiting for review (1.3.0). SecurityLog opens the SecurityLines door, which writes lines of the kinds the plugin declares under `contributes.securityLog` into core's security log (next). Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects. TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns. SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts, run in visitors' browsers on the public pages that draw its output (@since 1.9.0). RequestsGate opens GateRules, to publish the rules Teme refuses visitors with: by address, country, browser, path and rate (@since next).
 
 - case `ContentRead`. Since 0.5.0.
 - case `ContentWrite`. Since 1.0.0.
@@ -1718,6 +1786,7 @@ What a plugin can ask an administrator to let it do in the first release. Conten
 - case `SecurityLog`. Since 1.9.0.
 - case `TermsWrite`. Since 1.9.0.
 - case `SiteScripts`. Since 1.9.0.
+- case `RequestsGate`. Since next.
 
 ### Plugin
 
@@ -1811,6 +1880,15 @@ A plugin's own check for an inbound POST (HTTP Signatures and the like).
 
 - `verify(PublicRequest $request, string $secret): bool` — Whether the request is authentic given the named secret's value. Since 1.0.0.
 
+### PublicCookie
+
+`Teme\Contracts\Routes\PublicCookie`, class. Since next.
+
+A cookie a plugin's public route sets on its answer. Its name starts with the plugin's code and an underscore, such as `myplugin_seen`; Teme drops any other. Teme always sends it secure and http-only, so a page's scripts never read it, and never on an answer the page cache keeps.
+
+- `SAME_SITE` — The same-site values a cookie may carry. Since next.
+- `__construct(string $name, string $value, int $seconds = 0, string $sameSite = 'lax')`. Since next.
+
 ### PublicRequest
 
 `Teme\Contracts\Routes\PublicRequest`, class. Since 1.0.0.
@@ -1823,10 +1901,14 @@ What a declared public route's handler sees of one request: plain values, no fra
 
 `Teme\Contracts\Routes\PublicResponse`, class. Since 1.0.0.
 
-What a declared public route's handler answers: status, type, body, and extra headers from Teme's allow-list. Cache-Control is always Teme's.
+What a declared public route's handler answers: status, type, body, and extra headers from Teme's allow-lists; since next, also cookies under the plugin's own name and a pass through its gate rules. Cache-Control is always Teme's.
 
 - `HEADER_ALLOW_LIST` — Headers a handler may set; anything else is dropped. Since 1.0.0.
-- `__construct(int $status, string $contentType, string $body, array $headers = [])`. Since 1.0.0.
+- `MORE_HEADERS` — More headers a handler may set, besides HEADER_ALLOW_LIST. Since next.
+- `LONGEST_SECONDS` — The longest pass a route may grant, and the longest cookie it may set: 30 days. Since next.
+- `__construct(int $status, string $contentType, string $body, array $headers = [], array $cookies = [], ?int $passSeconds = null)`. Since next).
+- `grantPass(int $seconds): self` — This answer, also granting the visitor a pass for $seconds, at most 30 days: a security plugin whose rule set lets a pass through answers its declared pass route with it once the visitor has proved themselves. Since next.
+- `withCookie(PublicCookie $cookie): self` — This answer, also setting $cookie. Since next.
 
 ### PublicRoute
 
@@ -1898,6 +1980,29 @@ Finds published content for a reader's query. Core's implementation uses Postgre
 
 ## Teme\Contracts\Security
 
+### GateRuleSet
+
+`Teme\Contracts\Security\GateRuleSet`, class. Since next.
+
+The rules a security plugin gives Teme to refuse visitors with, published through GateRules. Teme checks them itself on every request it answers, before the page cache, so no plugin code runs then. A visitor whose address is in $allow passes this plugin's rules; otherwise one in $deny, from one of $countries, whose browser names one of $agents or whose path starts with one of $paths is refused with $status, and one who asks more than $perMinute times a minute is refused with 429. When $passes is true, a pass the plugin's $passRoute granted lets its holder through, until $passGeneration is raised, which voids every pass granted before. Teme refuses a rule set that is too wide, or that would refuse the person or job publishing it.
+
+- `SCOPES` — Where rules can apply: public pages, the API, the admin, and signing in. Since next.
+- `STATUSES` — The statuses a refusal may answer with, apart from 429 for the rate. Since next.
+- `MOST_RANGES` — The most address ranges a rule set may list, deny and allow together. Since next.
+- `LONGEST_MESSAGE` — The longest refusal text, in characters. Since next.
+- `LOWEST_RATE` — The lowest rate a rule set may set, a minute. Since next.
+- `__construct(array $scopes = …, array $deny = [], array $allow = [], array $countries = [], array $agents = [], array $paths = [], ?int $perMinute = null, string $message = '', int $status = 403, bool $passes = false, ?string $passRoute = null, int $passGeneration = 0)`. Since next).
+
+### GateRules
+
+`Teme\Contracts\Security\GateRules`, interface. Since next.
+
+Publishes the plugin's one rule set, given with requests.gate. Teme keeps it, checks every request against it itself, and logs each refusal in the security log under the plugin's name. The Plugins, Extensions and Updates pages are never refused, and the site's operator can switch every rule off.
+
+- `publish(GateRuleSet $rules): void` — Replaces the plugin's rule set with this one. Since next.
+- `current(): ?GateRuleSet` — The plugin's rule set as Teme keeps it, or null when it has none. Since next.
+- `withdraw(): void` — Removes the plugin's rule set, so it refuses nobody. Since next.
+
 ### SecurityLines
 
 `Teme\Contracts\Security\SecurityLines`, interface. Since 1.9.0.
@@ -1956,7 +2061,8 @@ One setting's declaration: its type, its default, its constraints and the docume
 - `media(string $key, string $label, string $description, string $since): self` — An image from the media library, stored as its ID, or `''` when none is chosen. Since 0.1.0.
 - `pairs(string $key, string $label, string $description, string $since, string $nameLabel = 'Name', string $valueLabel = 'Value'): self` — Rows of a name and a value, stored as a list of `{"name": "…", "value": "…"}`, empty by default. Since 0.1.0.
 - `urls(string $key, string $label, string $description, string $since): self` — Addresses on other sites, one a line, stored as a list, empty by default: each http or https, never one on the site's own host, which the site makes itself. Since 0.1.0.
-- `person(string $key, string $label, string $description, string $since): self` — Someone with an account, stored as their ID in digits, or `''` when nobody is chosen. Since 0.1.0.
+- `person(string $key, string $label, string $description, string $since, bool $multiple = false): self` — Someone with an account, stored as their ID in digits, or `''` when nobody is chosen. Since 0.1.0.
+- `time(string $key, string $label, string $description, string $since): self` — A time of day, stored as `HH:MM` in 24-hour time, or `''` when none is set. Since next.
 - `hours(string $key, string $label, string $description, string $since): self` — A week of opening hours, saying nothing by default. Since 0.1.0.
 - `term(string $key, string $label, string $description, string $since, string $taxonomy, bool $multiple = false): self` — Terms of one taxonomy, stored as their slugs: one slug, or `''` when none is chosen; with $multiple, a list of slugs, empty by default. Since 1.0.0.
 - `contentType(string $key, string $label, string $description, string $since, bool $multiple = false): self` — One of the site's content types with public addresses, stored as its key, or `''` when none is chosen. Since 1.0.0.
@@ -1977,6 +2083,7 @@ One setting's declaration: its type, its default, its constraints and the docume
 - `visibleWhen(array $conditions): self` — Shows this setting only while every condition holds: another setting of the same group has this value, or one of these values. Since 0.1.0.
 - `section(string $id): self` — The section of a plugin's settings page this setting sits in: the id of one of the plugin's settingsSections. Since 1.0.0.
 - `group(string $label): self` — A titled foldable section inside a theme fieldset. Since 1.8.0.
+- `generates(int $length): self` — Lets the settings page generate this secret: a random key of $length characters, shown to the person once and stored encrypted (issue 868). Since next.
 
 ### SettingType
 
@@ -2000,6 +2107,7 @@ The kinds of value a setting can hold. Each has one form control.
 - case `Urls`. Since 0.1.0.
 - case `Person`. Since 0.1.0.
 - case `Hours`. Since 0.1.0.
+- case `Time` — A time of day, stored as `HH:MM` in 24-hour time, or `''` when unset. Since next.
 - case `Term`. Since 1.0.0.
 - case `ContentType`. Since 1.0.0.
 - case `Code` — Markup in a monospace box, up to 65,535 characters. Since 1.0.0.

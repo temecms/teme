@@ -21,12 +21,10 @@ A plugin's scripts run in visitors' browsers, so the plugin asks for the `site.s
 The plugin lists its scripts under `contributes.scripts`, one per output:
 
 ```json
-"scripts": [
-  { "output": "card:gallery", "file": "dist/gallery.js" }
-]
+"contributes": { "scripts": [ { "output": "card:gallery", "file": "dist/gallery.js" } ] }
 ```
 
-- `output` is `card:` and the card's id, or `insertion:` and the insertion's id. The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
+- `output` is `card:` and the card's id, `insertion:` and the insertion's id, or `insertions` for every insertion the plugin draws. The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
 - `file` is a `.js` file inside the package, relative to its root. A path with `..`, a leading slash or a backslash is refused at enable.
 - The file must be self-contained. Teme serves exactly the one file it names, with no chunks or imports beside it.
 
@@ -49,10 +47,11 @@ Scripts come from Teme's own origin, so the site's `'self'` rule admits them. Th
 A theme can switch a plugin's script off by output, so it does without the script on that output:
 
 ```json
+// teme-theme.json
 "plugin_scripts": { "off": ["gallery:card:gallery"] }
 ```
 
-Each entry is the plugin's code and the output, `code:card:<id>` or `code:insertion:<id>`.
+Each entry is the plugin's code and the output, `code:card:<id>`, `code:insertion:<id>` or `code:insertions`. A script declared for `insertions` is linked once on a page that draws any of the plugin's insertions, and on no page that draws none.
 
 ## Size
 

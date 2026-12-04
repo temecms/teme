@@ -28,6 +28,8 @@ use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginSettingsScreen;
 use App\Domain\Plugins\SettingHosts;
 use App\Domain\Settings\Exceptions\StaleSettingsException;
+use App\Domain\Settings\Operations\GenerateSettingSecret;
+use App\Domain\Settings\Operations\Input\GenerateSettingSecretInput;
 use App\Domain\Settings\Operations\Input\SaveSettingsPageInput;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\SaveSettingsPage;
@@ -41,6 +43,7 @@ use App\Domain\Updates\Updater\UpdaterPlatforms;
 use App\Domain\Updates\UpdatesSettings;
 use App\Http\Admin\PermissionLabels;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -131,6 +134,17 @@ final class SettingsController extends Controller
             'readOnly' => $readOnly ? ['permission' => PermissionLabels::of($ability), 'holders' => PermissionLabels::holders($ability)] : null,
             ...$sections->for($page, $user),
         ]);
+    }
+
+    /**
+     * Generates a secret setting's key and answers it once, as JSON that is
+     * never cached: the page shows it, and reloading loses it (issue 868).
+     */
+    public function generate(Request $request, string $group, string $key, GenerateSettingSecret $generate): JsonResponse
+    {
+        $secret = $generate->execute(new GenerateSettingSecretInput($group, $key, (string) $request->user()?->getAuthIdentifier()));
+
+        return response()->json(['secret' => $secret], 200, ['Cache-Control' => 'no-store']);
     }
 
     public function update(Request $request, string $group, SaveSettingsPage $save): RedirectResponse
@@ -265,7 +279,7 @@ final class SettingsController extends Controller
      *
      * @param  array<string, mixed>  $values
      *
-     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool}|null
+     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>}}|null
      */
     private function pluginScripts(SettingsRegistry $registry, string $group, array $values, Request $request): ?array
     {
@@ -281,6 +295,7 @@ final class SettingsController extends Controller
             'code' => $code,
             'waiting' => CodeScripts::waiting($code, CodeScripts::inSettings($definition->settings, $values)),
             'approver' => CodeScripts::approver($request->user()),
+            'websites' => CodeScripts::websites($code),
         ];
     }
 

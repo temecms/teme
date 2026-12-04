@@ -1,0 +1,12 @@
+{
+    "manifest": 1,
+    "name": "tests/warner",
+    "code": "warner",
+    "label": "Warner",
+    "description": "A plugin the tests enable, which warns about each save without refusing it.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Warner\\Warner",
+    "capabilities": ["content.read"],
+    "hooks": ["BeforeSave"]
+}

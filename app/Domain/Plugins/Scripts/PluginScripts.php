@@ -51,16 +51,23 @@ final class PluginScripts
         $links = [];
         $sizes = [];
         $versions = [];
+        $linked = [];
 
         foreach ($this->usage->entries() as $entry) {
             $found = $served[$entry['code']] ?? null;
 
-            if ($found === null || in_array($entry['code'].':'.$entry['output'], $switchedOff, true)) {
+            if ($found === null) {
                 continue;
             }
 
             foreach (DeclaredScripts::entries($found['manifest']->contributes()) as $script) {
-                if ($script['output'] !== $entry['output']) {
+                if (! DeclaredScripts::covers($script['output'], $entry['output'])) {
+                    continue;
+                }
+
+                $key = $entry['code'].':'.$script['output'];
+
+                if (in_array($key, $switchedOff, true) || in_array($key, $linked, true)) {
                     continue;
                 }
 
@@ -76,11 +83,12 @@ final class PluginScripts
                     continue;
                 }
 
+                $linked[] = $key;
                 $sizes[$found['name']] = ($sizes[$found['name']] ?? 0) + $verdict['gzip'];
                 $versions[$found['name']] = $found['version'];
                 $this->allowOrigins($found['manifest'], $found['consent']);
                 $links[] = [
-                    'key' => $entry['code'].':'.$entry['output'],
+                    'key' => $key,
                     'href' => route('teme.plugins.scripts', ['code' => $entry['code'], 'file' => $script['file']]).'?v='.$verdict['hash'],
                 ];
             }

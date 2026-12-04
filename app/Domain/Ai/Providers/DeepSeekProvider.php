@@ -55,4 +55,10 @@ final class DeepSeekProvider extends LibraryProvider
             Reasoning::None => [],
         };
     }
+
+    // It has no web search of its own (issue 862).
+    protected function searchesTheWeb(): bool
+    {
+        return false;
+    }
 }

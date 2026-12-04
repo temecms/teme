@@ -37,11 +37,24 @@ A plugin enabled before another took the same address keeps it: the second is re
 
 ## Write the handler
 
-The handler implements `PublicRoute`. Its `handle()` receives a `PublicRequest`, plain values only: the method, the path, the path parameters, the query, the headers with lower-case names, the raw body and the client's address. It answers a `PublicResponse` with a status, a content type, a body, and any of the headers `content-language`, `link`, `location` and `x-robots-tag`; Teme drops any other header and always sets Cache-Control itself.
+The handler implements `PublicRoute`. Its `handle()` receives a `PublicRequest`, plain values only: the method, the path, the path parameters, the query, the headers with lower-case names, the raw body and the client's address. It answers a `PublicResponse` with a status, a content type, a body, and any of the headers `content-language`, `content-disposition`, `etag`, `last-modified`, `link`, `location`, `retry-after`, `www-authenticate` and `x-robots-tag`; Teme drops any other header, and records that it did in the plugin's faults, and always sets Cache-Control itself.
 
 Teme builds the handler as it builds your plugin's class: with what its constructor asks for, among the doors your plugin is given, such as the settings reader or the `Jobs` door, and with nothing when it asks for nothing. A handler that asks for a door its plugin doesn't ask for is refused when the plugin is checked. It can also read its own tables, as [Your plugin's own tables](tables.md) describes.
 
 A handler has 30 seconds. When it throws, Teme reports the exception to the site's log with your plugin's name and the route's ID, and the visitor gets the site's own error page.
+
+## Cookies
+
+A route may set cookies, with `withCookie()` and a `Teme\Contracts\Routes\PublicCookie`, but only under your plugin's own name: the cookie's name is your code, an underscore, and up to 64 letters, digits, underscores and hyphens. A name starting `teme_` is Teme's own, and is always refused; the plugin code `teme` is reserved for that reason.
+
+```php
+return (new PublicResponse(200, 'text/html; charset=utf-8', $page))
+    ->withCookie(new PublicCookie('myplugin_seen', 'yes', seconds: 86400));
+```
+
+Teme sets it secure, http-only and for the whole site, `lax` unless you ask for `strict`, for at most 30 days; `seconds: 0` lasts as long as the browser session. A value is at most 1,024 characters. Teme drops any other cookie, and a `Set-Cookie` header the route sets itself, and records that it did in the plugin's faults. An answer that sets a cookie is never cached, even on a route with `cache`.
+
+A security plugin's route can also grant a pass through its request gate with `grantPass()`, which [Refusing visitors with request gates](request-gates.md) describes.
 
 ## Verify inbound posts
 

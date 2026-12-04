@@ -22,6 +22,7 @@ use App\Domain\Contents\Queries\ContentListFilters;
 use App\Domain\Contents\Queries\HeldSchedules;
 use App\Domain\Contents\Queries\ListFields;
 use App\Domain\Contents\Queries\SingleItem;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Plugins\Columns\DeclaredColumn;
 use App\Domain\Plugins\Columns\PluginColumns;
@@ -169,7 +170,7 @@ final class ContentListController extends Controller
         ]);
     }
 
-    public function store(Request $request, string $type, CreateDraft $createDraft): RedirectResponse
+    public function store(Request $request, string $type, CreateDraft $createDraft, SaveWarnings $saveWarnings): RedirectResponse
     {
         $draft = $createDraft->execute(new CreateDraftInput(
             type: $this->type($type)->key,
@@ -178,6 +179,12 @@ final class ContentListController extends Controller
             fields: [],
             actorId: (string) $request->user()?->getAuthIdentifier(),
         ));
+
+        $warnings = $saveWarnings->take();
+
+        if ($warnings !== []) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => implode(' ', $warnings)]);
+        }
 
         // The editor opening is the confirmation (I-425).
         return to_route('content.edit', ['content' => $draft->id]);

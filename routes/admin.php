@@ -81,6 +81,7 @@ use App\Http\Admin\Settings\DiscussionSettingsController;
 use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
+use App\Http\Admin\Settings\PluginWebsitesController;
 use App\Http\Admin\Settings\SearchAndSocialController;
 use App\Http\Admin\Settings\SettingsController;
 use App\Http\Admin\Settings\SettingsHubController;
@@ -234,6 +235,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{code}/migrate', [PluginsController::class, 'migrate'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('migrate');
+                Route::get('{code}/saved-values', [PluginsController::class, 'savedValues'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('saved-values');
                 Route::post('{code}/remove-data', [PluginsController::class, 'removeData'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('remove-data');
@@ -359,6 +363,15 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::post('settings/site-code/scripts/{script}/revoke', [SiteCodeController::class, 'revokeScript'])
                 ->where('script', '[0-9a-z]{26}')
                 ->name('settings.site-code.scripts.revoke');
+            // The websites a plugin's markup may load from (issue 872), decided here or under the plugin's code field.
+            Route::post('settings/site-code/websites', [PluginWebsitesController::class, 'allow'])
+                ->name('settings.site-code.websites.allow');
+            Route::post('settings/site-code/websites/{website}/refuse', [PluginWebsitesController::class, 'refuse'])
+                ->where('website', '[0-9a-z]{26}')
+                ->name('settings.site-code.websites.refuse');
+            Route::post('settings/site-code/websites/{website}/remove', [PluginWebsitesController::class, 'remove'])
+                ->where('website', '[0-9a-z]{26}')
+                ->name('settings.site-code.websites.remove');
         });
 
         // Before settings/{group} too: Settings › Search and social draws its
@@ -427,6 +440,11 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::put('settings/{group}', [SettingsController::class, 'update'])
             ->where('group', '[a-z0-9_.-]+')
             ->name('settings.update');
+        // A secret the settings page generates (issue 868): its key is answered once, as JSON.
+        Route::post('settings/{group}/secrets/{key}/generate', [SettingsController::class, 'generate'])
+            ->where('group', '[a-z0-9_.-]+')
+            ->where('key', '[a-z][a-z0-9_]{1,40}')
+            ->name('settings.secrets.generate');
 
         Route::middleware('can:users.manage')->prefix('users')->name('users.')->group(function (): void {
             Route::get('/', [UserController::class, 'index'])->name('index');

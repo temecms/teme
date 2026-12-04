@@ -282,3 +282,37 @@ it('hides the waiting-script banner when none wait', function (): void {
     $page->assertNotPresent('[data-test="area-scripts-waiting"]');
     cmNoJavaScriptErrors($page);
 });
+
+it('reloads the table beside the figures when the period changes', function (): void {
+    $contributes = PluginFixtures::manifest('placard')['contributes'];
+    $contributes['area']['pages'][] = [
+        'id' => 'mixed',
+        'label' => 'Mixed',
+        'blocks' => [$contributes['area']['pages'][0]['blocks'][0], $contributes['area']['pages'][1]['blocks'][0]],
+    ];
+    PluginFixtures::use(PluginFixtures::copy('placard', ['contributes' => $contributes]));
+    $manifest = PluginFixtures::manifest('placard');
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/placard', $manifest['version'], $manifest['capabilities'], [], [], null));
+    app()->forgetInstance(Elevation::class);
+    app(PluginLoader::class)->load();
+
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard/mixed');
+    cmWaitUntil($page, 'document.querySelector(\'#area-period\') !== null');
+
+    $page->script(<<<'JS'
+        () => {
+            window.__reloadOnly = [];
+            document.addEventListener('inertia:start', (event) => {
+                window.__reloadOnly.push(event.detail.visit.only ?? []);
+            });
+        }
+        JS);
+
+    $page->click('#area-period');
+    cmWaitUntil($page, 'document.querySelector(\'[role="option"]\') !== null');
+    $page->click('[role="option"] >> text="Last 7 days"');
+
+    cmWaitUntil($page, 'window.__reloadOnly.some((only) => only.includes("block_ads")) === true');
+    cmNoJavaScriptErrors($page);
+});

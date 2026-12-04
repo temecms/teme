@@ -61,6 +61,31 @@ it('stores a file from an agreed host, credited to the acting person', function 
         ->and(Media::query()->count())->toBe(1);
 });
 
+it('names the file as the plugin gives it, cleaned of unsafe characters and kept to its extension', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $body = ($this->jpeg)();
+    Http::fake(['https://cdn.example.com/a1b2c3.jpg' => Http::response($body, 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $media = ($this->door)()->fromAddress('https://cdn.example.com/a1b2c3.jpg', (string) $editor->id, fileName: '../Harbour dawn: 2026?.JPG');
+
+    expect($media->filename)->toBe('Harbour-dawn-2026.jpg')
+        ->and(Media::query()->findOrFail($media->id)->original_filename)->toBe('Harbour-dawn-2026.jpg');
+});
+
+it('keeps each file its own when two plugin downloads share a name', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $body = ($this->jpeg)();
+    Http::fake(['https://cdn.example.com/*' => Http::response($body, 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $first = ($this->door)()->fromAddress('https://cdn.example.com/one.jpg', (string) $editor->id, fileName: 'Generated.jpg');
+    $second = ($this->door)()->fromAddress('https://cdn.example.com/two.jpg', (string) $editor->id, fileName: 'Generated.jpg');
+
+    expect($first->id)->not->toBe($second->id)
+        ->and(Media::query()->where('original_filename', 'Generated.jpg')->count())->toBe(2);
+});
+
 it('refuses a host that was not agreed to, and makes no request', function (): void {
     $editor = User::factory()->create()->assignRole('editor');
     $this->actingAs($editor);

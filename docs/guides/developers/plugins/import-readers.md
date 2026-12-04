@@ -21,10 +21,12 @@ A reader supplies only what differs per system. It reads an export file, says wh
 
 ## Declaring a reader
 
-The plugin asks for `import.read` and declares its readers under `importReaders`. Each reader has an `id`, a `label` and the file extensions it reads:
+The plugin asks for `import.read` and declares its readers under `contributes.importReaders`. Each reader has an `id`, a `label` and the file extensions it reads:
 
 ```json
-"importReaders": [{ "id": "fake-export", "label": "Fake export", "fileTypes": ["json"] }]
+"contributes": {
+  "importReaders": [{ "id": "fake-export", "label": "Fake export", "fileTypes": ["json"] }]
+}
 ```
 
 The `id` is a lower-case word with hyphens, up to 40 characters, and is unique within the plugin. The `label` is up to 40 characters and is shown on the import screen. A plugin declares up to five readers, and each reader up to five file types, written without the dot. When the plugin is turned on, the person agrees to it reading export files, as `import.read` is shown at consent.

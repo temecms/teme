@@ -20,6 +20,7 @@ use App\Domain\Site\Insertions\InsertionOrigins;
 use App\Domain\Site\Insertions\InsertionPoints;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Site\Insertions\PluginPlacements;
+use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Links\ArticleLinkAttributes;
 use Illuminate\Support\ServiceProvider;
 use Teme\Contracts\Insertions\InsertionsChanged;
@@ -36,5 +37,16 @@ final class InsertionsServiceProvider extends ServiceProvider
         // One page's budget for the plugins asked about its links (docs/plans/plugin-sockets-3.md).
         $this->app->scoped(ArticleLinkAttributes::class);
         $this->app->tag([PluginPlacements::class], Placements::CONTRIBUTORS);
+        // What plugins' markup named that nobody allowed, suggested after the answer is sent (issue 872).
+        $this->app->scoped(MarkupWebsites::class);
+    }
+
+    public function boot(): void
+    {
+        $this->app->terminating(function (): void {
+            if ($this->app->resolved(MarkupWebsites::class)) {
+                $this->app->make(MarkupWebsites::class)->record();
+            }
+        });
     }
 }

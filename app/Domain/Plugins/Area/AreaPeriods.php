@@ -40,6 +40,9 @@ final class AreaPeriods
         $today = ($now ?? new DateTimeImmutable('now', $zone))->setTimezone($zone)->setTime(0, 0, 0);
 
         return match ($id) {
+            AreaPeriod::TODAY => self::singleDay(0, $today, $id),
+            AreaPeriod::YESTERDAY => self::singleDay(1, $today, $id),
+            AreaPeriod::LAST_12_MONTHS => self::lastTwelveMonths($today),
             AreaPeriod::LAST_7_DAYS => self::lastDays(7, $today, $id),
             AreaPeriod::LAST_90_DAYS => self::lastDays(90, $today, $id),
             AreaPeriod::THIS_MONTH => self::thisMonth($today),
@@ -57,9 +60,12 @@ final class AreaPeriods
     public static function options(): array
     {
         return [
+            ['id' => AreaPeriod::TODAY, 'label' => __('Today')],
+            ['id' => AreaPeriod::YESTERDAY, 'label' => __('Yesterday')],
             ['id' => AreaPeriod::LAST_7_DAYS, 'label' => __('Last 7 days')],
             ['id' => AreaPeriod::LAST_30_DAYS, 'label' => __('Last 30 days')],
             ['id' => AreaPeriod::LAST_90_DAYS, 'label' => __('Last 90 days')],
+            ['id' => AreaPeriod::LAST_12_MONTHS, 'label' => __('Last 12 months')],
             ['id' => AreaPeriod::THIS_MONTH, 'label' => __('This month')],
             ['id' => AreaPeriod::LAST_MONTH, 'label' => __('Last month')],
             ['id' => AreaPeriod::THIS_YEAR, 'label' => __('This year')],
@@ -89,6 +95,8 @@ final class AreaPeriods
         return match (self::id($id)) {
             AreaPeriod::LAST_7_DAYS => __('the 7 days before'),
             AreaPeriod::LAST_90_DAYS => __('the 90 days before'),
+            AreaPeriod::TODAY, AreaPeriod::YESTERDAY => __('the same day a week before'),
+            AreaPeriod::LAST_12_MONTHS => __('the 12 months before'),
             AreaPeriod::THIS_MONTH => __('the same days last month'),
             AreaPeriod::LAST_MONTH => __('the month before'),
             AreaPeriod::THIS_YEAR => __('the same days last year'),
@@ -104,6 +112,8 @@ final class AreaPeriods
         return match (self::id($id)) {
             AreaPeriod::LAST_7_DAYS => __('The 7 days before'),
             AreaPeriod::LAST_90_DAYS => __('The 90 days before'),
+            AreaPeriod::TODAY, AreaPeriod::YESTERDAY => __('The same day a week before'),
+            AreaPeriod::LAST_12_MONTHS => __('The 12 months before'),
             AreaPeriod::THIS_MONTH => __('The same days last month'),
             AreaPeriod::LAST_MONTH => __('The month before'),
             AreaPeriod::THIS_YEAR => __('The same days last year'),
@@ -126,12 +136,39 @@ final class AreaPeriods
     }
 
     /**
+     * Whether charts for this period group points by month ("by month"), as the
+     * last 12 months do.
+     */
+    public static function byMonth(string $id): bool
+    {
+        return self::id($id) === AreaPeriod::LAST_12_MONTHS;
+    }
+
+    /**
      * Whether charts for this period group points by week ("by week") rather
      * than by day. Long windows (90 days and this year) do.
      */
     public static function byWeek(string $id): bool
     {
         return in_array(self::id($id), [AreaPeriod::LAST_90_DAYS, AreaPeriod::THIS_YEAR], true);
+    }
+
+    private static function singleDay(int $daysAgo, DateTimeImmutable $today, string $id): AreaPeriod
+    {
+        $day = $today->sub(new DateInterval('P'.$daysAgo.'D'));
+        $compare = $day->sub(new DateInterval('P7D'));
+
+        return new AreaPeriod($id, $day->format('Y-m-d'), $day->format('Y-m-d'), $compare->format('Y-m-d'), $compare->format('Y-m-d'));
+    }
+
+    private static function lastTwelveMonths(DateTimeImmutable $today): AreaPeriod
+    {
+        $start = $today->modify('first day of this month')->modify('-11 months');
+        $days = (int) $start->diff($today)->days + 1;
+        $compareEnd = $start->sub(new DateInterval('P1D'));
+        $compareStart = $compareEnd->sub(new DateInterval('P'.($days - 1).'D'));
+
+        return new AreaPeriod(AreaPeriod::LAST_12_MONTHS, $start->format('Y-m-d'), $today->format('Y-m-d'), $compareStart->format('Y-m-d'), $compareEnd->format('Y-m-d'));
     }
 
     private static function lastDays(int $days, DateTimeImmutable $today, string $id): AreaPeriod

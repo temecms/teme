@@ -39,6 +39,7 @@ use Teme\Contracts\Hooks\HookSender;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
@@ -153,6 +154,9 @@ final readonly class ManifestValidator
 
         if (! is_string($code) || preg_match(self::CODE, $code) !== 1) {
             $errors[] = 'The plugin code must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter or digit.';
+        } elseif ($code === 'teme') {
+            // Teme's own cookies and names start teme_, which a plugin's would too.
+            $errors[] = 'The plugin code teme is Teme’s own.';
         }
 
         foreach (['label', 'description'] as $key) {
@@ -458,6 +462,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for CardsChanged, but the plugin doesn’t ask for pages.insert.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(InlineScripts::class) && ! self::inserts($read)) {
                 $errors[] = "{$class} asks for InlineScripts, but the plugin doesn’t ask for content.insert or pages.insert.";
+            } elseif (strtolower((string) $type) === strtolower(WebsiteSuggestions::class) && ! self::inserts($read)) {
+                $errors[] = __(':class asks for WebsiteSuggestions, but the plugin doesn’t ask for content.insert or pages.insert.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteAi::class) && ! in_array(Capability::Ai->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for SiteAi, but the plugin doesn’t ask for ai.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(Notices::class) && ! in_array(Capability::NoticesSend->value, $read->capabilities(), true)) {

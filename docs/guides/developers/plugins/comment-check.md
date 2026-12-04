@@ -12,11 +12,11 @@ A spam plugin adds checks to core's comment moderation. Core asks the plugin tha
 
 ## Declaring it
 
-The plugin asks for `comments.check`, which the person agrees to at enable time, and lists the slot under `provides`:
+The plugin asks for `comments.check`, which the person agrees to at enable time, and lists the slot under `contributes.provides`:
 
 ```json
 "capabilities": ["comments.check"],
-"provides": ["comment-check"]
+"contributes": { "provides": ["comment-check"] }
 ```
 
 The plugin's class implements `HasCommentCheck`, whose `check()` takes a `CommentCandidate` and returns a `ModerationVerdict`, or null for no opinion.
@@ -32,7 +32,9 @@ The candidate also has `signals`, the values of the hidden field the plugin decl
 The plugin may declare one hidden field in its manifest, under `contributes`:
 
 ```json
-"commentField": { "name": "hp-stamp", "make": "static", "value": "lively" }
+"contributes": {
+  "commentField": { "name": "hp-stamp", "make": "static", "value": "lively" }
+}
 ```
 
 `name` is the field's name, 3 to 40 lowercase letters, digits or hyphens. It may not be a name core's comment form uses, such as `text`, `email` or `subject`. `make` says how its value is made:

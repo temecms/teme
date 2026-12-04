@@ -217,6 +217,11 @@ export function AiActivityDetails({
                                 <Row label={__('Written to the cache')}>
                                     {details.tokens.cacheWrite.toLocaleString()}
                                 </Row>
+                                {details.searches > 0 && (
+                                    <Row label={__('Web searches')}>
+                                        {details.searches.toLocaleString()}
+                                    </Row>
+                                )}
                                 <Row label={__('Time taken')}>
                                     {secondsWords(details.latencyMs)}
                                 </Row>

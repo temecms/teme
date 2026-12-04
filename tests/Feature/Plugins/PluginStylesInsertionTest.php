@@ -108,6 +108,17 @@ function billboardWith(array $contributes, array $files): void
     Billboard::reset();
 }
 
+it('links one sheet declared for every insertion the plugin draws, once in the head', function (): void {
+    $contributes = PluginFixtures::manifest('billboard')['contributes'];
+    $contributes['styles'] = [['output' => 'insertions', 'file' => 'dist/all.css']];
+    billboardWith($contributes, ['dist/all.css' => '.billboard{color:red}']);
+
+    $html = addrGet('/harbour-story/')->assertOk()->getContent();
+
+    expect(substr_count($html, 'data-teme-plugin-style="billboard:insertions"'))->toBe(1)
+        ->and(strpos($html, 'data-teme-plugin-style="billboard:insertions"'))->toBeLessThan(strpos($html, '</head>'));
+});
+
 it('links no sheet for an insertion whose markup cleans to nothing', function (): void {
     Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<script>alert(1)</script>')];
 

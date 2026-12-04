@@ -127,3 +127,107 @@ JS;
     cmWaitUntil($page, 'document.querySelector("#extension-git-label") !== null');
     $page->assertScript($inside, true);
 });
+
+it('shows a drop zone for a ZIP, and then the name and size of the chosen file', function (): void {
+    // The fixture package, zipped as a person would choose it (the ZIP is kept as data, not run).
+    $archive = sys_get_temp_dir().'/hello-extension.zip';
+    @unlink($archive);
+    $zip = new ZipArchive;
+    $zip->open($archive, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+    $folder = base_path('tests/Fixtures/Extensions/packages/hello-extension');
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS)) as $file) {
+        $zip->addFromString('hello-extension/'.str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($folder) + 1)), (string) file_get_contents($file->getPathname()));
+    }
+
+    $zip->close();
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
+    $page->click('[data-test="plugins-add"]');
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->click('[data-test="extension-tab-upload"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
+
+    $page->assertSee('Drop a ZIP file here')
+        ->assertSee('Choose a ZIP file')
+        ->assertSee('A plugin made for Teme, up to 32 MB.')
+        ->assertNoAccessibilityIssues(3);
+
+    // Issue 665: the readout (the package and version) waits on the upload fault reported to the
+    // maintainers, where the archive's bytes arrive altered. This checks what is on the page only.
+    $page->attach('[data-test="extension-upload"]', $archive);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-file"]\') !== null');
+
+    $page->assertSee('hello-extension.zip')
+        ->assertSee('1 KB')
+        ->assertSee('Choose another file');
+
+    @unlink($archive);
+});
+
+it('fills the Upload ZIP panel down to the sheet footer, with no file and with one chosen', function (): void {
+    $archive = sys_get_temp_dir().'/hello-extension-fill.zip';
+    @unlink($archive);
+    $zip = new ZipArchive;
+    $zip->open($archive, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('hello-extension/composer.json', (string) file_get_contents(base_path('tests/Fixtures/Extensions/packages/hello-extension/composer.json')));
+    $zip->close();
+
+    // The drop zone reaches the footer's buttons: at most one paragraph of footer text between them.
+    $fills = <<<'JS'
+(() => {
+    const box = document.querySelector('[data-test="extension-drop"]').getBoundingClientRect();
+    const ask = document.querySelector('[data-test="extension-ask"]').getBoundingClientRect();
+
+    return box.height >= 240 && ask.top - box.bottom <= 96;
+})()
+JS;
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
+    $page->click('[data-test="plugins-add"]');
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->click('[data-test="extension-tab-upload"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
+    $page->assertScript($fills, true);
+
+    $page->attach('[data-test="extension-upload"]', $archive);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-file"]\') !== null');
+    $page->assertScript($fills, true);
+
+    @unlink($archive);
+});
+
+it('keeps the five source tabs on one line in both Add sheets, and scrolls them sideways at a phone width', function (string $route, string $add): void {
+    // One row: every tab's top is the same, so none wraps onto a second line (issue 665, option A).
+    $oneRow = <<<'JS'
+(() => {
+    const tabs = [...document.querySelectorAll('[data-slot="tabs-list"] [role="tab"]')];
+
+    return tabs.length === 5 && new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size === 1;
+})()
+JS;
+
+    // At a phone's width the row scrolls, and its tabs still share one line.
+    $scrolls = <<<'JS'
+(() => {
+    const area = document.querySelector('[data-slot="tabs-list"]').parentElement;
+
+    return area.scrollWidth > area.clientWidth;
+})()
+JS;
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate($route);
+    $page->click("[data-test=\"{$add}\"]");
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->assertScript($oneRow, true)
+        ->assertSee('Directory')
+        ->assertSee('Upload');
+
+    $page->resize(375, 812)->navigate($route);
+    $page->click("[data-test=\"{$add}\"]");
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    $page->assertScript($oneRow, true)
+        ->assertScript($scrolls, true)
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+})->with([['/admin/plugins', 'plugins-add'], ['/admin/themes', 'themes-add']]);

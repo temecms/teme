@@ -1,0 +1,9 @@
+{
+    "name": "tests/gatekeeper",
+    "type": "teme-plugin",
+    "autoload": {
+        "psr-4": {
+            "Tests\\Fixtures\\Plugins\\Gatekeeper\\": "src/"
+        }
+    }
+}

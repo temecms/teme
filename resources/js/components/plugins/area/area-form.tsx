@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
+import type { AdWebsitesBox } from '@/components/fields/ad-websites';
 import { CodeField } from '@/components/fields/code-field';
 import { RepeaterField } from '@/components/fields/repeater-field';
 import type { WaitingScript } from '@/components/fields/code-field';
@@ -32,6 +33,8 @@ type AreaScripts = {
     waiting: Record<string, WaitingScript[]>;
     approve?: (id: string) => void;
     busy: boolean;
+    /** The websites the plugin's markup may load from (issue 872), shown under each code field that may hold scripts. */
+    websites?: AdWebsitesBox;
 };
 
 const ScriptsContext = createContext<AreaScripts>({ waiting: {}, busy: false });
@@ -64,17 +67,39 @@ function PluginChoicesSelect({
     const [retrying, setRetrying] = useState(false);
     const failed = field.choicesFailed != null;
     const wasFailed = useRef(false);
-    const saved = text(value);
+    // A multiselect holds a list; its saved values read as one line while the plugin can't answer (issue 875).
+    const multiple = field.type === 'multiselect';
+    const saved = multiple
+        ? Array.isArray(value)
+            ? value.map((item) => String(item)).join(', ')
+            : ''
+        : text(value);
 
     useEffect(() => {
         if (wasFailed.current && !failed && retrying === false) {
-            toast.success(__(':field listed.', { field: field.label }));
+            toast.success(
+                __(':field listed by :plugin.', {
+                    field: field.label,
+                    plugin: field.plugin ?? '',
+                }),
+            );
         }
 
         wasFailed.current = failed;
     }, [failed, retrying, field.label]);
 
     if (!failed) {
+        if (multiple) {
+            return (
+                <Choices
+                    id={id}
+                    field={field}
+                    value={value}
+                    onChange={onChange}
+                />
+            );
+        }
+
         return (
             <SelectField
                 id={id}
@@ -385,6 +410,8 @@ export function AreaFieldInput({
                         }
                         approve={scripts.approve}
                         busy={scripts.busy}
+                        websites={field.scripts ? scripts.websites : undefined}
+                        place={field.label}
                     />
                 );
             case 'select':
@@ -441,6 +468,25 @@ export function AreaFieldInput({
                     />
                 );
             case 'multiselect':
+                if (field.fromPlugin) {
+                    return (
+                        <PluginChoicesSelect
+                            id={id}
+                            field={field}
+                            value={value}
+                            onChange={onChange}
+                        />
+                    );
+                }
+
+                return (
+                    <Choices
+                        id={id}
+                        field={field}
+                        value={value}
+                        onChange={onChange}
+                    />
+                );
             case 'types':
                 return (
                     <Choices
@@ -466,6 +512,15 @@ export function AreaFieldInput({
                                     : Number(event.target.value),
                             )
                         }
+                    />
+                );
+            case 'time':
+                return (
+                    <Input
+                        id={id}
+                        type="time"
+                        value={text(value)}
+                        onChange={(event) => onChange(event.target.value)}
                     />
                 );
             case 'datetime':

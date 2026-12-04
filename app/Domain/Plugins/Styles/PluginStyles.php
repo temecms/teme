@@ -17,6 +17,7 @@ namespace App\Domain\Plugins\Styles;
 
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Scripts\DeclaredScripts;
 use App\Domain\Themes\ActiveTheme;
 use Illuminate\Support\Facades\Cache;
 
@@ -47,24 +48,33 @@ final class PluginStyles
         $switchedOff = $this->theme->get()?->manifest?->pluginStylesOff() ?? [];
         $links = [];
 
+        $linked = [];
+
         foreach ($this->usage->entries() as $entry) {
             $name = $codes[$entry['code']] ?? null;
             $manifest = $name === null ? null : ($this->registry->all()[$name]->manifest ?? null);
 
-            if ($manifest === null || in_array($entry['code'].':'.$entry['output'], $switchedOff, true)) {
+            if ($manifest === null) {
                 continue;
             }
 
             foreach (DeclaredStyles::entries($manifest->contributes()) as $style) {
-                if ($style['output'] !== $entry['output']) {
+                if (! DeclaredScripts::covers($style['output'], $entry['output'])) {
+                    continue;
+                }
+
+                $key = $entry['code'].':'.$style['output'];
+
+                if (in_array($key, $switchedOff, true) || in_array($key, $linked, true)) {
                     continue;
                 }
 
                 $hash = $this->servedHash($name, $manifest->version(), $entry['code'], $style['file']);
 
                 if ($hash !== null) {
+                    $linked[] = $key;
                     $links[] = [
-                        'key' => $entry['code'].':'.$entry['output'],
+                        'key' => $key,
                         'href' => route('teme.plugins.styles', ['code' => $entry['code'], 'file' => $style['file']]).'?v='.$hash,
                     ];
                 }

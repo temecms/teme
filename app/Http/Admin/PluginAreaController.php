@@ -318,6 +318,7 @@ final class PluginAreaController extends Controller
             'scripts' => [
                 'waiting' => CodeScripts::waiting($plugin->code, CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values'])),
                 'approver' => CodeScripts::approver($user),
+                'websites' => CodeScripts::websites($plugin->code),
             ],
         ]);
     }

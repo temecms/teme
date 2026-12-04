@@ -17,6 +17,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -560,6 +561,40 @@ it('offers Remove its data for a code-gone plugin with tables', function (): voi
     ($this->seen)($page, 'data was removed');
 
     expect(Schema::hasTable('tables_links'))->toBeFalse();
+});
+
+it('deletes a disabled plugin’s values on items once its box is ticked, Confirm waiting for the box (issue 856)', function (): void {
+    PluginFixtures::use('fieldnotes');
+    PluginRecord::factory()->enabled()->create(['name' => 'tests/fieldnotes', 'code' => 'field-notes', 'version' => '1.0.0', 'consent' => ['capabilities' => ['content.read', 'content.write'], 'hosts' => [], 'hooks' => []]]);
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(DisablePlugin::class)->execute(new DisablePluginInput('tests/fieldnotes', null));
+    app()->forgetInstance(Elevation::class);
+    $post = lifecycleDraft($this->admin, 'Harbour news');
+    DB::table('content_revisions')->where('id', $post->working_revision_id)->update(['fields' => json_encode(['plugin_field_notes' => ['keyphrase' => 'ferries']])]);
+
+    $this->actingAs($this->admin)->get('/admin/plugins')->assertOk();
+
+    $page = cmSignIn($this->admin)->navigate('/admin/plugins');
+    ($this->seen)($page, 'Field Notes');
+
+    $page->click('[data-test="plugin-field-notes"] [data-test="plugin-menu"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-remove-data\"]') !== null");
+    $page->click('[data-test="plugin-remove-data"]');
+    cmWaitUntil($page, $this->settled);
+    // The dialog counts the items once it is open.
+    cmWaitUntil($page, "document.querySelector('[data-test=\"remove-data-values\"]') !== null");
+
+    $page->assertScript("document.querySelector('[data-test=\"remove-data-dialog\"]').innerText.includes('They are on 1 item, in every version.')")
+        ->assertScript("document.querySelector('[data-test=\"remove-data-confirm\"]').disabled === true");
+
+    $page->click('[data-test="remove-data-values"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"remove-data-confirm\"]').disabled === false");
+    $page->click('[data-test="remove-data-confirm"]');
+    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
+    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
+    ($this->seen)($page, 'Field Notes’s data was removed');
+
+    expect((array) json_decode((string) DB::table('content_revisions')->where('id', $post->working_revision_id)->value('fields'), true))->not->toHaveKey('plugin_field_notes');
 });
 
 it('does not offer Remove its data while the plugin is enabled', function (): void {

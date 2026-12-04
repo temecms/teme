@@ -53,6 +53,8 @@ final class FakeAiProvider implements AiProvider
             new AiModel('fake-vision', 'Fake vision', [AiCapability::Text, AiCapability::ImagesIn, AiCapability::StructuredOutput], $price),
             new AiModel('fake-unpriced', 'Fake unpriced', [AiCapability::Text]),
             new AiModel('fake-embed', 'Fake embeddings', [AiCapability::Embeddings]),
+            // Searches the web at $10 a thousand searches (issue 862).
+            new AiModel('fake-search', 'Fake search', [AiCapability::Text, AiCapability::StructuredOutput, AiCapability::WebSearch], new AiPrice(input: 1_000_000, output: 2_000_000, search: 10_000)),
         ];
     }
 

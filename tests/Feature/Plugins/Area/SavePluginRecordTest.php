@@ -180,6 +180,17 @@ it('saves a record for a holder of the area’s permission, the plugin handed on
         ->and(PlacardArea::$calls[0][1][3]->personId)->toBe((string) $this->editor->id);
 });
 
+it('asks the plugin for a saved record’s stored values once, not again when it performs the save', function (): void {
+    $saved = ($this->save)($this->ad);
+
+    PlacardArea::$calls = [];
+
+    ($this->save)([...$this->ad, 'name' => 'Sponsor banner, updated'], $saved['id']);
+
+    expect(array_column(PlacardArea::$calls, 0))->toBe(['values', 'save'])
+        ->and(array_values(array_filter(array_column(PlacardArea::$calls, 0), fn (string $method): bool => $method === 'values')))->toHaveCount(1);
+});
+
 it('purges the area’s declared tags after the commit', function (): void {
     ($this->save)($this->ad);
 

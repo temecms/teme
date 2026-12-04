@@ -89,6 +89,7 @@ final readonly class EditorPanels
                     'required' => ($field['required'] ?? false) === true,
                     'default' => $field['default'] ?? null,
                     'maxLength' => $field['maxLength'] ?? (PanelValidator::FIELD_TYPES[$field['type'] ?? ''] ?? null),
+                    'choices' => ($field['choices'] ?? null) === 'plugin' ? 'plugin' : null,
                     'options' => is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => (string) $label], array_keys($field['options']), $field['options']) : [],
                     'min' => $field['min'] ?? null,
                     'max' => $field['max'] ?? null,

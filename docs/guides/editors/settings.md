@@ -79,6 +79,10 @@ Open **Settings › Site code**. Use it for code that belongs on every public pa
 
 Each piece of code is a card saying where it goes and whether it is on; **Switch off** keeps it without adding it to any page. Saving asks for your password. A plugin's script waits under **Scripts from plugins** until someone who may change site code approves it. Every change is logged, with what it was before. If the host has switched site code off, the page says so; nothing is added to any page and nothing here can be changed.
 
+If the code loads from websites it doesn't name itself, list them under **This code also loads from**, under what each is used for: scripts, connections, frames and images, or open **More kinds: styles, fonts, audio and video, forms** for the rest. Write one a line, such as `plausible.io`, or `*.example.com` for every website under it. A website joins pages only for its kind, and forms only when you list it under forms. Wide names such as `*.com`, and shared hosts where anyone can publish a script, are refused.
+
+An ad from a plugin often loads from websites too. Under the plugin's code box, **This ad also loads from** lists the websites allowed for that plugin, and the ones the plugin suggested or its code named, waiting with **Allow** and **Refuse**. Someone who may change site code decides, with their password asked again; anyone else sees what is allowed and what waits. A website allowed there applies to everything the plugin shows. A website marked **Kept on the update** was already in an ad's code saved before Teme was updated, so Teme kept it allowed once, when it updated; anything added since waits for a decision. **Settings › Site code** lists every plugin's websites under **Websites for ads and plugins**, with who allowed each and when, and **Remove**. An ad network whose websites keep changing, such as AdSense, isn't kept working by a list of websites.
+
 Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Content › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. The card has no switch: to take the code off the site, remove the card and publish, and the region's history brings it back.
 
 ## To choose the theme
@@ -130,6 +134,8 @@ Code added to every public page. Administrators change it.
 ### AI
 
 The AI services Teme may use, the model each task uses, and how much people may ask. Administrators change it.
+
+A plugin whose AI tasks search the web has a "Web search for" switch here, under its name. It is on once you agree to the plugin, and switching it off stops those tasks. The AI service picks its search words from what the task sends, so a search may quote a draft, and each search adds a fee that counts against the AI budgets.
 
 ### Languages
 

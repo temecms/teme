@@ -209,5 +209,17 @@
     "You’re signed in, so you’ll comment as": "ログイン中のため、次の名前でコメントします:",
     "You’ve already said that here.": "同じ内容がすでにここに投稿されています。",
     "{1} You’ve sent several comments in a short time. Try again in a minute.|[2,*] You’ve sent several comments in a short time. Try again in :minutes minutes.": "{1} 短時間にコメントが連続して送信されました。1分ほど待ってから、もう一度お試しください。|[2,*] 短時間にコメントが連続して送信されました。:minutes分ほど待ってから、もう一度お試しください。",
-    "Site": "サイト"
+    "Site": "サイト",
+    "A suggestion’s note is at most 200 characters.": "提案のメモは200文字までです。",
+    "A website is suggested by a plugin or found in its markup.": "ウェブサイトはプラグインが提案するか、そのマークアップから見つかったものです。",
+    "A website is suggested for scripts, frames, images or connections.": "ウェブサイトはスクリプト、フレーム、画像、接続のいずれかとして提案されます。",
+    "Choose what the ad loads from the website: scripts, frames, images or connections.": "広告がそのウェブサイトから読み込むものを選んでください：スクリプト、フレーム、画像、接続。",
+    "Only a website that waits for a decision can be refused.": "拒否できるのは判断を待っているウェブサイトだけです。",
+    "Only an allowed website can be removed.": "削除できるのは許可されたウェブサイトだけです。",
+    "This plugin isn’t installed.": "このプラグインはインストールされていません。",
+    "This website was decided on while you had it open.": "このウェブサイトは、開いている間に判断が下されました。",
+    "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "判断を待っているウェブサイトが多すぎます。管理者に「設定 › サイトコード」を確認するよう依頼してください。",
+    "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "「:value」は誰でも登録できるウェブサイトを含みます。ウェブサイトを1つ、または *.example.com のように、知っているドメインの下のワイルドカードを指定してください。",
+    "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "「:value」は誰でもスクリプトを公開できる共有ホストのため、広告やプラグインには許可できません。",
+    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "「:value」はウェブサイトの名前ではありません。ads.example.com のように、またはその下のすべてのウェブサイトなら *.example.com のように、パスやポートを付けずに書いてください。"
 }

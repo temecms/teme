@@ -15,7 +15,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -31,7 +31,7 @@
 | `routes[].id` | string | yes | The route's id, unique in the plugin: lower-case letters, digits, hyphens and underscores. | ^[a-z][a-z0-9_-]*$ |
 | `routes[].method` | string | yes | The one method it answers; a GET also answers HEAD. | "GET", "POST" |
 | `routes[].path` | string | yes | The address it answers, starting with a slash; {code} stands for the plugin's code and {name} for one segment. Without a condition it must sit under /{code}/ or /.well-known/. |  |
-| `routes[].handler` | string | yes | The class that answers it, implementing the PublicRoute contract, built with no constructor arguments. |  |
+| `routes[].handler` | string | yes | The class that answers it, implementing the PublicRoute contract, built with the doors its constructor asks for, out of the ones the plugin is given. |  |
 | `routes[].when` | object | no | A condition a request must meet, which lets the path sit outside the plugin's own: query parameters, Accept types, or both. |  |
 | `routes[].when.query` | object | no | Query parameters the request must carry, each with a regular expression its value must match. |  |
 | `routes[].when.accept` | array | no | Media types, one of which the request's Accept header must name. |  |
@@ -66,7 +66,7 @@
 | `contributes.types` | string | no | The path, inside the plugin, of a teme-types file, version 1, as Settings › Types exports: the content types, taxonomies and fields the plugin brings. They work while the plugin is enabled. | ^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.json$ |
 | `contributes.settings` | array | no | Settings the plugin declares. |  |
 | `contributes.settings[].key` | string | yes | The setting's key. | ^[a-z][a-z0-9_]{1,40}$ |
-| `contributes.settings[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "secret", "color", "person", "term", "type", "code", "repeater" |
+| `contributes.settings[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "secret", "color", "person", "time", "term", "type", "code", "repeater" |
 | `contributes.settings[].label` | string | yes | The name people see. |  |
 | `contributes.settings[].description` | string | yes | What the setting does. |  |
 | `contributes.settings[].default` |  | no | The value before anyone changes it; any JSON value. |  |
@@ -78,7 +78,8 @@
 | `contributes.settings[].example` | string | no | An example value shown as a hint. |  |
 | `contributes.settings[].unit` | string | no | The unit shown beside a number. |  |
 | `contributes.settings[].taxonomy` | string | no | For a term: the taxonomy its terms come from. | ^[a-z][a-z0-9_]{0,31}$ |
-| `contributes.settings[].multiple` | boolean | no | For a term or a type: whether several may be chosen. |  |
+| `contributes.settings[].multiple` | boolean | no | For a term, a type or a person: whether several may be chosen. |  |
+| `contributes.settings[].generate` | integer | no | For a secret: the length of a random key the settings page generates for it, shown once. |  |
 | `contributes.settings[].section` | string | no | The id of the settingsSections entry the setting sits in. |  |
 | `contributes.settings[].visibleWhen` | object | no | Shows the setting only while every earlier setting named has this value, or one of a list of values. |  |
 | `contributes.settings[].fields` | array | no | A repeater's fields, one item's worth: scalar types and code. |  |
@@ -161,9 +162,10 @@
 | `contributes.aiTasks[].id` | string | yes | The task's id, as SiteAi::ask() names it. | ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$ |
 | `contributes.aiTasks[].label` | string | yes | The task's name in the consent and on Settings › AI. |  |
 | `contributes.aiTasks[].description` | string | no | What the task does. |  |
-| `contributes.aiTasks[].needs` | array | yes | What a model must be able to do for this task. | "text", "images-in", "structured-output" |
+| `contributes.aiTasks[].needs` | array | yes | What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. | "text", "images-in", "structured-output", "web-search" |
 | `contributes.aiTasks[].sends` | enum | yes | What it sends: only what the plugin writes itself, published text, or an item's unpublished text. | "brief", "published", "draft" |
 | `contributes.aiTasks[].maxOutputTokens` | integer | yes | The most tokens one answer may hold. |  |
+| `contributes.aiTasks[].maxSearches` | integer | no | The most web searches one request may run, only for a task that needs web-search. 5 when left out. |  |
 | `contributes.editorPanels` | array | no | Panels in the editor's rail for the item being edited: each shows a status line, the plugin's work on the item and the changes it suggests. Needs content.read and jobs. |  |
 | `contributes.editorPanels[].id` | string | yes | The panel's id; its tool in the editor is plugin.{code}.{id}. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.editorPanels[].label` | string | yes | The panel's name in the editor's Tools and at the head of its pane. |  |
@@ -183,6 +185,7 @@
 | `contributes.editorPanels[].actions[].fields[].required` | boolean | no | Whether the person must fill it. |  |
 | `contributes.editorPanels[].actions[].fields[].default` |  | no | The value it starts with. |  |
 | `contributes.editorPanels[].actions[].fields[].maxLength` | integer | no | For text, up to 500; for textarea, up to 2,000. |  |
+| `contributes.editorPanels[].actions[].fields[].choices` | enum | no | A select whose options the plugin lists each time the panel opens. Takes no options. | "plugin" |
 | `contributes.editorPanels[].actions[].fields[].options` | object | no | A select's values and their labels. |  |
 | `contributes.editorPanels[].actions[].fields[].min` | number | no | A number's least value. |  |
 | `contributes.editorPanels[].actions[].fields[].max` | number | no | A number's greatest value. |  |
@@ -190,21 +193,24 @@
 | `contributes.editorChecks[].id` | string | yes | The check's id, which each result names. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.editorChecks[].label` | string | yes | The check's name in the editor, unless a result gives its own. |  |
 | `contributes.editorChecks[].types` | array | yes | The content types whose editor runs the check. |  |
-| `contributes.searchSection` | object | no | The plugin's own tab in the editor's Search and social box: fields saved with each item's revision, under the plugin's key. |  |
+| `contributes.searchSection` | object | no | The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box or a section in its side panel: saved with each item's revision, under the plugin's key. |  |
 | `contributes.searchSection.label` | string | yes | The tab's name. |  |
 | `contributes.searchSection.description` | string | no | One line at the top of the tab. |  |
-| `contributes.searchSection.types` | array | yes | The content types whose box shows the tab. |  |
+| `contributes.searchSection.types` | array | yes | The content types whose editor shows the fields, or ["*"] alone for every content type. |  |
 | `contributes.searchSection.position` | enum | no | Where the tab sits among core's; last when absent. | "after-search", "after-social", "last" |
+| `contributes.searchSection.placement` | enum | no | Where the editor draws the fields: a tab in Search and social, the default, or a section in the side panel. | "tab", "side" |
 | `contributes.searchSection.fields` | array | yes |  |  |
 | `contributes.searchSection.fields[].key` | string | yes | The value's key under the plugin's own. | ^[a-z][a-z0-9_]{0,31}$ |
-| `contributes.searchSection.fields[].type` | enum | yes | The kind of field. | "text", "textarea", "number", "boolean", "select", "url" |
+| `contributes.searchSection.fields[].type` | enum | yes | The kind of field. | "text", "textarea", "number", "boolean", "select", "url", "date", "email", "multiselect", "list" |
 | `contributes.searchSection.fields[].label` | string | yes | The field's label. |  |
 | `contributes.searchSection.fields[].description` | string | no | A line under the field. |  |
-| `contributes.searchSection.fields[].maxLength` | integer | no | The longest text a text or textarea field takes; 200 and 2,000 when absent. |  |
-| `contributes.searchSection.fields[].options` | object | no | A select field's options, each value and its label. |  |
+| `contributes.searchSection.fields[].maxLength` | integer | no | The longest text a text or textarea field takes, or each entry of a list; 200, 2,000 and 100 when absent. |  |
+| `contributes.searchSection.fields[].choices` | enum | no | A select whose options the plugin lists each time the panel opens. Takes no options. | "plugin" |
+| `contributes.searchSection.fields[].options` | object | no | A select or multiselect field's options, each value and its label. |  |
 | `contributes.searchSection.fields[].min` | number | no | A number field's least value. |  |
 | `contributes.searchSection.fields[].max` | number | no | A number field's greatest value. |  |
 | `contributes.searchSection.fields[].summary` | boolean | no | Whether the field's value shows in the tab's one-line summary; the first field's does when none says. |  |
+| `contributes.searchSection.fields[].search` | boolean | no | Whether a text, textarea or list field's words join the item's search text while it is published. |  |
 | `contributes.exports` | array | no | Files the plugin adds to the site's export, each named plugin_{code}_{id}.ndjson; the plugin implements HasExportKinds. |  |
 | `contributes.exports[].id` | string | yes | The export's id, in its file name. | ^[a-z][a-z0-9-]{1,23}$ |
 | `contributes.exports[].noun` | string | yes | What one line is, one and many, such as booking\|bookings. | ^[^\|]{1,40}\\|[^\|]{1,40}$ |
@@ -220,10 +226,10 @@
 | `contributes.commentField.make` | string | yes | static: a fixed value; time: the browser's time, filled in when the form is first touched; trap: an off-screen field no person sees. | "static", "time", "trap" |
 | `contributes.commentField.value` | string | no | The fixed value of a static field. Only a static field takes one. |  |
 | `contributes.styles` | array | no | Built stylesheets, one per card or page insertion. Linked only on a page that draws that output, in the plugins cascade layer. |  |
-| `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id> or insertion:<id>. | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40})$ |
+| `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions)$ |
 | `contributes.styles[].file` | string | yes | A .css file inside the plugin's package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |
 | `contributes.scripts` | array | no | Built scripts, one per card or page insertion. Linked only on a page that draws that output, as a module after the body. |  |
-| `contributes.scripts[].output` | string | yes | The output the script belongs to: card:<id> or insertion:<id>. | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40})$ |
+| `contributes.scripts[].output` | string | yes | The output the script belongs to: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions)$ |
 | `contributes.scripts[].file` | string | yes | A self-contained .js file inside the plugin's package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.js$ |
 | `contributes.imageService` | object | no | An image service whose driver gives images' addresses at render time, in place of the sizes core made at upload. Needs media.read; the plugin implements HasImageService. |  |
 | `contributes.imageService.label` | string | yes | The service's name, as the consent names it. |  |

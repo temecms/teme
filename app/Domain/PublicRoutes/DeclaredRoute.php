@@ -120,18 +120,7 @@ final readonly class DeclaredRoute
      */
     public function pathParameters(string $path): ?array
     {
-        $parts = preg_split('/(\{[a-zA-Z_][a-zA-Z0-9_]*\})/', $this->resolvedPath(), -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
-        $regex = '';
-
-        foreach ($parts as $part) {
-            if (preg_match('/^\{([a-zA-Z_][a-zA-Z0-9_]*)\}$/', $part, $named) === 1) {
-                $regex .= '(?P<'.$named[1].'>'.str_replace('#', '\#', $this->where[$named[1]] ?? '[^/]+').')';
-            } else {
-                $regex .= preg_quote($part, '#');
-            }
-        }
-
-        if (preg_match('#^'.$regex.'$#', $path, $matches) !== 1) {
+        if (preg_match($this->pathPattern(), $path, $matches) !== 1) {
             return null;
         }
 
@@ -144,6 +133,26 @@ final readonly class DeclaredRoute
         }
 
         return $parameters;
+    }
+
+    /**
+     * The regular expression its path matches, each `{name}` by its `where`
+     * pattern, as pathParameters() reads a path with it.
+     */
+    public function pathPattern(): string
+    {
+        $parts = preg_split('/(\{[a-zA-Z_][a-zA-Z0-9_]*\})/', $this->resolvedPath(), -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        $regex = '';
+
+        foreach ($parts as $part) {
+            if (preg_match('/^\{([a-zA-Z_][a-zA-Z0-9_]*)\}$/', $part, $named) === 1) {
+                $regex .= '(?P<'.$named[1].'>'.str_replace('#', '\#', $this->where[$named[1]] ?? '[^/]+').')';
+            } else {
+                $regex .= preg_quote($part, '#');
+            }
+        }
+
+        return '#^'.$regex.'$#';
     }
 
     /**

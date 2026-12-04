@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Cache;
 
 final class SiteCodeEntries
 {
-    /** The third: with each entry's policy, and no longer any placed with a card, so a value cached before is never read. */
-    public const string CACHE_KEY = 'site-code:on:3';
+    /** The fourth: each entry's websites by kind (issue 872), so a value cached before is never read. */
+    public const string CACHE_KEY = 'site-code:on:4';
 
     /**
      * The entries that are on, keyed by placement; a placement with none is
@@ -38,8 +38,8 @@ final class SiteCodeEntries
             $on = [];
 
             // ULIDs sort as they were made, so this is the order they were added.
-            foreach (SiteCodeEntry::query()->where('enabled', true)->orderBy('id')->get(['id', 'placement', 'code', 'origins']) as $entry) {
-                $on[$entry->placement][] = ['id' => $entry->id, 'code' => $entry->code, 'policy' => SiteCodePolicy::of($entry->code, $entry->origins)];
+            foreach (SiteCodeEntry::query()->where('enabled', true)->orderBy('id')->get(['id', 'placement', 'code', 'websites']) as $entry) {
+                $on[$entry->placement][] = ['id' => $entry->id, 'code' => $entry->code, 'policy' => SiteCodePolicy::of($entry->code, [], $entry->websites)];
             }
 
             return $on;

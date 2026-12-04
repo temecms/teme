@@ -26,6 +26,12 @@ final class Linkfinder implements HasEditorPanels, Plugin, PluginHasJobs
     /** @var (Closure(string, bool, EditorPanelContext): void)|null what settling a suggestion does */
     public static ?Closure $settled = null;
 
+    /** @var (Closure(string, string): mixed)|null what the choices of an action's select answer */
+    public static ?Closure $choices = null;
+
+    /** @var list<array{0: string, 1: string}> the action and field the choices were asked for */
+    public static array $choiceAsks = [];
+
     /** @var array<string, mixed>|null the panels it hands over, when a test changes them */
     public static ?array $panels = null;
 
@@ -42,6 +48,8 @@ final class Linkfinder implements HasEditorPanels, Plugin, PluginHasJobs
         self::$panels = null;
         self::$asked = [];
         self::$settles = [];
+        self::$choices = null;
+        self::$choiceAsks = [];
     }
 
     public function register(Hooks $hooks): void {}

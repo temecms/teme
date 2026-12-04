@@ -38,7 +38,7 @@ it('accepts the fixture’s panel and reads it as declared', function (): void {
         ->and($panels[0]->icon)->toBe('link')
         ->and($panels[0]->types)->toBe(['post'])
         ->and($panels[0]->permission)->toBe('suggest')
-        ->and(array_column($panels[0]->actions, 'id'))->toBe(['find', 'rescan'])
+        ->and(array_column($panels[0]->actions, 'id'))->toBe(['find', 'rescan', 'pick'])
         ->and($panels[0]->action('rescan')['confirm'] ?? null)->toBe('This reads every published article again, which takes a minute.')
         ->and(array_column($panels[0]->action('rescan')['fields'] ?? [], 'key'))->toBe(['focus', 'reach', 'most', 'fresh'])
         ->and($panels[0]->action('nothing'))->toBeNull()

@@ -89,6 +89,7 @@ final readonly class PluginWords
             Capability::SecurityLog->value => __('Write lines into your site’s security log under its own name: :kinds', ['kinds' => implode('; ', $securityKinds)]),
             Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
             Capability::SiteScripts->value => __('Run its own code in visitors’ browsers on the pages that show its output'),
+            Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             default => $capability,
         });
     }
@@ -206,6 +207,36 @@ final readonly class PluginWords
     }
 
     /**
+     * The consent's line for a plugin's own fields drawn in the editor's side
+     * panel, by the section's label and the types' names.
+     *
+     * @param  list<string>  $types  the types' names, as the admin shows them
+     *
+     * @since next
+     */
+    public static function sideSection(string $label, array $types): string
+    {
+        return __('Add a section, “:label”, to the editor’s side panel for :types, whose values are saved with each item.', ['label' => $label, 'types' => implode(', ', $types)]);
+    }
+
+    /**
+     * The consent's line for a plugin's own fields marked for search: their
+     * words reach the site's public search once an item is published.
+     *
+     * @param  list<string>  $labels  the fields' labels
+     *
+     * @since next
+     */
+    public static function searchableFields(array $labels): string
+    {
+        $quoted = array_map(fn (string $label): string => '“'.$label.'”', $labels);
+        $last = array_pop($quoted);
+        $named = $quoted === [] ? (string) $last : implode(', ', $quoted).' '.self::core(fn (): string => __('and')).' '.$last;
+
+        return self::core(fn (): string => __('The words in its fields :fields are found by the site’s public search once an item is published.', ['fields' => $named]));
+    }
+
+    /**
      * The consent's line naming the sitemaps a plugin adds.
      *
      * @param  list<string>  $labels
@@ -231,12 +262,21 @@ final readonly class PluginWords
     }
 
     /**
-     * One declared AI task as the consent lists it: its label and what it sends.
+     * One declared AI task as the consent lists it: its label and what it
+     * sends, and for a task that needs web-search that the AI service
+     * searches the web with words it picks from what the task sends.
      *
      * @since 1.0.0
+     * @since next Says when the task searches the web.
      */
     public static function aiTask(DeclaredAiTask $task): string
     {
+        if ($task->searches()) {
+            return $task->sends === 'draft'
+                ? __(':label: sends :what, and lets the AI service search the web. The service picks its search words from what the task sends, so a search may quote a draft.', ['label' => $task->label, 'what' => self::aiSends($task->sends)])
+                : __(':label: sends :what, and lets the AI service search the web. The service picks its search words from what the task sends, so a search may quote it.', ['label' => $task->label, 'what' => self::aiSends($task->sends)]);
+        }
+
         return __(':label: sends :what', ['label' => $task->label, 'what' => self::aiSends($task->sends)]);
     }
 

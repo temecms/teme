@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * A published public item's body for a plugin granted content.read: its
+ * published revision's document and fields, never a draft's.
+ *
+ * @package Teme
+ * @since   next
+ * @license MIT
+ */
+
+declare(strict_types=1);
+
+namespace Teme\Contracts\Content;
+
+/**
+ * A published public item's body for a plugin granted content.read: the
+ * published revision's document and fields, by handle. Nothing about the
+ * item's draft, its working copy or its owner.
+ *
+ * @since next
+ */
+final readonly class ItemBody
+{
+    /**
+     * @param  string  $revisionId  the published revision's ID
+     * @param  array<string, mixed>  $document  the published Tiptap document (`type: doc`)
+     * @param  array<string, mixed>  $fields  the published fields, by field handle
+     *
+     * @since next
+     */
+    public function __construct(
+        public ItemRef $item,
+        public string $revisionId,
+        public array $document,
+        public array $fields,
+    ) {}
+}

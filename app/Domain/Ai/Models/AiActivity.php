@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $output_tokens
  * @property int $cache_read_tokens
  * @property int $cache_write_tokens
+ * @property int $searches
  * @property int|null $cost_microunits
  * @property int $latency_ms
  * @property string|null $revision_id
@@ -64,6 +65,7 @@ final class AiActivity extends Model
             'output_tokens' => 'integer',
             'cache_read_tokens' => 'integer',
             'cache_write_tokens' => 'integer',
+            'searches' => 'integer',
             'cost_microunits' => 'integer',
             'latency_ms' => 'integer',
             'subject_type' => AiSubjectType::class,

@@ -109,7 +109,7 @@ it('costs a request in whole micro-dollars, rounded up, a cache price left out c
         ->and(fn () => new AiPrice(-1, 0))->toThrow(InvalidArgumentException::class, 'An AI price can\'t be negative.');
 });
 
-it('says what a model can do, from the seven capabilities a model may declare (I-887)', function (): void {
+it('says what a model can do, from the eight capabilities a model may declare', function (): void {
     $model = new AiModel('vision-1', 'Vision 1', [AiCapability::Text, AiCapability::ImagesIn]);
 
     expect($model->can(AiCapability::Text))->toBeTrue()
@@ -118,7 +118,7 @@ it('says what a model can do, from the seven capabilities a model may declare (I
         ->and($model->can())->toBeTrue()
         ->and(fn () => new AiModel('bare', 'Bare', []))->toThrow(InvalidArgumentException::class, 'AI model [bare] needs a capability.')
         ->and(array_map(fn (AiCapability $capability): string => $capability->value, AiCapability::cases()))
-        ->toBe(['text', 'images-in', 'structured-output', 'embeddings', 'rerank', 'images-out', 'decide']);
+        ->toBe(['text', 'images-in', 'structured-output', 'embeddings', 'rerank', 'images-out', 'decide', 'web-search']);
 });
 
 it('reads a model choice as provider:model, the model keeping its own slashes and colons', function (string $value, ?string $expected): void {

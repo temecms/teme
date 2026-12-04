@@ -17,9 +17,7 @@ The contracts are in `teme/contracts`, under its Admin namespace, from Teme 1.0.
 An area opens only for the people who hold its permission. Declare up to three under `contributes.permissions`, each with an `id`, a `label`, a `description` and the `roles` that hold it:
 
 ```json
-"permissions": [
-    {"id": "manage", "label": "Manage ads", "description": "Create, change and switch ads, and see their statistics.", "roles": ["editor"]}
-]
+"contributes": { "permissions": [ {"id": "manage", "label": "Manage ads", "description": "Create, change and switch ads, and see their statistics.", "roles": ["editor"]} ] }
 ```
 
 The roles a plugin may name are `editor`, `author` and `contributor`. Administrators always hold every plugin permission. Enabling the plugin makes the permission, named `plugin.` then the plugin's code then the id, such as `plugin.placard.manage`, and gives it to those roles. People enabling the plugin see each permission and its roles before they agree, and an update that names a new role waits for their agreement again. Disabling keeps the permission; removing the plugin's data deletes it.
@@ -70,6 +68,7 @@ The field types are the settings types `text`, `textarea`, `number`, `boolean`, 
 |---|---|
 | `code` | Markup in a monospace box, up to 65,535 characters, never run in the admin |
 | `datetime` | A date and time in ISO 8601, in the site's time zone |
+| `time` | A time of day as `HH:MM` in 24-hour time, in the site's time zone, such as `09:30` |
 | `types` | Content-type keys, from core's list |
 | `terms` | Terms of the taxonomy named in `taxonomy`, stored as their IDs, or as their slugs with `storeAs: "slug"` |
 | `items` | Posts and pages, stored as their content IDs. The picker lists only what the person may open |
@@ -80,7 +79,7 @@ A repeater gives `fields` (any type but another repeater), `minItems`, `maxItems
 
 A `terms` field picks terms by searching as the person types. By default it stores each term's ID, which follows a term if it is renamed. Give `storeAs: "slug"` to store the slug instead, the short form in the term's address such as `rivers-state-budget`. A slug is what your `save()` receives. If a term is renamed or deleted, the stored slug stays as it was and the form warns about it; a slug no term has any more is refused when the person saves, so they choose the term again.
 
-A `select` may leave out its `options` and take its choices from your plugin instead, with `"choices": "plugin"`. Its form then asks your area object each time it opens, so the list is current: a plugin that keeps accounts lists them, for example. Your area object implements `Teme\Contracts\Admin\OffersFieldChoices`, whose `fieldChoices($record, $field)` returns up to 50 `FieldChoice` values, each a `value` and a `label` shown as plain text. A select names either its `options` or `"choices": "plugin"`, never both. If your call throws or runs over its time, the field is disabled, shows the saved value with ", as saved", and says that the plugin couldn't list its choices this time; the rest of the form still saves. At save, core checks the value against a fresh answer, and if your plugin can't answer then, it keeps the saved value.
+A `select` or a `multiselect` may leave out its `options` and take its choices from your plugin instead, with `"choices": "plugin"`. Its form then asks your area object each time it opens, so the list is current: a plugin that keeps accounts lists them, for example. Your area object implements `Teme\Contracts\Admin\OffersFieldChoices`, whose `fieldChoices($record, $field)` returns up to 50 `FieldChoice` values, each a `value` and a `label` shown as plain text. A select or multiselect names either its `options` or `"choices": "plugin"`, never both. A multiselect saves the values chosen in the order chosen, without repeats. If your call throws or runs over its time, the field shows what was saved and says that the plugin couldn't list its choices this time; the rest of the form still saves. At save, core checks each value against a fresh answer, and if your plugin can't answer then, it keeps the saved value and refuses any other.
 
 An `items` field stores the IDs of posts and pages. The picker searches their titles and offers at most six, with the total, and it only offers items the person may open now. Stored items the person can't open are kept as they are when someone else saves the record, and the rest of the form still saves.
 
@@ -100,12 +99,16 @@ The class named under `plugin` in the manifest implements `HasPluginArea` beside
 |---|---|
 | `figures($page, $block, $context)` | `Figure` values by item id: `Figure::number()`, `Figure::percent()` or `Figure::text()`, with an optional change, 0.12 for up 12%. An empty array shows a dash for each figure unless the figures block declares `empty`: `true` uses core's "Figures appear once there is something to count.", a string uses those words, for the "No statistics yet" state. Read `$context->period` for the window's dates in the **site's** time zone |
 | `chart($page, $block, $context)` | A `Chart` of labels, at most 366, and one value a label for each series; pass earlier-period values as the optional third `$compare` argument for dashed lines |
-| `rows($record, $query, $context)` | A `RowPage` of up to 100 `Row` values for the `TableQuery`'s page, search, filters and sort, and the total when you know it |
+| `rows($record, $query, $context)` | A `RowPage` of up to 100 `Row` values for the `TableQuery`'s page, search, filters and sort, and the total when you know it. On a page with figures or a chart, the period select is shown, and the table's `TableQuery` `period` and `$context->period` are that period, so a table of records follows it. On a page with no figures or chart there is no select, and the table's `period` is null |
 | `values($record, $id, $context)` | The record's stored values by field key, or null when there is no such record |
 | `save($record, $id, $values, $context)` | Stores the checked values and answers `Saved` with the record's id; `$id` is null for a new one |
 | `act($record, $action, $ids, $context)` | Runs `duplicate`, `enable`, `disable` or `delete` on those records |
 
 A row's cells are list `Cell` values by column id: `Cell::text()`, `Cell::number()`, `Cell::badge()`, or `Cell::link()` for a `link` column. Core shows everything you hand it as text, never as markup.
+
+### Reading one row by id
+
+Implement `HasRowById` beside `PluginArea` to answer `row($record, $id, $context)`: the `Row` for that record id, or null when there is none. Core asks for it only to check a row action that the table's first 1,000 rows did not reach, so the action is refused when the row lists it as unavailable. A plugin without it keeps the paged check.
 
 ### Record header, tab counts and the statistics period
 
@@ -113,10 +116,14 @@ Implement `HasRecordHeader` beside `PluginArea` to supply a record's status pill
 
 Implement `HasAreaCounts` to answer counts by page id for the area's tabs. Core loads them after the page; until they arrive other tabs show a quiet "Counting" pill. The open tab still uses its first table's total when you send none. A missing, failed or over-large count shows no number.
 
-Core offers six statistics periods (`Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `This month`, `Last month`, `This year`) when a page has figures or charts. Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
+Core offers these statistics periods when a page has figures or charts: "Today" and "Yesterday" (each compared with the same day a week before), `Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `Last 12 months` (compared with the same number of days just before it, and titled by month in the chart; the chart's points are yours, so group them by month), `This month`, `Last month` and `This year`. Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
+
+Exactly which calls receive the period: `figures` and `chart` always receive it, as `$context->period`. `rows` receives it, as `$context->period` and the `TableQuery`'s `period`, only on a page that has figures or a chart; on any other page both are null. `values`, `save`, `act`, `header` and the tab `counts` never receive it. Home panels have no period select, so their figures and charts use the last 30 days and their tables receive none.
 
 ## Budgets and refusals
 
 Each read has 250 ms and a page's reads 1 second together. A read that throws or runs over shows a line in place of its block and is recorded as the plugin's fault. A write has 2 seconds.
+
+A read may not change anything: while Teme is only reading your area, for its figures, charts, rows, values, choices, header or counts, every door that writes, such as content, settings, jobs or notices, throws `WriteRefused`. Write in `save()` or `act()` instead.
 
 `save()` and `act()` run inside core's transaction. Write to your own tables with the database connection as usual, and the write rolls back with everything else when anything refuses. To refuse a save yourself, throw `WriteRefused` with one plain sentence, such as "An ad with this name already runs.": the form shows it and nothing is kept. After the write commits, core clears the page-cache tags in `purges`.

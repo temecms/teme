@@ -115,7 +115,7 @@ final readonly class PluginSettingsScreen
     /**
      * @param  array<string, mixed>  $values
      *
-     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool}|null
+     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>}}|null
      */
     private function scripts(string $group, array $values, Request $request): ?array
     {
@@ -131,6 +131,7 @@ final readonly class PluginSettingsScreen
             'code' => $code,
             'waiting' => CodeScripts::waiting($code, CodeScripts::inSettings($definition->settings, $values)),
             'approver' => CodeScripts::approver($request->user()),
+            'websites' => CodeScripts::websites($code),
         ];
     }
 

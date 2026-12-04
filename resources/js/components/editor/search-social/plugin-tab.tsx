@@ -48,6 +48,20 @@ function said(field: PluginSearchField, value: unknown): string | null {
         );
     }
 
+    if (Array.isArray(value)) {
+        const entries = value
+            .map((entry) =>
+                field.type === 'multiselect'
+                    ? (field.options.find(
+                          (option) => option.value === asText(entry),
+                      )?.label ?? asText(entry))
+                    : asText(entry),
+            )
+            .filter((entry) => entry !== '');
+
+        return entries.length === 0 ? null : entries.join(', ');
+    }
+
     return asText(value);
 }
 
@@ -86,7 +100,12 @@ export function PluginTab({
     const set = (key: string, next: unknown) => {
         const changed: Values = { ...values, [key]: next };
 
-        if (next === null || next === '' || next === false) {
+        if (
+            next === null ||
+            next === '' ||
+            next === false ||
+            (Array.isArray(next) && next.length === 0)
+        ) {
             delete changed[key];
         }
 
@@ -148,7 +167,16 @@ export function PluginTab({
     );
 }
 
-function PluginFieldControl({
+/** A stored list as its entries' text; none for anything else. */
+function entriesOf(value: unknown): string[] {
+    return Array.isArray(value) ? value.map((entry) => asText(entry)) : [];
+}
+
+/**
+ * One of a plugin's own fields as a control, by its kind; also drawn in the
+ * side panel's section (PluginSideSection).
+ */
+export function PluginFieldControl({
     id,
     hint,
     field,
@@ -187,6 +215,71 @@ function PluginFieldControl({
                     }
                 />
             );
+        case 'multiselect': {
+            const chosen = entriesOf(value);
+
+            return (
+                <div
+                    id={id}
+                    role="group"
+                    aria-label={field.label}
+                    aria-describedby={hint}
+                    className="grid gap-2"
+                >
+                    {field.options.map((option) => (
+                        <div
+                            key={option.value}
+                            className="flex min-h-6 items-center gap-2"
+                        >
+                            <Checkbox
+                                id={`${id}-${option.value}`}
+                                checked={chosen.includes(option.value)}
+                                onCheckedChange={(next) =>
+                                    onChange(
+                                        next === true
+                                            ? [...chosen, option.value]
+                                            : chosen.filter(
+                                                  (each) =>
+                                                      each !== option.value,
+                                              ),
+                                    )
+                                }
+                            />
+                            <Label htmlFor={`${id}-${option.value}`}>
+                                {option.label}
+                            </Label>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+        case 'list':
+            return (
+                <Textarea
+                    id={id}
+                    aria-describedby={hint}
+                    rows={3}
+                    placeholder={__('One on each line')}
+                    value={entriesOf(value).join('\n')}
+                    onChange={(event) =>
+                        onChange(
+                            event.target.value === ''
+                                ? null
+                                : event.target.value.split('\n'),
+                        )
+                    }
+                />
+            );
+        case 'date':
+            return (
+                <Input
+                    id={id}
+                    aria-describedby={hint}
+                    type="date"
+                    value={typeof value === 'string' ? value : ''}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            );
         case 'textarea':
             return (
                 <Textarea
@@ -222,7 +315,11 @@ function PluginFieldControl({
                 <Input
                     id={id}
                     aria-describedby={hint}
-                    type={field.type === 'url' ? 'url' : 'text'}
+                    type={
+                        field.type === 'url' || field.type === 'email'
+                            ? field.type
+                            : 'text'
+                    }
                     maxLength={field.maxLength ?? undefined}
                     value={typeof value === 'string' ? value : ''}
                     onChange={(event) => onChange(event.target.value)}

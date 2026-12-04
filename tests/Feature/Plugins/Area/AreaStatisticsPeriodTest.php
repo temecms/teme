@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaPeriods;
+use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
+use App\Domain\Plugins\Area\DeclaredArea;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\LoadedPlugins;
@@ -68,15 +70,17 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('defaults the overview to the last 30 days and lists the six periods', function (): void {
+it('defaults the overview to the last 30 days and lists the periods in order', function (): void {
     $this->actingAs($this->editor)
         ->get(route('plugins.area.show', ['code' => 'placard']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('period.id', AreaPeriod::LAST_30_DAYS)
-            ->where('period.options.0.label', 'Last 7 days')
-            ->where('period.options.1.label', 'Last 30 days')
-            ->where('period.options.5.label', 'This year')
+            ->where('period.options.0.label', 'Today')
+            ->where('period.options.1.label', 'Yesterday')
+            ->where('period.options.3.label', 'Last 30 days')
+            ->where('period.options.5.label', 'Last 12 months')
+            ->where('period.options.8.label', 'This year')
             ->has('period.range')
             ->has('period.compare'));
 });
@@ -223,4 +227,19 @@ it('compares the last 7 and the last 90 days with the same number of days just b
 
     expect([$week->start, $week->end, $week->compareStart, $week->compareEnd])->toBe(['2026-10-12', '2026-10-18', '2026-10-05', '2026-10-11'])
         ->and([$quarter->start, $quarter->end, $quarter->compareStart, $quarter->compareEnd])->toBe(['2026-07-21', '2026-10-18', '2026-04-22', '2026-07-20']);
+});
+
+it('gives a table beside figures the chosen period, in the query and the context', function (): void {
+    $area = PluginFixtures::manifest('placard')['contributes']['area'];
+    $figures = $area['pages'][0]['blocks'][0];
+    $table = $area['pages'][1]['blocks'][0];
+    $area['pages'][] = ['id' => 'mixed', 'label' => 'Mixed', 'blocks' => [$figures, $table]];
+    $plugin = new AreaPlugin('tests/placard', 'placard', 'Placard', DeclaredArea::from($area), new PlacardArea);
+
+    app(PluginAreaScreen::class)->data($plugin, 'mixed', 'ads', (string) $this->editor->id, [], AreaPeriod::LAST_7_DAYS);
+
+    $rows = collect(PlacardArea::$calls)->firstWhere(0, 'rows');
+
+    expect($rows[1][1]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS)
+        ->and($rows[1][2]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS);
 });

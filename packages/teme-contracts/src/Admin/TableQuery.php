@@ -26,10 +26,11 @@ final readonly class TableQuery
     /**
      * @param  array<string, string>  $filters  by declared filter id
      * @param  string  $direction  asc or desc
+     * @param  AreaPeriod|null  $period  the statistics period the page shows, when the area has one; null otherwise
      *
      * @throws InvalidArgumentException for a page below 1, a page size outside 1 to 100, or another direction
      *
-     * @since 1.0.0
+     * @since next
      */
     public function __construct(
         public int $page,
@@ -38,6 +39,7 @@ final readonly class TableQuery
         public array $filters,
         public ?string $sort,
         public string $direction,
+        public ?AreaPeriod $period = null,
     ) {
         if ($page < 1 || $perPage < 1 || $perPage > 100) {
             throw new InvalidArgumentException('A table asks for page 1 or later, of 1 to 100 rows.');

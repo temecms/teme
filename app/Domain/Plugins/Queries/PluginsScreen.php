@@ -91,7 +91,8 @@ final readonly class PluginsScreen
 
             $tables = $record === null ? [] : $this->tables($record);
             $saved = SettingsGroupRecord::query()->find('plugin.'.$row->code);
-            $savedData = ['saved' => $saved !== null, 'secrets' => count($saved->secrets ?? [])];
+            // Whether items may hold its own values: it declares fields of its own, or its code is gone. Counted only when the dialog asks (issue 856).
+            $savedData = ['saved' => $saved !== null, 'secrets' => count($saved->secrets ?? []), 'mayHoldValues' => $record !== null && (! $enabled || $row->state === PluginState::CodeGone) && ($manifest === null || SeoDeclarations::section($manifest) !== null)];
             // Its manifest's words in the person's language, from its own lang folder (docs/plans/plugin-sockets-2.md).
             $words = ManifestText::for($row->code);
             $locale = app()->getLocale();
@@ -120,7 +121,9 @@ final readonly class PluginsScreen
                 'needsAttention' => in_array($row->state, self::NEEDS_ATTENTION, true),
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
                 'hasSettings' => $this->labels($manifest?->contributes()['settings'] ?? null) !== [],
-                'adds' => array_map(fn (string $label): string => $words->text($label, $locale), [...$this->labels($manifest?->contributes()['settings'] ?? null), ...$this->labels($manifest?->contributes()['admin'] ?? null)]),
+                'adds' => $this->places($manifest, $words, $locale),
+                // Every setting's label, shown in a collapsed part of the consent and details dialogs, never as a line of its own (issue 877).
+                'settings' => array_map(fn (string $label): string => $words->text($label, $locale), $this->labels($manifest?->contributes()['settings'] ?? null)),
                 'agreedVersion' => $record?->version,
                 'agreed' => [
                     ...$this->accessLines($row->consent['capabilities'] ?? [], $row->consent['hosts'] ?? [], [], [], $row->consent['routes'] ?? [], [], Consent::agreedImports($row->consent), false, array_values(array_filter($aiTasks, fn (DeclaredAiTask $task): bool => array_key_exists($task->id, is_array($row->consent['aiTasks'] ?? null) ? $row->consent['aiTasks'] : []))), notices: $notices, securityKinds: $securityKinds, downloadBytes: isset($row->consent['downloads']) ? $row->consent['downloads']['maxBytes'] : null),
@@ -160,11 +163,11 @@ final readonly class PluginsScreen
                 'agreedBefore' => $row->consent !== [],
                 'asksMore' => $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || $newAiTasks !== [] || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [],
                 'tables' => $tables,
-                // What removing its data also takes: its saved settings, and how many secrets.
+                // What removing its data also takes: its saved settings, how many secrets, and whether items may hold its own values.
                 'savedData' => $savedData,
                 'ai' => $row->ai,
-                // Same rule as RemovePluginData: disabled (or code gone) and tables or saved settings left.
-                'canRemoveData' => ($tables !== [] || $savedData['saved']) && (! $enabled || $row->state === PluginState::CodeGone),
+                // Same rule as RemovePluginData: disabled (or code gone) and tables, saved settings or values on items left.
+                'canRemoveData' => ($tables !== [] || $savedData['saved'] || $savedData['mayHoldValues']) && (! $enabled || $row->state === PluginState::CodeGone),
                 // Installed from the admin, or part of the site's build (I-211).
                 'origin' => $origins[$row->name]['origin'] ?? 'image',
                 'source' => $origins[$row->name]['source'] ?? null,
@@ -302,6 +305,73 @@ final readonly class PluginsScreen
 
             return ['name' => $name, 'rows' => $rows];
         }, $names);
+    }
+
+    /**
+     * The places a plugin adds to the admin, each named once, in words
+     * (issue 877): its settings page with the count of its settings, its area and
+     * the menu it sits in, a Tools card, its panels in the editor, its columns
+     * and actions on lists, and its buttons on its settings page. Not one line
+     * per setting.
+     *
+     * @return list<string>
+     */
+    private function places(?Manifest $manifest, ManifestText $words, string $locale): array
+    {
+        $contributes = $manifest?->contributes() ?? [];
+        $count = fn (mixed $entries): int => is_array($entries) ? count(array_filter($entries, is_array(...))) : 0;
+        $lines = [];
+
+        $settings = count($this->labels($contributes['settings'] ?? null));
+        $area = $contributes['area'] ?? null;
+
+        if ($settings > 0 && is_array($area) && is_string($area['label'] ?? null)) {
+            $lines[] = trans_choice('Its settings (:count setting) are on the Settings tab of its area|Its settings (:count settings) are on the Settings tab of its area', $settings, ['count' => $settings]);
+        } elseif ($settings > 0) {
+            $lines[] = trans_choice('A settings page (:count setting) under Settings › From plugins|A settings page (:count settings) under Settings › From plugins', $settings, ['count' => $settings]);
+        }
+
+        if (is_array($area) && is_string($area['label'] ?? null)) {
+            $menu = match ($area['menu'] ?? 'content') {
+                'site' => __('Site'),
+                'tools' => __('Tools'),
+                default => __('Content'),
+            };
+            $lines[] = __('Its own area, :area, in the :menu menu', ['area' => $words->text($area['label'], $locale), 'menu' => $menu]);
+        }
+
+        $toolsCards = array_values(array_filter(is_array($contributes['admin'] ?? null) ? $contributes['admin'] : [], fn (mixed $entry): bool => is_array($entry) && ($entry['surface'] ?? null) === 'tools'));
+
+        if ($toolsCards !== []) {
+            $card = is_string($toolsCards[0]['label'] ?? null) ? $words->text($toolsCards[0]['label'], $locale) : '';
+            $lines[] = $card === '' ? __('A Tools card') : __('A Tools card, :card', ['card' => $card]);
+        }
+
+        $panels = $count($contributes['editorPanels'] ?? null);
+
+        if ($panels > 0) {
+            $lines[] = trans_choice('A panel in the editor|:count panels in the editor', $panels, ['count' => $panels]);
+        }
+
+        $columns = $count($contributes['columns'] ?? null);
+
+        if ($columns > 0) {
+            $lines[] = trans_choice('A column on a list|:count columns on lists', $columns, ['count' => $columns]);
+        }
+
+        $listActions = $count($contributes['listActions'] ?? null);
+
+        if ($listActions > 0) {
+            $lines[] = trans_choice('An action on a list|:count actions on lists', $listActions, ['count' => $listActions]);
+        }
+
+        $buttons = $count($contributes['actions'] ?? null);
+
+        if ($buttons > 0) {
+            $lines[] = trans_choice('A button on its settings page|:count buttons on its settings page', $buttons, ['count' => $buttons]);
+        }
+
+        return $lines;
     }
 
     /**

@@ -227,6 +227,29 @@ return [
     ],
 
     /*
+     * The request gates security plugins publish rules for (issue 357).
+     * TEME_GATES=off switches every gate off for the whole site; unset or
+     * empty means on, a yes means on, and any other word means off, so in an
+     * emergency a mistyped value never leaves a gate on. TEME_GATE_ALLOW
+     * lists addresses and ranges, comma-separated, that no gate refuses;
+     * loopback always passes. A country is believed only from Cloudflare's
+     * CF-IPCountry header, sent by Cloudflare's own addresses. The compiled
+     * rules live beside the page cache, in the folder every process shares,
+     * and a rule set's rate is counted in the cache store named here (the
+     * default one when empty) when its driver is redis, so it counts across
+     * every container; otherwise in this container's APCu, unless `apcu` is
+     * false; otherwise not at all.
+     */
+    'gates' => [
+        'enabled' => in_array(env('TEME_GATES'), [null, ''], true)
+            || filter_var(env('TEME_GATES'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === true,
+        'allow' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('TEME_GATE_ALLOW', ''))))),
+        'path' => rtrim((string) env('PAGE_CACHE_PATH', storage_path('page-cache')), '/').'/gates',
+        'rate_store' => null,
+        'apcu' => true,
+    ],
+
+    /*
      * The commands that empty a database (migrate:fresh, db:wipe and the
      * like) run only on a test or benchmark database, unless this is set
      * for one run (issue 792).

@@ -15,8 +15,11 @@ namespace App\Domain\Ai\Providers;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Contracts\HasStructuredOutput;
 
+// An attribute isn't inherited, so it is said again here.
+#[CacheInstructions]
 final class StructuredRequestAgent extends RequestAgent implements HasStructuredOutput
 {
     /**

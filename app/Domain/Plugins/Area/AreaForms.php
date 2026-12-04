@@ -277,6 +277,16 @@ final class AreaForms
 
                 return is_string($value) ? $value : '';
 
+            case 'time':
+                // A time of day, HH:MM in 24-hour time, in the site's own time zone (issue 861).
+                if (! is_string($value) || preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $value) !== 1) {
+                    $errors[$path] = __(':field must be a time, such as 09:30.', ['field' => $label]);
+
+                    return '';
+                }
+
+                return $value;
+
             case 'datetime':
                 try {
                     $time = is_string($value) ? CarbonImmutable::parse($value, app(SettingsReader::class)->string('general', 'timezone')) : null;
@@ -340,6 +350,10 @@ final class AreaForms
             return $saved;
         }
 
+        if (($field['type'] ?? null) === 'multiselect') {
+            return self::pluginChoices($field, $value, $offered, $path, $errors);
+        }
+
         if ($value === null || $value === '') {
             if (($field['required'] ?? false) === true) {
                 $errors[$path] = __(':field is required.', ['field' => $label]);
@@ -357,6 +371,45 @@ final class AreaForms
         $errors[$path] = __('Choose from :field’s list.', ['field' => $label]);
 
         return null;
+    }
+
+    /**
+     * A multiselect whose choices the plugin lists: each chosen value must be
+     * one it offers now, repeats dropped, the order chosen kept (issue 875).
+     *
+     * @param  array<string, mixed>  $field
+     * @param  list<array{value: string, label: string}>  $offered
+     * @param  array<string, array<mixed>|string>  $errors
+     *
+     * @return list<string>
+     */
+    private static function pluginChoices(array $field, mixed $value, array $offered, string $path, array &$errors): array
+    {
+        $label = (string) $field['label'];
+        $allowed = array_column($offered, 'value');
+        $kept = [];
+
+        foreach (is_array($value) ? $value : [$value] as $item) {
+            if ($item === null || $item === '') {
+                continue;
+            }
+
+            if (! is_string($item) || ! in_array($item, $allowed, true)) {
+                $errors[$path] = __('Choose from :field’s list.', ['field' => $label]);
+
+                return [];
+            }
+
+            if (! in_array($item, $kept, true)) {
+                $kept[] = $item;
+            }
+        }
+
+        if ($kept === [] && ($field['required'] ?? false) === true) {
+            $errors[$path] = __(':field is required.', ['field' => $label]);
+        }
+
+        return $kept;
     }
 
     /**

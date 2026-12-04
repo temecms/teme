@@ -45,7 +45,7 @@ final class Setting
      * @param  array<string, string>  $options  value => label for a select; for pairs, the two columns' labels, keyed name and value
      * @param  array<string, scalar|list<scalar>>  $visibleWhen
      * @param  string|null  $taxonomy  the taxonomy a term setting's terms come from
-     * @param  bool  $multiple  whether a term setting holds a list of terms
+     * @param  bool  $multiple  whether a term, type or person setting holds a list
      */
     private function __construct(
         public readonly string $key,
@@ -93,6 +93,13 @@ final class Setting
          * @since 1.8.0
          */
         public readonly ?string $group = null,
+        /**
+         * A secret setting the settings page offers to generate: the length
+         * of the random key, or null when it is typed in.
+         *
+         * @since next
+         */
+        public readonly ?int $generates = null,
     ) {}
 
     /** @since 0.1.0 */
@@ -220,13 +227,25 @@ final class Setting
 
     /**
      * Someone with an account, stored as their ID in digits, or `''` when
-     * nobody is chosen.
+     * nobody is chosen. With $multiple, a list of IDs in the order chosen,
+     * empty by default.
      *
-     * @since 0.1.0
+     * @since 0.1.0 The $multiple argument is @since next.
      */
-    public static function person(string $key, string $label, string $description, string $since): self
+    public static function person(string $key, string $label, string $description, string $since, bool $multiple = false): self
     {
-        return new self($key, SettingType::Person, $label, $description, $since, '');
+        return new self($key, SettingType::Person, $label, $description, $since, $multiple ? [] : '', multiple: $multiple);
+    }
+
+    /**
+     * A time of day, stored as `HH:MM` in 24-hour time, or `''` when none is
+     * set. It is a wall-clock time in the site's time zone (issue 861).
+     *
+     * @since next
+     */
+    public static function time(string $key, string $label, string $description, string $since): self
+    {
+        return new self($key, SettingType::Time, $label, $description, $since, '');
     }
 
     /**
@@ -473,6 +492,26 @@ final class Setting
         }
 
         return $this->with(['group' => $label]);
+    }
+
+    /**
+     * Lets the settings page generate this secret: a random key of $length
+     * characters, shown to the person once and stored encrypted (issue 868).
+     * Only a secret takes it, at 16 to 128 characters.
+     *
+     * @since next
+     */
+    public function generates(int $length): self
+    {
+        if ($this->type !== SettingType::Secret) {
+            throw new InvalidArgumentException("Setting [{$this->key}] isn’t a secret, so it can’t be generated.");
+        }
+
+        if ($length < 16 || $length > 128) {
+            throw new InvalidArgumentException("Setting [{$this->key}] generates a key of 16 to 128 characters.");
+        }
+
+        return $this->with(['generates' => $length]);
     }
 
     /**

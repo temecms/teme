@@ -27,6 +27,7 @@ The person's own permissions then apply as in the editor: an author can publish 
 - `publish($item, $personId)` publishes the item's latest revision now.
 - `unpublish($item, $personId)` takes a published item off the site, back to a draft, with its revisions kept. Only a published item can be; anything else is refused. From the next release.
 - `schedule($item, $moment, $personId)` schedules it to publish at that moment.
+- `NewItem` takes `intoReview`, true to put the new draft straight into review, the same as a person submitting it for review. The person must be allowed to submit it, and the create is refused as a whole if they aren't. Items in review show in the review queue for an editor to approve or return.
 
 Each answers the item as hooks carry it. Each write is recorded in the item's history, announced to hooks after it commits, and clears the cached pages that show it, exactly as an editor's would.
 
@@ -40,6 +41,16 @@ Three more parts, each set inside the same transaction as the create or the chan
 
 To link items that already exist, call `linkTranslations()` with their IDs, between 2 and the site's number of languages, and the person's ID. Every version each already has joins one group, under the same refusals.
 
+## The plugin's own values
+
+A plugin that declares fields of its own on items, under `searchSection` (see the [search engine plugins guide](seo.md)), sets them with `own` on `ItemChanges`, by the keys it declared. Each key given is set, a key given null is cleared, and the rest are left as they are; leaving `own` out leaves them all. This is how a job fills in an item's focus keyphrase:
+
+```php
+$writer->change($item, new ItemChanges(own: ['focus' => 'ferry fares']), $personId);
+```
+
+Each value is checked against its field as a person's save is, and one that doesn't fit, or a key the plugin didn't declare, refuses the change. A plugin writes only its own values: another plugin's are never reached, through `own` or through `fields`. The change is refused when the plugin's fields aren't on the item's type. The content reader's `draft()` gives the values back as `own` on the `ItemSnapshot`.
+
 ## When a write is refused
 
 Every refusal is a `WriteRefused` exception, with a message that says why: no person, the wrong person, a permission the person lacks, an item that doesn't exist, a field the type doesn't have, or a value that fails the type's checks. Nothing is written when one is thrown. Catch it where you can tell the person, and let it fail a job otherwise, so the run is marked failed with that message.
@@ -52,6 +63,10 @@ A body is a Tiptap document, never HTML. When what you bring in is HTML, such as
 $body = $this->html->convert($html);
 $this->content->create(new NewItem(type: 'post', title: $title, body: $body), $personId);
 ```
+
+## Add media from an address
+
+`MediaWriter::fromAddress($url, $personId, $alt, $title, $fileName)`, granted `media.write`, fetches a file from a host the administrator agreed to and stores it in the library, credited to the person. The optional `$fileName` names the file: folder parts and characters other than letters, digits, dots, dashes and underscores are replaced, the name keeps its extension (taken from the address when the name has none), and it is kept to 120 characters before the extension. Without a name, the file is named from the address. Each file is stored as its own library item, so two downloads with the same name are two items.
 
 ## Test it
 

@@ -5,7 +5,9 @@
  * images that go with the user's, an optional JSON schema the answer must
  * follow, a limit on the answer's tokens and a timeout. The timeout stays
  * under the queue worker's 60 seconds (I-320); a long request, made only
- * inside a long job whose worker allows 1,800, may wait up to 600.
+ * inside a long job whose worker allows 1,800, may wait up to 600. A request
+ * may let the service search the web up to a number of times, only as a long
+ * request (issue 862).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -33,6 +35,7 @@ final readonly class AiRequest
      * @param  list<AiMessage>  $messages  the system message first, if there is one
      * @param  list<AiImage>  $images
      * @param  array<string, mixed>|null  $schema  a JSON schema describing an object
+     * @param  int  $maxSearches  the most web searches the service may run for it; 0 for none
      */
     public function __construct(
         public string $model,
@@ -42,6 +45,7 @@ final readonly class AiRequest
         public array $images = [],
         public ?array $schema = null,
         public bool $long = false,
+        public int $maxSearches = 0,
     ) {
         if (trim($model) === '') {
             throw new InvalidArgumentException('An AI request\'s model needs a name.');
@@ -65,6 +69,10 @@ final readonly class AiRequest
 
         if ($schema !== null && ($schema['type'] ?? null) !== 'object') {
             throw new InvalidArgumentException('An AI request\'s schema must describe an object.');
+        }
+
+        if ($maxSearches < 0 || $maxSearches > 20 || ($maxSearches > 0 && ! $long)) {
+            throw new InvalidArgumentException("An AI request's searches [{$maxSearches}] must be between 0 and 20, and only a long request searches.");
         }
     }
 }

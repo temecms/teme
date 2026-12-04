@@ -32,6 +32,7 @@ final readonly class BeforeSaveCheck
 
     public function __construct(
         private HookDispatcher $dispatcher,
+        private SaveWarnings $warnings,
     ) {}
 
     /**
@@ -74,13 +75,20 @@ final readonly class BeforeSaveCheck
             ),
         );
 
+        $warnings = [];
         $refusal = $this->dispatcher->gate(
             new BeforeSave($itemId, $type, $language, $title, $document, $fields, $actorId),
             $budget,
+            $warnings,
         );
 
         if ($refusal !== null) {
             throw ValidationException::withMessages([$key => $refusal->reason]);
+        }
+
+        // Warnings are kept only for a save that goes ahead (a refused save shows its refusal alone).
+        foreach ($warnings as $warning) {
+            $this->warnings->add($warning);
         }
     }
 }

@@ -1,11 +1,13 @@
 <?php
 
 /**
- * The plugins' tabs in Search and social (docs/guides/developers/plugins/seo.md):
- * which a content type shows, and their values as an item's fields keep
- * them, one object under each plugin's key, typed and checked as declared.
- * A value of a plugin that doesn't show its tab now travels with the item
- * untouched, as a removed field's does.
+ * The plugins' own fields on items (docs/guides/developers/plugins/seo.md):
+ * which a content type shows, as a tab in Search and social or a section in
+ * the editor's side panel, and their values as an item's fields keep them,
+ * one object under each plugin's key, typed and checked as declared, and
+ * the words of those marked for search. A value of a plugin that doesn't
+ * show its fields now travels with the item untouched, as a removed field's
+ * does.
  *
  * @package Teme
  * @since   1.1.0
@@ -17,6 +19,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Seo;
 
 use App\Domain\Plugins\ManifestText;
+use App\Domain\Types\CoreTypes;
 use Illuminate\Validation\ValidationException;
 
 final readonly class PluginSearchFields
@@ -24,15 +27,19 @@ final readonly class PluginSearchFields
     /** What every plugin's key in an item's fields starts with. */
     public const string PREFIX = 'plugin_';
 
+    /** The longest text an import keeps for a plugin that is off, as the longest any field takes. */
+    public const int LONGEST_IMPORTED = 2_000;
+
     public function __construct(
         private SeoPlugins $plugins,
         private SeoValidator $validator,
     ) {}
 
     /**
-     * The tabs a content type shows, by the key their values are kept under.
+     * The sections a content type shows, by the key their values are kept
+     * under. A section naming every type is shown on all but a theme's region.
      *
-     * @return array<string, array{plugin: SeoPlugin, section: array{label: string, description: string, types: list<string>, position: string, fields: list<array<string, mixed>>}}>
+     * @return array<string, array{plugin: SeoPlugin, section: array{label: string, description: string, types: list<string>, position: string, placement: string, fields: list<array<string, mixed>>}}>
      */
     public function for(string $type): array
     {
@@ -40,8 +47,9 @@ final readonly class PluginSearchFields
 
         foreach ($this->plugins->all() as $plugin) {
             $section = SeoDeclarations::section($plugin->manifest);
+            $everyType = $section !== null && $section['types'] === [SeoValidator::EVERY_TYPE] && $type !== CoreTypes::REGION;
 
-            if ($section !== null && in_array($type, $section['types'], true)) {
+            if ($section !== null && ($everyType || in_array($type, $section['types'], true))) {
                 $sections[SeoDeclarations::fieldsKey($plugin->code)] = ['plugin' => $plugin, 'section' => $section];
             }
         }
@@ -60,16 +68,19 @@ final readonly class PluginSearchFields
     /**
      * The plugins' values as the item keeps them after this save: those sent
      * for a tab the type shows, each checked against its field; and every
-     * other plugin's from what the item holds, whatever was sent for it.
+     * other plugin's from what the item holds, whatever was sent for it. An
+     * import also keeps, as they came, the values of a plugin not shown here
+     * that the item doesn't hold yet, so they wait for it (issue 856).
      *
      * @param  array<string, mixed>  $sent  the plugins' keys sent with the save
      * @param  array<string, mixed>  $current  the fields the item holds now
+     * @param  bool  $imported  whether the save is an import's
      *
      * @return array<string, array<string, mixed>>
      *
      * @throws ValidationException for a value its field doesn't take, or a key it doesn't declare
      */
-    public function validate(string $type, array $sent, array $current): array
+    public function validate(string $type, array $sent, array $current, bool $imported = false): array
     {
         if ($sent === [] && $current === []) {
             return [];
@@ -87,6 +98,12 @@ final readonly class PluginSearchFields
         }
 
         foreach ($sent as $key => $values) {
+            if ($imported && ! isset($sections[$key]) && ! isset($stored[$key]) && self::carried($values)) {
+                $stored[$key] = $values;
+
+                continue;
+            }
+
             if (! isset($sections[$key]) || $values === null) {
                 continue;
             }
@@ -98,10 +115,23 @@ final readonly class PluginSearchFields
             }
 
             $fields = array_column($sections[$key]['section']['fields'], null, 'key');
+            $held = is_array($current[$key] ?? null) ? $current[$key] : [];
             $kept = [];
 
             foreach ($values as $name => $value) {
                 $field = $fields[$name] ?? null;
+
+                // A list's blank lines, which the request makes null, are left out before it is checked.
+                if (($field['type'] ?? null) === 'list' && is_array($value) && array_is_list($value)) {
+                    $value = array_values(array_filter($value, fn (mixed $entry): bool => $entry !== null && (! is_string($entry) || trim($entry) !== '')));
+                }
+
+                // What the item already holds, sent back as it is: an import's key the plugin doesn't declare, or a value its field doesn't take, is dropped, never a reason to refuse the save.
+                $unchanged = array_key_exists($name, $held) && $held[$name] === $value;
+
+                if ($unchanged && ($field === null || ! $this->validator->fits($field, $value))) {
+                    continue;
+                }
 
                 if ($field === null) {
                     $errors["fields.{$key}.{$name}"] = __('“:tab” has no field :name.', ['tab' => $sections[$key]['section']['label'], 'name' => (string) $name]);
@@ -109,8 +139,8 @@ final readonly class PluginSearchFields
                     $errors["fields.{$key}.{$name}"] = __('“:label” doesn’t take that value.', ['label' => (string) $field['label']]);
                 } elseif ($this->validator->onThisSite($field, $value)) {
                     $errors["fields.{$key}.{$name}"] = __('“:label” is on this site. Teme writes the site’s own addresses itself, so they stay right if it moves.', ['label' => (string) $field['label']]);
-                } elseif ($value !== null && $value !== '') {
-                    $kept[(string) $name] = is_string($value) ? trim($value) : $value;
+                } elseif (! in_array($tidied = self::tidy($field, $value), [null, '', []], true)) {
+                    $kept[(string) $name] = $tidied;
                 }
             }
 
@@ -124,6 +154,71 @@ final readonly class PluginSearchFields
         }
 
         return $stored;
+    }
+
+    /**
+     * The words of the values whose fields are marked for search, from the
+     * sections this type shows, for the item's search text.
+     *
+     * @param  array<array-key, mixed>  $fields  the item's fields as stored
+     *
+     * @return list<string>
+     */
+    public function searchWords(string $type, array $fields): array
+    {
+        $words = [];
+
+        foreach ($this->for($type) as $key => ['section' => $section]) {
+            $values = is_array($fields[$key] ?? null) ? $fields[$key] : [];
+
+            foreach ($section['fields'] as $field) {
+                $value = $values[$field['key']] ?? null;
+
+                if (($field['search'] ?? false) !== true || $value === null) {
+                    continue;
+                }
+
+                foreach (is_array($value) ? $value : [$value] as $entry) {
+                    if (is_string($entry) && trim($entry) !== '') {
+                        $words[] = trim($entry);
+                    }
+                }
+            }
+        }
+
+        return $words;
+    }
+
+    /**
+     * Whether an imported plugin's values have the shape any section's take:
+     * an object of at most the most fields, each a plain value or a list of
+     * them, and no text longer than any field takes.
+     */
+    private static function carried(mixed $values): bool
+    {
+        $fits = fn (mixed $value): bool => is_scalar($value) && (! is_string($value) || mb_strlen($value) <= self::LONGEST_IMPORTED);
+
+        return is_array($values) && $values !== [] && ! array_is_list($values) && count($values) <= SeoValidator::MOST_FIELDS
+            && array_all($values, fn (mixed $value): bool => $fits($value) || (is_array($value) && array_is_list($value) && count($value) <= SeoValidator::MOST_LIST_ENTRIES && array_all($value, fn (mixed $entry): bool => $fits($entry))));
+    }
+
+    /**
+     * A value as it is stored: text trimmed, and a list's entries trimmed,
+     * with the empty ones left out.
+     *
+     * @param  array<array-key, mixed>  $field
+     */
+    private static function tidy(array $field, mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return trim($value);
+        }
+
+        if (($field['type'] ?? null) === 'list' && is_array($value)) {
+            return array_values(array_filter(array_map(fn (mixed $entry): string => trim((string) $entry), $value), fn (string $entry): bool => $entry !== ''));
+        }
+
+        return $value;
     }
 
     /**
@@ -141,10 +236,10 @@ final readonly class PluginSearchFields
     }
 
     /**
-     * The tabs as the editor's Search and social box draws them: each
-     * plugin's key, name and code, its tab's words, place and fields.
+     * The sections as the editor draws them: each plugin's key, name and
+     * code, its section's words, placement and place, and its fields.
      *
-     * @return list<array{key: string, code: string, plugin: string, label: string, description: string, position: string, fields: list<array<string, mixed>>}>
+     * @return list<array{key: string, code: string, plugin: string, label: string, description: string, position: string, placement: string, fields: list<array<string, mixed>>}>
      */
     public function tabsFor(string $type): array
     {
@@ -163,12 +258,13 @@ final readonly class PluginSearchFields
                 'label' => $text($section['label']),
                 'description' => $text($section['description']),
                 'position' => $section['position'],
+                'placement' => $section['placement'],
                 'fields' => array_map(fn (array $field): array => [
                     'key' => (string) $field['key'],
                     'type' => (string) $field['type'],
                     'label' => $text($field['label']),
                     'description' => $text($field['description'] ?? null),
-                    'maxLength' => in_array($field['type'], ['text', 'textarea', 'url'], true) ? (is_int($field['maxLength'] ?? null) ? $field['maxLength'] : SeoValidator::FIELD_TYPES[$field['type']]) : null,
+                    'maxLength' => in_array($field['type'], ['text', 'textarea', 'url', 'email', 'list'], true) ? (is_int($field['maxLength'] ?? null) ? $field['maxLength'] : SeoValidator::FIELD_TYPES[$field['type']]) : null,
                     'options' => is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => $text($label)], array_keys($field['options']), $field['options']) : [],
                     'min' => $field['min'] ?? null,
                     'max' => $field['max'] ?? null,

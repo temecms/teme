@@ -20,7 +20,21 @@ use Teme\Contracts\Plugins\Capability;
 final class DeclaredScripts
 {
     /** An output: `card:<id>` or `insertion:<id>`. */
-    private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$/';
+    private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/';
+
+    /** The output that covers every insertion the plugin draws, linked once per page. @since next */
+    public const string EVERY_INSERTION = 'insertions';
+
+    /**
+     * Whether a declared output covers an output drawn: the same output, or every insertion for the
+     * insertions output.
+     *
+     * @since next
+     */
+    public static function covers(string $declared, string $drawn): bool
+    {
+        return $declared === $drawn || ($declared === self::EVERY_INSERTION && str_starts_with($drawn, 'insertion:'));
+    }
 
     /** Most scripts a plugin may declare. */
     private const int MOST = 40;
@@ -68,7 +82,7 @@ final class DeclaredScripts
             $file = is_string($script['file'] ?? null) ? $script['file'] : '';
 
             if (preg_match(self::OUTPUT, $output) !== 1) {
-                $errors[] = __('A script’s output must be card:<id> or insertion:<id>.');
+                $errors[] = __('A script’s output must be card:<id>, insertion:<id> or insertions.');
             } elseif (str_starts_with($output, 'card:') && ! in_array(substr($output, 5), $cards, true)) {
                 $errors[] = __('A script names a card the plugin doesn’t declare.');
             }

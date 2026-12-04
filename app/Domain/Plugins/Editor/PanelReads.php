@@ -25,8 +25,10 @@ use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
 use App\Domain\Plugins\Area\AreaContexts;
+use App\Domain\Plugins\Area\AreaForms;
 use App\Domain\Plugins\Columns\CellText;
 use App\Domain\Plugins\Columns\ColumnClock;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use DateTimeInterface;
 use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\EditorPanelContext;
@@ -48,6 +50,7 @@ final readonly class PanelReads
         private PluginAiTasks $aiTasks,
         private PluginAiSection $aiSection,
         private PluginAiSpend $aiSpend,
+        private PanelChoices $choiceLists,
     ) {}
 
     /**
@@ -74,7 +77,7 @@ final readonly class PanelReads
      * The rows, preview and saved values are plain values; a row's date is
      * sent as an ISO 8601 string for the page to format.
      *
-     * @return array{status: string|null, tone: string, suggestions: list<array<string, mixed>>, failed: string|null, jobs: list<array<string, mixed>>, busy: bool, ai: string|null, rowsHeading: string|null, rows: list<array<string, mixed>>, preview: array<string, mixed>|null, saved: array<string, mixed>, savedAt: string|null}
+     * @return array{status: string|null, tone: string, suggestions: list<array<string, mixed>>, failed: string|null, jobs: list<array<string, mixed>>, busy: bool, ai: string|null, rowsHeading: string|null, rows: list<array<string, mixed>>, preview: array<string, mixed>|null, saved: array<string, mixed>, savedAt: string|null, choices: array<string, array<string, list<array{value: string, label: string}>|null>>, itemChips: array<string, list<array{value: string, label: string}>>}
      */
     public function read(PanelPlugin $panel, Content $content, string $personId): array
     {
@@ -82,7 +85,7 @@ final readonly class PanelReads
         $view = $this->view($panel, self::context($panel, $content, $personId, $this->languages));
 
         if ($view === null) {
-            return ['status' => null, 'tone' => 'neutral', 'suggestions' => [], 'failed' => __('This panel couldn’t be shown this time.'), 'jobs' => $jobs, 'busy' => PanelJobs::busy($jobs), 'ai' => $this->ai($panel), ...$this->details(null)];
+            return ['status' => null, 'tone' => 'neutral', 'suggestions' => [], 'failed' => __('This panel couldn’t be shown this time.'), 'jobs' => $jobs, 'busy' => PanelJobs::busy($jobs), 'ai' => $this->ai($panel), ...$this->details(null), 'choices' => $this->choices($panel), 'itemChips' => $this->itemChips($panel, [], $personId)];
         }
 
         $suggestions = [];
@@ -112,7 +115,78 @@ final readonly class PanelReads
             'busy' => PanelJobs::busy($jobs),
             'ai' => $this->ai($panel),
             ...$this->details($view),
+            'choices' => $this->choices($panel),
+            'itemChips' => $this->itemChips($panel, $view->saved, $personId),
         ];
+    }
+
+    /**
+     * The saved items of each items field in the action forms, as chips
+     * (their titles, plain text) by field key: only the items the person may
+     * open, so an item they can't open is left out.
+     *
+     * @param  array<array-key, mixed>  $saved
+     *
+     * @return array<string, list<array{value: string, label: string}>>
+     */
+    private function itemChips(PanelPlugin $panel, array $saved, string $personId): array
+    {
+        $chips = [];
+
+        foreach ($panel->panel->actions as $action) {
+            foreach ($action['fields'] as $field) {
+                if (($field['type'] ?? null) !== 'items') {
+                    continue;
+                }
+
+                $key = (string) $field['key'];
+                $stored = is_string($saved[$key] ?? null) && $saved[$key] !== '' ? [$saved[$key]] : [];
+                $readable = AreaForms::readableItems($stored, $personId);
+                $found = $readable === [] ? [] : Content::query()->whereIn('id', $readable)->get(['id', 'title'])->keyBy('id');
+
+                $chips[$key] = array_map(fn (string $id): array => [
+                    'value' => $id,
+                    'label' => (string) CellText::clean((string) ($found[$id]->title ?? ''), 200),
+                ], $readable);
+            }
+        }
+
+        return $chips;
+    }
+
+    /**
+     * The values the plugin saved for the panel's action forms on this item,
+     * by field key; none when the panel couldn't answer in time.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function savedValues(PanelPlugin $panel, Content $content, string $personId): array
+    {
+        $view = $this->view($panel, self::context($panel, $content, $personId, $this->languages));
+
+        return $view === null ? [] : $view->saved;
+    }
+
+    /**
+     * The options of each action field whose choices come from the plugin,
+     * by action id and field key: asked each time the panel is read, null
+     * where the plugin couldn't answer in time.
+     *
+     * @return array<string, array<string, list<array{value: string, label: string}>|null>>
+     */
+    private function choices(PanelPlugin $panel): array
+    {
+        $choices = [];
+
+        foreach ($panel->panel->actions as $action) {
+            foreach ($action['fields'] as $field) {
+                if (($field['choices'] ?? null) === 'plugin') {
+                    $choices[$action['id']][(string) $field['key']] = $this->choiceLists->forAction($panel, $action['id'], (string) $field['key']);
+                }
+            }
+        }
+
+        return $choices;
     }
 
     /**
@@ -147,7 +221,7 @@ final readonly class PanelReads
      * its ID, and the site's own host. A picture that isn't in the library is
      * left out.
      *
-     * @return array{title: string, description: string, picture: string|null, host: string|null}
+     * @return array{title: string, description: string, picture: string|null, alt: string, host: string|null}
      */
     private function preview(PanelPreview $preview): array
     {
@@ -158,6 +232,8 @@ final readonly class PanelReads
             'title' => (string) CellText::clean($preview->title, PanelPreview::MOST_TITLE),
             'description' => (string) CellText::clean($preview->description, PanelPreview::MOST_DESCRIPTION),
             'picture' => $media === null ? null : MediaUrls::largest($media->variants, (string) $media->id),
+            // The picture's own alt text, or empty: the title is already shown beside it.
+            'alt' => $media === null ? '' : (string) CellText::clean((string) $media->alt, 200),
             'host' => is_string($host) ? $host : null,
         ];
     }
@@ -220,7 +296,9 @@ final readonly class PanelReads
         $started = $this->clock->nanoseconds();
 
         try {
-            $view = $panel->data->view($context);
+            // Only reading: its write doors refuse meanwhile (issue 442).
+            $data = $panel->data;
+            $view = app(ReadingWindow::class)->during(fn (): PanelView => $data->view($context));
         } catch (Throwable $failure) {
             $this->fault($panel, $failure);
 

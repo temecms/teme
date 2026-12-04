@@ -24,7 +24,7 @@ it('refuses a choices value other than plugin, and choices on a field that is no
     $text = ['key' => 'name', 'type' => 'text', 'label' => 'Name', 'choices' => 'plugin'];
 
     expect(app(AreaValidator::class)->fieldErrors($bad, [], true))->toContain('A field’s choices can only be "plugin", or left out.')
-        ->and(app(AreaValidator::class)->fieldErrors($text, [], true))->toContain('Only a select field may take its choices from the plugin.');
+        ->and(app(AreaValidator::class)->fieldErrors($text, [], true))->toContain('Only a select or a multiselect field may take its choices from the plugin.');
 });
 
 it('refuses plugin choices on a select inside a repeater, where the plugin is never asked', function (): void {
@@ -166,4 +166,14 @@ it('refuses, writing nothing, a value the plugin does not offer', function (): v
         expect($refused->errors())->toHaveKey('values.account')
             ->and(DB::table('placard_ads')->count())->toBe(0);
     }
+});
+
+it('asks the plugin for its options once when a save runs, not once to check and once to write (issue 845)', function (): void {
+    PlacardArea::$choices = [new FieldChoice('acc-1', 'Main account')];
+    PlacardArea::$choiceAsks = 0;
+
+    ($this->save)($this->ad);
+
+    expect(PlacardArea::$choiceAsks)->toBe(1)
+        ->and(DB::table('placard_ads')->value('name'))->toBe('Sponsor banner');
 });

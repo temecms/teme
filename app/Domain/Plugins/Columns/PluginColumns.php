@@ -16,6 +16,7 @@ namespace App\Domain\Plugins\Columns;
 
 use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\ManifestText;
 use App\Domain\Plugins\PluginRecords;
@@ -188,7 +189,8 @@ final class PluginColumns
                 if (! $handler instanceof ListColumn) {
                     throw new ColumnAnswerRefused("{$column->key} has no ListColumn.");
                 }
-                $given = $handler->cells($listRows);
+                // Only reading: its write doors refuse meanwhile (issue 442).
+                $given = app(ReadingWindow::class)->during(fn (): array => $handler->cells($listRows));
             } catch (Throwable $failure) {
                 $spent += $this->clock->nanoseconds() - $started;
                 $this->fault($column, $failure);

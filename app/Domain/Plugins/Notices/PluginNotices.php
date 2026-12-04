@@ -19,6 +19,7 @@ namespace App\Domain\Plugins\Notices;
 
 use App\Domain\Notices\NoticeSender;
 use App\Domain\Plugins\Doors\ActingPerson;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\PluginKeys;
 use App\Models\User;
 use InvalidArgumentException;
@@ -41,6 +42,8 @@ final readonly class PluginNotices implements Notices
 
     public function send(string $kind, array $accountIds, NoticeMessage $message): void
     {
+        ReadingWindow::refuseWrites();
+
         $id = $this->declaredId($kind);
         PluginNoticeRules::check($message, $this->code);
 
@@ -59,11 +62,15 @@ final readonly class PluginNotices implements Notices
 
     public function sendToAddress(string $kind, string $email, NoticeMessage $message): void
     {
+        ReadingWindow::refuseWrites();
+
         throw new InvalidArgumentException(__('A plugin sends notices only to people with an account.'));
     }
 
     public function sendToAudience(string $kind, NoticeMessage $message): void
     {
+        ReadingWindow::refuseWrites();
+
         $id = $this->declaredId($kind);
         $audience = $this->audiences[$id];
 

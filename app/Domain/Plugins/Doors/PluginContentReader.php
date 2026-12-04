@@ -4,7 +4,8 @@
  * A plugin's content.read door (docs/plans/plugin-sockets-3.md): published,
  * public items for anyone, a published public item's card, and an item's
  * draft and the queue of unpublished items only for the person the work acts
- * for, as far as they may edit them.
+ * for, as far as they may edit them, with the plugin's own values on it
+ * (issue 864).
  *
  * @package Teme
  * @since   1.0.0
@@ -16,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Doors;
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Queries\ItemBodies;
 use App\Domain\Contents\Queries\ItemCards;
 use App\Domain\Contents\Queries\ItemSnapshots;
 use App\Domain\Contents\Queries\PublishedItems;
@@ -23,17 +25,20 @@ use App\Domain\Contents\Queries\QueuedItems;
 use App\Domain\Users\Actors;
 use Illuminate\Support\Facades\Gate;
 use Teme\Contracts\Content\ContentReader;
+use Teme\Contracts\Content\ItemBody;
+use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCard;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemPage;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemSnapshot;
+use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Content\WriteRefused;
 
-final readonly class PluginContentReader implements ContentReader, ItemCardReader
+final readonly class PluginContentReader implements ContentReader, ItemBodyReader, ItemCardReader, QueueCounter
 {
     public function __construct(
         private PublishedItems $published,
@@ -41,6 +46,8 @@ final readonly class PluginContentReader implements ContentReader, ItemCardReade
         private QueuedItems $queued,
         private ItemCards $cards,
         private bool $nameOwners = false,
+        private ?string $code = null,
+        private ?ItemBodies $bodies = null,
     ) {}
 
     public function published(ItemQuery $query): ItemPage
@@ -63,7 +70,7 @@ final readonly class PluginContentReader implements ContentReader, ItemCardReade
             throw new ReadRefused(__('You can’t edit this item, so its draft can’t be read for you.'));
         }
 
-        return $this->snapshots->of($content, $this->nameOwners);
+        return $this->snapshots->of($content, $this->nameOwners, $this->code);
     }
 
     public function queue(QueueQuery $query, string $actingPersonId): QueuePage
@@ -83,8 +90,30 @@ final readonly class PluginContentReader implements ContentReader, ItemCardReade
         return $this->queued->page($query, $person);
     }
 
+    public function count(QueueQuery $query, string $actingPersonId): int
+    {
+        try {
+            ActingPerson::require($actingPersonId);
+        } catch (WriteRefused $refused) {
+            throw new ReadRefused($refused->getMessage());
+        }
+
+        $person = app(Actors::class)->find($actingPersonId);
+
+        if ($person === null) {
+            throw new ReadRefused(__('A plugin writes only for the person who started this work.'));
+        }
+
+        return $this->queued->count($query, $person);
+    }
+
     public function card(string $itemId): ItemCard
     {
         return $this->cards->of($itemId);
+    }
+
+    public function body(string $itemId): ItemBody
+    {
+        return ($this->bodies ?? app(ItemBodies::class))->of($itemId);
     }
 }

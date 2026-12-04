@@ -22,6 +22,7 @@ use App\Domain\Jobs\Models\TrackedJob;
 use App\Domain\Plugins\Columns\CellText;
 use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\Columns\PluginColumns;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use Closure;
 use Illuminate\Contracts\Container\Container;
@@ -31,6 +32,7 @@ use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
@@ -222,6 +224,35 @@ final class AreaReads
             'tone' => $given->tone,
             'meta' => $meta,
         ];
+    }
+
+    /**
+     * The unavailable action ids of one row, read by its id; false when the
+     * read failed or ran over, and null when the plugin has no row by id or
+     * no such row.
+     *
+     * @return list<string>|false|null
+     *
+     * @since next
+     */
+    public function rowById(AreaPlugin $plugin, string $record, string $id, AreaContext $context): array|false|null
+    {
+        if (! $plugin->data instanceof HasRowById) {
+            return null;
+        }
+
+        $answered = false;
+        $given = $this->call($plugin, "row {$record}", fn (PluginArea $data): ?Row => $data instanceof HasRowById ? $data->row($record, $id, $context) : null, $answered);
+
+        if (! $answered) {
+            return false;
+        }
+
+        if (! $given instanceof Row) {
+            return null;
+        }
+
+        return array_slice(array_values(array_filter($given->unavailable, is_string(...))), 0, self::MOST_UNAVAILABLE);
     }
 
     /**
@@ -605,7 +636,8 @@ final class AreaReads
         $started = $this->clock->nanoseconds();
 
         try {
-            $given = $call($plugin->data);
+            // Only reading: its write doors refuse meanwhile (issue 442).
+            $given = app(ReadingWindow::class)->during(fn (): mixed => $call($plugin->data));
         } catch (Throwable $failure) {
             $this->spent += $this->clock->nanoseconds() - $started;
             $this->fault($plugin, $failure);

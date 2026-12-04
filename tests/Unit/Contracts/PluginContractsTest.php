@@ -13,6 +13,7 @@ use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
 use Teme\Contracts\Admin\Row;
@@ -22,6 +23,7 @@ use Teme\Contracts\Admin\TableQuery;
 use Teme\Contracts\Ai\AiAnswer;
 use Teme\Contracts\Ai\AiAsk;
 use Teme\Contracts\Ai\AiRefused;
+use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Ai\AiStanding;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ArticleLinks;
@@ -29,6 +31,8 @@ use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\FeaturedImage;
 use Teme\Contracts\Content\ImageSize;
+use Teme\Contracts\Content\ItemBody;
+use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCard;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemChanges;
@@ -39,10 +43,12 @@ use Teme\Contracts\Content\ItemSnapshot;
 use Teme\Contracts\Content\LinkAttributes;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Content\OutboundLink;
+use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
+use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Editor\CheckedItem;
 use Teme\Contracts\Editor\CheckResult;
@@ -69,6 +75,7 @@ use Teme\Contracts\Insertions\PageFacts;
 use Teme\Contracts\Insertions\PageInsertion;
 use Teme\Contracts\Insertions\PageInsertionContributor;
 use Teme\Contracts\Insertions\PagePosition;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\JobContext;
 use Teme\Contracts\Jobs\JobFailed;
 use Teme\Contracts\Jobs\JobHandler;
@@ -90,6 +97,10 @@ use Teme\Contracts\People\PersonJoined;
 use Teme\Contracts\People\PersonPage;
 use Teme\Contracts\People\PersonRef;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Routes\PublicCookie;
+use Teme\Contracts\Routes\PublicResponse;
+use Teme\Contracts\Security\GateRules;
+use Teme\Contracts\Security\GateRuleSet;
 use Teme\Contracts\Security\SecurityLines;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
@@ -160,6 +171,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [OutboundDownloads::class, '1.9.0'],
     [HttpDownload::class, '1.9.0'],
     [SecurityLines::class, '1.9.0'],
+    [GateRules::class, 'next'],
+    [GateRuleSet::class, 'next'],
+    [PublicCookie::class, 'next'],
+    [PublicResponse::class, '1.0.0', ['grantPass' => 'next', 'withCookie' => 'next']],
     [PluginSecretStore::class, '1.9.0'],
     [HostRefused::class, '0.5.0'],
     [AnswerTooLarge::class, '0.5.0'],
@@ -185,6 +200,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0']],
     [PageFacts::class, '1.0.0'],
     [InlineScripts::class, '1.0.0'],
+    [WebsiteSuggestions::class, 'next'],
     [SiteAi::class, '1.0.0'],
     [AiAsk::class, '1.0.0'],
     [AiAnswer::class, '1.0.0'],
@@ -192,6 +208,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [AiRefused::class, '1.0.0'],
     [ContentReader::class, '1.0.0'],
     [ItemCardReader::class, '1.9.0'],
+    [ItemBodyReader::class, 'next'],
+    [ItemBody::class, 'next'],
+    [QueueCounter::class, 'next'],
     [ItemQuery::class, '1.0.0'],
     [ItemPage::class, '1.0.0'],
     [ItemSnapshot::class, '1.0.0'],
@@ -215,7 +234,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HasAreaCounts::class, '1.9.0'],
     [Figure::class, '1.0.0'],
     [Chart::class, '1.0.0'],
-    [TableQuery::class, '1.0.0'],
+    [TableQuery::class, '1.0.0', ['__construct' => 'next']],
     [RowPage::class, '1.0.0'],
     [Row::class, '1.0.0'],
     [Saved::class, '1.0.0'],
@@ -246,6 +265,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PersonInvited::class, '1.9.0'],
     [PersonJoined::class, '1.9.0'],
     [JobFailed::class, '1.9.0'],
+    [AiSource::class, 'next'],
+    [HasRowById::class, 'next'],
+    [SaveWarning::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -282,6 +304,7 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'search.read',
         'import.read',
         'security.log', 'terms.write', 'site.scripts',
+        'requests.gate',
     ]);
 });
 
@@ -345,3 +368,16 @@ it('keeps the schema in step with the capability names and the host rule', funct
         ->and('/'.$schema['properties']['hosts']['items']['pattern'].'/D')->toBe(HostPattern::PATTERN)
         ->and($schema['properties']['code']['pattern'])->toBe('^'.ManifestValidator::CODE_PATTERN.'$');
 });
+
+it('takes a plugin’s own values last, with a default, so code that builds a snapshot or changes keeps working', function (string $class, mixed $default): void {
+    $parameters = (new ReflectionMethod($class, '__construct'))->getParameters();
+    $last = $parameters[count($parameters) - 1];
+
+    expect($last->getName())->toBe('own')
+        ->and($last->isDefaultValueAvailable())->toBeTrue()
+        ->and($last->getDefaultValue())->toBe($default)
+        ->and((string) (new ReflectionMethod($class, '__construct'))->getDocComment())->toContain('@since next Takes $own.');
+})->with([
+    [ItemSnapshot::class, []],
+    [ItemChanges::class, null],
+]);

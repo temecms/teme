@@ -63,6 +63,8 @@ export type PluginRowPage = {
     action: 'enable' | 'review' | 'migrate' | 'disable' | null;
     hasSettings: boolean;
     adds: string[];
+    /** Every setting's label, for the collapsed "Show its settings" part of the dialogs (issue 877). */
+    settings: string[];
     agreedVersion: string | null;
     agreed: PluginAccessLine[];
     asks: PluginAccessLine[];
@@ -75,8 +77,8 @@ export type PluginRowPage = {
     agreedBefore: boolean;
     asksMore: boolean;
     tables: PluginTableRow[];
-    /** What removing its data also takes: its saved settings, and how many secrets. */
-    savedData: { saved: boolean; secrets: number };
+    /** What removing its data may also take; mayHoldValues says whether items may hold its own values, which the dialog counts when it opens. */
+    savedData: { saved: boolean; secrets: number; mayHoldValues: boolean };
     canRemoveData: boolean;
     /** Part of the site's build, or installed here from the admin (I-211). */
     origin: ExtensionOrigin;

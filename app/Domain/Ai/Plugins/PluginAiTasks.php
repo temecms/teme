@@ -33,7 +33,13 @@ final readonly class PluginAiTasks
     public const int MOST_ID = 24;
 
     /** What a task may need: the capabilities that have models today. */
-    public const array NEEDS = ['text', 'images-in', 'structured-output'];
+    public const array NEEDS = ['text', 'images-in', 'structured-output', 'web-search'];
+
+    /** The most web searches a task may declare for one request. */
+    public const int MOST_SEARCHES = 20;
+
+    /** A task that needs web-search and declares no maxSearches searches at most this often a request. */
+    public const int SEARCHES = 5;
 
     /** What a task sends, narrowest first: only what the plugin writes itself, published text, an item's unpublished text. */
     public const array SENDS = ['brief', 'published', 'draft'];
@@ -72,7 +78,7 @@ final readonly class PluginAiTasks
             $id = is_string($entry['id'] ?? null) ? $entry['id'] : '';
 
             foreach (array_keys($entry) as $key) {
-                if (! in_array($key, ['id', 'label', 'description', 'needs', 'sends', 'maxOutputTokens'], true)) {
+                if (! in_array($key, ['id', 'label', 'description', 'needs', 'sends', 'maxOutputTokens', 'maxSearches'], true)) {
                     $errors[] = __('An AI task can’t have :key.', ['key' => (string) $key]);
                 }
             }
@@ -97,7 +103,17 @@ final readonly class PluginAiTasks
             $needs = $entry['needs'] ?? null;
 
             if (! is_array($needs) || $needs === [] || ! array_is_list($needs) || array_diff($needs, self::NEEDS) !== [] || count(array_unique($needs, SORT_REGULAR)) !== count($needs)) {
-                $errors[] = __('An AI task needs one or more of text, images-in and structured-output.');
+                $errors[] = __('An AI task needs one or more of text, images-in, structured-output and web-search.');
+            }
+
+            if (array_key_exists('maxSearches', $entry)) {
+                $searches = $entry['maxSearches'];
+
+                if (! is_array($needs) || ! in_array('web-search', $needs, true)) {
+                    $errors[] = __('Only an AI task that needs web-search can have maxSearches.');
+                } elseif (! is_int($searches) || $searches < 1 || $searches > self::MOST_SEARCHES) {
+                    $errors[] = __('An AI task’s maxSearches must be a whole number from 1 to 20.');
+                }
             }
 
             if (! in_array($entry['sends'] ?? null, self::SENDS, true)) {
@@ -137,6 +153,7 @@ final readonly class PluginAiTasks
                 needs: array_map(fn (string $need): AiCapability => AiCapability::from($need), $entry['needs']),
                 sends: $entry['sends'],
                 maxOutputTokens: $entry['maxOutputTokens'],
+                maxSearches: in_array('web-search', $entry['needs'], true) ? ($entry['maxSearches'] ?? self::SEARCHES) : 0,
             );
         }
 

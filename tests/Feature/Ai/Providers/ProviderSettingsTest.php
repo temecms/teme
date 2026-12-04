@@ -120,6 +120,18 @@ it('offers another model an administrator names, with what it can do, its price 
     expect(app(ModelChoices::class)->for('fixture')?->primary)->toEqual(new ModelRef('openrouter', 'mistralai/mistral-large-3:nitro'));
 });
 
+it('lets another model be marked able to search the web, except at DeepSeek, which has no search (issue 862)', function (): void {
+    $choices = fn (string $provider): array => array_keys(collect(app(AiProviders::class)->find($provider)?->settings() ?? [])->firstWhere('key', "{$provider}_other_abilities")?->options ?? []);
+    cmSettings(['anthropic_other_model' => 'claude-next', 'anthropic_other_abilities' => ['text', 'web-search'], 'deepseek_other_model' => 'deepseek-next', 'deepseek_other_abilities' => ['text', 'web-search']], AiSettings::KEY);
+
+    expect($choices('anthropic'))->toContain('web-search')
+        ->and($choices('openai'))->toContain('web-search')
+        ->and($choices('openrouter'))->toContain('web-search')
+        ->and($choices('deepseek'))->not->toContain('web-search')
+        ->and(app(AiProviders::class)->model(new ModelRef('anthropic', 'claude-next'))?->can(AiCapability::WebSearch))->toBeTrue()
+        ->and(app(AiProviders::class)->model(new ModelRef('deepseek', 'deepseek-next'))?->capabilities)->toBe([AiCapability::Text]);
+});
+
 it('records another model\'s cost as unknown when its prices are left empty (I-1302)', function (): void {
     cmSettings(['deepseek_other_model' => 'deepseek-next', 'deepseek_other_abilities' => ['text']], AiSettings::KEY);
 

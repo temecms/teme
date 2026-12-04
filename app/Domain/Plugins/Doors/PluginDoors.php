@@ -13,7 +13,7 @@
  * declares AI tasks, HookSender when it declares hooks of its own, and
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
- * granted terms.write.
+ * granted terms.write, and GateRules when it was granted requests.gate.
  * Bound as the loader's PluginServices.
  *
  * @package Teme
@@ -55,13 +55,16 @@ use App\Domain\Security\SecurityLog;
 use App\Domain\Site\CoreSiteInfo;
 use App\Domain\Site\Insertions\CoreInsertionsChanged;
 use App\Domain\Site\Insertions\Scripts\PluginInlineScripts;
+use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\HtmlToDocument;
+use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
 use Teme\Contracts\Fediverse\FediverseFollowers;
@@ -71,12 +74,14 @@ use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
+use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Redirects\RedirectWriter;
+use Teme\Contracts\Security\GateRules;
 use Teme\Contracts\Security\SecurityLines;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
@@ -158,6 +163,7 @@ final readonly class PluginDoors implements PluginServices
         if (in_array(Capability::ContentInsert->value, $capabilities, true) || in_array(Capability::PagesInsert->value, $capabilities, true)) {
             $offered[InsertionsChanged::class] = new CoreInsertionsChanged($name);
             $offered[InlineScripts::class] = new PluginInlineScripts($code);
+            $offered[WebsiteSuggestions::class] = new PluginWebsiteSuggestions($code);
         }
 
         // What its cards draw changed (docs/guides/developers/plugins/cards.md).
@@ -191,9 +197,12 @@ final readonly class PluginDoors implements PluginServices
                 $this->queued,
                 $this->cards,
                 $this->namesOwners($name, $capabilities),
+                $code,
             );
             $offered[ContentReader::class] = $reader;
             $offered[ItemCardReader::class] = $reader;
+            $offered[QueueCounter::class] = $reader;
+            $offered[ItemBodyReader::class] = $reader;
         }
 
         if (in_array(Capability::DirectoryRead->value, $capabilities, true)) {
@@ -221,6 +230,11 @@ final readonly class PluginDoors implements PluginServices
         // Its lines under the plugin's name, of the kinds its manifest declares (docs/guides/developers/plugins/security-log.md).
         if (in_array(Capability::SecurityLog->value, $capabilities, true)) {
             $offered[SecurityLines::class] = new PluginSecurityLines($code, $manifest === null ? [] : DeclaredSecurityKinds::of($manifest), $this->securityLog);
+        }
+
+        // Its one rule set, which Teme enforces itself (docs/guides/developers/plugins/request-gates.md).
+        if (in_array(Capability::RequestsGate->value, $capabilities, true)) {
+            $offered[GateRules::class] = new PluginGateRules($code);
         }
 
         $declaredHooks = $manifest === null ? [] : DeclaredHooks::of($manifest);

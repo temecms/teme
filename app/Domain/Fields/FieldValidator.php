@@ -30,16 +30,18 @@ final class FieldValidator
      *
      * @param  array<string, mixed>  $fields
      * @param  array<string, mixed>  $current  the fields the item holds now
+     * @param  bool  $imported  whether an import sends them, which keeps a plugin's values while it is off (PluginSearchFields)
      *
      * @return array<string, mixed>
      */
-    public function validate(string $contentType, array $fields, array $current = []): array
+    public function validate(string $contentType, array $fields, array $current = [], bool $imported = false): array
     {
         // A plugin's Search and social values, one object under its key (docs/guides/developers/plugins/seo.md).
         $plugins = app(PluginSearchFields::class)->validate(
             $contentType,
             array_filter($fields, PluginSearchFields::isPluginKey(...), ARRAY_FILTER_USE_KEY),
             array_filter($current, PluginSearchFields::isPluginKey(...), ARRAY_FILTER_USE_KEY),
+            $imported,
         );
         $fields = array_filter($fields, fn (string $key): bool => ! PluginSearchFields::isPluginKey($key), ARRAY_FILTER_USE_KEY);
         $current = array_filter($current, fn (string $key): bool => ! PluginSearchFields::isPluginKey($key), ARRAY_FILTER_USE_KEY);

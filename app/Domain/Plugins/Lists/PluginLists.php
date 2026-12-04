@@ -21,6 +21,7 @@ use App\Domain\Plugins\Columns\CellText;
 use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\Columns\PluginColumns;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\ManifestText;
@@ -88,7 +89,8 @@ final readonly class PluginLists
                     throw new ListAnswerRefused("The plugin has no list {$list->id}.");
                 }
 
-                $given = $handler->rows($list->rows);
+                // Only reading: its write doors refuse meanwhile (issue 442).
+                $given = app(ReadingWindow::class)->during(fn (): array => $handler->rows($list->rows));
             } catch (Throwable $failure) {
                 $spent += $this->clock->nanoseconds() - $started;
                 $this->fault($list, $failure);

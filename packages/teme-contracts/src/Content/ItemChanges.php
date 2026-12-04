@@ -28,8 +28,10 @@ final readonly class ItemChanges
      * @param  array<string, list<string>>|null  $terms  term slugs or names by taxonomy, or null to leave them
      * @param  string|null  $slug  the last part of its address, or null to leave it
      * @param  list<string>|null  $credits  account IDs to credit, in order (empty credits its owner), or null to leave them
+     * @param  array<string, mixed>|null  $own  the writing plugin's own values by its field keys (its `searchSection`): each key given is set, a key given null is cleared, the rest are left; or null to leave them all. Never another plugin's.
      *
      * @since 1.0.0
+     * @since next Takes $own.
      */
     public function __construct(
         public ?string $title = null,
@@ -39,5 +41,6 @@ final readonly class ItemChanges
         public ?MediaRef $featuredImage = null,
         public ?string $slug = null,
         public ?array $credits = null,
+        public ?array $own = null,
     ) {}
 }

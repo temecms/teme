@@ -63,7 +63,7 @@ trait WritesImportedContent
     {
         $links = [];
         $document = DocumentNormaliser::normalise($item->document, $links);
-        $fields = app(FieldValidator::class)->validate($item->type, $item->fields);
+        $fields = app(FieldValidator::class)->validate($item->type, $item->fields, imported: true);
         $terms = array_values(array_unique($item->terms));
         $current = $content->working_revision_id === null ? null : ContentRevision::query()->find($content->working_revision_id);
 

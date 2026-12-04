@@ -41,8 +41,10 @@ final readonly class PluginMediaWriter implements MediaWriter
         private HostResolver $resolver,
     ) {}
 
-    public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null): MediaRef
+    public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null): MediaRef
     {
+        ReadingWindow::refuseWrites();
+
         ActingPerson::require($actingPersonId);
 
         if ($alt !== null && mb_strlen($alt) > 1000) {
@@ -82,7 +84,7 @@ final readonly class PluginMediaWriter implements MediaWriter
                 throw new WriteRefused(__('Teme couldn’t save the downloaded file.'));
             }
 
-            $name = $this->filename($url, $title);
+            $name = $fileName === null ? $this->filename($url, $title) : $this->cleanName($fileName, $url);
             $sourceUrl = $this->sourceUrl($url);
 
             try {
@@ -134,6 +136,26 @@ final readonly class PluginMediaWriter implements MediaWriter
         }
 
         return ($title !== null && trim($title) !== '' ? trim($title) : 'download').'.bin';
+    }
+
+    /**
+     * The plugin's file name, with any folder parts, spaces and characters
+     * outside letters, digits, dots, dashes and underscores replaced, kept
+     * to its extension (taken from the address when the name has none).
+     */
+    private function cleanName(string $fileName, string $url): string
+    {
+        $base = basename(str_replace('\\', '/', $fileName));
+        $stem = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', pathinfo($base, PATHINFO_FILENAME)), '-._');
+        $extension = strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', pathinfo($base, PATHINFO_EXTENSION)));
+
+        if ($extension === '') {
+            $extension = strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', pathinfo($this->filename($url, null), PATHINFO_EXTENSION)));
+        }
+
+        $stem = mb_substr($stem === '' ? 'download' : $stem, 0, 120);
+
+        return $extension === '' ? $stem : $stem.'.'.$extension;
     }
 
     /** The URL without its query string, for storage. */

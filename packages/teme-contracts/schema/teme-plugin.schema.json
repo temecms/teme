@@ -113,7 +113,8 @@
                     "import.read",
                     "security.log",
                     "terms.write",
-                    "site.scripts"
+                    "site.scripts",
+                    "requests.gate"
                 ]
             }
         },
@@ -224,7 +225,7 @@
                     "handler": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "The class that answers it, implementing the PublicRoute contract, built with no constructor arguments."
+                        "description": "The class that answers it, implementing the PublicRoute contract, built with the doors its constructor asks for, out of the ones the plugin is given."
                     },
                     "when": {
                         "type": "object",
@@ -458,6 +459,7 @@
                                     "secret",
                                     "color",
                                     "person",
+                                    "time",
                                     "term",
                                     "type",
                                     "code",
@@ -510,7 +512,13 @@
                             },
                             "multiple": {
                                 "type": "boolean",
-                                "description": "For a term or a type: whether several may be chosen."
+                                "description": "For a term, a type or a person: whether several may be chosen."
+                            },
+                            "generate": {
+                                "type": "integer",
+                                "minimum": 16,
+                                "maximum": 128,
+                                "description": "For a secret: the length of a random key the settings page generates for it, shown once."
                             },
                             "section": {
                                 "type": "string",
@@ -1127,10 +1135,11 @@
                                     "enum": [
                                         "text",
                                         "images-in",
-                                        "structured-output"
+                                        "structured-output",
+                                        "web-search"
                                     ]
                                 },
-                                "description": "What a model must be able to do for this task."
+                                "description": "What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it."
                             },
                             "sends": {
                                 "enum": ["brief", "published", "draft"],
@@ -1141,6 +1150,12 @@
                                 "minimum": 1,
                                 "maximum": 64000,
                                 "description": "The most tokens one answer may hold."
+                            },
+                            "maxSearches": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20,
+                                "description": "The most web searches one request may run, only for a task that needs web-search. 5 when left out."
                             }
                         }
                     }
@@ -1286,6 +1301,10 @@
                                                         "maximum": 2000,
                                                         "description": "For text, up to 500; for textarea, up to 2,000."
                                                     },
+                                                    "choices": {
+                                                        "enum": ["plugin"],
+                                                        "description": "A select whose options the plugin lists each time the panel opens. Takes no options."
+                                                    },
                                                     "options": {
                                                         "type": "object",
                                                         "minProperties": 1,
@@ -1348,7 +1367,7 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["label", "types", "fields"],
-                    "description": "The plugin's own tab in the editor's Search and social box: fields saved with each item's revision, under the plugin's key.",
+                    "description": "The plugin's own fields on items, drawn by core as a tab in the editor's Search and social box or a section in its side panel: saved with each item's revision, under the plugin's key.",
                     "properties": {
                         "label": {
                             "type": "string",
@@ -1366,18 +1385,22 @@
                             "minItems": 1,
                             "items": {
                                 "type": "string",
-                                "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                "pattern": "^(\\*|[a-z][a-z0-9_]{0,31})$"
                             },
-                            "description": "The content types whose box shows the tab."
+                            "description": "The content types whose editor shows the fields, or [\"*\"] alone for every content type."
                         },
                         "position": {
                             "enum": ["after-search", "after-social", "last"],
                             "description": "Where the tab sits among core's; last when absent."
                         },
+                        "placement": {
+                            "enum": ["tab", "side"],
+                            "description": "Where the editor draws the fields: a tab in Search and social, the default, or a section in the side panel."
+                        },
                         "fields": {
                             "type": "array",
                             "minItems": 1,
-                            "maxItems": 8,
+                            "maxItems": 24,
                             "items": {
                                 "type": "object",
                                 "additionalProperties": false,
@@ -1395,7 +1418,11 @@
                                             "number",
                                             "boolean",
                                             "select",
-                                            "url"
+                                            "url",
+                                            "date",
+                                            "email",
+                                            "multiselect",
+                                            "list"
                                         ],
                                         "description": "The kind of field."
                                     },
@@ -1414,7 +1441,11 @@
                                         "type": "integer",
                                         "minimum": 1,
                                         "maximum": 2000,
-                                        "description": "The longest text a text or textarea field takes; 200 and 2,000 when absent."
+                                        "description": "The longest text a text or textarea field takes, or each entry of a list; 200, 2,000 and 100 when absent."
+                                    },
+                                    "choices": {
+                                        "enum": ["plugin"],
+                                        "description": "A select whose options the plugin lists each time the panel opens. Takes no options."
                                     },
                                     "options": {
                                         "type": "object",
@@ -1423,7 +1454,7 @@
                                             "type": "string",
                                             "minLength": 1
                                         },
-                                        "description": "A select field's options, each value and its label."
+                                        "description": "A select or multiselect field's options, each value and its label."
                                     },
                                     "min": {
                                         "type": "number",
@@ -1436,6 +1467,10 @@
                                     "summary": {
                                         "type": "boolean",
                                         "description": "Whether the field's value shows in the tab's one-line summary; the first field's does when none says."
+                                    },
+                                    "search": {
+                                        "type": "boolean",
+                                        "description": "Whether a text, textarea or list field's words join the item's search text while it is published."
                                     }
                                 }
                             }
@@ -1572,8 +1607,8 @@
                         "properties": {
                             "output": {
                                 "type": "string",
-                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$",
-                                "description": "The output the sheet styles: card:<id> or insertion:<id>."
+                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$",
+                                "description": "The output the sheet styles: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once)."
                             },
                             "file": {
                                 "type": "string",
@@ -1594,8 +1629,8 @@
                         "properties": {
                             "output": {
                                 "type": "string",
-                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40})$",
-                                "description": "The output the script belongs to: card:<id> or insertion:<id>."
+                                "pattern": "^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$",
+                                "description": "The output the script belongs to: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once)."
                             },
                             "file": {
                                 "type": "string",

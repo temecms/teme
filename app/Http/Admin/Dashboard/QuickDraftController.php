@@ -17,6 +17,7 @@ namespace App\Http\Admin\Dashboard;
 
 use App\Domain\Contents\Operations\CreateDraft;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Dashboard\MainType;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,7 @@ use Inertia\Inertia;
 
 final class QuickDraftController extends Controller
 {
-    public function __invoke(Request $request, CreateDraft $create): RedirectResponse
+    public function __invoke(Request $request, CreateDraft $create, SaveWarnings $saveWarnings): RedirectResponse
     {
         $valid = $request->validate([
             'title' => ['required', 'string', 'max:200'],
@@ -45,7 +46,9 @@ final class QuickDraftController extends Controller
             actorId: (string) $request->user()?->getAuthIdentifier(),
         ));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Draft saved.')]);
+        $warnings = $saveWarnings->take();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trim(__('Draft saved.').' '.implode(' ', $warnings))]);
 
         return back();
     }

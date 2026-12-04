@@ -36,9 +36,11 @@ use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Queries\PluginList;
 use App\Domain\Plugins\Queries\PluginRow;
 use App\Domain\Plugins\Queries\PluginsScreen;
+use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\SettingHosts;
 use App\Http\Admin\Requests\EnablePluginRequest;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -158,7 +160,8 @@ final class PluginsController extends Controller
     }
 
     /**
-     * Drops a disabled plugin's recorded tables.
+     * Drops a disabled plugin's recorded tables, and its own values on items
+     * when `delete_values` is ticked.
      *
      * @since 0.8.0-alpha.1
      */
@@ -167,7 +170,7 @@ final class PluginsController extends Controller
         $row = $this->row($list, $code);
 
         try {
-            $tables = $remove->execute(new RemovePluginDataInput($row->name, (string) $request->user()?->getAuthIdentifier()));
+            $tables = $remove->execute(new RemovePluginDataInput($row->name, (string) $request->user()?->getAuthIdentifier(), $request->boolean('delete_values')));
         } catch (ValidationException $refused) {
             Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
 
@@ -177,6 +180,19 @@ final class PluginsController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name’s data was removed (:n tables).', ['name' => $row->label, 'n' => count($tables)])]);
 
         return to_route('plugins.index');
+    }
+
+    /**
+     * How many items hold a plugin's own values, which the remove-data dialog
+     * asks for when it opens so the screen itself scans nothing.
+     *
+     * @since next
+     */
+    public function savedValues(string $code, PluginList $list): JsonResponse
+    {
+        $row = $this->row($list, $code);
+
+        return response()->json(['items' => PluginItemValues::itemCount($row->code)]);
     }
 
     /**

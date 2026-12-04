@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Plugins\Operations\EnablePlugin;
+use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
 
@@ -201,3 +207,24 @@ it('passes axe with the Advanced fold open and with the confirmation open, in th
         ->and($confirmation['small'])->toBe([])
         ->and($confirmation['checked'])->toBeGreaterThan(0);
 })->with(['light', 'dark']);
+
+it('shows a plugin’s warning beside the publish notice, and publishes the post all the same', function (): void {
+    PluginFixtures::use(PluginFixtures::copy('warner'));
+    $manifest = PluginFixtures::manifest('warner');
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/warner', $manifest['version'], $manifest['capabilities'], [], $manifest['hooks'], null));
+    app()->forgetInstance(Elevation::class);
+    app(PluginLoader::class)->load();
+
+    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)))
+        ->click('[aria-label="Post settings"] button:text-is("Publish")');
+
+    ($this->textShown)($page, 'Publish this post?');
+    ($this->dialogOpen)($page);
+    $page->click('[role="dialog"] button:text-is("Publish")');
+
+    ($this->dialogGone)($page);
+    ($this->textShown)($page, 'Published. This ad code looks incomplete.');
+
+    expect(Content::query()->findOrFail($this->draft->id)->status)->toBe('published');
+});

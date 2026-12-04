@@ -468,7 +468,17 @@ export type CreatedPreviewLink = { url: string };
 /** One field of a plugin's tab in Search and social, as its manifest declares it. */
 export type PluginSearchField = {
     key: string;
-    type: 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'url';
+    type:
+        | 'text'
+        | 'textarea'
+        | 'number'
+        | 'boolean'
+        | 'select'
+        | 'url'
+        | 'date'
+        | 'email'
+        | 'multiselect'
+        | 'list';
     label: string;
     description: string;
     maxLength: number | null;
@@ -479,7 +489,7 @@ export type PluginSearchField = {
     summary: boolean;
 };
 
-/** A plugin's tab in Search and social: its values are one object under the plugin's key in the item's fields. */
+/** A plugin's own fields, as a tab in Search and social or a section in the side panel: its values are one object under the plugin's key in the item's fields. */
 export type PluginSearchTab = {
     /** The plugin's key in the item's fields, plugin_{code}; also the tab's id. */
     key: string;
@@ -489,6 +499,8 @@ export type PluginSearchTab = {
     label: string;
     description: string;
     position: 'after-search' | 'after-social' | 'last';
+    /** Where the editor draws it: a tab in Search and social, or a section in the side panel. */
+    placement: 'tab' | 'side';
     fields: PluginSearchField[];
 };
 
@@ -521,6 +533,8 @@ export type PanelField = {
     default: string | number | boolean | null;
     maxLength: number | null;
     options: { value: string; label: string }[];
+    /** "plugin" when the plugin lists the select's options each time the panel opens; null otherwise. */
+    choices: 'plugin' | null;
     min: number | null;
     max: number | null;
 };
@@ -608,6 +622,8 @@ export type PanelPreviewCard = {
     description: string;
     /** The picture's address from the library, or null for none. */
     picture: string | null;
+    /** The picture's own alt text, or empty when it has none: the title is already shown. */
+    alt: string;
     /** The site's own host, derived from its address. */
     host: string | null;
 };
@@ -629,4 +645,11 @@ export type PanelAnswer = {
     saved: Record<string, string | number | boolean | null>;
     /** When the saved values were saved, as an ISO 8601 string, or null. */
     savedAt: string | null;
+    /** The options the plugin lists for each select whose choices come from it, by action id then field key; null where it couldn't answer. */
+    choices: Record<
+        string,
+        Record<string, { value: string; label: string }[] | null>
+    >;
+    /** The titles of the saved items of each items field, by field key: only items the person may open. */
+    itemChips: Record<string, { value: string; label: string }[]>;
 };

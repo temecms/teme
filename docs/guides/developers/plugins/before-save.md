@@ -3,7 +3,7 @@ title: Check an item before it is saved
 type: how-to
 audience: plugin
 summary: How a plugin is asked before an item is saved or published, how it refuses a save with a reason, and what happens when its check fails or runs too long.
-rests_on: [packages/teme-contracts/src/Content/BeforeSave.php, app/Domain/Contents/BeforeSaveCheck.php, app/Domain/Hooks/HookDispatcher.php]
+rests_on: [packages/teme-contracts/src/Content/BeforeSave.php, packages/teme-contracts/src/Content/SaveWarning.php, app/Domain/Contents/BeforeSaveCheck.php, app/Domain/Hooks/HookDispatcher.php]
 ---
 
 # Check an item before it is saved
@@ -34,6 +34,10 @@ $hooks->on(BeforeSave::class, fn (BeforeSave $save): ?Veto => $save->type === 'p
 ```
 
 The first plugin to refuse stops the save, and its reason is shown on the screen the person saved from. Other plugins are not asked after a refusal.
+
+## Warn without refusing
+
+To let the save go through and still tell the person something, return a `SaveWarning` with one sentence, such as `new SaveWarning('This ad code looks incomplete.')`. The save goes ahead, and the sentence is sent back beside it, in the editor's save and publish answers as `warnings`. A refusal from any plugin still refuses, whatever warnings other plugins gave. Other plugins are still asked after a warning.
 
 ## When you are asked
 

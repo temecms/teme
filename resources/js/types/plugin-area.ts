@@ -1,4 +1,5 @@
 import type { VisibleWhenRule } from '@/lib/visible-when';
+import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import type { PluginCellValue } from '@/types/plugin-columns';
 
 /** The plugin an area belongs to: its code, its own name, and its picture when it has one (I-3468). */
@@ -196,6 +197,7 @@ export type AreaField = {
         | 'color'
         | 'code'
         | 'datetime'
+        | 'time'
         | 'types'
         | 'terms'
         | 'items'
@@ -261,5 +263,7 @@ export type PluginRecordPageProps = {
     scripts: {
         waiting: Record<string, { id: string; script: string }[]>;
         approver: boolean;
+        /** The websites the plugin's markup may load from (issue 872). */
+        websites: { pluginName: string; rows: PluginWebsiteRow[] };
     };
 };
