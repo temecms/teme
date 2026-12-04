@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.15.1] — 2026-12-04
+
+### Changed
+
+- **Stackstead guide:** Stackstead can set a user per part. The guide now says to set the installer user on Stackstead, and presents `teme-installer` and `teme-installer-check` as the option for hosts that cannot set a user. It also lists `TEME_UPDATER_PLATFORM=stackstead` and where to paste the deploy token (#920).
+
 ## [1.14.0] — 2026-12-04
 
 ### Added
