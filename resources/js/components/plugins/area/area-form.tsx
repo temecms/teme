@@ -543,6 +543,49 @@ export function AreaFieldInput({
                         onChange={(event) => onChange(event.target.value)}
                     />
                 );
+            case 'person': {
+                // Reuse the settings person picker: several as ticked boxes in
+                // the order chosen, one as a select (issue 894).
+                const people = field.people ?? [];
+
+                if (field.multiple) {
+                    return (
+                        <>
+                            <Choices
+                                id={id}
+                                field={{ ...field, choices: people }}
+                                value={value}
+                                onChange={onChange}
+                            />
+                            {(field.removed ?? 0) > 0 && (
+                                <p className="text-small text-warn-ink mt-2">
+                                    {__(
+                                        'Removed :count person whose account is gone. Save to keep the list as shown.',
+                                        { count: String(field.removed) },
+                                    )}
+                                </p>
+                            )}
+                        </>
+                    );
+                }
+
+                return (
+                    <SelectField
+                        id={id}
+                        className="w-full"
+                        options={people}
+                        emptyLabel={__('Choose a person')}
+                        value={
+                            people.some(
+                                (person) => person.value === text(value),
+                            )
+                                ? text(value)
+                                : ''
+                        }
+                        onValueChange={onChange}
+                    />
+                );
+            }
             default:
                 return (
                     <Input

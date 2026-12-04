@@ -202,7 +202,8 @@ export type AreaField = {
         | 'terms'
         | 'items'
         | 'region'
-        | 'repeater';
+        | 'repeater'
+        | 'person';
     label: string;
     description: string;
     required: boolean;
@@ -235,6 +236,12 @@ export type AreaField = {
     taxonomyPlural?: string | null;
     /** The plugin's name, as the words it shows name it. */
     plugin?: string;
+    /** A person field: whether several accounts may be chosen (issue 894). */
+    multiple?: boolean;
+    /** A person field's choices: who may write, by name. */
+    people?: AreaChoice[];
+    /** A several-person field's: how many of its accounts are gone, dropped from the list. */
+    removed?: number;
 };
 
 export type PluginRecordPageProps = {
