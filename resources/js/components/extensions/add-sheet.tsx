@@ -619,8 +619,8 @@ function UploadTab({
                 onDragLeave={() => setDragging(false)}
                 onDrop={drop}
                 className={cn(
-                    'border-input flex min-h-56 flex-1 flex-col rounded-md border border-dashed p-6',
-                    dragging && 'border-ring bg-select',
+                    'border-edge flex min-h-56 flex-1 flex-col rounded-md border border-dashed p-6',
+                    dragging && 'border-accent bg-accent-soft',
                 )}
             >
                 {file === null ? (
