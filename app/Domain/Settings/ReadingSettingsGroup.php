@@ -1,10 +1,11 @@
 <?php
 
 /**
- * The `reading` settings group: how many items a listing page shows, and
- * which types the home page and the main feed list (I-3298), offered from
- * the public types with an archive and built again when the types change.
- * Its page also draws the addresses group's Home page.
+ * The `reading` settings group: how many items a listing page shows, which
+ * types the home page and the main feed list, and the RSS feed settings (what
+ * feeds carry and how many items each holds), offered from the public types
+ * with an archive and built again when the types change. Its page also
+ * draws the addresses group's Home page.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -17,12 +18,15 @@ namespace App\Domain\Settings;
 
 use App\Domain\Addresses\ListingTypes;
 use App\Domain\Cache\PageTags;
+use App\Domain\Feeds\FeedsSection;
 use App\Domain\Types\ContentTypeRegistry;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsGroup;
 
 final class ReadingSettingsGroup
 {
+    public const string KEY = 'reading';
+
     public static function build(ContentTypeRegistry $types): SettingsGroup
     {
         $options = [];
@@ -32,9 +36,9 @@ final class ReadingSettingsGroup
         }
 
         return new SettingsGroup(
-            key: 'reading',
+            key: self::KEY,
             label: 'Reading',
-            description: 'What the home page shows, and how many items each listing page holds.',
+            description: 'What the home page shows, how many items each listing page holds, and the RSS feeds.',
             section: 'reading',
             ability: 'settings.general.manage',
             settings: [
@@ -43,6 +47,7 @@ final class ReadingSettingsGroup
                 // Posts, the first, ticked: every site lists what it listed before (I-3298).
                 Setting::multiselect(ListingTypes::SETTING, 'Types on the home page and in the main feed', 'The types whose newest items the home page lists (or the posts page, when the home page is a page) and the site’s main feed carries. An archive of a category, tag or other term lists every type filed under it, ticked or not.', '0.2.0', $options)
                     ->default(array_slice(array_keys($options), 0, 1)),
+                ...FeedsSection::readingSettings(),
             ],
             since: '0.1.0',
             cacheTags: [PageTags::SETTINGS],

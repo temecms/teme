@@ -37,7 +37,7 @@ it('holds the newest items first, as many as the setting says, each with its add
     pageArticle($this->author, 'First story', categories: [$news]);
     pageArticle($this->author, 'Second story', tags: [$tides]);
     $third = pageArticle($this->author, 'Third story', 50, 'A written excerpt.', [$news], [$tides]);
-    cmSettings(['feed_items' => 2], 'seo');
+    cmSettings(['feed_items' => 2], 'reading');
 
     $feed = ($this->site)();
     $item = $feed->items[0];
@@ -85,7 +85,7 @@ it('puts the full text in content:encoded and the excerpt in the description, or
         ->and($full->items[1]->summary)->toBe(implode(' ', array_fill(0, 55, 'word')).'…')
         ->and($full->items[0]->summary)->toBe(implode(' ', array_fill(0, 50, 'word')));
 
-    cmSettings(['feed_content' => 'excerpt'], 'seo');
+    cmSettings(['feed_content' => 'excerpt'], 'reading');
     $excerpts = ($this->site)();
 
     expect($excerpts->items[1]->html)->toBeNull()

@@ -43,6 +43,7 @@ final class SettingsPanels
         ],
         'reading' => [
             ['title' => 'Listings', 'description' => 'The lists readers page through: the latest posts, an archive, search results.', 'keys' => ['posts_per_page', 'home_types']],
+            ['title' => 'Feeds', 'description' => 'What each feed carries, and how many of the newest items it holds.', 'keys' => ['feed_items', 'feed_content']],
         ],
         'media' => [
             ['title' => 'Uploads', 'description' => 'What people may add to the library.', 'keys' => ['max_upload_mb', 'max_megapixels']],

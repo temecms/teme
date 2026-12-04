@@ -127,7 +127,7 @@ It is **not sensitive** (changing it asks for no password), and its `cacheTags` 
 | 350 | Page and article types (`page-and-article-types`, `PageAndArticleTypes`) | for each public content type, `schema_page_type_{type}` and, when its items may choose a main entity, `schema_article_type_{type}`: selects, set to what the type declares |
 | 400 | Social cards (`social-cards`, `SocialCards`) | `default_social_image`: a `media` setting, none |
 | 500 | Site verification (`site-verification`, `SiteVerification`) | `site_verification`: a `pairs` setting, "Name" and "Content", at most 20 rows of 500 characters |
-| 600 | Feeds (`feeds`, `FeedsSection`) | `feed_items`: a number from 1 to 100, 10 by default; `feed_content`: `full` or `excerpt`, `full` by default |
+| 600 | Feeds (`feeds`, `FeedsSection`) | No settings of its own: a line pointing to Settings › Reading, where the Feeds panel holds `feed_items` (a number from 1 to 100, 10 by default) and `feed_content` (`full` or `excerpt`, `full` by default) |
 | 700 | robots.txt (`robots-txt`, `RobotsTxtSection`) | `robots_extra_rules`: text of at most 20,000 characters; `discourage_ai_training`: a boolean, off |
 | 800 | The 404 log (`not-found-log`, `NotFoundLogSection`) | `not_found_log_size`: a number from 1,000 to 100,000, 10,000 by default; `not_found_log_ignore`: text of at most 5,000 characters, one pattern a line, `*.php`, `.*` and `*/.*` by default |
 

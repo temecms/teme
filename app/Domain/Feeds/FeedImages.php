@@ -27,7 +27,7 @@ final readonly class FeedImages
      *
      * @param  array{variants: array<string, array{path: string, url: string, width: int, height: int, bytes: int}>, width: int, height: int, alt: string|null, title: string, focalX: int, focalY: int}  $item
      *
-     * @return array{url: string, type: string|null, width: int, height: int}|null
+     * @return array{url: string, type: string|null, width: int, height: int, bytes: int}|null
      */
     public function variant(array $item, int $target): ?array
     {
@@ -62,6 +62,7 @@ final readonly class FeedImages
             },
             'width' => $best['width'],
             'height' => $best['height'],
+            'bytes' => $best['bytes'],
         ];
     }
 

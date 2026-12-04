@@ -43,7 +43,7 @@ final readonly class SearchAndSocialScreen
         'titles-and-listing' => 'A row for each content type, each taxonomy and each kind of archive: one added later gets its own. Each item can also be hidden on its own, in the editor.',
         'social-cards' => 'Each item’s own social title, description and image are set in the editor, under Search and social.',
         'site-verification' => 'For services that ask you to prove the site is yours, such as Google Search Console. Each pair becomes a meta tag on the home page, as plain text, so it can’t add code to your pages.',
-        'feeds' => 'RSS, at the addresses WordPress used, so a moved site’s subscribers keep getting it.',
+        'feeds' => 'Feeds: what they carry and how many items, under Reading. RSS, at the addresses WordPress used, so a moved site’s subscribers keep getting it.',
     ];
 
     /** The words in place of a title row's hide box, by row. */

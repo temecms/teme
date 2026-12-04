@@ -2,6 +2,7 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import { useState } from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import SearchAndSocialController from '@/actions/App/Http/Admin/Settings/SearchAndSocialController';
+import TextLink from '@/components/text-link';
 import { PairsSetting } from '@/components/fields/pairs-setting';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
@@ -550,6 +551,23 @@ function SearchAndSocialSections({
                                     {row.map(generic)}
                                 </div>
                             )),
+                        );
+                    case 'feeds':
+                        // Its settings are on Reading, so this section points there.
+                        return panel(
+                            section.key,
+                            section.label,
+                            <p className={hintClass}>
+                                {__(
+                                    'What they carry, and how many items each holds, is set under',
+                                )}{' '}
+                                <TextLink
+                                    href={showSettings({ group: 'reading' })}
+                                >
+                                    {__('Reading')}
+                                </TextLink>
+                                .
+                            </p>,
                         );
                     default:
                         return panel(

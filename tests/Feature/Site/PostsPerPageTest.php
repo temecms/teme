@@ -53,7 +53,7 @@ it('draws Reading with Posts per page and the theme\'s own number under it', fun
     $this->actingAs($this->admin)->get('/admin/settings/reading')
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/group')
-            ->where('heading', ['key' => 'reading', 'label' => 'Reading', 'description' => 'What the home page shows, and how many items each listing page holds.'])
+            ->where('heading', ['key' => 'reading', 'label' => 'Reading', 'description' => 'What the home page shows, how many items each listing page holds, and the RSS feeds.'])
             ->where('fields.0.key', 'posts_per_page')
             ->where('values.posts_per_page', 0)
             ->where('themePerPage', ['theme' => 'Fixture Good', 'number' => 10]));
