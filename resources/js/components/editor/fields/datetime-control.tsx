@@ -5,6 +5,7 @@ import {
 } from '@/components/editor/fields/field-control';
 import type { FieldControlProps } from '@/components/editor/fields/field-control';
 import { Input } from '@/components/ui/input';
+import { TimeField } from '@/components/ui/time-field';
 import { __ } from '@/lib/i18n';
 import { zonedToIso } from '@/lib/zoned-time';
 
@@ -114,17 +115,13 @@ export function DatetimeControl({
                     }
                     className="w-auto"
                 />
-                <Input
+                <TimeField
                     id={`${id}-time`}
-                    type="time"
                     aria-label={__('Time')}
                     aria-describedby={described}
                     aria-invalid={invalid || undefined}
                     value={parts.time}
-                    onChange={(event) =>
-                        change({ ...parts, time: event.target.value })
-                    }
-                    className="w-auto"
+                    onChange={(time) => change({ ...parts, time })}
                 />
             </div>
             <p id={`${id}-zone`} className="text-ink-2 text-caption">

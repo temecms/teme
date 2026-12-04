@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
+import { TimeField } from '@/components/ui/time-field';
 import { __ } from '@/lib/i18n';
 import { visibleKeys } from '@/lib/visible-when';
 import type { AreaField } from '@/types/plugin-area';
@@ -516,11 +517,11 @@ export function AreaFieldInput({
                 );
             case 'time':
                 return (
-                    <Input
+                    <TimeField
                         id={id}
-                        type="time"
+                        aria-label={field.label}
                         value={text(value)}
-                        onChange={(event) => onChange(event.target.value)}
+                        onChange={onChange}
                     />
                 );
             case 'datetime':

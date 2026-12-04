@@ -158,7 +158,7 @@ it('draws Details under the body with every field, fills each, saves, and finds 
         trailer: document.getElementById("editor-field-trailer_url").value,
         release: document.getElementById("editor-field-release_date").value,
         premiereDate: document.getElementById("editor-field-premiere-date").value,
-        premiereTime: document.getElementById("editor-field-premiere-time").value,
+        premiereTime: document.getElementById("editor-field-premiere-time").closest("[data-test=time-field]").dataset.value,
         alt: document.getElementById("editor-field-poster-alt").value,
         poster: document.querySelector("[data-test=details-section] img") !== null,
         sequel: document.querySelector("[data-test=details-section]").innerText.includes("Arrival"),
