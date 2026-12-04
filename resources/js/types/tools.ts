@@ -253,6 +253,8 @@ export type UpdatesPage = {
     updaterSeenAt: string | null;
     canUpdate: string | null;
     siteTimezone: string;
+    /** The long-running work an update would meet now, by kind (issue 796). */
+    runningWork: { kind: string; count: number }[];
 };
 
 /** One step of an update, with the five keys the updater's record shares with the page. */

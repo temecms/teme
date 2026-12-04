@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Contents\BulkRunJobKind;
+use App\Domain\Export\ExportsRunning;
+use App\Domain\Import\File\Jobs\ReadImportFile;
+use App\Domain\Import\Tracking\ImportJobKind;
+use App\Domain\Import\Tracking\PageParentsJobKind;
+use App\Domain\Updates\Queries\RunningWork;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Fixtures\Jobs\JobsFixtures;
+
+uses(RefreshDatabase::class);
+
+/**
+ * Puts a job of $class on the database queue's table, as a worker finds it: due, put off by $delay seconds, or
+ * taken.
+ */
+function rwQueued(string $class, string $queue = 'default', int $delay = 0, bool $taken = false): void
+{
+    DB::table('jobs')->insert([
+        'queue' => $queue,
+        'payload' => json_encode(['displayName' => $class, 'job' => 'Illuminate\\Queue\\CallQueuedHandler@call', 'data' => []]),
+        'attempts' => $taken ? 1 : 0,
+        'reserved_at' => $taken ? now()->getTimestamp() : null,
+        'available_at' => now()->getTimestamp() + $delay,
+        'created_at' => now()->getTimestamp(),
+    ]);
+}
+
+it('names nothing while no work is running', function (): void {
+    expect(app(RunningWork::class)->kinds())->toBe([]);
+});
+
+it('counts imports: each run and page parents job not yet ended, and each export file being read', function (): void {
+    JobsFixtures::job(['kind' => ImportJobKind::KEY, 'state' => 'running']);
+    JobsFixtures::job(['kind' => ImportJobKind::KEY, 'state' => 'waiting', 'done' => 0]);
+    JobsFixtures::job(['kind' => PageParentsJobKind::KEY, 'state' => 'running']);
+    rwQueued(ReadImportFile::class, taken: true);
+
+    expect(app(RunningWork::class)->kinds())->toBe([['kind' => 'imports', 'count' => 4]]);
+});
+
+it('counts bulk changes by their tracked job', function (): void {
+    JobsFixtures::job(['kind' => BulkRunJobKind::KEY, 'state' => 'running']);
+    JobsFixtures::job(['kind' => BulkRunJobKind::KEY, 'state' => 'waiting', 'done' => 0]);
+
+    expect(app(RunningWork::class)->kinds())->toBe([['kind' => 'bulk', 'count' => 2]]);
+});
+
+it('counts each export holding its lock, from any session, and none once it ends', function (): void {
+    $probe = DB::connectUsing('export_running_probe', [...DB::connection()->getConfig(), 'name' => 'export_running_probe'], force: true);
+
+    try {
+        $probe->beginTransaction();
+        ExportsRunning::hold($probe);
+        $during = app(RunningWork::class)->kinds();
+        $probe->commit();
+        $after = app(RunningWork::class)->kinds();
+    } finally {
+        DB::purge('export_running_probe');
+    }
+
+    expect($during)->toBe([['kind' => 'exports', 'count' => 1]])
+        ->and($after)->toBe([]);
+});
+
+it('leaves out ended work, work put off until later, and jobs that aren’t long-running work', function (): void {
+    foreach (['finished', 'failed', 'cancelled'] as $state) {
+        JobsFixtures::job(['kind' => ImportJobKind::KEY, 'state' => $state, 'ended_at' => now()]);
+    }
+
+    JobsFixtures::job(['kind' => 'fixture', 'state' => 'running']);
+    rwQueued(ReadImportFile::class, delay: 600);
+    rwQueued('Tests\\Fixtures\\Deployment\\QuietJob');
+
+    expect(app(RunningWork::class)->kinds())->toBe([]);
+});
+
+it('names the kinds in the screen’s order, each once, however their rows come', function (): void {
+    JobsFixtures::job(['kind' => BulkRunJobKind::KEY, 'state' => 'running']);
+    rwQueued(ReadImportFile::class, 'long');
+    rwQueued(ReadImportFile::class);
+
+    expect(app(RunningWork::class)->kinds())->toBe([['kind' => 'imports', 'count' => 2], ['kind' => 'bulk', 'count' => 1]]);
+});
+
+it('gives the Update screen the work running, for its warning', function (): void {
+    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->create()->assignRole('administrator');
+    config(['teme.updates.check' => false]);
+    Http::preventStrayRequests();
+    JobsFixtures::job(['kind' => ImportJobKind::KEY, 'state' => 'running']);
+
+    $this->actingAs($admin)->get('/admin/tools/updates')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('tools/updates')
+            ->where('runningWork', [['kind' => 'imports', 'count' => 1]]));
+});

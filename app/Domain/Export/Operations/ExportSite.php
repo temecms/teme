@@ -25,6 +25,7 @@ use App\Domain\Export\ExportJson;
 use App\Domain\Export\ExportKinds;
 use App\Domain\Export\ExportManifest;
 use App\Domain\Export\ExportSnapshot;
+use App\Domain\Export\ExportsRunning;
 use App\Domain\Export\MediaTally;
 use App\Domain\Export\Operations\Input\ExportSiteInput;
 use App\Domain\Plugins\Exports\PluginKind;
@@ -91,6 +92,7 @@ final class ExportSite extends BaseOperation
     {
         /** @var ExportSiteInput $input */
         ExportSnapshot::hold(DB::connection());
+        ExportsRunning::hold(DB::connection());
 
         $folder = ExportFolder::open(self::folder($input->folder));
         $media = new MediaTally;

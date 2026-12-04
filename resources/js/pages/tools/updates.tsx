@@ -55,6 +55,47 @@ const FACTS: CSSProperties = {
     '--facts-cols': 'max-content 1fr',
 } as CSSProperties;
 
+/** How each kind of running work reads, with how many (issue 796); a kind the page doesn't know reads by its key. */
+function workLine(kind: string, count: number): string {
+    const lines: Record<string, string> = {
+        imports: __n(':count import|:count imports', count),
+        exports: __n(
+            ':count export of the site|:count exports of the site',
+            count,
+        ),
+        bulk: __n(
+            ':count bulk change to many items|:count bulk changes to many items',
+            count,
+        ),
+    };
+
+    return lines[kind] ?? `${kind}: ${count}`;
+}
+
+/** The warning beside the update while long-running work is under way: each kind and how many, and what an update does to it. */
+function RunningWork({ work }: { work: UpdatesPage['runningWork'] }) {
+    return (
+        <Notice
+            tone="warn"
+            title={__('Work is still running')}
+            data-test="update-running-work"
+        >
+            <ul className="list-disc ps-5">
+                {work.map((entry) => (
+                    <li key={entry.kind} data-kind={entry.kind}>
+                        {workLine(entry.kind, entry.count)}
+                    </li>
+                ))}
+            </ul>
+            <p className="mt-2">
+                {__(
+                    'An update waits up to 15 minutes for the jobs a worker has in hand, then goes ahead. A job it cuts off carries on after the update, with nothing lost or done twice, but it takes longer. An export it cuts off leaves nothing behind, and is run again. To avoid both, update once this work has finished.',
+                )}
+            </p>
+        </Notice>
+    );
+}
+
 /** How each deploy outcome reads, and its tone, looked up as it is drawn. */
 function outcome(name: string): {
     label: string;
@@ -293,6 +334,7 @@ export default function Updates({
     canUpdate,
     siteTimezone,
     hostKeepsRestorePoint,
+    runningWork,
 }: UpdatesPage) {
     setLayoutProps({
         breadcrumbs: [
@@ -656,6 +698,9 @@ export default function Updates({
                                             },
                                         )}
                                     </Notice>
+                                )}
+                                {!open && runningWork.length > 0 && (
+                                    <RunningWork work={runningWork} />
                                 )}
                                 {top.maintenance && (
                                     <Notice tone="info">
