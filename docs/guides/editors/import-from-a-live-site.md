@@ -46,11 +46,22 @@ Teme keeps the application password encrypted, and never shows it again. The sit
 
 Teme reads the site report and shows the plan.
 
-- **What comes across** counts the posts, pages, media files, categories, tags, people, comments and menus, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from.
-- **Not imported** lists what stays behind, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes.
+- **What comes across** counts the posts, pages, media files, categories, tags, people, comments, menus, redirects and site settings, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from. On **Your choices**, each of those kinds has a tick so you can leave some behind.
+- **Not imported** lists what stays behind for other reasons, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes.
 - When custom types hold most of the site's published items, the plan warns you first: those addresses would answer "not found" after the switch.
 
 The counts are as of the site report. If the site has changed since, run Tools › Teme site report in WordPress again, then choose **Analyze again**.
+
+## To leave something behind
+
+Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it on the old site: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or **Leaving behind:** and the kinds you left. Catch-ups keep those choices. Changing the ticks later means a full import again, not a catch-up; the plan says so.
+
+- Untick **posts** and **pages** both, and comments stay behind too.
+- Untick **media**, and pictures stay on the old site as links (featured images keep showing from there).
+- Untick **people**, and every item belongs to the person you choose under **Items whose author is gone**.
+- Untick **categories** or **tags**, and posts come without them; their old addresses get no redirect.
+
+The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they do not stop **ready to switch**.
 
 ## To list the site's other addresses
 
@@ -69,9 +80,11 @@ The list can be changed from the report too, between imports. It can't while an 
 Under **Your choices**, the plan asks what the site can't say. Teme uses these for this import and for each catch-up after it.
 
 - **Custom roles**: WordPress roles Teme doesn't have. Choose the Teme role people with each one get, or to leave them behind. Shown only when the site has such roles.
-- **Items whose author is gone**: posts and pages whose WordPress author was deleted belong to the person you choose.
+- **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
+- **Drafts and scheduled items**: whether those statuses come with the posts and pages.
+- **Items whose author is gone**: posts and pages whose WordPress author was deleted belong to the person you choose. When people are left behind, every item belongs to this person.
 - **Images from other sites**: posts that show images kept on other sites. Tick a site to bring its images into the media library. The rest become links, with each image's description as the words. Shown only when posts have such images.
-- **Media files**: how the files come across.
+- **Media files**: how the files come across, when media is ticked.
   - **Download them with the articles** copies each file as the import reaches it.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives.
 - **Pause between requests**: how long Teme waits between its requests to the old site, from none to five seconds. The old site stays live while Teme reads it, and a pause keeps it quick for its readers.
