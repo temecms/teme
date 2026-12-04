@@ -311,3 +311,31 @@ it('records the deploy step as started and switches back when the driver refuses
     expect(($this->row)()->status)->toBe('failed')
         ->and(($this->row)()->error)->toBe('The host refused the deploy.');
 });
+
+it('marks the deployment the host lists first when it switches back from a succeeded forward deployment, so that one is never read as the switch back’s', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    updDeployed('0.1.0-rc.15', 0);
+    ($this->ticks)(2);                       // the forward deployment succeeded, but the site never answers the new release
+    $this->platform->unreadableStarts = [2 => new PlatformUnreadable('The host can’t be read.')];
+    $this->travel(16)->minutes();
+    ($this->ticks)(3);                       // the switch back begins, and its ask is unreadable
+
+    expect(($this->states)()['deploy'])->toBe('started')
+        ->and(($this->entry)('deploy')['mark'])->toBe('h1')
+        ->and($this->platform->deployments[0]->state)->toBe(DeploymentState::Succeeded);
+
+    // The site answers the old release, but the succeeded forward deployment is not the switch back's: nothing is
+    // counted until it asks again, after the grace.
+    $this->site = '0.1.0-rc.14';
+    ($this->ticks)(6);
+
+    expect(($this->row)()->status)->toBe('running')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15']);
+
+    $this->travel(31)->seconds();
+    ($this->ticks)(8);
+
+    expect(($this->row)()->status)->toBe('switched_back')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 again, undo the file the deploy replaces']);
+});
