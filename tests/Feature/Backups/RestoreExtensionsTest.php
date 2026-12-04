@@ -13,6 +13,7 @@ use App\Domain\Status\Checks\ExtensionsFromBackup;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
+use Illuminate\Foundation\MaintenanceModeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -26,6 +27,10 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     app()->instance(Elevation::class, new OperatorElevation);
+    // The production setting, as the other restore tests use: the flag lives in this worker's database. The file
+    // driver's flag is one file every parallel worker reads, so a restore here would close the site for them all.
+    config(['app.maintenance.driver' => 'cache', 'app.maintenance.store' => 'database']);
+    app()->forgetInstance(MaintenanceModeManager::class);
     $this->site = null;
     $this->backups = null;
     $this->media = new CommittedMedia;
