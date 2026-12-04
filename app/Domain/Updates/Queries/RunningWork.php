@@ -14,29 +14,45 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates\Queries;
 
+use App\Domain\Addresses\Jobs\RecomputeAddresses;
+use App\Domain\Cache\Jobs\PurgeCdn;
+use App\Domain\Cache\Jobs\WarmPages;
+use App\Domain\Cache\PurgeDeferredPages;
 use App\Domain\Contents\BulkRunJobKind;
+use App\Domain\Contents\Jobs\ReindexSearchJob;
+use App\Domain\Contents\Tree\SubtreeJobKind;
 use App\Domain\Export\ExportsRunning;
 use App\Domain\Import\File\Jobs\ReadImportFile;
 use App\Domain\Import\Tracking\ImportJobKind;
 use App\Domain\Import\Tracking\PageParentsJobKind;
 use App\Domain\Jobs\JobState;
+use App\Domain\Media\Jobs\DeleteMediaFiles;
+use App\Domain\Media\Jobs\GenerateMediaVariants;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RunningWork
 {
     /** The kinds, in the order the screen names them. */
-    public const array KINDS = ['imports', 'exports', 'bulk'];
+    public const array KINDS = ['imports', 'exports', 'bulk', 'addresses', 'media', 'cache'];
 
     /** Tracked work by its job kind's key: each job not yet ended counts once. */
     private const array TRACKED = [
         ImportJobKind::KEY => 'imports',
         PageParentsJobKind::KEY => 'imports',
         BulkRunJobKind::KEY => 'bulk',
+        SubtreeJobKind::KEY => 'addresses',
     ];
 
     /** Queued work no tracked job covers, by the job's class: each job waiting or taken counts once. */
     private const array QUEUED = [
         ReadImportFile::class => 'imports',
+        RecomputeAddresses::class => 'addresses',
+        ReindexSearchJob::class => 'addresses',
+        GenerateMediaVariants::class => 'media',
+        DeleteMediaFiles::class => 'media',
+        WarmPages::class => 'cache',
+        PurgeCdn::class => 'cache',
+        PurgeDeferredPages::class => 'cache',
     ];
 
     public function __construct(private ExportsRunning $exports) {}

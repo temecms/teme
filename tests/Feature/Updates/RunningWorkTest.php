@@ -2,11 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Domain\Addresses\Jobs\RecomputeAddresses;
+use App\Domain\Cache\Jobs\PurgeCdn;
+use App\Domain\Cache\Jobs\WarmPages;
+use App\Domain\Cache\PurgeDeferredPages;
 use App\Domain\Contents\BulkRunJobKind;
+use App\Domain\Contents\Jobs\ReindexSearchJob;
+use App\Domain\Contents\Tree\SubtreeJobKind;
 use App\Domain\Export\ExportsRunning;
 use App\Domain\Import\File\Jobs\ReadImportFile;
 use App\Domain\Import\Tracking\ImportJobKind;
 use App\Domain\Import\Tracking\PageParentsJobKind;
+use App\Domain\Media\Jobs\DeleteMediaFiles;
+use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Updates\Queries\RunningWork;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -101,4 +109,21 @@ it('gives the Update screen the work running, for its warning', function (): voi
     $this->actingAs($admin)->get('/admin/tools/updates')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('tools/updates')
             ->where('runningWork', [['kind' => 'imports', 'count' => 1]]));
+});
+
+it('counts address and search rebuilds, media jobs and page cache jobs', function (): void {
+    JobsFixtures::job(['kind' => SubtreeJobKind::KEY, 'state' => 'running']);
+    rwQueued(RecomputeAddresses::class);
+    rwQueued(ReindexSearchJob::class);
+    rwQueued(GenerateMediaVariants::class, 'long', taken: true);
+    rwQueued(DeleteMediaFiles::class);
+    rwQueued(WarmPages::class);
+    rwQueued(PurgeCdn::class);
+    rwQueued(PurgeDeferredPages::class);
+
+    expect(app(RunningWork::class)->kinds())->toBe([
+        ['kind' => 'addresses', 'count' => 3],
+        ['kind' => 'media', 'count' => 2],
+        ['kind' => 'cache', 'count' => 3],
+    ]);
 });

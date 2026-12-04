@@ -67,6 +67,18 @@ function workLine(kind: string, count: number): string {
             ':count bulk change to many items|:count bulk changes to many items',
             count,
         ),
+        addresses: __n(
+            ':count rebuild of addresses or search|:count rebuilds of addresses or search',
+            count,
+        ),
+        media: __n(
+            ':count media job, making image sizes or deleting files|:count media jobs, making image sizes or deleting files',
+            count,
+        ),
+        cache: __n(
+            ':count page cache job, warming pages or purging the CDN|:count page cache jobs, warming pages or purging the CDN',
+            count,
+        ),
     };
 
     return lines[kind] ?? `${kind}: ${count}`;
@@ -89,7 +101,7 @@ function RunningWork({ work }: { work: UpdatesPage['runningWork'] }) {
             </ul>
             <p className="mt-2">
                 {__(
-                    'An update waits up to 15 minutes for the jobs a worker has in hand, then goes ahead. A job it cuts off carries on after the update, with nothing lost or done twice, but it takes longer. An export it cuts off leaves nothing behind, and is run again. To avoid both, update once this work has finished.',
+                    'An update waits up to 15 minutes for the jobs a worker has in hand, then goes ahead. A job it cuts off is taken up again after the update, and takes longer. An export it cuts off leaves nothing behind, and is run again. To avoid both, update once this work has finished.',
                 )}
             </p>
         </Notice>
