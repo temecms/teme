@@ -27,7 +27,6 @@ beforeEach(function (): void {
 
     $this->folder = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teme-import-file-'.Str::random(10);
     mkdir($this->folder);
-    config(['teme.import.file_paths' => [$this->folder]]);
 
     $this->export = $this->folder.DIRECTORY_SEPARATOR.'harbour.xml';
     copy(ExportFiles::path('companion-site.xml'), $this->export);
@@ -53,14 +52,42 @@ it('writes no import file when an editor attaches one', function (): void {
         ->and(DB::table('import_files')->count())->toBe($before);
 });
 
-it('refuses a path outside the allowed folders', function (): void {
-    $outside = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teme-import-outside-'.Str::random(8).'.xml';
-    copy(ExportFiles::path('companion-site.xml'), $outside);
+it('refuses a path outside the folders teme:import:uploads allows: the application’s own files (issue 901)', function (): void {
+    expect(fn () => scElevated(fn (): array => app(AttachImportFile::class)->execute(new AttachImportFileInput(ExportFiles::path('companion-site.xml'), null))))
+        ->toThrow(ValidationException::class, 'That path is among the application’s own files. Keep the export in another folder on this server.')
+        ->and(ImportFile::query()->count())->toBe(0);
+});
 
-    expect(fn () => scElevated(fn (): array => app(AttachImportFile::class)->execute(new AttachImportFileInput($outside, null))))
-        ->toThrow(ValidationException::class);
+it('attaches an export larger than its memory allows without reading it whole, with no size limit (issue 901)', function (): void {
+    Queue::fake();
+    config(['teme.import.max_file_mb' => 1]);
+    $large = $this->folder.DIRECTORY_SEPARATOR.'large.xml';
+    $handle = fopen($large, 'wb');
+    fwrite($handle, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:wp=\"http://wordpress.org/export/1.2/\">\n<channel>\n<!--");
+    $piece = str_repeat('a quiet harbour at dawn ', 43_691);
 
-    unlink($outside);
+    for ($written = 0; $written < 64; $written++) {
+        fwrite($handle, $piece);
+    }
+
+    fwrite($handle, "-->\n</channel>\n</rss>\n");
+    fclose($handle);
+    $size = filesize($large);
+
+    gc_collect_cycles();
+    memory_reset_peak_usage();
+    $before = memory_get_usage();
+
+    scElevated(fn (): array => app(AttachImportFile::class)->execute(new AttachImportFileInput($large, null)));
+
+    $grew = memory_get_peak_usage() - $before;
+    $file = ImportFile::query()->sole();
+    unlink($large);
+
+    expect($size)->toBeGreaterThan(64 * 1024 * 1024)
+        ->and($grew)->toBeLessThan(8 * 1024 * 1024)
+        ->and($file->size_bytes)->toBe($size)
+        ->and(Storage::disk('local')->size($file->path()))->toBe($size);
 });
 
 it('refuses a file that is not a WordPress export', function (): void {

@@ -4,7 +4,8 @@
  * teme:import:file: attaches a WordPress export .xml already on this server
  * to Tools › Import, read the same way as a browser upload. For a file too
  * large to upload through the browser, or one the host copied onto the
- * server. Paths must sit under TEME_IMPORT_FILE_PATHS.
+ * server: anywhere teme:import:uploads accepts, never the application's
+ * own files, and of any size (issue 901).
  *
  * @package Teme
  * @since   next
@@ -42,12 +43,12 @@ final class ImportFile extends Command
                 null,
             ));
         } catch (ValidationException $refused) {
-            $this->error((string) (collect($refused->errors())->flatten()->first() ?? 'The export couldn’t be attached.'));
+            $this->error((string) (collect($refused->errors())->flatten()->first() ?? __('The export couldn’t be attached.')));
 
             return self::FAILURE;
         }
 
-        $this->info("Attached the export; reading it as import file {$result['fileId']}.");
+        $this->info(__('Attached the export; reading it as import file :id.', ['id' => $result['fileId']]));
 
         return self::SUCCESS;
     }

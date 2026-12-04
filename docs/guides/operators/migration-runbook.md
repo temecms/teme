@@ -47,7 +47,7 @@ You need:
 
 ### If you import from an export file
 
-Where the companion plugin can't be installed, or the old site is gone, use its export file instead. In WordPress, open Tools › Export, choose All content and download the `.xml` file. In Teme, open **Tools › Import**, choose **Upload a file** and drop the file in; it goes up in pieces, so a dropped connection carries on. A file already on the server (too large for the browser, or copied there by the host) is attached with `teme:import:file`, under a folder listed in `TEME_IMPORT_FILE_PATHS`:
+Where the companion plugin can't be installed, or the old site is gone, use its export file instead. In WordPress, open Tools › Export, choose All content and download the `.xml` file. In Teme, open **Tools › Import**, choose **Upload a file** and drop the file in; it goes up in pieces, so a dropped connection carries on. A file already on the server (too large for the browser, or copied there by the host) is attached with `teme:import:file`, from any folder outside Teme's own files, as `teme:import:uploads` accepts. It is read in pieces, so it has no size limit:
 
 ```bash
 docker compose exec web php artisan teme:import:file /srv/exports/old-site.xml

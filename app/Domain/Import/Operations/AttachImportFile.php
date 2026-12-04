@@ -4,7 +4,9 @@
  * Attaches a WordPress export file already on this server to Tools › Import:
  * copies it onto the private disk, peeks that it is an export, marks it
  * reading, and after commit queues the same reading job as a browser upload.
- * Needs the operator’s shell. Paths must sit under `teme.import.file_paths`.
+ * Needs the operator’s shell. Any folder `teme:import:uploads` accepts will
+ * do, never the application’s own files, and the file is never read whole,
+ * so it has no size limit (issue 901).
  *
  * @package Teme
  * @since   next
@@ -64,13 +66,19 @@ final class AttachImportFile extends BaseOperation
             'refused' => null,
         ]);
 
-        $written = Storage::disk('local')->put($file->path(), $ready['bytes']);
+        // Copied in pieces, never read whole: an export may be larger than the server's memory (issue 901).
+        $stream = fopen($ready['path'], 'rb');
+        $written = $stream !== false && Storage::disk('local')->writeStream($file->path(), $stream);
+
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
 
         if ($written !== true) {
             $file->delete();
 
             throw ValidationException::withMessages([
-                'path' => 'Teme couldn’t keep a copy of that export file. Try again.',
+                'path' => __('Teme couldn’t keep a copy of that export file. Try again.'),
             ]);
         }
 
@@ -91,9 +99,10 @@ final class AttachImportFile extends BaseOperation
     }
 
     /**
-     * The export’s real path, size, sha256 and bytes, or a refusal naming what is wrong.
+     * The export’s real path, size and sha256, read in pieces, or a refusal
+     * naming what is wrong.
      *
-     * @return array{path: string, size: int, sha256: string, bytes: string}
+     * @return array{path: string, size: int, sha256: string}
      *
      * @throws ValidationException
      */
@@ -103,49 +112,38 @@ final class AttachImportFile extends BaseOperation
 
         if ($real === false || ! is_file($real) || ! is_readable($real)) {
             throw ValidationException::withMessages([
-                'path' => 'Name a WordPress export .xml file that this server can read.',
+                'path' => __('Name a WordPress export .xml file that this server can read.'),
             ]);
         }
 
         if (! str_ends_with(strtolower($real), '.xml')) {
             throw ValidationException::withMessages([
-                'path' => 'Choose the .xml file from WordPress’s Tools › Export.',
+                'path' => __('Choose the .xml file from WordPress’s Tools › Export.'),
             ]);
         }
 
+        // The folders teme:import:uploads accepts: anywhere on the server but the application’s own files.
         if (UploadsCopy::reachesApplication($real)) {
             throw ValidationException::withMessages([
-                'path' => 'That path is among the application’s own files. Keep the export under a folder listed in TEME_IMPORT_FILE_PATHS.',
+                'path' => __('That path is among the application’s own files. Keep the export in another folder on this server.'),
             ]);
         }
 
-        if (! $this->underAllowed($real)) {
-            throw ValidationException::withMessages([
-                'path' => 'That path is outside the folders TEME_IMPORT_FILE_PATHS allows.',
-            ]);
+        $size = filesize($real);
+        $handle = fopen($real, 'rb');
+        $head = $handle === false ? false : fread($handle, ExportPeek::BYTES);
+
+        if (is_resource($handle)) {
+            fclose($handle);
         }
 
-        $bytes = file_get_contents($real);
-
-        if ($bytes === false || $bytes === '') {
+        if ($size === false || $size === 0 || $head === false || $head === '') {
             throw ValidationException::withMessages([
                 'path' => ExportPeek::REFUSED,
             ]);
         }
 
-        $size = strlen($bytes);
-        $limitMb = max(1, (int) config('teme.import.max_file_mb'));
-        $limitBytes = $limitMb * 1024 * 1024;
-
-        if ($size > $limitBytes) {
-            $gigabytes = max(1, intdiv($limitMb, 1024));
-
-            throw ValidationException::withMessages([
-                'path' => "This file is larger than {$gigabytes} GB. Export a part of the site at a time: WordPress’s Tools › Export can export one type, or a range of dates.",
-            ]);
-        }
-
-        $why = ExportPeek::refuse(substr($bytes, 0, ExportPeek::BYTES));
+        $why = ExportPeek::refuse($head);
 
         if ($why !== null) {
             throw ValidationException::withMessages([
@@ -153,7 +151,13 @@ final class AttachImportFile extends BaseOperation
             ]);
         }
 
-        $sha256 = hash('sha256', $bytes);
+        $sha256 = hash_file('sha256', $real);
+
+        if ($sha256 === false) {
+            throw ValidationException::withMessages([
+                'path' => __('Name a WordPress export .xml file that this server can read.'),
+            ]);
+        }
 
         $existing = ImportFile::query()
             ->where('sha256', $sha256)
@@ -163,7 +167,7 @@ final class AttachImportFile extends BaseOperation
 
         if ($existing) {
             throw ValidationException::withMessages([
-                'path' => 'That export is already attached to an import.',
+                'path' => __('That export is already attached to an import.'),
             ]);
         }
 
@@ -171,39 +175,6 @@ final class AttachImportFile extends BaseOperation
             'path' => $real,
             'size' => $size,
             'sha256' => $sha256,
-            'bytes' => $bytes,
         ];
-    }
-
-    /**
-     * Whether the real path sits under one of the folders TEME_IMPORT_FILE_PATHS names.
-     */
-    private function underAllowed(string $real): bool
-    {
-        /** @var list<string> $roots */
-        $roots = config('teme.import.file_paths', []);
-        $file = rtrim(str_replace('\\', '/', $real), '/');
-
-        foreach ($roots as $root) {
-            $root = trim((string) $root);
-
-            if ($root === '') {
-                continue;
-            }
-
-            $resolved = realpath($root);
-
-            if ($resolved === false || ! is_dir($resolved)) {
-                continue;
-            }
-
-            $prefix = rtrim(str_replace('\\', '/', $resolved), '/').'/';
-
-            if (str_starts_with($file, $prefix)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
