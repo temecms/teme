@@ -274,3 +274,17 @@ it('shows a single person whose account is gone as nobody chosen, so a save does
     expect($form['values']['editor'])->toBe('')
         ->and(collect($editor['people'])->pluck('value'))->not->toContain('999999');
 });
+
+it('reads who may write once for a form, however many person fields it has', function (): void {
+    User::factory()->create()->assignRole('author');
+    $asked = 0;
+    DB::listen(function ($query) use (&$asked): void {
+        if (str_contains($query->sql, 'suspended_at') && str_contains($query->sql, 'order by "name"')) {
+            $asked++;
+        }
+    });
+
+    app(PluginRecordForm::class)->find($this->plugin, 'ad', null, (string) $this->editor->id);
+
+    expect($asked)->toBe(1);
+});

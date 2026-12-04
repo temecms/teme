@@ -98,11 +98,16 @@ final readonly class PluginRecordForm
 
         $title = $id === null ? '' : (is_string($values[$declared['titleField']] ?? null) ? $values[$declared['titleField']] : '');
         $words = fn (string $english): string => AreaWords::text($plugin->code, $english);
+
+        // Who may write is read once a form, and only when it has a person field.
+        $writers = array_any($fields, fn (array $field): bool => $field['type'] === 'person')
+            ? array_map(fn (array $author): array => ['value' => (string) $author['value'], 'label' => $author['label']], $this->authors->all())
+            : [];
         $sections = array_map(fn (array $section): array => [
             'id' => $section['id'],
             'label' => $words($section['label']),
             'description' => $words($section['description']),
-            'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId, $removed), $section['fields']),
+            'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId, $removed, $writers), $section['fields']),
         ], $declared['sections']);
 
         // A single person not in the field's list, such as an account that is gone, shows as nobody chosen, so a save doesn't send it.
@@ -232,18 +237,19 @@ final readonly class PluginRecordForm
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $values
      * @param  array<string, int>  $removed  each several-person field's accounts that are gone, by key
+     * @param  list<array{value: string, label: string}>  $writers  who may write, read once for the form
      *
      * @return array<string, mixed>
      */
-    private function decorate(array $field, array $values, string $personId, array $removed = []): array
+    private function decorate(array $field, array $values, string $personId, array $removed = [], array $writers = []): array
     {
         // A repeater's pickers get the chips of every item's choices: a chip is only looked up by its value.
         if ($field['type'] === 'repeater') {
             $items = is_array($values[$field['key']] ?? null) ? array_values(array_filter($values[$field['key']], is_array(...))) : [];
-            $field['fields'] = array_map(function (array $sub) use ($items, $personId): array {
+            $field['fields'] = array_map(function (array $sub) use ($items, $personId, $writers): array {
                 $all = array_merge(...array_map(fn (array $item): array => is_array($item[$sub['key']] ?? null) ? array_values($item[$sub['key']]) : [], $items));
 
-                return $this->decorate($sub, [$sub['key'] => array_values(array_unique(array_filter($all, is_string(...))))], $personId);
+                return $this->decorate($sub, [$sub['key'] => array_values(array_unique(array_filter($all, is_string(...))))], $personId, [], $writers);
             }, $field['fields']);
 
             return $field;
@@ -275,7 +281,6 @@ final readonly class PluginRecordForm
         }
 
         if ($field['type'] === 'person') {
-            $writers = array_map(fn (array $author): array => ['value' => (string) $author['value'], 'label' => $author['label']], $this->authors->all());
             $people = $writers;
             $chosen = $values[$field['key']] ?? '';
 
