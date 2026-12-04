@@ -79,6 +79,19 @@ function workLine(kind: string, count: number): string {
             ':count page cache job, warming pages or purging the CDN|:count page cache jobs, warming pages or purging the CDN',
             count,
         ),
+        fediverse: __n(
+            ':count fediverse delivery or arrival|:count fediverse deliveries or arrivals',
+            count,
+        ),
+        plugins: __n(':count plugin job|:count plugin jobs', count),
+        ai: __n(
+            ':count AI request waiting for an answer|:count AI requests waiting for an answer',
+            count,
+        ),
+        emails: __n(
+            ':count email job, to one person or many|:count email jobs, to one person or many',
+            count,
+        ),
     };
 
     return lines[kind] ?? `${kind}: ${count}`;

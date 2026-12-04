@@ -3,19 +3,28 @@
 declare(strict_types=1);
 
 use App\Domain\Addresses\Jobs\RecomputeAddresses;
+use App\Domain\Ai\Asking\Jobs\AnswerAiRequest;
 use App\Domain\Cache\Jobs\PurgeCdn;
 use App\Domain\Cache\Jobs\WarmPages;
 use App\Domain\Cache\PurgeDeferredPages;
+use App\Domain\Comments\Jobs\SendCommentWaitingEmails;
 use App\Domain\Contents\BulkRunJobKind;
 use App\Domain\Contents\Jobs\ReindexSearchJob;
 use App\Domain\Contents\Tree\SubtreeJobKind;
 use App\Domain\Export\ExportsRunning;
+use App\Domain\Fediverse\Jobs\ProcessInboxActivity;
+use App\Domain\Fediverse\Publishing\Jobs\DeliverActivity;
+use App\Domain\Fediverse\Sockets\ActivityHandlerJobKind;
 use App\Domain\Import\File\Jobs\ReadImportFile;
 use App\Domain\Import\Tracking\ImportJobKind;
 use App\Domain\Import\Tracking\PageParentsJobKind;
 use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Notices\NoticeMail;
+use App\Domain\Plugins\Jobs\PluginJobKind;
+use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
 use App\Domain\Updates\Queries\RunningWork;
+use App\Domain\Users\Notifications\ResetPasswordLink;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,5 +134,24 @@ it('counts address and search rebuilds, media jobs and page cache jobs', functio
         ['kind' => 'addresses', 'count' => 3],
         ['kind' => 'media', 'count' => 2],
         ['kind' => 'cache', 'count' => 3],
+    ]);
+});
+
+it('counts fediverse work, plugin jobs, AI requests and email jobs', function (): void {
+    JobsFixtures::job(['kind' => ActivityHandlerJobKind::KEY, 'state' => 'running']);
+    rwQueued(DeliverActivity::class);
+    rwQueued(ProcessInboxActivity::class);
+    JobsFixtures::job(['kind' => PluginJobKind::KEY, 'state' => 'waiting', 'done' => 0]);
+    rwQueued(AnswerAiRequest::class, taken: true);
+    rwQueued(SendTemeUpdateEmails::class);
+    rwQueued(SendCommentWaitingEmails::class);
+    rwQueued(NoticeMail::class);
+    rwQueued(ResetPasswordLink::class);
+
+    expect(app(RunningWork::class)->kinds())->toBe([
+        ['kind' => 'fediverse', 'count' => 3],
+        ['kind' => 'plugins', 'count' => 1],
+        ['kind' => 'ai', 'count' => 1],
+        ['kind' => 'emails', 'count' => 4],
     ]);
 });

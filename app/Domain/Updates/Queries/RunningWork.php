@@ -15,25 +15,40 @@ declare(strict_types=1);
 namespace App\Domain\Updates\Queries;
 
 use App\Domain\Addresses\Jobs\RecomputeAddresses;
+use App\Domain\Ai\Asking\Jobs\AnswerAiRequest;
+use App\Domain\Backups\Jobs\SendBackupAlertEmails;
 use App\Domain\Cache\Jobs\PurgeCdn;
 use App\Domain\Cache\Jobs\WarmPages;
 use App\Domain\Cache\PurgeDeferredPages;
+use App\Domain\Comments\Jobs\SendCommentApprovedEmail;
+use App\Domain\Comments\Jobs\SendCommentWaitingEmails;
 use App\Domain\Contents\BulkRunJobKind;
 use App\Domain\Contents\Jobs\ReindexSearchJob;
 use App\Domain\Contents\Tree\SubtreeJobKind;
 use App\Domain\Export\ExportsRunning;
+use App\Domain\Fediverse\Jobs\ProcessInboxActivity;
+use App\Domain\Fediverse\Publishing\Jobs\DeliverActivity;
+use App\Domain\Fediverse\Sockets\ActivityHandlerJobKind;
 use App\Domain\Import\File\Jobs\ReadImportFile;
 use App\Domain\Import\Tracking\ImportJobKind;
 use App\Domain\Import\Tracking\PageParentsJobKind;
 use App\Domain\Jobs\JobState;
 use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Notices\NoticeMail;
+use App\Domain\Plugins\Jobs\PluginJobKind;
+use App\Domain\Privacy\Notifications\PersonalDataErased;
+use App\Domain\Privacy\Notifications\PersonalDataExported;
+use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
+use App\Domain\Users\Notifications\InvitationLink;
+use App\Domain\Users\Notifications\PasswordChangedNotice;
+use App\Domain\Users\Notifications\ResetPasswordLink;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RunningWork
 {
     /** The kinds, in the order the screen names them. */
-    public const array KINDS = ['imports', 'exports', 'bulk', 'addresses', 'media', 'cache'];
+    public const array KINDS = ['imports', 'exports', 'bulk', 'addresses', 'media', 'cache', 'fediverse', 'plugins', 'ai', 'emails'];
 
     /** Tracked work by its job kind's key: each job not yet ended counts once. */
     private const array TRACKED = [
@@ -41,6 +56,8 @@ final readonly class RunningWork
         PageParentsJobKind::KEY => 'imports',
         BulkRunJobKind::KEY => 'bulk',
         SubtreeJobKind::KEY => 'addresses',
+        ActivityHandlerJobKind::KEY => 'fediverse',
+        PluginJobKind::KEY => 'plugins',
     ];
 
     /** Queued work no tracked job covers, by the job's class: each job waiting or taken counts once. */
@@ -53,6 +70,20 @@ final readonly class RunningWork
         WarmPages::class => 'cache',
         PurgeCdn::class => 'cache',
         PurgeDeferredPages::class => 'cache',
+        DeliverActivity::class => 'fediverse',
+        ProcessInboxActivity::class => 'fediverse',
+        AnswerAiRequest::class => 'ai',
+        SendTemeUpdateEmails::class => 'emails',
+        SendCommentWaitingEmails::class => 'emails',
+        SendCommentApprovedEmail::class => 'emails',
+        SendBackupAlertEmails::class => 'emails',
+        // A queued notification is named on the queue by its own class.
+        NoticeMail::class => 'emails',
+        InvitationLink::class => 'emails',
+        ResetPasswordLink::class => 'emails',
+        PasswordChangedNotice::class => 'emails',
+        PersonalDataExported::class => 'emails',
+        PersonalDataErased::class => 'emails',
     ];
 
     public function __construct(private ExportsRunning $exports) {}
