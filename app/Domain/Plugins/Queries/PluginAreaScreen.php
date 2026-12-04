@@ -272,6 +272,54 @@ final readonly class PluginAreaScreen
     }
 
     /**
+     * A record's Statistics tab (issue 892): each block the record declares
+     * under `statistics`, framed as a page's block is, in order. Null for a
+     * record kind without statistics.
+     *
+     * @return list<array<string, mixed>>|null
+     *
+     * @since next
+     */
+    public function recordFrame(AreaPlugin $plugin, string $record): ?array
+    {
+        $declared = $plugin->area->record($record);
+
+        if ($declared === null || $declared['statistics'] === []) {
+            return null;
+        }
+
+        $words = fn (string $english): string => AreaWords::text($plugin->code, $english);
+
+        return array_map(fn (array $block): array => $this->blockFrame($plugin, $block, $words), $declared['statistics']);
+    }
+
+    /**
+     * One block of a record's Statistics tab, read for that record alone in
+     * the person's period, under the same guard and budgets as a page's
+     * blocks; null for a block the record doesn't declare.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @since next
+     */
+    public function recordData(AreaPlugin $plugin, string $record, string $id, string $block, string $personId, ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): ?array
+    {
+        $declared = $plugin->area->recordBlock($record, $block);
+
+        if ($declared === null) {
+            return null;
+        }
+
+        $context = AreaContexts::for($plugin->code, $personId, $this->resolve($plugin, $personId, $periodId, $from, $to, $compares));
+
+        return match ($declared['type'] ?? null) {
+            'figures' => $this->reads->recordFigures($plugin, $record, $id, $declared, $context),
+            'chart' => $this->reads->recordChart($plugin, $record, $id, $declared, $context),
+            default => null,
+        };
+    }
+
+    /**
      * A record's header props, or null.
      *
      * @return array{status: string|null, tone: string, meta: list<string>}|null

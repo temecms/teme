@@ -310,6 +310,23 @@ final class PluginAreaController extends Controller
         abort_if($found === null, 404);
 
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
+        // A saved record of a kind with statistics gets its Statistics tab, each block deferred (issue 892).
+        $statistics = $id === null ? null : $screen->recordFrame($plugin, $record);
+        $period = null;
+        $blocks = [];
+
+        if ($statistics !== null) {
+            $periodId = $request->query('period');
+            $periodId = is_string($periodId) ? $periodId : null;
+            [$from, $to] = $this->customRange($request, $periodId);
+            $compares = $screen->compares($personId);
+            $period = $screen->periodProps($plugin, $personId, $periodId, $from, $to, $compares);
+
+            foreach ($statistics as $block) {
+                $blockId = (string) $block['id'];
+                $blocks["block_{$blockId}"] = Inertia::defer(fn (): ?array => $screen->recordData($plugin, $record, $id, $blockId, $personId, $period['id'], $from, $to, $compares), "block_{$blockId}");
+            }
+        }
 
         return Inertia::render('plugins/record', [
             'plugin' => ['code' => $plugin->code, 'name' => $plugin->label, 'icon' => $screen->iconUrl($plugin)],
@@ -325,6 +342,10 @@ final class PluginAreaController extends Controller
                 'approver' => CodeScripts::approver($user),
                 'websites' => CodeScripts::websites($plugin->code),
             ],
+            'statistics' => $statistics,
+            'period' => $period,
+            'tab' => $statistics !== null && $request->query('tab') === 'statistics' ? 'statistics' : 'details',
+            ...$blocks,
         ]);
     }
 

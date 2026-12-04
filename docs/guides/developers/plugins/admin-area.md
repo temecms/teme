@@ -118,7 +118,7 @@ Implement `HasAreaCounts` to answer counts by page id for the area's tabs. Core 
 
 Core offers these statistics periods when a page has figures or charts: "Today" and "Yesterday" (each compared with the same day a week before), `Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `Last 12 months` (compared with the same number of days just before it), `This month`, `Last month` and `This year`, then "All time" and "Custom range…". Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
 
-Exactly which calls receive the period: `figures` and `chart` always receive it, as `$context->period`. `rows` receives it, as `$context->period` and the `TableQuery`'s `period`, only on a page that has figures or a chart; on any other page both are null. `values`, `save`, `act`, `header` and the tab `counts` never receive it. Home panels have no period select, so their figures and charts use the last 30 days and their tables receive none.
+Exactly which calls receive the period: `figures`, `chart`, `recordFigures` and `recordChart` always receive it, as `$context->period`. `rows` receives it, as `$context->period` and the `TableQuery`'s `period`, only on a page that has figures or a chart; on any other page both are null. `values`, `save`, `act`, `header` and the tab `counts` never receive it. Home panels have no period select, so their figures and charts use the last 30 days and their tables receive none.
 
 ### The period menu
 
@@ -132,10 +132,31 @@ The period is one button at the right of the page's title. It opens the periods 
 
 `$context->period->unit` says what one label of your chart should stand for, by the period's length: `hour` for one day, `day` up to 92 days, `week` for 93 to 200 days, and `month` beyond, so "Last 12 months" and "All time" are charted by month. Give each label as `Y-m-d H:i` for an hour, `Y-m-d` for a day or for the Monday a week starts on, and `Y-m` for a month. The chart's title says the unit, such as "Visits by week". Chart points are yours: core never regroups them.
 
+## A record's own statistics
+
+A record's page can show that one record's figures and chart, such as one ad's impressions. Declare them under the record:
+
+```json
+"records": [ { "id": "ad", "label": "Ad", "plural": "Ads", "titleField": "name", "sections": [ … ], "statistics": { "blocks": [
+  { "type": "figures", "id": "ad-totals", "items": [ {"id": "impressions", "label": "Impressions", "format": "number"} ] },
+  { "type": "chart", "id": "ad-daily", "label": "Impressions", "kind": "line", "series": [ {"id": "impressions", "label": "Impressions"} ] } ] } } ]
+```
+
+`blocks` holds at most one figures block and one chart, declared as a page's are. The record's page then shows two tabs under its title, **Details**, the form as before, and **Statistics**, with the same period menu and Compare switch as the area's pages. A kind without `statistics` has no tabs, and a record not yet saved has no Statistics tab. What someone typed on Details is kept while they look at Statistics; the Save bar shows only on Details. `?tab=statistics` opens the tab directly.
+
+Your area object implements `Teme\Contracts\Admin\HasRecordStatistics`:
+
+| Method | What it answers |
+|---|---|
+| `recordFigures($record, $id, $block, $context)` | `Figure` values by item id, for the record with this id only |
+| `recordChart($record, $id, $block, $context)` | A `Chart` for the record with this id only, with the earlier period in `$compare` |
+
+Both read `$context->period` as a page's blocks do, run under the same time budget, and may write nothing. A plugin that declares record statistics without the interface, a read that throws and a read that runs over each show one line in place of the block; the form still works. Only people who may open the area see the tab.
+
 ## Budgets and refusals
 
 Each read has 250 ms and a page's reads 1 second together. A read that throws or runs over shows a line in place of its block and is recorded as the plugin's fault. A write has 2 seconds.
 
-A read may not change anything: while Teme is only reading your area, for its figures, charts, rows, values, choices, header, counts or first day, every door that writes, such as content, settings, jobs or notices, throws `WriteRefused`. Write in `save()` or `act()` instead.
+A read may not change anything: while Teme is only reading your area, for its figures, charts, rows, values, choices, header, counts, first day or a record's statistics, every door that writes, such as content, settings, jobs or notices, throws `WriteRefused`. Write in `save()` or `act()` instead.
 
 `save()` and `act()` run inside core's transaction. Write to your own tables with the database connection as usual, and the write rolls back with everything else when anything refuses. To refuse a save yourself, throw `WriteRefused` with one plain sentence, such as "An ad with this name already runs.": the form shows it and nothing is kept. After the write commits, core clears the page-cache tags in `purges`.

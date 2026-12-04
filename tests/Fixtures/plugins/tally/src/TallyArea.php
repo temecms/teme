@@ -9,6 +9,7 @@ use Teme\Contracts\Admin\AreaContext;
 use Teme\Contracts\Admin\Chart;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaEarliest;
+use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\Row;
 use Teme\Contracts\Admin\RowPage;
@@ -21,7 +22,7 @@ use Teme\Contracts\Lists\Cell;
  * can tell one link's numbers from another's. $earliest is what earliest()
  * answers, and $on replaces a call; every call is kept in $calls.
  */
-class TallyArea implements HasAreaEarliest, PluginArea
+class TallyArea implements HasAreaEarliest, HasRecordStatistics, PluginArea
 {
     /** @var array<int|string, array{name: string, target: string, visits: int}> */
     public static array $links = [];
@@ -61,6 +62,22 @@ class TallyArea implements HasAreaEarliest, PluginArea
     public function chart(string $page, string $block, AreaContext $context): Chart
     {
         return $this->called(__FUNCTION__, func_get_args(), fn (): Chart => new Chart(['2026-11-01', '2026-11-02'], ['visits' => [3, 4]], ['visits' => [1, 2]]));
+    }
+
+    public function recordFigures(string $record, string $id, string $block, AreaContext $context): array
+    {
+        return $this->called(__FUNCTION__, func_get_args(), fn (): array => isset(self::$links[$id])
+            ? ['visits' => Figure::number(self::$links[$id]['visits'], 0.5)]
+            : []);
+    }
+
+    public function recordChart(string $record, string $id, string $block, AreaContext $context): Chart
+    {
+        return $this->called(__FUNCTION__, func_get_args(), function () use ($id): Chart {
+            $visits = self::$links[$id]['visits'] ?? 0;
+
+            return new Chart(['2026-11-01', '2026-11-02'], ['visits' => [$visits, $visits + 1]], ['visits' => [0, 1]]);
+        });
     }
 
     public function rows(string $record, TableQuery $query, AreaContext $context): RowPage

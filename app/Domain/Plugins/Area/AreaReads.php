@@ -35,6 +35,7 @@ use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Admin\PluginArea;
@@ -83,10 +84,13 @@ final class AreaReads
      *
      * @return array{items: list<array{id: string, label: string, format: string, value: string|int|float|null, change: float|null}>, failed: string|null, empty?: bool}
      */
-    public function figures(AreaPlugin $plugin, string $page, array $block, AreaContext $context): array
+    public function figures(AreaPlugin $plugin, string $page, array $block, AreaContext $context, ?string $recordId = null): array
     {
         $id = is_string($block['id'] ?? null) ? $block['id'] : '';
-        $given = $this->call($plugin, "figures {$page}/{$id}", fn (PluginArea $data): array => $data->figures($page, $id, $context));
+        // With a record id, $page is the record's kind and the figures are that one record's (issue 892).
+        $given = $recordId !== null
+            ? $this->call($plugin, "record figures {$page}/{$id}", fn (PluginArea $data): array => self::recordStatistics($data)->recordFigures($page, $recordId, $id, $context))
+            : $this->call($plugin, "figures {$page}/{$id}", fn (PluginArea $data): array => $data->figures($page, $id, $context));
 
         if ($given === null) {
             return ['items' => [], 'failed' => $this->failure($plugin)];
@@ -149,10 +153,13 @@ final class AreaReads
      *
      * @return array{labels: list<string>, series: list<array{id: string, label: string, values: list<int|float>, dashed: bool}>, failed: string|null, empty?: bool}
      */
-    public function chart(AreaPlugin $plugin, string $page, array $block, AreaContext $context): array
+    public function chart(AreaPlugin $plugin, string $page, array $block, AreaContext $context, ?string $recordId = null): array
     {
         $id = is_string($block['id'] ?? null) ? $block['id'] : '';
-        $given = $this->call($plugin, "chart {$page}/{$id}", fn (PluginArea $data): Chart => $data->chart($page, $id, $context));
+        // With a record id, $page is the record's kind and the chart is that one record's (issue 892).
+        $given = $recordId !== null
+            ? $this->call($plugin, "record chart {$page}/{$id}", fn (PluginArea $data): Chart => self::recordStatistics($data)->recordChart($page, $recordId, $id, $context))
+            : $this->call($plugin, "chart {$page}/{$id}", fn (PluginArea $data): Chart => $data->chart($page, $id, $context));
 
         if (! $given instanceof Chart) {
             return ['labels' => [], 'series' => [], 'failed' => $this->failure($plugin)];
@@ -193,6 +200,50 @@ final class AreaReads
             'series' => $series,
             'failed' => null,
         ];
+    }
+
+    /**
+     * One record's figures for a figures block of its Statistics tab, shaped
+     * as a page's figures are; the block's line when the plugin has no
+     * record statistics, throws or runs over (issue 892).
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @return array{items: list<array{id: string, label: string, format: string, value: string|int|float|null, change: float|null}>, failed: string|null, empty?: bool}
+     *
+     * @since next
+     */
+    public function recordFigures(AreaPlugin $plugin, string $record, string $id, array $block, AreaContext $context): array
+    {
+        return $this->figures($plugin, $record, $block, $context, $id);
+    }
+
+    /**
+     * One record's chart for the chart block of its Statistics tab, shaped as
+     * a page's chart is; the block's line when it can't be read (issue 892).
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @return array{labels: list<string>, series: list<array{id: string, label: string, values: list<int|float>, dashed: bool}>, failed: string|null, empty?: bool}
+     *
+     * @since next
+     */
+    public function recordChart(AreaPlugin $plugin, string $record, string $id, array $block, AreaContext $context): array
+    {
+        return $this->chart($plugin, $record, $block, $context, $id);
+    }
+
+    /**
+     * The area as record statistics, or a refusal recorded as the plugin's
+     * fault when it declares them without the interface.
+     */
+    private static function recordStatistics(PluginArea $data): HasRecordStatistics
+    {
+        if (! $data instanceof HasRecordStatistics) {
+            throw new AreaAnswerRefused('The plugin declares record statistics but doesn’t implement HasRecordStatistics.');
+        }
+
+        return $data;
     }
 
     /**

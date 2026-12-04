@@ -1,5 +1,12 @@
 import type { RequestPayload } from '@inertiajs/core';
-import { Head, Link, router, setLayoutProps, usePage } from '@inertiajs/react';
+import {
+    Deferred,
+    Head,
+    Link,
+    router,
+    setLayoutProps,
+    usePage,
+} from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -8,11 +15,17 @@ import { FormPanel } from '@/components/patterns/form-page';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SaveBar } from '@/components/patterns/save-bar';
 import { SectionTabs } from '@/components/patterns/section-tabs';
+import { AreaChart } from '@/components/plugins/area/area-chart';
+import { AreaFigures } from '@/components/plugins/area/area-figures';
 import {
     AreaFieldInput,
     AreaScriptsProvider,
     useScriptApproval,
 } from '@/components/plugins/area/area-form';
+import {
+    PeriodMenu,
+    usePeriodChange,
+} from '@/components/plugins/area/period-menu';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -22,11 +35,128 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { ErrorState } from '@/components/ui/error-state';
 import { Notice } from '@/components/ui/notice';
+import { Panel } from '@/components/ui/panel';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { __, __n } from '@/lib/i18n';
 import { visibleKeys } from '@/lib/visible-when';
-import type { PluginRecordPageProps } from '@/types/plugin-area';
+import type {
+    AreaChartData,
+    AreaFiguresData,
+    PluginRecordPageProps,
+} from '@/types/plugin-area';
+
+/**
+ * A record's Statistics tab (issue 892): the period menu and its status
+ * line, then the record's own figures and chart, each loading on its own
+ * and showing one line in place of a block that couldn't be read.
+ */
+function RecordStatistics(props: PluginRecordPageProps) {
+    const { plugin, record, id, statistics, period } = props;
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const blocks = statistics ?? [];
+    const only = blocks.map((block) => `block_${block.id}`);
+    const change = usePeriodChange({
+        url: PluginAreaController.edit.url({
+            code: plugin.code,
+            record: record.id,
+            id: id ?? '',
+        }),
+        query: { tab: 'statistics' },
+        only,
+    });
+
+    if (period === null || period === undefined) {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-4" data-test="record-statistics">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <p
+                    className="text-small text-ink-3"
+                    role="status"
+                    data-test="area-period-range"
+                >
+                    {change.loading
+                        ? __('Loading the new period…')
+                        : [period.range, period.compare]
+                              .filter(Boolean)
+                              .join(' ')}
+                </p>
+                <PeriodMenu
+                    period={period}
+                    refused={errors.period ?? null}
+                    onChoose={change.choose}
+                    onCompare={change.compare}
+                />
+            </div>
+            {blocks.map((block) => {
+                const key = `block_${block.id}` as const;
+                const skeleton = (
+                    <Skeleton
+                        data-test="area-skeleton"
+                        className={
+                            block.type === 'chart'
+                                ? 'h-80 rounded-lg'
+                                : 'h-22 rounded-lg'
+                        }
+                    />
+                );
+
+                if (change.loading) {
+                    return <div key={block.id}>{skeleton}</div>;
+                }
+
+                return (
+                    <Deferred key={block.id} data={key} fallback={skeleton}>
+                        {() => {
+                            const data = props[key] as
+                                | (AreaFiguresData & AreaChartData)
+                                | null
+                                | undefined;
+
+                            if (data === null || data === undefined) {
+                                return null;
+                            }
+
+                            if (data.failed !== null) {
+                                return (
+                                    <Panel data-test="area-block-failed">
+                                        <ErrorState
+                                            message={data.failed}
+                                            onRetry={() =>
+                                                router.reload({ only: [key] })
+                                            }
+                                            className="pt-5"
+                                        />
+                                    </Panel>
+                                );
+                            }
+
+                            return block.type === 'figures' ? (
+                                <AreaFigures
+                                    data={data}
+                                    label={record.label}
+                                    empty={block.empty}
+                                />
+                            ) : (
+                                <AreaChart
+                                    block={block}
+                                    data={data}
+                                    period={period}
+                                />
+                            );
+                        }}
+                    </Deferred>
+                );
+            })}
+        </div>
+    );
+}
 
 /**
  * A record's form in a plugin's area (docs/plans/plugin-sockets-2.md, A9):
@@ -53,6 +183,16 @@ export default function PluginRecord(props: PluginRecordPageProps) {
     const [values, setValues] = useState<Record<string, unknown>>(props.values);
     const [processing, setProcessing] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    // Details and Statistics (issue 892): only a saved record whose kind declares statistics has them.
+    const hasStatistics =
+        id !== null &&
+        props.statistics !== null &&
+        props.statistics !== undefined &&
+        props.statistics.length > 0;
+    const [tab, setTab] = useState<'details' | 'statistics'>(
+        hasStatistics && props.tab === 'statistics' ? 'statistics' : 'details',
+    );
+    const onDetails = !hasStatistics || tab === 'details';
     const dirty = useMemo(
         () => JSON.stringify(values) !== JSON.stringify(props.values),
         [values, props.values],
@@ -180,7 +320,38 @@ export default function PluginRecord(props: PluginRecordPageProps) {
             }
         >
             <Head title={`${heading} · ${plugin.name}`} />
-            {sections.length > 3 && (
+            {hasStatistics && (
+                <Tabs
+                    value={tab}
+                    onValueChange={(next) =>
+                        setTab(next === 'statistics' ? 'statistics' : 'details')
+                    }
+                    className="mb-4"
+                >
+                    <TabsList
+                        variant="underline"
+                        aria-label={__(':item tabs', {
+                            item: record.label,
+                        })}
+                        data-test="record-tabs"
+                    >
+                        <TabsTrigger
+                            value="details"
+                            data-test="record-tab-details"
+                        >
+                            {__('Details')}
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="statistics"
+                            data-test="record-tab-statistics"
+                        >
+                            {__('Statistics')}
+                        </TabsTrigger>
+                    </TabsList>
+                </Tabs>
+            )}
+            {!onDetails && <RecordStatistics {...props} />}
+            {onDetails && sections.length > 3 && (
                 <SectionTabs
                     label={__('Sections of this form')}
                     sections={sections.map((section) => ({
@@ -210,7 +381,13 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                 </Notice>
             )}
             <AreaScriptsProvider value={scripts}>
-                <form onSubmit={submit} noValidate data-test="record-form">
+                {/* Kept while Statistics shows, so what was typed stays and the Save bar still knows it. */}
+                <form
+                    onSubmit={submit}
+                    noValidate
+                    data-test="record-form"
+                    hidden={!onDetails}
+                >
                     {(failed !== null || errors.record !== undefined) && (
                         <Notice
                             tone="danger"

@@ -14,6 +14,7 @@ use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\HasPluginArea;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
@@ -270,6 +271,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HasRowById::class, '1.11.0'],
     [SaveWarning::class, '1.11.0'],
     [HasAreaEarliest::class, 'next'],
+    [HasRecordStatistics::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

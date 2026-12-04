@@ -287,4 +287,10 @@ export type PluginRecordPageProps = {
         /** The websites the plugin's markup may load from (issue 872). */
         websites: { pluginName: string; rows: PluginWebsiteRow[] };
     };
-};
+    /** The record's own statistics blocks (issue 892); null without a Statistics tab. */
+    statistics?: (AreaFiguresBlock | AreaChartBlock)[] | null;
+    /** The period those statistics follow; null without a Statistics tab. */
+    period?: AreaPeriodProps | null;
+    /** The tab the page opens on. */
+    tab?: 'details' | 'statistics';
+} & Record<`block_${string}`, unknown>;

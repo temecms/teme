@@ -111,7 +111,34 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "statistics": {
+                        "blocks": [
+                            {
+                                "type": "figures",
+                                "id": "link-totals",
+                                "items": [
+                                    {
+                                        "id": "visits",
+                                        "label": "Visits",
+                                        "format": "number"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "chart",
+                                "id": "link-daily",
+                                "label": "Visits",
+                                "kind": "line",
+                                "series": [
+                                    {
+                                        "id": "visits",
+                                        "label": "Visits"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
                 },
                 {
                     "id": "note",
