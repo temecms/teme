@@ -54,14 +54,14 @@ The counts are as of the site report. If the site has changed since, run Tools â
 
 ## To leave something behind
 
-Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it on the old site: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or **Leaving behind:** and the kinds you left. Catch-ups keep those choices. Changing the ticks later means a full import again, not a catch-up; the plan says so.
+Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it on the old site: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or with *Leaving behind:* and the kinds you left. Catch-ups keep those choices. Changing the ticks later means a full import again, not a catch-up; the plan says so.
 
 - Untick **posts** or **pages**, and their old addresses answer "not found" after the switch; links to them in other items stay as links to the old site. Untick both, and comments stay behind too.
 - Untick **media**, and pictures stay on the old site as links (featured images keep showing from there).
 - Untick **people**, and every item belongs to the person you choose under **Items whose author is gone**.
 - Untick **categories** or **tags**, and posts come without them; their old addresses get no redirect.
 
-The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they do not stop **ready to switch**.
+The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they never stop the report from saying the site is ready to switch.
 
 ## To list the site's other addresses
 
@@ -81,7 +81,7 @@ Under **Your choices**, the plan asks what the site can't say. Teme uses these f
 
 - **Custom roles**: WordPress roles Teme doesn't have. Choose the Teme role people with each one get, or to leave them behind. Shown only when the site has such roles.
 - **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
-- **Drafts and scheduled items**: whether those statuses come with the posts and pages.
+- **Include drafts and scheduled items**: whether those statuses come with the posts and pages.
 - **Items whose author is gone**: posts and pages whose WordPress author was deleted belong to the person you choose. When people are left behind, every item belongs to this person.
 - **Images from other sites**: posts that show images kept on other sites. Tick a site to bring its images into the media library. The rest become links, with each image's description as the words. Shown only when posts have such images.
 - **Media files**: how the files come across, when media is ticked.

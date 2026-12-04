@@ -76,6 +76,7 @@ export function ChoicesForm({
             ref={formRef}
             {...ImportRunController.start.form({ source: siteId })}
             className="grid gap-6"
+            aria-describedby="import-left-error"
         >
             {({ processing, errors }) => (
                 <>
@@ -87,7 +88,7 @@ export function ChoicesForm({
                             value={kind}
                         />
                     ))}
-                    <InputError message={errors.left} />
+                    <InputError id="import-left-error" message={errors.left} />
 
                     <FieldInline
                         htmlFor="import-drafts"

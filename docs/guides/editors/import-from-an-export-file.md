@@ -45,14 +45,14 @@ If the plan has the wrong file, choose **Use another file**.
 
 ## To leave something behind
 
-Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it in the file: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or **Leaving behind:** and the kinds you left. A later import of a newer file keeps those choices until you change them. Changing the ticks later means a full import again, not catching up from a newer file; the plan says so.
+Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it in the file: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or with *Leaving behind:* and the kinds you left. A later import of a newer file keeps those choices until you change them. Changing the ticks later means a full import again, not catching up from a newer file; the plan says so.
 
 - Untick **posts** or **pages**, and their old addresses answer "not found" after the switch; links to them in other items stay as links to the old site. Untick both, and comments stay behind too.
 - Untick **media**, and pictures stay on the old site as links (featured images keep showing from there).
 - Untick **people**, and every item belongs to the person you choose under **Items whose author is gone**.
 - Untick **categories** or **tags**, and posts come without them; their old addresses get no redirect.
 
-The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they do not stop **ready to switch**.
+The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they never stop the report from saying the site is ready to switch.
 
 ## To make your choices and start
 
@@ -61,8 +61,8 @@ Under **Your choices**, the plan asks what the file can't say. Teme uses these f
 - **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
 - **Authors**: each author in the file is matched by email to a person on this site. Choose for each one: the person here, adding them with a role, or crediting their posts and pages to someone. The import emails no one. Shown when people are ticked.
 - **Items whose author is gone**: shown when people are left behind. Every item belongs to the person you choose.
-- **Drafts, scheduled and private items**: whether those statuses come with the posts and pages.
-- **Custom types**: each custom type Teme has, when the file holds such items.
+- **Drafts, scheduled and private items too**: whether those statuses come with the posts and pages.
+- Each custom type Teme has, when the file holds such items, with its count.
 - **Media files**: the file lists the media, but the files themselves are on the old site. Shown when media is ticked. Download them from it while it answers, bring the articles first and the pictures after, or keep them there as links. Links break when the old site closes. The plan says whether the old site answers now.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives. The import's report shows how far it has got. A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where they're marked *From the old site, being copied*. If some couldn't be copied, *Bring the pictures again* tries them once more.
 - **Category and tag addresses**: the first part of the old address of the category and tag pages. Teme fills them from the file's links; change them if the old site used others.

@@ -321,7 +321,10 @@ function FileChoices({
         >
             {({ processing, errors }) => (
                 <>
-                    <fieldset className={GROUP}>
+                    <fieldset
+                        className={GROUP}
+                        aria-describedby="import-left-error"
+                    >
                         <legend className={LEGEND}>
                             {__('What comes across')}
                         </legend>
@@ -343,7 +346,10 @@ function FileChoices({
                                 'An address of something you leave behind answers “not found” after the switch.',
                             )}
                         </p>
-                        <InputError message={errors.left} />
+                        <InputError
+                            id="import-left-error"
+                            message={errors.left}
+                        />
                     </fieldset>
 
                     {form.authors.length > 0 && !peopleLeft && (
