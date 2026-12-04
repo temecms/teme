@@ -94,6 +94,9 @@ beforeEach(function (): void {
             .trim()
         JS);
 
+    // Each part's spinbutton: its value, lowest, highest and the words read out.
+    $this->spins = fn (mixed $page): mixed => $page->script("() => [...document.querySelectorAll('[data-test=\"time-field\"] [role=spinbutton]')].map((part) => ['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext'].map((name) => part.getAttribute(name)))");
+
     // Warm the screen before the browser's first visit.
     $this->actingAs($this->admin)->get('/admin/settings/plugin.courier')->assertOk();
 });
@@ -111,7 +114,8 @@ it('shows a 24-hour admin language\'s clock in a browser set to English (US), an
     expect(($this->shown)($page, '#field-opens'))->toBe('21 : 30')
         ->and($page->script("() => document.querySelector('[data-part=\"dayPeriod\"]')"))->toBeNull()
         ->and($page->script("() => [...document.querySelectorAll('[data-test=\"time-field\"] input:not([type=hidden])')].map((part) => part.getAttribute('aria-label'))"))->toBe(['hour', 'minute'])
-        ->and($page->script("() => document.querySelector('[data-test=\"time-field\"]').getAttribute('aria-label')"))->toBe('Window opens');
+        ->and($page->script("() => document.querySelector('[data-test=\"time-field\"]').getAttribute('aria-label')"))->toBe('Window opens')
+        ->and(($this->spins)($page))->toBe([['21', '0', '23', '21'], ['30', '0', '59', '30']]);
 
     $page->assertNoAccessibilityIssues(3);
     $targets = cmSmallTargets($page);
@@ -135,7 +139,24 @@ it('shows Hindi\'s own am and pm, 12-hour, when the admin is in Hindi', function
     $words = $page->script("() => ['9', '21'].map((hour) => new Intl.DateTimeFormat('hi', { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(Date.UTC(2026, 0, 1, Number(hour))).find((part) => part.type === 'dayPeriod').value)");
 
     expect(($this->shown)($page, '#field-opens'))->toBe("09 : 30 {$words[1]}")
-        ->and($words[1])->not->toBe('PM');
+        ->and($words[1])->not->toBe('PM')
+        ->and(($this->spins)($page))->toBe([['9', '1', '12', '09'], ['30', '0', '59', '30'], ['1', '0', '1', $words[1]]]);
+    $page->assertNoAccessibilityIssues(3);
+
+    // The hour typed again keeps pm: 10:30 pm is 22:30.
+    $page->typeSlowly('#field-opens', '10', 20);
+    expect(($this->shown)($page, '#field-opens'))->toBe("10 : 30 {$words[1]}");
+    ($this->save)($page);
+    expect(($this->opens)())->toBe('22:30');
+
+    // A phone's keyboard sends no key, only the letter typed; a tap turns am and pm over.
+    $page->type('#field-opens-dayPeriod', mb_substr($words[0], 0, 1));
+    expect(($this->shown)($page, '#field-opens'))->toBe("10 : 30 {$words[0]}");
+    $page->click('#field-opens-dayPeriod');
+    expect(($this->shown)($page, '#field-opens'))->toBe("10 : 30 {$words[1]}");
+    $page->click('#field-opens-dayPeriod');
+    expect(($this->shown)($page, '#field-opens'))->toBe("10 : 30 {$words[0]}")
+        ->and($page->script("() => document.querySelector('input[name=\"values[opens]\"]').value"))->toBe('10:30');
 
     // Typed: 12:05 am is 00:05.
     $page->keys('#field-opens-dayPeriod', 'Backspace');
@@ -158,7 +179,8 @@ it('moves along as digits are typed, changes a part with Up and Down, and saves 
 
     $page->keys('#field-opens-minute', ['ArrowUp', 'ArrowUp']);
     $page->keys('#field-opens', 'ArrowDown');
-    expect(($this->shown)($page, '#field-opens'))->toBe('08 : 47');
+    expect(($this->shown)($page, '#field-opens'))->toBe('08 : 47')
+        ->and(($this->spins)($page))->toBe([['8', '0', '23', '08'], ['47', '0', '59', '47']]);
     ($this->save)($page);
 
     expect(($this->opens)())->toBe('08:47')
@@ -204,6 +226,59 @@ it('saves 12:00 am as 00:00 and 12:00 pm as 12:00 in a 12-hour language', functi
 
     expect(($this->opens)())->toBe($stored);
 })->with(['midnight' => ['am', '00:00'], 'noon' => ['pm', '12:00']]);
+
+it('shows a stored value that isn\'t a time as an empty box, and the form keeps working', function (): void {
+    // Written by a plugin or an import, past the setting's own check.
+    cmSettings(['opens' => '24:00'], 'plugin.courier');
+
+    $page = cmNavigate(($this->signIn)($this->admin), '/admin/settings/plugin.courier');
+    cmWaitUntil($page, "document.getElementById('field-opens') !== null");
+
+    expect(($this->shown)($page, '#field-opens'))->toBe(':')
+        ->and($page->script("() => document.querySelector('input[name=\"values[opens]\"]').value"))->toBe('');
+
+    $page->typeSlowly('#field-opens', '0700', 20);
+    ($this->save)($page);
+
+    expect(($this->opens)())->toBe('07:00');
+    cmNoJavaScriptErrors($page);
+});
+
+it('asks for a required time before it saves, empty or half filled', function (): void {
+    $declared = [
+        ['key' => 'at', 'type' => 'time', 'label' => 'Stamp at', 'description' => 'When to stamp.', 'required' => true],
+        ['key' => 'note', 'type' => 'text', 'label' => 'Note', 'description' => 'A note.'],
+    ];
+    app(SettingsRegistry::class)->group(DeclaredSettings::group('stamper', 'Stamper', 'Stamps.', '1.0.0', $declared), 'tests/stamper');
+    $stored = fn (): ?string => DB::table('settings')->where('group_key', 'plugin.stamper')->value(DB::raw("overrides->>'at'"));
+    $invalid = "() => [...document.querySelectorAll('[data-test=\"time-field\"] [role=spinbutton]')].filter((part) => part.validity.valueMissing).map((part) => part.dataset.part)";
+
+    $page = cmNavigate(($this->signIn)($this->admin), '/admin/settings/plugin.stamper');
+    cmWaitUntil($page, "document.getElementById('field-at') !== null");
+
+    // Empty: each part asks with the browser's own "fill this in", and Save takes the cursor there.
+    expect($page->script($invalid))->toBe(['hour', 'minute']);
+    $page->type('#field-note', 'Stamped');
+    $page->click('[data-test="settings-save"]');
+    $page->wait(1);
+    expect($page->script('() => document.activeElement?.id'))->toBe('field-at')
+        ->and($stored())->toBeNull();
+
+    // Half filled: the empty part asks.
+    $page->typeSlowly('#field-at', '9', 20);
+    expect($page->script($invalid))->toBe(['minute']);
+    $page->click('[data-test="settings-save"]');
+    $page->wait(1);
+    expect($page->script('() => document.activeElement?.id'))->toBe('field-at-minute')
+        ->and($stored())->toBeNull();
+
+    $page->typeSlowly('#field-at-minute', '15', 20);
+    expect($page->script($invalid))->toBe([]);
+    $page->click('[data-test="settings-save"]');
+    cmWaitUntil($page, "document.querySelector('[data-sonner-toast]') !== null");
+
+    expect($stored())->toBe('09:15');
+});
 
 it('saves a business\'s opening hours as typed', function (): void {
     cmSettings(['publisher_type' => 'Restaurant', 'business_street_address' => '12 Aba Road', 'business_locality' => 'Port Harcourt'], SearchAndSocial::KEY);

@@ -70,9 +70,12 @@ function clockOf(locale: string): Clock {
     };
 }
 
-/** A stored "HH:MM" as the box shows it, or every part empty. */
+/** A time as stored: hours 00 to 23, minutes 00 to 59. */
+const STORED = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** A stored "HH:MM" as the box shows it, or every part empty for anything else. */
 function partsOf(value: string, twelve: boolean): Parts {
-    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+    const match = STORED.exec(value);
 
     if (match === null) {
         return { hour: null, minute: null, pm: null };
@@ -149,7 +152,9 @@ export function TimeField({
 }: Props) {
     const [clock] = useState(() => clockOf(adminLocale()));
     const [own, setOwn] = useState(defaultValue);
-    const text = value ?? own;
+    // A value that isn't a time, such as "24:00" from an import, counts as none.
+    const held = value ?? own;
+    const text = STORED.test(held) ? held : '';
     const [parts, setParts] = useState(() => partsOf(text, clock.twelve));
     // The first digit of an hour or a minute, waiting for its second.
     const typed = useRef<{ part: Part; digit: number } | null>(null);
@@ -157,10 +162,7 @@ export function TimeField({
     const order = clock.order.map(({ part }) => part);
 
     // Follow a value the caller changed; a half-filled box is left as it is.
-    if (
-        textOf(parts, clock.twelve) !== text &&
-        (text === '' || /^\d\d:\d\d$/.test(text))
-    ) {
+    if (textOf(parts, clock.twelve) !== text) {
         setParts(partsOf(text, clock.twelve));
     }
 
@@ -229,6 +231,17 @@ export function TimeField({
         }
     };
 
+    /** Am or pm, from the first letter of its word, when only one of them starts with it. */
+    const letter = (typedLetter: string) => {
+        const first = typedLetter.toLocaleLowerCase();
+        const am = clock.am.toLocaleLowerCase().startsWith(first);
+        const pm = clock.pm.toLocaleLowerCase().startsWith(first);
+
+        if (am !== pm) {
+            change({ ...parts, pm });
+        }
+    };
+
     const key = (part: Part, event: KeyboardEvent<HTMLInputElement>) => {
         if (
             event.metaKey ||
@@ -258,14 +271,17 @@ export function TimeField({
                 change({ ...parts, [field]: null });
             }
         } else if (part === 'dayPeriod' && event.key.length === 1) {
-            const letter = event.key.toLocaleLowerCase();
-            const am = clock.am.toLocaleLowerCase().startsWith(letter);
-            const pm = clock.pm.toLocaleLowerCase().startsWith(letter);
-
-            if (am !== pm) {
-                change({ ...parts, pm });
-            }
+            letter(event.key);
         }
+    };
+
+    /** A part's number for a screen reader: the hour or minute, or 0 for am and 1 for pm. */
+    const valueOf = (part: Part): number | null => {
+        if (part === 'dayPeriod') {
+            return parts.pm === null ? null : Number(parts.pm);
+        }
+
+        return parts[part];
     };
 
     const shown = (part: Part): string => {
@@ -312,9 +328,15 @@ export function TimeField({
                         type="text"
                         inputMode={part === 'dayPeriod' ? 'text' : 'numeric'}
                         autoComplete="off"
+                        role="spinbutton"
                         aria-label={clock.names[part]}
-                        aria-required={required || undefined}
+                        aria-valuemin={part === 'dayPeriod' ? 0 : range(part)[0]}
+                        aria-valuemax={part === 'dayPeriod' ? 1 : range(part)[1]}
+                        aria-valuenow={valueOf(part) ?? undefined}
+                        aria-valuetext={shown(part) || undefined}
                         aria-invalid={invalid || undefined}
+                        // An empty part of a required time asks with the browser's own words.
+                        required={required && shown(part) === ''}
                         data-part={part}
                         placeholder={
                             part === 'dayPeriod'
@@ -338,8 +360,22 @@ export function TimeField({
 
                             if (/^\d$/.test(last)) {
                                 digit(part, Number(last));
+                            } else if (part === 'dayPeriod' && last !== '') {
+                                letter(last);
                             }
                         }}
+                        onClick={
+                            part === 'dayPeriod'
+                                ? () =>
+                                      change({
+                                          ...parts,
+                                          pm:
+                                              parts.pm === null
+                                                  ? false
+                                                  : !parts.pm,
+                                      })
+                                : undefined
+                        }
                         onKeyDown={(event) => key(part, event)}
                         onFocus={(event) => {
                             typed.current = null;
