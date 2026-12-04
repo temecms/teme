@@ -23,7 +23,9 @@ declare(strict_types=1);
  *   php scripts/file-headers.php check
  *       Lists covered files whose header is missing or out of order.
  *   php scripts/file-headers.php release <version> [--path=plugins/name]
- *       Replaces `@since next` with the version being released.
+ *       Replaces `@since next` with the version being released, including
+ *       `"$comment": "@since next"` in packages/teme-contracts/schema/*.json
+ *       (issue 619), and reminds to regenerate the generated references.
  *   php scripts/file-headers.php check-release [--path=plugins/name]
  *       Fails when `@since next` is left, as a release tag must never hold it.
  */
@@ -260,6 +262,40 @@ function filesWithNext(?string $extension): array
     return $found;
 }
 
+/**
+ * Schema JSON files under the release paths that still say `"$comment": "@since next"`.
+ *
+ * @return list<string>
+ */
+function schemasWithNext(?string $extension): array
+{
+    $directories = $extension !== null
+        ? [rtrim($extension, '/')]
+        : ['packages/teme-contracts/schema'];
+
+    $found = [];
+
+    foreach ($directories as $directory) {
+        if (! is_dir($directory)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            $path = str_replace('\\', '/', $file->getPathname());
+
+            if (str_ends_with($path, '.json') && preg_match('/"\$comment"\s*:\s*"@since\s+next"/', (string) file_get_contents($path)) === 1) {
+                $found[] = $path;
+            }
+        }
+    }
+
+    sort($found);
+
+    return $found;
+}
+
 function release(string $version, ?string $extension): int
 {
     if (preg_match('/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/', $version) !== 1) {
@@ -275,7 +311,20 @@ function release(string $version, ?string $extension): int
         file_put_contents($path, (string) preg_replace('/@since(\s+)next\b/', '@since${1}'.$version, $source));
     }
 
+    $schemas = schemasWithNext($extension);
+
+    foreach ($schemas as $path) {
+        $source = (string) file_get_contents($path);
+        file_put_contents($path, (string) preg_replace('/("\$comment"\s*:\s*"@since\s+)next(")/', '${1}'.$version.'${2}', $source));
+    }
+
     fwrite(STDOUT, count($files)." files now say @since {$version}.\n");
+
+    if ($schemas !== []) {
+        fwrite(STDOUT, count($schemas)." schema files now say \"\$comment\": \"@since {$version}\".\n");
+    }
+
+    fwrite(STDOUT, "Regenerate the generated references (php artisan teme:docs:contracts and the other teme:docs:* commands).\n");
 
     return 0;
 }
