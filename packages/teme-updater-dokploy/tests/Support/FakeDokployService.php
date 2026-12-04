@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Fixtures\Updates;
+namespace Teme\UpdaterDokploy\Tests\Support;
 
 use Carbon\CarbonImmutable;
 use Teme\Contracts\Updates\PartHealth;
