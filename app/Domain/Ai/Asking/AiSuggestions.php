@@ -4,7 +4,8 @@
  * Where an answer waits for the page that asked (I-320): one entry per
  * request in Laravel's disposable cache (I-261), arrays only, for 15
  * minutes, and a separate entry for a cancel, so the job and the person
- * never overwrite each other. Forgotten once the suggestion is settled.
+ * never overwrite each other, and one for how the job ended. Forgotten once
+ * the suggestion is settled.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -75,6 +76,34 @@ final readonly class AiSuggestions
         $stored = $this->cache->get(self::key($id));
 
         return is_array($stored) ? Suggestion::fromArray($stored) : null;
+    }
+
+    /**
+     * Keeps how a request ended, its figures and what the page is told, before either is written (issue 911), so a
+     * job taken up again after an update finds the answer it was paid for.
+     *
+     * @param  array<string, mixed>  $ending
+     */
+    public function keep(string $id, array $ending): void
+    {
+        $this->cache->put(self::key($id).'.kept', $ending, now()->addMinutes(self::TTL_MINUTES));
+    }
+
+    /**
+     * How the request ended, as keep() kept it, or null when nothing is kept.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function kept(string $id): ?array
+    {
+        $kept = $this->cache->get(self::key($id).'.kept');
+
+        return is_array($kept) ? $kept : null;
+    }
+
+    public function forgetKept(string $id): void
+    {
+        $this->cache->forget(self::key($id).'.kept');
     }
 
     public function forget(string $id): void
