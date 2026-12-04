@@ -53,6 +53,12 @@ final class PagePosition
     /** Inside a theme's region, after its content. @since 1.9.0 */
     public const string REGION_END = 'region_end';
 
+    /** Just before an article's title, where the theme draws it. @since next */
+    public const string BEFORE_TITLE = 'before_title';
+
+    /** Just after an article's title, where the theme draws it. @since next */
+    public const string AFTER_TITLE = 'after_title';
+
     /**
      * The furthest item of a list afterItem() reaches.
      *
@@ -208,6 +214,28 @@ final class PagePosition
     public static function regionEnd(string $slug): self
     {
         return self::insideRegion(self::REGION_END, $slug);
+    }
+
+    /**
+     * Just before an article's title, where the theme draws its title
+     * line. A theme that doesn't draw that line draws nothing here.
+     *
+     * @since next
+     */
+    public static function beforeTitle(): self
+    {
+        return new self(self::BEFORE_TITLE);
+    }
+
+    /**
+     * Just after an article's title, where the theme draws its title line.
+     * The same rules as beforeTitle().
+     *
+     * @since next
+     */
+    public static function afterTitle(): self
+    {
+        return new self(self::AFTER_TITLE);
     }
 
     private static function insideRegion(string $kind, string $slug): self
