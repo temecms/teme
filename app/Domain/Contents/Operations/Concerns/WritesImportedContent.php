@@ -48,6 +48,50 @@ use Teme\Contracts\Settings\SettingsReader;
 trait WritesImportedContent
 {
     /**
+     * The terms of the kept taxonomies an item's working revision holds, in
+     * its order: a taxonomy left behind on a later import keeps what earlier
+     * ones brought, since leaving a kind behind means bringing no more of it,
+     * never deleting what is here (issue 656).
+     *
+     * @param  list<string>  $taxonomies
+     *
+     * @return list<string>
+     */
+    private static function keptTerms(?ContentRevision $current, array $taxonomies): array
+    {
+        $held = $current === null ? [] : $current->terms;
+
+        if ($held === [] || $taxonomies === []) {
+            return [];
+        }
+
+        $kept = DB::table('terms')->whereIn('id', $held)->whereIn('taxonomy', $taxonomies)->pluck('id')->map(strval(...))->all();
+
+        return array_values(array_filter($held, fn (string $id): bool => in_array($id, $kept, true)));
+    }
+
+    /**
+     * The fields with the working revision's primary category kept, when its
+     * taxonomy is kept and the item still holds that term (issue 656).
+     *
+     * @param  array<string, mixed>  $fields
+     * @param  list<string>  $terms
+     * @param  list<string>  $taxonomies
+     *
+     * @return array<string, mixed>
+     */
+    private static function keptPrimaryCategory(array $fields, ?ContentRevision $current, array $terms, array $taxonomies): array
+    {
+        $primary = $current === null || $taxonomies === [] ? null : ($current->fields[BuiltInFields::PRIMARY_CATEGORY] ?? null);
+
+        if (! is_string($primary) || array_key_exists(BuiltInFields::PRIMARY_CATEGORY, $fields) || ! in_array($primary, $terms, true)) {
+            return $fields;
+        }
+
+        return [...$fields, BuiltInFields::PRIMARY_CATEGORY => $primary];
+    }
+
+    /**
      * Writes the item as decided: a revision of the import's when its words,
      * fields, terms or title differ from its working revision's, the same
      * words with new block IDs counting as unchanged; its row's
@@ -64,8 +108,9 @@ trait WritesImportedContent
         $links = [];
         $document = DocumentNormaliser::normalise($item->document, $links);
         $fields = app(FieldValidator::class)->validate($item->type, $item->fields, imported: true);
-        $terms = array_values(array_unique($item->terms));
         $current = $content->working_revision_id === null ? null : ContentRevision::query()->find($content->working_revision_id);
+        $terms = array_values(array_unique([...$item->terms, ...self::keptTerms($current, $item->keptTaxonomies)]));
+        $fields = self::keptPrimaryCategory($fields, $current, $terms, $item->keptTaxonomies);
 
         // A block with the same words as a stored one keeps the stored one's IDs, so the same words are the stored document.
         if ($current !== null && is_array($document['content'] ?? null) && is_array($current->document['content'] ?? null)) {

@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\Facades\DB;
@@ -77,13 +78,21 @@ final readonly class FidelityStep implements StepPhase
             return StepResult::done();
         }
 
+        $left = LeftBehind::of($context->choices);
+        $kept = $this->keptTypes($left);
+
+        // Posts and pages left behind on Choose have no words here to compare; the report lists them as left (issue 656).
+        if ($kept === [] && $left->any()) {
+            return StepResult::done();
+        }
+
         $started = microtime(true);
         $reads = 0;
         $position = $cursor ?? '';
-        $query = ['types' => implode(',', $this->wordpressTypes()), 'statuses' => self::STATUSES, 'include' => 'rendered'];
+        $query = ['types' => implode(',', array_values($kept)), 'statuses' => self::STATUSES, 'include' => 'rendered'];
 
         do {
-            $due = self::due($context->sourceId, $position);
+            $due = self::due($context->sourceId, $position, $left->contentKindsLeft() !== [] ? array_keys($kept) : null);
 
             // A batch cut short is read again from the same place: what it checked is no longer due.
             if (! $this->check($due, $context, $reader, $query, $started, $reads)) {
@@ -99,18 +108,38 @@ final readonly class FidelityStep implements StepPhase
     }
 
     /**
+     * The listed types the run didn't leave behind, by Teme key to WordPress name.
+     *
+     * @return array<string, string>
+     */
+    private function keptTypes(LeftBehind $left): array
+    {
+        $types = [];
+
+        foreach ($this->types->all() as $type) {
+            if ($type->listed && $type->wordpress !== null && ! $left->hasContentType($type->key)) {
+                $types[$type->key] = $type->wordpress;
+            }
+        }
+
+        return $types;
+    }
+
+    /**
      * The next rows after $after whose item, out of the trash, has a
      * working revision other than the one last compared.
      *
+     * @param  list<string>|null  $typeKeys  the Teme types whose items are compared when some were left behind; null for every type
+     *
      * @return list<object>
      */
-    private static function due(string $sourceId, string $after): array
+    private static function due(string $sourceId, string $after, ?array $typeKeys = null): array
     {
         return DB::table('import_map as m')
-            ->join('contents as c', 'c.id', '=', 'm.teme_id')
+            ->join('contents', 'contents.id', '=', 'm.teme_id')
             ->where('m.source_id', $sourceId)->where('m.object_type', self::OBJECT)->where('m.object_id', '>', $after)
-            ->where('m.teme_type', 'content')->whereNull('c.deleted_at')
-            ->whereRaw("c.working_revision_id::text IS DISTINCT FROM (m.facts->>'checked')")
+            ->where('m.teme_type', 'content')->whereNull('contents.deleted_at')->when($typeKeys !== null, fn ($rows) => $rows->whereIn('contents.type', $typeKeys))
+            ->whereRaw("contents.working_revision_id::text IS DISTINCT FROM (m.facts->>'checked')")
             ->orderBy('m.object_id')->limit(self::BATCH)
             ->get(['m.object_id', 'm.teme_id', 'm.facts'])->all();
     }
@@ -201,25 +230,6 @@ final readonly class FidelityStep implements StepPhase
     private function record(ImportContext $context, int $id, string $checked, ?float $lost, ?ImportMessage $message): void
     {
         app(RecordFidelity::class)->execute(new RecordFidelityInput($context->runId, (string) $id, $checked, $lost, $message, $context->actorId()));
-    }
-
-    /**
-     * The WordPress names of the listed types that have one, without the
-     * reusable block.
-     *
-     * @return list<string>
-     */
-    private function wordpressTypes(): array
-    {
-        $types = [];
-
-        foreach ($this->types->all() as $type) {
-            if ($type->listed && $type->wordpress !== null) {
-                $types[] = $type->wordpress;
-            }
-        }
-
-        return $types;
     }
 
     /**

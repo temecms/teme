@@ -134,6 +134,33 @@ export function RunReport({
                 </Notice>
             )}
 
+            {(report.leftBehind?.length ?? 0) > 0 && (
+                <section
+                    aria-labelledby="import-left-behind"
+                    className="grid gap-3"
+                    data-test="import-left-behind"
+                >
+                    <h3
+                        id="import-left-behind"
+                        className="text-body font-semibold"
+                    >
+                        {__('Left behind by your choice')}
+                    </h3>
+                    <dl className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 sm:max-w-(--form-max)">
+                        {report.leftBehind.map((row) => (
+                            <div key={row.key} className="contents">
+                                <dt className="text-ink-2">{row.label}</dt>
+                                <dd className="text-end tabular-nums">
+                                    {row.count === null
+                                        ? __('Not counted')
+                                        : number(row.count)}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+            )}
+
             <section aria-labelledby="import-came" className="grid gap-3">
                 <h3 id="import-came" className="text-body font-semibold">
                     {__('What came across')}

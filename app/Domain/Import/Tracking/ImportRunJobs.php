@@ -20,6 +20,7 @@ use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Jobs\JobState;
 use App\Domain\Jobs\Operations\FailJob;
 use App\Domain\Jobs\Operations\FinishJob;
@@ -95,7 +96,7 @@ final readonly class ImportRunJobs
                 return;
             }
 
-            $steps = $this->steps($run->kind, $run->file_id !== null);
+            $steps = $this->stepsFor($run);
             $index = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
 
             if ($index === false) {
@@ -169,7 +170,7 @@ final readonly class ImportRunJobs
             return;
         }
 
-        $steps = $this->steps($run->kind, $run->file_id !== null);
+        $steps = $this->stepsFor($run);
         $now = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
         $units = self::PHASE_UNITS;
         $total = count($steps) * $units;
@@ -210,15 +211,27 @@ final readonly class ImportRunJobs
     /**
      * Returns the phases a run of this kind goes through, in order: those of
      * a run reading an export file when $fromFile, else those of the
-     * companion's.
+     * companion's, less any phase keys left behind (issue 656).
+     *
+     * @param  list<string>  $leftBehind
      *
      * @return list<ImportPhase>
      */
-    public function steps(ImportRunKind $kind, bool $fromFile = false): array
+    public function steps(ImportRunKind $kind, bool $fromFile = false, array $leftBehind = []): array
     {
-        $skipped = $fromFile ? self::NOT_FROM_FILES : self::ONLY_FROM_FILES;
+        $skipped = [...($fromFile ? self::NOT_FROM_FILES : self::ONLY_FROM_FILES), ...$leftBehind];
 
         return array_values(array_filter($this->phases->all(), fn (ImportPhase $phase): bool => ImportPhases::runs($phase, $kind) && ! in_array($phase->key(), $skipped, true)));
+    }
+
+    /**
+     * The steps this run goes through, with its left-behind kinds applied.
+     *
+     * @return list<ImportPhase>
+     */
+    private function stepsFor(ImportRun $run): array
+    {
+        return $this->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys());
     }
 
     /**
@@ -273,7 +286,7 @@ final readonly class ImportRunJobs
         app(StartJob::class)->execute(new StartJobInput(
             kind: ImportJobKind::KEY,
             label: $this->label($run),
-            total: count($this->steps($run->kind, $run->file_id !== null)) * self::PHASE_UNITS,
+            total: count($this->stepsFor($run)) * self::PHASE_UNITS,
             runType: self::RUN_TYPE,
             runId: (string) $run->id,
             actorId: $actor->userId,

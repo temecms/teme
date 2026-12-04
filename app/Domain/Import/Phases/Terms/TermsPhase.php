@@ -23,8 +23,10 @@ use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\FileReader;
 use App\Domain\Import\Translations\ImportedLanguages;
@@ -36,7 +38,7 @@ use App\Domain\Taxonomy\TermSlugs;
 use App\Domain\Types\Taxonomy;
 use App\Domain\Types\TaxonomyRegistry;
 
-final readonly class TermsPhase implements ListPhase
+final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
 {
     /** WordPress's taxonomy for post formats, which Teme doesn't carry (I-447). */
     public const string POST_FORMAT = 'post_format';
@@ -72,6 +74,16 @@ final readonly class TermsPhase implements ListPhase
     public function identify(ImportList $list, array $item, int|string $key): SourceRef
     {
         return SourceRef::of('term', (int) $item['id']);
+    }
+
+    /**
+     * A category or tag the person left behind: never written, never said (issue 656).
+     */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        $taxonomy = $this->taxonomyFor((string) ($item['taxonomy'] ?? ''), ($item['reader'] ?? false) === true);
+
+        return $taxonomy !== null && LeftBehind::of($context->choices)->hasTaxonomy($taxonomy->key);
     }
 
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult

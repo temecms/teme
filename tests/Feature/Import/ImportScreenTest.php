@@ -191,6 +191,9 @@ it('keeps the choices across the password’s confirmation, so nothing is chosen
         'outside_images' => [],
         'media' => 'download',
         'attachment_pages' => 'file',
+        'left' => [],
+        'left_counts' => [],
+        'drafts' => true,
         'pause' => 1000,
     ];
 

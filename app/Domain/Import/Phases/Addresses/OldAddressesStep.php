@@ -26,6 +26,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -73,10 +74,18 @@ final readonly class OldAddressesStep implements StepPhase
         $started = microtime(true);
         $messages = [];
         $position = $cursor;
+        // What the person left behind on Choose keeps no old address here (issue 656).
+        $left = LeftBehind::of($context->choices);
+        $kinds = array_values(array_intersect(self::KINDS, OldSiteUrls::kindsLeaving($left)));
+
+        if ($kinds === []) {
+            return StepResult::done();
+        }
 
         do {
-            $page = $this->urls->page($reader, self::KINDS, $position);
-            $messages = [...$messages, ...$this->keep($page['kind'], $page['items'], $context, $host)];
+            $page = $this->urls->page($reader, $kinds, $position);
+            $items = array_values(array_filter($page['items'], fn (array $item): bool => ! OldSiteUrls::leftItem($page['kind'], $item, $left)));
+            $messages = [...$messages, ...$this->keep($page['kind'], $items, $context, $host)];
             $position = $page['cursor'];
         } while ($position !== null && microtime(true) - $started < self::BUDGET);
 

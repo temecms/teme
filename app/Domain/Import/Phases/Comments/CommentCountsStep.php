@@ -19,6 +19,7 @@ use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 
 final readonly class CommentCountsStep implements StepPhase
@@ -45,6 +46,10 @@ final readonly class CommentCountsStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::COMMENTS)) {
+            return StepResult::done();
+        }
+
         app(RebuildCommentStats::class)->execute(new RebuildCommentStatsInput($context->actorId()));
 
         return StepResult::done();

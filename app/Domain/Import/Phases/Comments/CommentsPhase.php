@@ -35,16 +35,18 @@ use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\Terms\WordPressText;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportSources;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
-final readonly class CommentsPhase implements ListPhase
+final readonly class CommentsPhase implements ListPhase, PassesOverLeftKinds
 {
     /** The deepest a reply goes: past it, a path passes the thread index's largest entry (I-272). */
     public const int DEEPEST = 50;
@@ -85,6 +87,10 @@ final readonly class CommentsPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::COMMENTS)) {
+            return [];
+        }
+
         // In WordPress's ID order, 500 a page, so a parent is met before its replies.
         return [new ImportList('comments', [], 500)];
     }
@@ -92,6 +98,23 @@ final readonly class CommentsPhase implements ListPhase
     public function identify(ImportList $list, array $item, int|string $key): SourceRef
     {
         return SourceRef::of('comment', (int) $item['id']);
+    }
+
+    /**
+     * A comment on a post or page the person left behind: while posts or
+     * pages are left, a comment whose item this import never brought is
+     * passed over in silence (issue 656).
+     */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        if (LeftBehind::of($context->choices)->contentKindsLeft() === []) {
+            return false;
+        }
+
+        $postId = (int) ($item['post_id'] ?? 0);
+
+        return $this->map->entry($context->sourceId, SourceRef::of('post', $postId)) === null
+            && $this->map->entry($context->sourceId, SourceRef::of('attachment', $postId)) === null;
     }
 
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult
