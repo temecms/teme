@@ -101,11 +101,13 @@ final readonly class ImportPhases
 
     /**
      * The first phase a run of this kind does, or null when none is registered.
+     *
+     * @param  list<string>  $skip  phase keys left behind (issue 656)
      */
-    public function first(ImportRunKind $kind): ?ImportPhase
+    public function first(ImportRunKind $kind, array $skip = []): ?ImportPhase
     {
         foreach ($this->all() as $phase) {
-            if (self::runs($phase, $kind)) {
+            if (self::runs($phase, $kind) && ! in_array($phase->key(), $skip, true)) {
                 return $phase;
             }
         }
@@ -118,18 +120,20 @@ final readonly class ImportPhases
      * the last. For a retired key (RETIRED), the next after its order; for
      * any other key no longer registered, the first: resuming is running
      * again, so starting over costs reads, never duplicates (I-332).
+     *
+     * @param  list<string>  $skip  phase keys left behind (issue 656)
      */
-    public function after(?string $key, ImportRunKind $kind): ?ImportPhase
+    public function after(?string $key, ImportRunKind $kind, array $skip = []): ?ImportPhase
     {
         $current = $key === null ? null : $this->find($key);
         $order = $current?->order() ?? ($key === null ? null : (self::RETIRED[$key] ?? null));
 
         if ($order === null) {
-            return $this->first($kind);
+            return $this->first($kind, $skip);
         }
 
         foreach ($this->all() as $phase) {
-            if ($phase->order() > $order && self::runs($phase, $kind)) {
+            if ($phase->order() > $order && self::runs($phase, $kind) && ! in_array($phase->key(), $skip, true)) {
                 return $phase;
             }
         }
@@ -151,16 +155,26 @@ final readonly class ImportPhases
     /**
      * Returns the phase a run at $key goes on with: that phase, the next
      * after a phase this release retired, or the first for a run not yet
-     * at one or at a key no release knew. Null when nothing is left.
+     * at one or at a key no release knew. Null when nothing is left. A
+     * recorded key that was left behind still resolves to the next phase
+     * after it (issue 656).
+     *
+     * @param  list<string>  $skip  phase keys left behind (issue 656)
      *
      * @since 1.4.0
      */
-    public function resume(?string $key, ImportRunKind $kind): ?ImportPhase
+    public function resume(?string $key, ImportRunKind $kind, array $skip = []): ?ImportPhase
     {
         if ($key !== null && $this->find($key) === null && array_key_exists($key, self::RETIRED)) {
-            return $this->after($key, $kind);
+            return $this->after($key, $kind, $skip);
         }
 
-        return ($key === null ? null : $this->find($key)) ?? $this->first($kind);
+        $current = $key === null ? null : $this->find($key);
+
+        if ($current !== null && ! in_array($current->key(), $skip, true)) {
+            return $current;
+        }
+
+        return $key === null ? $this->first($kind, $skip) : $this->after($key, $kind, $skip);
     }
 }

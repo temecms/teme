@@ -23,6 +23,7 @@ use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\PluginData\PluginDataLists;
 use App\Domain\Import\PluginData\PluginDataReport;
 use App\Domain\Import\Source\SourceReaders;
@@ -590,7 +591,7 @@ final readonly class ImportScreen
      */
     private function steps(ImportRun $run): array
     {
-        $steps = $this->tracking->steps($run->kind, $run->file_id !== null);
+        $steps = $this->tracking->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys());
         $position = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
         $rows = [];
 

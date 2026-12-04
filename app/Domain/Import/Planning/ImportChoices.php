@@ -44,11 +44,15 @@ final readonly class ImportChoices
 
     /**
      * What becomes of a live site's media files: downloaded during the
-     * import, or brought after the articles (#716).
+     * import, brought after the articles, or kept on the old site as links
+     * when media is left behind (issue 656).
      *
      * @since 1.5.0
      */
-    public const array LIVE_MEDIA = ['download', 'later'];
+    public const array LIVE_MEDIA = ['download', 'later', 'links'];
+
+    /** Every kind a live import may leave behind (issue 656). */
+    public const array KINDS = LeftBehind::LIVE;
 
     /** An address's base: words of letters, digits, hyphens and underscores, between slashes. */
     private const string BASE = '/^[a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*)*$/';
@@ -59,7 +63,7 @@ final readonly class ImportChoices
      * Returns what the choices step draws: each choice's options, and its
      * default, for this site's analysis and the person choosing.
      *
-     * @return array{roles: list<array{key: string, value: string}>, roleOptions: list<array{value: string, label: string}>, owner: string, people: list<array{value: string, label: string}>, outsideHosts: list<array{host: string, count: int}>, pause: int, media: string, pauses: list<array{value: int, label: string}>}
+     * @return array{roles: list<array{key: string, value: string}>, roleOptions: list<array{value: string, label: string}>, owner: string, people: list<array{value: string, label: string}>, outsideHosts: list<array{host: string, count: int}>, pause: int, media: string, pauses: list<array{value: int, label: string}>, kinds: list<array{key: string, label: string, count: int|null}>, left: list<string>, drafts: bool}
      */
     public function form(SiteAnalysis $analysis, string $personId): array
     {
@@ -74,6 +78,9 @@ final readonly class ImportChoices
             'pause' => StartImportRun::OPTIONS['pause_ms'],
             'media' => 'download',
             'pauses' => array_map(fn (int $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(self::PAUSES), self::PAUSES),
+            'kinds' => self::kindRows($analysis, LeftBehind::LIVE),
+            'left' => [],
+            'drafts' => true,
         ];
     }
 
@@ -85,15 +92,19 @@ final readonly class ImportChoices
      *
      * @param  array<string, mixed>  $input
      *
-     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, media: string}, pauseMs: int}
+     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, media: string, left: list<string>, left_counts: array<string, int|null>, drafts: bool}, pauseMs: int}
      *
      * @throws ValidationException under each field that doesn't fit
      */
     public function validated(array $input, SiteAnalysis $analysis): array
     {
         $errors = [];
+        [$left, $errors] = self::leftOf($input, LeftBehind::LIVE, $errors);
+        $peopleLeft = in_array('people', $left, true);
 
-        [$roles, $errors] = self::mapped($input, 'roles', array_keys($analysis->customRoles()), [...array_column($this->roles->all(), 'value'), self::NONE], false, 'Choose one of Teme’s roles.', $errors);
+        [$roles, $errors] = $peopleLeft
+            ? [[], $errors]
+            : self::mapped($input, 'roles', array_keys($analysis->customRoles()), [...array_column($this->roles->all(), 'value'), self::NONE], false, 'Choose one of Teme’s roles.', $errors);
 
         $owner = is_scalar($input['owner'] ?? null) ? (string) $input['owner'] : '';
 
@@ -110,6 +121,10 @@ final readonly class ImportChoices
 
         $media = $input['media'] ?? 'download';
 
+        if (in_array('media', $left, true)) {
+            $media = 'links';
+        }
+
         if (! in_array($media, self::LIVE_MEDIA, true)) {
             $errors['media'] = 'Choose how the media files come across.';
         }
@@ -124,6 +139,8 @@ final readonly class ImportChoices
             throw ValidationException::withMessages($errors);
         }
 
+        $left = self::withForcedComments($left);
+
         return [
             'choices' => [
                 // Every role was checked above, so none is empty here.
@@ -131,6 +148,9 @@ final readonly class ImportChoices
                 'owner' => $owner,
                 'outside_images' => $hosts ?? [],
                 'media' => (string) $media,
+                'left' => $left,
+                'left_counts' => self::countsOf($left, $analysis),
+                'drafts' => filter_var($input['drafts'] ?? true, FILTER_VALIDATE_BOOL),
             ],
             'pauseMs' => (int) $pause,
         ];
@@ -146,7 +166,7 @@ final readonly class ImportChoices
      *
      * @param  array<string, mixed>  $last
      *
-     * @return array{owner: string, people: list<array{value: string, label: string}>, pause: int, authors: list<array{login: string, name: string, email: string, items: int, matched: string|null, value: string}>, fileRoles: list<string>, types: list<array{key: string, label: string, count: int, type: string|null, typeLabel: string|null, value: string}>, media: string, categoryBase: string, tagBase: string, categoryExample: string, tagExample: string, polylang: bool, drafts: bool, comments: bool, notes: list<array{kind: string, group: string, count: int, examples: list<string>, sentence: string}>, postCount: int, pageCount: int, mediaCount: int}
+     * @return array{owner: string, people: list<array{value: string, label: string}>, pause: int, authors: list<array{login: string, name: string, email: string, items: int, matched: string|null, value: string}>, fileRoles: list<string>, types: list<array{key: string, label: string, count: int, type: string|null, typeLabel: string|null, value: string}>, media: string, categoryBase: string, tagBase: string, categoryExample: string, tagExample: string, polylang: bool, drafts: bool, comments: bool, notes: list<array{kind: string, group: string, count: int, examples: list<string>, sentence: string}>, postCount: int, pageCount: int, mediaCount: int, kinds: list<array{key: string, label: string, count: int|null}>, left: list<string>}
      */
     public function fileForm(SiteAnalysis $analysis, string $fileId, string $personId, array $last = []): array
     {
@@ -171,6 +191,9 @@ final readonly class ImportChoices
         $examples = $plan === null ? FileAddresses::examples($fileId) : ['categoryExample' => $plan['category_example'], 'tagExample' => $plan['tag_example']];
         $kept = fn (string $key, mixed $default): mixed => array_key_exists($key, $last) && get_debug_type($last[$key]) === get_debug_type($default) ? $last[$key] : $default;
         $types = is_array($last['types'] ?? null) ? $last['types'] : [];
+        $left = is_array($last['left'] ?? null)
+            ? array_values(array_filter($last['left'], fn (mixed $kind): bool => is_string($kind) && in_array($kind, LeftBehind::FILE, true)))
+            : (((bool) $kept('comments', true)) ? [] : ['comments']);
 
         return [
             'owner' => $companion['owner'],
@@ -189,7 +212,9 @@ final readonly class ImportChoices
             'drafts' => (bool) $kept('drafts', true),
             // What a reader's file holds that Teme doesn't bring, shown before the run.
             'notes' => $this->files->notes($fileId),
-            'comments' => (bool) $kept('comments', true),
+            'comments' => ! in_array('comments', $left, true),
+            'kinds' => self::kindRows($analysis, LeftBehind::FILE),
+            'left' => $left,
             ...$this->files->counts($fileId),
         ];
     }
@@ -200,19 +225,28 @@ final readonly class ImportChoices
      *
      * @param  array<string, mixed>  $input
      *
-     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, authors: array<string, string>, media: string, category_base: string, tag_base: string, types: array<string, string|null>, drafts: bool, comments: bool}, pauseMs: int}
+     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, authors: array<string, string>, media: string, category_base: string, tag_base: string, types: array<string, string|null>, drafts: bool, comments: bool, left: list<string>, left_counts: array<string, int|null>}, pauseMs: int}
      *
      * @throws ValidationException under each field that doesn't fit
      */
     public function validatedFile(array $input, SiteAnalysis $analysis, string $fileId): array
     {
         $errors = [];
+        [$left, $errors] = self::leftOf($input, LeftBehind::FILE, $errors);
+        $peopleLeft = in_array('people', $left, true);
 
         try {
-            // A file's media choice has links beside the live ones, so it is checked below.
-            $companion = $this->validated([...$input, 'roles' => [], 'outside_images' => [], 'media' => 'download'], $analysis);
+            // A file's media and left kinds are checked below; live validation still owns owner and pause.
+            $companion = $this->validated([
+                ...$input,
+                'roles' => [],
+                'outside_images' => [],
+                'media' => 'download',
+                // People left relaxes roles the same way a live import does.
+                'left' => $peopleLeft ? ['people'] : [],
+            ], $analysis);
         } catch (ValidationException $refused) {
-            $errors = array_map(fn (array $words): string => (string) $words[0], $refused->errors());
+            $errors = [...$errors, ...array_map(fn (array $words): string => (string) $words[0], $refused->errors())];
             $companion = null;
         }
 
@@ -220,24 +254,30 @@ final readonly class ImportChoices
         $people = array_map(strval(...), array_column($this->authors->all(), 'value'));
         $authors = [];
 
-        foreach ($this->files->authors($fileId) as $author) {
-            $value = is_string($sent[$author['login']] ?? null) ? $sent[$author['login']] : '';
-            [$how, $what] = array_pad(explode(':', $value, 2), 2, '');
-            $fits = match ($how) {
-                'match' => ctype_digit($what) && User::query()->whereKey($what)->exists(),
-                'to' => in_array($what, $people, true),
-                'new' => in_array($what, self::FILE_ROLES, true),
-                default => false,
-            };
+        if (! $peopleLeft) {
+            foreach ($this->files->authors($fileId) as $author) {
+                $value = is_string($sent[$author['login']] ?? null) ? $sent[$author['login']] : '';
+                [$how, $what] = array_pad(explode(':', $value, 2), 2, '');
+                $fits = match ($how) {
+                    'match' => ctype_digit($what) && User::query()->whereKey($what)->exists(),
+                    'to' => in_array($what, $people, true),
+                    'new' => in_array($what, self::FILE_ROLES, true),
+                    default => false,
+                };
 
-            if (! $fits) {
-                $errors["authors.{$author['login']}"] = 'Choose who this author is here.';
+                if (! $fits) {
+                    $errors["authors.{$author['login']}"] = 'Choose who this author is here.';
+                }
+
+                $authors[$author['login']] = $value;
             }
-
-            $authors[$author['login']] = $value;
         }
 
         $media = $input['media'] ?? 'download';
+
+        if (in_array('media', $left, true)) {
+            $media = 'links';
+        }
 
         if (! in_array($media, self::MEDIA, true)) {
             $errors['media'] = 'Choose how the media files come across.';
@@ -273,6 +313,12 @@ final readonly class ImportChoices
             throw ValidationException::withMessages($errors);
         }
 
+        $left = self::withForcedComments($left);
+        // An older form's comments tick still maps onto left when left was not sent.
+        if (! array_key_exists('left', $input) && filter_var($input['comments'] ?? true, FILTER_VALIDATE_BOOL) === false && ! in_array('comments', $left, true)) {
+            $left[] = 'comments';
+        }
+
         return [
             'choices' => [
                 ...$companion['choices'],
@@ -282,7 +328,9 @@ final readonly class ImportChoices
                 'tag_base' => $bases['tag_base'],
                 'types' => $types,
                 'drafts' => filter_var($input['drafts'] ?? true, FILTER_VALIDATE_BOOL),
-                'comments' => filter_var($input['comments'] ?? true, FILTER_VALIDATE_BOOL),
+                'comments' => ! in_array('comments', $left, true),
+                'left' => $left,
+                'left_counts' => self::countsOf($left, $analysis),
             ],
             'pauseMs' => $companion['pauseMs'],
         ];
@@ -404,5 +452,94 @@ final readonly class ImportChoices
     private static function options(array $map): array
     {
         return array_map(fn (string|int $value, string $label): array => ['value' => (string) $value, 'label' => $label], array_keys($map), $map);
+    }
+
+    /**
+     * The kinds the plan draws, each with its count from the analysis.
+     *
+     * @param  list<string>  $allowed
+     *
+     * @return list<array{key: string, label: string, count: int|null}>
+     */
+    private static function kindRows(SiteAnalysis $analysis, array $allowed): array
+    {
+        $counts = [];
+
+        foreach ($analysis->toArray()['comes'] as $row) {
+            $counts[$row['key']] = $row['count'];
+        }
+
+        return array_map(fn (string $kind): array => [
+            'key' => $kind,
+            'label' => LeftBehind::LABELS[$kind] ?? $kind,
+            'count' => $counts[$kind] ?? null,
+        ], $allowed);
+    }
+
+    /**
+     * The left kinds the form sent, checked against those this source offers.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  list<string>  $allowed
+     * @param  array<string, string>  $errors
+     *
+     * @return array{0: list<string>, 1: array<string, string>}
+     */
+    private static function leftOf(array $input, array $allowed, array $errors): array
+    {
+        if (! array_key_exists('left', $input)) {
+            return [[], $errors];
+        }
+
+        $sent = $input['left'];
+        $sent = is_array($sent) ? array_values(array_unique(array_map(fn (mixed $kind): string => is_scalar($kind) ? (string) $kind : '', $sent))) : null;
+
+        if ($sent === null || array_diff($sent, $allowed) !== []) {
+            $errors['left'] = 'Tick only the kinds listed.';
+
+            return [[], $errors];
+        }
+
+        return [array_values(array_filter($sent, fn (string $kind): bool => $kind !== '')), $errors];
+    }
+
+    /**
+     * Comments cannot come without posts or pages: force them left when both are.
+     *
+     * @param  list<string>  $left
+     *
+     * @return list<string>
+     */
+    private static function withForcedComments(array $left): array
+    {
+        if (in_array('posts', $left, true) && in_array('pages', $left, true) && ! in_array('comments', $left, true)) {
+            $left[] = 'comments';
+        }
+
+        return $left;
+    }
+
+    /**
+     * Counts for the report, from the analysis's comes rows.
+     *
+     * @param  list<string>  $left
+     *
+     * @return array<string, int|null>
+     */
+    private static function countsOf(array $left, SiteAnalysis $analysis): array
+    {
+        $counts = [];
+
+        foreach ($analysis->toArray()['comes'] as $row) {
+            $counts[$row['key']] = $row['count'];
+        }
+
+        $out = [];
+
+        foreach ($left as $kind) {
+            $out[$kind] = $counts[$kind] ?? null;
+        }
+
+        return $out;
     }
 }

@@ -67,10 +67,12 @@ final readonly class SiteAnalysis
 
     /**
      * The analysis of a site report, as the companion's analyze answers it.
+     * A live site also lists redirects and site settings among what comes
+     * across (issue 656); an export file does not.
      *
      * @param  array<mixed>  $report
      */
-    public static function fromReport(array $report): self
+    public static function fromReport(array $report, bool $live = true): self
     {
         $sections = self::map($report['sections'] ?? null);
         $contentTypes = self::map($sections['content_types'] ?? null);
@@ -102,6 +104,12 @@ final readonly class SiteAnalysis
             ['key' => 'comments', 'label' => 'Comments', 'count' => is_array(self::map($sections['comments'] ?? null)['by_status_and_type'] ?? null) ? $comments : null],
             ['key' => 'menus', 'label' => 'Menus', 'count' => is_array($menus['menus'] ?? null) ? count($menus['menus']) : null],
         ];
+
+        if ($live) {
+            // Live plan rows with no count in the site report yet (issue 656).
+            $comes[] = ['key' => 'redirects', 'label' => 'Redirects', 'count' => null];
+            $comes[] = ['key' => 'settings', 'label' => 'Site settings', 'count' => null];
+        }
 
         $languages = self::polylangLanguages($report);
 

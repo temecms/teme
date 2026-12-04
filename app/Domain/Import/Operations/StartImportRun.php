@@ -31,6 +31,7 @@ use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
 use App\Domain\Import\Operations\Input\StartImportRunInput;
 use App\Domain\Import\Phases\ImportPhases;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportRuns;
 use App\Domain\Import\Source\FileReader;
 use App\Domain\Security\SecurityEventType;
@@ -136,7 +137,7 @@ final class StartImportRun extends BaseOperation implements RequiresElevation
             'file_id' => $file?->id,
             'kind' => $input->kind,
             'state' => ImportRunState::Running,
-            'phase' => $this->phases->first($input->kind)?->key(),
+            'phase' => $this->phases->first($input->kind, LeftBehind::of($input->choices)->phaseKeys())?->key(),
             'phase_token' => $token,
             // A file's media lanes are frozen here, so a change to the setting never moves a running import's lists (#701).
             'options' => [...self::OPTIONS, ...($file === null ? [] : ['media_lanes' => $this->downloads()]), ...$input->options],

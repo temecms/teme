@@ -50,6 +50,8 @@ it('counts what comes across from the site report (study V §4.0)', function ():
             ['key' => 'people', 'label' => 'People', 'count' => 5],
             ['key' => 'comments', 'label' => 'Comments', 'count' => 231],
             ['key' => 'menus', 'label' => 'Menus', 'count' => 2],
+            ['key' => 'redirects', 'label' => 'Redirects', 'count' => null],
+            ['key' => 'settings', 'label' => 'Site settings', 'count' => null],
         ]);
 });
 
@@ -93,7 +95,7 @@ it('reads counts written as text, and keeps a row for each kind the report doesn
     $analysis = ($this->analysis)()->toArray();
 
     expect($analysis['reportedAt'])->toBeNull()
-        ->and(array_column($analysis['comes'], 'count', 'key'))->toBe(['posts' => 7, 'pages' => null, 'media' => null, 'categories' => null, 'tags' => null, 'people' => 2, 'comments' => null, 'menus' => null])
+        ->and(array_column($analysis['comes'], 'count', 'key'))->toBe(['posts' => 7, 'pages' => null, 'media' => null, 'categories' => null, 'tags' => null, 'people' => 2, 'comments' => null, 'menus' => null, 'redirects' => null, 'settings' => null])
         ->and(array_column($analysis['stays'], 'key'))->toBe(['subscribers'])
         ->and($analysis['seo'])->toBeNull();
 });
@@ -128,7 +130,7 @@ it('never keeps a site’s refusal, so the next look asks again', function (): v
 it('offers each choice from the analysis and from Teme, each with its default (I-1703)', function (): void {
     $form = app(ImportChoices::class)->form(($this->analysis)(), (string) $this->admin->id);
 
-    expect($form)->toBe([
+    expect($form)->toMatchArray([
         'roles' => [['key' => 'wpseo_manager', 'value' => 'editor'], ['key' => 'wpseo_editor', 'value' => 'author']],
         'roleOptions' => [
             ['value' => 'administrator', 'label' => 'Administrator'],
@@ -142,6 +144,8 @@ it('offers each choice from the analysis and from Teme, each with its default (I
         'outsideHosts' => [['host' => 'cdn.partner.example', 'count' => 40], ['host' => 'photos.friend.example', 'count' => 12]],
         'pause' => 1000,
         'media' => 'download',
+        'left' => [],
+        'drafts' => true,
         'pauses' => [
             ['value' => 0, 'label' => 'No pause'],
             ['value' => 500, 'label' => 'Half a second'],
@@ -149,7 +153,7 @@ it('offers each choice from the analysis and from Teme, each with its default (I
             ['value' => 2000, 'label' => 'Two seconds'],
             ['value' => 5000, 'label' => 'Five seconds'],
         ],
-    ]);
+    ])->and(array_column($form['kinds'], 'key'))->toBe(ImportChoices::KINDS);
 });
 
 it('finds the nearest Teme role at or below a custom role, from its capabilities, as the users phase does', function (array $capabilities, ?string $expected): void {
@@ -174,15 +178,14 @@ it('proposes leaving behind the people of a custom role that can’t write (I-17
 it('keeps choices that fit as the run’s choices, with the pause as an option, and ignores menu places and page templates', function (): void {
     $kept = app(ImportChoices::class)->validated(($this->input)(['roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'none']]), ($this->analysis)());
 
-    expect($kept)->toBe([
-        'choices' => [
-            'roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'none'],
-            'owner' => (string) $this->admin->id,
-            'outside_images' => ['cdn.partner.example'],
-            'media' => 'later',
-        ],
-        'pauseMs' => 2000,
-    ]);
+    expect($kept['choices'])->toMatchArray([
+        'roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'none'],
+        'owner' => (string) $this->admin->id,
+        'outside_images' => ['cdn.partner.example'],
+        'media' => 'later',
+        'left' => [],
+        'drafts' => true,
+    ])->and($kept['pauseMs'])->toBe(2000);
 });
 
 it('downloads a live site’s media during the import unless the articles are to come first, and offers both (#716)', function (): void {
@@ -199,7 +202,7 @@ it('refuses a choice that doesn’t fit, under its field, in words', function (s
         'someone who can’t write' => [['owner' => '999999'], 'owner', 'Choose someone who can write on Teme.'],
         'a site not listed' => [['outside_images' => ['evil.example']], 'outside_images', 'Tick only the sites listed.'],
         'a pause not offered' => [['pause' => '750'], 'pause', 'Choose one of the pauses listed.'],
-        'links for a live site (#716)' => [['media' => 'links'], 'media', 'Choose how the media files come across.'],
+        'a media mode it has no word for' => [['media' => 'zip'], 'media', 'Choose how the media files come across.'],
     };
 
     try {
@@ -209,7 +212,7 @@ it('refuses a choice that doesn’t fit, under its field, in words', function (s
         expect($refused->errors())->toBe([$field => [$words]]);
     }
 })->with([
-    'a role Teme lacks', 'someone who can’t write', 'a site not listed', 'a pause not offered', 'links for a live site (#716)',
+    'a role Teme lacks', 'someone who can’t write', 'a site not listed', 'a pause not offered', 'a media mode it has no word for',
 ]);
 
 /**
@@ -249,6 +252,6 @@ it('counts the languages a Polylang site brings among what comes across', functi
     $this->fake->items('languages', ['api' => 1, 'active' => true]);
 
     expect(array_column(($this->analysis)()->toArray()['comes'], 'count', 'key'))->toBe([
-        'posts' => 126, 'pages' => 9, 'media' => 340, 'categories' => 12, 'tags' => 85, 'people' => 5, 'comments' => 231, 'menus' => 2, 'languages' => 5,
+        'posts' => 126, 'pages' => 9, 'media' => 340, 'categories' => 12, 'tags' => 85, 'people' => 5, 'comments' => 231, 'menus' => 2, 'redirects' => null, 'settings' => null, 'languages' => 5,
     ]);
 });

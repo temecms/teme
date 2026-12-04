@@ -110,7 +110,7 @@ final readonly class ImportAnalysis
      */
     private static function ofFile(FileReader $reader): SiteAnalysis
     {
-        return SiteAnalysis::fromReport($reader->report());
+        return SiteAnalysis::fromReport($reader->report(), live: false);
     }
 
     /**
