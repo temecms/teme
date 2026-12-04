@@ -410,6 +410,15 @@ export function TermsPicker({
                           )
                 }
             />
+            {field.storeAs === 'slug' && (
+                <p
+                    id={`${id}-slug-hint`}
+                    data-test="terms-slug-hint"
+                    className="text-small text-ink-2"
+                >
+                    {__('This plugin saves each term’s slug.')}
+                </p>
+            )}
             {stale.length > 0 && (
                 <Notice tone="warn" data-test="terms-picker-stale">
                     {stale.length === 1

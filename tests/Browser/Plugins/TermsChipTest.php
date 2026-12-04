@@ -102,3 +102,14 @@ it('shows a saved slug that a term has as the term’s name, with the slug in qu
 
     cmNoJavaScriptErrors($page);
 });
+
+it('hints that the plugin saves each term’s slug on a storeAs slug field', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard/ads');
+    $page->click('[data-test="area-table"] tbody tr:has-text("Stale ad") [data-action="edit"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="terms-picker-terms"]\') !== null');
+
+    $page->assertSeeIn('[data-test="terms-picker-terms"]', 'This plugin saves each term’s slug.')
+        ->assertPresent('[data-test="terms-slug-hint"]');
+
+    cmNoJavaScriptErrors($page);
+});
