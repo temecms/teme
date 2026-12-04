@@ -1,0 +1,6 @@
+{
+    "name": "tests/tally",
+    "type": "teme-plugin",
+    "require": { "teme/contracts": "*" },
+    "autoload": { "psr-4": { "Tests\\Fixtures\\Plugins\\Tally\\": "src/" } }
+}

@@ -17,6 +17,7 @@ namespace App\Http\Admin;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaEntries;
+use App\Domain\Plugins\Area\AreaPeriods;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
 use App\Domain\Plugins\Area\AreaWords;
@@ -45,7 +46,9 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\HasAreaCounts;
+use Teme\Contracts\Settings\SettingsReader;
 
 final class PluginAreaController extends Controller
 {
@@ -61,7 +64,9 @@ final class PluginAreaController extends Controller
         $personId = (string) $user?->getAuthIdentifier();
         $periodId = $request->query('period');
         $periodId = is_string($periodId) ? $periodId : null;
-        $period = $screen->period($plugin, $frame['current']['id'], $personId, $periodId);
+        [$from, $to] = $this->customRange($request, $periodId);
+        $compares = $user === null ? true : $screen->compares($personId);
+        $period = $screen->period($plugin, $frame['current']['id'], $personId, $periodId, $from, $to, $compares);
         /** @var array<string, array<string, mixed>> $asks */
         $asks = (array) $request->query('t', []);
         $data = [];
@@ -72,7 +77,7 @@ final class PluginAreaController extends Controller
             if (in_array($block['type'], ['figures', 'chart', 'table'], true)) {
                 $ask = is_array($asks[$id] ?? null) ? $asks[$id] : [];
                 // Each block in a group of its own, so each loads on its own (A6).
-                $data["block_{$id}"] = Inertia::defer(fn (): ?array => $screen->data($plugin, $frame['current']['id'], $id, $personId, $ask, $period['id'] ?? null), "block_{$id}");
+                $data["block_{$id}"] = Inertia::defer(fn (): ?array => $screen->data($plugin, $frame['current']['id'], $id, $personId, $ask, $period['id'] ?? null, $from, $to, $compares), "block_{$id}");
             }
         }
 
@@ -306,6 +311,27 @@ final class PluginAreaController extends Controller
 
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
         $fields = CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values']);
+        // A saved record of a kind with statistics gets its Statistics tab, each block deferred (issue 892).
+        $statistics = $id === null ? null : $screen->recordFrame($plugin, $record);
+        $period = null;
+        $blocks = [];
+
+        if ($statistics !== null) {
+            $periodId = $request->query('period');
+            $periodId = is_string($periodId) ? $periodId : null;
+            [$from, $to] = $this->customRange($request, $periodId);
+            $compares = $screen->compares($personId);
+            $period = $screen->periodProps($plugin, $personId, $periodId, $from, $to, $compares);
+
+            // The plugin is asked only once the Statistics tab opens: deferred on `?tab=statistics`, otherwise optional and fetched by the tab.
+            $statisticsOpen = $request->query('tab') === 'statistics';
+
+            foreach ($statistics as $block) {
+                $blockId = (string) $block['id'];
+                $read = fn (): ?array => $screen->recordData($plugin, $record, $id, $blockId, $personId, $period['id'], $from, $to, $compares);
+                $blocks["block_{$blockId}"] = $statisticsOpen ? Inertia::defer($read, "block_{$blockId}") : Inertia::optional($read);
+            }
+        }
 
         return Inertia::render('plugins/record', [
             'plugin' => ['code' => $plugin->code, 'name' => $plugin->label, 'icon' => $screen->iconUrl($plugin)],
@@ -321,7 +347,40 @@ final class PluginAreaController extends Controller
                 'approver' => CodeScripts::approver($user),
                 'websites' => CodeScripts::websites($plugin->code, $fields),
             ],
+            'statistics' => $statistics,
+            'period' => $period,
+            'tab' => $statistics !== null && $request->query('tab') === 'statistics' ? 'statistics' : 'details',
+            ...$blocks,
         ]);
+    }
+
+    /**
+     * A custom range's two dates from the address, or nulls for any other
+     * period. A range core refuses goes back where the person was, with
+     * the plain sentence under `period`; a link opened with no referrer goes
+     * to the same address without `period`, `from` and `to`, never to Home
+     * (issue 891).
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function customRange(Request $request, ?string $periodId): array
+    {
+        if ($periodId !== AreaPeriod::CUSTOM) {
+            return [null, null];
+        }
+
+        $from = $request->query('from');
+        $to = $request->query('to');
+        $from = is_string($from) ? $from : null;
+        $to = is_string($to) ? $to : null;
+        $refused = AreaPeriods::customError($from, $to, app(SettingsReader::class)->string('general', 'timezone'));
+
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['period' => $refused])
+                ->redirectTo($request->headers->get('referer') ?: $request->fullUrlWithoutQuery(['period', 'from', 'to']));
+        }
+
+        return [$from, $to];
     }
 
     /**

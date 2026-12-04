@@ -117,11 +117,32 @@ export type AreaChartData = {
     empty?: boolean;
 };
 
+/** One period of the menu, and the key that chooses it (issue 891). */
+export type AreaPeriodOption = {
+    id: string;
+    label: string;
+    key: string | null;
+};
+
+/** What a chart's label stands for: an hour, a day, a week from Monday, or a month. */
+export type AreaChartUnit = 'hour' | 'day' | 'week' | 'month';
+
 export type AreaPeriodProps = {
     id: string;
     options: { id: string; label: string }[];
+    /** The menu's groups: Days, Months and year, Longer. */
+    groups?: { id: string; label: string; options: AreaPeriodOption[] }[];
+    /** The chosen period's name, as the menu's button shows it. */
+    label?: string;
     range: string;
-    compare: string;
+    /** The comparison sentence; null when the person compares nothing. */
+    compare: string | null;
+    /** The person's Compare switch. */
+    compares?: boolean;
+    unit?: AreaChartUnit;
+    /** A custom range's dates, as Y-m-d; null for any other period. */
+    from?: string | null;
+    to?: string | null;
     timezone: string;
     lower: string;
     before: string;
@@ -278,4 +299,10 @@ export type PluginRecordPageProps = {
             unusable: Record<string, string[]>;
         };
     };
-};
+    /** The record's own statistics blocks (issue 892); null without a Statistics tab. */
+    statistics?: (AreaFiguresBlock | AreaChartBlock)[] | null;
+    /** The period those statistics follow; null without a Statistics tab. */
+    period?: AreaPeriodProps | null;
+    /** The tab the page opens on. */
+    tab?: 'details' | 'statistics';
+} & Record<`block_${string}`, unknown>;

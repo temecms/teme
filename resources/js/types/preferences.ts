@@ -13,6 +13,8 @@ export type Preferences = {
     'lists.per_page': number;
     'appearance.mode': 'light' | 'dark' | 'system';
     'dashboard.getting_started_hidden': boolean;
+    /** The period menu's Compare switch on a plugin's statistics (issue 891). */
+    'plugins.statistics.compare': boolean;
     'dashboard.order': string[];
     'dashboard.hidden': string[];
     'dashboard.sizes': string[];

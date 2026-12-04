@@ -20,7 +20,7 @@ namespace App\Domain\Plugins\Area;
  * @phpstan-type Block array<string, mixed>
  * @phpstan-type Page array{id: string, label: string, blocks: list<array<string, mixed>>}
  * @phpstan-type Section array{id: string, label: string, description: string, fields: list<Field>}
- * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>}
+ * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>}
  */
 final readonly class DeclaredArea
 {
@@ -79,6 +79,8 @@ final readonly class DeclaredArea
                 'plural' => self::string($record, 'plural'),
                 'titleField' => self::string($record, 'titleField'),
                 'sections' => $sections,
+                // The record's own figures and chart, on its Statistics tab (issue 892).
+                'statistics' => array_map(fn (array $block): array => array_filter($block, fn (mixed $value, mixed $key): bool => is_string($key), ARRAY_FILTER_USE_BOTH), self::list(is_array($record['statistics'] ?? null) ? ($record['statistics']['blocks'] ?? null) : null)),
             ];
         }
 
@@ -131,6 +133,20 @@ final readonly class DeclaredArea
     public function record(string $id): ?array
     {
         return array_find($this->records, fn (array $record): bool => $record['id'] === $id);
+    }
+
+    /**
+     * The block with this id among a record's own statistics, or null.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @since next
+     */
+    public function recordBlock(string $record, string $block): ?array
+    {
+        $found = $this->record($record);
+
+        return $found === null ? null : array_find($found['statistics'], fn (array $one): bool => ($one['id'] ?? null) === $block);
     }
 
     /**

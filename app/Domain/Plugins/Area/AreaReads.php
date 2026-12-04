@@ -25,13 +25,17 @@ use App\Domain\Plugins\Columns\PluginColumns;
 use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Contracts\Container\Container;
 use Teme\Contracts\Admin\AreaContext;
 use Teme\Contracts\Admin\Chart;
 use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaCounts;
+use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\HasRecordHeader;
+use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Admin\PluginArea;
@@ -80,10 +84,13 @@ final class AreaReads
      *
      * @return array{items: list<array{id: string, label: string, format: string, value: string|int|float|null, change: float|null}>, failed: string|null, empty?: bool}
      */
-    public function figures(AreaPlugin $plugin, string $page, array $block, AreaContext $context): array
+    public function figures(AreaPlugin $plugin, string $page, array $block, AreaContext $context, ?string $recordId = null): array
     {
         $id = is_string($block['id'] ?? null) ? $block['id'] : '';
-        $given = $this->call($plugin, "figures {$page}/{$id}", fn (PluginArea $data): array => $data->figures($page, $id, $context));
+        // With a record id, $page is the record's kind and the figures are that one record's (issue 892).
+        $given = $recordId !== null
+            ? $this->call($plugin, "record figures {$page}/{$id}", fn (PluginArea $data): array => self::recordStatistics($data)->recordFigures($page, $recordId, $id, $context))
+            : $this->call($plugin, "figures {$page}/{$id}", fn (PluginArea $data): array => $data->figures($page, $id, $context));
 
         if ($given === null) {
             return ['items' => [], 'failed' => $this->failure($plugin)];
@@ -116,15 +123,17 @@ final class AreaReads
             }
 
             $label = AreaWords::text($plugin->code, is_string($item['label'] ?? null) ? $item['label'] : '');
+            $compares = $context->period !== null && $context->period->compares;
 
             $items[] = [
                 'id' => $item['id'],
                 'label' => $label,
                 'format' => $format,
                 'value' => $value === '' ? null : $value,
-                'change' => $change,
+                // Compare off: core drops the change, whatever the plugin sent (issue 891).
+                'change' => $compares || $context->period === null ? $change : null,
                 'thing' => $label !== '' ? mb_strtolower($label) : null,
-                'before' => $context->period !== null ? AreaPeriods::before($context->period->id) : null,
+                'before' => $compares ? AreaPeriods::before($context->period->id) : null,
             ];
         }
 
@@ -144,10 +153,13 @@ final class AreaReads
      *
      * @return array{labels: list<string>, series: list<array{id: string, label: string, values: list<int|float>, dashed: bool}>, failed: string|null, empty?: bool}
      */
-    public function chart(AreaPlugin $plugin, string $page, array $block, AreaContext $context): array
+    public function chart(AreaPlugin $plugin, string $page, array $block, AreaContext $context, ?string $recordId = null): array
     {
         $id = is_string($block['id'] ?? null) ? $block['id'] : '';
-        $given = $this->call($plugin, "chart {$page}/{$id}", fn (PluginArea $data): Chart => $data->chart($page, $id, $context));
+        // With a record id, $page is the record's kind and the chart is that one record's (issue 892).
+        $given = $recordId !== null
+            ? $this->call($plugin, "record chart {$page}/{$id}", fn (PluginArea $data): Chart => self::recordStatistics($data)->recordChart($page, $recordId, $id, $context))
+            : $this->call($plugin, "chart {$page}/{$id}", fn (PluginArea $data): Chart => $data->chart($page, $id, $context));
 
         if (! $given instanceof Chart) {
             return ['labels' => [], 'series' => [], 'failed' => $this->failure($plugin)];
@@ -158,7 +170,8 @@ final class AreaReads
         }
 
         $series = [];
-        $before = $context->period !== null ? AreaPeriods::beforeLabel($context->period->id) : null;
+        // Compare off: no dashed series, whatever the plugin sent (issue 891).
+        $before = $context->period !== null && $context->period->compares ? AreaPeriods::beforeLabel($context->period->id) : null;
 
         foreach (is_array($block['series'] ?? null) ? $block['series'] : [] as $one) {
             if (! is_array($one) || ! is_string($one['id'] ?? null)) {
@@ -187,6 +200,84 @@ final class AreaReads
             'series' => $series,
             'failed' => null,
         ];
+    }
+
+    /**
+     * One record's figures for a figures block of its Statistics tab, shaped
+     * as a page's figures are; the block's line when the plugin has no
+     * record statistics, throws or runs over (issue 892).
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @return array{items: list<array{id: string, label: string, format: string, value: string|int|float|null, change: float|null}>, failed: string|null, empty?: bool}
+     *
+     * @since next
+     */
+    public function recordFigures(AreaPlugin $plugin, string $record, string $id, array $block, AreaContext $context): array
+    {
+        return $this->figures($plugin, $record, $block, $context, $id);
+    }
+
+    /**
+     * One record's chart for the chart block of its Statistics tab, shaped as
+     * a page's chart is; the block's line when it can't be read (issue 892).
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @return array{labels: list<string>, series: list<array{id: string, label: string, values: list<int|float>, dashed: bool}>, failed: string|null, empty?: bool}
+     *
+     * @since next
+     */
+    public function recordChart(AreaPlugin $plugin, string $record, string $id, array $block, AreaContext $context): array
+    {
+        return $this->chart($plugin, $record, $block, $context, $id);
+    }
+
+    /**
+     * The area as record statistics, or a refusal recorded as the plugin's
+     * fault when it declares them without the interface.
+     */
+    private static function recordStatistics(PluginArea $data): HasRecordStatistics
+    {
+        if (! $data instanceof HasRecordStatistics) {
+            throw new AreaAnswerRefused('The plugin declares record statistics but doesn’t implement HasRecordStatistics.');
+        }
+
+        return $data;
+    }
+
+    /**
+     * The first day the plugin has data for, as Y-m-d, or null when it
+     * doesn't say, says something else, or the read fails; a day after
+     * today reads as today.
+     *
+     * @since next
+     */
+    public function earliest(AreaPlugin $plugin, AreaContext $context): ?string
+    {
+        if (! $plugin->data instanceof HasAreaEarliest) {
+            return null;
+        }
+
+        $given = $this->call($plugin, 'earliest', fn (PluginArea $data): ?string => $data instanceof HasAreaEarliest ? $data->earliest($context) : null);
+
+        if ($given === null) {
+            return null;
+        }
+
+        $date = is_string($given) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $given) === 1
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $given, new DateTimeZone($context->timezone !== '' ? $context->timezone : 'UTC'))
+            : false;
+
+        if ($date === false || $date->format('Y-m-d') !== $given) {
+            $this->fault($plugin, new AreaAnswerRefused('The earliest day answered with the wrong shape.'));
+
+            return null;
+        }
+
+        $today = (new DateTimeImmutable('now', $date->getTimezone()))->format('Y-m-d');
+
+        return min($given, $today);
     }
 
     /**
