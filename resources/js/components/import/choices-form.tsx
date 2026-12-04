@@ -2,7 +2,6 @@ import type { FormComponentRef } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
-import { KindList } from '@/components/import/kind-list';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,11 +27,14 @@ export function ChoicesForm({
     siteId,
     form,
     remembered,
+    left,
     resume = false,
 }: {
     siteId: string;
     form: ChoicesFormView;
     remembered: RememberedChoices | null;
+    /** The kinds left behind, ticked under What comes across (issue 656). */
+    left: string[];
     /** Send the form once at once: a start the password's confirmation interrupted. */
     resume?: boolean;
 }) {
@@ -45,9 +47,6 @@ export function ChoicesForm({
     );
 
     const [media, setMedia] = useState<string>(remembered?.media ?? form.media);
-    const [left, setLeft] = useState<string[]>(
-        remembered?.left ?? form.left ?? [],
-    );
     const [drafts, setDrafts] = useState(
         remembered?.drafts ?? form.drafts ?? true,
     );
@@ -55,6 +54,15 @@ export function ChoicesForm({
     const peopleLeft = left.includes('people');
 
     const formRef = useRef<FormComponentRef>(null);
+
+    // Media left behind stay on the old site as links; ticked again, the default comes back.
+    useEffect(() => {
+        if (mediaLeft) {
+            setMedia('links');
+        } else {
+            setMedia((current) => (current === 'links' ? form.media : current));
+        }
+    }, [mediaLeft, form.media]);
 
     // Carries the start on once the person is back from confirming their password.
     useEffect(() => {
@@ -71,25 +79,15 @@ export function ChoicesForm({
         >
             {({ processing, errors }) => (
                 <>
-                    <fieldset className={GROUP}>
-                        <legend className={LEGEND}>
-                            {__('What comes across')}
-                        </legend>
-                        <KindList
-                            kinds={form.kinds}
-                            left={left}
-                            selectable
-                            onLeftChange={(next) => {
-                                setLeft(next);
-                                if (next.includes('media')) {
-                                    setMedia('links');
-                                } else if (media === 'links') {
-                                    setMedia(form.media);
-                                }
-                            }}
+                    {left.map((kind) => (
+                        <input
+                            key={kind}
+                            type="hidden"
+                            name="left[]"
+                            value={kind}
                         />
-                        <InputError message={errors.left} />
-                    </fieldset>
+                    ))}
+                    <InputError message={errors.left} />
 
                     <FieldInline
                         htmlFor="import-drafts"

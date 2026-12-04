@@ -73,13 +73,13 @@ export function SiteAnalysis({
     siteId,
     plan,
     siteTimezone,
-    /** When Choose owns the ticks, skip the read-only comes list. */
-    omitComes = false,
+    kinds,
 }: {
     siteId: string;
     plan: ImportPlan;
     siteTimezone: string;
-    omitComes?: boolean;
+    /** On Choose: the list with its ticks, in place of the plain list. */
+    kinds?: ReactNode;
 }) {
     const { analysis, problem } = plan;
 
@@ -119,27 +119,26 @@ export function SiteAnalysis({
                         </Notice>
                     )}
 
-                    {!omitComes && (
-                        <Section
-                            id="import-comes"
-                            title={__('What comes across')}
-                        >
-                            <KindList kinds={analysis.comes} />
+                    <Section id="import-comes" title={__('What comes across')}>
+                        {kinds ?? <KindList kinds={analysis.comes} />}
+                        <p>
+                            {kinds === undefined
+                                ? __(
+                                      'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
+                                  )
+                                : __(
+                                      'Every old address keeps working: at the same address, or through a permanent redirect to its new one. An address of something you leave behind answers “not found” after the switch.',
+                                  )}
+                        </p>
+                        {analysis.seo !== null && (
                             <p>
                                 {__(
-                                    'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
+                                    'Each post’s and page’s own SEO fields come from :plugin.',
+                                    { plugin: analysis.seo },
                                 )}
                             </p>
-                            {analysis.seo !== null && (
-                                <p>
-                                    {__(
-                                        'Each post’s and page’s own SEO fields come from :plugin.',
-                                        { plugin: analysis.seo },
-                                    )}
-                                </p>
-                            )}
-                        </Section>
-                    )}
+                        )}
+                    </Section>
 
                     <Section id="import-stays" title={__('Not imported')}>
                         {analysis.stays.length === 0 ? (

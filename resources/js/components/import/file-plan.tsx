@@ -338,6 +338,11 @@ function FileChoices({
                                 }
                             }}
                         />
+                        <p className="text-small text-ink-2">
+                            {__(
+                                'An address of something you leave behind answers “not found” after the switch.',
+                            )}
+                        </p>
                         <InputError message={errors.left} />
                     </fieldset>
 
@@ -468,110 +473,132 @@ function FileChoices({
                     </fieldset>
 
                     {!mediaLeft && (
-                    <fieldset
-                        className={GROUP}
-                        aria-describedby="import-media-error"
-                    >
-                        <legend className={LEGEND}>{__('Media files')}</legend>
-                        <p className="text-small text-ink-2">
-                            {__(
-                                'The file lists :n media files; the files themselves are on the old site.',
-                                {
-                                    n: (form.mediaCount ?? 0).toLocaleString(),
-                                },
-                            )}
-                        </p>
-                        {!siteAnswers && copyReady && (
-                            <Notice tone="ok" data-test="import-copy-ready">
-                                {__(
-                                    ':host doesn’t answer, but the pictures come from the uploads copy.',
-                                    { host },
-                                )}
-                            </Notice>
-                        )}
-                        {!answers && (
-                            <Notice
-                                tone="warn"
-                                data-test="import-old-site-silent"
-                                action={
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={checking}
-                                        onClick={onCheckAgain}
-                                        data-test="import-old-site-check-again"
-                                    >
-                                        {checking
-                                            ? __('Checking…')
-                                            : __('Check again')}
-                                    </Button>
-                                }
-                            >
-                                {__(
-                                    ':host doesn’t answer. Teme can’t download the media files from it. Bring the site back for the import, or keep them as links and add them later.',
-                                    { host },
-                                )}
-                            </Notice>
-                        )}
-                        <RadioGroup
-                            name="media"
-                            value={media}
-                            onValueChange={setMedia}
+                        <fieldset
+                            className={GROUP}
+                            aria-describedby="import-media-error"
                         >
-                            <div className="flex flex-wrap items-center gap-2">
+                            <legend className={LEGEND}>
+                                {__('Media files')}
+                            </legend>
+                            <p className="text-small text-ink-2">
+                                {__(
+                                    'The file lists :n media files; the files themselves are on the old site.',
+                                    {
+                                        n: (
+                                            form.mediaCount ?? 0
+                                        ).toLocaleString(),
+                                    },
+                                )}
+                            </p>
+                            {!siteAnswers && copyReady && (
+                                <Notice tone="ok" data-test="import-copy-ready">
+                                    {__(
+                                        ':host doesn’t answer, but the pictures come from the uploads copy.',
+                                        { host },
+                                    )}
+                                </Notice>
+                            )}
+                            {!answers && (
+                                <Notice
+                                    tone="warn"
+                                    data-test="import-old-site-silent"
+                                    action={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={checking}
+                                            onClick={onCheckAgain}
+                                            data-test="import-old-site-check-again"
+                                        >
+                                            {checking
+                                                ? __('Checking…')
+                                                : __('Check again')}
+                                        </Button>
+                                    }
+                                >
+                                    {__(
+                                        ':host doesn’t answer. Teme can’t download the media files from it. Bring the site back for the import, or keep them as links and add them later.',
+                                        { host },
+                                    )}
+                                </Notice>
+                            )}
+                            <RadioGroup
+                                name="media"
+                                value={media}
+                                onValueChange={setMedia}
+                            >
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <RadioGroupChoice
+                                        id="import-media-download"
+                                        value="download"
+                                        disabled={!answers}
+                                        label={__('Download them from :host', {
+                                            host,
+                                        })}
+                                    />
+                                    {siteAnswers && (
+                                        <StatusPill
+                                            tone="ok"
+                                            data-test="import-old-site-answers"
+                                        >
+                                            {__(':host answers', { host })}
+                                        </StatusPill>
+                                    )}
+                                </div>
                                 <RadioGroupChoice
-                                    id="import-media-download"
-                                    value="download"
+                                    id="import-media-later"
+                                    value="later"
                                     disabled={!answers}
-                                    label={__('Download them from :host', {
+                                    label={__(
+                                        'Bring the articles first, then the pictures',
+                                    )}
+                                    description={__(
+                                        'Posts show their pictures from :host until each is copied here',
+                                        { host },
+                                    )}
+                                />
+                                <RadioGroupChoice
+                                    id="import-media-links"
+                                    value="links"
+                                    label={__('Keep them on :host as links', {
                                         host,
                                     })}
+                                    description={__(
+                                        'Pictures break when the old site closes',
+                                    )}
                                 />
-                                {siteAnswers && (
-                                    <StatusPill
-                                        tone="ok"
-                                        data-test="import-old-site-answers"
-                                    >
-                                        {__(':host answers', { host })}
-                                    </StatusPill>
-                                )}
-                            </div>
-                            <RadioGroupChoice
-                                id="import-media-later"
-                                value="later"
-                                disabled={!answers}
-                                label={__(
-                                    'Bring the articles first, then the pictures',
-                                )}
-                                description={__(
-                                    'Posts show their pictures from :host until each is copied here',
-                                    { host },
-                                )}
+                            </RadioGroup>
+                            <InputError
+                                id="import-media-error"
+                                message={errors.media}
                             />
-                            <RadioGroupChoice
-                                id="import-media-links"
-                                value="links"
-                                label={__('Keep them on :host as links', {
-                                    host,
-                                })}
-                                description={__(
-                                    'Pictures break when the old site closes',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="import-media-error"
-                            message={errors.media}
-                        />
-                    </fieldset>
+                        </fieldset>
                     )}
 
                     {mediaLeft && (
                         <input type="hidden" name="media" value="links" />
                     )}
 
-                    <input type="hidden" name="owner" value={form.owner} />
+                    {peopleLeft ? (
+                        <Field
+                            htmlFor="import-owner"
+                            label={__('Items whose author is gone')}
+                            help={__(
+                                'Every item belongs to this person, because people were left behind.',
+                            )}
+                            error={errors.owner}
+                        >
+                            <SelectField
+                                id="import-owner"
+                                name="owner"
+                                options={form.people}
+                                defaultValue={form.owner}
+                            />
+                        </Field>
+                    ) : (
+                        <input type="hidden" name="owner" value={form.owner} />
+                    )}
                     <input
                         type="hidden"
                         name="pause"

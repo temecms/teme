@@ -56,7 +56,7 @@ The counts are as of the site report. If the site has changed since, run Tools â
 
 Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it on the old site: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or **Leaving behind:** and the kinds you left. Catch-ups keep those choices. Changing the ticks later means a full import again, not a catch-up; the plan says so.
 
-- Untick **posts** and **pages** both, and comments stay behind too.
+- Untick **posts** or **pages**, and their old addresses answer "not found" after the switch; links to them in other items stay as links to the old site. Untick both, and comments stay behind too.
 - Untick **media**, and pictures stay on the old site as links (featured images keep showing from there).
 - Untick **people**, and every item belongs to the person you choose under **Items whose author is gone**.
 - Untick **categories** or **tags**, and posts come without them; their old addresses get no redirect.

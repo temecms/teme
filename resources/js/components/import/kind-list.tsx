@@ -14,7 +14,7 @@ function effectOf(key: string): string {
         case 'posts':
         case 'pages':
             return __(
-                'Links to them in other items stay as links to the old site.',
+                'Their old addresses answer “not found” after the switch. Links to them in other items stay as links to the old site.',
             );
         case 'media':
             return __(
@@ -51,12 +51,15 @@ export function KindList({
     left: initialLeft = [],
     selectable = false,
     name = 'left',
+    inputs = true,
     onLeftChange,
 }: {
     kinds: ImportKindRow[];
     left?: string[];
     selectable?: boolean;
     name?: string;
+    /** Whether the list draws its own hidden left[] inputs; off when a form elsewhere sends them. */
+    inputs?: boolean;
     onLeftChange?: (left: string[]) => void;
 }) {
     const [left, setLeft] = useState<string[]>(initialLeft);
@@ -65,8 +68,7 @@ export function KindList({
         setLeft(initialLeft);
     }, [initialLeft.join('|')]);
 
-    const forcedComments =
-        left.includes('posts') && left.includes('pages');
+    const forcedComments = left.includes('posts') && left.includes('pages');
 
     const effective = useMemo(() => {
         if (forcedComments && !left.includes('comments')) {
@@ -99,7 +101,10 @@ export function KindList({
         .map((row) => row.label);
 
     return (
-        <div data-test="import-kinds" className="grid w-full gap-2 sm:max-w-(--form-max)">
+        <div
+            data-test="import-kinds"
+            className="grid w-full gap-2 sm:max-w-(--form-max)"
+        >
             <ul className="grid gap-2">
                 {kinds.map((row) => {
                     const behind = effective.includes(row.key);
@@ -120,7 +125,10 @@ export function KindList({
                                         }
                                     />
                                 ) : (
-                                    <span className="size-4 shrink-0" aria-hidden />
+                                    <span
+                                        className="size-4 shrink-0"
+                                        aria-hidden
+                                    />
                                 )}
                                 <label
                                     htmlFor={
@@ -128,7 +136,7 @@ export function KindList({
                                             ? `import-kind-${row.key}`
                                             : undefined
                                     }
-                                    className="min-w-0 flex-1 text-ink-2"
+                                    className="text-ink-2 min-w-0 flex-1"
                                 >
                                     {row.label}
                                 </label>
@@ -155,6 +163,7 @@ export function KindList({
                 })}
             </ul>
             {selectable &&
+                inputs &&
                 effective.map((kind) => (
                     <input
                         key={kind}
@@ -170,10 +179,9 @@ export function KindList({
                 >
                     {leftLabels.length === 0
                         ? __('Bringing everything')
-                        : __(
-                              'Leaving behind: :kinds',
-                              { kinds: leftLabels.join(', ') },
-                          )}
+                        : __('Leaving behind: :kinds', {
+                              kinds: leftLabels.join(', '),
+                          })}
                 </p>
             )}
             {selectable && (

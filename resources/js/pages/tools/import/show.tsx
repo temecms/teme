@@ -12,6 +12,7 @@ import { ChoicesForm } from '@/components/import/choices-form';
 import { ConnectForm } from '@/components/import/connect-form';
 import { FilePlan } from '@/components/import/file-plan';
 import { ImportSteps } from '@/components/import/import-steps';
+import { KindList } from '@/components/import/kind-list';
 import { OtherHostsForm } from '@/components/import/other-hosts-form';
 import {
     RunProgress,
@@ -101,6 +102,32 @@ function Plan({
     }
 
     return (
+        <ReadyPlan
+            siteId={siteId}
+            plan={plan}
+            siteTimezone={siteTimezone}
+            listedHosts={listedHosts}
+        />
+    );
+}
+
+/** The plan with its analysis: What comes across holds the ticks Your choices sends (issue 656). */
+function ReadyPlan({
+    siteId,
+    plan,
+    siteTimezone,
+    listedHosts,
+}: {
+    siteId: string;
+    plan: ImportPlan;
+    siteTimezone: string;
+    listedHosts: string[];
+}) {
+    const [left, setLeft] = useState<string[]>(
+        plan.remembered?.left ?? plan.form?.left ?? [],
+    );
+
+    return (
         <>
             <OtherHostsForm
                 siteId={siteId}
@@ -113,7 +140,17 @@ function Plan({
                 siteId={siteId}
                 plan={plan}
                 siteTimezone={siteTimezone}
-                omitComes={plan.form !== null}
+                kinds={
+                    plan.form === null ? undefined : (
+                        <KindList
+                            kinds={plan.form.kinds}
+                            left={left}
+                            selectable
+                            inputs={false}
+                            onLeftChange={setLeft}
+                        />
+                    )
+                }
             />
 
             {plan.form !== null && (
@@ -137,6 +174,7 @@ function Plan({
                                 siteId={siteId}
                                 form={plan.form}
                                 remembered={plan.remembered}
+                                left={left}
                                 resume={plan.resumeStart}
                             />
                         </div>

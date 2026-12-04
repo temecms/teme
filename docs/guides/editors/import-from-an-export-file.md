@@ -47,8 +47,8 @@ If the plan has the wrong file, choose **Use another file**.
 
 Under **Your choices**, every row of **What comes across** starts ticked. Untick a kind to leave it in the file: a yellow line under the row says what that does to the rest, and the list ends with **Bringing everything** or **Leaving behind:** and the kinds you left. A later import of a newer file keeps those choices until you change them. Changing the ticks later means a full import again, not catching up from a newer file; the plan says so.
 
-- Untick **posts** and **pages** both, and comments stay behind too.
-- Untick **media**, and pictures stay on the old site as links.
+- Untick **posts** or **pages**, and their old addresses answer "not found" after the switch; links to them in other items stay as links to the old site. Untick both, and comments stay behind too.
+- Untick **media**, and pictures stay on the old site as links (featured images keep showing from there).
 - Untick **people**, and every item belongs to the person you choose under **Items whose author is gone**.
 - Untick **categories** or **tags**, and posts come without them; their old addresses get no redirect.
 
@@ -60,6 +60,7 @@ Under **Your choices**, the plan asks what the file can't say. Teme uses these f
 
 - **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
 - **Authors**: each author in the file is matched by email to a person on this site. Choose for each one: the person here, adding them with a role, or crediting their posts and pages to someone. The import emails no one. Shown when people are ticked.
+- **Items whose author is gone**: shown when people are left behind. Every item belongs to the person you choose.
 - **Drafts, scheduled and private items**: whether those statuses come with the posts and pages.
 - **Custom types**: each custom type Teme has, when the file holds such items.
 - **Media files**: the file lists the media, but the files themselves are on the old site. Shown when media is ticked. Download them from it while it answers, bring the articles first and the pictures after, or keep them there as links. Links break when the old site closes. The plan says whether the old site answers now.
