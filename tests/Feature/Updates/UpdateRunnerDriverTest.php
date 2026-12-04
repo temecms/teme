@@ -287,3 +287,27 @@ it('counts nothing for a host that can’t be read just now, and carries on when
 
     expect(($this->row)()->status)->toBe('done');
 });
+
+it('records the deploy step as started and switches back when the driver refuses after asking without having said it began', function (): void {
+    $this->platform->deployments[] = new Deployment('old', DeploymentState::Succeeded, null, new DateTimeImmutable, new DateTimeImmutable);
+    $this->platform->saysItBegan = false;
+    $this->platform->refuseDeploy = true;
+    ($this->request)();
+
+    ($this->tick)();
+
+    // The ask was recorded before the refusal was passed on, so the switch back has its record and its mark.
+    expect(($this->states)()['deploy'])->toBe('failed')
+        ->and(($this->entry)('deploy')['mark'])->toBe('old')
+        ->and(($this->states)()['check'])->toBe('failed');
+
+    ($this->ticks)(5);
+
+    expect($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 again']);
+
+    $this->site = '0.1.0-rc.14';
+    ($this->ticks)(8);
+
+    expect(($this->row)()->status)->toBe('failed')
+        ->and(($this->row)()->error)->toBe('The host refused the deploy.');
+});
