@@ -182,7 +182,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PluginList::class, '1.0.0'],
     [PageInsertionContributor::class, '1.0.0'],
     [PageInsertion::class, '1.0.0'],
-    [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0']],
+    [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0', 'beforeTitle' => 'next', 'afterTitle' => 'next']],
     [PageFacts::class, '1.0.0'],
     [InlineScripts::class, '1.0.0'],
     [SiteAi::class, '1.0.0'],
