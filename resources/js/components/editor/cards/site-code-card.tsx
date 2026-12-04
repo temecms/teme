@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/collapsible';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Textarea } from '@/components/ui/textarea';
+import { websiteKinds } from '@/components/fields/ad-websites';
 import { __ } from '@/lib/i18n';
 import type { ContentEditPage } from '@/types';
 import { CardField, CardFrame } from './card-frame';
@@ -29,6 +30,34 @@ function hostsOf(value: unknown): string[] {
     return Array.isArray(value)
         ? value.filter((host): host is string => typeof host === 'string')
         : [];
+}
+
+/**
+ * Each kind's websites as the card shows them (issue 883): those it names
+ * for the kind, then the hosts kept from before kinds, which join every
+ * kind, as they did.
+ */
+function websitesOf(attrs: Record<string, unknown>): Record<string, string[]> {
+    const named =
+        typeof attrs.websites === 'object' && attrs.websites !== null
+            ? (attrs.websites as Record<string, unknown>)
+            : {};
+    const kept = hostsOf(attrs.origins);
+
+    return Object.fromEntries(
+        websiteKinds().map(({ kind }) => [
+            kind,
+            [...new Set([...hostsOf(named[kind]), ...kept])],
+        ]),
+    );
+}
+
+/** A kind's lines as typed, made the hosts a card keeps. */
+function linesToHosts(lines: string): string[] {
+    return lines
+        .split('\n')
+        .map((host) => host.trim())
+        .filter((host) => host !== '');
 }
 
 /**
@@ -110,16 +139,23 @@ export function SiteCodeCard({
 
 /**
  * A Custom HTML card's settings, for someone who may manage site code: the
- * hosts its code connects to, folded away. Anyone else is told who
- * may change it.
+ * websites its code loads from, by kind, folded away (issue 883). Anyone
+ * else is told who may change it.
  */
 export function SiteCodeSettings({
     attrs,
     update: updateAttributes,
 }: CardSettingsProps) {
     const { manages, locked } = useCodeRights();
-    // The lines as typed, so an empty line being written survives; the card keeps the hosts.
-    const [hosts, setHosts] = useState(() => hostsOf(attrs.origins).join('\n'));
+    // Each kind's lines as typed, so an empty line being written survives; the card keeps the hosts.
+    const [lines, setLines] = useState<Record<string, string>>(() =>
+        Object.fromEntries(
+            Object.entries(websitesOf(attrs)).map(([kind, hosts]) => [
+                kind,
+                hosts.join('\n'),
+            ]),
+        ),
+    );
 
     if (!manages || locked) {
         return (
@@ -135,10 +171,26 @@ export function SiteCodeSettings({
         );
     }
 
+    // A change to one kind writes every kind's websites, so the hosts kept from before become each kind's own.
+    const change = (kind: string, value: string) => {
+        const next = { ...lines, [kind]: value };
+        setLines(next);
+        updateAttributes({
+            origins: [],
+            websites: Object.fromEntries(
+                Object.entries(next)
+                    .map(([one, typed]) => [one, linesToHosts(typed)])
+                    .filter(([, hosts]) => hosts.length > 0),
+            ),
+        });
+    };
+
     return (
         <>
             <Collapsible
-                defaultOpen={hostsOf(attrs.origins).length > 0}
+                defaultOpen={Object.values(websitesOf(attrs)).some(
+                    (hosts) => hosts.length > 0,
+                )}
                 className="group grid gap-2"
             >
                 <CollapsibleTrigger className="text-small text-ink-2 hover:text-ink flex items-center gap-1 text-left">
@@ -148,33 +200,35 @@ export function SiteCodeSettings({
                     />
                     {__('More: hosts this code loads from')}
                 </CollapsibleTrigger>
-                <CollapsibleContent>
-                    <CardField
-                        label={__('Hosts it connects to')}
-                        hint={__(
-                            'One a line, such as securepubads.g.doubleclick.net. Hosts the code names itself are found without this.',
-                        )}
-                    >
-                        {(props) => (
-                            <Textarea
-                                {...props}
-                                rows={3}
-                                autoGrow
-                                spellCheck={false}
-                                value={hosts}
-                                onChange={(event) => {
-                                    setHosts(event.target.value);
-                                    updateAttributes({
-                                        origins: event.target.value
-                                            .split('\n')
-                                            .map((host) => host.trim())
-                                            .filter((host) => host !== ''),
-                                    });
-                                }}
-                                className="font-mono"
-                            />
-                        )}
-                    </CardField>
+                <CollapsibleContent asChild>
+                    <fieldset className="grid gap-3">
+                        <legend className="text-small text-ink mb-1 font-medium">
+                            {__('Hosts it connects to')}
+                        </legend>
+                        <p className="text-small text-ink-3">
+                            {__(
+                                'One a line, such as securepubads.g.doubleclick.net. Hosts the code names itself are found without this.',
+                            )}
+                        </p>
+                        {websiteKinds().map(({ kind, label }) => (
+                            <CardField key={kind} label={label}>
+                                {(props) => (
+                                    <Textarea
+                                        {...props}
+                                        rows={1}
+                                        autoGrow
+                                        spellCheck={false}
+                                        value={lines[kind] ?? ''}
+                                        onChange={(event) =>
+                                            change(kind, event.target.value)
+                                        }
+                                        className="font-mono"
+                                        data-test={`site-code-card-websites-${kind}`}
+                                    />
+                                )}
+                            </CardField>
+                        ))}
+                    </fieldset>
                 </CollapsibleContent>
             </Collapsible>
             <p className="text-small text-ink-3">

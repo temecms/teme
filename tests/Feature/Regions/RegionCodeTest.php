@@ -98,6 +98,8 @@ it('writes nothing when an editor tries to change a card’s hosts', function (a
         ->and(ContentRevision::query()->count())->toBe($revisions);
 })->with([
     'hosts' => [['origins' => ['evil.example.com']]],
+    'websites' => [['websites' => ['script' => ['evil.example.com']]]],
+    'websites that aren\'t a map' => [['websites' => 'evil.example.com']],
 ]);
 
 it('drops an on attribute sent by anyone, since a card has no switch', function (User $who): void {
@@ -144,6 +146,19 @@ it('lets an editor move a card, keeping its code, and never shows the code to th
     docSave($this->region, $this->editor, docWith(docText('Above'), ...$session->document['content']));
 
     expect(($this->held)()[$this->id])->toBe(['code' => '<b>ad</b>', 'origins' => ['ads.example.com']])
+        ->and(scLog())->toHaveCount(1);
+});
+
+it('keeps a card\'s websites by kind when an editor moves it, hides them from the editor, and logs them', function (): void {
+    scElevated(fn (): Content => docSave($this->region, $this->admin, docWith(['type' => 'site-code', 'attrs' => ['id' => $this->id, 'code' => '<b>ad</b>', 'origins' => [], 'websites' => ['frame' => ['Show.AdNet.example'], 'script' => ['tag.adnet.example']]]])));
+    $session = EditorSession::for($this->region->id, (string) $this->editor->id);
+
+    expect(json_encode($session?->document, JSON_UNESCAPED_SLASHES))->not->toContain('adnet.example')
+        ->and(scLog()[0]['context'])->toMatchArray(['after_websites' => 'script:tag.adnet.example frame:show.adnet.example', 'before_websites' => '']);
+
+    docSave($this->region, $this->editor, docWith(docText('Above'), ...$session->document['content']));
+
+    expect(($this->held)()[$this->id])->toBe(['code' => '<b>ad</b>', 'origins' => [], 'websites' => ['script' => ['tag.adnet.example'], 'frame' => ['show.adnet.example']]])
         ->and(scLog())->toHaveCount(1);
 });
 

@@ -53,6 +53,28 @@ export function websiteKind(kind: PluginWebsiteRow['kind']): string {
 }
 
 /**
+ * Each kind of website site code or a Custom HTML card may name, its
+ * field's label, and whether it shows before the rarer kinds are opened
+ * (issues 872 and 883).
+ */
+export function websiteKinds(): {
+    kind: string;
+    label: string;
+    first: boolean;
+}[] {
+    return [
+        { kind: 'script', label: __('Scripts from'), first: true },
+        { kind: 'connect', label: __('Connects to'), first: true },
+        { kind: 'frame', label: __('Frames from'), first: true },
+        { kind: 'img', label: __('Images from'), first: true },
+        { kind: 'style', label: __('Styles from'), first: false },
+        { kind: 'font', label: __('Fonts from'), first: false },
+        { kind: 'media', label: __('Audio and video from'), first: false },
+        { kind: 'form', label: __('Forms sent to'), first: false },
+    ];
+}
+
+/**
  * Sends a decision on a website, asking for the password in place when its
  * window has closed (bootstrap/app.php answers 423), then sending the same
  * decision again.

@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Site\Policy\PagePolicy;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Policy\PolicyHeaders;
 
 uses(RefreshDatabase::class);
@@ -28,9 +30,9 @@ beforeEach(function (): void {
     $this->id = (string) Str::ulid();
 
     // The default theme's region after the article, published by an administrator with one Custom HTML card holding this code.
-    $this->place = function (string $code, array $origins = []): void {
-        scElevated(function () use ($code, $origins): void {
-            regionSave($this->region, $this->admin, [['type' => 'site-code', 'attrs' => ['id' => $this->id, 'code' => $code, 'origins' => $origins]]]);
+    $this->place = function (string $code, array $origins = [], array $websites = []): void {
+        scElevated(function () use ($code, $origins, $websites): void {
+            regionSave($this->region, $this->admin, [['type' => 'site-code', 'attrs' => ['id' => $this->id, 'code' => $code, 'origins' => $origins, ...($websites === [] ? [] : ['websites' => $websites])]]]);
             listsPublish($this->region, $this->admin);
         });
     };
@@ -54,6 +56,29 @@ it('draws the card’s code exactly as written, and gives the page its hashes an
         ->and(PolicyHeaders::sources($policy, 'script-src'))->toContain(PagePolicy::hash('window.x=1'), PagePolicy::hash('go()'), "'unsafe-hashes'", 'https://ads.example')
         ->and($policy)->toContain('cdn.ads.example');
 });
+
+it('gives each website the card names only its own kind of the page\'s policy, and a host kept from before every kind', function (): void {
+    ($this->place)($this->ad, ['old.example.com'], ['frame' => ['show.adnet.example'], 'connect' => ['bid.adnet.example']]);
+
+    $policy = PolicyHeaders::of(addrGet('/a-story/')->assertOk());
+
+    expect(PolicyHeaders::sources($policy, 'frame-src'))->toContain('https://show.adnet.example', 'https://old.example.com')
+        ->and(PolicyHeaders::sources($policy, 'connect-src'))->toContain('https://bid.adnet.example', 'https://old.example.com')
+        ->and(PolicyHeaders::sources($policy, 'script-src'))->toContain('https://old.example.com')->not->toContain('https://show.adnet.example')->not->toContain('https://bid.adnet.example')
+        ->and(PolicyHeaders::sources($policy, 'img-src'))->not->toContain('https://show.adnet.example')->not->toContain('https://bid.adnet.example');
+});
+
+it('refuses a card\'s website a person couldn\'t allow for ads, and a kind that isn\'t one, writing nothing', function (array $websites, string $message): void {
+    $revisions = ContentRevision::query()->count();
+
+    expect(fn () => ($this->place)($this->ad, [], $websites))->toThrow(ValidationException::class, $message)
+        ->and(ContentRevision::query()->count())->toBe($revisions);
+})->with([
+    'a shared host' => [['script' => ['cdn.jsdelivr.net']], 'is a shared host'],
+    'a public suffix\'s wildcard' => [['frame' => ['*.co.uk']], 'covers websites anyone can register'],
+    'a port' => [['img' => ['pix.adnet.example:8443']], 'isn’t a website’s name'],
+    'no such kind' => [['worker' => ['w.adnet.example']], 'Name websites for scripts'],
+]);
 
 it('draws nothing, and fails nothing, for a card that holds no code', function (): void {
     ($this->place)('');

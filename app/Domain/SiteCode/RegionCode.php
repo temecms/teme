@@ -14,12 +14,13 @@ declare(strict_types=1);
 
 namespace App\Domain\SiteCode;
 
+use App\Domain\Site\Insertions\Websites\WebsiteRules;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * The code a region's Custom HTML cards hold (docs/architecture/security.md).
- * Each card keeps its own `code` and the `origins` it connects to; only someone who may manage site code adds or changes them.
+ * Each card keeps its own `code`, the `origins` it connects to for every kind, and its `websites` by kind (issue 883); only someone who may manage site code adds or changes them.
  * Everyone else's documents come in with the code hidden, as null, and
  * leave with the code each card had before; a card new to the region holds
  * none.
@@ -42,12 +43,12 @@ final class RegionCode
     }
 
     /**
-     * Each card's code and origins, by its node ID; a card without an ID
-     * by "new:N", so it counts as added.
+     * Each card's code, origins and, when it names any, websites by kind,
+     * by its node ID; a card without an ID by "new:N", so it counts as added.
      *
      * @param  array<mixed>  $document
      *
-     * @return array<string, array{code: string, origins: list<string>}>
+     * @return array<string, array{code: string, origins: list<string>, websites?: array<string, list<string>>}>
      */
     public static function of(array $document): array
     {
@@ -74,7 +75,7 @@ final class RegionCode
      * @param  array<mixed>  $before
      * @param  array<mixed>  $after
      *
-     * @return list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>}, after: array{code: string, origins: list<string>}}>
+     * @return list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>, websites?: array<string, list<string>>}, after: array{code: string, origins: list<string>, websites?: array<string, list<string>>}}>
      */
     public static function changes(array $before, array $after): array
     {
@@ -104,7 +105,7 @@ final class RegionCode
     /**
      * The changes that put code on the site or alter it, without removals.
      *
-     * @param  list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>}, after: array{code: string, origins: list<string>}}>  $changes
+     * @param  list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>, websites?: array<string, list<string>>}, after: array{code: string, origins: list<string>, websites?: array<string, list<string>>}}>  $changes
      */
     public static function addsOrChanges(array $changes): bool
     {
@@ -112,8 +113,8 @@ final class RegionCode
     }
 
     /**
-     * The document with every card's code and origins hidden, for whoever
-     * may not read them.
+     * The document with every card's code, origins and websites hidden, for
+     * whoever may not read them.
      *
      * @param  array<mixed>  $document
      *
@@ -122,7 +123,7 @@ final class RegionCode
     public static function redact(array $document): array
     {
         return self::walk($document, function (array $node): array {
-            $node['attrs'] = [...(is_array($node['attrs'] ?? null) ? $node['attrs'] : []), 'code' => null, 'origins' => []];
+            $node['attrs'] = [...(is_array($node['attrs'] ?? null) ? $node['attrs'] : []), 'code' => null, 'origins' => [], 'websites' => []];
 
             return $node;
         });
@@ -159,17 +160,20 @@ final class RegionCode
             $was = $kept[$id] ?? self::NONE;
             $code = $attrs['code'] ?? null;
             $origins = $attrs['origins'] ?? null;
+            $websites = $attrs['websites'] ?? null;
 
             if ((is_string($code) && $code !== '' && $code !== $was['code'])
                 || (! is_string($code) && $code !== null)
                 || (is_array($origins) && $origins !== [] && self::origins($origins) !== $was['origins'])
-                || ($origins !== null && ! is_array($origins))) {
+                || ($origins !== null && ! is_array($origins))
+                || (is_array($websites) && $websites !== [] && self::websites($websites) !== ($was['websites'] ?? []))
+                || ($websites !== null && ! is_array($websites))) {
                 throw new AuthorizationException($refusal);
             }
 
             // A card no longer has an on or off, so one that is sent is dropped.
             unset($attrs['on']);
-            $node['attrs'] = [...$attrs, 'code' => $was['code'] === '' ? null : $was['code'], 'origins' => $was['origins']];
+            $node['attrs'] = [...$attrs, 'code' => $was['code'] === '' ? null : $was['code'], 'origins' => $was['origins'], 'websites' => $was['websites'] ?? []];
 
             return $node;
         });
@@ -192,24 +196,52 @@ final class RegionCode
     }
 
     /**
-     * @param  array<mixed>  $attrs
+     * Websites by kind as a card keeps them (issue 883): each kind's hosts
+     * made plain as WebsiteRules::plain() makes them, each once, the kinds in
+     * SiteCodePolicy::KINDS's order; an unknown kind, or one with none, is
+     * left out.
      *
-     * @return array{code: string, origins: list<string>}
+     * @return array<string, list<string>>
      */
-    private static function held(array $attrs): array
+    public static function websites(mixed $websites): array
     {
-        return [
-            'code' => is_string($attrs['code'] ?? null) ? $attrs['code'] : '',
-            'origins' => self::origins($attrs['origins'] ?? []),
-        ];
+        $kept = [];
+
+        foreach (array_keys(SiteCodePolicy::KINDS) as $kind) {
+            $given = is_array($websites) && is_array($websites[$kind] ?? null) ? $websites[$kind] : [];
+            $hosts = array_map(fn (mixed $host): string => WebsiteRules::plain(is_string($host) ? $host : ''), $given);
+            $hosts = array_values(array_unique(array_filter($hosts, fn (string $host): bool => $host !== '')));
+
+            if ($hosts !== []) {
+                $kept[$kind] = $hosts;
+            }
+        }
+
+        return $kept;
     }
 
     /**
-     * @param  array{code: string, origins: list<string>}  $held
+     * @param  array<mixed>  $attrs
+     *
+     * @return array{code: string, origins: list<string>, websites?: array<string, list<string>>}
+     */
+    private static function held(array $attrs): array
+    {
+        $held = [
+            'code' => is_string($attrs['code'] ?? null) ? $attrs['code'] : '',
+            'origins' => self::origins($attrs['origins'] ?? []),
+        ];
+        $websites = self::websites($attrs['websites'] ?? []);
+
+        return $websites === [] ? $held : [...$held, 'websites' => $websites];
+    }
+
+    /**
+     * @param  array{code: string, origins: list<string>, websites?: array<string, list<string>>}  $held
      */
     private static function empty(array $held): bool
     {
-        return $held['code'] === '' && $held['origins'] === [];
+        return $held['code'] === '' && $held['origins'] === [] && ($held['websites'] ?? []) === [];
     }
 
     /**

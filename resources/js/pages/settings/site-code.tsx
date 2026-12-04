@@ -10,6 +10,7 @@ import {
     useWebsiteDecision,
     websiteKind,
 } from '@/components/fields/ad-websites';
+import { websiteKinds } from '@/components/fields/ad-websites';
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
@@ -295,20 +296,6 @@ function ChangeLine({
             </span>
         </li>
     );
-}
-
-/** Each kind of website an entry may name, its field's label, and whether it shows before More kinds is opened (issue 872). */
-function websiteKinds(): { kind: string; label: string; first: boolean }[] {
-    return [
-        { kind: 'script', label: __('Scripts from'), first: true },
-        { kind: 'connect', label: __('Connects to'), first: true },
-        { kind: 'frame', label: __('Frames from'), first: true },
-        { kind: 'img', label: __('Images from'), first: true },
-        { kind: 'style', label: __('Styles from'), first: false },
-        { kind: 'font', label: __('Fonts from'), first: false },
-        { kind: 'media', label: __('Audio and video from'), first: false },
-        { kind: 'form', label: __('Forms sent to'), first: false },
-    ];
 }
 
 /** One kind's websites, one a line. */
