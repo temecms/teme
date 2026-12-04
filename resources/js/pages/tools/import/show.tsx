@@ -113,6 +113,7 @@ function Plan({
                 siteId={siteId}
                 plan={plan}
                 siteTimezone={siteTimezone}
+                omitComes={plan.form !== null}
             />
 
             {plan.form !== null && (

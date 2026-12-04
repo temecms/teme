@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ImportSourceController from '@/actions/App/Http/Admin/Tools/Import/ImportSourceController';
+import { KindList } from '@/components/import/kind-list';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Notice } from '@/components/ui/notice';
@@ -72,10 +73,13 @@ export function SiteAnalysis({
     siteId,
     plan,
     siteTimezone,
+    /** When Choose owns the ticks, skip the read-only comes list. */
+    omitComes = false,
 }: {
     siteId: string;
     plan: ImportPlan;
     siteTimezone: string;
+    omitComes?: boolean;
 }) {
     const { analysis, problem } = plan;
 
@@ -115,33 +119,27 @@ export function SiteAnalysis({
                         </Notice>
                     )}
 
-                    <Section id="import-comes" title={__('What comes across')}>
-                        <dl className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 sm:max-w-(--form-max)">
-                            {analysis.comes.map((row) => (
-                                <div key={row.key} className="contents">
-                                    <dt className="text-ink-2">{row.label}</dt>
-                                    <dd className="text-end tabular-nums">
-                                        {row.count === null
-                                            ? __('Not counted in the report')
-                                            : row.count.toLocaleString()}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                        <p>
-                            {__(
-                                'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
-                            )}
-                        </p>
-                        {analysis.seo !== null && (
+                    {!omitComes && (
+                        <Section
+                            id="import-comes"
+                            title={__('What comes across')}
+                        >
+                            <KindList kinds={analysis.comes} />
                             <p>
                                 {__(
-                                    'Each post’s and page’s own SEO fields come from :plugin.',
-                                    { plugin: analysis.seo },
+                                    'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
                                 )}
                             </p>
-                        )}
-                    </Section>
+                            {analysis.seo !== null && (
+                                <p>
+                                    {__(
+                                        'Each post’s and page’s own SEO fields come from :plugin.',
+                                        { plugin: analysis.seo },
+                                    )}
+                                </p>
+                            )}
+                        </Section>
+                    )}
 
                     <Section id="import-stays" title={__('Not imported')}>
                         {analysis.stays.length === 0 ? (

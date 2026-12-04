@@ -3,6 +3,7 @@ import { Form, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
+import { KindList } from '@/components/import/kind-list';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -103,19 +104,9 @@ export function FilePlan({
                     </Button>
                 }
             >
-                <dl className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 sm:max-w-(--form-max)">
-                    {analysis.comes.map((row) => (
-                        <div key={row.key} className="contents">
-                            <dt className="text-ink-2">{row.label}</dt>
-                            <dd className="text-end tabular-nums">
-                                {(row.count ?? 0).toLocaleString()}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
                 <p>
                     {__(
-                        'Every item keeps its address from the file: each one answers at the same address on Teme.',
+                        'Tick what to bring under Your choices. Every item keeps its address from the file: each one answers at the same address on Teme.',
                     )}
                     {analysis.seo !== null &&
                         ' ' +
@@ -311,7 +302,9 @@ function FileChoices({
     }, [answers, form.media]);
 
     const [drafts, setDrafts] = useState(form.drafts);
-    const [comments, setComments] = useState(form.comments);
+    const [left, setLeft] = useState<string[]>(form.left ?? []);
+    const mediaLeft = left.includes('media');
+    const peopleLeft = left.includes('people');
     const [types, setTypes] = useState<string[]>(
         form.types
             .filter((type) => type.type !== null && type.value !== '')
@@ -328,7 +321,27 @@ function FileChoices({
         >
             {({ processing, errors }) => (
                 <>
-                    {form.authors.length > 0 && (
+                    <fieldset className={GROUP}>
+                        <legend className={LEGEND}>
+                            {__('What comes across')}
+                        </legend>
+                        <KindList
+                            kinds={form.kinds}
+                            left={left}
+                            selectable
+                            onLeftChange={(next) => {
+                                setLeft(next);
+                                if (next.includes('media')) {
+                                    setMedia('links');
+                                } else if (media === 'links' && answers) {
+                                    setMedia(form.media);
+                                }
+                            }}
+                        />
+                        <InputError message={errors.left} />
+                    </fieldset>
+
+                    {form.authors.length > 0 && !peopleLeft && (
                         <fieldset className={GROUP}>
                             <legend className={LEGEND}>{__('Authors')}</legend>
                             <p className="text-small text-ink-2">
@@ -447,25 +460,14 @@ function FileChoices({
                             name="drafts"
                             value={drafts ? '1' : '0'}
                         />
-                        <FieldInline
-                            htmlFor="import-comments"
-                            label={__('Comments')}
-                        >
-                            <Checkbox
-                                id="import-comments"
-                                checked={comments}
-                                onCheckedChange={(checked) =>
-                                    setComments(checked === true)
-                                }
-                            />
-                        </FieldInline>
                         <input
                             type="hidden"
                             name="comments"
-                            value={comments ? '1' : '0'}
+                            value={left.includes('comments') ? '0' : '1'}
                         />
                     </fieldset>
 
+                    {!mediaLeft && (
                     <fieldset
                         className={GROUP}
                         aria-describedby="import-media-error"
@@ -563,6 +565,11 @@ function FileChoices({
                             message={errors.media}
                         />
                     </fieldset>
+                    )}
+
+                    {mediaLeft && (
+                        <input type="hidden" name="media" value="links" />
+                    )}
 
                     <input type="hidden" name="owner" value={form.owner} />
                     <input

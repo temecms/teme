@@ -2,6 +2,7 @@ import type { FormComponentRef } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
+import { KindList } from '@/components/import/kind-list';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -44,6 +45,14 @@ export function ChoicesForm({
     );
 
     const [media, setMedia] = useState<string>(remembered?.media ?? form.media);
+    const [left, setLeft] = useState<string[]>(
+        remembered?.left ?? form.left ?? [],
+    );
+    const [drafts, setDrafts] = useState(
+        remembered?.drafts ?? form.drafts ?? true,
+    );
+    const mediaLeft = left.includes('media');
+    const peopleLeft = left.includes('people');
 
     const formRef = useRef<FormComponentRef>(null);
 
@@ -62,7 +71,45 @@ export function ChoicesForm({
         >
             {({ processing, errors }) => (
                 <>
-                    {form.roles.length > 0 && (
+                    <fieldset className={GROUP}>
+                        <legend className={LEGEND}>
+                            {__('What comes across')}
+                        </legend>
+                        <KindList
+                            kinds={form.kinds}
+                            left={left}
+                            selectable
+                            onLeftChange={(next) => {
+                                setLeft(next);
+                                if (next.includes('media')) {
+                                    setMedia('links');
+                                } else if (media === 'links') {
+                                    setMedia(form.media);
+                                }
+                            }}
+                        />
+                        <InputError message={errors.left} />
+                    </fieldset>
+
+                    <FieldInline
+                        htmlFor="import-drafts"
+                        label={__('Include drafts and scheduled items')}
+                    >
+                        <Checkbox
+                            id="import-drafts"
+                            checked={drafts}
+                            onCheckedChange={(checked) =>
+                                setDrafts(checked === true)
+                            }
+                        />
+                    </FieldInline>
+                    <input
+                        type="hidden"
+                        name="drafts"
+                        value={drafts ? '1' : '0'}
+                    />
+
+                    {form.roles.length > 0 && !peopleLeft && (
                         <fieldset
                             className={GROUP}
                             aria-describedby="import-roles-error"
@@ -100,9 +147,15 @@ export function ChoicesForm({
                     <Field
                         htmlFor="import-owner"
                         label={__('Items whose author is gone')}
-                        help={__(
-                            'Posts and pages whose WordPress author was deleted belong to this person.',
-                        )}
+                        help={
+                            peopleLeft
+                                ? __(
+                                      'Every item belongs to this person, because people were left behind.',
+                                  )
+                                : __(
+                                      'Posts and pages whose WordPress author was deleted belong to this person.',
+                                  )
+                        }
                         error={errors.owner}
                     >
                         <SelectField
@@ -172,37 +225,46 @@ export function ChoicesForm({
                         </fieldset>
                     )}
 
-                    <fieldset
-                        className={GROUP}
-                        aria-describedby="import-media-error"
-                    >
-                        <legend className={LEGEND}>{__('Media files')}</legend>
-                        <RadioGroup
-                            name="media"
-                            value={media}
-                            onValueChange={setMedia}
+                    {!mediaLeft && (
+                        <fieldset
+                            className={GROUP}
+                            aria-describedby="import-media-error"
                         >
-                            <RadioGroupChoice
-                                id="import-media-download"
-                                value="download"
-                                label={__('Download them with the articles')}
+                            <legend className={LEGEND}>
+                                {__('Media files')}
+                            </legend>
+                            <RadioGroup
+                                name="media"
+                                value={media}
+                                onValueChange={setMedia}
+                            >
+                                <RadioGroupChoice
+                                    id="import-media-download"
+                                    value="download"
+                                    label={__(
+                                        'Download them with the articles',
+                                    )}
+                                />
+                                <RadioGroupChoice
+                                    id="import-media-later"
+                                    value="later"
+                                    label={__(
+                                        'Bring the articles first, then the pictures',
+                                    )}
+                                    description={__(
+                                        'Posts show their pictures from the old site until each is copied here',
+                                    )}
+                                />
+                            </RadioGroup>
+                            <InputError
+                                id="import-media-error"
+                                message={errors.media}
                             />
-                            <RadioGroupChoice
-                                id="import-media-later"
-                                value="later"
-                                label={__(
-                                    'Bring the articles first, then the pictures',
-                                )}
-                                description={__(
-                                    'Posts show their pictures from the old site until each is copied here',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="import-media-error"
-                            message={errors.media}
-                        />
-                    </fieldset>
+                        </fieldset>
+                    )}
+                    {mediaLeft && (
+                        <input type="hidden" name="media" value="links" />
+                    )}
 
                     <Field
                         htmlFor="import-pause"
