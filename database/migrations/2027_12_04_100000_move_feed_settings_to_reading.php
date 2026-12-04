@@ -3,6 +3,11 @@
 /**
  * Migration: moves the feed settings from the seo group to reading.
  *
+ * The feed settings (how many items, the full text or the excerpt) move from
+ * Settings › Search and social to Settings › Reading (issue 444). A value a
+ * site saved keeps its value; a key it never saved stays unsaved. Live and
+ * draft values move alike. Recorded as the system's change, for both groups.
+ *
  * @package Teme
  * @since   0.7.0-alpha.2
  * @license MIT
@@ -16,12 +21,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/*
- * The feed settings (how many items, the full text or the excerpt) move from
- * Settings › Search and social to Settings › Reading (issue 444). A value a
- * site saved keeps its value; a key it never saved stays unsaved. Live and
- * draft values move alike. Recorded as the system's change, for both groups.
- */
 return new class extends Migration
 {
     /** @var list<string> */
