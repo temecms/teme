@@ -384,7 +384,20 @@ export function TermsPicker({
                     };
                 })}
                 onValueChange={(next) => onChange(next.map((one) => one.value))}
-                removeLabel={(item) => __('Remove :name', { name: item.label })}
+                removeLabel={(item) =>
+                    stale.includes(item.value)
+                        ? __(
+                              'Remove :slug, which isn’t a :singular on this site now',
+                              {
+                                  slug: item.value,
+                                  singular: field.taxonomySingular ?? '',
+                              },
+                          )
+                        : __('Remove :name', { name: item.label })
+                }
+                aria-describedby={
+                    field.storeAs === 'slug' ? `${id}-slug-hint` : undefined
+                }
                 placeholder={__('Search the site’s :plural', { plural })}
                 searchPlaceholder={__('Search the site’s :plural', { plural })}
                 search={{
@@ -416,7 +429,13 @@ export function TermsPicker({
                     data-test="terms-slug-hint"
                     className="text-small text-ink-2"
                 >
-                    {__('This plugin saves each term’s slug.')}
+                    {__(
+                        ':plugin saves each :singular’s slug, the short form in its address, such as “rivers-state-budget”, not its ID. If you rename a :singular later, the slug :plugin saved stays the old one: come back here and choose the :singular again.',
+                        {
+                            plugin: field.plugin ?? '',
+                            singular: field.taxonomySingular ?? '',
+                        },
+                    )}
                 </p>
             )}
             {stale.length > 0 && (
