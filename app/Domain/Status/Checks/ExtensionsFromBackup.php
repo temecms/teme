@@ -67,8 +67,8 @@ final readonly class ExtensionsFromBackup implements StatusCheck
     }
 
     /**
-     * The packages a restore asked for that failed or were cancelled and are
-     * neither installed nor asked for again since, by name.
+     * The packages the last restore asked for that failed and are
+     * neither installed nor asked for again since, a cancelled request being a package left out, by name.
      *
      * @return list<string>
      */
@@ -80,11 +80,12 @@ final readonly class ExtensionsFromBackup implements StatusCheck
 
         $installed = array_keys($this->extensions->folderPackages());
         $names = [];
+        // A restore replaces the list of the one before; leaving a package out is cancelling its request, which clears it.
         $rows = DB::table('restored_extensions')
             ->leftJoin('extension_requests', 'extension_requests.id', '=', 'restored_extensions.request_id')
             ->where(fn ($query) => $query
                 ->where('restored_extensions.state', RestoredExtensionQueue::FAILED)
-                ->orWhereIn('extension_requests.status', [RequestStatus::Failed->value, RequestStatus::Cancelled->value]))
+                ->orWhere('extension_requests.status', RequestStatus::Failed->value))
             ->orderBy('restored_extensions.created_at')
             ->get(['restored_extensions.package', 'restored_extensions.created_at']);
 

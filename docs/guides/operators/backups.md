@@ -15,7 +15,8 @@ A backup holds:
 
 - the database;
 - the media: every original and every variant;
-- the application key, so a restored site can read what it had encrypted.
+- the application key, so a restored site can read what it had encrypted;
+- the list of plugins and themes installed from the admin, with their versions (not their code).
 
 When your media is in object storage, a backup holds the database, the application key and the list of every original with its checksum, but not the files themselves: they stay in the bucket, and Tools › Backups says so. Turn on versioning or replication at your storage provider, or keep the originals on the server, where the backup holds them, and only the variants in the bucket. See [Media in object storage](object-storage.md).
 

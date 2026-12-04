@@ -6,9 +6,13 @@ use App\Domain\Backups\BackupSite;
 use App\Domain\Backups\BackupTrigger;
 use App\Domain\Backups\Restore\RestoreRequest;
 use App\Domain\Backups\Restore\RestoreSite;
+use App\Domain\Backups\Tools\BackupSnapshots;
+use App\Domain\Backups\Tools\PostgresTools;
+use App\Domain\Backups\Tools\Restic;
 use App\Domain\Status\Checks\ExtensionsFromBackup;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -59,6 +63,7 @@ it('asks for the backup’s plugins and themes again after a restore, through th
     // A new server: an extensions folder with nothing installed yet.
     $new = $this->roots[] = extFolder();
     $before = json_encode(File::allFiles($new, true));
+    $plan = app(RestoreSite::class)->preflight(new RestoreRequest);
     $steps = [];
 
     $result = app(RestoreSite::class)->run(new RestoreRequest, function (string $step) use (&$steps): void {
@@ -68,7 +73,10 @@ it('asks for the backup’s plugins and themes again after a restore, through th
     $asked = DB::table('extension_requests')->where('status', 'requested')->get();
 
     expect($result->succeeded)->toBeTrue($result->sentence)
-        ->and($steps)->toContain('Asking for the plugins and themes the backup listed.')
+        ->and($plan->notes)->toContain('After the restore, Teme will ask for 3 plugins and themes: acme/hello, acme/skin, acme/private.')
+        // After the media and the smoke test, just before the site opens again.
+        ->and(array_search('Asking for the plugins and themes the backup listed.', $steps, true))->toBeGreaterThan(array_search('Checking that the site answers.', $steps, true))
+        ->and(array_search('Asking for the plugins and themes the backup listed.', $steps, true))->toBeLessThan(array_search('Opening the site again.', $steps, true))
         // One request may be open: the first is asked for, the second waits for the installer's next pass.
         ->and($asked->pluck('package')->all())->toBe(['acme/hello'])
         ->and($asked[0]->constraint)->toBe('1.4.2')
@@ -94,4 +102,32 @@ it('restores a backup that holds no list as before, asking for nothing', functio
     expect($result->succeeded)->toBeTrue($result->sentence)
         ->and(DB::table('extension_requests')->count())->toBe(0)
         ->and(DB::table('restored_extensions')->count())->toBe(0);
+});
+
+it('restores a backup whose dump an older Teme compressed, as the new ones are not', function (): void {
+    $this->site = ScratchSite::open();
+    config(['teme.extensions.path' => '']);
+    $this->backups = RunnableBackups::atFolders(1);
+    $this->media->image();
+    User::factory()->create(['name' => 'Before the backup']);
+    $backup = app(BackupSite::class)->run(BackupTrigger::Command);
+    expect($backup->succeeded)->toBeTrue((string) $backup->sentence);
+
+    // Make the run's database part again the way an older Teme did: pg_dump's own compression, which is its default.
+    $repository = $this->backups->repositories[0]->repository;
+    $restic = app(Restic::class);
+    $postgres = app(PostgresTools::class);
+    $old = $this->backups->runsAt(0)[0]->parts[BackupSnapshots::DATABASE];
+    $oldCommand = array_values(array_diff($postgres->dumpCommand(), ['--compress=0']));
+    $made = $restic->run($repository, ['backup', ...BackupSnapshots::partFlags($backup->runId, BackupSnapshots::DATABASE), '--stdin-filename', BackupSnapshots::DUMP_FILE, '--stdin-from-command', '--', ...$oldCommand], environment: $postgres->environment());
+    $forgotten = $restic->run($repository, ['forget', $old]);
+
+    expect($oldCommand)->not->toContain('--compress=0')
+        ->and($made->succeeded())->toBeTrue($made->detail())
+        ->and($forgotten->succeeded())->toBeTrue($forgotten->detail());
+
+    $result = app(RestoreSite::class)->run(new RestoreRequest);
+
+    expect($result->succeeded)->toBeTrue($result->sentence)
+        ->and(DB::table('users')->pluck('name')->all())->toBe(['Before the backup']);
 });

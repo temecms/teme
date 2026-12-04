@@ -20,6 +20,7 @@ use App\Domain\Extensions\Operations\Input\RequestExtensionChangeInput;
 use App\Domain\Extensions\Operations\RequestExtensionChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 final readonly class RestoredExtensionQueue
@@ -37,7 +38,7 @@ final readonly class RestoredExtensionQueue
      */
     public static function hasPending(): bool
     {
-        return DB::table('restored_extensions')->where('state', self::PENDING)->exists();
+        return Schema::hasTable('restored_extensions') && DB::table('restored_extensions')->where('state', self::PENDING)->exists();
     }
 
     /**

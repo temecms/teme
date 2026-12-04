@@ -6,6 +6,7 @@ use App\Domain\Extensions\Operations\AskForNextRestoredExtension;
 use App\Domain\Extensions\Operations\AskForRestoredExtensions;
 use App\Domain\Extensions\Operations\Input\AskForNextRestoredExtensionInput;
 use App\Domain\Extensions\Operations\Input\AskForRestoredExtensionsInput;
+use App\Domain\Extensions\RestoredExtensionQueue;
 use App\Domain\Status\Checks\ExtensionsFromBackup;
 use App\Domain\Support\Security\DeniedElevation;
 use App\Domain\Support\Security\Elevation;
@@ -16,6 +17,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/support.php';
 
@@ -121,12 +124,93 @@ it('keeps what the server has at the version the backup lists, and asks again on
         ->and(DB::table('extension_requests')->where('package', 'acme/skin')->value('action'))->toBe('update');
 });
 
-it('writes nothing when it isn’t the operator who asks', function (): void {
+it('writes nothing when it isn’t the operator who asks, and leaves what waits as it is', function (): void {
     extFolder();
+    $waiting = strtolower((string) Str::ulid());
+    DB::table('restored_extensions')->insert([
+        'id' => $waiting, 'run_id' => '01jolderrun00000000000000', 'package' => 'acme/waiting', 'kind' => 'plugin', 'action' => 'install',
+        'constraint' => '1.0.0', 'source_kind' => 'packagist', 'state' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+    ]);
     app()->instance(Elevation::class, new DeniedElevation);
 
     expect(fn () => ($this->ask)())->toThrow(AuthorizationException::class)
         ->and(fn () => app(AskForNextRestoredExtension::class)->execute(new AskForNextRestoredExtensionInput))->toThrow(AuthorizationException::class)
         ->and(DB::table('extension_requests')->count())->toBe(0)
-        ->and(DB::table('restored_extensions')->count())->toBe(0);
+        ->and(DB::table('restored_extensions')->pluck('state', 'package')->all())->toBe(['acme/waiting' => 'pending']);
+});
+
+it('never asks Packagist for a package from another source: the installer’s own record of the source wins over an update row', function (): void {
+    extFolder();
+    $source = strtolower((string) Str::ulid());
+    DB::table('extension_sources')->insert(['id' => $source, 'kind' => 'git', 'label' => 'Acme', 'url' => 'https://git.example.com/acme/hello.git', 'created_at' => now(), 'updated_at' => now()]);
+    extRequestRow('done', ['package' => 'acme/hello', 'action' => 'install', 'source_kind' => 'git', 'source_id' => $source, 'requested_at' => now()->subDays(3)]);
+    // An older Teme's update, wrongly recorded as Packagist.
+    extRequestRow('done', ['package' => 'acme/hello', 'action' => 'update', 'source_kind' => 'packagist', 'requested_at' => now()->subDay()]);
+    $this->project['extra']['teme']['sources']['acme/hello'] = 'git';
+
+    ($this->ask)();
+    $row = DB::table('restored_extensions')->where('package', 'acme/hello')->first();
+
+    expect($row->source_kind)->toBe('git')
+        ->and($row->source_id)->toBe($source)
+        ->and(DB::table('extension_requests')->where('package', 'acme/hello')->where('status', 'requested')->value('source_kind'))->toBe('git');
+});
+
+it('records a failed row, not a Packagist request, when the saved source of a package is missing', function (): void {
+    extFolder();
+    extRequestRow('done', ['package' => 'acme/hello', 'action' => 'update', 'source_kind' => 'packagist']);
+    $this->project['extra']['teme']['sources']['acme/hello'] = 'git';
+
+    ($this->ask)();
+    $row = DB::table('restored_extensions')->where('package', 'acme/hello')->first();
+
+    expect($row->source_kind)->toBe('git')
+        ->and($row->state)->toBe('failed')
+        ->and($row->error)->toBe('Choose a saved source, or add one.')
+        ->and(DB::table('extension_requests')->where('package', 'acme/hello')->where('status', 'requested')->exists())->toBeFalse();
+});
+
+it('records a failed row when nothing says which source a package came from', function (): void {
+    extFolder();
+    unset($this->project['extra']['teme']['sources']['acme/hello']);
+
+    ($this->ask)();
+    $row = DB::table('restored_extensions')->where('package', 'acme/hello')->first();
+
+    expect($row->state)->toBe('failed')
+        ->and($row->source_kind)->toBeNull()
+        ->and($row->error)->toBe('Teme doesn’t know which source acme/hello came from. Install it again from its source.');
+});
+
+it('replaces what an earlier restore left, which comes back inside the restored database', function (): void {
+    extFolder();
+    DB::table('restored_extensions')->insert([
+        'id' => strtolower((string) Str::ulid()), 'run_id' => '01jolderrun00000000000000', 'package' => 'acme/stale', 'kind' => 'plugin', 'action' => 'install',
+        'constraint' => '1.0.0', 'source_kind' => 'packagist', 'state' => 'pending', 'created_at' => now()->subDay(), 'updated_at' => now()->subDay(),
+    ]);
+
+    ($this->ask)();
+
+    expect(DB::table('restored_extensions')->where('package', 'acme/stale')->exists())->toBeFalse();
+});
+
+it('counts a cancelled request as a package left out, and a newer restore clears the list', function (): void {
+    extFolder();
+    ($this->ask)();
+    DB::table('extension_requests')->where('package', 'acme/hello')->update(['status' => 'cancelled', 'finished_at' => now()]);
+
+    expect(app(ExtensionsFromBackup::class)->banner()?->message)->not->toContain('acme/hello')->toContain('acme/private');
+
+    // A newer restore of another backup whose list holds nothing that fails.
+    $this->project = ['require' => new stdClass, 'extra' => []];
+    $this->lock = ['packages' => []];
+    app(AskForRestoredExtensions::class)->execute(new AskForRestoredExtensionsInput('01jnewerrun00000000000000', [], []));
+
+    expect(app(ExtensionsFromBackup::class)->banner())->toBeNull();
+});
+
+it('keeps the installer going when the table isn’t there', function (): void {
+    Schema::drop('restored_extensions');
+
+    expect(RestoredExtensionQueue::hasPending())->toBeFalse();
 });

@@ -28,6 +28,7 @@ use App\Domain\Backups\Tools\PlaceRepositories;
 use App\Domain\Backups\Tools\Restic;
 use App\Domain\Backups\Tools\ResticRepository;
 use App\Domain\Backups\Tools\SnapshotRun;
+use App\Domain\Extensions\Operations\AskForRestoredExtensions;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -388,9 +389,10 @@ final readonly class RestorePoints
 
     /**
      * The list of plugins and themes the backup holds (issue 643): its
-     * composer.json and composer.lock, decoded, or null with a note for the
-     * plan when the backup has none (made before backups kept it, or on a
-     * server with no extensions folder) or its copy can't be read. Never
+     * composer.json and composer.lock, decoded, with a note for the plan naming
+     * what a restore will ask for; null when the backup has none (made before
+     * backups kept it, or on a server with no extensions folder), or its copy
+     * can't be read, which the note says. Never
      * stops a restore: the packages are fetched again afterwards, and the
      * site's own data doesn't wait for them.
      *
@@ -412,7 +414,11 @@ final readonly class RestorePoints
             return [null, 'This backup’s list of installed plugins and themes couldn’t be read, so they aren’t asked for again. Add them again from Site › Plugins and Site › Themes.'];
         }
 
-        return [$list, null];
+        $names = array_keys(app(AskForRestoredExtensions::class)->listed($list['project'], $list['lock']));
+
+        return [$list, $names === [] ? null : (count($names) === 1
+            ? 'After the restore, Teme will ask for 1 plugin or theme: '.$names[0].'.'
+            : 'After the restore, Teme will ask for '.count($names).' plugins and themes: '.implode(', ', $names).'.')];
     }
 
     /**

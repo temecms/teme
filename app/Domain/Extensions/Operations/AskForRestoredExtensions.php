@@ -60,8 +60,8 @@ final class AskForRestoredExtensions extends BaseOperation
         // The same advisory lock every request takes, so none is recorded between two of these.
         DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', [RequestExtensionChange::LOCK]);
 
-        // Restoring the same backup again starts its list over.
-        DB::table('restored_extensions')->where('run_id', $input->runId)->delete();
+        // Rows of an earlier restore come back inside the restored database: this backup's list replaces them, what still waited and what failed alike.
+        DB::table('restored_extensions')->delete();
         $installed = $this->extensions->folderPackages();
         [$asked, $refused, $kept] = [[], [], 0];
 
@@ -75,17 +75,22 @@ final class AskForRestoredExtensions extends BaseOperation
             }
 
             $from = $this->installedFrom($package);
+            // The source the installer wrote into composer.json first; a request here only when it agrees (never Packagist by default).
+            $kind = $wanted['source'] ?? ($from->source_kind ?? null);
+            $same = $from !== null && $from->source_kind === $kind;
             $request = new RequestExtensionChangeInput(
                 $here !== null && $here['requested'] ? ExtensionAction::Update : ExtensionAction::Install,
                 $wanted['kind'],
                 $package,
                 $wanted['version'],
-                $from->source_kind ?? $wanted['source'],
-                $from->source_id ?? null,
-                $from->upload_id ?? null,
+                $kind,
+                $same ? $from->source_id : null,
+                $same ? $from->upload_id : null,
             );
             // Refused now, for what never changes (a package name, a source kind), or when its turn comes.
-            $reason = $this->requests->refusal($request, behindOpen: true);
+            $reason = $kind === null
+                ? __('Teme doesn’t know which source :name came from. Install it again from its source.', ['name' => $package])
+                : $this->requests->refusal($request, behindOpen: true);
             $now = CarbonImmutable::now();
             DB::table('restored_extensions')->insert([
                 'id' => strtolower((string) Str::ulid()),
@@ -124,11 +129,25 @@ final class AskForRestoredExtensions extends BaseOperation
      */
     private function wanted(AskForRestoredExtensionsInput $input): array
     {
-        $required = is_array($input->project['require'] ?? null) ? $input->project['require'] : [];
-        $sources = is_array($input->project['extra']['teme']['sources'] ?? null) ? $input->project['extra']['teme']['sources'] : [];
+        return $this->listed($input->project, $input->lock);
+    }
+
+    /**
+     * The packages a backup's composer.json asked for by name that are plugins
+     * or themes, each at the version its lock fixed: what a restore will ask for.
+     *
+     * @param  array<string, mixed>  $project
+     * @param  array<string, mixed>  $lock
+     *
+     * @return array<string, array{version: string, kind: ExtensionKind, source: ?string}>
+     */
+    public function listed(array $project, array $lock): array
+    {
+        $required = is_array($project['require'] ?? null) ? $project['require'] : [];
+        $sources = is_array($project['extra']['teme']['sources'] ?? null) ? $project['extra']['teme']['sources'] : [];
         $locked = [];
 
-        foreach (is_array($input->lock['packages'] ?? null) ? $input->lock['packages'] : [] as $package) {
+        foreach (is_array($lock['packages'] ?? null) ? $lock['packages'] : [] as $package) {
             if (is_array($package) && is_string($package['name'] ?? null)) {
                 $locked[$package['name']] = $package;
             }
@@ -153,14 +172,15 @@ final class AskForRestoredExtensions extends BaseOperation
     }
 
     /**
-     * The last finished install or update of the package here, which holds the
-     * saved source or upload it came from; null when no request here made it.
+     * The last finished install of the package here, which holds the saved
+     * source or upload it came from; null when no request here made it. Never
+     * an update, which an older Teme may have recorded as Packagist.
      */
     private function installedFrom(string $package): ?object
     {
         return DB::table('extension_requests')
             ->where('package', $package)
-            ->whereIn('action', [ExtensionAction::Install->value, ExtensionAction::Update->value])
+            ->where('action', ExtensionAction::Install->value)
             ->where('status', RequestStatus::Done->value)
             ->orderByDesc('requested_at')
             ->first(['source_kind', 'source_id', 'upload_id']);

@@ -261,12 +261,6 @@ final readonly class RestoreSite
                 ));
                 $this->endOpenUpdate();
 
-                if ($point->extensions !== null) {
-                    $this->stillLocked();
-                    $say('Asking for the plugins and themes the backup listed.');
-                    $extensions = $this->askForExtensions($point);
-                }
-
                 $this->stillLocked();
                 $say($plan->mediaFiles === 1 ? "Restoring 1 media file from {$plan->place}." : 'Restoring '.number_format($plan->mediaFiles)." media files from {$plan->place}.");
                 $this->media->restore($point->repository, $point->run->parts[BackupSnapshots::MEDIA], $point->mediaPairs, $plan->place);
@@ -290,6 +284,12 @@ final readonly class RestoreSite
 
                 if ($problem !== null) {
                     throw new RestoreStopped($problem);
+                }
+
+                if ($point->extensions !== null) {
+                    $this->stillLocked();
+                    $say('Asking for the plugins and themes the backup listed.');
+                    $extensions = $this->askForExtensions($point);
                 }
 
                 $say($window->wasDownBefore() ? 'Leaving the site in maintenance, as it was before the restore.' : 'Opening the site again.');
