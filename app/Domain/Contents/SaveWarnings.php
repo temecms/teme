@@ -5,7 +5,7 @@
  * controller that made them shows each sentence beside the save.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace App\Domain\Contents;
  * The warnings plugins gave for the saves of one request. Scoped to the
  * request, so a warning never outlives the save that gave it.
  *
- * @since next
+ * @since 1.11.0
  */
 final class SaveWarnings
 {
@@ -34,7 +34,7 @@ final class SaveWarnings
      * Keeps one warning sentence for the save being made, cut to 300
      * characters, and passes it over once the save already has three.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function add(string $reason): void
     {
@@ -50,7 +50,7 @@ final class SaveWarnings
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.11.0
      */
     public function take(): array
     {

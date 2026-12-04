@@ -5,7 +5,7 @@
  * and the web server might read it, and which paths no gate refuses.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

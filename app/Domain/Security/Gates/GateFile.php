@@ -8,7 +8,7 @@
  * so a server that never checks a file's time still reads a new version.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

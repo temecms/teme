@@ -7,7 +7,7 @@
  * fails lets the request through (issue 357).
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

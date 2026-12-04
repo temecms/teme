@@ -31,7 +31,7 @@ interface MediaWriter
      * @throws WriteRefused
      *
      * @since 1.0.0
-     * @since next Takes $fileName.
+     * @since 1.11.0 Takes $fileName.
      */
     public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null): MediaRef;
 }

@@ -6,7 +6,7 @@
  * log when there was one; the gates file is compiled again after commit.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

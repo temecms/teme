@@ -35,7 +35,7 @@ final readonly class NewItem
      * @param  bool  $intoReview  true puts the new draft straight into review, as a person submitting it for review would; false leaves a draft
      *
      * @since 1.0.0
-     * @since next Takes $intoReview.
+     * @since 1.11.0 Takes $intoReview.
      */
     public function __construct(
         public string $type,

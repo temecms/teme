@@ -39,7 +39,7 @@ final readonly class ItemSnapshot
      *
      * @since 1.0.0
      * @since 1.9.0 Takes $ownerId and $ownerName.
-     * @since next Takes $own.
+     * @since 1.11.0 Takes $own.
      */
     public function __construct(
         public ItemRef $item,

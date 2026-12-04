@@ -5,7 +5,7 @@
  * answers with, and the scope the request was in.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

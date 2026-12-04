@@ -7,7 +7,7 @@
  * set lets a pass through (issue 357).
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

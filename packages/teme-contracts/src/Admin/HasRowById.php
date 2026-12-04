@@ -5,7 +5,7 @@
  * row's unavailable actions past the first pages of its table.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -19,14 +19,14 @@ namespace Teme\Contracts\Admin;
  * first pages did not reach; a plugin without it keeps the paged check.
  * Null means no such row.
  *
- * @since next
+ * @since 1.11.0
  */
 interface HasRowById
 {
     /**
      * The row for this record ID, or null when the record isn't there.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function row(string $record, string $id, AreaContext $context): ?Row;
 }

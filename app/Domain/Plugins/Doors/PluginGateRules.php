@@ -7,7 +7,7 @@
  * Teme enforces the rules itself (issue 357).
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

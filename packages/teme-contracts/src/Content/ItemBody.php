@@ -5,7 +5,7 @@
  * published revision's document and fields, never a draft's.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Content;
  * published revision's document and fields, by handle. Nothing about the
  * item's draft, its working copy or its owner.
  *
- * @since next
+ * @since 1.11.0
  */
 final readonly class ItemBody
 {
@@ -27,7 +27,7 @@ final readonly class ItemBody
      * @param  array<string, mixed>  $document  the published Tiptap document (`type: doc`)
      * @param  array<string, mixed>  $fields  the published fields, by field handle
      *
-     * @since next
+     * @since 1.11.0
      */
     public function __construct(
         public ItemRef $item,

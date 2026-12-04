@@ -4,7 +4,7 @@
  * What `SuggestPluginWebsite` needs: the plugin, the kind and the website, how it came, and for whom.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

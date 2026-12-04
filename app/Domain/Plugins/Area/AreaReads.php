@@ -233,7 +233,7 @@ final class AreaReads
      *
      * @return list<string>|false|null
      *
-     * @since next
+     * @since 1.11.0
      */
     public function rowById(AreaPlugin $plugin, string $record, string $id, AreaContext $context): array|false|null
     {

@@ -6,7 +6,7 @@
  * plugin's code fields (issue 872).
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

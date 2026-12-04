@@ -4,7 +4,7 @@
  * A cookie a plugin's public route sets on its answer.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -18,11 +18,11 @@ namespace Teme\Contracts\Routes;
  * any other. Teme always sends it secure and http-only, so a page's scripts
  * never read it, and never on an answer the page cache keeps.
  *
- * @since next
+ * @since 1.11.0
  */
 final readonly class PublicCookie
 {
-    /** The same-site values a cookie may carry. @since next */
+    /** The same-site values a cookie may carry. @since 1.11.0 */
     public const array SAME_SITE = ['lax', 'strict'];
 
     /**
@@ -31,7 +31,7 @@ final readonly class PublicCookie
      * @param  int  $seconds  how long it lasts; 0 until the browser closes, at most 30 days
      * @param  string  $sameSite  `lax` or `strict`
      *
-     * @since next
+     * @since 1.11.0
      */
     public function __construct(
         public string $name,

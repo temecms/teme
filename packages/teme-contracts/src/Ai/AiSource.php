@@ -5,7 +5,7 @@
  * its title, and the text it quoted.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Ai;
  * the web for a task that needs web-search: its address, its title when the
  * service gave one, and the text it quoted from it when it gave that.
  *
- * @since next
+ * @since 1.11.0
  */
 final readonly class AiSource
 {
@@ -27,7 +27,7 @@ final readonly class AiSource
      * @param  string  $title  the page's title; empty when the service gave none
      * @param  string  $citedText  the text the answer quoted from it; empty when the service gave none. From OpenAI it is the stretch of the answer's own text the citation supports, not a quote from the page.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function __construct(
         public string $url,

@@ -7,7 +7,7 @@
  * the browser, the path and its scope, a pass, and the rate.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

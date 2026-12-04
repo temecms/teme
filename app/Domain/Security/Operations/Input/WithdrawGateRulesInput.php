@@ -4,7 +4,7 @@
  * Input: the security plugin whose rule set is removed.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

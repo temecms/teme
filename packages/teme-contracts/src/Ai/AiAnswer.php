@@ -39,12 +39,12 @@ final readonly class AiAnswer
         public int $outputTokens,
         public ?int $costMicrodollars,
         public string $requestId,
-        /** @since next */
+        /** @since 1.11.0 */
         public int $searches = 0,
         /**
          * @var list<AiSource>
          *
-         * @since next
+         * @since 1.11.0
          */
         public array $sources = [],
     ) {}

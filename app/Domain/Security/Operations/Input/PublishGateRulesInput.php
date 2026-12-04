@@ -4,7 +4,7 @@
  * Input: a security plugin's new rule set, and who publishes it from where.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

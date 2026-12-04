@@ -6,7 +6,7 @@
  * work. Counts the items that hold them; the removal is RemovePluginData's.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

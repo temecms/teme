@@ -5,7 +5,7 @@
  * and the sentence is shown to the person beside it.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -18,14 +18,14 @@ namespace Teme\Contracts\Content;
  * code looking incomplete. A BeforeSave listener answers it instead of a Veto;
  * a refusal still refuses. Its one sentence is shown beside the save.
  *
- * @since next
+ * @since 1.11.0
  */
 final readonly class SaveWarning
 {
     /**
      * @param  string  $reason  one sentence for the person, shown beside the save
      *
-     * @since next
+     * @since 1.11.0
      */
     public function __construct(public string $reason) {}
 }

@@ -47,7 +47,7 @@ final readonly class AiAsk
     /**
      * The most web searches one request may ask for.
      *
-     * @since next
+     * @since 1.11.0
      */
     public const int MOST_SEARCHES = 20;
 
@@ -73,7 +73,7 @@ final readonly class AiAsk
         public int $maxOutputTokens = 4096,
         public int $timeoutSeconds = 55,
         public ?string $itemId = null,
-        /** @since next */
+        /** @since 1.11.0 */
         public ?int $maxSearches = null,
     ) {
         if (trim($task) === '') {

@@ -5,7 +5,7 @@
  * enforces them, and no plugin code runs while a visitor is answered.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -25,23 +25,23 @@ namespace Teme\Contracts\Security;
  * is raised, which voids every pass granted before. Teme refuses a rule set
  * that is too wide, or that would refuse the person or job publishing it.
  *
- * @since next
+ * @since 1.11.0
  */
 final readonly class GateRuleSet
 {
-    /** Where rules can apply: public pages, the API, the admin, and signing in. @since next */
+    /** Where rules can apply: public pages, the API, the admin, and signing in. @since 1.11.0 */
     public const array SCOPES = ['public', 'api', 'admin', 'sign-in'];
 
-    /** The statuses a refusal may answer with, apart from 429 for the rate. @since next */
+    /** The statuses a refusal may answer with, apart from 429 for the rate. @since 1.11.0 */
     public const array STATUSES = [403, 451];
 
-    /** The most address ranges a rule set may list, deny and allow together. @since next */
+    /** The most address ranges a rule set may list, deny and allow together. @since 1.11.0 */
     public const int MOST_RANGES = 100_000;
 
-    /** The longest refusal text, in characters. @since next */
+    /** The longest refusal text, in characters. @since 1.11.0 */
     public const int LONGEST_MESSAGE = 200;
 
-    /** The lowest rate a rule set may set, a minute. @since next */
+    /** The lowest rate a rule set may set, a minute. @since 1.11.0 */
     public const int LOWEST_RATE = 30;
 
     /**
@@ -56,9 +56,9 @@ final readonly class GateRuleSet
      * @param  int  $status  403 or 451, for a refusal that is not the rate's
      * @param  bool  $passes  whether a pass the plugin granted lets its holder through
      * @param  string|null  $passRoute  the id of the plugin's public route that grants passes, an unconditional GET route under its own code, which the plugin's own rules never refuse
-     * @param  int  $passGeneration  raised to void every pass the plugin granted before; nobody is signed out (@since next)
+     * @param  int  $passGeneration  raised to void every pass the plugin granted before; nobody is signed out (@since 1.11.0)
      *
-     * @since next
+     * @since 1.11.0
      */
     public function __construct(
         public array $scopes = ['public'],

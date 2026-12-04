@@ -171,10 +171,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [OutboundDownloads::class, '1.9.0'],
     [HttpDownload::class, '1.9.0'],
     [SecurityLines::class, '1.9.0'],
-    [GateRules::class, 'next'],
-    [GateRuleSet::class, 'next'],
-    [PublicCookie::class, 'next'],
-    [PublicResponse::class, '1.0.0', ['grantPass' => 'next', 'withCookie' => 'next']],
+    [GateRules::class, '1.11.0'],
+    [GateRuleSet::class, '1.11.0'],
+    [PublicCookie::class, '1.11.0'],
+    [PublicResponse::class, '1.0.0', ['grantPass' => '1.11.0', 'withCookie' => '1.11.0']],
     [PluginSecretStore::class, '1.9.0'],
     [HostRefused::class, '0.5.0'],
     [AnswerTooLarge::class, '0.5.0'],
@@ -200,7 +200,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0']],
     [PageFacts::class, '1.0.0'],
     [InlineScripts::class, '1.0.0'],
-    [WebsiteSuggestions::class, 'next'],
+    [WebsiteSuggestions::class, '1.11.0'],
     [SiteAi::class, '1.0.0'],
     [AiAsk::class, '1.0.0'],
     [AiAnswer::class, '1.0.0'],
@@ -208,9 +208,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [AiRefused::class, '1.0.0'],
     [ContentReader::class, '1.0.0'],
     [ItemCardReader::class, '1.9.0'],
-    [ItemBodyReader::class, 'next'],
-    [ItemBody::class, 'next'],
-    [QueueCounter::class, 'next'],
+    [ItemBodyReader::class, '1.11.0'],
+    [ItemBody::class, '1.11.0'],
+    [QueueCounter::class, '1.11.0'],
     [ItemQuery::class, '1.0.0'],
     [ItemPage::class, '1.0.0'],
     [ItemSnapshot::class, '1.0.0'],
@@ -234,7 +234,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HasAreaCounts::class, '1.9.0'],
     [Figure::class, '1.0.0'],
     [Chart::class, '1.0.0'],
-    [TableQuery::class, '1.0.0', ['__construct' => 'next']],
+    [TableQuery::class, '1.0.0', ['__construct' => '1.11.0']],
     [RowPage::class, '1.0.0'],
     [Row::class, '1.0.0'],
     [Saved::class, '1.0.0'],
@@ -265,9 +265,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PersonInvited::class, '1.9.0'],
     [PersonJoined::class, '1.9.0'],
     [JobFailed::class, '1.9.0'],
-    [AiSource::class, 'next'],
-    [HasRowById::class, 'next'],
-    [SaveWarning::class, 'next'],
+    [AiSource::class, '1.11.0'],
+    [HasRowById::class, '1.11.0'],
+    [SaveWarning::class, '1.11.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -355,7 +355,7 @@ it('gives every jobs contract its @since 1.0.0 and nothing from a framework', fu
     [PluginHasJobs::class],
 ]);
 
-it('decodes an answer’s JSON, and refuses JSON that isn’t', function (): void {
+it('decodes an answerâ€™s JSON, and refuses JSON that isnâ€™t', function (): void {
     expect((new HttpAnswer(200, '{"a":1}', []))->json())->toBe(['a' => 1]);
 
     expect(fn () => (new HttpAnswer(200, 'nope', []))->json())->toThrow(JsonException::class);
@@ -369,7 +369,7 @@ it('keeps the schema in step with the capability names and the host rule', funct
         ->and($schema['properties']['code']['pattern'])->toBe('^'.ManifestValidator::CODE_PATTERN.'$');
 });
 
-it('takes a plugin’s own values last, with a default, so code that builds a snapshot or changes keeps working', function (string $class, mixed $default): void {
+it('takes a pluginâ€™s own values last, with a default, so code that builds a snapshot or changes keeps working', function (string $class, mixed $default): void {
     $parameters = (new ReflectionMethod($class, '__construct'))->getParameters();
     $last = $parameters[count($parameters) - 1];
 
