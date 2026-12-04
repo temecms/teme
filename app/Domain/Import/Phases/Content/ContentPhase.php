@@ -160,11 +160,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
      */
     private static function leftBehind(string $typeKey, LeftBehind $left): bool
     {
-        return match ($typeKey) {
-            'post' => $left->has('posts'),
-            'page' => $left->has('pages'),
-            default => false,
-        };
+        return $left->hasContentType($typeKey);
     }
 
     /**
@@ -622,7 +618,7 @@ final class ContentPhase implements ListPhase, PreparesObjects
             $primaryTaxonomy ??= $taxonomy->hierarchical ? $name : null;
 
             // Categories or tags left behind on Choose: the item isn't filed under them, and says nothing of it.
-            if (($key === 'category' && $left->has('categories')) || ($key === 'tag' && $left->has('tags'))) {
+            if ($left->hasTaxonomy($key)) {
                 continue;
             }
 

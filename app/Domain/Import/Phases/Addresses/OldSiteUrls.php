@@ -58,12 +58,12 @@ final readonly class OldSiteUrls
             $omit[] = 'author';
         }
 
-        if ($left->has('categories') && $left->has('tags')) {
+        if ($left->hasCategories() && $left->hasTags()) {
             $omit[] = 'term';
         }
 
-        if ($left->has('posts') && $left->has('pages')) {
-            $omit[] = 'post';
+        if ($left->hasPosts() && $left->hasPages()) {
+            $omit[] = self::KINDS[0];
         }
 
         return array_values(array_diff(self::KINDS, $omit));
@@ -80,20 +80,16 @@ final readonly class OldSiteUrls
      */
     public static function leftItem(string $kind, array $item, LeftBehind $left): bool
     {
-        if ($kind === 'post') {
-            return match ($item['type'] ?? null) {
-                'post' => $left->has('posts'),
-                'page' => $left->has('pages'),
-                default => false,
-            };
+        if ($kind === self::KINDS[0]) {
+            $type = $item['type'] ?? null;
+
+            return is_string($type) && $left->hasContentType($type);
         }
 
         if ($kind === 'term') {
-            return match ($item['taxonomy'] ?? null) {
-                'category' => $left->has('categories'),
-                'post_tag' => $left->has('tags'),
-                default => false,
-            };
+            $taxonomy = $item['taxonomy'] ?? null;
+
+            return is_string($taxonomy) && $left->hasWordPressTaxonomy($taxonomy);
         }
 
         return false;
@@ -110,7 +106,7 @@ final readonly class OldSiteUrls
      */
     public static function leftOut(LeftBehind $left): ?array
     {
-        $kinds = array_values(array_filter($left->kinds(), fn (string $kind): bool => in_array($kind, ['posts', 'pages', 'media', 'categories', 'tags', 'people'], true)));
+        $kinds = $left->addressKindsLeft();
 
         if ($kinds === []) {
             return null;

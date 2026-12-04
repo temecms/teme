@@ -88,7 +88,7 @@ final readonly class TermsPhase implements ListPhase
 
         $left = LeftBehind::of($context->choices);
 
-        if (($taxonomy->key === 'category' && $left->has('categories')) || ($taxonomy->key === 'tag' && $left->has('tags'))) {
+        if ($left->hasTaxonomy($taxonomy->key)) {
             return ImportResult::skipped(new ImportMessage('term.left-behind', __('You left these behind when you chose what to bring, so it wasn’t imported.')));
         }
 

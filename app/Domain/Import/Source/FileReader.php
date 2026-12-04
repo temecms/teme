@@ -250,8 +250,10 @@ final class FileReader implements SourceReader
     {
         $left = $this->left();
         // Categories or tags left behind on Choose are never listed.
-        $listed = array_values(array_filter($this->terms(), fn (array $term): bool => ! (($term['taxonomy'] ?? null) === 'category' && $left->has('categories'))
-            && ! (($term['taxonomy'] ?? null) === 'post_tag' && $left->has('tags'))));
+        $listed = array_values(array_filter(
+            $this->terms(),
+            fn (array $term): bool => ! $left->hasWordPressTaxonomy((string) ($term['taxonomy'] ?? '')),
+        ));
         $after = array_values(array_filter($listed, fn (array $term): bool => $afterId === 0 || (int) $term['id'] > $afterId));
 
         return self::paged(array_slice($after, 0, $limit), $limit);

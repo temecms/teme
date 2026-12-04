@@ -108,7 +108,7 @@ export function KindList({
 
                     return (
                         <li key={row.key} className="grid gap-1">
-                            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
+                            <div className="flex items-center gap-3">
                                 {selectable ? (
                                     <Checkbox
                                         id={`import-kind-${row.key}`}
@@ -120,7 +120,7 @@ export function KindList({
                                         }
                                     />
                                 ) : (
-                                    <span className="size-4" aria-hidden />
+                                    <span className="size-4 shrink-0" aria-hidden />
                                 )}
                                 <label
                                     htmlFor={
@@ -128,15 +128,11 @@ export function KindList({
                                             ? `import-kind-${row.key}`
                                             : undefined
                                     }
-                                    className={
-                                        locked
-                                            ? 'text-ink-2'
-                                            : 'text-ink-2'
-                                    }
+                                    className="min-w-0 flex-1 text-ink-2"
                                 >
                                     {row.label}
                                 </label>
-                                <span className="text-end tabular-nums">
+                                <span className="shrink-0 text-end tabular-nums">
                                     {row.count === null
                                         ? __('Not counted in the report')
                                         : row.count.toLocaleString()}
@@ -144,7 +140,7 @@ export function KindList({
                             </div>
                             {selectable && behind && (
                                 <p
-                                    className="text-warn-ink text-small ps-7"
+                                    className="text-warn-ink text-small ps-8"
                                     data-test={`import-kind-effect-${row.key}`}
                                 >
                                     {locked

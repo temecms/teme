@@ -42,7 +42,12 @@ it('names post, page, category and tag only in CoreTypes', function (): void {
     $generated = ['resources/js/routes/', 'resources/js/actions/', 'resources/js/wayfinder/', 'resources/js/components/ui/'];
 
     $offenders = [
-        ...$scan('app', '.php', $php, ['app/Domain/Types/CoreTypes.php', 'app/Domain/Benchmark/']),
+        ...$scan('app', '.php', $php, [
+            'app/Domain/Types/CoreTypes.php',
+            'app/Domain/Benchmark/',
+            // Import › Choose kind keys (posts, pages, …) live here; phases ask LeftBehind, not these words.
+            'app/Domain/Import/Planning/LeftBehind.php',
+        ]),
         ...$scan('resources/js', '.tsx', $js, $generated),
         ...$scan('resources/js', '.ts', $js, $generated),
     ];

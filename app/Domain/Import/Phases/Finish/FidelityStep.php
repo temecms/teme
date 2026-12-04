@@ -116,7 +116,7 @@ final readonly class FidelityStep implements StepPhase
      */
     private static function leftOut(LeftBehind $left): array
     {
-        $kinds = array_values(array_filter(['posts', 'pages'], fn (string $kind): bool => $left->has($kind)));
+        $kinds = $left->contentKindsLeft();
 
         if ($kinds === []) {
             return [];
@@ -143,9 +143,7 @@ final readonly class FidelityStep implements StepPhase
         $types = [];
 
         foreach ($this->types->all() as $type) {
-            $gone = ($type->key === 'post' && $left->has('posts')) || ($type->key === 'page' && $left->has('pages'));
-
-            if ($type->listed && $type->wordpress !== null && ! $gone) {
+            if ($type->listed && $type->wordpress !== null && ! $left->hasContentType($type->key)) {
                 $types[$type->key] = $type->wordpress;
             }
         }

@@ -80,7 +80,7 @@ it('passes axe on Tools › Import and a site’s first steps, every target 24 p
     $source = importSource($this->admin);
     $page->navigate("/admin/tools/import/{$source->id}");
     tiWaitUntil($page, tiPresent('[data-test="import-start"]'));
-    $page->assertSeeIn('[data-test="import-analysis"]', 'What comes across')
+    $page->assertSeeIn('[data-test="import-kinds"]', 'Posts')
         ->assertSeeIn('[data-test="import-warning"]', 'Most of this site’s addresses belong to custom types: 500 of 628 published items.')
         ->assertNoAccessibilityIssues(3);
     $site = cmSmallTargets($page);
@@ -443,4 +443,20 @@ it('shows See the report on a finished run’s progress card at 1440, and opens 
     $page->click('[data-test="import-see-report"]');
     tiWaitUntil($page, tiPresent('[data-test="import-report"]'));
     $page->assertNoJavaScriptErrors();
+});
+
+it('unticks Tags on Choose and shows the leaving-behind line', function (): void {
+    $source = importSource($this->admin);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="import-start"]'));
+    tiWaitUntil($page, tiPresent('[data-test="import-kind-tags"]'));
+
+    $page->click('[data-test="import-kind-tags"]');
+    tiWaitUntil($page, tiPresent('[data-test="import-kind-effect-tags"]'));
+
+    $page->assertSeeIn('[data-test="import-kind-effect-tags"]', 'Posts come without them')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'Leaving behind:')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'Tags')
+        ->assertNoJavaScriptErrors();
 });

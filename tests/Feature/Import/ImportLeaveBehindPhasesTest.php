@@ -119,3 +119,36 @@ it('lists left kinds on the report, not as ready-blocking errors', function (): 
         ['key' => 'menus', 'label' => 'Menus', 'count' => 2],
     ])->and($report['problems'])->toBe(0);
 });
+
+it('keeps left kinds on a catch-up, and an old run without left brings everything', function (): void {
+    $this->fake = importFake();
+    $source = importSource($this->admin);
+    ImportRun::query()->create([
+        'source_id' => $source->id,
+        'kind' => ImportRunKind::Full,
+        'state' => ImportRunState::Finished,
+        'phase' => 'check',
+        'phase_token' => null,
+        'options' => ['pause_ms' => 0],
+        'choices' => [
+            'owner' => (string) $this->admin->id,
+            'roles' => [],
+            'outside_images' => [],
+            'media' => 'download',
+            'left' => ['tags'],
+            'left_counts' => ['tags' => 85],
+            'drafts' => true,
+        ],
+        'started_by' => $this->admin->id,
+        'started_at' => now()->subHour(),
+        'ended_at' => now()->subHour(),
+        'high_water_at' => now()->subHour(),
+    ]);
+
+    $kept = app(ImportScreen::class)->catchUpWith((string) $source->id);
+    $catchUp = importRun($source, $this->admin, ImportRunKind::CatchUp, $kept['choices'], $kept['options']);
+
+    expect($catchUp->choices['left'] ?? null)->toBe(['tags'])
+        ->and(LeftBehind::of([])->phaseKeys())->toBe([])
+        ->and(LeftBehind::of(['media' => 'download'])->phaseKeys())->toBe([]);
+});

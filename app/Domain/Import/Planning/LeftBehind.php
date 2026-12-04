@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Planning;
 
+use App\Domain\Types\CoreTypes;
+
 final readonly class LeftBehind
 {
     /**
@@ -115,6 +117,106 @@ final readonly class LeftBehind
     public function has(string $kind): bool
     {
         return in_array($kind, $this->kinds, true);
+    }
+
+    /**
+     * Whether the core post type was left behind.
+     */
+    public function hasPosts(): bool
+    {
+        return $this->has('posts');
+    }
+
+    /**
+     * Whether the core page type was left behind.
+     */
+    public function hasPages(): bool
+    {
+        return $this->has('pages');
+    }
+
+    /**
+     * Whether categories were left behind.
+     */
+    public function hasCategories(): bool
+    {
+        return $this->has('categories');
+    }
+
+    /**
+     * Whether tags were left behind.
+     */
+    public function hasTags(): bool
+    {
+        return $this->has('tags');
+    }
+
+    /**
+     * Whether a Teme content type key was left behind on Choose.
+     */
+    public function hasContentType(string $typeKey): bool
+    {
+        return match ($typeKey) {
+            CoreTypes::POST => $this->hasPosts(),
+            CoreTypes::PAGE => $this->hasPages(),
+            default => false,
+        };
+    }
+
+    /**
+     * Whether a Teme taxonomy key was left behind on Choose.
+     */
+    public function hasTaxonomy(string $taxonomyKey): bool
+    {
+        return match ($taxonomyKey) {
+            CoreTypes::CATEGORY => $this->hasCategories(),
+            CoreTypes::TAG => $this->hasTags(),
+            default => false,
+        };
+    }
+
+    /**
+     * Whether a WordPress term taxonomy name was left behind on Choose.
+     */
+    public function hasWordPressTaxonomy(string $wordpressTaxonomy): bool
+    {
+        return match ($wordpressTaxonomy) {
+            CoreTypes::CATEGORY => $this->hasCategories(),
+            'post_tag' => $this->hasTags(),
+            default => false,
+        };
+    }
+
+    /**
+     * The posts and pages kinds left behind, for notes that name those two.
+     *
+     * @return list<string>
+     */
+    public function contentKindsLeft(): array
+    {
+        $kinds = [];
+
+        if ($this->hasPosts()) {
+            $kinds[] = 'posts';
+        }
+
+        if ($this->hasPages()) {
+            $kinds[] = 'pages';
+        }
+
+        return $kinds;
+    }
+
+    /**
+     * Kinds left behind that have public addresses the check and clash walk.
+     *
+     * @return list<string>
+     */
+    public function addressKindsLeft(): array
+    {
+        $allowed = ['posts', 'pages', 'media', 'categories', 'tags', 'people'];
+
+        return array_values(array_filter($this->kinds, fn (string $kind): bool => in_array($kind, $allowed, true)));
     }
 
     /**
