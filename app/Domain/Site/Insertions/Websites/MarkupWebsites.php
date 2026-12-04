@@ -5,7 +5,7 @@
  * load from (issue 872), and suggests the others once the answer is sent.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

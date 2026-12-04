@@ -4,7 +4,7 @@
  * What `AllowPluginWebsite` needs: the plugin, the kind and the website, where it was entered, and who allows it.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

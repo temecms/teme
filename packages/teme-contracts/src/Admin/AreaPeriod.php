@@ -33,13 +33,13 @@ final readonly class AreaPeriod
      */
     public const string LAST_7_DAYS = 'last_7_days';
 
-    /** @since next */
+    /** @since 1.11.0 */
     public const string TODAY = 'today';
 
-    /** @since next */
+    /** @since 1.11.0 */
     public const string YESTERDAY = 'yesterday';
 
-    /** @since next */
+    /** @since 1.11.0 */
     public const string LAST_12_MONTHS = 'last_12_months';
 
     /** @since 1.9.0 */

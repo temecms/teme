@@ -5,7 +5,7 @@
  * the update's snapshot. Only the operator takes it, so it names no person.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

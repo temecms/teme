@@ -31,7 +31,7 @@ final readonly class ItemChanges
      * @param  array<string, mixed>|null  $own  the writing plugin's own values by its field keys (its `searchSection`): each key given is set, a key given null is cleared, the rest are left; or null to leave them all. Never another plugin's.
      *
      * @since 1.0.0
-     * @since next Takes $own.
+     * @since 1.11.0 Takes $own.
      */
     public function __construct(
         public ?string $title = null,

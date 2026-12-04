@@ -2,6 +2,63 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.11.0] — 2026-12-04
+
+### Added
+
+**For site owners**
+
+- **Request gates for security plugins:**
+  - **What a gate does:** a security plugin with the new `requests.gate` capability can refuse visitors before Teme does any work for them, by address ranges, countries, browser words, paths or a rate a minute. Refusals are a short, uncached 403, 451 or 429, logged once an hour per address.
+  - **What Teme refuses to accept:** rule sets that are too wide, or that would refuse the person publishing them.
+  - **What's never refused:** the Plugins, Extensions and Updates pages, the health check, or the server's own connections. `TEME_GATE_ALLOW` lists more; `TEME_GATES=off` turns every gate off.
+  - **Rates and countries:** countries come only from Cloudflare's header sent from Cloudflare's addresses. Rates are counted in Valkey or APCu (now in the official image), never the database; without either, rates are off and Settings › Status says so.
+  - **Passes:** a plugin's pass page can grant a signed pass past that plugin's rules, and the plugin can void every pass at once (#357, #867, #442).
+- **You decide which outside websites an ad loads from:**
+  - **Where:** "This ad also loads from" sits under each ad's code. Someone who may change site code allows websites there, with their password; plugins can only suggest them.
+  - **Overview:** Settings › Site code lists every allowed website, with who allowed it and Remove.
+  - **What's refused:** wide wildcards and shared networks; one exact address on a network may be allowed.
+  - **Existing ads:** on updating, the websites in ads already saved are kept allowed, so no ad breaks (#872).
+- **Web search for plugins' AI tasks:**
+  - **How:** a plugin's AI task can let the AI service search the web, once you agree to it. Settings › AI has a "Web search for" switch per plugin.
+  - **What it costs:** each search's fee counts against the AI budgets.
+  - **Where you see it:** Tools › AI activity shows how many searches a request ran.
+  - **Which services:** Anthropic, OpenAI and OpenRouter models can search (#862).
+- **Settings:** several people (in order), a time of day, and a secret key the page generates, shown once and stored encrypted (#858, #861, #868).
+- **The Add plugin and Add theme sheets** show their five sources on one row, Directory first, scrolling sideways on a phone. The Upload tab has a drop zone that reads the package and version from the chosen file (#665).
+- **The editor's link preview** is headed "How the post will look", and its picture carries its own alt text (#843).
+
+**For plugin authors**
+
+- **Fields of your own on any content type:**
+  - up to 24, including dates, email addresses, multiple choices and lists;
+  - shown in Search and social or as a closed side-panel section;
+  - text fields can be marked as findable by the site's search;
+  - your jobs read and write only your own values (#856, #864).
+- **Content:**
+  - read a published item's body;
+  - filter, sort and count the queue;
+  - create an item straight into review;
+  - name the file you add from an address (#855, #860, #866, #865).
+- **Plugin areas:**
+  - read one row by id, for row actions past the first 1,000 rows;
+  - tables follow the chosen statistics period;
+  - Today, Yesterday and Last 12 months periods;
+  - a time field;
+  - choices from the plugin for a select or multiselect;
+  - one script or stylesheet for every insertion;
+  - a check before save can warn without refusing (#831, #873, #825, #871, #874, #875).
+- **Editor panels:** an action's select can take its choices from the plugin. Its post picker shows the saved item by its title (#842, #845).
+
+### Changed
+
+- **Plugin consent:** the enable dialogs list the places a plugin adds rather than every setting, say where its settings live, and stay within the window (#877).
+- **Settings:** writing a secret that has no field on the form no longer makes an open settings form stale (#833).
+- **Anthropic** requests cache their instructions, so repeated instructions cost less (#863).
+- **Plugin guides:**
+  - manifest examples match the schema, and a test keeps them so;
+  - public route handlers, `visibleWhen` on yes or no settings, and folder plugins' own `vendor/` are documented as they work (#869, #870, #876, #542).
+
 ## [1.10.2] — 2026-12-03
 
 ### Security

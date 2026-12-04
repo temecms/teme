@@ -97,7 +97,7 @@ final class Setting
          * A secret setting the settings page offers to generate: the length
          * of the random key, or null when it is typed in.
          *
-         * @since next
+         * @since 1.11.0
          */
         public readonly ?int $generates = null,
     ) {}
@@ -230,7 +230,7 @@ final class Setting
      * nobody is chosen. With $multiple, a list of IDs in the order chosen,
      * empty by default.
      *
-     * @since 0.1.0 The $multiple argument is @since next.
+     * @since 0.1.0 The $multiple argument is @since 1.11.0.
      */
     public static function person(string $key, string $label, string $description, string $since, bool $multiple = false): self
     {
@@ -241,7 +241,7 @@ final class Setting
      * A time of day, stored as `HH:MM` in 24-hour time, or `''` when none is
      * set. It is a wall-clock time in the site's time zone (issue 861).
      *
-     * @since next
+     * @since 1.11.0
      */
     public static function time(string $key, string $label, string $description, string $since): self
     {
@@ -499,7 +499,7 @@ final class Setting
      * characters, shown to the person once and stored encrypted (issue 868).
      * Only a secret takes it, at 16 to 128 characters.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function generates(int $length): self
     {

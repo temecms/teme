@@ -5,7 +5,7 @@
  * 872), once a request and kept in the cache until a decision forgets them.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

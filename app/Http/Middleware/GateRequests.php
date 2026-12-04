@@ -7,7 +7,7 @@
  * is made; the refusal is logged after the answer is sent.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

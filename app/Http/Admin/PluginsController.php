@@ -186,7 +186,7 @@ final class PluginsController extends Controller
      * How many items hold a plugin's own values, which the remove-data dialog
      * asks for when it opens so the screen itself scans nothing.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function savedValues(string $code, PluginList $list): JsonResponse
     {

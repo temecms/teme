@@ -7,7 +7,7 @@
  * body too large to read in one piece. Never a draft or a later working copy.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

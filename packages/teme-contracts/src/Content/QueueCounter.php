@@ -5,7 +5,7 @@
  * counted in one step instead of by walking every page.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use InvalidArgumentException;
  * ContentReader to the same plugins, so classes that implement
  * ContentReader keep working.
  *
- * @since next
+ * @since 1.11.0
  */
 interface QueueCounter
 {
@@ -33,7 +33,7 @@ interface QueueCounter
      * @throws ReadRefused when the person isn't the one this work acts for
      * @throws InvalidArgumentException for a value outside QueueQuery's bounds
      *
-     * @since next
+     * @since 1.11.0
      */
     public function count(QueueQuery $query, string $actingPersonId): int;
 }

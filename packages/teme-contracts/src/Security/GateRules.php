@@ -4,7 +4,7 @@
  * Publishes the rules Teme refuses visitors with for a security plugin.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Content\WriteRefused;
  * security log under the plugin's name. The Plugins, Extensions and Updates
  * pages are never refused, and the site's operator can switch every rule off.
  *
- * @since next
+ * @since 1.11.0
  */
 interface GateRules
 {
@@ -30,14 +30,14 @@ interface GateRules
      *
      * @throws WriteRefused when the rules are malformed, too wide, would refuse the person or job publishing them, or the plugin may not gate requests
      *
-     * @since next
+     * @since 1.11.0
      */
     public function publish(GateRuleSet $rules): void;
 
     /**
      * The plugin's rule set as Teme keeps it, or null when it has none.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function current(): ?GateRuleSet;
 
@@ -46,7 +46,7 @@ interface GateRules
      *
      * @throws WriteRefused when the plugin may not gate requests
      *
-     * @since next
+     * @since 1.11.0
      */
     public function withdraw(): void;
 }

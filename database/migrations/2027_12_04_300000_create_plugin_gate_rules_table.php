@@ -5,7 +5,7 @@
  * with, one JSONB row a plugin, removed with the plugin's own row.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

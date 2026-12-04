@@ -6,7 +6,7 @@
  * own rows, its area's records through the plugin, enabled or not.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

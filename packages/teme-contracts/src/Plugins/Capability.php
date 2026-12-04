@@ -46,7 +46,7 @@ namespace Teme\Contracts\Plugins;
  * SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts,
  * run in visitors' browsers on the public pages that draw its output (@since 1.9.0).
  * RequestsGate opens GateRules, to publish the rules Teme refuses visitors with:
- * by address, country, browser, path and rate (@since next).
+ * by address, country, browser, path and rate (@since 1.11.0).
  *
  * @since 0.5.0
  */
@@ -136,6 +136,6 @@ enum Capability: string
     /** @since 1.9.0 */
     case SiteScripts = 'site.scripts';
 
-    /** @since next */
+    /** @since 1.11.0 */
     case RequestsGate = 'requests.gate';
 }

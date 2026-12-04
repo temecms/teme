@@ -5,7 +5,7 @@
  * website for it (issue 872); it can only suggest, never allow.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

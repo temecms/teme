@@ -7,7 +7,7 @@
  * or a shared host anyone can publish to.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

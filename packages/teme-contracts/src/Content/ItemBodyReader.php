@@ -5,7 +5,7 @@
  * beside ContentReader to the same plugins.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Content;
  * A published public item's body for a plugin granted content.read, given
  * beside ContentReader and ItemCardReader to the same plugins.
  *
- * @since next
+ * @since 1.11.0
  */
 interface ItemBodyReader
 {
@@ -29,7 +29,7 @@ interface ItemBodyReader
      *
      * @throws ReadRefused when the item isn't a published public item, or its body is too large to read in one piece
      *
-     * @since next
+     * @since 1.11.0
      */
     public function body(string $itemId): ItemBody;
 }

@@ -7,7 +7,7 @@
  * with no readable file compiled from them (issue 357).
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

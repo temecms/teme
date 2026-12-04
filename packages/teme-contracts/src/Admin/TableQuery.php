@@ -30,7 +30,7 @@ final readonly class TableQuery
      *
      * @throws InvalidArgumentException for a page below 1, a page size outside 1 to 100, or another direction
      *
-     * @since next
+     * @since 1.11.0
      */
     public function __construct(
         public int $page,

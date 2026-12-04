@@ -22,14 +22,14 @@ final class DeclaredScripts
     /** An output: `card:<id>` or `insertion:<id>`. */
     private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/';
 
-    /** The output that covers every insertion the plugin draws, linked once per page. @since next */
+    /** The output that covers every insertion the plugin draws, linked once per page. @since 1.11.0 */
     public const string EVERY_INSERTION = 'insertions';
 
     /**
      * Whether a declared output covers an output drawn: the same output, or every insertion for the
      * insertions output.
      *
-     * @since next
+     * @since 1.11.0
      */
     public static function covers(string $declared, string $drawn): bool
     {

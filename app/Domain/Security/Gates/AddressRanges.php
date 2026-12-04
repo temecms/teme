@@ -6,7 +6,7 @@
  * a check is a binary search over bytes OPcache keeps in shared memory.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

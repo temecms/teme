@@ -32,7 +32,7 @@ final readonly class QueueQuery
      * @param  string  $sort  'id' lists oldest first; 'scheduledFor' lists the scheduled items soonest first, leaving out any with no schedule
      *
      * @since 1.0.0
-     * @since next Takes $scheduledFrom, $scheduledTo, $search and $sort.
+     * @since 1.11.0 Takes $scheduledFrom, $scheduledTo, $search and $sort.
      */
     public function __construct(
         public array $statuses = ['draft', 'review', 'scheduled'],

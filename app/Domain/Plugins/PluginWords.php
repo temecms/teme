@@ -212,7 +212,7 @@ final readonly class PluginWords
      *
      * @param  list<string>  $types  the types' names, as the admin shows them
      *
-     * @since next
+     * @since 1.11.0
      */
     public static function sideSection(string $label, array $types): string
     {
@@ -225,7 +225,7 @@ final readonly class PluginWords
      *
      * @param  list<string>  $labels  the fields' labels
      *
-     * @since next
+     * @since 1.11.0
      */
     public static function searchableFields(array $labels): string
     {
@@ -267,7 +267,7 @@ final readonly class PluginWords
      * searches the web with words it picks from what the task sends.
      *
      * @since 1.0.0
-     * @since next Says when the task searches the web.
+     * @since 1.11.0 Says when the task searches the web.
      */
     public static function aiTask(DeclaredAiTask $task): string
     {

@@ -7,7 +7,7 @@
  * as the operator; afterwards a website only waits for a person.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 

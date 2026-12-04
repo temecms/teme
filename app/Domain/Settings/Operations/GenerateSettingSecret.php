@@ -7,7 +7,7 @@
  * a secret the server provides from its environment can't be generated.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -32,7 +32,7 @@ use Teme\Contracts\Settings\SettingType;
 /**
  * Generates and stores a secret, answering it once.
  *
- * @since next
+ * @since 1.11.0
  */
 final class GenerateSettingSecret extends BaseOperation implements RequiresElevation
 {
@@ -45,7 +45,7 @@ final class GenerateSettingSecret extends BaseOperation implements RequiresEleva
     /**
      * A secret is always a change the person confirms with their password.
      *
-     * @since next
+     * @since 1.11.0
      */
     public function requiresElevation(OperationInput $input): bool
     {

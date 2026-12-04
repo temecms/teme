@@ -5,7 +5,7 @@
  * who may change site code to allow or refuse.
  *
  * @package Teme
- * @since   next
+ * @since   1.11.0
  * @license MIT
  */
 
@@ -23,35 +23,35 @@ use Teme\Contracts\Content\WriteRefused;
  * can allow one, and nothing joins a page's policy until a person does.
  * Offered to a plugin granted content.insert or pages.insert.
  *
- * @since next
+ * @since 1.11.0
  */
 interface WebsiteSuggestions
 {
     /**
      * The kind for a website the markup loads scripts from.
      *
-     * @since next
+     * @since 1.11.0
      */
     public const string SCRIPT = 'script';
 
     /**
      * The kind for a website the markup draws frames from.
      *
-     * @since next
+     * @since 1.11.0
      */
     public const string FRAME = 'frame';
 
     /**
      * The kind for a website the markup loads pictures from.
      *
-     * @since next
+     * @since 1.11.0
      */
     public const string IMAGE = 'img';
 
     /**
      * The kind for a website the markup's scripts send data to or fetch from.
      *
-     * @since next
+     * @since 1.11.0
      */
     public const string CONNECTION = 'connect';
 
@@ -66,7 +66,7 @@ interface WebsiteSuggestions
      *
      * @throws WriteRefused when the website is not one a person could allow, or 20 of the plugin's suggestions already wait
      *
-     * @since next
+     * @since 1.11.0
      */
     public function suggest(string $kind, string $host, string $note = ''): void;
 }
