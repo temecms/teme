@@ -151,12 +151,52 @@ Set `TEME_UPDATES_CHECK` and `TEME_UPDATES_CHANNEL` the same on every role: `web
 |---|---|---|
 | `TEME_QUEUE_WORKERS` | `1` | How many workers take the default queue, from 1 to 8: in the `worker` role, or in the one container that runs every role. Each takes one job at a time, so more of them do more at once; an import from an export file then fetches that many media files at once, up to the media setting *Files fetched at once in an import* (Settings › Media › Imports, 4 by default). Each worker needs about 512 MB of memory: raise the `worker` container's memory limit with it, or the one container's. A value outside 1 to 8 stops the container from starting, saying so. |
 
-## Sessions and mail
+## Sessions
 
 | Variable | Default | What it does |
 |---|---|---|
 | `SESSION_DRIVER` | `database` | Leave it as `database` in production: a site that keeps sessions anywhere else refuses to start, because ending a person's sessions must end every one of them. |
-| `MAIL_MAILER` | `log` | How Teme sends mail. `log` writes mail to the log instead of sending it, so set a real mailer in production: the doctor warns you if you do not, and backups mail their alerts. |
+
+## Mail
+
+Teme sends mail for password resets, invitations, password-changed notices, comment notices, update notices and backup alerts. Much of it is sent by the queue workers, so they must be running: see [The queues](#the-queues).
+
+| Variable | Default | What it does |
+|---|---|---|
+| `MAIL_MAILER` | `log` | How Teme sends mail. `smtp` sends it through a mail server, as the example below does. `log` writes mail to the log instead of sending it, and `array` keeps it in memory, so set `smtp` in production: the doctor warns you if it is `log` or `array` there, and backups then never send their alerts. The other mailers Teme's configuration names are `sendmail`, `ses`, `postmark`, `resend`, `failover` and `roundrobin`; this section covers `smtp`. |
+| `MAIL_HOST` | `127.0.0.1` | The mail server's host name, as your provider gives it. The default is the container's own loopback address, so set it. |
+| `MAIL_PORT` | `2525` | The mail server's port, as your provider gives it. `587` is common with STARTTLS, and `465` goes with `MAIL_SCHEME=smtps`. |
+| `MAIL_SCHEME` | none | `smtps` for port `465`, where TLS starts at once. Leave it empty for port `587`, which upgrades the connection to TLS with STARTTLS. |
+| `MAIL_URL` | none | The whole connection in one address, such as `smtp://user:password@smtp.example.net:587`. Use it or the separate settings above, not both. |
+| `MAIL_USERNAME` | none | The account the mail server signs you in with. |
+| `MAIL_PASSWORD` | none | That account's password. To keep it out of `.env`, use `MAIL_PASSWORD_FILE` instead. |
+| `MAIL_PASSWORD_FILE` | none | A file that holds the password, read as [Secrets from files](#secrets-from-files) describes. Set it or `MAIL_PASSWORD`, not both. |
+| `MAIL_FROM_ADDRESS` | `hello@example.com` | The address mail comes from. Its domain must be verified with your mail provider, or the provider refuses or drops the mail, so use an address on a domain you have verified. The default is a placeholder: set your own. |
+| `MAIL_FROM_NAME` | `APP_NAME` | The name shown beside the sending address. |
+| `MAIL_EHLO_DOMAIN` | the host of `APP_URL` | The name Teme gives the mail server when it introduces itself. Leave it unless your provider asks for another. |
+| `MAIL_LOG_CHANNEL` | the default log channel | Used only when `MAIL_MAILER` is `log`: the Laravel log channel the mail is written to. |
+| `MAIL_SENDMAIL_PATH` | `/usr/sbin/sendmail -bs -i` | Used only when `MAIL_MAILER` is `sendmail`: the command that sends the mail. |
+
+An SMTP example, with the sending address on a domain verified with the provider. Replace every value; `smtp.example.net` and `example.org` are placeholders:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.net
+MAIL_PORT=465
+MAIL_SCHEME=smtps
+MAIL_USERNAME=teme@example.org
+MAIL_PASSWORD=replace-with-the-account-password
+MAIL_FROM_ADDRESS=hello@example.org
+MAIL_FROM_NAME="Example Site"
+```
+
+To check that mail works, first run the doctor:
+
+```sh
+docker compose exec web php artisan teme:doctor
+```
+
+Its Email line reads `Email goes through smtp.` when the mailer is a real one. Then send a real message: ask for a password reset for your own account from the sign-in page, and look for it in the inbox and the spam folder. `php artisan teme:user:reset-link` prints a reset link instead of mailing it, so it does not test mail. If nothing arrives, see [Troubleshooting](troubleshooting.md#email).
 
 ## AI
 
