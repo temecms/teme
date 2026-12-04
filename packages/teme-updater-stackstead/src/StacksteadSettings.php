@@ -4,7 +4,7 @@
  * The settings the Stackstead driver declares for Settings › Updates.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ use Teme\Contracts\Settings\Setting;
  * The deploy token the driver uses to deploy this site's deploy group on Stackstead. Kept encrypted in the `updates`
  * group; a token set on the server as TEME_STACKSTEAD_TOKEN wins.
  *
- * @since next
+ * @since 1.0.0
  */
 final class StacksteadSettings
 {

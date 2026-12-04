@@ -6,7 +6,7 @@
  * written, so it has no map row, no message and no count on the report.
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

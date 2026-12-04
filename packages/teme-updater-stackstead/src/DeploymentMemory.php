@@ -4,7 +4,7 @@
  * The deployments the Stackstead driver started, kept in the database.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * after a restart. Stackstead's deploy token can't list a deploy group's deployments, so this is the only record of
  * which one is the site's.
  *
- * @since next
+ * @since 1.0.0
  */
 final class DeploymentMemory
 {

@@ -4,7 +4,7 @@
  * One Stackstead deployment as the driver reads it.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Teme\Contracts\Updates\DeploymentState;
  * Reads Stackstead's answer for one deployment into Teme's own: its state from Stackstead's status, its times when
  * Stackstead gives them, and a reason in Teme's own words. Nothing Stackstead wrote is kept.
  *
- * @since next
+ * @since 1.0.0
  */
 final class StacksteadDeployment
 {

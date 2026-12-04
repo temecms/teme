@@ -9,7 +9,7 @@
  * so it has no size limit (issue 901).
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 
