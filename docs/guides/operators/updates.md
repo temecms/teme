@@ -64,6 +64,8 @@ From the shell, in any Teme container, `php artisan teme:updates:request <versio
 
 The updater talks to your host through a driver, named by `TEME_UPDATER_PLATFORM`. Teme ships `dokploy` and `dokploy-application` in the package `teme/updater-dokploy`, installed with Teme, and nothing changes for a site that already uses them: the same `TEME_UPDATER_PLATFORM`, the same Dokploy settings, and the Dokploy API key you already saved stays where it was. The drivers come with the official image, and a driver for another host is added to it by a Teme release. **Settings › Updates** shows the settings of the driver you chose, and the web container learns which one the updater runs from the updater itself, so they show there although only the updater service has `TEME_UPDATER_PLATFORM`. If the name in `TEME_UPDATER_PLATFORM` matches no installed driver, that page says so and lists the installed ones; correct the name and reload it.
 
+**Without a driver:** the updater needs one for your host. Without it, update by hand, as *To update* says.
+
 ## Stackstead
 
 Teme ships a `stackstead` driver too, in the package `teme/updater-stackstead`, installed with Teme. It needs the updater running as a part of the site's deploy group. On that part:
@@ -73,8 +75,6 @@ Teme ships a `stackstead` driver too, in the package `teme/updater-stackstead`, 
 3. In Stackstead, make a **deploy token** for the site's deploy group, and paste it in **Settings › Updates** as the **Stackstead deploy token**. The server can set it instead, as `TEME_STACKSTEAD_TOKEN`, or from a file named by `TEME_STACKSTEAD_TOKEN_FILE`; a token set on the server wins. Give it to the updater part alone.
 
 Settings › Updates says when the address can't be reached, or the token is wrong or isn't a deploy token for the group. An update deploys the new release's tag to the group and follows that deployment; if the new release isn't healthy, it deploys the old release's tag again. Stackstead doesn't yet report each part's health, so the workers and the scheduler count as healthy once Stackstead says the deployment succeeded; the site itself must still answer with the new release. A part of the group that builds from Git can't be updated this way, and the update says so before anything changes.
-
-**Without a driver:** the updater needs one for your host. Without it, update by hand, as *To update* says.
 
 ## The command and its exit codes
 
