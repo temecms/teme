@@ -54,9 +54,11 @@ it('reads each item\'s address through paths_one_current, never a scan of paths 
     $plan = planOf(fn () => app(ListingViews::class)->items([(string) $post->id]), 'left join "paths"');
 
     // An index scan or a bitmap one: both read the index, which one the
-    // planner picks varies with the load, and neither reads the whole table.
-    expect($plan)->toMatch('/(Index Scan using|Bitmap Index Scan on) paths_one_current\b.*\n\s*Index Cond: .*\(target_id\)::text = \(contents\.id\)::text/')
-        ->and($plan)->not->toContain('Seq Scan on paths');
+    // planner picks varies with the load (issue 36), and neither reads the
+    // whole table. The Index Cond still proves the join uses target_id.
+    expect(planReadsIndex($plan, 'paths_one_current', 'paths'))->toBeTrue($plan)
+        ->and(preg_match('/Index Cond: .*\(target_id\)::text = \(contents\.id\)::text/', $plan) === 1)->toBeTrue($plan)
+        ->and(preg_match('/Seq Scan on paths\b/', $plan) === 1)->toBeFalse($plan);
 });
 
 it('reads an author\'s page straight from the published-order index, with no sort (1.6h)', function (): void {

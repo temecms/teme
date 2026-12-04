@@ -147,9 +147,10 @@ it('finds a rare word through an index of contents, and walks a common one newes
         ->and(count($statements))->toBe(5);
     $common = $plans('lifeboat');
 
-    // Which index PostgreSQL picks for the rare word varies with statistics,
-    // so the test asks only that an index of contents is read, never the
-    // whole table. Pass the whole plan as the failure message: Pest truncates toContain().
+    // Which index PostgreSQL picks for the rare word varies with statistics
+    // (issue 36), so the test asks only that an index of contents is read,
+    // never the whole table. Pass the whole plan as the failure message:
+    // Pest truncates toContain().
     expect(planReadsIndex($rare, 'contents_\w+', 'contents'))->toBeTrue($rare)
         ->and(str_contains($rare, 'contents_published_order'))->toBeFalse($rare)
         ->and(str_contains($rare, 'Seq Scan'))->toBeFalse($rare)
