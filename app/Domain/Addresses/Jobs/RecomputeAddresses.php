@@ -6,7 +6,9 @@
  * last ID. With a term, only the items filed under it or beneath it; with
  * a language, only its items and terms, whose prefix moved (I-3360). It
  * carries the person who changed things (I-392), and RebuildPaths
- * authorizes them. Progress is kept in the cache for Settings › Addresses.
+ * authorizes them. Progress is kept in the cache for Settings › Addresses,
+ * with the part that runs next, so a part the queue hands out again runs
+ * and queues nothing (issue 912).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -68,7 +70,24 @@ final class RecomputeAddresses implements ShouldQueue
 
         if ($next !== null) {
             dispatch($next);
+
+            // Queued: this part, handed out again, needn't queue it again.
+            Cache::lock(self::LOCK, 300)->get(function () use ($next): void {
+                $progress = (array) Cache::get(self::PROGRESS, []);
+
+                if (($progress['from'] ?? null) === $this->part() && ($progress['next'] ?? null) === $next->part()) {
+                    Cache::put(self::PROGRESS, [...$progress, 'queued' => true], now()->addDay());
+                }
+            });
         }
+    }
+
+    /**
+     * Which part of the rebuild this is: its kind, and the last ID before it.
+     */
+    public function part(): string
+    {
+        return $this->kind.'|'.$this->afterId;
     }
 
     /**
@@ -76,19 +95,62 @@ final class RecomputeAddresses implements ShouldQueue
      */
     private function runBatch(): ?self
     {
-        if ($this->kind === 'content' && $this->afterId === '') {
-            Cache::put(self::PROGRESS, ['done' => 0, 'total' => $this->total(), 'running' => true], now()->addDay());
+        $run = $this->job?->uuid();
+        $progress = (array) Cache::get(self::PROGRESS, []);
+
+        if ($this->kind === 'content' && $this->afterId === '' && ($run === null || ($progress['first'] ?? null) !== $run)) {
+            $progress = ['done' => 0, 'total' => $this->total(), 'running' => true, 'first' => $run, 'next' => $this->part()];
+            Cache::put(self::PROGRESS, $progress, now()->addDay());
+        }
+
+        // The queue handed this part out again after it ran (issue 912): it rebuilds and counts nothing more, and
+        // queues the next part only if it was cut off before it could.
+        if (isset($progress['next']) && $progress['next'] !== $this->part()) {
+            return ($progress['from'] ?? null) === $this->part() && ($progress['queued'] ?? true) === false && is_string($progress['next'])
+                ? $this->partAt($progress['next'])
+                : null;
         }
 
         $ids = $this->nextIds();
 
         if ($ids !== []) {
             app(RebuildPaths::class)->execute(new RebuildPathsInput($this->kind, $ids, $this->actor->userId));
-
-            $progress = (array) Cache::get(self::PROGRESS, ['done' => 0, 'total' => 0, 'running' => true]);
-            Cache::put(self::PROGRESS, [...$progress, 'done' => (int) ($progress['done'] ?? 0) + count($ids)], now()->addDay());
         }
 
+        $next = $this->nextPart($ids);
+        $total = (int) ($progress['total'] ?? 0);
+        $done = (int) ($progress['done'] ?? 0) + count($ids);
+
+        Cache::put(self::PROGRESS, [
+            ...$progress,
+            // Never past the whole: items added since the total was counted are rebuilt, not counted.
+            'done' => isset($progress['total']) ? min($done, $total) : $done,
+            'running' => $next !== null,
+            'next' => $next?->part() ?? '',
+            'from' => $this->part(),
+            'queued' => $next === null,
+        ], now()->addDay());
+
+        return $next;
+    }
+
+    /**
+     * The part of this rebuild that part() named.
+     */
+    private function partAt(string $part): self
+    {
+        [$kind, $afterId] = explode('|', $part, 2) + [1 => ''];
+
+        return new self($this->actor, $kind === $this->kind ? $this->termId : null, $afterId, $kind, $this->language);
+    }
+
+    /**
+     * The part after this one, given the IDs it rebuilt, or null when the rebuild is done.
+     *
+     * @param  list<string>  $ids
+     */
+    private function nextPart(array $ids): ?self
+    {
         if (count($ids) === RebuildPaths::MOST) {
             return new self($this->actor, $this->termId, (string) end($ids), $this->kind, $this->language);
         }
@@ -99,9 +161,6 @@ final class RecomputeAddresses implements ShouldQueue
         if ($following !== null && ! ($this->language !== null && $following === 'user')) {
             return new self($this->actor, null, '', $following, $this->language);
         }
-
-        $progress = (array) Cache::get(self::PROGRESS, []);
-        Cache::put(self::PROGRESS, [...$progress, 'running' => false], now()->addDay());
 
         return null;
     }
