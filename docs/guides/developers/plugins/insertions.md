@@ -29,17 +29,26 @@ An `Insertion` holds a key, a `Position` and the HTML. The key is lower-case let
 
 ## Positions
 
-Each `Position` is made by a named constructor. Only the article's top-level paragraphs and headings count, so a point never falls inside a list, a card, a quote, a table or a code block. A position the article doesn't reach draws nothing.
+Each `Position` is made by a named constructor. Only the article's top-level paragraphs, headings and blocks count, so a point never falls inside a list, a card, a quote, a table or a code block. A position the article doesn't reach draws nothing.
 
 | Constructor | Where it draws |
 |---|---|
 | `beforeContent()` | Before the first block |
 | `afterContent()` | After the last block |
-| `afterParagraph(n)` | After the nth top-level paragraph |
-| `everyParagraphs(n, max)` | After every nth paragraph, at most `max` times |
+| `beforeParagraph(n, minLength)` | Before the nth top-level paragraph. Unlike `beforeContent()`, it can follow a picture or a heading that opens the article |
+| `afterParagraph(n, minLength)` | After the nth top-level paragraph |
+| `beforeParagraphFromEnd(n, minLength)` | Before the nth paragraph counted from the end, 1 being the last |
+| `afterParagraphFromEnd(n, minLength)` | After the nth paragraph counted from the end, 1 being the last |
+| `everyParagraphs(n, max, minLength)` | After every nth paragraph, at most `max` times |
 | `beforeHeading(level, nth)` | Before the nth heading of that level, the first by default |
 | `afterHeading(level, nth)` | After the nth heading of that level, the first by default |
+| `beforeBlock(type, nth)` | Before the nth top-level block of that type, the first by default |
+| `afterBlock(type, nth)` | After the nth top-level block of that type, the first by default |
 | `nearEnd()` | Before the last paragraph, in an article of three paragraphs or more |
+
+`minLength` is a number of characters, 0 by default. A paragraph shorter than it is not counted at all, so `afterParagraph(1, 60)` draws after the first paragraph of at least 60 characters, never after a one-line paragraph.
+
+A block `type` is `list` (a bulleted, numbered or task list), `table`, `quote` (a blockquote), `code` (a code block), or the name of a card, such as `image`, `gallery`, `video`, `embed` or `faq`. So `afterBlock('image', 2)` draws after the second image, and `beforeBlock('list')` before the first list. A block inside a list, a card or a quote is never counted: only the article's top-level blocks are.
 
 ## The cap
 

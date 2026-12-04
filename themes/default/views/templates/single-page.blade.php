@@ -4,11 +4,13 @@
 @section('main')
     <article class="wrap">
         <div class="page-header">
+            <x-teme::around-title where="before" />
             @if ($isFront)
                 <h2>{{ $page->title }}</h2>
             @else
                 <h1>{{ $page->title }}</h1>
             @endif
+            <x-teme::around-title where="after" />
         </div>
 
         @include('theme::partials.featured-media')
