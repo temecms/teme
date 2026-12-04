@@ -91,6 +91,17 @@ function uploadChoose($page, string $archive): void
     $page->attach('[data-test="extension-upload"]', $archive);
 }
 
+/**
+ * Checks the sheet's readout of the archive: its package and version, and the installed version it replaces.
+ */
+function uploadReadBack($page): void
+{
+    $page->assertSeeIn('[data-test="extension-uploaded"]', 'Package tests/hello')
+        ->assertSeeIn('[data-test="extension-uploaded"]', 'Version 1.1.0')
+        ->assertSeeIn('[data-test="extension-replaces"]', 'Installed now 1.0.0')
+        ->assertSeeIn('[data-test="extension-replaces"]', 'This replaces it');
+}
+
 it('keeps the chosen ZIP byte for byte and reads it back, asking for the password in place and then with it fresh', function (): void {
     $page = cmSignIn($this->admin)->resize(1280, 900);
     $sha = hash_file('sha256', $this->archive);
@@ -102,8 +113,7 @@ it('keeps the chosen ZIP byte for byte and reads it back, asking for the passwor
     $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
 
-    $page->assertSee('Read from the archive: tests/hello 1.1.0')
-        ->assertSee('It replaces 1.0.0, installed now.');
+    uploadReadBack($page);
 
     $lapsed = DB::table('extension_uploads')->first();
     expect(DB::table('extension_uploads')->count())->toBe(1)
@@ -115,9 +125,8 @@ it('keeps the chosen ZIP byte for byte and reads it back, asking for the passwor
     uploadChoose($page, $this->archive);
     cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
 
-    $page->assertDontSee('Confirm your password')
-        ->assertSee('Read from the archive: tests/hello 1.1.0')
-        ->assertSee('It replaces 1.0.0, installed now.');
+    $page->assertDontSee('Confirm your password');
+    uploadReadBack($page);
 
     expect(DB::table('extension_uploads')->count())->toBe(2)
         ->and(DB::table('extension_uploads')->pluck('sha256')->unique()->all())->toBe([$sha])
