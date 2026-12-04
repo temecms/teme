@@ -145,11 +145,12 @@ final class StacksteadDriver implements UpdaterPlatform
     }
 
     /**
-     * Teme's own sentence for a deploy Stackstead refused, from its status and code alone.
+     * Teme's own sentence for a deploy Stackstead refused, from its status and the code alone: Stackstead answers an
+     * error as `{"error": {"code": …, "message": …}}`, and its message is never repeated.
      */
     private function refusal(Response $response, string $version): string
     {
-        $code = $response->json('code') ?? $response->json('error');
+        $code = $response->json('error.code');
 
         return match (true) {
             $response->status() === 401 => 'Stackstead refused the deploy token: the token is wrong or was removed. Paste a new one in Settings › Updates.',

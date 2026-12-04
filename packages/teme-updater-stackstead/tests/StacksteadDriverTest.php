@@ -140,20 +140,23 @@ final class StacksteadDriverTest extends StacksteadTestCase
     }
 
     /**
-     * @return array<string, array{0: Closure(FakeStacksteadService): void}>
+     * @return array<string, array{0: Closure(FakeStacksteadService): void, 1: string|null}>
      */
     public static function unreadableReads(): array
     {
         return [
             'a refused token' => [function (FakeStacksteadService $stackstead): void {
                 $stackstead->readStatus = 401;
-            }],
+            }, 'Stackstead refused the deploy token while Teme read the deployment.'],
             'a lost deployment' => [function (FakeStacksteadService $stackstead): void {
                 $stackstead->readStatus = 404;
-            }],
+            }, 'Stackstead no longer has the deployment Teme started.'],
+            'a server error' => [function (FakeStacksteadService $stackstead): void {
+                $stackstead->readStatus = 502;
+            }, 'Stackstead answered 502 when Teme read the deployment.'],
             'no answer in time' => [function (FakeStacksteadService $stackstead): void {
                 $stackstead->unreachable = true;
-            }],
+            }, null],
         ];
     }
 
@@ -162,7 +165,7 @@ final class StacksteadDriverTest extends StacksteadTestCase
      */
     #[TestDox('can’t read the deployment when Stackstead refuses the token, has lost it, or doesn’t answer in time')]
     #[DataProvider('unreadableReads')]
-    public function test_it_cant_read_the_deployment_when_stackstead_refuses_loses_or_doesnt_answer(Closure $break): void
+    public function test_it_cant_read_the_deployment_when_stackstead_refuses_loses_or_doesnt_answer(Closure $break, ?string $sentence): void
     {
         $this->driver()->start($this->start());
         $break($this->stackstead);
@@ -171,34 +174,36 @@ final class StacksteadDriverTest extends StacksteadTestCase
             $this->driver()->deployment();
             $this->fail('The deployment was read.');
         } catch (PlatformUnreadable $unreadable) {
+            if ($sentence !== null) {
+                $this->assertSame($sentence, $unreadable->getMessage());
+            }
+
             $this->assertClean($unreadable->getMessage());
         }
     }
 
     /**
-     * @return array<string, array{0: int, 1: array<string, string>, 2: string}>
+     * @return array<string, array{0: int, 1: string, 2: string}>
      */
     public static function plainRefusals(): array
     {
         return [
-            'a refused token' => [401, ['code' => 'unauthorized'], 'Stackstead refused the deploy token: the token is wrong or was removed. Paste a new one in Settings › Updates.'],
-            'a part built from Git' => [409, ['code' => 'builds_from_git'], 'A part of this site builds from Git on Stackstead, so the update can’t change it.'],
-            'a missing image' => [409, ['code' => 'image_missing'], 'Stackstead can’t find Teme 1.13.0’s image, so nothing was changed.'],
-            'a refused tag, or a deploy already running' => [422, ['code' => 'invalid'], 'Stackstead refused to deploy Teme 1.13.0. Another deploy of the group may still be running: wait for it to end, then update again.'],
-            'a missing group' => [404, ['code' => 'not_found'], 'Stackstead can’t find the deploy group this token was made for.'],
-            'a token that may not deploy' => [403, ['code' => 'forbidden'], 'Stackstead says this token may not deploy. Paste a deploy token made for the deploy group in Settings › Updates.'],
-            'a deploy that needs approval' => [409, ['code' => 'needs_approval'], 'Stackstead needs someone to approve deploys of this group in its dashboard, so nothing was changed.'],
+            'a refused token' => [401, 'unauthorized', 'Stackstead refused the deploy token: the token is wrong or was removed. Paste a new one in Settings › Updates.'],
+            'a part built from Git' => [409, 'builds_from_git', 'A part of this site builds from Git on Stackstead, so the update can’t change it.'],
+            'a missing image' => [409, 'image_missing', 'Stackstead can’t find Teme 1.13.0’s image, so nothing was changed.'],
+            'a refused tag, or a deploy already running' => [422, 'invalid', 'Stackstead refused to deploy Teme 1.13.0. Another deploy of the group may still be running: wait for it to end, then update again.'],
+            'a missing group' => [404, 'not_found', 'Stackstead can’t find the deploy group this token was made for.'],
+            'a token that may not deploy' => [403, 'forbidden', 'Stackstead says this token may not deploy. Paste a deploy token made for the deploy group in Settings › Updates.'],
+            'a deploy that needs approval' => [409, 'needs_approval', 'Stackstead needs someone to approve deploys of this group in its dashboard, so nothing was changed.'],
+            'a conflict Teme doesn’t know' => [409, 'locked', 'Stackstead refused to deploy Teme 1.13.0; it answered 409.'],
         ];
     }
 
-    /**
-     * @param  array<string, string>  $body
-     */
-    #[TestDox('refuses plainly, from the status and code alone, when Stackstead refuses the deploy')]
+    #[TestDox('refuses plainly, from the status and the error code alone, when Stackstead refuses the deploy')]
     #[DataProvider('plainRefusals')]
-    public function test_it_refuses_plainly_from_the_status_and_code_alone(int $status, array $body, string $sentence): void
+    public function test_it_refuses_plainly_from_the_status_and_code_alone(int $status, string $code, string $sentence): void
     {
-        $this->stackstead->refuseDeploy = [$status, $body];
+        $this->stackstead->refuseDeploy = [$status, $code];
 
         try {
             $this->driver()->start($this->start());
@@ -213,23 +218,23 @@ final class StacksteadDriverTest extends StacksteadTestCase
     }
 
     /**
-     * @return array<string, array{0: Closure(FakeStacksteadService): void}>
+     * @return array<string, array{0: Closure(FakeStacksteadService): void, 1: string}>
      */
     public static function refusalsAfterAsking(): array
     {
         return [
             'a server error' => [function (FakeStacksteadService $stackstead): void {
-                $stackstead->refuseDeploy = [503, ['code' => 'unavailable']];
-            }],
+                $stackstead->refuseDeploy = [503, 'unavailable'];
+            }, 'Stackstead answered 503 to the ask to deploy Teme 1.13.0, so it may have started it.'],
             'another server error' => [function (FakeStacksteadService $stackstead): void {
-                $stackstead->refuseDeploy = [500, ['code' => 'internal']];
-            }],
+                $stackstead->refuseDeploy = [500, 'internal'];
+            }, 'Stackstead answered 500 to the ask to deploy Teme 1.13.0, so it may have started it.'],
             'a timeout after Stackstead queued the deploy' => [function (FakeStacksteadService $stackstead): void {
                 $stackstead->dropDeploy = true;
-            }],
+            }, 'Stackstead didn’t answer the ask to deploy Teme 1.13.0, so it may have started it.'],
             'no answer at all' => [function (FakeStacksteadService $stackstead): void {
                 $stackstead->down = true;
-            }],
+            }, 'Stackstead didn’t answer the ask to deploy Teme 1.13.0, so it may have started it.'],
         ];
     }
 
@@ -238,7 +243,7 @@ final class StacksteadDriverTest extends StacksteadTestCase
      */
     #[TestDox('refuses after asking when Stackstead fails, or gives no answer, once the deploy was asked for')]
     #[DataProvider('refusalsAfterAsking')]
-    public function test_it_refuses_after_asking_when_stackstead_fails_or_gives_no_answer(Closure $break): void
+    public function test_it_refuses_after_asking_when_stackstead_fails_or_gives_no_answer(Closure $break, string $sentence): void
     {
         $break($this->stackstead);
 
@@ -247,6 +252,7 @@ final class StacksteadDriverTest extends StacksteadTestCase
             $this->fail('The deploy was not refused.');
         } catch (PlatformRefused $refused) {
             $this->assertTrue($refused->asked);
+            $this->assertSame($sentence, $refused->getMessage());
             $this->assertCount(1, $this->began);
             $this->assertClean($refused->getMessage());
         }
@@ -304,7 +310,7 @@ final class StacksteadDriverTest extends StacksteadTestCase
 
         return [
             'a deploy token for a group' => [null, false, null],
-            'a token that is wrong or was removed' => [[401, ['code' => 'unauthorized']], false, $refused],
+            'a token that is wrong or was removed' => [[401, FakeStacksteadService::body('unauthorized', 'bad token '.FakeStacksteadService::TOKEN)], false, $refused],
             'a token of another scope' => [[200, ['scope' => 'read', 'targetId' => 'grp_teme']], false, $scope],
             'a deploy token with no group' => [[200, ['scope' => 'deploy', 'targetId' => null]], false, $scope],
             'an address where Stackstead can’t be reached' => [null, true, 'Teme can’t reach Stackstead at that address. Check TEME_STACKSTEAD_URL.'],

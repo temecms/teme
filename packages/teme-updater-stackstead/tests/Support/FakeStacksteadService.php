@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * One Stackstead deploy group behind `Http::fake`, answering every request to its address from memory: who the token
- * is for, every deploy asked for in order, each deployment's status, and the answers a test plants. Every answer it
- * plants as Stackstead's own words carries the token, so a test can show the driver never repeats them.
+ * is for, every deploy asked for in order, each deployment's status, and the answers a test plants. It answers an
+ * error as Stackstead does, `{"error": {"code": …, "message": …}}`, and every message it writes as Stackstead's own
+ * words carries the token, so a test can show the driver never repeats them.
  */
 final class FakeStacksteadService
 {
@@ -41,7 +42,7 @@ final class FakeStacksteadService
     /** @var array{0: int, 1: array<string, mixed>} what whoami answers */
     public array $whoami = [200, ['scope' => 'deploy', 'targetId' => 'grp_teme', 'message' => 'hello '.self::TOKEN]];
 
-    /** @var array{0: int, 1: array<string, mixed>}|null what the next deploy answers instead of 202, once */
+    /** @var array{0: int, 1: string}|null the status and error code the next deploy answers instead of 202, once */
     public ?array $refuseDeploy = null;
 
     /** Whether the next deploy gets no answer, once, after Stackstead queued it. */
@@ -68,7 +69,7 @@ final class FakeStacksteadService
         }
 
         if ($request->header('Authorization') !== ['Bearer '.self::TOKEN]) {
-            return Http::response(['code' => 'unauthorized', 'message' => 'bad token '.self::TOKEN], 401);
+            return self::error(401, 'unauthorized', 'bad token '.self::TOKEN);
         }
 
         $path = (string) parse_url($request->url(), PHP_URL_PATH);
@@ -77,7 +78,7 @@ final class FakeStacksteadService
             $request->method() === 'GET' && $path === '/api/v1/whoami' => Http::response($this->whoami[1], $this->whoami[0]),
             $request->method() === 'POST' && $path === '/api/v1/deploy' => $this->deploy($request),
             $request->method() === 'GET' && str_starts_with($path, '/api/v1/deploy/') => $this->read(rawurldecode(substr($path, strlen('/api/v1/deploy/')))),
-            default => Http::response(['code' => 'not_found'], 404),
+            default => self::error(404, 'not_found', 'no route for '.self::TOKEN),
         };
     }
 
@@ -87,10 +88,10 @@ final class FakeStacksteadService
         $this->calls[] = "deploy {$tag} (".implode('', $request->header('X-Stackstead-CI-Run')).')';
 
         if ($this->refuseDeploy !== null) {
-            [$status, $body] = $this->refuseDeploy;
+            [$status, $code] = $this->refuseDeploy;
             $this->refuseDeploy = null;
 
-            return Http::response($body + ['message' => 'refused for '.self::TOKEN], $status);
+            return self::error($status, $code, 'refused for '.self::TOKEN);
         }
 
         $id = 'dep_'.(count($this->deployments) + 1);
@@ -112,20 +113,40 @@ final class FakeStacksteadService
         }
 
         if ($this->readStatus !== null) {
-            return Http::response(['code' => 'nope', 'message' => 'refused '.self::TOKEN], $this->readStatus);
+            return self::error($this->readStatus, match ($this->readStatus) {
+                401 => 'unauthorized',
+                404 => 'not_found',
+                default => 'internal',
+            }, 'refused for '.self::TOKEN);
         }
 
         if (! isset($this->deployments[$id])) {
-            return Http::response(['code' => 'not_found'], 404);
+            return self::error(404, 'not_found', 'no deployment '.$id.' for '.self::TOKEN);
         }
+
+        $status = $this->deployments[$id];
 
         return Http::response([
             'deploymentId' => $id,
-            'status' => $this->deployments[$id],
+            'status' => $status,
             'startedAt' => '2026-12-04T10:00:00Z',
-            'finishedAt' => in_array($this->deployments[$id], ['succeeded', 'failed', 'cancelled'], true) ? '2026-12-04T10:02:00Z' : null,
-            'message' => 'the build log says '.self::TOKEN,
-        ]);
+            'finishedAt' => in_array($status, ['succeeded', 'failed', 'cancelled'], true) ? '2026-12-04T10:02:00Z' : null,
+        ] + ($status === 'failed' ? ['error' => ['message' => 'the build log says '.self::TOKEN]] : []));
+    }
+
+    /**
+     * An error as Stackstead answers one: its code and its own message under `error`.
+     *
+     * @return array<string, array{code: string, message: string}>
+     */
+    public static function body(string $code, string $message = 'refused for '.self::TOKEN): array
+    {
+        return ['error' => ['code' => $code, 'message' => $message]];
+    }
+
+    private static function error(int $status, string $code, string $message): PromiseInterface
+    {
+        return Http::response(self::body($code, $message), $status);
     }
 
     /**

@@ -202,7 +202,7 @@ final class StacksteadUpdateRunnerTest extends StacksteadTestCase
     #[TestDox('switches back when Stackstead fails on the ask to deploy, since it may have queued it')]
     public function test_it_switches_back_when_stackstead_fails_on_the_ask(): void
     {
-        $this->stackstead->refuseDeploy = [503, ['code' => 'unavailable']];
+        $this->stackstead->refuseDeploy = [503, 'unavailable'];
         $this->request();
         $this->ticks(1);
 
@@ -218,7 +218,7 @@ final class StacksteadUpdateRunnerTest extends StacksteadTestCase
     #[TestDox('ends the update with nothing deployed when Stackstead refuses the deploy outright')]
     public function test_it_ends_the_update_when_stackstead_refuses_outright(): void
     {
-        $this->stackstead->refuseDeploy = [409, ['code' => 'builds_from_git']];
+        $this->stackstead->refuseDeploy = [409, 'builds_from_git'];
         $this->request();
         $this->ticks(4);
 
