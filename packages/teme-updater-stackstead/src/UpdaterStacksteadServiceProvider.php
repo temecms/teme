@@ -4,7 +4,7 @@
  * Registers the Stackstead driver of Teme's updater under its name.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Teme\Contracts\Updates\UpdaterPlatformRegistrar;
  * Registers `stackstead`, merges the driver's configuration under `teme.updater.stackstead`, and loads the table that
  * remembers the deployments it started.
  *
- * @since next
+ * @since 1.0.0
  */
 final class UpdaterStacksteadServiceProvider extends ServiceProvider
 {

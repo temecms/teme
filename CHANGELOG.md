@@ -2,6 +2,39 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.13.0] — 2026-12-04
+
+### Added
+
+- **Updates on Stackstead:**
+  - Teme's updater can now update a site hosted on Stackstead, through the new `teme/updater-stackstead` driver built into the image. It needs a Stackstead that lets deploy tokens read their own deployments.
+  - Set `TEME_UPDATER_PLATFORM=stackstead` and `TEME_STACKSTEAD_URL` on the updater part, then paste a Stackstead deploy token in Settings › Updates, or set `TEME_STACKSTEAD_TOKEN` or `TEME_STACKSTEAD_TOKEN_FILE` on the server.
+  - An update deploys the release's tag and follows that deployment. Switching back deploys the old tag, and each refusal is explained from Stackstead's error code (#879).
+- **Leave any kind on the old site when importing:**
+  - on Choose, any kind can be left on the old site, and leaving one behind is never counted as a problem: the report lists it apart, and a run can still be ready to switch;
+  - featured images keep showing from the old site when media stay there;
+  - an export file's plan asks who owns items once people are left behind;
+  - the Posts and Pages lines say their old addresses answer "not found" after the switch (#656).
+- **Large export files:** `teme:import:file` streams an export of any size from any folder outside the application's own files (#901).
+- **Person fields in plugin area forms:**
+  - a plugin's area form can declare a person field, single or multiple, as settings do. It offers only people who may write content and keeps several choices in the order picked;
+  - a choice the record already holds keeps saving even if that person has since stopped writing, and an account that is gone opens as nobody chosen;
+  - a person field inside a repeater is refused when the plugin is checked (#894).
+
+### Changed
+
+- **Each taxonomy has its own section in the editor:**
+  - the side panel's single "Categories and tags" section becomes one section per taxonomy: Categories, Tags and any taxonomy a plugin or the site adds. Each is titled with its plural name and a count of what is chosen, starts open and folds on its own;
+  - the primary category choice stays inside Categories;
+  - the box for adding a category has no Cancel button: close it with ✕ or Esc, and focus returns to "+ Add". Esc on its Parent list closes only the list (#677).
+- **An ad's websites are named by kind:**
+  - an ad's box, and a plugin's settings page, name each address in the ad's code that can never be allowed (plain `http://`, or one with a port) instead of dropping it silently;
+  - a region's Custom HTML card names the websites it loads from by kind, each joining only its own kind of the page's policy. An older card keeps the hosts it named until someone changes them;
+  - approving, refusing or revoking a plugin's script clears the cached pages that show the plugin's cards (#883).
+- **The terms slug hint:** a plugin's terms field that stores slugs shows a hint, linked to its picker, that the plugin saves each term's slug. A chip for a slug no term has says so in its remove label (#845).
+- **The updater is steadier:** it writes its driver-name heartbeat less often, and switches the site back correctly when a driver refuses after asking the host without having said it began (#837).
+- **Releases:** the release step stamps `"$comment": "@since next"` in the contracts schemas and reminds the maintainer to regenerate the references. The settings, cards and export references are checked against the committed files (#619, #390).
+
 ## [1.12.0] — 2026-12-04
 
 ### Added

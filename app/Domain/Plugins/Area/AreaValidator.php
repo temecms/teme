@@ -54,7 +54,7 @@ final class AreaValidator
     /**
      * The most accounts a several-person field holds, as a several-person setting does.
      *
-     * @since next
+     * @since 1.13.0
      */
     public const int MOST_PEOPLE = 100;
 

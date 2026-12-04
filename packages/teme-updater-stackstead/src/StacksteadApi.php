@@ -4,7 +4,7 @@
  * Calls Stackstead's deploy API with the deploy group's token.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -25,7 +25,7 @@ use Throwable;
  * answer back for the driver to read by its status and code. A request that never gets an answer is a PlatformRefused
  * in Teme's own words, since the transport's message may carry the request and its token.
  *
- * @since next
+ * @since 1.0.0
  */
 final class StacksteadApi
 {

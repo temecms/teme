@@ -8,7 +8,7 @@
  * own files, and of any size (issue 901).
  *
  * @package Teme
- * @since   next
+ * @since   1.13.0
  * @license MIT
  */
 

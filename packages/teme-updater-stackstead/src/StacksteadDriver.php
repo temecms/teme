@@ -4,7 +4,7 @@
  * The updater's driver for Stackstead: deploys a release's tag to the site's deploy group and follows that deployment.
  *
  * @package Teme
- * @since   next
+ * @since   1.0.0
  * @license MIT
  */
 
@@ -26,7 +26,7 @@ use Teme\Contracts\Updates\UpdaterPlatform;
  * deployments. It reads no part's health. Every sentence is built from the status and Stackstead's code, never from
  * Stackstead's own text.
  *
- * @since next
+ * @since 1.0.0
  */
 final class StacksteadDriver implements UpdaterPlatform
 {

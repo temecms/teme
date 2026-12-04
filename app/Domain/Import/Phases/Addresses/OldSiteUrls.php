@@ -43,7 +43,7 @@ final readonly class OldSiteUrls
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.13.0
      */
     public static function kindsFor(ImportContext $context): array
     {
@@ -56,7 +56,7 @@ final readonly class OldSiteUrls
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.13.0
      */
     public static function kindsLeaving(LeftBehind $left, bool $mediaKept = false): array
     {
@@ -88,7 +88,7 @@ final readonly class OldSiteUrls
      *
      * @param  array<string, mixed>  $item
      *
-     * @since next
+     * @since 1.13.0
      */
     public static function leftItem(string $kind, array $item, LeftBehind $left): bool
     {
