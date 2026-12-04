@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Feeds\FeedsSection;
 use App\Domain\Seo\WholeSite;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,4 +92,50 @@ it('moves the values back to seo when reversed', function (): void {
 
     expect(feedsMoveOverrides('seo'))->toEqual(['feed_items' => 25])
         ->and(feedsMoveOverrides('reading'))->toEqual([]);
+});
+
+it('moves a draft value with the live ones, and leaves the rest of each draft alone', function (): void {
+    DB::table('settings')->updateOrInsert(['group_key' => 'seo'], [
+        'overrides' => json_encode([WholeSite::DISCOURAGE => true]),
+        'draft_values' => json_encode(['feed_content' => 'excerpt', WholeSite::DISCOURAGE => false]),
+        'version' => 2,
+        'updated_at' => now(),
+    ]);
+
+    feedsMoveRun();
+
+    $seoDraft = json_decode((string) DB::table('settings')->where('group_key', 'seo')->value('draft_values'), true);
+    $readingDraft = json_decode((string) DB::table('settings')->where('group_key', 'reading')->value('draft_values'), true);
+
+    expect($seoDraft)->toEqual([WholeSite::DISCOURAGE => false])
+        ->and($readingDraft)->toEqual(['feed_content' => 'excerpt']);
+});
+
+it('does nothing the second time it runs', function (): void {
+    feedsMoveStore('seo', ['feed_items' => 25, WholeSite::DISCOURAGE => true]);
+    feedsMoveRun();
+    $before = [
+        'seo' => (int) DB::table('settings')->where('group_key', 'seo')->value('version'),
+        'reading' => (int) DB::table('settings')->where('group_key', 'reading')->value('version'),
+        'changes' => DB::table('settings_changes')->count(),
+    ];
+
+    feedsMoveRun();
+
+    expect(feedsMoveOverrides('reading'))->toEqual(['feed_items' => 25])
+        ->and(feedsMoveOverrides('seo'))->toEqual([WholeSite::DISCOURAGE => true])
+        ->and((int) DB::table('settings')->where('group_key', 'seo')->value('version'))->toBe($before['seo'])
+        ->and((int) DB::table('settings')->where('group_key', 'reading')->value('version'))->toBe($before['reading'])
+        ->and(DB::table('settings_changes')->count())->toBe($before['changes']);
+});
+
+it('reads the moved values through FeedsSection, so a feed holds the number the site saved', function (): void {
+    feedsMoveStore('seo', ['feed_items' => 25, 'feed_content' => 'excerpt']);
+
+    expect(FeedsSection::items())->toBe(10);
+
+    feedsMoveRun();
+
+    expect(FeedsSection::items())->toBe(25)
+        ->and(FeedsSection::fullText())->toBeFalse();
 });
