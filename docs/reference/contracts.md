@@ -1392,6 +1392,8 @@ Where on a public page an insertion sits: the head, the start or end of the body
 - `FIXED`. Since 1.0.0.
 - `REGION_START` — Inside a theme's region, before its content. Since 1.9.0.
 - `REGION_END` — Inside a theme's region, after its content. Since 1.9.0.
+- `BEFORE_TITLE` — Just before an article's title, where the theme draws it. Since next.
+- `AFTER_TITLE` — Just after an article's title, where the theme draws it. Since next.
 - `LAST_ITEM` — The furthest item of a list afterItem() reaches. Since 1.0.0.
 - `EVERY_ITEMS_MAX` — The most times one everyItems insertion is drawn on a list; a larger ceiling is held to this. Since 1.0.0.
 - `EDGES` — The edges a fixed insertion may hold. Since 1.0.0.
@@ -1406,6 +1408,8 @@ Where on a public page an insertion sits: the head, the start or end of the body
 - `region(string $slug, string $where = 'after'): self` — Before or after a region the active theme declares, also when the region is empty, on pages whose template draws it. Since 1.0.0.
 - `regionStart(string $slug): self` — Inside a region the active theme declares, at its start, before its content. Since 1.9.0.
 - `regionEnd(string $slug): self` — Inside a region the active theme declares, at its end, after its content. Since 1.9.0.
+- `beforeTitle(): self` — Just before an article's title, where the theme draws its title line. Since next.
+- `afterTitle(): self` — Just after an article's title, where the theme draws its title line. Since next.
 - `fixed(string $edge, int $width = 0, int $minWidth = 0): self` — Fixed to an edge of the screen: `bottom` or `top`, full width, or a `left` or `right` rail of a width in RAIL_WIDTHS, shown only where the screen has room beside the content. Since 1.0.0.
 
 ### Position
@@ -1421,11 +1425,21 @@ Where an insertion sits among an article's top-level blocks: before or after the
 - `BEFORE_HEADING`. Since 1.0.0.
 - `AFTER_HEADING`. Since 1.0.0.
 - `NEAR_END`. Since 1.0.0.
+- `BEFORE_PARAGRAPH` — Before the nth paragraph, counted from the first. Since next.
+- `BEFORE_PARAGRAPH_FROM_END` — Before the nth paragraph, counted from the last. Since next.
+- `AFTER_PARAGRAPH_FROM_END` — After the nth paragraph, counted from the last. Since next.
+- `BEFORE_BLOCK` — Before the nth top-level block of a type. Since next.
+- `AFTER_BLOCK` — After the nth top-level block of a type. Since next.
 - `EVERY_PARAGRAPHS_MAX` — The most times one everyParagraphs insertion is drawn in an article; a larger ceiling is held to this. Since 1.0.0.
 - `beforeContent(): self`. Since 1.0.0.
 - `afterContent(): self`. Since 1.0.0.
-- `afterParagraph(int $n): self`. Since 1.0.0.
-- `everyParagraphs(int $n, int $max = self::EVERY_PARAGRAPHS_MAX): self` — Every $n paragraphs, at most $max times, and never more than EVERY_PARAGRAPHS_MAX. Since 1.0.0.
+- `afterParagraph(int $n, int $minLength = 0): self` — After the $n-th paragraph of at least $minLength characters; the shorter paragraphs are not counted. Since 1.0.0.
+- `beforeParagraph(int $n, int $minLength = 0): self` — Before the $n-th paragraph of at least $minLength characters. Since next.
+- `afterParagraphFromEnd(int $n, int $minLength = 0): self` — After the $n-th paragraph counted from the end, 1 being the last, of at least $minLength characters. Since next.
+- `beforeParagraphFromEnd(int $n, int $minLength = 0): self` — Before the $n-th paragraph counted from the end, 1 being the last, of at least $minLength characters. Since next.
+- `beforeBlock(string $type, int $nth = 1): self` — Before the $nth top-level block of a type, the first by default. Since next.
+- `afterBlock(string $type, int $nth = 1): self` — After the $nth top-level block of a type, the first by default; the types are those of beforeBlock(). Since next.
+- `everyParagraphs(int $n, int $max = self::EVERY_PARAGRAPHS_MAX, int $minLength = 0): self` — Every $n paragraphs, at most $max times, and never more than EVERY_PARAGRAPHS_MAX. Since 1.0.0.
 - `beforeHeading(int $level, int $nth = 1): self`. Since 1.0.0.
 - `afterHeading(int $level, int $nth = 1): self`. Since 1.0.0.
 - `nearEnd(): self`. Since 1.0.0.

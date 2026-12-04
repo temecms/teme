@@ -505,6 +505,14 @@ A field reaches a template as a `FieldView`, from `$page->field('handle')` or a 
 
 ## Components
 
+### `<x-teme::around-title>`
+
+`<x-teme::around-title where="before" />`: what plugins place just before or just after an article's title, cleaned; nothing where nothing is placed. A theme puts one either side of its title line, and the markup is drawn in the order the plugins gave it.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `where` | `string` | 'before' | `before` or `after` the title; anything else is `before` |
+
 ### `<x-teme::between-items>`
 
 `<x-teme::between-items :after="$loop->iteration" :last="$loop->last" />`: what plugins place between a list's items, after this item, cleaned; nothing after the last item, or where nothing is placed. A theme puts it inside its list loops.

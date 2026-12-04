@@ -28,6 +28,9 @@
         "$themeSettings": {
             "type": "array<string, mixed>"
         },
+        "<x-teme::around-title> where": {
+            "type": "string"
+        },
         "<x-teme::between-items> after": {
             "type": "int"
         },

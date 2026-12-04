@@ -50,7 +50,7 @@ beforeEach(function (): void {
     JobsFixtures::job(['kind' => ImportJobKind::KEY, 'state' => 'running']);
     JobsFixtures::job(['kind' => 'content.bulk', 'state' => 'waiting', 'done' => 0]);
 
-    // Warm the screen before the browser's first visit (I-638, B-356).
+    // Warm the screen before the browser's first visit.
     $this->actingAs($this->admin)->get(route('tools.updates.index'))->assertOk();
 });
 
