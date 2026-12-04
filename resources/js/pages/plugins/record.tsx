@@ -70,7 +70,8 @@ function RecordStatistics(props: PluginRecordPageProps) {
     });
 
     // The blocks are read only once this tab opens (issue 892): fetch them the first time it does.
-    const unread = only.length > 0 && props[only[0] as `block_${string}`] === undefined;
+    const unread =
+        only.length > 0 && props[only[0] as `block_${string}`] === undefined;
 
     useEffect(() => {
         if (unread) {
