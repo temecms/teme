@@ -70,7 +70,7 @@ it('refuses a connection that names no host, or several', function (): void {
         ->toThrow(InvalidArgumentException::class, 'Teme backs up one database server: the connection must name one host.');
 });
 
-it('dumps in custom format, uncompressed, with statistics, leaving out every structure-only table\'s rows (I-357)', function (): void {
+it('dumps in custom format, uncompressed, with statistics, leaving out every structure-only table\'s rows', function (): void {
     $tools = app(PostgresTools::class);
     $command = $tools->dumpCommand();
 
