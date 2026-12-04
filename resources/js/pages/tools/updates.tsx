@@ -121,7 +121,7 @@ function RunningWork({
             </ul>
             <p className="mt-2">
                 {__(
-                    'An update waits up to :minutes minutes for the jobs a worker has in hand, then goes ahead. Most jobs it cuts off are taken up again after the update. A cut-off email, AI request or page warming may instead show as failed, and an export must be run again. To avoid this, update once this work has finished.',
+                    'An update waits up to :minutes minutes for the jobs a worker has in hand, then goes ahead. The jobs it cuts off are taken up again after the update, once, and nothing is sent twice. An export it cuts off must be run again. To avoid that, update once this work has finished.',
                     { minutes },
                 )}
             </p>
