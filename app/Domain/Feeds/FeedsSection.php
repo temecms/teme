@@ -2,8 +2,8 @@
 
 /**
  * The feed settings, which live in Settings › Reading: how many
- * items each feed holds and whether it carries the full text or the excerpt
- * (I-874). Search and social keeps this section as one line pointing there,
+ * items each feed holds and whether it carries the full text or the excerpt.
+ * Search and social keeps this section as one line pointing there,
  * with no settings of its own. The readers read the Reading group, so a feed
  * carries that group's tag and a change removes it.
  *
@@ -62,9 +62,9 @@ final class FeedsSection implements SearchAndSocialSection
     public static function readingSettings(): array
     {
         return [
-            Setting::number(self::ITEMS, 'Items in feeds', 'How many of the newest items each feed holds, from 1 to 100.', '0.1.0')
+            Setting::number(self::ITEMS, 'Items in feeds', 'How many of the newest items each RSS feed holds, from 1 to 100.', '0.1.0')
                 ->default(10)->min(1)->max(100)->unit('items'),
-            Setting::select(self::CONTENT, 'Feeds show', 'The full text can be read in a feed reader; the excerpt sends readers to the site to read on.', '0.1.0', [
+            Setting::select(self::CONTENT, 'Feeds show', 'The full text can be read in an RSS feed reader; the excerpt sends readers to the site to read on.', '0.1.0', [
                 self::FULL => 'The full text',
                 self::EXCERPT => 'The excerpt only',
             ]),

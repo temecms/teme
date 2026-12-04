@@ -2,9 +2,9 @@
 
 /**
  * The `reading` settings group: how many items a listing page shows, which
- * types the home page and the main feed list (I-3298), and the feed settings
- * (what feeds carry and how many items each holds), offered from the public
- * types with an archive and built again when the types change. Its page also
+ * types the home page and the main feed list, and the RSS feed settings (what
+ * feeds carry and how many items each holds), offered from the public types
+ * with an archive and built again when the types change. Its page also
  * draws the addresses group's Home page.
  *
  * @package Teme
@@ -38,7 +38,7 @@ final class ReadingSettingsGroup
         return new SettingsGroup(
             key: self::KEY,
             label: 'Reading',
-            description: 'What the home page shows, and how many items each listing page holds.',
+            description: 'What the home page shows, how many items each listing page holds, and the RSS feeds.',
             section: 'reading',
             ability: 'settings.general.manage',
             settings: [

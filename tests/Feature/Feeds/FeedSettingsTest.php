@@ -25,11 +25,11 @@ it('keeps the two feed settings on Reading, with their labels and defaults, and 
 
     expect($items?->type)->toBe(SettingType::Number)
         ->and($items?->label)->toBe('Items in feeds')
-        ->and($items?->description)->toBe('How many of the newest items each feed holds, from 1 to 100.')
+        ->and($items?->description)->toBe('How many of the newest items each RSS feed holds, from 1 to 100.')
         ->and([$items?->default, $items?->min, $items?->max])->toBe([10, 1, 100])
         ->and($content?->type)->toBe(SettingType::Select)
         ->and($content?->label)->toBe('Feeds show')
-        ->and($content?->description)->toBe('The full text can be read in a feed reader; the excerpt sends readers to the site to read on.')
+        ->and($content?->description)->toBe('The full text can be read in an RSS feed reader; the excerpt sends readers to the site to read on.')
         ->and($content?->options)->toBe(['full' => 'The full text', 'excerpt' => 'The excerpt only'])
         ->and($content?->default)->toBe('full')
         ->and(app(SettingsRegistry::class)->find('seo')?->setting('feed_items'))->toBeNull()
@@ -61,4 +61,12 @@ it('lets an administrator change them on the Reading page, and refuses a number 
 
     expect(FeedsSection::items())->toBe(25)
         ->and(FeedsSection::fullText())->toBeFalse();
+});
+
+it('finds both feed settings on Reading by "feed" and by "rss" in the settings search', function (): void {
+    foreach (['feed', 'rss'] as $word) {
+        $found = $this->actingAs($this->admin)->getJson('/admin/search/settings?q='.$word)->assertOk()->json('settings');
+
+        expect(array_column($found, 'key'))->toContain('reading.feed_items', 'reading.feed_content');
+    }
 });
