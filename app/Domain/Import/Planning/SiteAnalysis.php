@@ -242,7 +242,7 @@ final readonly class SiteAnalysis
      * plugin the site report names, as that plugin sent it: Rank Math to the
      * post the file belongs to, Yoast SEO and any other, or none, to the file.
      *
-     * @since next
+     * @since 1.12.0
      */
     public function attachmentPagesDefault(): string
     {

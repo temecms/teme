@@ -146,7 +146,7 @@ final class RedirectLookup
      * redirect, so a person's own wins. Null for any other path, or when its
      * file or post isn't here.
      *
-     * @since next
+     * @since 1.12.0
      */
     public function oldAttachmentPage(string $rawPath): ?string
     {
@@ -177,7 +177,7 @@ final class RedirectLookup
      * source first; null for any other path, or an item no longer
      * here.
      *
-     * @since next
+     * @since 1.12.0
      *
      * @return array{0: string, 1: string, 2: string|null}|null
      */

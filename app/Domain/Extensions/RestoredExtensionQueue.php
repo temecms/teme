@@ -8,7 +8,7 @@
  * stays as a failed row saying why, which Status lists.
  *
  * @package Teme
- * @since   next
+ * @since   1.12.0
  * @license MIT
  */
 

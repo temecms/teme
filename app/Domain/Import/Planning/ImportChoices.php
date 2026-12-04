@@ -55,7 +55,7 @@ final readonly class ImportChoices
      * the media file itself, or to the post or page it was uploaded for
      * (the file when it has none) (issue 650).
      *
-     * @since next
+     * @since 1.12.0
      */
     public const array ATTACHMENT_PAGES = ['file', 'post'];
 

@@ -7,7 +7,7 @@
  * never the packages' code, which the installer fetches again.
  *
  * @package Teme
- * @since   next
+ * @since   1.12.0
  * @license MIT
  */
 

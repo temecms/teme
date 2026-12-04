@@ -7,7 +7,7 @@
  * or asked for again and still on its way, is no longer listed.
  *
  * @package Teme
- * @since   next
+ * @since   1.12.0
  * @license MIT
  */
 
@@ -30,7 +30,7 @@ final readonly class ExtensionsFromBackup implements StatusCheck
     /**
      * The check's stable key, matched by Home's summary rows.
      *
-     * @since next
+     * @since 1.12.0
      */
     public function key(): string
     {
@@ -43,7 +43,7 @@ final readonly class ExtensionsFromBackup implements StatusCheck
     }
 
     /**
-     * @since next
+     * @since 1.12.0
      */
     public function label(): string
     {
