@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ImportSourceController from '@/actions/App/Http/Admin/Tools/Import/ImportSourceController';
+import { KindList } from '@/components/import/kind-list';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Notice } from '@/components/ui/notice';
@@ -72,10 +73,13 @@ export function SiteAnalysis({
     siteId,
     plan,
     siteTimezone,
+    kinds,
 }: {
     siteId: string;
     plan: ImportPlan;
     siteTimezone: string;
+    /** On Choose: the list with its ticks, in place of the plain list. */
+    kinds?: ReactNode;
 }) {
     const { analysis, problem } = plan;
 
@@ -116,22 +120,15 @@ export function SiteAnalysis({
                     )}
 
                     <Section id="import-comes" title={__('What comes across')}>
-                        <dl className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 sm:max-w-(--form-max)">
-                            {analysis.comes.map((row) => (
-                                <div key={row.key} className="contents">
-                                    <dt className="text-ink-2">{row.label}</dt>
-                                    <dd className="text-end tabular-nums">
-                                        {row.count === null
-                                            ? __('Not counted in the report')
-                                            : row.count.toLocaleString()}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
+                        {kinds ?? <KindList kinds={analysis.comes} />}
                         <p>
-                            {__(
-                                'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
-                            )}
+                            {kinds === undefined
+                                ? __(
+                                      'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
+                                  )
+                                : __(
+                                      'Every old address keeps working: at the same address, or through a permanent redirect to its new one. An address of something you leave behind answers “not found” after the switch.',
+                                  )}
                         </p>
                         {analysis.seo !== null && (
                             <p>

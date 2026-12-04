@@ -42,6 +42,9 @@ class FakeUpdaterPlatform implements UpdaterPlatform
     /** Refuses a first ask after the host was asked to deploy. */
     public bool $refuseDeploy = false;
 
+    /** Whether a first ask says it began; false for a driver with nothing to keep that never calls it. */
+    public bool $saysItBegan = true;
+
     /** The updater dies right after the driver says it began, before it changes anything. */
     public bool $dieAfterBegan = false;
 
@@ -82,7 +85,7 @@ class FakeUpdaterPlatform implements UpdaterPlatform
 
         $this->calls[] = "start {$start->version}".($start->again ? ' again' : '').($start->undo === null ? '' : ", undo {$start->undo}");
 
-        if (! $start->again) {
+        if (! $start->again && $this->saysItBegan) {
             $start->began($this->keep);
 
             if ($this->dieAfterBegan) {

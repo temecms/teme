@@ -149,16 +149,29 @@ final class CodeScripts
     /**
      * The plugin's name, and the websites its markup may load from and
      * those that wait or were refused, for the box under its code fields
-     * (issue 872), as PluginWebsitesList gives them.
+     * (issue 872), as PluginWebsitesList gives them; and, by the field's
+     * path, the addresses each of these fields loads from that can never be
+     * allowed (issue 883), a field with none left out.
      *
-     * @return array{pluginName: string, rows: list<array<string, mixed>>}
+     * @param  array<string, array{name: string, markup: string}>  $fields  by the field's path
+     *
+     * @return array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>}
      */
-    public static function websites(string $pluginCode): array
+    public static function websites(string $pluginCode, array $fields = []): array
     {
         $name = PluginRecord::query()->where('code', $pluginCode)->value('name');
         $label = (is_string($name) ? app(PluginRegistry::class)->find($name)?->manifest?->label() : null) ?? $pluginCode;
+        $unusable = [];
 
-        return ['pluginName' => $label, 'rows' => app(PluginWebsitesList::class)->all($pluginCode)];
+        foreach ($fields as $path => $field) {
+            $found = MarkupWebsites::unusable($field['markup']);
+
+            if ($found !== []) {
+                $unusable[$path] = $found;
+            }
+        }
+
+        return ['pluginName' => $label, 'rows' => app(PluginWebsitesList::class)->all($pluginCode), 'unusable' => $unusable];
     }
 
     /**

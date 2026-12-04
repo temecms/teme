@@ -294,6 +294,12 @@ final readonly class UpdateRunner
             $this->platform->start(new Start($update->to, "Teme {$update->to}", $update->from, onBegan: $began));
         } catch (PlatformRefused $refused) {
             if ($refused->asked) {
+                if (! $recorded) {
+                    // A driver that never said it began has asked all the same: the ask is recorded first, so the
+                    // switch back has its record (issue 879).
+                    $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $detail, runsAfter: $runsAfter, mark: $latest?->id);
+                }
+
                 // The host may have queued the deploy: the old release is put back.
                 throw $refused;
             }

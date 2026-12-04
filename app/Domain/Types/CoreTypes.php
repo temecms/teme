@@ -26,6 +26,12 @@ final class CoreTypes
     /** The key of the core page type. @since 1.9.0 */
     public const string PAGE = 'page';
 
+    /** The key of the core category taxonomy. @since next */
+    public const string CATEGORY = 'category';
+
+    /** The key of the core tag taxonomy. @since next */
+    public const string TAG = 'tag';
+
     /** The type of a theme's region's content, which the region code asks for by this name. */
     public const string REGION = 'region';
 

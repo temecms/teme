@@ -76,10 +76,24 @@ it('lists each contract a plugin’s constructor may ask for once, with the gran
 
 it('says the highest version this checkout’s contracts offer', function (): void {
     $path = storage_path('framework/testing/contracts-reference.md');
+    $composer = json_decode((string) file_get_contents(base_path('composer.json')), true, flags: JSON_THROW_ON_ERROR);
+    $version = null;
+
+    foreach ($composer['repositories'] ?? [] as $repository) {
+        $pinned = $repository['options']['versions']['teme/contracts'] ?? null;
+
+        if (is_string($pinned)) {
+            $version = $pinned;
+
+            break;
+        }
+    }
+
+    expect($version)->toBeString();
 
     $this->artisan('teme:docs:contracts', ['--output' => $path])->assertSuccessful();
 
-    expect((string) file_get_contents($path))->toContain('This checkout offers contracts up to **1.11.0**.');
+    expect((string) file_get_contents($path))->toContain('This checkout offers contracts up to **'.$version.'**.');
 });
 
 it('fails naming a type that has no @since', function (): void {

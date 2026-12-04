@@ -16,6 +16,7 @@ namespace App\Domain\Import\Source;
 use App\Domain\Import\File\FileAddresses;
 use App\Domain\Import\File\ItemRows;
 use App\Domain\Import\Models\ImportFile;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\WordPressRecords;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Types\ContentTypeRegistry;
@@ -59,8 +60,9 @@ final class FileReader implements SourceReader
     public function page(string $list, array $query, int $afterId, int $limit): SourcePage
     {
         return match ($list) {
-            ItemRows::USERS, ItemRows::MEDIA => $this->rows($list, $afterId, $limit, $query),
-            ItemRows::COMMENTS => ($this->choices['comments'] ?? true) === false ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
+            ItemRows::USERS => $this->left()->has(LeftBehind::PEOPLE) ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
+            ItemRows::MEDIA => $this->left()->has(LeftBehind::MEDIA) ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
+            ItemRows::COMMENTS => ($this->choices['comments'] ?? true) === false || $this->left()->has(LeftBehind::COMMENTS) ? new SourcePage([], null) : $this->rows($list, $afterId, $limit, $query),
             ItemRows::TERMS => $this->termPage($afterId, $limit),
             ItemRows::CONTENT => $this->content($query, $afterId, $limit),
             'urls' => $this->urls((string) ($query['kind'] ?? ''), $afterId, $limit),
@@ -73,7 +75,7 @@ final class FileReader implements SourceReader
         return match ($list) {
             'analyze' => ['report' => $this->report()],
             'settings' => $this->settings(),
-            'menus' => $this->menus(),
+            'menus' => $this->left()->has(LeftBehind::MENUS) ? ['menus' => [], 'navigation' => [], 'assigned_locations' => []] : $this->menus(),
             // A reader's languages become the site's; a WordPress file's Polylang terms only warn.
             'languages' => $this->languages(),
             'urls' => ['items' => [['id' => 0, 'kind' => 'home', 'url' => $this->home().'/']]],
@@ -234,11 +236,25 @@ final class FileReader implements SourceReader
     }
 
     /**
+     * The kinds the run's choices leave behind.
+     */
+    private function left(): LeftBehind
+    {
+        return LeftBehind::of($this->choices);
+    }
+
+    /**
      * A page of the file's terms, each under the ID its map row has.
      */
     private function termPage(int $afterId, int $limit): SourcePage
     {
-        $after = array_values(array_filter($this->terms(), fn (array $term): bool => $afterId === 0 || (int) $term['id'] > $afterId));
+        $left = $this->left();
+        // Categories or tags left behind on Choose are never listed.
+        $listed = array_values(array_filter(
+            $this->terms(),
+            fn (array $term): bool => ! $left->hasWordPressTaxonomy((string) ($term['taxonomy'] ?? '')),
+        ));
+        $after = array_values(array_filter($listed, fn (array $term): bool => $afterId === 0 || (int) $term['id'] > $afterId));
 
         return self::paged(array_slice($after, 0, $limit), $limit);
     }
@@ -356,6 +372,25 @@ final class FileReader implements SourceReader
         // A custom type chosen to stay behind isn't asked for.
         $types = array_values(array_filter($types, fn (string $type): bool => ! array_key_exists($type, $chosen) || ($chosen[$type] ?? null) !== null));
 
+        $gone = [];
+
+        if ($this->left()->hasPosts()) {
+            $gone[] = 'post';
+        }
+
+        if ($this->left()->hasPages()) {
+            $gone[] = 'page';
+        }
+
+        // Posts and pages left behind are never read; when they were all that was asked for, nothing is.
+        $remaining = array_values(array_diff($types, $gone));
+
+        if ($types !== [] && $remaining === []) {
+            return new SourcePage([], null);
+        }
+
+        $types = $remaining;
+
         if (($this->choices['drafts'] ?? true) === false) {
             $statuses = $statuses === [] ? self::PUBLISHED : array_values(array_intersect($statuses, self::PUBLISHED));
         }
@@ -368,6 +403,7 @@ final class FileReader implements SourceReader
             ->whereNotIn(DB::raw("payload->>'type'"), WordPressRecords::TYPES)
             ->whereRaw("payload->>'status' IS DISTINCT FROM ?", [WordPressRecords::AUTO_DRAFT])
             ->when($types !== [], fn ($q) => $q->whereIn(DB::raw("payload->>'type'"), $types))
+            ->when($gone !== [], fn ($q) => $q->whereNotIn(DB::raw("payload->>'type'"), $gone))
             ->when($statuses !== [], fn ($q) => $q->whereIn(DB::raw("payload->>'status'"), $statuses))
             ->orderBy('object_id')
             ->limit($limit)

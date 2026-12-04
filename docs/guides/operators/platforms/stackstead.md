@@ -34,3 +34,7 @@ Point the part's HTTP check at `/up` on the container's own IP and port, for exa
 ## Logs
 
 The image writes each log line as one JSON object with `level_name`, `message`, `context` and `datetime`, so Stackstead can tell an error from information. To read plain lines instead, set `LOG_STDERR_FORMATTER=default` on each part. See [Configuring Teme](../configure.md).
+
+## Updating from the admin
+
+The admin's **Update** button works on Stackstead through the `stackstead` driver, with the updater running as a part of the deploy group. Set `TEME_UPDATER_PLATFORM=stackstead` and `TEME_STACKSTEAD_URL` on that part, and paste a deploy token made for the group in **Settings › Updates**, or set it on that part alone as `TEME_STACKSTEAD_TOKEN`. [Updating and rolling back](../updates.md#stackstead) says what an update does there.

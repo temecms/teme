@@ -81,6 +81,7 @@ it('passes axe on Tools › Import and a site’s first steps, every target 24 p
     $page->navigate("/admin/tools/import/{$source->id}");
     tiWaitUntil($page, tiPresent('[data-test="import-start"]'));
     $page->assertSeeIn('[data-test="import-analysis"]', 'What comes across')
+        ->assertSeeIn('[data-test="import-kinds"]', 'Posts')
         ->assertSeeIn('[data-test="import-warning"]', 'Most of this site’s addresses belong to custom types: 500 of 628 published items.')
         ->assertNoAccessibilityIssues(3);
     $site = cmSmallTargets($page);
@@ -443,4 +444,41 @@ it('shows See the report on a finished run’s progress card at 1440, and opens 
     $page->click('[data-test="import-see-report"]');
     tiWaitUntil($page, tiPresent('[data-test="import-report"]'));
     $page->assertNoJavaScriptErrors();
+});
+
+it('unticks Tags on Choose and shows the leaving-behind line', function (): void {
+    $source = importSource($this->admin);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="import-start"]'));
+    tiWaitUntil($page, tiPresent('[data-test="import-kind-tags"]'));
+
+    $page->click('[data-test="import-kind-tags"]');
+    tiWaitUntil($page, tiPresent('[data-test="import-kind-effect-tags"]'));
+
+    $page->assertSeeIn('[data-test="import-kind-effect-tags"]', 'Posts come without them')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'Leaving behind:')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'Tags')
+        ->assertNoJavaScriptErrors();
+});
+
+it('asks whose an export file’s items are once People are left behind, under the field’s own name (issue 656)', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/import');
+    tiWaitUntil($page, tiPresent('[data-test="import-way-upload"]'));
+    $page->click('[data-test="import-way-upload-button"]');
+    tiWaitUntil($page, tiPresent('[data-test="import-upload"]'));
+    $page->attach('[data-test="import-upload-input"]', base_path('tests/Fixtures/Import/file/companion-site.xml'));
+    tiWaitUntil($page, tiPresent('[data-test="import-kind-people"]'));
+
+    $page->assertSee('Authors')
+        ->assertMissing('#import-owner')
+        ->click('[data-test="import-kind-people"]');
+    tiWaitUntil($page, tiPresent('#import-owner'));
+
+    $page->assertSee('Items whose author is gone')
+        ->assertSee('Every item belongs to this person, because people were left behind.')
+        ->assertMissing('#import-author-0')
+        ->assertSeeIn('[data-test="import-kind-effect-people"]', 'Every item belongs to the person chosen under “Items whose author is gone”.')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'People')
+        ->assertNoJavaScriptErrors();
 });

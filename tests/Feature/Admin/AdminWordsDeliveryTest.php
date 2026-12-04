@@ -40,13 +40,22 @@ it('chooses the admin\'s language in the admin\'s group only, before the page\'s
         ->and($groups['api'])->not->toContain(UseAdminLanguage::class);
 });
 
-it('gives English only the rewordings lang/en.json holds', function (): void {
+it('gives English only the rewordings lang/en.json and the packages’ own en.json hold', function (): void {
     $lines = json_decode((string) file_get_contents(lang_path('en.json')), true);
+    // A package's own rewordings, such as the Dokploy driver's (issue 879), come first; core's win.
+    $packages = [];
+
+    foreach (app('translator')->getLoader()->jsonPaths() as $path) {
+        if (is_file("{$path}/en.json")) {
+            $packages = array_replace($packages, json_decode((string) file_get_contents("{$path}/en.json"), true));
+        }
+    }
+
     $catalogue = app(AdminWords::class)->catalogue('en');
 
     expect($lines)->not->toBe([])
         ->and($catalogue['locale'])->toBe('en')
-        ->and($catalogue['messages'])->toBe($lines)
+        ->and($catalogue['messages'])->toBe(array_replace($packages, $lines))
         ->and($catalogue['version'])->toMatch('/^[0-9a-f]{12}$/');
 });
 

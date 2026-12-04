@@ -22,3 +22,11 @@ it('writes the cards reference from the registry', function (): void {
         expect($reference)->toContain("`{$name}`");
     }
 });
+
+it('keeps the committed cards reference in step with the command', function (): void {
+    $path = storage_path('framework/testing/cards-reference-drift.md');
+
+    $this->artisan('teme:docs:cards', ['--output' => $path])->assertSuccessful();
+
+    expect(file_get_contents($path))->toBe(file_get_contents(base_path('docs/reference/cards.md')));
+});

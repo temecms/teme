@@ -50,6 +50,8 @@ it('counts what comes across from the site report (study V §4.0)', function ():
             ['key' => 'people', 'label' => 'People', 'count' => 5],
             ['key' => 'comments', 'label' => 'Comments', 'count' => 231],
             ['key' => 'menus', 'label' => 'Menus', 'count' => 2],
+            ['key' => 'redirects', 'label' => 'Redirects', 'count' => null],
+            ['key' => 'settings', 'label' => 'Site settings', 'count' => null],
         ]);
 });
 
@@ -93,7 +95,7 @@ it('reads counts written as text, and keeps a row for each kind the report doesn
     $analysis = ($this->analysis)()->toArray();
 
     expect($analysis['reportedAt'])->toBeNull()
-        ->and(array_column($analysis['comes'], 'count', 'key'))->toBe(['posts' => 7, 'pages' => null, 'media' => null, 'categories' => null, 'tags' => null, 'people' => 2, 'comments' => null, 'menus' => null])
+        ->and(array_column($analysis['comes'], 'count', 'key'))->toBe(['posts' => 7, 'pages' => null, 'media' => null, 'categories' => null, 'tags' => null, 'people' => 2, 'comments' => null, 'menus' => null, 'redirects' => null, 'settings' => null])
         ->and(array_column($analysis['stays'], 'key'))->toBe(['subscribers'])
         ->and($analysis['seo'])->toBeNull();
 });
@@ -150,6 +152,20 @@ it('offers each choice from the analysis and from Teme, each with its default (I
             ['value' => 2000, 'label' => 'Two seconds'],
             ['value' => 5000, 'label' => 'Five seconds'],
         ],
+        'kinds' => [
+            ['key' => 'posts', 'label' => 'Posts', 'count' => 126],
+            ['key' => 'pages', 'label' => 'Pages', 'count' => 9],
+            ['key' => 'media', 'label' => 'Media files', 'count' => 340],
+            ['key' => 'categories', 'label' => 'Categories', 'count' => 12],
+            ['key' => 'tags', 'label' => 'Tags', 'count' => 85],
+            ['key' => 'people', 'label' => 'People', 'count' => 5],
+            ['key' => 'comments', 'label' => 'Comments', 'count' => 231],
+            ['key' => 'menus', 'label' => 'Menus', 'count' => 2],
+            ['key' => 'redirects', 'label' => 'Redirects', 'count' => null],
+            ['key' => 'settings', 'label' => 'Site settings', 'count' => null],
+        ],
+        'left' => [],
+        'drafts' => true,
     ]);
 });
 
@@ -182,6 +198,9 @@ it('keeps choices that fit as the run’s choices, with the pause as an option, 
             'outside_images' => ['cdn.partner.example'],
             'media' => 'later',
             'attachment_pages' => 'file',
+            'left' => [],
+            'left_counts' => [],
+            'drafts' => true,
         ],
         'pauseMs' => 2000,
     ]);
@@ -201,7 +220,7 @@ it('refuses a choice that doesn’t fit, under its field, in words', function (s
         'someone who can’t write' => [['owner' => '999999'], 'owner', 'Choose someone who can write on Teme.'],
         'a site not listed' => [['outside_images' => ['evil.example']], 'outside_images', 'Tick only the sites listed.'],
         'a pause not offered' => [['pause' => '750'], 'pause', 'Choose one of the pauses listed.'],
-        'links for a live site (#716)' => [['media' => 'links'], 'media', 'Choose how the media files come across.'],
+        'a media mode it has no word for' => [['media' => 'zip'], 'media', 'Choose how the media files come across.'],
     };
 
     try {
@@ -211,7 +230,7 @@ it('refuses a choice that doesn’t fit, under its field, in words', function (s
         expect($refused->errors())->toBe([$field => [$words]]);
     }
 })->with([
-    'a role Teme lacks', 'someone who can’t write', 'a site not listed', 'a pause not offered', 'links for a live site (#716)',
+    'a role Teme lacks', 'someone who can’t write', 'a site not listed', 'a pause not offered', 'a media mode it has no word for',
 ]);
 
 /**
@@ -251,6 +270,6 @@ it('counts the languages a Polylang site brings among what comes across', functi
     $this->fake->items('languages', ['api' => 1, 'active' => true]);
 
     expect(array_column(($this->analysis)()->toArray()['comes'], 'count', 'key'))->toBe([
-        'posts' => 126, 'pages' => 9, 'media' => 340, 'categories' => 12, 'tags' => 85, 'people' => 5, 'comments' => 231, 'menus' => 2, 'languages' => 5,
+        'posts' => 126, 'pages' => 9, 'media' => 340, 'categories' => 12, 'tags' => 85, 'people' => 5, 'comments' => 231, 'menus' => 2, 'redirects' => null, 'settings' => null, 'languages' => 5,
     ]);
 });

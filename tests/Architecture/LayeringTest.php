@@ -61,6 +61,10 @@ arch('the Dokploy updater package depends on nothing in the application')
     ->expect('Teme\UpdaterDokploy')
     ->not->toUse('App');
 
+arch('the Stackstead updater package depends on nothing in the application')
+    ->expect('Teme\UpdaterStackstead')
+    ->not->toUse('App');
+
 arch('strict types in code we write')
-    ->expect(['App\Domain', 'Teme\Contracts', 'Teme\UpdaterDokploy'])
+    ->expect(['App\Domain', 'Teme\Contracts', 'Teme\UpdaterDokploy', 'Teme\UpdaterStackstead'])
     ->toUseStrictTypes();

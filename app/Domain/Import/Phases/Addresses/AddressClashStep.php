@@ -30,6 +30,7 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportStopped;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Database\Query\Builder;
@@ -80,10 +81,18 @@ final readonly class AddressClashStep implements StepPhase
         $host = OldSiteUrls::hostOf($context->sourceId);
         $started = microtime(true);
         $messages = [];
+        $left = LeftBehind::of($context->choices);
+        $kinds = array_values(array_intersect(self::KINDS, OldSiteUrls::kindsLeaving($left)));
+
+        if ($kinds === []) {
+            return StepResult::done();
+        }
 
         do {
-            $page = $this->urls->page($reader, self::KINDS, $position);
-            $messages = [...$messages, ...$this->clashes($page['kind'], $page['items'], $context->sourceId, $host)];
+            $page = $this->urls->page($reader, $kinds, $position);
+            // What the person left behind on Choose isn't Teme's to answer, so it never clashes (issue 656).
+            $items = array_values(array_filter($page['items'], fn (array $item): bool => ! OldSiteUrls::leftItem($page['kind'], $item, $left)));
+            $messages = [...$messages, ...$this->clashes($page['kind'], $items, $context->sourceId, $host)];
             $position = $page['cursor'];
         } while ($position !== null && microtime(true) - $started < self::BUDGET);
 

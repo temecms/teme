@@ -29,6 +29,7 @@ use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\Terms\WordPressSlugs;
 use App\Domain\Import\Phases\Terms\WordPressText;
 use App\Domain\Import\Planning\ImportChoices;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Plugins\Readers\ImportReaders;
 use App\Domain\Users\ImportedHashes;
@@ -74,6 +75,10 @@ final readonly class UsersPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::PEOPLE)) {
+            return [];
+        }
+
         // A count of published posts decides whether a subscriber comes across (I-2998).
         return [new ImportList('users', [], 200)];
     }

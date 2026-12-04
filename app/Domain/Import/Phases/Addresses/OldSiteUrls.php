@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Phases\Addresses;
 
+use App\Domain\Import\Phases\ImportContext;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Import\Source\SourceRefused;
 use Illuminate\Support\Facades\DB;
@@ -24,11 +26,86 @@ final readonly class OldSiteUrls
     /** Every kind the companion lists, in the order they're read. */
     public const array KINDS = ['post', 'term', 'author', 'attachment_page', 'attachment_file', 'archive'];
 
+    /** The kinds of addresses that are the old site's media's. */
+    public const array MEDIA_KINDS = ['attachment_page', 'attachment_file'];
+
     /** Addresses a page. */
     public const int PAGE = 500;
 
     /** Attachments a page of their files: each lists every size of its file. */
     public const int FILES_PAGE = 20;
+
+    /**
+     * The kinds of addresses a run asks of the old site: all of them, less
+     * its media's while they stay on the old site, its authors' when people
+     * were left behind, its terms' when both categories and tags were, and
+     * its posts' when both posts and pages were (issue 656).
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public static function kindsFor(ImportContext $context): array
+    {
+        return self::kindsLeaving(LeftBehind::of($context->choices), $context->keepsOldSiteMedia());
+    }
+
+    /**
+     * The kinds of addresses asked of the old site when $left is left behind,
+     * less its media's too when $mediaKept: they stay on the old site.
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public static function kindsLeaving(LeftBehind $left, bool $mediaKept = false): array
+    {
+        $omit = [];
+
+        if ($mediaKept || $left->has(LeftBehind::MEDIA)) {
+            $omit = [...$omit, ...self::MEDIA_KINDS];
+        }
+
+        if ($left->has(LeftBehind::PEOPLE)) {
+            $omit[] = 'author';
+        }
+
+        if ($left->hasCategories() && $left->hasTags()) {
+            $omit[] = 'term';
+        }
+
+        if ($left->hasPosts() && $left->hasPages()) {
+            $omit[] = self::KINDS[0];
+        }
+
+        return array_values(array_diff(self::KINDS, $omit));
+    }
+
+    /**
+     * Whether one listed address's item was left behind though its kind is
+     * still read: a post when only posts were left, a page when only pages
+     * were, a category or a tag when only that one was.
+     *
+     * @param  array<string, mixed>  $item
+     *
+     * @since next
+     */
+    public static function leftItem(string $kind, array $item, LeftBehind $left): bool
+    {
+        if ($kind === self::KINDS[0]) {
+            $type = $item['type'] ?? null;
+
+            return is_string($type) && $left->hasContentType($type);
+        }
+
+        if ($kind === 'term') {
+            $taxonomy = $item['taxonomy'] ?? null;
+
+            return is_string($taxonomy) && $left->hasWordPressTaxonomy($taxonomy);
+        }
+
+        return false;
+    }
 
     /**
      * The next page of these kinds from $cursor (`kind:afterId`, null for

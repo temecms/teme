@@ -20,6 +20,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use Illuminate\Support\Facades\DB;
 
@@ -48,6 +49,10 @@ final readonly class UnplacedMenusStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::MENUS)) {
+            return StepResult::done();
+        }
+
         $made = DB::table('import_map')
             ->where('source_id', $context->sourceId)
             ->where('run_id', $context->runId)

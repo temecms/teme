@@ -23,6 +23,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Redirects\Operations\ImportRedirect;
 use App\Domain\Redirects\Operations\Input\ImportRedirectInput;
@@ -64,6 +65,10 @@ final readonly class CommentPagesStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::COMMENTS)) {
+            return StepResult::done();
+        }
+
         $options = $reader->whole('settings')['options'] ?? null;
         $paging = self::paging(is_array($options) ? $options : []);
 

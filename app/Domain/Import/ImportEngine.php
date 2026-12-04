@@ -29,6 +29,7 @@ use App\Domain\Import\Operations\StopImportRun;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportRuns;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Support\Security\JobActor;
@@ -61,7 +62,8 @@ final readonly class ImportEngine
 
         app(ImportRunJobs::class)->begin($run, $actor);
 
-        $phase = $this->phases->resume($run->phase, $run->kind);
+        $skip = LeftBehind::of($run->choices)->phaseKeys();
+        $phase = $this->phases->resume($run->phase, $run->kind, $skip);
 
         if ($phase === null) {
             app(FinishImportRun::class)->execute(new FinishImportRunInput($runId, $token, $actor->userId));
@@ -102,7 +104,7 @@ final readonly class ImportEngine
             return;
         }
 
-        $next = $this->phases->after($run->phase, $run->kind);
+        $next = $this->phases->after($run->phase, $run->kind, LeftBehind::of($run->choices)->phaseKeys());
 
         if ($next === null) {
             $finished = app(FinishImportRun::class)->execute(new FinishImportRunInput($runId, $token, $actor->userId));

@@ -70,6 +70,7 @@ A secret can come from a file instead of a variable. Name the file in the variab
 | The spare database's password | `TEME_VERIFY_DB_PASSWORD_FILE` |
 | The GitHub token | `TEME_GITHUB_TOKEN_FILE` |
 | The Dokploy API key | `TEME_DOKPLOY_TOKEN_FILE` |
+| The Stackstead deploy token | `TEME_STACKSTEAD_TOKEN_FILE` |
 | The media bucket's secret key | `MEDIA_BUCKET_SECRET_ACCESS_KEY_FILE` |
 
 Teme refuses to start, and says why, in two cases:
@@ -126,7 +127,7 @@ Set `TEME_UPDATES_CHECK` and `TEME_UPDATES_CHANNEL` the same on every role: `web
 | `TEME_UPDATES_CHECK` | on | Whether Teme asks GitHub once an hour for its releases. It sends nothing about this site. `false` turns it off. |
 | `TEME_GITHUB_TOKEN` | none | Optional. A fine-grained GitHub token with Contents: read on Teme's repository alone; it only raises GitHub's limit on requests. Give it to the scheduler only, never to `web` or the workers: the recipe reads it from `secrets/github_token` in the scheduler alone. |
 | `TEME_UPDATES_CHANNEL` | follows the version this site runs | `stable` for releases only, `prerelease` for every release. |
-| `TEME_UPDATER_PLATFORM` | none | `dokploy`. The updater only: the Dokploy file sets it on the `updater` service. |
+| `TEME_UPDATER_PLATFORM` | none | `dokploy` or `stackstead`. The updater only: the Dokploy file sets it on the `updater` service. |
 | `TEME_IMAGE_REPOSITORY` | none | `ghcr.io/temecms/teme`, the image without its tag. The Dokploy file's, on the Environment tab. |
 | `TEME_IMAGE` and `TEME_UPDATER_IMAGE` | none | The image with its exact tag, for every service but the updater, and for the updater. The Dokploy file's, on the Environment tab: the updater sets them when it updates. |
 | `TEME_DOKPLOY_URL` | `http://dokploy:3000` | Dokploy's address, on Dokploy's own network. The updater only. |
@@ -134,6 +135,8 @@ Set `TEME_UPDATES_CHECK` and `TEME_UPDATES_CHANNEL` the same on every role: `web
 | `TEME_DOKPLOY_APP_NAME` | the Compose project's name | The App Name Dokploy shows on the Compose service's General tab, which the updater finds the service by; for Teme run as [one container on Dokploy](platforms/one-container.md#on-dokploy), the Application's App Name. The updater only. |
 | `TEME_DOKPLOY_COMPOSE_ID` | none | The Compose service's ID in Dokploy. When set, the updater uses it instead of the App Name. The updater only. |
 | `TEME_DOKPLOY_COMPOSE_HASHES_URL` | the Dokploy template's `compose-hashes.json` | Where the updater reads the list of compose files the Dokploy template has released: an `https://` address on a public name, never an IP address or a private one. Set on the server only. It replaces the service's compose file only when the file is in that list. The updater only. |
+| `TEME_STACKSTEAD_URL` | none | The Stackstead panel's address, starting with `https://`, for the `stackstead` driver. The updater only. |
+| `TEME_STACKSTEAD_TOKEN` | none | A Stackstead deploy token made for the site's deploy group, set on the server. It wins over the token pasted in Settings › Updates. The updater only. |
 | `TEME_ROLE` | none | Set it to `all` to run web, both queue workers, the scheduler, the installer and the updater in one container: see [Run Teme as one container](platforms/one-container.md). Leave it unset in the recipe, which gives each role its own container. |
 | `TEME_UPDATER_DEPLOY_TIMEOUT` | `3600` | Seconds the updater waits for the deploy to finish. The updater only. |
 | `TEME_UPDATER_PART_TIMEOUT` | `900` | Seconds the updater waits for each later step. The updater only. |

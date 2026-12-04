@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportSources;
 use App\Domain\Import\Translations\ImportedLanguages;
@@ -74,6 +75,10 @@ final readonly class MenusPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::MENUS)) {
+            return [];
+        }
+
         return [ImportList::whole(self::ROUTE, self::CLASSIC), ImportList::whole(self::ROUTE, self::BLOCKS)];
     }
 

@@ -261,6 +261,33 @@ it('writes nothing when refusing or removing is refused for an editor', function
         ->and(pwLog())->toBe([]);
 });
 
+it('writes nothing when refusing or removing is asked without the password', function (): void {
+    addrGet('/');
+    app(MarkupWebsites::class)->record();
+    $waiting = (string) PluginWebsite::query()->where('kind', 'frame')->value('id');
+    $allowed = pwAllow($this->admin, 'script', 'tag.adnet.example');
+    $before = DB::table('plugin_websites')->orderBy('id')->get()->all();
+    $logged = count(pwLog());
+
+    expect(fn () => app(RefusePluginWebsite::class)->execute(new RefusePluginWebsiteInput($waiting, (string) $this->admin->id)))->toThrow(ElevationRequiredException::class)
+        ->and(fn () => app(RemovePluginWebsite::class)->execute(new RemovePluginWebsiteInput($allowed['id'], (string) $this->admin->id)))->toThrow(ElevationRequiredException::class)
+        ->and(DB::table('plugin_websites')->orderBy('id')->get()->all())->toEqual($before)
+        ->and(count(pwLog()))->toBe($logged);
+});
+
+it('lets none of a plugin\'s websites into a page where it drew nothing', function (): void {
+    pwAllow($this->admin, 'script', 'tag.adnet.example');
+    pwAllow($this->admin, 'connect', 'bid.adnet.example');
+
+    expect(pwPolicy()['script-src'])->toContain('https://tag.adnet.example');
+
+    Billboard::$gives = [];
+    $policy = pwPolicy();
+
+    expect($policy['script-src'])->not->toContain('https://tag.adnet.example')
+        ->and($policy['connect-src'])->not->toContain('https://bid.adnet.example');
+});
+
 it('holds at most twenty websites waiting for one plugin', function (): void {
     foreach (range(1, PluginWebsite::MOST_WAITING) as $n) {
         app(SuggestPluginWebsite::class)->execute(new SuggestPluginWebsiteInput('billboard', 'img', "p{$n}.adnet.example", PluginWebsite::BY_PLUGIN));

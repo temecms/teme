@@ -27,11 +27,14 @@ export function ChoicesForm({
     siteId,
     form,
     remembered,
+    left,
     resume = false,
 }: {
     siteId: string;
     form: ChoicesFormView;
     remembered: RememberedChoices | null;
+    /** The kinds left behind, ticked under What comes across (issue 656). */
+    left: string[];
     /** Send the form once at once: a start the password's confirmation interrupted. */
     resume?: boolean;
 }) {
@@ -47,8 +50,22 @@ export function ChoicesForm({
     const [attachmentPages, setAttachmentPages] = useState<string>(
         remembered?.attachment_pages ?? form.attachmentPages,
     );
+    const [drafts, setDrafts] = useState(
+        remembered?.drafts ?? form.drafts ?? true,
+    );
+    const mediaLeft = left.includes('media');
+    const peopleLeft = left.includes('people');
 
     const formRef = useRef<FormComponentRef>(null);
+
+    // Media left behind stay on the old site as links; ticked again, the default comes back.
+    useEffect(() => {
+        if (mediaLeft) {
+            setMedia('links');
+        } else {
+            setMedia((current) => (current === 'links' ? form.media : current));
+        }
+    }, [mediaLeft, form.media]);
 
     // Carries the start on once the person is back from confirming their password.
     useEffect(() => {
@@ -62,10 +79,39 @@ export function ChoicesForm({
             ref={formRef}
             {...ImportRunController.start.form({ source: siteId })}
             className="grid gap-6"
+            aria-describedby="import-left-error"
         >
             {({ processing, errors }) => (
                 <>
-                    {form.roles.length > 0 && (
+                    {left.map((kind) => (
+                        <input
+                            key={kind}
+                            type="hidden"
+                            name="left[]"
+                            value={kind}
+                        />
+                    ))}
+                    <InputError id="import-left-error" message={errors.left} />
+
+                    <FieldInline
+                        htmlFor="import-drafts"
+                        label={__('Include drafts and scheduled items')}
+                    >
+                        <Checkbox
+                            id="import-drafts"
+                            checked={drafts}
+                            onCheckedChange={(checked) =>
+                                setDrafts(checked === true)
+                            }
+                        />
+                    </FieldInline>
+                    <input
+                        type="hidden"
+                        name="drafts"
+                        value={drafts ? '1' : '0'}
+                    />
+
+                    {form.roles.length > 0 && !peopleLeft && (
                         <fieldset
                             className={GROUP}
                             aria-describedby="import-roles-error"
@@ -103,9 +149,15 @@ export function ChoicesForm({
                     <Field
                         htmlFor="import-owner"
                         label={__('Items whose author is gone')}
-                        help={__(
-                            'Posts and pages whose WordPress author was deleted belong to this person.',
-                        )}
+                        help={
+                            peopleLeft
+                                ? __(
+                                      'Every item belongs to this person, because people were left behind.',
+                                  )
+                                : __(
+                                      'Posts and pages whose WordPress author was deleted belong to this person.',
+                                  )
+                        }
                         error={errors.owner}
                     >
                         <SelectField
@@ -175,79 +227,90 @@ export function ChoicesForm({
                         </fieldset>
                     )}
 
-                    <fieldset
-                        className={GROUP}
-                        aria-describedby="import-media-error"
-                    >
-                        <legend className={LEGEND}>{__('Media files')}</legend>
-                        <RadioGroup
-                            name="media"
-                            value={media}
-                            onValueChange={setMedia}
+                    {!mediaLeft && (
+                        <fieldset
+                            className={GROUP}
+                            aria-describedby="import-media-error"
                         >
-                            <RadioGroupChoice
-                                id="import-media-download"
-                                value="download"
-                                label={__('Download them with the articles')}
+                            <legend className={LEGEND}>
+                                {__('Media files')}
+                            </legend>
+                            <RadioGroup
+                                name="media"
+                                value={media}
+                                onValueChange={setMedia}
+                            >
+                                <RadioGroupChoice
+                                    id="import-media-download"
+                                    value="download"
+                                    label={__(
+                                        'Download them with the articles',
+                                    )}
+                                />
+                                <RadioGroupChoice
+                                    id="import-media-later"
+                                    value="later"
+                                    label={__(
+                                        'Bring the articles first, then the pictures',
+                                    )}
+                                    description={__(
+                                        'Posts show their pictures from the old site until each is copied here',
+                                    )}
+                                />
+                            </RadioGroup>
+                            <InputError
+                                id="import-media-error"
+                                message={errors.media}
                             />
-                            <RadioGroupChoice
-                                id="import-media-later"
-                                value="later"
-                                label={__(
-                                    'Bring the articles first, then the pictures',
-                                )}
-                                description={__(
-                                    'Posts show their pictures from the old site until each is copied here',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="import-media-error"
-                            message={errors.media}
-                        />
-                    </fieldset>
+                        </fieldset>
+                    )}
+                    {mediaLeft && (
+                        <input type="hidden" name="media" value="links" />
+                    )}
 
-                    <fieldset
-                        className={GROUP}
-                        aria-describedby="import-attachment-pages-error"
-                    >
-                        <legend className={LEGEND}>
-                            {__('Old attachment pages')}
-                        </legend>
-                        <p className="text-small text-ink-2">
-                            {__(
-                                'WordPress gave every uploaded file a page of its own. Teme has none, so readers and search engines who follow an old one are sent on.',
-                            )}
-                        </p>
-                        <RadioGroup
-                            name="attachment_pages"
-                            value={attachmentPages}
-                            onValueChange={setAttachmentPages}
+                    {!mediaLeft && (
+                        <fieldset
+                            className={GROUP}
+                            aria-describedby="import-attachment-pages-error"
                         >
-                            <RadioGroupChoice
-                                id="import-attachment-pages-file"
-                                value="file"
-                                label={__('Send them to the file')}
-                                description={__(
-                                    'What Yoast SEO does by default',
+                            <legend className={LEGEND}>
+                                {__('Old attachment pages')}
+                            </legend>
+                            <p className="text-small text-ink-2">
+                                {__(
+                                    'WordPress gave every uploaded file a page of its own. Teme has none, so readers and search engines who follow an old one are sent on.',
                                 )}
+                            </p>
+                            <RadioGroup
+                                name="attachment_pages"
+                                value={attachmentPages}
+                                onValueChange={setAttachmentPages}
+                            >
+                                <RadioGroupChoice
+                                    id="import-attachment-pages-file"
+                                    value="file"
+                                    label={__('Send them to the file')}
+                                    description={__(
+                                        'What Yoast SEO does by default',
+                                    )}
+                                />
+                                <RadioGroupChoice
+                                    id="import-attachment-pages-post"
+                                    value="post"
+                                    label={__(
+                                        'Send them to the post or page the file was uploaded for',
+                                    )}
+                                    description={__(
+                                        'What Rank Math does by default. A file with no post goes to the file',
+                                    )}
+                                />
+                            </RadioGroup>
+                            <InputError
+                                id="import-attachment-pages-error"
+                                message={errors.attachment_pages}
                             />
-                            <RadioGroupChoice
-                                id="import-attachment-pages-post"
-                                value="post"
-                                label={__(
-                                    'Send them to the post or page the file was uploaded for',
-                                )}
-                                description={__(
-                                    'What Rank Math does by default. A file with no post goes to the file',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="import-attachment-pages-error"
-                            message={errors.attachment_pages}
-                        />
-                    </fieldset>
+                        </fieldset>
+                    )}
 
                     <Field
                         htmlFor="import-pause"

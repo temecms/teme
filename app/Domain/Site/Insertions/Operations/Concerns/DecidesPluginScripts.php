@@ -4,7 +4,7 @@
  * What approving, refusing and revoking a plugin's script share with site
  * code's own changes (I-288): who may decide, the host's switch, the
  * password asked again, the security log's before and after, and the pages
- * that drew insertions purged after commit.
+ * that drew insertions or the plugin's cards purged after commit (issue 883).
  *
  * @package Teme
  * @since   1.0.0
@@ -47,7 +47,8 @@ trait DecidesPluginScripts
 
     /**
      * The decision in the security log, with the script before and after
-     * it, flat, and the pages that drew insertions purged after commit.
+     * it, flat, and the pages that drew insertions or the plugin's cards
+     * purged after commit.
      *
      * @param  array{plugin: string, name: string, state: string, hash: string, script: string}  $before
      * @param  array{plugin: string, name: string, state: string, hash: string, script: string}|null  $after
@@ -62,6 +63,6 @@ trait DecidesPluginScripts
         }
 
         app(SecurityLog::class)->record($type, $input->actorId(), context: $context);
-        $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SETTINGS, 'plugin-scripts', [PageTags::INSERTIONS, PageTags::PAGE_INSERTIONS]));
+        $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SETTINGS, 'plugin-scripts', [PageTags::INSERTIONS, PageTags::PAGE_INSERTIONS, 'plugin:'.$before['plugin']]));
     }
 }

@@ -157,6 +157,9 @@ function asAreaField(field: FieldDefinition): AreaField {
         chips: [],
         stale: [],
         taxonomy: null,
+        multiple: field.multiple ?? false,
+        people: field.people ?? [],
+        removed: field.removed ?? 0,
     };
 }
 
@@ -253,6 +256,9 @@ export function CodeSetting({
                 waiting={scripts.waiting[`values.${field.key}`] ?? []}
                 approve={scripts.approve}
                 busy={scripts.busy}
+                unusable={
+                    scripts.websites?.unusable?.[`values.${field.key}`] ?? []
+                }
             />
         </Field>
     );

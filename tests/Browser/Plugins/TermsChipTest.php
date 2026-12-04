@@ -83,7 +83,7 @@ it('marks a saved slug that no term has with Not found and the warning tone, so 
     $page->assertSeeIn('[data-slot="combobox-chosen"]', 'no-such-slug')
         ->assertSeeIn('[data-slot="combobox-chosen"]', 'Not found')
         ->assertScript('document.querySelector(\'[data-slot="combobox-chosen"] [data-tone="warn"]\') !== null', true)
-        ->assertPresent('[aria-label="Remove no-such-slug"]');
+        ->assertPresent('[aria-label="Remove no-such-slug, which isn’t a category on this site now"]');
 
     cmNoJavaScriptErrors($page);
 });
@@ -99,6 +99,18 @@ it('shows a saved slug that a term has as the term’s name, with the slug in qu
     $page->assertScript('document.querySelector(\'[data-slot="combobox-chosen"] .font-mono\')?.textContent === "news"', true)
         ->assertScript('document.querySelector(\'[data-slot="combobox-chosen"] [data-tone="warn"]\') === null', true)
         ->assertScript('document.querySelector(\'[data-slot="combobox-chosen"]\').textContent.includes("Not found")', false);
+
+    cmNoJavaScriptErrors($page);
+});
+
+it('hints that the plugin saves each term’s slug on a storeAs slug field', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard/ads');
+    $page->click('[data-test="area-table"] tbody tr:has-text("Stale ad") [data-action="edit"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="terms-picker-terms"]\') !== null');
+
+    $page->assertSeeIn('[data-test="terms-picker-terms"]', 'Placard saves each category’s slug, the short form in its address, such as “rivers-state-budget”, not its ID. If you rename a category later, the slug Placard saved stays the old one: come back here and choose the category again.')
+        ->assertPresent('[data-test="terms-slug-hint"]')
+        ->assertScript('(() => { const hint = document.querySelector(\'[data-test="terms-slug-hint"]\'); const picker = document.querySelector(\'[data-test="terms-picker-terms"] [data-slot="combobox-trigger"]\'); return hint !== null && picker !== null && (picker.getAttribute("aria-describedby") ?? "").split(" ").includes(hint.id); })()', true);
 
     cmNoJavaScriptErrors($page);
 });

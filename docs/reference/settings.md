@@ -305,6 +305,7 @@ Changing these requires `updates.manage`. Since 1.0.0.
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
 | `updates.dokploy_api_key` | secret | — | Lets Teme change and deploy this site’s service on Dokploy when you update from Tools › Updates. In Dokploy, open your profile, make an API key, and paste it here. It is kept encrypted and never shown again. The server can set it instead, as TEME_DOKPLOY_TOKEN. | 1.0.0 |
+| `updates.stackstead_token` | secret | — | Lets Teme deploy this site’s deploy group on Stackstead when you update from Tools › Updates. In Stackstead, make a deploy token for the site’s deploy group and paste it here. It is kept encrypted and never shown again. The server can set it instead, as TEME_STACKSTEAD_TOKEN. | next |
 
 ## Plugin and theme directory
 

@@ -20,9 +20,13 @@ use App\Domain\Import\Phases\PreparedObject;
 
 final readonly class PreparedContent implements PreparedObject
 {
+    /**
+     * @param  array<string, mixed>|null  $featured  the featured image's attachment as the companion lists it, read for a live site whose media stay on the old site (issue 656)
+     */
     public function __construct(
         public ?Conversion $conversion,
         public ?ConversionSite $site,
+        public ?array $featured = null,
     ) {}
 
     /**

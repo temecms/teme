@@ -1,5 +1,6 @@
 import { http } from '@inertiajs/react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { XIcon } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import TermController from '@/actions/App/Http/Admin/Taxonomy/TermController';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 
 /** One term of a hierarchical taxonomy (TermPicker::tree). */
 export type TreeTerm = { id: string; name: string; parentId: string | null };
@@ -73,7 +73,6 @@ function rowsOf(terms: TreeTerm[], checked: string[], query: string): Row[] {
  */
 export function TermTreePicker({
     label,
-    labelShown = false,
     segment,
     terms: initial,
     value,
@@ -81,8 +80,6 @@ export function TermTreePicker({
     canAdd,
 }: {
     label: string;
-    /** Whether the taxonomy's name shows over the list, as in the editor's rail. */
-    labelShown?: boolean;
     segment: string;
     terms: TreeTerm[];
     value: string[];
@@ -97,6 +94,8 @@ export function TermTreePicker({
     const [problem, setProblem] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [justAdded, setJustAdded] = useState<string | null>(null);
+    const addButton = useRef<HTMLButtonElement>(null);
+    const [refocusAdd, setRefocusAdd] = useState(false);
     const id = useId();
     const rows = useMemo(
         () => rowsOf(terms, value, query),
@@ -109,6 +108,21 @@ export function TermTreePicker({
                 ? [...value, termId]
                 : value.filter((chosen) => chosen !== termId),
         );
+
+    const closeAdd = () => {
+        setAdding(false);
+        setName('');
+        setParentId('');
+        setProblem(null);
+        setRefocusAdd(true);
+    };
+
+    useEffect(() => {
+        if (refocusAdd) {
+            addButton.current?.focus();
+            setRefocusAdd(false);
+        }
+    }, [refocusAdd]);
 
     const add = async () => {
         if (busy || name.trim() === '') {
@@ -153,15 +167,7 @@ export function TermTreePicker({
 
     return (
         <fieldset className="grid gap-2">
-            <legend
-                className={cn(
-                    labelShown
-                        ? 'text-small text-ink-2 mb-1 font-medium'
-                        : 'sr-only',
-                )}
-            >
-                {label}
-            </legend>
+            <legend className="sr-only">{label}</legend>
             {terms.length > SEARCH_AFTER && (
                 <Input
                     aria-label={__('Search :plural', {
@@ -207,7 +213,20 @@ export function TermTreePicker({
             </ScrollArea>
             {canAdd &&
                 (adding ? (
-                    <div className="border-line grid gap-2 border-t pt-2">
+                    <div
+                        className="border-line grid gap-2 border-t pt-2"
+                        onKeyDown={(event) => {
+                            if (event.defaultPrevented) {
+                                return;
+                            }
+
+                            if (event.key === 'Escape') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                closeAdd();
+                            }
+                        }}
+                    >
                         <Label htmlFor={`${id}-name`}>{__('Name')}</Label>
                         <Input
                             id={`${id}-name`}
@@ -223,6 +242,11 @@ export function TermTreePicker({
                                     if (!event.nativeEvent.isComposing) {
                                         void add();
                                     }
+                                }
+
+                                if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    closeAdd();
                                 }
                             }}
                             className="h-8"
@@ -258,16 +282,18 @@ export function TermTreePicker({
                             </Button>
                             <Button
                                 type="button"
-                                size="sm"
+                                size="icon-sm"
                                 variant="ghost"
-                                onClick={() => setAdding(false)}
+                                aria-label={__('Close')}
+                                onClick={closeAdd}
                             >
-                                {__('Cancel')}
+                                <XIcon />
                             </Button>
                         </div>
                     </div>
                 ) : (
                     <Button
+                        ref={addButton}
                         type="button"
                         variant="ghost"
                         size="sm"

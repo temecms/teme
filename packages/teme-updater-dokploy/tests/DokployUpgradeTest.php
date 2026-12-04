@@ -20,7 +20,7 @@ use Illuminate\Support\Sleep;
  * A site set up for Dokploy before the drivers moved out of core: TEME_UPDATER_PLATFORM=dokploy, the token pasted in
  * Settings › Updates, and the Compose service's environment as it was. Each scenario runs the update and compares
  * every call Dokploy was sent, reads included and in order, and the full records of the update's steps, with what
- * the release before the move made for the same scenario (tests/Fixtures/Updates/dokploy-before-the-move.json).
+ * the release before the move made for the same scenario (packages/teme-updater-dokploy/tests/Fixtures/dokploy-before-the-move.json).
  * With TEME_DUMP_UPGRADE_FIXTURE set to a path, the same scenarios write that file instead; that is how the fixture
  * was made, on the release before the move.
  */
@@ -141,7 +141,7 @@ function dupCheck(string $scenario, array $outcome): void
         return;
     }
 
-    $fixture = json_decode((string) file_get_contents(base_path('tests/Fixtures/Updates/dokploy-before-the-move.json')), true, flags: JSON_THROW_ON_ERROR);
+    $fixture = json_decode((string) file_get_contents(__DIR__.'/Fixtures/dokploy-before-the-move.json'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($outcome)->toBe($fixture[$scenario]);
 }

@@ -23,6 +23,7 @@ use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
+use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\PluginData\PluginDataLists;
 use App\Domain\Import\PluginData\PluginDataReport;
 use App\Domain\Import\Source\SourceReaders;
@@ -301,7 +302,7 @@ final readonly class ImportScreen
     /**
      * Returns an import's report: its objects by kind and outcome, its messages grouped by code (errors first) with a plain group name and sentence, whether more codes exist than are listed, how many errors need attention, and whether it is ready to switch (null until it has finished and the address check exists). Null when Teme has no such import.
      *
-     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
+     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
      */
     public function report(string $runId): ?array
     {
@@ -410,6 +411,7 @@ final readonly class ImportScreen
             'types' => $types,
             'pictures' => self::pictures($runId),
             'leftOut' => app(ImportUploadCopies::class)->forSource($run->source_id)['leftOut'] ?? null,
+            'leftBehind' => LeftBehind::of($run->choices)->report(),
             'messages' => $messages,
             'more' => $codes->count() > self::CODES,
             'levels' => ['error' => (int) ($levels[ImportMessageLevel::Error->value] ?? 0), 'warning' => (int) ($levels[ImportMessageLevel::Warning->value] ?? 0) + $noteWarnings],
@@ -590,7 +592,7 @@ final readonly class ImportScreen
      */
     private function steps(ImportRun $run): array
     {
-        $steps = $this->tracking->steps($run->kind, $run->file_id !== null);
+        $steps = $this->tracking->steps($run->kind, $run->file_id !== null, LeftBehind::of($run->choices)->phaseKeys());
         $position = array_search($run->phase, array_map(fn (ImportPhase $phase): string => $phase->key(), $steps), true);
         $rows = [];
 

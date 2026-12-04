@@ -13,6 +13,7 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Site\Insertions\Scripts\PluginScript;
+use App\Domain\Site\Insertions\Websites\PluginWebsite;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -147,6 +148,22 @@ it('says under a code setting which scripts wait on the plugin’s settings page
             ->where('pluginScripts.code', 'placard')
             ->where('pluginScripts.waiting', ['values.fallback' => [['id' => (string) $script->id, 'script' => 'window.fallback = 1;']]])
             ->where('pluginScripts.approver', true));
+});
+
+it('says on the ad\'s box which addresses its code loads from can never be allowed, plain http:// or a port, and suggests none of them', function (): void {
+    $saved = ($this->save)('<script src="http://tag.adnet.example/t.js"></script><iframe src="https://show.adnet.example:8443/f"></iframe><img src="//pix.adnet.example/p.gif" alt=""><img src="HTTP://Tag.adnet.example/t2.gif" alt="">');
+
+    $this->actingAs($this->admin)->get(route('plugins.area.edit', ['code' => 'placard', 'record' => 'ad', 'id' => $saved['id']]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scripts.websites.unusable', ['values.versions.0.code' => ['http://tag.adnet.example', 'https://show.adnet.example:8443']]));
+
+    expect(PluginWebsite::query()->where('plugin_code', 'placard')->pluck('host')->all())->toBe(['pix.adnet.example']);
+
+    $version = (int) DB::table('settings')->where('group_key', 'plugin.placard')->value('version');
+    app(UpdateSettings::class)->execute(new UpdateSettingsInput('plugin.placard', ['fallback' => '<script src="http://tag.adnet.example/f.js"></script>'], [], [], $version, (string) $this->admin->id));
+
+    $this->actingAs($this->admin)->get(route('plugins.area.settings', ['code' => 'placard']))
+        ->assertInertia(fn (Assert $page) => $page->where('pluginScripts.websites.unusable', ['values.fallback' => ['http://tag.adnet.example']]));
 });
 
 it('approves a waiting script from the form for a person who may change site code, with the password', function (): void {

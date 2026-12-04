@@ -112,11 +112,18 @@ export type ImportRunView = {
     } | null;
 };
 
+/** One kind on What comes across, with its count from the plan. */
+export type ImportKindRow = {
+    key: string;
+    label: string;
+    count: number | null;
+};
+
 export type SiteAnalysisView = {
     reported: boolean;
     reportedAt: string | null;
     /** A null count: the site report doesn't count that kind. */
-    comes: { key: string; label: string; count: number | null }[];
+    comes: ImportKindRow[];
     stays: {
         key: string;
         wordpressKey: string | null;
@@ -135,11 +142,14 @@ export type ChoicesForm = {
     people: { value: string; label: string }[];
     outsideHosts: { host: string; count: number }[];
     pause: number;
-    /** download, or later: the articles first, then the pictures in the background. */
+    /** download, later, or links when media is left behind. */
     media: string;
     /** file, or post: where an old attachment page leads. */
     attachmentPages: string;
     pauses: { value: number; label: string }[];
+    kinds: ImportKindRow[];
+    left: string[];
+    drafts: boolean;
 };
 
 /** The choices of a site read from its export file, with their defaults. */
@@ -190,6 +200,8 @@ export type FileChoicesForm = {
     postCount: number;
     pageCount: number;
     mediaCount: number;
+    kinds: ImportKindRow[];
+    left: string[];
 };
 
 /** The choices kept across the password's confirmation. */
@@ -200,6 +212,8 @@ export type RememberedChoices = {
     media?: string;
     attachment_pages?: string;
     pause: number;
+    left?: string[];
+    drafts?: boolean;
 };
 
 export type ImportPlan = {
@@ -237,6 +251,8 @@ export type RunReport = {
     pictures: { copy: number; site: number };
     /** What the site's uploads copy left out; null when the site has no copy. */
     leftOut: LeftOut | null;
+    /** Kinds left behind on Choose, with the counts kept at the start. */
+    leftBehind: ImportKindRow[];
     types: {
         type: string;
         label: string;

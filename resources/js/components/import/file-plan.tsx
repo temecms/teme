@@ -3,6 +3,7 @@ import { Form, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
+import { KindList } from '@/components/import/kind-list';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -103,19 +104,9 @@ export function FilePlan({
                     </Button>
                 }
             >
-                <dl className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 sm:max-w-(--form-max)">
-                    {analysis.comes.map((row) => (
-                        <div key={row.key} className="contents">
-                            <dt className="text-ink-2">{row.label}</dt>
-                            <dd className="text-end tabular-nums">
-                                {(row.count ?? 0).toLocaleString()}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
                 <p>
                     {__(
-                        'Every item keeps its address from the file: each one answers at the same address on Teme.',
+                        'Tick what to bring under Your choices. Every item keeps its address from the file: each one answers at the same address on Teme.',
                     )}
                     {analysis.seo !== null &&
                         ' ' +
@@ -314,7 +305,9 @@ function FileChoices({
         form.attachmentPages,
     );
     const [drafts, setDrafts] = useState(form.drafts);
-    const [comments, setComments] = useState(form.comments);
+    const [left, setLeft] = useState<string[]>(form.left ?? []);
+    const mediaLeft = left.includes('media');
+    const peopleLeft = left.includes('people');
     const [types, setTypes] = useState<string[]>(
         form.types
             .filter((type) => type.type !== null && type.value !== '')
@@ -331,7 +324,38 @@ function FileChoices({
         >
             {({ processing, errors }) => (
                 <>
-                    {form.authors.length > 0 && (
+                    <fieldset
+                        className={GROUP}
+                        aria-describedby="import-left-error"
+                    >
+                        <legend className={LEGEND}>
+                            {__('What comes across')}
+                        </legend>
+                        <KindList
+                            kinds={form.kinds}
+                            left={left}
+                            selectable
+                            onLeftChange={(next) => {
+                                setLeft(next);
+                                if (next.includes('media')) {
+                                    setMedia('links');
+                                } else if (media === 'links' && answers) {
+                                    setMedia(form.media);
+                                }
+                            }}
+                        />
+                        <p className="text-small text-ink-2">
+                            {__(
+                                'An address of something you leave behind answers “not found” after the switch.',
+                            )}
+                        </p>
+                        <InputError
+                            id="import-left-error"
+                            message={errors.left}
+                        />
+                    </fieldset>
+
+                    {form.authors.length > 0 && !peopleLeft && (
                         <fieldset className={GROUP}>
                             <legend className={LEGEND}>{__('Authors')}</legend>
                             <p className="text-small text-ink-2">
@@ -450,166 +474,184 @@ function FileChoices({
                             name="drafts"
                             value={drafts ? '1' : '0'}
                         />
-                        <FieldInline
-                            htmlFor="import-comments"
-                            label={__('Comments')}
-                        >
-                            <Checkbox
-                                id="import-comments"
-                                checked={comments}
-                                onCheckedChange={(checked) =>
-                                    setComments(checked === true)
-                                }
-                            />
-                        </FieldInline>
                         <input
                             type="hidden"
                             name="comments"
-                            value={comments ? '1' : '0'}
+                            value={left.includes('comments') ? '0' : '1'}
                         />
                     </fieldset>
 
-                    <fieldset
-                        className={GROUP}
-                        aria-describedby="import-media-error"
-                    >
-                        <legend className={LEGEND}>{__('Media files')}</legend>
-                        <p className="text-small text-ink-2">
-                            {__(
-                                'The file lists :n media files; the files themselves are on the old site.',
-                                {
-                                    n: (form.mediaCount ?? 0).toLocaleString(),
-                                },
-                            )}
-                        </p>
-                        {!siteAnswers && copyReady && (
-                            <Notice tone="ok" data-test="import-copy-ready">
-                                {__(
-                                    ':host doesn’t answer, but the pictures come from the uploads copy.',
-                                    { host },
-                                )}
-                            </Notice>
-                        )}
-                        {!answers && (
-                            <Notice
-                                tone="warn"
-                                data-test="import-old-site-silent"
-                                action={
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={checking}
-                                        onClick={onCheckAgain}
-                                        data-test="import-old-site-check-again"
-                                    >
-                                        {checking
-                                            ? __('Checking…')
-                                            : __('Check again')}
-                                    </Button>
-                                }
-                            >
-                                {__(
-                                    ':host doesn’t answer. Teme can’t download the media files from it. Bring the site back for the import, or keep them as links and add them later.',
-                                    { host },
-                                )}
-                            </Notice>
-                        )}
-                        <RadioGroup
-                            name="media"
-                            value={media}
-                            onValueChange={setMedia}
+                    {!mediaLeft && (
+                        <fieldset
+                            className={GROUP}
+                            aria-describedby="import-media-error"
                         >
-                            <div className="flex flex-wrap items-center gap-2">
+                            <legend className={LEGEND}>
+                                {__('Media files')}
+                            </legend>
+                            <p className="text-small text-ink-2">
+                                {__(
+                                    'The file lists :n media files; the files themselves are on the old site.',
+                                    {
+                                        n: (
+                                            form.mediaCount ?? 0
+                                        ).toLocaleString(),
+                                    },
+                                )}
+                            </p>
+                            {!siteAnswers && copyReady && (
+                                <Notice tone="ok" data-test="import-copy-ready">
+                                    {__(
+                                        ':host doesn’t answer, but the pictures come from the uploads copy.',
+                                        { host },
+                                    )}
+                                </Notice>
+                            )}
+                            {!answers && (
+                                <Notice
+                                    tone="warn"
+                                    data-test="import-old-site-silent"
+                                    action={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={checking}
+                                            onClick={onCheckAgain}
+                                            data-test="import-old-site-check-again"
+                                        >
+                                            {checking
+                                                ? __('Checking…')
+                                                : __('Check again')}
+                                        </Button>
+                                    }
+                                >
+                                    {__(
+                                        ':host doesn’t answer. Teme can’t download the media files from it. Bring the site back for the import, or keep them as links and add them later.',
+                                        { host },
+                                    )}
+                                </Notice>
+                            )}
+                            <RadioGroup
+                                name="media"
+                                value={media}
+                                onValueChange={setMedia}
+                            >
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <RadioGroupChoice
+                                        id="import-media-download"
+                                        value="download"
+                                        disabled={!answers}
+                                        label={__('Download them from :host', {
+                                            host,
+                                        })}
+                                    />
+                                    {siteAnswers && (
+                                        <StatusPill
+                                            tone="ok"
+                                            data-test="import-old-site-answers"
+                                        >
+                                            {__(':host answers', { host })}
+                                        </StatusPill>
+                                    )}
+                                </div>
                                 <RadioGroupChoice
-                                    id="import-media-download"
-                                    value="download"
+                                    id="import-media-later"
+                                    value="later"
                                     disabled={!answers}
-                                    label={__('Download them from :host', {
+                                    label={__(
+                                        'Bring the articles first, then the pictures',
+                                    )}
+                                    description={__(
+                                        'Posts show their pictures from :host until each is copied here',
+                                        { host },
+                                    )}
+                                />
+                                <RadioGroupChoice
+                                    id="import-media-links"
+                                    value="links"
+                                    label={__('Keep them on :host as links', {
                                         host,
                                     })}
+                                    description={__(
+                                        'Pictures break when the old site closes',
+                                    )}
                                 />
-                                {siteAnswers && (
-                                    <StatusPill
-                                        tone="ok"
-                                        data-test="import-old-site-answers"
-                                    >
-                                        {__(':host answers', { host })}
-                                    </StatusPill>
-                                )}
-                            </div>
-                            <RadioGroupChoice
-                                id="import-media-later"
-                                value="later"
-                                disabled={!answers}
-                                label={__(
-                                    'Bring the articles first, then the pictures',
-                                )}
-                                description={__(
-                                    'Posts show their pictures from :host until each is copied here',
-                                    { host },
-                                )}
+                            </RadioGroup>
+                            <InputError
+                                id="import-media-error"
+                                message={errors.media}
                             />
-                            <RadioGroupChoice
-                                id="import-media-links"
-                                value="links"
-                                label={__('Keep them on :host as links', {
-                                    host,
-                                })}
-                                description={__(
-                                    'Pictures break when the old site closes',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="import-media-error"
-                            message={errors.media}
-                        />
-                    </fieldset>
+                        </fieldset>
+                    )}
 
-                    <fieldset
-                        className={GROUP}
-                        aria-describedby="import-attachment-pages-error"
-                    >
-                        <legend className={LEGEND}>
-                            {__('Old attachment pages')}
-                        </legend>
-                        <p className="text-small text-ink-2">
-                            {__(
-                                'WordPress gave every uploaded file a page of its own. Teme has none, so readers and search engines who follow an old one are sent on.',
-                            )}
-                        </p>
-                        <RadioGroup
-                            name="attachment_pages"
-                            value={attachmentPages}
-                            onValueChange={setAttachmentPages}
+                    {!mediaLeft && (
+                        <fieldset
+                            className={GROUP}
+                            aria-describedby="import-attachment-pages-error"
                         >
-                            <RadioGroupChoice
-                                id="import-attachment-pages-file"
-                                value="file"
-                                label={__('Send them to the file')}
-                                description={__(
-                                    'What Yoast SEO does by default',
+                            <legend className={LEGEND}>
+                                {__('Old attachment pages')}
+                            </legend>
+                            <p className="text-small text-ink-2">
+                                {__(
+                                    'WordPress gave every uploaded file a page of its own. Teme has none, so readers and search engines who follow an old one are sent on.',
                                 )}
+                            </p>
+                            <RadioGroup
+                                name="attachment_pages"
+                                value={attachmentPages}
+                                onValueChange={setAttachmentPages}
+                            >
+                                <RadioGroupChoice
+                                    id="import-attachment-pages-file"
+                                    value="file"
+                                    label={__('Send them to the file')}
+                                    description={__(
+                                        'What Yoast SEO does by default',
+                                    )}
+                                />
+                                <RadioGroupChoice
+                                    id="import-attachment-pages-post"
+                                    value="post"
+                                    label={__(
+                                        'Send them to the post or page the file was uploaded for',
+                                    )}
+                                    description={__(
+                                        'What Rank Math does by default. A file with no post goes to the file',
+                                    )}
+                                />
+                            </RadioGroup>
+                            <InputError
+                                id="import-attachment-pages-error"
+                                message={errors.attachment_pages}
                             />
-                            <RadioGroupChoice
-                                id="import-attachment-pages-post"
-                                value="post"
-                                label={__(
-                                    'Send them to the post or page the file was uploaded for',
-                                )}
-                                description={__(
-                                    'What Rank Math does by default. A file with no post goes to the file',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="import-attachment-pages-error"
-                            message={errors.attachment_pages}
-                        />
-                    </fieldset>
+                        </fieldset>
+                    )}
 
-                    <input type="hidden" name="owner" value={form.owner} />
+                    {mediaLeft && (
+                        <input type="hidden" name="media" value="links" />
+                    )}
+
+                    {peopleLeft ? (
+                        <Field
+                            htmlFor="import-owner"
+                            label={__('Items whose author is gone')}
+                            help={__(
+                                'Every item belongs to this person, because people were left behind.',
+                            )}
+                            error={errors.owner}
+                        >
+                            <SelectField
+                                id="import-owner"
+                                name="owner"
+                                options={form.people}
+                                defaultValue={form.owner}
+                            />
+                        </Field>
+                    ) : (
+                        <input type="hidden" name="owner" value={form.owner} />
+                    )}
                     <input
                         type="hidden"
                         name="pause"

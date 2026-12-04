@@ -44,6 +44,8 @@ function storedDokployKey(): ?string
 }
 
 it('registers the updates group: one secret, the Dokploy API key, for those who may update Teme', function (): void {
+    // The Dokploy driver chosen: with none chosen, every installed driver's settings are declared, Stackstead's too.
+    config(['teme.updater.platform' => 'dokploy']);
     $group = app(SettingsRegistry::class)->find('updates');
 
     expect($group)->not->toBeNull()
