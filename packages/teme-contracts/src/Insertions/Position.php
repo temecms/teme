@@ -47,19 +47,19 @@ final class Position
     /** @since 1.0.0 */
     public const string NEAR_END = 'near_end';
 
-    /** Before the nth paragraph, counted from the first. @since next */
+    /** Before the nth paragraph, counted from the first. @since 1.14.0 */
     public const string BEFORE_PARAGRAPH = 'before_paragraph';
 
-    /** Before the nth paragraph, counted from the last. @since next */
+    /** Before the nth paragraph, counted from the last. @since 1.14.0 */
     public const string BEFORE_PARAGRAPH_FROM_END = 'before_paragraph_from_end';
 
-    /** After the nth paragraph, counted from the last. @since next */
+    /** After the nth paragraph, counted from the last. @since 1.14.0 */
     public const string AFTER_PARAGRAPH_FROM_END = 'after_paragraph_from_end';
 
-    /** Before the nth top-level block of a type. @since next */
+    /** Before the nth top-level block of a type. @since 1.14.0 */
     public const string BEFORE_BLOCK = 'before_block';
 
-    /** After the nth top-level block of a type. @since next */
+    /** After the nth top-level block of a type. @since 1.14.0 */
     public const string AFTER_BLOCK = 'after_block';
 
     /**
@@ -95,7 +95,7 @@ final class Position
      * shorter paragraphs are not counted.
      *
      * @since 1.0.0
-     * @since next Takes $minLength.
+     * @since 1.14.0 Takes $minLength.
      */
     public static function afterParagraph(int $n, int $minLength = 0): self
     {
@@ -113,7 +113,7 @@ final class Position
      * beforeContent(), it can follow a picture or a heading that opens the
      * article.
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function beforeParagraph(int $n, int $minLength = 0): self
     {
@@ -130,7 +130,7 @@ final class Position
      * After the $n-th paragraph counted from the end, 1 being the last, of at
      * least $minLength characters.
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function afterParagraphFromEnd(int $n, int $minLength = 0): self
     {
@@ -147,7 +147,7 @@ final class Position
      * Before the $n-th paragraph counted from the end, 1 being the last, of
      * at least $minLength characters.
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function beforeParagraphFromEnd(int $n, int $minLength = 0): self
     {
@@ -166,7 +166,7 @@ final class Position
      * blockquote), `code` (a code block), or a card's name such as `image`,
      * `gallery`, `video` or `embed`. A type the article lacks draws nothing.
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function beforeBlock(string $type, int $nth = 1): self
     {
@@ -179,7 +179,7 @@ final class Position
      * After the $nth top-level block of a type, the first by default; the
      * types are those of beforeBlock(). Image N is afterBlock('image', N).
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function afterBlock(string $type, int $nth = 1): self
     {
@@ -194,7 +194,7 @@ final class Position
      * many characters are counted.
      *
      * @since 1.0.0
-     * @since next Takes $minLength.
+     * @since 1.14.0 Takes $minLength.
      */
     public static function everyParagraphs(int $n, int $max = self::EVERY_PARAGRAPHS_MAX, int $minLength = 0): self
     {

@@ -6,7 +6,7 @@
  * It reads only; nothing is paused.
  *
  * @package Teme
- * @since   next
+ * @since   1.14.0
  * @license MIT
  */
 

@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.14.0] — 2026-12-04
+
+### Added
+
+- **A warning before an update while work is running:** Tools › Updates names each kind of work still running and how many: imports, exports of the site, bulk changes, address and search rebuilds, media jobs, page cache jobs, fediverse deliveries, plugin jobs, AI requests and emails. A line under the Update button points to the warning. The operators' guide says what an update does to that work, and what to do after a cut-off (#796).
+- **More article positions for insertions:**
+  - before a paragraph counted from the end, or before or after a block such as the nth image;
+  - paragraphs can be counted only when they reach a minimum length;
+  - plugins can place markup just before or after an article's title, on the article and page templates of the default theme (#458).
+- **Featured images in feeds:** each feed item carries its featured image as an RSS enclosure and, in a full-text feed, at the top of the item (#330).
+- **Mail in the operators' guide:** the configuration guide has a Mail section that lists every mail setting, with an SMTP example and how to check that mail works (#647).
+
+### Changed
+
+- **Feed settings live under Reading:** they moved from Settings › Search and social to Settings › Reading, and the values a site saved stay. Where they moved, stored feeds are cleared once so they rebuild with the images (#444).
+
 ## [1.13.0] — 2026-12-04
 
 ### Added

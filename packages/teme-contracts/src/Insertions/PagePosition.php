@@ -53,10 +53,10 @@ final class PagePosition
     /** Inside a theme's region, after its content. @since 1.9.0 */
     public const string REGION_END = 'region_end';
 
-    /** Just before an article's title, where the theme draws it. @since next */
+    /** Just before an article's title, where the theme draws it. @since 1.14.0 */
     public const string BEFORE_TITLE = 'before_title';
 
-    /** Just after an article's title, where the theme draws it. @since next */
+    /** Just after an article's title, where the theme draws it. @since 1.14.0 */
     public const string AFTER_TITLE = 'after_title';
 
     /**
@@ -220,7 +220,7 @@ final class PagePosition
      * Just before an article's title, where the theme draws its title
      * line. A theme that doesn't draw that line draws nothing here.
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function beforeTitle(): self
     {
@@ -231,7 +231,7 @@ final class PagePosition
      * Just after an article's title, where the theme draws its title line.
      * The same rules as beforeTitle().
      *
-     * @since next
+     * @since 1.14.0
      */
     public static function afterTitle(): self
     {

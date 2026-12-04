@@ -5,7 +5,7 @@
  * title, cleaned; nothing where nothing is placed. A theme puts it either side of its title line.
  *
  * @package Teme
- * @since   next
+ * @since   1.14.0
  * @license MIT
  */
 
