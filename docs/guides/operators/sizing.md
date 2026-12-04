@@ -97,7 +97,7 @@ Cap Teme's containers, their CPU and their memory, so an import can't slow the o
 
 ### The address check
 
-The address check runs on Teme only and sends the old site no requests, so it adds no load there. On a very large site it takes a long time, and the screen may show no progress meanwhile (issue 812); let it finish.
+The address check runs on Teme only and sends the old site no requests, so it adds no load there. On a very large site it takes a long time; the screen shows how far it has come within its phase, so let it finish.
 
 ### A copy of the uploads folder
 
