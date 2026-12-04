@@ -3,8 +3,10 @@
 /**
  * Teme's snapshots at one place, by run (I-362): a backup run is four restic
  * snapshots, one for each part, tagged teme and teme-run:{run}, under one
- * host name; a run is complete exactly when its manifest, written last, is
- * there. Teme never touches a snapshot without its tag.
+ * host name, and a fifth, the list of installed plugins and themes, when the
+ * server has an extensions folder; a run is complete exactly when its
+ * manifest, written last, is there. Teme never touches a snapshot without
+ * its tag.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -35,8 +37,14 @@ final readonly class BackupSnapshots
 
     public const string MANIFEST = 'teme-manifest';
 
-    /** @var list<string> the parts, in the order a run writes them */
+    /** The extensions folder's composer.json and composer.lock, which a server without that folder makes no part of (issue 643). */
+    public const string EXTENSIONS = 'teme-extensions';
+
+    /** @var list<string> the parts every run has, in the order a run writes them */
     public const array PARTS = [self::DATABASE, self::MEDIA, self::APP_KEY, self::MANIFEST];
+
+    /** @var list<string> the parts a run may have, which older runs and servers without an extensions folder lack */
+    public const array OPTIONAL_PARTS = [self::EXTENSIONS];
 
     /** The files read from standard input, named without a leading slash (I-2736). */
     public const string DUMP_FILE = 'teme.dump';
@@ -44,6 +52,8 @@ final readonly class BackupSnapshots
     public const string APP_KEY_FILE = 'app-key.json';
 
     public const string MANIFEST_FILE = 'manifest.json';
+
+    public const string EXTENSIONS_FILE = 'extensions.json';
 
     public function __construct(private Restic $restic) {}
 
@@ -107,7 +117,7 @@ final readonly class BackupSnapshots
             $runs[$run]['time'] = $time->lessThan($runs[$run]['time']) ? $time : $runs[$run]['time'];
             $runs[$run]['ids'][] = $snapshot['id'];
 
-            foreach (array_intersect(self::PARTS, $tags) as $part) {
+            foreach (array_intersect([...self::PARTS, ...self::OPTIONAL_PARTS], $tags) as $part) {
                 $runs[$run]['parts'][$part] = $snapshot['id'];
             }
         }

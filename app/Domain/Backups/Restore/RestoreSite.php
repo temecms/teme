@@ -44,6 +44,8 @@ use App\Domain\Cache\PageTags;
 use App\Domain\Contents\Operations\Input\RebuildDocumentDerivationsInput;
 use App\Domain\Contents\Operations\RebuildDocumentDerivations;
 use App\Domain\Deployment\DeployLock;
+use App\Domain\Extensions\Operations\AskForRestoredExtensions;
+use App\Domain\Extensions\Operations\Input\AskForRestoredExtensionsInput;
 use App\Domain\Media\Queries\ContentIdsInOrder;
 use App\Domain\Media\Queries\ImagesNeedingVariants;
 use App\Domain\Security\OldKeys;
@@ -95,6 +97,7 @@ final readonly class RestoreSite
         private SmokeTest $smoke,
         private TemeUpdates $updates,
         private EndTemeUpdate $endUpdate,
+        private AskForRestoredExtensions $extensions,
     ) {}
 
     /**
@@ -160,7 +163,7 @@ final readonly class RestoreSite
         $plan = $point->plan;
         $files = RestoreFiles::make();
         $stage = RestoreStage::SiteUntouched;
-        [$window, $restoreId, $removed, $ran, $secrets, $checked] = [null, null, [], 0, [], null];
+        [$window, $restoreId, $removed, $ran, $secrets, $checked, $extensions] = [null, null, [], 0, [], null, null];
         [$safety, $safetyPlace, $missing] = [$unfinished['safety'] ?? null, $unfinished['safety_place'] ?? null, $unfinished['safety_missing'] ?? 0];
 
         try {
@@ -199,7 +202,7 @@ final readonly class RestoreSite
                 }
             }
 
-            $this->lock->during(function () use ($point, $plan, $files, $window, $lacking, $safety, $say, $began, &$stage, &$removed, &$ran, &$restoreId, &$secrets, &$checked): void {
+            $this->lock->during(function () use ($point, $plan, $files, $window, $lacking, $safety, $say, $began, &$stage, &$removed, &$ran, &$restoreId, &$secrets, &$checked, &$extensions): void {
                 $say('Clearing the page cache.');
                 // While this database's page-cache tables still name the stored files (docs/architecture/page-cache.md).
                 $this->purgePages();
@@ -283,6 +286,12 @@ final readonly class RestoreSite
                     throw new RestoreStopped($problem);
                 }
 
+                if ($point->extensions !== null) {
+                    $this->stillLocked();
+                    $say('Asking for the plugins and themes the backup listed.');
+                    $extensions = $this->askForExtensions($point);
+                }
+
                 $say($window->wasDownBefore() ? 'Leaving the site in maintenance, as it was before the restore.' : 'Opening the site again.');
                 $window->reopen();
             });
@@ -309,7 +318,7 @@ final readonly class RestoreSite
                 .($plan->mediaFiles === 1 ? '1 media file.' : number_format($plan->mediaFiles).' media files.'),
             $restoreId,
             $safety,
-            $this->notes($point, $safety, $missing, $forgotten, $secrets, $checked),
+            $this->notes($point, $safety, $missing, $forgotten, $secrets, $checked, $extensions),
             ! $window->wasDownBefore(),
             $stage,
         );
@@ -452,10 +461,11 @@ final readonly class RestoreSite
      * @param  list<string>  $forgotten
      * @param  list<string>  $secrets  1.12b's report, a line a column
      * @param  array{originals_missing: list<string>, originals_changed: list<string>, variants_missing: list<string>, counts: array{originals_missing: int, originals_changed: int, variants_missing: int}}|null  $checked
+     * @param  array{asked: list<string>, refused: array<string, string>, kept: int}|null  $extensions
      *
      * @return list<string>
      */
-    private function notes(RestorePoint $point, ?string $safety, int $missing, array $forgotten, array $secrets, ?array $checked): array
+    private function notes(RestorePoint $point, ?string $safety, int $missing, array $forgotten, array $secrets, ?array $checked, ?array $extensions = null): array
     {
         $notes = [...$point->plan->notes, ...$secrets];
 
@@ -476,10 +486,59 @@ final readonly class RestoreSite
                 : "{$names} were among this site’s backup places before the restore and aren’t in the backup’s records. Their backups are still there, this restore’s safety backup among them.";
         }
 
-        $notes = [...$notes, ...($checked === null ? [] : $this->mediaNotes($checked))];
+        $notes = [...$notes, ...($checked === null ? [] : $this->mediaNotes($checked)), ...($extensions === null ? [] : self::extensionNotes($extensions))];
 
         if (ImagesNeedingVariants::after(null, 1) !== []) {
             $notes[] = 'Some images were made with an older set of sizes than this Teme’s. php artisan teme:media:regenerate remakes them.';
+        }
+
+        return $notes;
+    }
+
+    /**
+     * Asks the installer for the plugins and themes the backup listed (issue
+     * 643), through the usual install requests. Never stops the restore: the
+     * site's data is back, and a package that can't be asked for is listed on
+     * Status. Null when the backup lists none or this couldn't be done.
+     *
+     * @return array{asked: list<string>, refused: array<string, string>, kept: int}|null
+     */
+    private function askForExtensions(RestorePoint $point): ?array
+    {
+        if ($point->extensions === null || ! Schema::hasTable('restored_extensions')) {
+            return null;
+        }
+
+        try {
+            return $this->extensions->execute(new AskForRestoredExtensionsInput($point->plan->runId, $point->extensions['project'], $point->extensions['lock']));
+        } catch (Throwable $failed) {
+            Log::error('Backups: asking for the backup’s plugins and themes failed.', ['exception' => $failed]);
+
+            return null;
+        }
+    }
+
+    /**
+     * What the request for the backup's plugins and themes did, in words.
+     *
+     * @param  array{asked: list<string>, refused: array<string, string>, kept: int}  $extensions
+     *
+     * @return list<string>
+     */
+    private static function extensionNotes(array $extensions): array
+    {
+        $notes = [];
+        $asked = count($extensions['asked']);
+        $refused = count($extensions['refused']);
+
+        if ($asked > 0) {
+            $notes[] = ($asked === 1 ? '1 plugin or theme the backup listed is asked for again' : "{$asked} plugins and themes the backup listed are asked for again")
+                .', at the versions it had. They are installed when the installer runs: docker compose run --rm installer --once, or php artisan teme:installer --once as the extensions folder’s owner.';
+        }
+
+        if ($refused > 0) {
+            $notes[] = ($refused === 1 ? '1 plugin or theme the backup listed couldn’t be asked for' : "{$refused} plugins and themes the backup listed couldn’t be asked for")
+                .': '.implode(' ', array_map(fn (string $package, string $why): string => "{$package}: {$why}", array_keys($extensions['refused']), $extensions['refused'])).' Settings › Status lists them.';
         }
 
         return $notes;

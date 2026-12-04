@@ -20,6 +20,8 @@ use App\Domain\Extensions\Sources\DirectorySource;
 use App\Domain\Extensions\Sources\GitSource;
 use App\Domain\Extensions\Sources\SourceKinds;
 use App\Domain\Extensions\Sources\UploadSource;
+use App\Domain\Status\Checks\ExtensionsFromBackup;
+use App\Domain\Status\StatusChecks;
 use Illuminate\Support\ServiceProvider;
 use Teme\Contracts\Settings\SettingsRegistrar;
 
@@ -33,5 +35,8 @@ final class ExtensionSourcesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(SettingsRegistrar::class)->group(DirectorySettings::group());
+
+        // Plugins and themes a restored backup listed that couldn't be fetched again (issue 643).
+        $this->app->make(StatusChecks::class)->register(ExtensionsFromBackup::class);
     }
 }
