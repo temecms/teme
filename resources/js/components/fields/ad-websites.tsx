@@ -144,6 +144,49 @@ export function useWebsiteDecision(): {
 }
 
 /**
+ * The addresses a code field's markup loads from that can never be allowed
+ * (issue 883), plain http:// or a port, each named, with the sentence that
+ * says pages never load from them; nothing when there are none.
+ */
+export function UnusableWebsites({ addresses }: { addresses: string[] }) {
+    if (addresses.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            className="bg-surface-2 grid gap-1 rounded-md p-3"
+            data-test="ad-websites-unusable"
+        >
+            <ul
+                className="grid gap-2"
+                aria-label={__('Websites that can’t be allowed')}
+            >
+                {addresses.map((address) => (
+                    <li
+                        key={address}
+                        className="flex flex-wrap items-center gap-2"
+                        data-test="ad-website-unusable"
+                    >
+                        <code className="text-small text-ink font-mono break-all">
+                            {address}
+                        </code>
+                        <StatusPill tone="danger">
+                            {__('Can’t be allowed')}
+                        </StatusPill>
+                    </li>
+                ))}
+            </ul>
+            <p className="text-caption text-ink-3">
+                {__(
+                    'Pages never load from these: a website an ad loads from must start with https:// and have no port. Ask the ad’s service for its https:// address.',
+                )}
+            </p>
+        </div>
+    );
+}
+
+/**
  * "This ad also loads from" (issue 872), under a plugin's code field that
  * may hold scripts: the websites allowed for the plugin's markup, each by
  * kind, and those it suggested or its markup named, waiting with Allow and
@@ -154,14 +197,11 @@ export function AdWebsites({
     box,
     place,
     id,
-    unusable = [],
 }: {
     box: AdWebsitesBox;
     /** The field's name, such as "Ad: Code", kept with a website typed here. */
     place: string;
     id: string;
-    /** The addresses this field's code loads from that can never be allowed (issue 883). */
-    unusable?: string[];
 }) {
     const decision = useWebsiteDecision();
     const [kind, setKind] = useState<string>('script');
@@ -321,35 +361,6 @@ export function AdWebsites({
                         </li>
                     ))}
                 </ul>
-            )}
-
-            {unusable.length > 0 && (
-                <div className="grid gap-1" data-test="ad-websites-unusable">
-                    <ul
-                        className="grid gap-2"
-                        aria-label={__('Websites that can’t be allowed')}
-                    >
-                        {unusable.map((address) => (
-                            <li
-                                key={address}
-                                className="flex flex-wrap items-center gap-2"
-                                data-test="ad-website-unusable"
-                            >
-                                <code className="text-small text-ink font-mono break-all">
-                                    {address}
-                                </code>
-                                <StatusPill tone="danger">
-                                    {__('Refused')}
-                                </StatusPill>
-                            </li>
-                        ))}
-                    </ul>
-                    <p className="text-caption text-ink-3">
-                        {__(
-                            'Pages never load from these: a website an ad loads from must start with https:// and have no port. Ask the ad’s service for its https:// address.',
-                        )}
-                    </p>
-                </div>
             )}
 
             {box.approver ? (

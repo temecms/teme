@@ -9,8 +9,8 @@ import { ConfirmAction } from '@/components/confirm-action';
 import {
     useWebsiteDecision,
     websiteKind,
+    websiteKinds,
 } from '@/components/fields/ad-websites';
-import { websiteKinds } from '@/components/fields/ad-websites';
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';

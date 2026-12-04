@@ -1,4 +1,4 @@
-import { AdWebsites } from '@/components/fields/ad-websites';
+import { AdWebsites, UnusableWebsites } from '@/components/fields/ad-websites';
 import type { AdWebsitesBox } from '@/components/fields/ad-websites';
 import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/status-pill';
@@ -101,13 +101,9 @@ export function CodeField({
                     ))}
                 </ul>
             )}
+            <UnusableWebsites addresses={unusable} />
             {websites !== undefined && (
-                <AdWebsites
-                    box={websites}
-                    place={place}
-                    id={id}
-                    unusable={unusable}
-                />
+                <AdWebsites box={websites} place={place} id={id} />
             )}
         </div>
     );
