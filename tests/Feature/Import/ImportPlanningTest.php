@@ -130,7 +130,7 @@ it('never keeps a site’s refusal, so the next look asks again', function (): v
 it('offers each choice from the analysis and from Teme, each with its default (I-1703)', function (): void {
     $form = app(ImportChoices::class)->form(($this->analysis)(), (string) $this->admin->id);
 
-    expect($form)->toMatchArray([
+    expect($form)->toBe([
         'roles' => [['key' => 'wpseo_manager', 'value' => 'editor'], ['key' => 'wpseo_editor', 'value' => 'author']],
         'roleOptions' => [
             ['value' => 'administrator', 'label' => 'Administrator'],
@@ -144,8 +144,6 @@ it('offers each choice from the analysis and from Teme, each with its default (I
         'outsideHosts' => [['host' => 'cdn.partner.example', 'count' => 40], ['host' => 'photos.friend.example', 'count' => 12]],
         'pause' => 1000,
         'media' => 'download',
-        'left' => [],
-        'drafts' => true,
         'pauses' => [
             ['value' => 0, 'label' => 'No pause'],
             ['value' => 500, 'label' => 'Half a second'],
@@ -153,7 +151,21 @@ it('offers each choice from the analysis and from Teme, each with its default (I
             ['value' => 2000, 'label' => 'Two seconds'],
             ['value' => 5000, 'label' => 'Five seconds'],
         ],
-    ])->and(array_column($form['kinds'], 'key'))->toBe(ImportChoices::KINDS);
+        'kinds' => [
+            ['key' => 'posts', 'label' => 'Posts', 'count' => 126],
+            ['key' => 'pages', 'label' => 'Pages', 'count' => 9],
+            ['key' => 'media', 'label' => 'Media files', 'count' => 340],
+            ['key' => 'categories', 'label' => 'Categories', 'count' => 12],
+            ['key' => 'tags', 'label' => 'Tags', 'count' => 85],
+            ['key' => 'people', 'label' => 'People', 'count' => 5],
+            ['key' => 'comments', 'label' => 'Comments', 'count' => 231],
+            ['key' => 'menus', 'label' => 'Menus', 'count' => 2],
+            ['key' => 'redirects', 'label' => 'Redirects', 'count' => null],
+            ['key' => 'settings', 'label' => 'Site settings', 'count' => null],
+        ],
+        'left' => [],
+        'drafts' => true,
+    ]);
 });
 
 it('finds the nearest Teme role at or below a custom role, from its capabilities, as the users phase does', function (array $capabilities, ?string $expected): void {
@@ -178,14 +190,18 @@ it('proposes leaving behind the people of a custom role that can’t write (I-17
 it('keeps choices that fit as the run’s choices, with the pause as an option, and ignores menu places and page templates', function (): void {
     $kept = app(ImportChoices::class)->validated(($this->input)(['roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'none']]), ($this->analysis)());
 
-    expect($kept['choices'])->toMatchArray([
-        'roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'none'],
-        'owner' => (string) $this->admin->id,
-        'outside_images' => ['cdn.partner.example'],
-        'media' => 'later',
-        'left' => [],
-        'drafts' => true,
-    ])->and($kept['pauseMs'])->toBe(2000);
+    expect($kept)->toBe([
+        'choices' => [
+            'roles' => ['wpseo_manager' => 'editor', 'wpseo_editor' => 'none'],
+            'owner' => (string) $this->admin->id,
+            'outside_images' => ['cdn.partner.example'],
+            'media' => 'later',
+            'left' => [],
+            'left_counts' => [],
+            'drafts' => true,
+        ],
+        'pauseMs' => 2000,
+    ]);
 });
 
 it('downloads a live site’s media during the import unless the articles are to come first, and offers both (#716)', function (): void {
