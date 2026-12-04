@@ -2,6 +2,10 @@
 
 The Stackstead driver for Teme's updater, chosen with `TEME_UPDATER_PLATFORM=stackstead`. It deploys a release to a Stackstead deploy group with the group's deploy token, follows the deployment it started, and switches back by deploying the old release.
 
+## Requirements
+
+Stackstead from the release that lets a deploy token read the deployments it started (Stackstead's issue 735). An older Stackstead accepts the deploy but refuses to show it, so Teme can't follow the update.
+
 ## Install
 
 It is installed with Teme and found automatically. Set `TEME_STACKSTEAD_URL` to the Stackstead panel's address, and paste a deploy token made for the site's deploy group under **Settings › Updates**, or set it on the server as `TEME_STACKSTEAD_TOKEN`.
