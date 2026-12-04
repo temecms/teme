@@ -92,6 +92,15 @@ return [
          */
         'max_uploads_mb' => (int) env('TEME_IMPORT_MAX_UPLOADS_MB', 10240),
         /*
+         * Folders on this server from which teme:import:file may attach a
+         * WordPress export (TEME_IMPORT_FILE_PATHS, absolute paths separated
+         * by commas). Empty means none until the host sets them.
+         */
+        'file_paths' => array_values(array_filter(array_map(
+            static fn (string $path): string => rtrim(trim($path), DIRECTORY_SEPARATOR),
+            explode(',', (string) env('TEME_IMPORT_FILE_PATHS', '')),
+        ), static fn (string $path): bool => $path !== '')),
+        /*
          * How many items a plugin import reader is asked for on each page.
          * Tests set a small value so a short file still spans several pages.
          */
