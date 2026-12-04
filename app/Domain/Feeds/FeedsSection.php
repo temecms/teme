@@ -1,9 +1,11 @@
 <?php
 
 /**
- * Search and social's section "Feeds": how many items each feed holds and
- * whether it carries the full text or the excerpt (I-874). Read through the
- * settings, so a feed carries the group's tag and a change removes it.
+ * The feed settings, which live in Settings › Reading: how many
+ * items each feed holds and whether it carries the full text or the excerpt.
+ * Search and social keeps this section as one line pointing there,
+ * with no settings of its own. The readers read the Reading group, so a feed
+ * carries that group's tag and a change removes it.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -14,8 +16,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds;
 
-use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Seo\SearchAndSocialSection;
+use App\Domain\Settings\ReadingSettingsGroup;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -44,12 +46,25 @@ final class FeedsSection implements SearchAndSocialSection
         return 'Feeds';
     }
 
+    /**
+     * None: the settings are in Settings › Reading, and this section only points there.
+     */
     public function settings(): array
     {
+        return [];
+    }
+
+    /**
+     * The two feed settings as Settings › Reading holds them, after the listing settings.
+     *
+     * @return list<Setting>
+     */
+    public static function readingSettings(): array
+    {
         return [
-            Setting::number(self::ITEMS, 'Items in feeds', 'How many of the newest items each feed holds, from 1 to 100.', '0.1.0')
+            Setting::number(self::ITEMS, 'Items in feeds', 'How many of the newest items each RSS feed holds, from 1 to 100.', '0.1.0')
                 ->default(10)->min(1)->max(100)->unit('items'),
-            Setting::select(self::CONTENT, 'Feeds show', 'The full text can be read in a feed reader; the excerpt sends readers to the site to read on.', '0.1.0', [
+            Setting::select(self::CONTENT, 'Feeds show', 'The full text can be read in an RSS feed reader; the excerpt sends readers to the site to read on.', '0.1.0', [
                 self::FULL => 'The full text',
                 self::EXCERPT => 'The excerpt only',
             ]),
@@ -61,7 +76,7 @@ final class FeedsSection implements SearchAndSocialSection
      */
     public static function items(): int
     {
-        return app(SettingsReader::class)->int(SearchAndSocial::KEY, self::ITEMS);
+        return app(SettingsReader::class)->int(ReadingSettingsGroup::KEY, self::ITEMS);
     }
 
     /**
@@ -69,6 +84,6 @@ final class FeedsSection implements SearchAndSocialSection
      */
     public static function fullText(): bool
     {
-        return app(SettingsReader::class)->string(SearchAndSocial::KEY, self::CONTENT) === self::FULL;
+        return app(SettingsReader::class)->string(ReadingSettingsGroup::KEY, self::CONTENT) === self::FULL;
     }
 }

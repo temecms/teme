@@ -59,6 +59,84 @@ it('maps each Position to the expected top-level index', function (Position $at,
     'afterHeading h2 first' => [Position::afterHeading(2, 1), 3],
     'beforeHeading missing' => [Position::beforeHeading(3, 1), null],
     'nearEnd' => [Position::nearEnd(), 7],
+    'beforeParagraph 1' => [Position::beforeParagraph(1), 0],
+    'beforeParagraph 5' => [Position::beforeParagraph(5), 7],
+    'beforeParagraph 6 missing' => [Position::beforeParagraph(6), null],
+    'afterParagraphFromEnd 1, the last' => [Position::afterParagraphFromEnd(1), 8],
+    'afterParagraphFromEnd 5, the first' => [Position::afterParagraphFromEnd(5), 1],
+    'afterParagraphFromEnd 6 missing' => [Position::afterParagraphFromEnd(6), null],
+    'beforeParagraphFromEnd 1, the last' => [Position::beforeParagraphFromEnd(1), 7],
+    'beforeParagraphFromEnd 2' => [Position::beforeParagraphFromEnd(2), 5],
+    'beforeBlock the list' => [Position::beforeBlock('list'), 4],
+    'afterBlock the list' => [Position::afterBlock('list'), 5],
+    'beforeBlock the image' => [Position::beforeBlock('image'), 6],
+    'afterBlock the image' => [Position::afterBlock('image'), 7],
+    'afterBlock the table, the last block' => [Position::afterBlock('table'), 9],
+    'afterBlock the second image, missing' => [Position::afterBlock('image', 2), null],
+    'beforeBlock a quote, missing' => [Position::beforeBlock('quote'), null],
+    'beforeBlock a card the article lacks' => [Position::beforeBlock('video'), null],
+]);
+
+it('counts only paragraphs at least the minimum length long', function (Position $at, ?int $index): void {
+    $plan = PlanBuilder::for(insertionDocument(), insertionFacts(), [
+        new Insertion('one', $at, '<i>x</i>'),
+    ]);
+
+    if ($index === null) {
+        expect($plan->at())->toBe([]);
+
+        return;
+    }
+
+    expect($plan->at())->toBe([$index => ['<i>x</i>']]);
+})->with([
+    // Paragraphs of four characters or more: Three (3), Four (5), Five (7). "One" and "Two" are three long.
+    'afterParagraph 1, min 4' => [Position::afterParagraph(1, 4), 4],
+    'afterParagraph 3, min 4' => [Position::afterParagraph(3, 4), 8],
+    'afterParagraph 4, min 4, missing' => [Position::afterParagraph(4, 4), null],
+    'beforeParagraph 1, min 4' => [Position::beforeParagraph(1, 4), 3],
+    'afterParagraphFromEnd 3, min 4' => [Position::afterParagraphFromEnd(3, 4), 4],
+    'beforeParagraphFromEnd 1, min 4' => [Position::beforeParagraphFromEnd(1, 4), 7],
+    // Only Three is five characters long.
+    'afterParagraph 1, min 5' => [Position::afterParagraph(1, 5), 4],
+    'afterParagraph 2, min 5, missing' => [Position::afterParagraph(2, 5), null],
+]);
+
+it('draws everyParagraphs only after paragraphs of the minimum length', function (): void {
+    $plan = PlanBuilder::for(insertionDocument(), insertionFacts(), [
+        new Insertion('every', Position::everyParagraphs(1, 10, 4), '<i>e</i>'),
+    ]);
+
+    expect($plan->at())->toBe([
+        4 => ['<i>e</i>'],
+        6 => ['<i>e</i>'],
+        8 => ['<i>e</i>'],
+    ]);
+});
+
+it('takes a camelCase editor node name as a block type', function (): void {
+    $document = ['type' => 'doc', 'content' => [
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'One']]],
+        ['type' => 'horizontalRule'],
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Two']]],
+    ]];
+
+    $plan = PlanBuilder::for($document, insertionFacts(2), [
+        new Insertion('rule', Position::afterBlock('horizontalRule'), '<i>r</i>'),
+    ]);
+
+    expect($plan->at())->toBe([2 => ['<i>r</i>']]);
+});
+
+it('refuses a position whose argument can never be met', function (Closure $make): void {
+    expect($make)->toThrow(InvalidArgumentException::class);
+})->with([
+    'a paragraph before the first' => [fn () => Position::beforeParagraph(0)],
+    'a paragraph from the end of none' => [fn () => Position::afterParagraphFromEnd(0)],
+    'a negative minimum length' => [fn () => Position::afterParagraph(1, -1)],
+    'a block type with capitals' => [fn () => Position::afterBlock('Bullet List')],
+    'a block type with a space' => [fn () => Position::beforeBlock('list item')],
+    'a block index of zero' => [fn () => Position::afterBlock('list', 0)],
 ]);
 
 it('never lands a point inside the list, card or table', function (): void {

@@ -148,13 +148,13 @@ final class WordPressSettings
         $values['general']['tagline'] = mb_substr(WordPressText::decoded($options['blogdescription'] ?? ''), 0, 255);
         $perListing = $number('posts_per_page', 10);
         // WordPress's -1 is every post on one page; Teme's most is 100.
-        $values['reading'] = ['posts_per_page' => $perListing < 0 ? 100 : max(1, min(100, $perListing))];
-        $discourage = self::text($options['blog_public'] ?? '1') === '0';
-        $values[SearchAndSocial::KEY] = [
+        $values['reading'] = [
+            'posts_per_page' => $perListing < 0 ? 100 : max(1, min(100, $perListing)),
             FeedsSection::ITEMS => max(1, min(100, abs($number('posts_per_rss', 10)))),
             FeedsSection::CONTENT => $on('rss_use_excerpt') ? FeedsSection::EXCERPT : FeedsSection::FULL,
-            WholeSite::DISCOURAGE => $discourage,
         ];
+        $discourage = self::text($options['blog_public'] ?? '1') === '0';
+        $values[SearchAndSocial::KEY] = [WholeSite::DISCOURAGE => $discourage];
 
         if ($discourage) {
             $messages[] = new ImportMessage('setting.discouraged', 'The old site asked search engines to stay away, so this one does too. Switch it off in Settings › Search and social once the site should be found.');

@@ -102,9 +102,11 @@ final class FeedBuilder
             $updated = max(array_filter([$updated, $published, $revised]));
             $names = array_values(array_unique(array_filter(array_map(fn (string $termId): ?string => $terms[$termId] ?? null, $termIds[$id]))));
             $written = $fields[$id][BuiltInFields::EXCERPT] ?? null;
-            $html = $fullText ? $this->body->html($document) : null;
             $featured = (array) ($fields[$id][BuiltInFields::FEATURED_IMAGE] ?? []);
-            $picture = is_string($featured['id'] ?? null) && isset($media[$featured['id']]) ? $this->images->variant($media[$featured['id']], FeedImages::LEAD_WIDTH) : null;
+            $featuredId = is_string($featured['id'] ?? null) && isset($media[$featured['id']]) ? $featured['id'] : null;
+            $picture = $featuredId === null ? null : $this->images->variant($media[$featuredId], FeedImages::LEAD_WIDTH);
+            $image = $picture === null ? null : new FeedImage($picture['url'], $picture['type'], $picture['width'], $picture['height'], $picture['bytes']);
+            $html = $fullText ? $this->withFeaturedImage($this->body->html($document), $document, $image, $featuredId === null ? '' : (string) ($media[$featuredId]['alt'] ?? ''), $featuredId) : null;
 
             $credited = array_values(array_filter(array_map(fn (object $person): string => trim($person->name), $authors[(string) $id] ?? []), fn (string $name): bool => $name !== ''));
 
@@ -117,7 +119,7 @@ final class FeedBuilder
                 $names,
                 is_string($written) && trim($written) !== '' ? trim($written) : Excerpt::of($document),
                 $html === null || trim($html) === '' ? null : $html,
-                $picture === null ? null : new FeedImage($picture['url'], $picture['type'], $picture['width'], $picture['height']),
+                $image,
                 $credited,
             );
         }
@@ -137,6 +139,24 @@ final class FeedBuilder
             WholeSite::discouraged() ? 'noindex, nofollow' : 'noindex, follow',
             array_map(fn (array $link): array => ['rel' => $link['rel'], 'href' => $link['href']], $links),
         );
+    }
+
+    /**
+     * The body with the featured image at its top, unless the body already
+     * starts with that image: its first node is the same picture.
+     *
+     * @param  array<mixed>  $document
+     */
+    private function withFeaturedImage(string $html, array $document, ?FeedImage $image, string $alt, ?string $featuredId): string
+    {
+        if ($image === null) {
+            return $html;
+        }
+
+        $first = $document['content'][0] ?? null;
+        $startsWithImage = is_array($first) && ($first['type'] ?? null) === 'image' && (string) (($first['attrs'] ?? [])['mediaId'] ?? '') === $featuredId;
+
+        return $startsWithImage ? $html : $image->html($alt).$html;
     }
 
     /**

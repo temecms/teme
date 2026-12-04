@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use App\Domain\Addresses\PathProjection;
+use App\Domain\Seo\WholeSite;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -65,7 +68,22 @@ it('removes a feed when an item it lists is trashed', function (): void {
 it('removes every stored feed when Search and social changes, once the change commits, and none when it rolls back', function (): void {
     addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
     addrGet('/category/news/feed/')->assertHeader('X-Teme-Cache', 'MISS');
-    $change = fn () => app(UpdateSettings::class)->execute(new UpdateSettingsInput('seo', ['feed_items' => 5], [], [], 0, (string) $this->admin->id));
+    // Discouraging search engines is a Search and social setting that stays there, and the feeds read it.
+    $change = fn () => app(UpdateSettings::class)->execute(new UpdateSettingsInput('seo', [WholeSite::DISCOURAGE => true], [], [], 0, (string) $this->admin->id));
+
+    cacheRolledBack($change);
+
+    expect(cacheKept('/feed/', '/category/news/feed/'))->toBe(['/feed/', '/category/news/feed/']);
+
+    $change();
+
+    expect(cacheKept('/feed/', '/category/news/feed/'))->toBe([]);
+});
+
+it('removes every stored feed when a feed setting on Reading changes, once the change commits, and none when it rolls back', function (): void {
+    addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
+    addrGet('/category/news/feed/')->assertHeader('X-Teme-Cache', 'MISS');
+    $change = fn () => app(UpdateSettings::class)->execute(new UpdateSettingsInput('reading', ['feed_items' => 5], [], [], 0, (string) $this->admin->id));
 
     cacheRolledBack($change);
 
@@ -79,4 +97,23 @@ it('removes every stored feed when Search and social changes, once the change co
 it('never stores a comment feed\'s 410', function (): void {
     addrGet('/harbour-news/feed/')->assertStatus(410)->assertHeader('X-Teme-Cache', 'BYPASS (status 410)');
     addrGet('/harbour-news/feed/')->assertStatus(410)->assertHeader('X-Teme-Cache', 'BYPASS (status 410)');
+});
+
+it('clears a stored feed when the feed settings move to Reading, so the next request builds it from there', function (): void {
+    addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
+    expect(cacheEntry('/feed/'))->not->toBeNull();
+    DB::table('settings_changes')->insert(['id' => (string) Str::ulid(), 'group_key' => 'reading', 'changed_keys' => json_encode(['feed_items']), 'before' => json_encode(['feed_items' => null]), 'after' => json_encode(['feed_items' => 25]), 'origin' => 'system', 'created_at' => now()]);
+
+    (require database_path('migrations/2027_12_04_100100_purge_feeds_after_settings_move.php'))->up();
+
+    expect(cacheEntry('/feed/'))->toBeNull();
+});
+
+it('clears nothing when no feed setting moved, as on a fresh install', function (): void {
+    addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
+
+    (require database_path('migrations/2027_12_04_100100_purge_feeds_after_settings_move.php'))->up();
+
+    expect(cacheEntry('/feed/'))->not->toBeNull()
+        ->and(DB::table('page_cache_purges')->where('tag', 'feed')->exists())->toBeFalse();
 });

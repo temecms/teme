@@ -51,6 +51,8 @@ The **Brand colour** is on **Settings › General** too, in its own section, and
 
 Open **Settings › Reading**. Choose what the home page shows: your latest posts, or a page you choose. Then set how many items each page of a list shows. Leaving it at 0 uses the theme's own number. Under **Types on the home page and in the main feed**, tick the kinds of item the latest list and the site's feed carry: only Posts are ticked until you change it, and a new kind of item is never added on its own. A category's or a tag's page always lists everything filed under it. Choose **Save**. That saves the home page too.
 
+The feeds are set on this page too, under **Feeds**: choose how many of the newest items each RSS feed holds, and whether it carries the full text or only the excerpt.
+
 ## To change how items are addressed
 
 Open **Settings › Addresses**. It shows the shape of the addresses of every public kind of item, category, tag and author, with examples of how a real one will read. Each kind of item with an archive page, other than posts, also has the address of that page here, one word: it lists every published one, newest first, and its feed is that address followed by `feed/`.
@@ -63,7 +65,7 @@ The page then shows progress while the addresses are updated: "Every address is 
 
 ## To control what search engines and social sites see
 
-Open **Settings › Search and social**. It sets the titles search engines show, what they may list, the cards social sites show, the feeds, the sitemap and what robots.txt says. Choose **Save**.
+Open **Settings › Search and social**. It sets the titles search engines show, what they may list, the cards social sites show, the sitemap and what robots.txt says. The feeds are set under **Settings › Reading**. Choose **Save**.
 
 A copy of the site that isn't the live one asks search engines to stay away, whatever these settings say.
 

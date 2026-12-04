@@ -47,6 +47,21 @@ final class Position
     /** @since 1.0.0 */
     public const string NEAR_END = 'near_end';
 
+    /** Before the nth paragraph, counted from the first. @since next */
+    public const string BEFORE_PARAGRAPH = 'before_paragraph';
+
+    /** Before the nth paragraph, counted from the last. @since next */
+    public const string BEFORE_PARAGRAPH_FROM_END = 'before_paragraph_from_end';
+
+    /** After the nth paragraph, counted from the last. @since next */
+    public const string AFTER_PARAGRAPH_FROM_END = 'after_paragraph_from_end';
+
+    /** Before the nth top-level block of a type. @since next */
+    public const string BEFORE_BLOCK = 'before_block';
+
+    /** After the nth top-level block of a type. @since next */
+    public const string AFTER_BLOCK = 'after_block';
+
     /**
      * The most times one everyParagraphs insertion is drawn in an article; a
      * larger ceiling is held to this.
@@ -56,7 +71,7 @@ final class Position
     public const int EVERY_PARAGRAPHS_MAX = 10;
 
     /**
-     * @param  array{n?: int, max?: int, level?: int, nth?: int}  $args
+     * @param  array{n?: int, max?: int, min?: int, level?: int, nth?: int, type?: string}  $args
      */
     private function __construct(
         public readonly string $kind,
@@ -75,23 +90,113 @@ final class Position
         return new self(self::AFTER_CONTENT);
     }
 
-    /** @since 1.0.0 */
-    public static function afterParagraph(int $n): self
+    /**
+     * After the $n-th paragraph of at least $minLength characters; the
+     * shorter paragraphs are not counted.
+     *
+     * @since 1.0.0
+     * @since next Takes $minLength.
+     */
+    public static function afterParagraph(int $n, int $minLength = 0): self
     {
         if ($n < 1) {
             throw new InvalidArgumentException('afterParagraph needs a positive paragraph number.');
         }
 
-        return new self(self::AFTER_PARAGRAPH, ['n' => $n]);
+        self::minimumArgs($minLength);
+
+        return new self(self::AFTER_PARAGRAPH, ['n' => $n, 'min' => $minLength]);
+    }
+
+    /**
+     * Before the $n-th paragraph of at least $minLength characters. Unlike
+     * beforeContent(), it can follow a picture or a heading that opens the
+     * article.
+     *
+     * @since next
+     */
+    public static function beforeParagraph(int $n, int $minLength = 0): self
+    {
+        if ($n < 1) {
+            throw new InvalidArgumentException('beforeParagraph needs a positive paragraph number.');
+        }
+
+        self::minimumArgs($minLength);
+
+        return new self(self::BEFORE_PARAGRAPH, ['n' => $n, 'min' => $minLength]);
+    }
+
+    /**
+     * After the $n-th paragraph counted from the end, 1 being the last, of at
+     * least $minLength characters.
+     *
+     * @since next
+     */
+    public static function afterParagraphFromEnd(int $n, int $minLength = 0): self
+    {
+        if ($n < 1) {
+            throw new InvalidArgumentException('afterParagraphFromEnd needs a positive paragraph number.');
+        }
+
+        self::minimumArgs($minLength);
+
+        return new self(self::AFTER_PARAGRAPH_FROM_END, ['n' => $n, 'min' => $minLength]);
+    }
+
+    /**
+     * Before the $n-th paragraph counted from the end, 1 being the last, of
+     * at least $minLength characters.
+     *
+     * @since next
+     */
+    public static function beforeParagraphFromEnd(int $n, int $minLength = 0): self
+    {
+        if ($n < 1) {
+            throw new InvalidArgumentException('beforeParagraphFromEnd needs a positive paragraph number.');
+        }
+
+        self::minimumArgs($minLength);
+
+        return new self(self::BEFORE_PARAGRAPH_FROM_END, ['n' => $n, 'min' => $minLength]);
+    }
+
+    /**
+     * Before the $nth top-level block of a type, the first by default. A
+     * type is `list` (a bulleted, numbered or task list), `table`, `quote` (a
+     * blockquote), `code` (a code block), or a card's name such as `image`,
+     * `gallery`, `video` or `embed`. A type the article lacks draws nothing.
+     *
+     * @since next
+     */
+    public static function beforeBlock(string $type, int $nth = 1): self
+    {
+        self::blockArgs($type, $nth);
+
+        return new self(self::BEFORE_BLOCK, ['type' => $type, 'nth' => $nth]);
+    }
+
+    /**
+     * After the $nth top-level block of a type, the first by default; the
+     * types are those of beforeBlock(). Image N is afterBlock('image', N).
+     *
+     * @since next
+     */
+    public static function afterBlock(string $type, int $nth = 1): self
+    {
+        self::blockArgs($type, $nth);
+
+        return new self(self::AFTER_BLOCK, ['type' => $type, 'nth' => $nth]);
     }
 
     /**
      * Every $n paragraphs, at most $max times, and never more than
-     * EVERY_PARAGRAPHS_MAX.
+     * EVERY_PARAGRAPHS_MAX. With $minLength, only paragraphs of at least that
+     * many characters are counted.
      *
      * @since 1.0.0
+     * @since next Takes $minLength.
      */
-    public static function everyParagraphs(int $n, int $max = self::EVERY_PARAGRAPHS_MAX): self
+    public static function everyParagraphs(int $n, int $max = self::EVERY_PARAGRAPHS_MAX, int $minLength = 0): self
     {
         if ($n < 1) {
             throw new InvalidArgumentException('everyParagraphs needs a positive step.');
@@ -101,7 +206,9 @@ final class Position
             throw new InvalidArgumentException('everyParagraphs needs a positive ceiling.');
         }
 
-        return new self(self::EVERY_PARAGRAPHS, ['n' => $n, 'max' => min($max, self::EVERY_PARAGRAPHS_MAX)]);
+        self::minimumArgs($minLength);
+
+        return new self(self::EVERY_PARAGRAPHS, ['n' => $n, 'max' => min($max, self::EVERY_PARAGRAPHS_MAX), 'min' => $minLength]);
     }
 
     /** @since 1.0.0 */
@@ -124,6 +231,24 @@ final class Position
     public static function nearEnd(): self
     {
         return new self(self::NEAR_END);
+    }
+
+    private static function minimumArgs(int $minLength): void
+    {
+        if ($minLength < 0) {
+            throw new InvalidArgumentException('A minimum paragraph length is 0 characters or more.');
+        }
+    }
+
+    private static function blockArgs(string $type, int $nth): void
+    {
+        if (preg_match('/^[a-zA-Z][a-zA-Z0-9-]{0,63}$/', $type) !== 1) {
+            throw new InvalidArgumentException("A block type [{$type}] isn't one.");
+        }
+
+        if ($nth < 1) {
+            throw new InvalidArgumentException('A block index needs a positive nth.');
+        }
     }
 
     private static function headingArgs(int $level, int $nth): void

@@ -9,11 +9,13 @@
     <article class="wrap">
         <header class="article-header">
             @include('theme::partials.kicker', ['kicker' => $page->kicker])
+            <x-teme::around-title where="before" />
             @if ($isFront)
                 <h2>{{ $page->title }}</h2>
             @else
                 <h1>{{ $page->title }}</h1>
             @endif
+            <x-teme::around-title where="after" />
             @if ($page->standfirst !== null && $page->standfirst !== '')
                 <p class="standfirst">{{ $page->standfirst }}</p>
             @endif

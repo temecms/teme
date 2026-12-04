@@ -60,6 +60,18 @@ The site is down for a short while as the service deploys, as when updating by h
 
 From the shell, in any Teme container, `php artisan teme:updates:request <version>` asks for an update, and `php artisan teme:updates:cancel` cancels one that hasn't started. The updater carries it out.
 
+## Work that is running when you update
+
+Before you press **Update to …**, **Tools › Updates** lists the long-running work still under way, each kind with how many: imports, exports of the site, bulk changes, address and search rebuilds, media jobs, page cache jobs, fediverse deliveries, plugin jobs, AI requests and emails. Teme pauses none of it. If you can, update once the list is gone.
+
+What an update does to that work:
+
+- The updater waits up to 15 minutes (`TEME_UPDATER_PART_TIMEOUT`) for the jobs a worker has in hand, then asks for the deploy anyway. A deploy by hand, `teme:deploy`, doesn't wait for jobs.
+- `teme:deploy` tells the workers to restart. Each finishes the job it has, then starts again on the new release, which takes up the jobs still queued.
+- A job cut off when its container stops keeps what it saved and is taken up again once the queue's retry window passes: 90 seconds on the default queue, 31 minutes on the long queue. Imports, bulk changes, address moves, image sizes and fediverse deliveries carry on to the end this way.
+- An email job, an AI request or a page warming allows one try. If an update cuts one off, the new release shows it as failed instead of running it again. `php artisan queue:failed` lists those jobs, and `php artisan queue:retry <id>` runs one again: an email job retried this way may email someone twice. Whoever asked for an AI suggestion asks for it again from the editor. A page that wasn't warmed is drawn on its first visit.
+- An export, `teme:export`, isn't waited for. If the update stops the container it runs in, it leaves nothing behind: run it again.
+
 ## Hosts with a driver
 
 The updater talks to your host through a driver, named by `TEME_UPDATER_PLATFORM`. Teme ships `dokploy` and `dokploy-application` in the package `teme/updater-dokploy`, installed with Teme, and nothing changes for a site that already uses them: the same `TEME_UPDATER_PLATFORM`, the same Dokploy settings, and the Dokploy API key you already saved stays where it was. The drivers come with the official image, and a driver for another host is added to it by a Teme release. **Settings › Updates** shows the settings of the driver you chose, and the web container learns which one the updater runs from the updater itself, so they show there although only the updater service has `TEME_UPDATER_PLATFORM`. If the name in `TEME_UPDATER_PLATFORM` matches no installed driver, that page says so and lists the installed ones; correct the name and reload it.

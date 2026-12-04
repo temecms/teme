@@ -49,9 +49,13 @@ A `PageInsertion` holds a key, a `PagePosition` and the HTML. Keys follow the sa
 | `region(slug, where)` | Before or after a region the active theme declares; `where` is `before` or `after`, `after` by default |
 | `regionStart(slug)` | Inside a region the active theme declares, before its content. Drawn only where the region has content, and never in a region that waits for a width |
 | `regionEnd(slug)` | Inside a region the active theme declares, after its content. The same rules as `regionStart` |
+| `beforeTitle()` | Just before an article's title. Drawn where the theme draws its title line, which the default theme does on an article |
+| `afterTitle()` | Just after an article's title, the same rules as `beforeTitle()` |
 | `fixed(edge, width, minWidth)` | Fixed to the `bottom`, `top`, `left` or `right` edge of the screen; a side rail is 160 or 300 wide. `minWidth`, from 200 to 4000 pixels, is the narrowest screen it shows on: below that width nothing of it loads, so a bar meant for desktops stays off phones. There is no maximum; 0, the default, shows it at every width |
 
 A position the page doesn't have draws nothing: a list position on an article, a region the theme doesn't declare. A position no page could have, such as item 0 or a rail 200 wide, is refused when it is made.
+
+"Around the title" needs the theme to draw `<x-teme::around-title>` beside its title, and a theme that doesn't draws nothing there.
 
 Between items needs the theme: a list template calls `<x-teme::between-items :after="$loop->iteration" :last="$loop->last" />` inside its loop. Core's default theme does; `php artisan teme:theme:check` warns about a theme whose lists don't.
 

@@ -18,7 +18,7 @@ Changing these requires `settings.general.manage`. Since 0.1.0.
 
 ## Reading
 
-What the home page shows, and how many items each listing page holds.
+What the home page shows, how many items each listing page holds, and the RSS feeds.
 
 Changing these requires `settings.general.manage`. Since 0.1.0.
 
@@ -26,6 +26,8 @@ Changing these requires `settings.general.manage`. Since 0.1.0.
 |---|---|---|---|---|
 | `reading.posts_per_page` | number | `0` | How many items each page of a listing shows: the latest posts, an archive or search results. 0 uses the theme’s own number. | 0.1.0 |
 | `reading.home_types` | multiselect | `["post"]` | The types whose newest items the home page lists (or the posts page, when the home page is a page) and the site’s main feed carries. An archive of a category, tag or other term lists every type filed under it, ticked or not. | 0.2.0 |
+| `reading.feed_items` | number | `10` | How many of the newest items each RSS feed holds, from 1 to 100. | 0.1.0 |
+| `reading.feed_content` | select | `"full"` | The full text can be read in an RSS feed reader; the excerpt sends readers to the site to read on. | 0.1.0 |
 
 ## Modules
 
@@ -148,8 +150,6 @@ Changing these requires `settings.seo.manage`. Since 0.1.0.
 | `seo.discourage_search_engines` | boolean | `false` | Every page asks search engines not to list it and the sitemap is switched off, so search engines drop the site. For a site that isn’t ready to be found. | 0.1.0 |
 | `seo.site_verification` | pairs | `[]` | Google’s name is google-site-verification, Bing’s msvalidate.01, Yandex’s yandex-verification, Pinterest’s p:domain_verify and Facebook’s facebook-domain-verification. | 0.1.0 |
 | `seo.default_social_image` | media | `""` | On the card when something is shared that has no image of its own: no social image, no featured image and none in its body. Archives and the home page use it too. 1200 × 630 pixels suits most services. | 0.1.0 |
-| `seo.feed_items` | number | `10` | How many of the newest items each feed holds, from 1 to 100. | 0.1.0 |
-| `seo.feed_content` | select | `"full"` | The full text can be read in a feed reader; the excerpt sends readers to the site to read on. | 0.1.0 |
 | `seo.robots_extra_rules` | textarea | `""` | Each line is checked: User-agent, Allow, Disallow or Sitemap, or # for a note. | 0.1.0 |
 | `seo.api_enabled` | boolean | `false` | They see only what readers see, at http://localhost/api/v1: posts, pages and your own types, with their fields, terms and images. Never drafts, private items or what’s behind a password. | 0.3.0 |
 | `seo.llms_txt` | boolean | `false` | A short guide at http://localhost/llms.txt, for AI assistants and coding tools that someone points at it, with a plain-text copy of each listed post and page. It lists only what search engines may list. | 0.3.0 |
