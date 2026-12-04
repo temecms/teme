@@ -72,7 +72,7 @@ The field types are the settings types `text`, `textarea`, `number`, `boolean`, 
 | `types` | Content-type keys, from core's list |
 | `terms` | Terms of the taxonomy named in `taxonomy`, stored as their IDs, or as their slugs with `storeAs: "slug"` |
 | `items` | Posts and pages, stored as their content IDs. The picker lists only what the person may open |
-| `person` | Someone with an account, stored as their ID, or `""` when nobody is chosen. With `"multiple": true`, a list of IDs in the order chosen |
+| `person` | Someone who may write content, stored as their ID, or `""` when nobody is chosen. With `"multiple": true`, a list of IDs in the order chosen |
 | `region` | A slug of the active theme's regions |
 | `repeater` | A list of items, each with its own `fields` |
 

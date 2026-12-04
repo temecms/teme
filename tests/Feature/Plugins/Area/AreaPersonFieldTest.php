@@ -200,3 +200,59 @@ it('keeps account IDs in order when AreaForms validates a several-person field',
         'editor' => (string) $first->id,
     ]);
 });
+
+/** An ad stored with this single person as its editor, by its ID. */
+function adWithEditor(string $editor): string
+{
+    return (string) DB::table('placard_ads')->insertGetId([
+        'name' => 'Held editor',
+        'status' => 'active',
+        'impressions' => 0,
+        'data' => json_encode([
+            'location' => 'between_items',
+            'versions' => [['label' => 'Wide', 'code' => '<div>Ad</div>', 'weight' => 1]],
+            'types' => [],
+            'terms' => [],
+            'authors' => [],
+            'editor' => $editor,
+        ]),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+it('refuses a single person who can’t write, writing nothing', function (Closure $pick): void {
+    expect(fn () => ($this->save)([...$this->ad, 'editor' => $pick()]))->toThrow(ValidationException::class);
+    expect(DB::table('placard_ads')->count())->toBe(0);
+})->with([
+    'someone with no role' => [fn (): string => (string) User::factory()->create()->id],
+    'a suspended writer' => [fn (): string => (string) User::factory()->create(['suspended_at' => now()])->assignRole('author')->id],
+]);
+
+it('saves a stored single person unchanged after they stopped writing', function (): void {
+    $writer = User::factory()->create()->assignRole('author');
+    $id = adWithEditor((string) $writer->id);
+    $writer->syncRoles([]);
+
+    $saved = ($this->save)([...$this->ad, 'editor' => (string) $writer->id], $id);
+
+    expect($saved['changed'])->toBeTrue()
+        ->and(collect(PlacardArea::$calls)->firstWhere(0, 'save')[1][2]['editor'])->toBe((string) $writer->id);
+});
+
+it('never shows the name of an account outside the writers list when a record is reopened', function (): void {
+    $writer = User::factory()->create(['name' => 'Wren Writer'])->assignRole('author');
+    $outsider = User::factory()->create(['name' => 'Olive Outsider']);
+    $id = adWithEditor((string) $writer->id);
+
+    expect(fn () => ($this->save)([...$this->ad, 'editor' => (string) $outsider->id], $id))->toThrow(ValidationException::class);
+
+    $form = app(PluginRecordForm::class)->find($this->plugin, 'ad', $id, (string) $this->editor->id);
+    $people = collect($form['sections'])->flatMap(fn (array $section): array => $section['fields'])
+        ->whereIn('key', ['authors', 'editor'])->flatMap(fn (array $field): array => $field['people']);
+
+    expect($form['values']['editor'])->toBe((string) $writer->id)
+        ->and($people->pluck('label'))->not->toContain('Olive Outsider')
+        ->and($people->pluck('value'))->not->toContain((string) $outsider->id)
+        ->and($people->pluck('label'))->toContain('Wren Writer');
+});

@@ -72,7 +72,14 @@ final class AreaForms
                 continue;
             }
 
-            $kept[$key] = self::one($field, $shown[$key], "values.{$key}", $errors, $personId, $plugin, is_array($stored[$key] ?? null) ? $stored[$key] : []);
+            // A single person the record holds now is passed as the one value held, so it still saves.
+            $held = match (true) {
+                is_array($stored[$key] ?? null) => $stored[$key],
+                $field['type'] === 'person' && is_string($stored[$key] ?? null) && $stored[$key] !== '' => [$stored[$key]],
+                default => [],
+            };
+
+            $kept[$key] = self::one($field, $shown[$key], "values.{$key}", $errors, $personId, $plugin, $held);
         }
 
         if ($errors !== []) {
@@ -292,8 +299,11 @@ final class AreaForms
                     return $ids ?? [];
                 }
 
-                if (! is_string($value) || preg_match('/^[1-9][0-9]{0,18}$/', $value) !== 1 || ! DB::table('users')->where('id', (int) $value)->exists()) {
-                    $errors[$path] = __('Choose someone with an account here.');
+                // One person: someone who may write now, or the person the record already holds.
+                if (! is_string($value) || preg_match('/^[1-9][0-9]{0,18}$/', $value) !== 1
+                    || (! in_array($value, array_map(strval(...), $held), true)
+                        && ! app(AuthorOptions::class)->people()->whereKey((int) $value)->exists())) {
+                    $errors[$path] = __('Choose someone who may write content here.');
                 }
 
                 return is_string($value) ? $value : '';
