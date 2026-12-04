@@ -162,7 +162,7 @@ export function SiteCodeSettings({
                 <CollapsibleContent asChild>
                     <fieldset className="grid gap-3">
                         <legend className="text-small text-ink mb-1 font-medium">
-                            {__('Hosts it connects to')}
+                            {__('Hosts this code loads from')}
                         </legend>
                         <p className="text-small text-ink-3">
                             {__(
