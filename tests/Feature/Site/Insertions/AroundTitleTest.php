@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Domain\Cache\PageTags;
+use App\Domain\Contents\Operations\Input\SaveDraftInput;
+use App\Domain\Contents\Operations\SaveDraft;
+use App\Domain\Fields\BuiltInFields;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
@@ -71,8 +74,37 @@ it('records the page-insertions tag on an article that has a title insertion', f
     expect(cacheEntry('/title-tag-story/')?->tags)->toContain(PageTags::PAGE_INSERTIONS);
 });
 
-it('puts the title lines in the default theme\'s article template', function (): void {
-    expect((string) file_get_contents(base_path('themes/default/views/templates/single.blade.php')))
+it('puts the title lines in the default theme\'s article and page templates', function (string $template): void {
+    expect((string) file_get_contents(base_path("themes/default/views/templates/{$template}.blade.php")))
         ->toContain('<x-teme::around-title where="before" />')
         ->toContain('<x-teme::around-title where="after" />');
+})->with(['single', 'single-page', 'single-page-full-width']);
+
+it('draws no wrapper when nothing is placed around the title', function (): void {
+    pageArticle($this->author, 'Quiet title story');
+
+    expect((string) addrGet('/quiet-title-story/')->assertOk()->getContent())
+        ->not->toContain('teme-around-title');
+});
+
+it('draws nothing around the title when the item has no inserted content', function (): void {
+    $post = pageArticle($this->author, 'Off title story');
+    Billboard::$gives = [
+        new PageInsertion('title.after', PagePosition::afterTitle(), '<div data-test="title-after">After</div>'),
+    ];
+
+    app(SaveDraft::class)->execute(new SaveDraftInput(
+        $post->id,
+        'Off title story',
+        ['type' => 'doc', 'content' => [docText('Word.')]],
+        [BuiltInFields::INSERTIONS_OFF => true],
+        $post->working_revision_id,
+        (string) $this->author->id,
+        [],
+    ));
+    listsPublish($post->refresh(), $this->author);
+
+    expect((string) addrGet('/off-title-story/')->assertOk()->getContent())
+        ->not->toContain('teme-around-title')
+        ->not->toContain('data-test="title-after"');
 });

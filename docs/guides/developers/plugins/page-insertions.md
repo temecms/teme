@@ -55,6 +55,8 @@ A `PageInsertion` holds a key, a `PagePosition` and the HTML. Keys follow the sa
 
 A position the page doesn't have draws nothing: a list position on an article, a region the theme doesn't declare. A position no page could have, such as item 0 or a rail 200 wide, is refused when it is made.
 
+"Around the title" needs the theme to draw `<x-teme::around-title>` beside its title, and a theme that doesn't draws nothing there.
+
 Between items needs the theme: a list template calls `<x-teme::between-items :after="$loop->iteration" :last="$loop->last" />` inside its loop. Core's default theme does; `php artisan teme:theme:check` warns about a theme whose lists don't.
 
 ## The head

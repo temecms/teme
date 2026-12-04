@@ -22,8 +22,6 @@ use Teme\Contracts\Insertions\PagePosition;
  * `<x-teme::around-title where="before" />`: what plugins place just before or just after an article's
  * title, cleaned; nothing where nothing is placed. A theme puts one either side of its title line, and
  * the markup is drawn in the order the plugins gave it.
- *
- * @since next
  */
 final class AroundTitle extends Component
 {
