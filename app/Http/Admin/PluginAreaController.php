@@ -351,8 +351,10 @@ final class PluginAreaController extends Controller
 
     /**
      * A custom range's two dates from the address, or nulls for any other
-     * period. A range core refuses goes back where the person was, with the
-     * plain sentence under `period`, so the period they had stays (issue 891).
+     * period. A range core refuses goes back where the person was, with
+     * the plain sentence under `period`; a link opened with no referrer goes
+     * to the same address without `period`, `from` and `to`, never to Home
+     * (issue 891).
      *
      * @return array{0: string|null, 1: string|null}
      */
@@ -369,7 +371,8 @@ final class PluginAreaController extends Controller
         $refused = AreaPeriods::customError($from, $to, app(SettingsReader::class)->string('general', 'timezone'));
 
         if ($refused !== null) {
-            throw ValidationException::withMessages(['period' => $refused]);
+            throw ValidationException::withMessages(['period' => $refused])
+                ->redirectTo($request->headers->get('referer') ?: $request->fullUrlWithoutQuery(['period', 'from', 'to']));
         }
 
         return [$from, $to];

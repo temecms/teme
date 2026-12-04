@@ -142,6 +142,15 @@ it('refuses a custom range over two years, or one that starts after it ends, and
     'start after end' => [['from' => '2026-06-30', 'to' => '2026-01-01'], 'Choose a start date on or before the end date.'],
 ]);
 
+it('sends a refused custom range opened with no referrer to the same page without the range, with the sentence', function (): void {
+    $this->actingAs($this->editor)
+        ->get(route('plugins.area.show', ['code' => 'tally', 'period' => AreaPeriod::CUSTOM, 'from' => '2026-06-30', 'to' => '2026-01-01']))
+        ->assertRedirect(route('plugins.area.show', ['code' => 'tally']))
+        ->assertSessionHasErrors(['period' => 'Choose a start date on or before the end date.']);
+
+    expect(TallyArea::$calls)->toBe([]);
+});
+
 it('strips each change and the dashed series when the person compares nothing, whatever the plugin returns', function (): void {
     app(UpdatePreferences::class)->execute(new UpdatePreferencesInput([PluginAreaScreen::COMPARE => false], (string) $this->editor->id));
 
