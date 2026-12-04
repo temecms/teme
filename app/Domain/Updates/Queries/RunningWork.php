@@ -86,6 +86,9 @@ final readonly class RunningWork
         PersonalDataErased::class => 'emails',
     ];
 
+    /** How much of a payload is read to find the job's class: its uuid and displayName come first. */
+    private const int PAYLOAD_START = 512;
+
     public function __construct(private ExportsRunning $exports) {}
 
     /**
@@ -154,16 +157,22 @@ final readonly class RunningWork
             $tables["{$connection}\0{$table}"] = [$connection, $table];
         }
 
+        // A payload names its job near its start, after its uuid, as JSON: only that start is read, never the whole
+        // payload, which can be large.
+        $name = 'substring(left(payload, '.self::PAYLOAD_START.") from '\"displayName\":\"([^\"]*)\"')";
+        $encoded = array_map(fn (string $class): string => substr((string) json_encode($class), 1, -1), array_keys(self::QUEUED));
+
         foreach ($tables as [$connection, $table]) {
             $rows = DB::connection($connection)->table($table)
                 ->where(fn ($query) => $query->whereNotNull('reserved_at')->orWhere('available_at', '<=', now()->getTimestamp()))
-                ->whereIn(DB::raw("payload::jsonb ->> 'displayName'"), array_keys(self::QUEUED))
-                ->groupByRaw("payload::jsonb ->> 'displayName'")
-                ->selectRaw("payload::jsonb ->> 'displayName' AS name, count(*) AS jobs")
+                ->whereIn(DB::raw($name), $encoded)
+                ->groupByRaw($name)
+                ->selectRaw("{$name} AS name, count(*) AS jobs")
                 ->get();
 
             foreach ($rows as $row) {
-                $counts[(string) $row->name] = ($counts[(string) $row->name] ?? 0) + (int) $row->jobs;
+                $class = (string) json_decode('"'.$row->name.'"');
+                $counts[$class] = ($counts[$class] ?? 0) + (int) $row->jobs;
             }
         }
 

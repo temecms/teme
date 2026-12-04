@@ -22,6 +22,7 @@ use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Notices\NoticeMail;
 use App\Domain\Plugins\Jobs\PluginJobKind;
+use App\Domain\Support\Security\JobActor;
 use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
 use App\Domain\Updates\Queries\RunningWork;
 use App\Domain\Users\Notifications\ResetPasswordLink;
@@ -30,6 +31,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\Jobs\JobsFixtures;
 
@@ -155,3 +157,22 @@ it('counts fediverse work, plugin jobs, AI requests and email jobs', function ()
         ['kind' => 'emails', 'count' => 4],
     ]);
 });
+
+it('finds a real queued job by the start of its payload, however large the payload', function (): void {
+    Queue::connection('database')->push(new RecomputeAddresses(JobActor::person('1'), afterId: str_repeat('x', 5000)));
+
+    expect(app(RunningWork::class)->kinds())->toBe([['kind' => 'addresses', 'count' => 1]]);
+});
+
+it('gives the screen the updater’s wait in whole minutes', function (int $seconds, int $minutes): void {
+    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->create()->assignRole('administrator');
+    config(['teme.updates.check' => false, 'teme.updater.part_timeout' => $seconds]);
+    Http::preventStrayRequests();
+
+    $this->actingAs($admin)->get('/admin/tools/updates')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('updateWaitMinutes', $minutes));
+})->with([
+    'the default' => [900, 15],
+    'part of a minute' => [610, 11],
+]);

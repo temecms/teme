@@ -94,14 +94,21 @@ function workLine(kind: string, count: number): string {
         ),
     };
 
-    return lines[kind] ?? `${kind}: ${count}`;
+    return lines[kind] ?? __(':kind: :count', { kind, count });
 }
 
 /** The warning beside the update while long-running work is under way: each kind and how many, and what an update does to it. */
-function RunningWork({ work }: { work: UpdatesPage['runningWork'] }) {
+function RunningWork({
+    work,
+    minutes,
+}: {
+    work: UpdatesPage['runningWork'];
+    minutes: number;
+}) {
     return (
         <Notice
             tone="warn"
+            id="update-running-work"
             title={__('Work is still running')}
             data-test="update-running-work"
         >
@@ -114,7 +121,8 @@ function RunningWork({ work }: { work: UpdatesPage['runningWork'] }) {
             </ul>
             <p className="mt-2">
                 {__(
-                    'An update waits up to 15 minutes for the jobs a worker has in hand, then goes ahead. A job it cuts off is taken up again after the update, and takes longer. An export it cuts off leaves nothing behind, and is run again. To avoid both, update once this work has finished.',
+                    'An update waits up to :minutes minutes for the jobs a worker has in hand, then goes ahead. Most jobs it cuts off are taken up again after the update. A cut-off email, AI request or page warming may instead show as failed, and an export must be run again. To avoid this, update once this work has finished.',
+                    { minutes },
                 )}
             </p>
         </Notice>
@@ -360,6 +368,7 @@ export default function Updates({
     siteTimezone,
     hostKeepsRestorePoint,
     runningWork,
+    updateWaitMinutes,
 }: UpdatesPage) {
     setLayoutProps({
         breadcrumbs: [
@@ -461,6 +470,7 @@ export default function Updates({
                                 version={top.version}
                                 canUpdate={canUpdate}
                                 open={open}
+                                runningKinds={runningWork.length}
                             />
                         )}
                     </>
@@ -725,7 +735,10 @@ export default function Updates({
                                     </Notice>
                                 )}
                                 {!open && runningWork.length > 0 && (
-                                    <RunningWork work={runningWork} />
+                                    <RunningWork
+                                        work={runningWork}
+                                        minutes={updateWaitMinutes}
+                                    />
                                 )}
                                 {top.maintenance && (
                                     <Notice tone="info">

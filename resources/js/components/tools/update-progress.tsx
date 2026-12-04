@@ -387,17 +387,20 @@ function CarryingOnRequest({
     );
 }
 
-/** The header's Update to … button, with the reason beside it when it is off. */
+/** The header's Update to … button, with the reason beside it when it is off, or a pointer to the warning when work is still running (issue 796). */
 export function UpdateButton({
     version,
     canUpdate,
     open,
+    runningKinds = 0,
 }: {
     version: string;
     canUpdate: string | null;
     open: boolean;
+    runningKinds?: number;
 }) {
     const reason = open ? __('An update is under way.') : canUpdate;
+    const running = reason === null && runningKinds > 0;
 
     return (
         <CarryingOnRequest
@@ -406,13 +409,37 @@ export function UpdateButton({
             label={__('Update to :version', { version })}
             variant={reason === null ? 'default' : 'outline'}
             disabled={reason !== null}
-            describedBy={reason === null ? undefined : 'update-reason'}
+            describedBy={
+                reason !== null
+                    ? 'update-reason'
+                    : running
+                      ? 'update-running'
+                      : undefined
+            }
             testId="update-now"
             below={
-                reason !== null && (
+                reason !== null ? (
                     <p id="update-reason" className="text-ink-2 text-small">
                         {reason}
                     </p>
+                ) : (
+                    running && (
+                        <p
+                            id="update-running"
+                            className="text-ink-2 text-small"
+                            data-test="update-running-pointer"
+                        >
+                            <a
+                                href="#update-running-work"
+                                className="underline"
+                            >
+                                {__n(
+                                    ':count kind of work is still running: see below|:count kinds of work are still running: see below',
+                                    runningKinds,
+                                )}
+                            </a>
+                        </p>
+                    )
                 )
             }
         />

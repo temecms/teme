@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Tools › Updates shows (I-3329): the version running, the releases after it with their notes,
+ * What Tools › Updates shows: the version running, the releases after it with their notes,
  * the update check, the last deploys, the update request in hand with its steps, and the work still running. It reads only.
  *
  * @package Teme
@@ -83,6 +83,8 @@ final readonly class UpdatesScreen
             'hostKeepsRestorePoint' => BackupMode::isHost(),
             // What an update would meet now, named before the person asks for one (issue 796).
             'runningWork' => $this->work->kinds(),
+            // How long the updater waits for a job a worker has in hand before it asks for the deploy anyway.
+            'updateWaitMinutes' => max(1, intdiv((int) config('teme.updater.part_timeout') + 59, 60)),
         ];
     }
 
