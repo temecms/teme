@@ -85,7 +85,7 @@ it('shows the item\'s state as a chip beside the way back, and says a live item 
 
     $page->click('[aria-label="Post settings"] button:text-is("Update")');
 
-    ($this->textShown)($page, 'Published.');
+    ($this->textShown)($page, 'Updated.');
     ($this->chipIs)($page, 'Status: Published');
 });
 

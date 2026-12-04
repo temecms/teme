@@ -9,7 +9,8 @@ import type { FlashToast } from '@/types/ui';
 const DURATION = 6_000;
 const DURATION_WITH_ACTION = 10_000;
 
-type Action = { label: string; onClick: () => void };
+/** A toast's one action: a button that runs `onClick`, or a link that opens `href` in a new tab. */
+type Action = { label: string; onClick?: () => void; href?: string };
 
 /** A button in the toast's inverse colours. */
 const inverse =
@@ -55,7 +56,20 @@ function FlashToastView({
                     {message}
                 </p>
             </ScrollArea>
-            {action && (
+            {action && action.href !== undefined && (
+                <Button asChild variant="ghost" size="sm" className={inverse}>
+                    <a
+                        href={action.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-test="flash-toast-link"
+                        onClick={() => toast.dismiss(id)}
+                    >
+                        {action.label}
+                    </a>
+                </Button>
+            )}
+            {action && action.href === undefined && (
                 <Button
                     type="button"
                     variant="ghost"
@@ -63,7 +77,7 @@ function FlashToastView({
                     className={inverse}
                     onClick={() => {
                         toast.dismiss(id);
-                        action.onClick();
+                        action.onClick?.();
                     }}
                 >
                     {action.label}
