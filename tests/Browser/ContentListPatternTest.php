@@ -464,13 +464,36 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
     // Every control a thumb presses, inside the given place, smaller than 44 pixels either way, a tick box by the label around it; a title's text link is a line of words, not a control.
     $small = fn (string $within): array => cmScriptArray($page, "[...document.querySelectorAll('{$within}')].flatMap((place) => [...place.querySelectorAll('button, [role=\"checkbox\"], [role=\"menuitem\"], [role=\"combobox\"], a:not([data-test=\"row-title\"]), input')]).filter((control) => control.checkVisibility() && control.closest('[aria-hidden=\"true\"]') === null).filter((control) => { const box = (control.matches('[role=\"checkbox\"]') ? (control.closest('label') ?? control) : control).getBoundingClientRect(); return Math.min(box.width, box.height) < 44; }).map((control) => (control.dataset.action ?? control.dataset.test ?? control.getAttribute('aria-label') ?? control.textContent.trim()).slice(0, 40))", 'ContentListPatternTest');
 
+    // No open or closing tooltip: axe reads blended colours on one fading
+    // under the filters sheet's scrim (issue 905). cmAxeViolations waits for
+    // transitions without the plugin's network quiet window, which can let a
+    // tooltip start closing again before the check.
+    $noTooltip = "document.querySelector('[data-slot=\"tooltip-content\"]') === null";
+
     cmWaitUntil($page, "document.querySelectorAll('[data-slot=\"list-card\"]').length === 25 && {$this->fontsIn}");
-    $page->assertNoAccessibilityIssues(3);
+    cmWaitUntil($page, $noTooltip);
+    expect(cmAxeViolations($page))->toBe([]);
     $cards = $small('[data-slot="list-card"], [data-slot="cards-bar"]');
 
     $page->click('[data-test="filters-sheet"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"filters-panel\"]')?.getAnimations().length === 0 && [...document.querySelectorAll('[data-slot=\"sheet-overlay\"]')].every((overlay) => overlay.getAnimations().length === 0)");
-    $page->assertNoAccessibilityIssues(3);
+    // Move the pointer onto the sheet so a card tooltip under the scrim closes.
+    $page->script(<<<'JS'
+        () => {
+            const panel = document.querySelector('[data-test="filters-panel"]');
+            if (panel === null) {
+                return;
+            }
+            const box = panel.getBoundingClientRect();
+            panel.dispatchEvent(new PointerEvent('pointermove', {
+                bubbles: true,
+                clientX: box.left + box.width / 2,
+                clientY: box.top + Math.min(40, box.height / 2),
+            }));
+        }
+        JS);
+    cmWaitUntil($page, $noTooltip);
+    expect(cmAxeViolations($page))->toBe([]);
     $sheet = $small('[data-test="filters-panel"]');
     $page->keys('[data-test="filters-panel"]', 'Escape');
     cmWaitUntil($page, "document.querySelector('[data-test=\"filters-panel\"]') === null && document.querySelector('[data-slot=\"sheet-overlay\"]') === null");
@@ -478,7 +501,8 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
     // By its key: the shell's bar at the top of a phone's screen sits over the first card's button once it is scrolled to.
     $page->keys('[aria-label="More actions for Post 30"]', 'Enter');
     cmWaitUntil($page, "document.querySelector('[role=\"menu\"]')?.getAnimations().length === 0");
-    $page->assertNoAccessibilityIssues(3);
+    cmWaitUntil($page, $noTooltip);
+    expect(cmAxeViolations($page))->toBe([]);
     $menu = $small('[role="menu"]');
 
     expect($cards)->toBe([])
