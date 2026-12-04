@@ -2,8 +2,8 @@ import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TimeField } from '@/components/ui/time-field';
 import type { FieldDefinition } from '@/types';
 
 const DAYS = [
@@ -159,8 +159,7 @@ export function HoursSetting({ field, name, value, disabled }: Props) {
                                                 ? 'Opens'
                                                 : 'Closes'}
                                         </span>
-                                        <Input
-                                            type="time"
+                                        <TimeField
                                             id={`${id}-${day}-${part}-${index}`}
                                             ref={(element) => {
                                                 if (
@@ -176,13 +175,8 @@ export function HoursSetting({ field, name, value, disabled }: Props) {
                                             name={`${name}[${day}][hours][${index}][${part}]`}
                                             aria-label={`${label} ${part}${index === 1 ? ' again' : ''}`}
                                             value={opening[part]}
-                                            onChange={(event) =>
-                                                setTime(
-                                                    day,
-                                                    index,
-                                                    part,
-                                                    event.target.value,
-                                                )
+                                            onChange={(time) =>
+                                                setTime(day, index, part, time)
                                             }
                                             disabled={timesOff}
                                         />
