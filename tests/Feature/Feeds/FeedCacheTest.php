@@ -65,7 +65,7 @@ it('removes a feed when an item it lists is trashed', function (): void {
 it('removes every stored feed when Search and social changes, once the change commits, and none when it rolls back', function (): void {
     addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
     addrGet('/category/news/feed/')->assertHeader('X-Teme-Cache', 'MISS');
-    $change = fn () => app(UpdateSettings::class)->execute(new UpdateSettingsInput('seo', ['feed_items' => 5], [], [], 0, (string) $this->admin->id));
+    $change = fn () => app(UpdateSettings::class)->execute(new UpdateSettingsInput('reading', ['feed_items' => 5], [], [], 0, (string) $this->admin->id));
 
     cacheRolledBack($change);
 

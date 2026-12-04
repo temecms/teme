@@ -18,8 +18,8 @@ beforeEach(function (): void {
     $this->admin = User::factory()->create()->assignRole('administrator');
 });
 
-it('adds the Feeds section to Search and social at order 600, with its two settings (I-874)', function (): void {
-    $group = app(SettingsRegistry::class)->find('seo');
+it('keeps the two feed settings on Reading, with their labels and defaults, and leaves Search and social one pointing line (order 600)', function (): void {
+    $group = app(SettingsRegistry::class)->find('reading');
     $items = $group?->setting('feed_items');
     $content = $group?->setting('feed_content');
 
@@ -32,22 +32,24 @@ it('adds the Feeds section to Search and social at order 600, with its two setti
         ->and($content?->description)->toBe('The full text can be read in a feed reader; the excerpt sends readers to the site to read on.')
         ->and($content?->options)->toBe(['full' => 'The full text', 'excerpt' => 'The excerpt only'])
         ->and($content?->default)->toBe('full')
-        ->and(array_map(fn (SearchAndSocialSection $section): array => [$section->order(), $section->key(), $section->label()], SearchAndSocial::ordered(app()->tagged(SearchAndSocial::SECTIONS))))
-        ->toContain([600, 'feeds', 'Feeds']);
+        ->and(app(SettingsRegistry::class)->find('seo')?->setting('feed_items'))->toBeNull()
+        ->and(app(SettingsRegistry::class)->find('seo')?->setting('feed_content'))->toBeNull()
+        ->and(array_map(fn (SearchAndSocialSection $section): array => [$section->order(), $section->key(), $section->label(), $section->settings()], SearchAndSocial::ordered(app()->tagged(SearchAndSocial::SECTIONS))))
+        ->toContain([600, 'feeds', 'Feeds', []]);
 });
 
 it('reads the settings through the reader: ten items and the full text until they are changed', function (): void {
     expect(FeedsSection::items())->toBe(10)
         ->and(FeedsSection::fullText())->toBeTrue();
 
-    cmSettings(['feed_items' => 25, 'feed_content' => 'excerpt'], 'seo');
+    cmSettings(['feed_items' => 25, 'feed_content' => 'excerpt'], 'reading');
 
     expect(FeedsSection::items())->toBe(25)
         ->and(FeedsSection::fullText())->toBeFalse();
 });
 
-it('lets an administrator change them on the settings page, and refuses a number out of range or an option that does not exist', function (): void {
-    $save = fn (array $values) => $this->actingAs($this->admin)->put('/admin/settings/seo', ['values' => $values, 'expected_version' => 0]);
+it('lets an administrator change them on the Reading page, and refuses a number out of range or an option that does not exist', function (): void {
+    $save = fn (array $values) => $this->actingAs($this->admin)->put('/admin/settings/reading', ['values' => $values, 'expected_version' => 0]);
 
     $save(['feed_items' => 0])->assertSessionHasErrors('values.feed_items');
     $save(['feed_items' => 101])->assertSessionHasErrors('values.feed_items');
@@ -55,7 +57,7 @@ it('lets an administrator change them on the settings page, and refuses a number
 
     expect(FeedsSection::items())->toBe(10);
 
-    $save(['feed_items' => 25, 'feed_content' => 'excerpt'])->assertSessionHasNoErrors()->assertRedirect('/admin/settings/seo');
+    $save(['feed_items' => 25, 'feed_content' => 'excerpt'])->assertSessionHasNoErrors()->assertRedirect('/admin/settings/reading');
 
     expect(FeedsSection::items())->toBe(25)
         ->and(FeedsSection::fullText())->toBeFalse();

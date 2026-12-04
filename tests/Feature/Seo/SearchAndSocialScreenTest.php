@@ -33,7 +33,7 @@ it('gives core\'s sections in their order, each with its own fields and its word
     expect(array_values(array_intersect(array_column($data['sections'], 'key'), $order)))->toBe($order)
         ->and(array_column(($this->section)($data, 'social-cards')['fields'], 'key'))->toBe(['default_social_image'])
         ->and(array_column(($this->section)($data, 'not-found-log')['fields'], 'key'))->toBe(['not_found_log_size', 'not_found_log_ignore'])
-        ->and(($this->section)($data, 'feeds')['note'])->toBe('RSS, at the addresses WordPress used, so a moved site’s subscribers keep getting it.')
+        ->and(($this->section)($data, 'feeds')['note'])->toBe('Feeds: what they carry and how many items, under Reading. RSS, at the addresses WordPress used, so a moved site’s subscribers keep getting it.')
         ->and(($this->section)($data, 'social-cards')['note'])->toBe('Each item’s own social title, description and image are set in the editor, under Search and social.')
         ->and(($this->section)($data, 'whole-site')['note'])->toBeNull()
         ->and($data['description'])->toBe('Titles in search results, what search engines may list, social cards, feeds, robots.txt, the API and llms.txt, and the 404 log.');
