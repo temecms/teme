@@ -122,7 +122,9 @@ export function TagInput({
 
     return (
         <div className="grid gap-2" data-test={`rail-terms-${taxonomy}`}>
-            <Label htmlFor={id}>{label}</Label>
+            <Label htmlFor={id} className="sr-only">
+                {label}
+            </Label>
             {value.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                     {value.map((term) => (
