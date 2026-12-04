@@ -56,7 +56,8 @@ import type {
  */
 function RecordStatistics(props: PluginRecordPageProps) {
     const { plugin, record, id, statistics, period } = props;
-    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const page = usePage();
+    const errors = (page.props.errors ?? {}) as Record<string, string>;
     const blocks = statistics ?? [];
     const only = blocks.map((block) => `block_${block.id}`);
     const change = usePeriodChange({
@@ -70,8 +71,12 @@ function RecordStatistics(props: PluginRecordPageProps) {
     });
 
     // The blocks are read only once this tab opens (issue 892): fetch them the first time it does.
+    // A page opened on this tab has them deferred, and Inertia fetches those itself, so asking again would read them twice.
+    const deferred = Object.values(page.deferredProps ?? {}).flat();
     const unread =
-        only.length > 0 && props[only[0] as `block_${string}`] === undefined;
+        only.length > 0 &&
+        props[only[0] as `block_${string}`] === undefined &&
+        !only.some((key) => deferred.includes(key));
 
     useEffect(() => {
         if (unread) {

@@ -102,3 +102,15 @@ it('opens the Statistics tab from the address, and shows no tabs on a new record
     $page->assertNotPresent('[data-test="record-tabs"]');
     cmNoJavaScriptErrors($page);
 });
+
+it('reads a record\'s statistics once when the page opens on its Statistics tab', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/tally/records/link/1?tab=statistics');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="area-figures"]\') !== null && document.querySelector(\'[data-test="area-chart"]\') !== null');
+    $page->waitForEvent('networkidle');
+
+    $asked = collect(TallyArea::$calls)->pluck(0)->countBy();
+
+    expect($asked->get('recordFigures'))->toBe(1)
+        ->and($asked->get('recordChart'))->toBe(1);
+    cmNoJavaScriptErrors($page);
+});
