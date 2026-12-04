@@ -355,7 +355,7 @@ final readonly class PluginAreaScreen
         $id = is_string($declared['id'] ?? null) ? $declared['id'] : '';
         $base = AreaContexts::for($plugin->code, $personId);
         $period = in_array($frame['type'], ['figures', 'chart'], true)
-            ? AreaPeriods::of(AreaPeriod::LAST_30_DAYS, $base->timezone)
+            ? AreaPeriods::of(AreaPeriod::LAST_30_DAYS, $base->timezone, null, $this->compares($personId))
             : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
 
