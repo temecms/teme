@@ -42,6 +42,7 @@ final class SecretFiles
         'TEME_RESTORE_DB_PASSWORD',
         'TEME_GITHUB_TOKEN',
         'TEME_DOKPLOY_TOKEN',
+        'TEME_STACKSTEAD_TOKEN',
         'MEDIA_BUCKET_SECRET_ACCESS_KEY',
     ];
 

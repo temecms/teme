@@ -127,8 +127,6 @@ use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Settings\SettingsRepository;
-use App\Domain\Settings\SettingsWrite;
-use App\Domain\Settings\SettingsWriter;
 use App\Domain\Site\CommentViews;
 use App\Domain\Site\Document\DocumentMeta;
 use App\Domain\Site\Document\DocumentPage;
@@ -170,7 +168,6 @@ use App\Domain\Types\StoredTypes;
 use App\Domain\Types\TaxonomyDefinition;
 use App\Domain\Types\TypeDefinition;
 use App\Domain\Updates\CheckForUpdates;
-use App\Domain\Updates\UpdatesSettings;
 use App\Domain\Users\Operations\Input\UpdateProfileInput;
 use App\Domain\Users\Operations\UpdateProfile;
 use App\Models\User;
@@ -211,10 +208,6 @@ use Teme\Contracts\Search\SearchHit;
 use Teme\Contracts\Search\SearchRequest;
 use Teme\Contracts\Search\SiteSearch;
 use Teme\Contracts\Settings\SettingsReader;
-use Teme\UpdaterDokploy\ComposeTemplate;
-use Teme\UpdaterDokploy\DokployDriver;
-use Teme\UpdaterDokploy\DokployService;
-use Teme\UpdaterDokploy\DokploySettings;
 use Tests\Fixtures\Ai\FakeAiProvider;
 use Tests\Fixtures\Ai\FixtureTask;
 use Tests\Fixtures\Import\FakeCompanion;
@@ -237,6 +230,11 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
  // ->use(RefreshDatabase::class)
     ->in('Feature', 'Unit', 'Browser');
+
+// Each package's own test setup and helpers, such as an updater driver's (packages/teme-updater-dokploy/tests/Pest.php).
+foreach (glob(dirname(__DIR__).'/packages/*/tests/Pest.php') ?: [] as $packageSetup) {
+    require_once $packageSetup;
+}
 
 // The address check's clock, which a test can make leap (CheckClock): before any test, since PHP keeps the first lookup of a call.
 require_once __DIR__.'/Fixtures/Import/check-clock.php';
@@ -4825,26 +4823,6 @@ function hkPng(int $width, int $height): string
     imagepng($image, $path);
 
     return $path;
-}
-
-/**
- * The Dokploy API key as Settings › Updates keeps it, encrypted in the updates group; null removes it.
- */
-function dpKey(?string $key): void
-{
-    app(SettingsWriter::class)->write(new SettingsWrite(
-        group: UpdatesSettings::GROUP,
-        values: [],
-        secrets: [DokploySettings::API_KEY => $key],
-    ));
-}
-
-/**
- * The Dokploy driver over a service, as the updater's own tests build it.
- */
-function dokployDriver(DokployService $service): DokployDriver
-{
-    return new DokployDriver($service, new ComposeTemplate);
 }
 
 /**

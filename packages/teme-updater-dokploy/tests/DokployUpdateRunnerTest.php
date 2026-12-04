@@ -30,7 +30,7 @@ use Teme\Contracts\Updates\UpdaterPlatform;
 use Teme\UpdaterDokploy\ComposeHash;
 use Teme\UpdaterDokploy\ImageName;
 use Teme\UpdaterDokploy\PlatformDeployment;
-use Tests\Fixtures\Updates\FakeDokployService;
+use Teme\UpdaterDokploy\Tests\Support\FakeDokployService;
 
 uses(RefreshDatabase::class);
 

@@ -117,6 +117,7 @@ export default defineConfig({
             'resources/views/mail/*',
             // Golden files, compared byte for byte by the renderer tests.
             'tests/Fixtures/**',
+            'packages/*/tests/Fixtures/**',
             // A theme's committed build: minified CSS and Vite's own manifest.
             'themes/*/public/build/**',
         ],

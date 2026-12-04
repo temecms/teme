@@ -64,6 +64,7 @@ it('lets the installer take the database address a host gives as a URL, and no o
 
     expect($allowed)->toContain('DB_URL | DATABASE_URL')
         ->and($allowed)->not->toContain('TEME_DOKPLOY_TOKEN')
+        ->and($allowed)->not->toContain('TEME_STACKSTEAD_TOKEN')
         ->and($allowed)->not->toContain('MEDIA_BUCKET');
 });
 

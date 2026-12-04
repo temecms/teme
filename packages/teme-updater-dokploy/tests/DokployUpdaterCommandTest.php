@@ -23,7 +23,7 @@ use Teme\UpdaterDokploy\DokployService;
 use Teme\UpdaterDokploy\ImageSetting;
 use Teme\UpdaterDokploy\PlatformCompose;
 use Teme\UpdaterDokploy\PlatformDeployment;
-use Tests\Fixtures\Updates\FakeDokployService;
+use Teme\UpdaterDokploy\Tests\Support\FakeDokployService;
 
 uses(RefreshDatabase::class);
 

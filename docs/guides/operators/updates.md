@@ -66,6 +66,16 @@ The updater talks to your host through a driver, named by `TEME_UPDATER_PLATFORM
 
 **Without a driver:** the updater needs one for your host. Without it, update by hand, as *To update* says.
 
+## Stackstead
+
+Teme ships a `stackstead` driver too, in the package `teme/updater-stackstead`, installed with Teme. It needs the updater running as a part of the site's deploy group. On that part:
+
+1. Set `TEME_UPDATER_PLATFORM=stackstead`.
+2. Set `TEME_STACKSTEAD_URL` to your Stackstead panel's address, starting with `https://`.
+3. In Stackstead, make a **deploy token** for the site's deploy group, and paste it in **Settings › Updates** as the **Stackstead deploy token**. The server can set it instead, as `TEME_STACKSTEAD_TOKEN`, or from a file named by `TEME_STACKSTEAD_TOKEN_FILE`; a token set on the server wins. Give it to the updater part alone.
+
+Settings › Updates says when the address can't be reached, or the token is wrong or isn't a deploy token for the group. An update deploys the new release's tag to the group and follows that deployment; if the new release isn't healthy, it deploys the old release's tag again. Stackstead doesn't yet report each part's health, so the workers and the scheduler count as healthy once Stackstead says the deployment succeeded; the site itself must still answer with the new release. A part of the group that builds from Git can't be updated this way, and the update says so before anything changes.
+
 ## The command and its exit codes
 
 The command is `teme:deploy`, and it takes three options: `teme:deploy --check`, `teme:deploy --json` and `teme:deploy --wait=60`. It never asks a question, so a platform's deploy hook can run it.

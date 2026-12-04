@@ -7,4 +7,8 @@ parameters:
     paths:
         - app
         - packages
+    # A package's own Pest tests are not analysed, as core's tests/ is not: their closures are bound to the test case
+    # only when they run (issue 879, the maintainers' decision).
+    excludePaths:
+        - packages/*/tests/*
     tmpDir: build/phpstan
