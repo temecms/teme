@@ -47,6 +47,9 @@ final class RunPluginJob implements ShouldQueue
 
     public int $tries = 3;
 
+    /** Set by configure() for a job declared with one try. */
+    public ?int $maxExceptions = null;
+
     /** @var list<int> */
     public array $backoff = [30, 120, 600];
 
@@ -66,7 +69,9 @@ final class RunPluginJob implements ShouldQueue
      */
     public static function configure(self $job, array $declared): self
     {
-        $job->tries = $declared['tries'];
+        // One try declared: an update's cut-off doesn't spend it, and a real failure still ends it (issue 910).
+        $job->tries = $declared['tries'] === 1 ? 2 : $declared['tries'];
+        $job->maxExceptions = $declared['tries'] === 1 ? 1 : null;
         $job->backoff = $declared['backoff'];
         $job->timeout = $declared['long'] ? 1800 : 75;
 

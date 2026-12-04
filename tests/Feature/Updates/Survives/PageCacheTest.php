@@ -8,7 +8,9 @@ use App\Domain\Cache\Jobs\WarmPages;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Tests\Fixtures\Updates\UpdateDrill;
@@ -49,7 +51,22 @@ it('draws the pages a change removed again, and purges them at the CDN, when the
         ->and(DB::table('jobs')->count())->toBe(0);
 })->with(UpdateDrill::ways());
 
-it('records no failure for a warming the update cut off or handed out again', function (): void {
-    // WarmPages allows one try: a worker on the new release that takes it again finds its one try spent and
-    // records it as failed, although the pages are drawn again (issue 910).
-})->todo();
+it('records no failure for a warming the update cut off or handed out again', function (string $way): void {
+    $failed = 0;
+    Event::listen(JobFailed::class, function () use (&$failed): void {
+        $failed++;
+    });
+    $story = pageArticle($this->author, 'Big story');
+    addrGet('/big-story/')->assertHeader('X-Teme-Cache', 'MISS');
+    config(['page_cache.warm.enabled' => true, 'page_cache.warm.limit' => 20]);
+    $drill = UpdateDrill::onTheQueue();
+
+    cacheProbe(new CacheKeysFor(CacheKeysFor::CONTENT, $story->id, ['content:'.$story->id]))->execute(schedProbeInput());
+
+    expect($drill->run($way))->toBeTrue()
+        ->and($drill->met)->toBe([WarmPages::class])
+        ->and(cacheKept('/big-story/'))->toBe(['/big-story/'])
+        ->and($failed)->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0);
+})->with([UpdateDrill::CUT_OFF => [UpdateDrill::CUT_OFF], UpdateDrill::HANDED_OUT_AGAIN => [UpdateDrill::HANDED_OUT_AGAIN]]);

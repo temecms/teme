@@ -20,6 +20,7 @@ use App\Domain\Backups\Models\BackupAlert;
 use App\Domain\Backups\Notifications\BackupAlertNotice;
 use App\Domain\Backups\Queries\BackupAdministrators;
 use App\Domain\Backups\Queries\BackupStatus;
+use App\Domain\Notices\SendOnce;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -29,12 +30,18 @@ final class SendBackupAlertEmails implements ShouldQueue
 {
     use Queueable;
 
-    /** A job that failed after some recipients would email them again: it runs once. */
-    public int $tries = 1;
+    /**
+     * A job that failed after some recipients would email them again: one try, which an update's cut-off doesn't
+     * spend (docs/guides/operators/updates.md), and no one emailed twice.
+     */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     public function __construct(public readonly string $alertId) {}
 
-    public function handle(BackupStatus $status, SettingsReader $settings, BackupAdministrators $administrators): void
+    public function handle(SendOnce $once, BackupStatus $status, SettingsReader $settings, BackupAdministrators $administrators): void
     {
         $alert = BackupAlert::query()->find($this->alertId);
 
@@ -71,7 +78,7 @@ final class SendBackupAlertEmails implements ShouldQueue
         $people = $administrators->all();
 
         foreach ($people as $person) {
-            $person->notifyNow($notice);
+            $once->to($this->job, $person, $notice);
         }
     }
 }
