@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.10.2] — 2026-12-03
+
+### Security
+
+- **Updated libraries with published security fixes:** Laravel 13.39 to 13.45, the Symfony components 8.1 to 8.2, and the passkeys library (web-auth/webauthn-lib) 5.3.10 to 5.3.17, with their dependencies. The fixes cover, among others, temporary signed links that could outlive their expiry, a way around mass-assignment protection, visitor addresses forged through the Host header on some hosts, unescaped values in some Blade components, and several passkey checks. Every site should update.
+
+### Changed
+
+- **Inertia** is updated to 3.8 on the server and 3.11 in the browser: maintenance releases, with no change to how the admin works.
+
 ## [1.10.1] — 2026-12-03
 
 ### Fixed
