@@ -43,6 +43,8 @@ To bring these too, [connect the live site](import-from-a-live-site.md) with Tem
 
 If the plan has the wrong file, choose **Use another file**.
 
+A very large site takes longer and needs more of the server. Ask the operator to read "Moving a large site" in the operators' guide to sizing a server.
+
 ## To make your choices and start
 
 Under **Your choices**, the plan asks what the file can't say. Teme uses these for this import, and again if you import a newer file of the same site.
