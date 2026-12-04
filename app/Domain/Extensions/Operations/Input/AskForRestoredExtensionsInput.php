@@ -6,7 +6,7 @@
  * Only the operator restores a site, so there is no other actor.
  *
  * @package Teme
- * @since   next
+ * @since   1.12.0
  * @license MIT
  */
 

@@ -7,7 +7,7 @@
  * waits or a request is still open.
  *
  * @package Teme
- * @since   next
+ * @since   1.12.0
  * @license MIT
  */
 

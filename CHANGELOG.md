@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.12.0] — 2026-12-04
+
+### Added
+
+- **Plugins and themes come back after a restore:**
+  - every backup now holds the list of plugins and themes installed from the admin, with their versions (not their code);
+  - after a restore onto a new server, Teme asks for the same packages at the same versions through the usual installer, each only from the source it came from;
+  - a package that couldn't come back shows as a failed request on Plugins › Install requests with its reason, and Settings › Status lists it until it's installed again or a newer restore replaces the list;
+  - a plugin that was enabled starts again once its code is back, with the permissions it had (#643).
+- **A guide to moving a large site:** in the operators' sizing guide, how to make an import faster and what each choice costs the old site and the new server (#813).
+
+### Changed
+
+- **Old attachment pages redirect by the import's own rule:**
+  - an imported WordPress site's attachment pages no longer report as errors. The import redirects them to the picture file or to the post it belongs to, one choice for the whole import, and the report gives one line with the count.
+  - the default follows the old site's SEO plugin: Yoast to the file, Rank Math to the post, none to the file. This includes attachment pages under a post's own address.
+  - the rule answers only when nothing else does, so it never hides a page or a redirect you made.
+  - on a site that has already imported, old attachment pages that answered "not found" now redirect (#650).
+- **An empty front page is said plainly:** when an imported front page comes across empty, the report says so at the top, in plainer words (#689).
+- **Smaller nightly backups:** the database dump is written uncompressed, so restic stores only what changed and compresses it itself. Old backups still restore (#645).
+
 ## [1.11.0] — 2026-12-04
 
 ### Added

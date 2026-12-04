@@ -4,7 +4,7 @@
  * Migration: indexes the old attachment pages in the import map.
  *
  * @package Teme
- * @since   next
+ * @since   1.12.0
  * @license MIT
  */
 
