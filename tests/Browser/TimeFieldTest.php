@@ -94,7 +94,7 @@ beforeEach(function (): void {
             .trim()
         JS);
 
-    // Warm the screen before the browser's first visit (I-638).
+    // Warm the screen before the browser's first visit.
     $this->actingAs($this->admin)->get('/admin/settings/plugin.courier')->assertOk();
 });
 
