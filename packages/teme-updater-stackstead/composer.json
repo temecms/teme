@@ -1,0 +1,24 @@
+{
+    "name": "teme/updater-stackstead",
+    "description": "The Stackstead driver of Teme's updater: deploys a release through a deploy group's token.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "illuminate/http": "^13.0",
+        "illuminate/support": "^13.0",
+        "teme/contracts": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Teme\\UpdaterStackstead\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Teme\\UpdaterStackstead\\UpdaterStacksteadServiceProvider"
+            ]
+        }
+    }
+}

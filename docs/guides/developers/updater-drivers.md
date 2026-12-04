@@ -3,12 +3,12 @@ title: Writing a driver for the updater
 type: how-to
 audience: both
 summary: How to write a driver that lets the admin's Update button move a site on another host, with the interface, the deployment states, what core does around them, and the tests to write.
-rests_on: [packages/teme-contracts/src/Updates, app/Domain/Updates/Updater/UpdateRunner.php, app/Domain/Updates/Updater/UpdaterPlatforms.php, packages/teme-updater-dokploy, docs/guides/developers/examples/updater-driver]
+rests_on: [packages/teme-contracts/src/Updates, app/Domain/Updates/Updater/UpdateRunner.php, app/Domain/Updates/Updater/UpdaterPlatforms.php, packages/teme-updater-dokploy, packages/teme-updater-stackstead, docs/guides/developers/examples/updater-driver]
 ---
 
 # Writing a driver for the updater
 
-The admin's **Update** button asks the updater, `php artisan teme:updater`, to move the site to a new release. The updater does not know any host. It asks a driver, a small package built into the image, to start the release on the host and to say how that deployment goes. This page is for someone writing a driver for a host Teme doesn't have one for yet. Teme's own driver for Dokploy, in `packages/teme-updater-dokploy`, is a larger example.
+The admin's **Update** button asks the updater, `php artisan teme:updater`, to move the site to a new release. The updater does not know any host. It asks a driver, a small package built into the image, to start the release on the host and to say how that deployment goes. This page is for someone writing a driver for a host Teme doesn't have one for yet. Teme's own drivers are larger examples: the one for Dokploy, in `packages/teme-updater-dokploy`, and a second, smaller one for Stackstead, in `packages/teme-updater-stackstead`, which implements `UpdaterPlatform` alone and remembers the deployment it started, since a Stackstead deploy token can't list a group's deployments.
 
 A driver is a Composer package in the image, never a plugin or theme installed from the admin. The updater runs in safe mode, so no plugin is loaded where releases are deployed, and a driver that needed one would never run.
 
@@ -148,7 +148,7 @@ A driver is chosen by name, from `TEME_UPDATER_PLATFORM`. Register yours from th
 
 Core builds the driver only when its name is chosen. A name no installed driver has is said plainly on Settings › Updates, with the names that are installed. `register()` also takes a rule as a third argument, for a driver that is the right choice when nothing is named, such as one that finds its own service from another setting.
 
-A package may import `teme/contracts`, PHP and the Laravel framework, and nothing from Teme's own application code. Teme's own architecture tests hold the Dokploy package to that, and yours should be held to it too.
+A package may import `teme/contracts`, PHP and the Laravel framework, and nothing from Teme's own application code. Teme's own architecture tests hold the Dokploy and Stackstead packages to that, and yours should be held to it too.
 
 ## The tests to write
 
@@ -162,4 +162,4 @@ Test the driver against the host's API answered in memory, never a real host. Co
 - `check()` is null when the token works, and a sentence saying what to fix when it doesn't;
 - the token is read from the setting and from the environment, and is never kept in configuration.
 
-Then drive the whole updater through your driver once, as Teme's own tests do for Dokploy: request an update, run the updater's passes, and check the host was asked in the order you expect and the update's row records each step.
+Then drive the whole updater through your driver once, as Teme's own drivers' tests do in their packages: request an update, run the updater's passes, and check the host was asked in the order you expect and the update's row records each step.

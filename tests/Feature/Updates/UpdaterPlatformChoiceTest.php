@@ -27,7 +27,7 @@ it('has no platform for a name no installed driver has', function (): void {
 
     expect(app(UpdaterPlatform::class))->toBeInstanceOf(NoPlatform::class)
         ->and(app(UpdaterPlatforms::class)->unknown())->toBeTrue()
-        ->and(app(UpdaterPlatforms::class)->names())->toBe(['dokploy', 'dokploy-application']);
+        ->and(app(UpdaterPlatforms::class)->names())->toBe(['dokploy', 'dokploy-application', 'stackstead']);
 });
 
 it('moves a container that runs every role through Dokploy’s Application once it is given a Dokploy App Name', function (): void {
@@ -57,5 +57,5 @@ it('lets a driver package register its own name from its provider', function ():
 
     expect(app(UpdaterPlatform::class))->toBeInstanceOf(FakeUpdaterPlatform::class)
         ->and(app(UpdaterPlatforms::class)->unknown())->toBeFalse()
-        ->and(app(UpdaterPlatforms::class)->names())->toBe(['dokploy', 'dokploy-application', 'elsewhere']);
+        ->and(app(UpdaterPlatforms::class)->names())->toBe(['dokploy', 'dokploy-application', 'elsewhere', 'stackstead']);
 });

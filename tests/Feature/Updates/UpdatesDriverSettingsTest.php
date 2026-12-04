@@ -39,7 +39,7 @@ it('declares every installed driver’s settings on a container that chooses not
     // A Compose site's web container: no TEME_UPDATER_PLATFORM, and not the role that runs everything.
     config(['teme.updater.platform' => null, 'teme.role' => 'web']);
 
-    expect(($this->keys)())->toBe(['dokploy_api_key']);
+    expect(($this->keys)())->toBe(['dokploy_api_key', 'stackstead_token']);
 });
 
 it('declares only the driver the updater reported, to a container that chooses nothing', function (): void {
@@ -68,7 +68,7 @@ it('says the reported name has no installed driver, to a container that chooses 
     config(['teme.updater.platform' => null]);
 
     expect(($this->keys)())->toBe([])
-        ->and(($this->notice)())->toBe('TEME_UPDATER_PLATFORM names “elsewhere”, but no installed driver has that name. The installed drivers are dokploy, dokploy-application.');
+        ->and(($this->notice)())->toBe('TEME_UPDATER_PLATFORM names “elsewhere”, but no installed driver has that name. The installed drivers are dokploy, dokploy-application, stackstead.');
 });
 
 it('forgets a name the updater no longer has', function (): void {
@@ -115,7 +115,7 @@ it('finds the token a site pasted before the drivers moved out of core, under th
 it('says plainly that no installed driver has the name, and names the ones that are', function (): void {
     config(['teme.updater.platform' => 'elsewhere']);
 
-    expect(($this->notice)())->toBe('TEME_UPDATER_PLATFORM names “elsewhere”, but no installed driver has that name. The installed drivers are dokploy, dokploy-application.');
+    expect(($this->notice)())->toBe('TEME_UPDATER_PLATFORM names “elsewhere”, but no installed driver has that name. The installed drivers are dokploy, dokploy-application, stackstead.');
 });
 
 it('runs the driver’s own connection check, whichever driver is chosen, and shows its sentence', function (): void {

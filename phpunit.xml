@@ -11,6 +11,8 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
             <directory>docs/guides/developers/examples/plugins/first-plugin/tests</directory>
+            <!-- An updater driver's own tests, in its package. -->
+            <directory>packages/teme-updater-stackstead/tests</directory>
         </testsuite>
         <testsuite name="Architecture">
             <directory>tests/Architecture</directory>

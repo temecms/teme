@@ -23,6 +23,7 @@
         "teme/contracts": "*",
         "teme/theme-default": "@dev",
         "teme/updater-dokploy": "*",
+        "teme/updater-stackstead": "*",
         "ueberdosis/tiptap-php": "^2"
     },
     "repositories": [
@@ -35,6 +36,11 @@
             "type": "path",
             "url": "packages/teme-updater-dokploy",
             "options": { "symlink": true, "versions": { "teme/updater-dokploy": "1.0.0" } }
+        },
+        {
+            "type": "path",
+            "url": "packages/teme-updater-stackstead",
+            "options": { "symlink": true, "versions": { "teme/updater-stackstead": "1.0.0" } }
         },
         {
             "type": "path",

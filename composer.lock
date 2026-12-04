@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a73d134ce72856cd3ececc910143a8eb",
+    "content-hash": "7be6cd8931019ad348270833047b5aae",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8725,6 +8725,42 @@
                 "MIT"
             ],
             "description": "The Dokploy drivers of Teme's updater: a Compose service and one Application.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "teme/updater-stackstead",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/teme-updater-stackstead",
+                "reference": "173c02e51bf264a959c693bbe531058e638acdf0"
+            },
+            "require": {
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.4",
+                "teme/contracts": "*"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Teme\\UpdaterStackstead\\UpdaterStacksteadServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Teme\\UpdaterStackstead\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "The Stackstead driver of Teme's updater: deploys a release through a deploy group's token.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
