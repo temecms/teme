@@ -79,7 +79,8 @@ final readonly class Heartbeats
 
     /**
      * Records the name of the host driver the updater runs, or that it runs none (null); any earlier name is dropped.
-     * Never throws, as beat() never does.
+     * The same name is written again only once its row is ten seconds old, as beat() writes. Never throws, as
+     * beat() never does.
      *
      * @since 1.10.0
      */
@@ -92,7 +93,11 @@ final readonly class Heartbeats
 
             if ($row !== null) {
                 DB::statement(
-                    'INSERT INTO heartbeats (name, beaten_at) VALUES (?, CAST(? AS timestamptz)) ON CONFLICT (name) DO UPDATE SET beaten_at = EXCLUDED.beaten_at',
+                    <<<'SQL'
+                    INSERT INTO heartbeats (name, beaten_at) VALUES (?, CAST(? AS timestamptz))
+                    ON CONFLICT (name) DO UPDATE SET beaten_at = EXCLUDED.beaten_at
+                    WHERE heartbeats.beaten_at < EXCLUDED.beaten_at - interval '10 seconds'
+                    SQL,
                     [$row, self::moment(CarbonImmutable::now())],
                 );
             }

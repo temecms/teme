@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\RunUpdater;
+use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Updates\Updater\UpdaterPlatforms;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingType;
 use Tests\Fixtures\Updates\FakeUpdaterPlatform;
@@ -132,4 +134,27 @@ it('runs the driver’s own connection check, whichever driver is chosen, and sh
     app(RunUpdater::class)->pass();
 
     expect(($this->notice)())->toBeNull();
+});
+
+it('writes the driver name the updater reports only when it changes, or once ten seconds have passed', function (): void {
+    $beaten = fn (): ?string => DB::table('heartbeats')->where('name', Heartbeats::UPDATER_PLATFORM_PREFIX.'dokploy')->value('beaten_at');
+    config(['teme.updater.platform' => 'dokploy']);
+    app(UpdaterPlatforms::class)->report();
+    $first = $beaten();
+
+    $this->travel(5)->seconds();
+    app(UpdaterPlatforms::class)->report();
+
+    expect($beaten())->toBe($first);
+
+    $this->travel(6)->seconds();
+    app(UpdaterPlatforms::class)->report();
+
+    expect($beaten())->not->toBe($first);
+
+    // A new name is written at once, and the old one goes.
+    config(['teme.updater.platform' => 'elsewhere']);
+    app(UpdaterPlatforms::class)->report();
+
+    expect(DB::table('heartbeats')->where('name', 'like', Heartbeats::UPDATER_PLATFORM_PREFIX.'%')->pluck('name')->all())->toBe([Heartbeats::UPDATER_PLATFORM_PREFIX.'elsewhere']);
 });
