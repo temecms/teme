@@ -24,6 +24,17 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Only where the move recorded a change: a fresh install has no stored feed to clear.
+        $moved = DB::table('settings_changes')
+            ->where('group_key', 'reading')
+            ->where('origin', 'system')
+            ->whereRaw("jsonb_exists_any(changed_keys, array['feed_items', 'feed_content'])")
+            ->exists();
+
+        if (! $moved) {
+            return;
+        }
+
         DB::afterCommit(fn () => app(PageCache::class)->purge([FeedBuilder::TAG]));
     }
 

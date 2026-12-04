@@ -9,6 +9,8 @@ use App\Domain\Settings\Operations\UpdateSettings;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -100,8 +102,18 @@ it('never stores a comment feed\'s 410', function (): void {
 it('clears a stored feed when the feed settings move to Reading, so the next request builds it from there', function (): void {
     addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
     expect(cacheEntry('/feed/'))->not->toBeNull();
+    DB::table('settings_changes')->insert(['id' => (string) Str::ulid(), 'group_key' => 'reading', 'changed_keys' => json_encode(['feed_items']), 'before' => json_encode(['feed_items' => null]), 'after' => json_encode(['feed_items' => 25]), 'origin' => 'system', 'created_at' => now()]);
 
     (require database_path('migrations/2027_12_04_100100_purge_feeds_after_settings_move.php'))->up();
 
     expect(cacheEntry('/feed/'))->toBeNull();
+});
+
+it('clears nothing when no feed setting moved, as on a fresh install', function (): void {
+    addrGet('/feed/')->assertHeader('X-Teme-Cache', 'MISS');
+
+    (require database_path('migrations/2027_12_04_100100_purge_feeds_after_settings_move.php'))->up();
+
+    expect(cacheEntry('/feed/'))->not->toBeNull()
+        ->and(DB::table('page_cache_purges')->where('tag', 'feed')->exists())->toBeFalse();
 });
