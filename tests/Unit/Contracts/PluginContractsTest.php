@@ -376,7 +376,7 @@ it('takes a pluginâ€™s own values last, with a default, so code that builds
     expect($last->getName())->toBe('own')
         ->and($last->isDefaultValueAvailable())->toBeTrue()
         ->and($last->getDefaultValue())->toBe($default)
-        ->and((string) (new ReflectionMethod($class, '__construct'))->getDocComment())->toContain('@since next Takes $own.');
+        ->and((string) (new ReflectionMethod($class, '__construct'))->getDocComment())->toContain('@since 1.11.0 Takes $own.');
 })->with([
     [ItemSnapshot::class, []],
     [ItemChanges::class, null],
