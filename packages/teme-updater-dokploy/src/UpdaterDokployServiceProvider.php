@@ -17,9 +17,10 @@ use Illuminate\Support\ServiceProvider;
 use Teme\Contracts\Updates\UpdaterPlatformRegistrar;
 
 /**
- * Registers `dokploy` (one Compose service) and `dokploy-application` (one Application), and merges the drivers' own
- * configuration under the keys earlier releases read. `dokploy-application` is also the choice of a container that
- * runs every role and was given a Dokploy App Name, when `TEME_UPDATER_PLATFORM` names nothing.
+ * Registers `dokploy` (one Compose service) and `dokploy-application` (one Application), merges the drivers' own
+ * configuration under the keys earlier releases read, and loads their own translations. `dokploy-application` is
+ * also the choice of a container that runs every role and was given a Dokploy App Name, when `TEME_UPDATER_PLATFORM`
+ * names nothing.
  *
  * @since 1.0.0
  */
@@ -37,6 +38,15 @@ final class UpdaterDokployServiceProvider extends ServiceProvider
                 fn (): bool => config('teme.role') === 'all' && is_string(config('teme.updater.dokploy.app_name')) && config('teme.updater.dokploy.app_name') !== '',
             );
         });
+    }
+
+    /**
+     * Loads the drivers' own rewordings of their sentences, such as the one for a missing API key, which Settings ›
+     * Updates shows each viewer in their language.
+     */
+    public function boot(): void
+    {
+        $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
     }
 
     /**

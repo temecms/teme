@@ -88,3 +88,13 @@ it('shows the sentence on Settings › Updates and nowhere else', function (): v
     $this->actingAs($this->admin)->get('/admin/settings/general')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('notice', null));
 });
+
+it('keeps the missing-key rewording in the Dokploy package’s own translations, not in core’s', function (): void {
+    $sentence = 'Teme has no Dokploy API key. Paste one in Settings › Updates.';
+    $core = json_decode((string) file_get_contents(lang_path('en.json')), true);
+    $package = json_decode((string) file_get_contents(base_path('packages/teme-updater-dokploy/lang/en.json')), true);
+
+    expect($core)->not->toHaveKey($sentence)
+        ->and($package)->toBe([$sentence => 'Updating from Tools › Updates needs a Dokploy API key. Paste it below.'])
+        ->and(__($sentence))->toBe('Updating from Tools › Updates needs a Dokploy API key. Paste it below.');
+});
