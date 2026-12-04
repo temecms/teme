@@ -34,6 +34,8 @@ export type AdWebsitesBox = {
     pluginName: string;
     rows: PluginWebsiteRow[];
     approver: boolean;
+    /** By the code field's path, the addresses it loads from that can never be allowed (issue 883): plain http://, or a port. */
+    unusable?: Record<string, string[]>;
 };
 
 /** Each kind of website, as a person reads it. */
@@ -130,11 +132,14 @@ export function AdWebsites({
     box,
     place,
     id,
+    unusable = [],
 }: {
     box: AdWebsitesBox;
     /** The field's name, such as "Ad: Code", kept with a website typed here. */
     place: string;
     id: string;
+    /** The addresses this field's code loads from that can never be allowed (issue 883). */
+    unusable?: string[];
 }) {
     const decision = useWebsiteDecision();
     const [kind, setKind] = useState<string>('script');
@@ -294,6 +299,35 @@ export function AdWebsites({
                         </li>
                     ))}
                 </ul>
+            )}
+
+            {unusable.length > 0 && (
+                <div className="grid gap-1" data-test="ad-websites-unusable">
+                    <ul
+                        className="grid gap-2"
+                        aria-label={__('Websites that can’t be allowed')}
+                    >
+                        {unusable.map((address) => (
+                            <li
+                                key={address}
+                                className="flex flex-wrap items-center gap-2"
+                                data-test="ad-website-unusable"
+                            >
+                                <code className="text-small text-ink font-mono break-all">
+                                    {address}
+                                </code>
+                                <StatusPill tone="danger">
+                                    {__('Refused')}
+                                </StatusPill>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="text-caption text-ink-3">
+                        {__(
+                            'Pages never load from these: a website an ad loads from must start with https:// and have no port. Ask the ad’s service for its https:// address.',
+                        )}
+                    </p>
+                </div>
             )}
 
             {box.approver ? (

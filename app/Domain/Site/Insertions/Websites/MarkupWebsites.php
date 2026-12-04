@@ -18,6 +18,7 @@ use App\Domain\Site\Insertions\InsertionCleaner;
 use App\Domain\Site\Insertions\InsertionOrigins;
 use App\Domain\Site\Insertions\Operations\Input\SuggestPluginWebsiteInput;
 use App\Domain\Site\Insertions\Operations\SuggestPluginWebsite;
+use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +30,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class MarkupWebsites
 {
+    /** The tags whose address a plugin's markup keeps, and the attribute that holds it, as InsertionCleaner keeps them. */
+    private const array LOADS = ['script' => 'src', 'iframe' => 'src', 'img' => 'src'];
+
     /** @var array<string, array{code: string, kind: string, host: string, source: string}> */
     private array $pending = [];
 
@@ -136,5 +140,39 @@ final class MarkupWebsites
                 continue;
             }
         }
+    }
+
+    /**
+     * The addresses this markup loads from that can never be allowed
+     * (issue 883): plain http://, or https:// with a port, each as its
+     * origin, once, in the order written. A page drops them; the box under
+     * the ad's code says so.
+     *
+     * @return list<string>
+     */
+    public static function unusable(string $markup): array
+    {
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$markup, LIBXML_NOERROR, 'UTF-8');
+        $found = [];
+
+        foreach ($document->getElementsByTagName('*') as $element) {
+            $holder = self::LOADS[strtolower($element->localName)] ?? null;
+            $address = $holder === null ? '' : trim((string) $element->getAttribute($holder));
+            $address = str_starts_with($address, '//') ? 'https:'.$address : $address;
+            $parts = parse_url($address);
+
+            if (! is_array($parts) || ! isset($parts['host'])) {
+                continue;
+            }
+
+            $scheme = strtolower($parts['scheme'] ?? '');
+            $port = $parts['port'] ?? null;
+
+            if ($scheme === 'http' || ($scheme === 'https' && $port !== null)) {
+                $found[$scheme.'://'.strtolower($parts['host']).($port !== null ? ':'.$port : '')] = true;
+            }
+        }
+
+        return array_keys($found);
     }
 }

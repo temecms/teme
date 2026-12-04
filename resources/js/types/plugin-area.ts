@@ -264,6 +264,11 @@ export type PluginRecordPageProps = {
         waiting: Record<string, { id: string; script: string }[]>;
         approver: boolean;
         /** The websites the plugin's markup may load from (issue 872). */
-        websites: { pluginName: string; rows: PluginWebsiteRow[] };
+        websites: {
+            pluginName: string;
+            rows: PluginWebsiteRow[];
+            /** By the code field's path, the addresses it loads from that can never be allowed (issue 883). */
+            unusable: Record<string, string[]>;
+        };
     };
 };

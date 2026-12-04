@@ -27,6 +27,7 @@ export function CodeField({
     approve,
     busy = false,
     websites,
+    unusable = [],
     place = '',
 }: {
     id: string;
@@ -43,6 +44,8 @@ export function CodeField({
     busy?: boolean;
     /** The websites the plugin's markup may load from (issue 872); left out for a field that may not hold scripts. */
     websites?: AdWebsitesBox;
+    /** The addresses this field's code loads from that can never be allowed (issue 883). */
+    unusable?: string[];
     /** The field's name, kept with a website allowed under it. */
     place?: string;
 }) {
@@ -99,7 +102,12 @@ export function CodeField({
                 </ul>
             )}
             {websites !== undefined && (
-                <AdWebsites box={websites} place={place} id={id} />
+                <AdWebsites
+                    box={websites}
+                    place={place}
+                    id={id}
+                    unusable={unusable}
+                />
             )}
         </div>
     );

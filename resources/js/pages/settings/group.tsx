@@ -51,7 +51,11 @@ type PluginScripts = {
     /** Whether this person may approve them here. */
     approver: boolean;
     /** The websites the plugin's markup may load from (issue 872). */
-    websites?: { pluginName: string; rows: PluginWebsiteRow[] };
+    websites?: {
+        pluginName: string;
+        rows: PluginWebsiteRow[];
+        unusable: Record<string, string[]>;
+    };
 };
 
 /** A plugin that takes hosts from its settings (docs/plans/plugin-sockets-1.md, A2). */
@@ -493,6 +497,7 @@ export default function SettingsGroup({
                       pluginName: pluginScripts.websites.pluginName,
                       rows: pluginScripts.websites.rows,
                       approver: pluginScripts.approver,
+                      unusable: pluginScripts.websites.unusable,
                   },
     };
     const people = heading.key === 'people';
