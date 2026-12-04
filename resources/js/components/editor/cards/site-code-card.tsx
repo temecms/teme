@@ -14,6 +14,7 @@ import { __ } from '@/lib/i18n';
 import type { ContentEditPage } from '@/types';
 import { CardField, CardFrame } from './card-frame';
 import type { CardSettingsProps } from './card-environment';
+import { cardWebsites, hostsOf, websitesOf } from './site-code-websites';
 
 /** Whether this person may read and change a card's code, and whether the host has switched site code off. */
 function useCodeRights(): { manages: boolean; locked: boolean } {
@@ -23,41 +24,6 @@ function useCodeRights(): { manages: boolean; locked: boolean } {
         manages: props.canManageSiteCode === true,
         locked: props.siteCodeLocked === true,
     };
-}
-
-/** The hosts a card keeps, one a line, as the person typed them. */
-function hostsOf(value: unknown): string[] {
-    return Array.isArray(value)
-        ? value.filter((host): host is string => typeof host === 'string')
-        : [];
-}
-
-/**
- * Each kind's websites as the card shows them (issue 883): those it names
- * for the kind, then the hosts kept from before kinds, which join every
- * kind, as they did.
- */
-function websitesOf(attrs: Record<string, unknown>): Record<string, string[]> {
-    const named =
-        typeof attrs.websites === 'object' && attrs.websites !== null
-            ? (attrs.websites as Record<string, unknown>)
-            : {};
-    const kept = hostsOf(attrs.origins);
-
-    return Object.fromEntries(
-        websiteKinds().map(({ kind }) => [
-            kind,
-            [...new Set([...hostsOf(named[kind]), ...kept])],
-        ]),
-    );
-}
-
-/** A kind's lines as typed, made the hosts a card keeps. */
-function linesToHosts(lines: string): string[] {
-    return lines
-        .split('\n')
-        .map((host) => host.trim())
-        .filter((host) => host !== '');
 }
 
 /**
@@ -171,18 +137,11 @@ export function SiteCodeSettings({
         );
     }
 
-    // A change to one kind writes every kind's websites, so the hosts kept from before become each kind's own.
+    // A host kept from before stays as it was while every kind still lists it (issue 883).
     const change = (kind: string, value: string) => {
         const next = { ...lines, [kind]: value };
         setLines(next);
-        updateAttributes({
-            origins: [],
-            websites: Object.fromEntries(
-                Object.entries(next)
-                    .map(([one, typed]) => [one, linesToHosts(typed)])
-                    .filter(([, hosts]) => hosts.length > 0),
-            ),
-        });
+        updateAttributes(cardWebsites(next, hostsOf(attrs.origins)));
     };
 
     return (
