@@ -253,6 +253,9 @@ export function CodeSetting({
                 waiting={scripts.waiting[`values.${field.key}`] ?? []}
                 approve={scripts.approve}
                 busy={scripts.busy}
+                unusable={
+                    scripts.websites?.unusable?.[`values.${field.key}`] ?? []
+                }
             />
         </Field>
     );

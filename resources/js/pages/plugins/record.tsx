@@ -79,6 +79,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
             pluginName: props.scripts.websites.pluginName,
             rows: props.scripts.websites.rows,
             approver: props.scripts.approver,
+            unusable: props.scripts.websites.unusable,
         },
     };
 

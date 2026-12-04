@@ -305,6 +305,7 @@ final class PluginAreaController extends Controller
         abort_if($found === null, 404);
 
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
+        $fields = CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values']);
 
         return Inertia::render('plugins/record', [
             'plugin' => ['code' => $plugin->code, 'name' => $plugin->label, 'icon' => $screen->iconUrl($plugin)],
@@ -316,9 +317,9 @@ final class PluginAreaController extends Controller
             'header' => $header,
             // The code fields' scripts that wait, and whether this person may approve them here (the decided Q2).
             'scripts' => [
-                'waiting' => CodeScripts::waiting($plugin->code, CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values'])),
+                'waiting' => CodeScripts::waiting($plugin->code, $fields),
                 'approver' => CodeScripts::approver($user),
-                'websites' => CodeScripts::websites($plugin->code),
+                'websites' => CodeScripts::websites($plugin->code, $fields),
             ],
         ]);
     }

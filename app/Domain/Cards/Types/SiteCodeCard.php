@@ -2,10 +2,10 @@
 
 /**
  * Custom HTML in a theme's region: code of its own, such as one ad unit,
- * pasted by someone who may manage site code, with the hosts it connects
- * to (docs/architecture/security.md). The code is drawn exactly as
- * written, its scripts and hosts given to the page's policy as site
- * code's are (I-3375).
+ * pasted by someone who may manage site code, with the websites it loads
+ * from by kind (docs/architecture/security.md). The code is drawn exactly
+ * as written, its scripts and websites given to the page's policy as site
+ * code's are, each website only its own kind (issue 883).
  *
  * @package Teme
  * @since   1.0.0
@@ -24,6 +24,7 @@ use App\Domain\Cards\DocumentSchema;
 use App\Domain\Cards\RegionCard;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Plugins\HostPattern;
+use App\Domain\Site\Insertions\Websites\WebsiteRules;
 use App\Domain\Site\Policy\PagePolicy;
 use App\Domain\SiteCode\RegionCode;
 use App\Domain\SiteCode\SiteCode;
@@ -61,7 +62,10 @@ final class SiteCodeCard implements CardType, RegionCard
             'id' => new CardAttribute('id', ['required', 'string', 'regex:'.DocumentSchema::NODE_ID]),
             // Null where it is hidden from someone who may not read it.
             'code' => new CardAttribute('code', ['nullable', 'string', 'max:'.SiteCode::MAX_LENGTH, self::storable(...)]),
+            // Hosts kept from before websites had kinds: each joins every kind, as it did.
             'origins' => new CardAttribute('origins', ['array', 'max:20'], []),
+            // The websites it loads from, by kind, each joining only its own kind of the page's policy (issue 883).
+            'websites' => new CardAttribute('websites', ['array'], []),
         ];
     }
 
@@ -73,7 +77,8 @@ final class SiteCodeCard implements CardType, RegionCard
     /**
      * The card's code, exactly as written, when it holds code and site code may
      * be drawn on this page; nothing otherwise, and never an error. Its
-     * scripts' hashes and its hosts join the page's policy.
+     * scripts' hashes and its websites join the page's policy, each website
+     * only its own kind, and a host kept from before every kind.
      */
     public function renderHtml(array $attrs, RenderContext $context): string
     {
@@ -84,8 +89,10 @@ final class SiteCodeCard implements CardType, RegionCard
         }
 
         $origins = RegionCode::origins($attrs['origins'] ?? []);
-        // The same code and hosts always give the same policy, so it is kept by them, for a month.
-        $found = Cache::remember('region-code:'.hash('sha256', $code."\0".implode(' ', $origins)), now()->addDays(30), fn (): array => SiteCodePolicy::of($code, $origins));
+        $websites = RegionCode::websites($attrs['websites'] ?? []);
+        // The same code and websites always give the same policy, so it is kept by them, for a month.
+        $key = $code."\0".implode(' ', $origins).($websites === [] ? '' : "\0".json_encode($websites, JSON_UNESCAPED_SLASHES));
+        $found = Cache::remember('region-code:'.hash('sha256', $key), now()->addDays(30), fn (): array => SiteCodePolicy::of($code, $origins, $websites));
 
         $policy = app(PagePolicy::class);
         $policy->allowScriptHashes($found['scripts']);
@@ -112,13 +119,38 @@ final class SiteCodeCard implements CardType, RegionCard
     }
 
     /**
-     * Each host it connects to is a host name, as site code's are.
+     * Each host it connects to is a host name, and each website it names by
+     * kind one a person may allow, as site code's are (issue 883).
      */
     public function validate(array $attrs): void
     {
         foreach (RegionCode::origins($attrs['origins'] ?? []) as $host) {
             if (preg_match(HostPattern::PATTERN, $host) !== 1) {
                 throw ValidationException::withMessages(['origins' => __('“:value” isn\'t a host name. Write it as plausible.io or *.example.com, without https://, a path or a port.', ['value' => $host])]);
+            }
+        }
+
+        $given = $attrs['websites'] ?? [];
+
+        foreach (is_array($given) ? array_keys($given) : [] as $kind) {
+            if (! isset(SiteCodePolicy::KINDS[$kind])) {
+                throw ValidationException::withMessages(['websites' => __('Name websites for scripts, styles, fonts, images, media, connections, frames or forms.')]);
+            }
+        }
+
+        $websites = RegionCode::websites($given);
+
+        if (count(array_unique([...RegionCode::origins($attrs['origins'] ?? []), ...array_merge([], ...array_values($websites))])) > 20) {
+            throw ValidationException::withMessages(['websites' => __('List 20 hosts at most.')]);
+        }
+
+        foreach ($websites as $kind => $hosts) {
+            foreach ($hosts as $host) {
+                $problem = WebsiteRules::problem($host);
+
+                if ($problem !== null) {
+                    throw ValidationException::withMessages(["websites.{$kind}" => $problem]);
+                }
             }
         }
     }
@@ -135,7 +167,7 @@ final class SiteCodeCard implements CardType, RegionCard
             $changes[] = 'code changed';
         }
 
-        if (ChangeList::differs($before, $after, 'origins')) {
+        if (ChangeList::differs($before, $after, 'origins') || ChangeList::differs($before, $after, 'websites')) {
             $changes[] = 'hosts changed';
         }
 

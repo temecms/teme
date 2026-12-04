@@ -411,6 +411,7 @@ export function AreaFieldInput({
                         approve={scripts.approve}
                         busy={scripts.busy}
                         websites={field.scripts ? scripts.websites : undefined}
+                        unusable={scripts.websites?.unusable?.[path] ?? []}
                         place={field.label}
                     />
                 );

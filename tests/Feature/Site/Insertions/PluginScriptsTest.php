@@ -197,6 +197,23 @@ it('writes nothing when deciding is refused: for an editor, without the password
         ->and(count(psLog()))->toBe($logged);
 })->with(['approve', 'refuse', 'revoke']);
 
+it('drops the cached pages that show the plugin\'s cards when a script is approved, refused or revoked', function (string $decision): void {
+    psRequest($this->author);
+
+    if ($decision === 'revoke') {
+        psDecide('approve', $this->admin);
+    }
+
+    cacheOn();
+    cachePage('/card-page', tags: ['plugin:billboard']);
+    cachePage('/other-page', tags: ['plugin:someone-else']);
+
+    psDecide($decision, $this->admin);
+
+    expect(cacheEntry('/card-page'))->toBeNull()
+        ->and(cacheEntry('/other-page'))->not->toBeNull();
+})->with(['approve', 'refuse', 'revoke']);
+
 it('keeps no inline script on pages while the host disallows site code, approved or not', function (): void {
     psRequest($this->author);
     psDecide('approve', $this->admin);

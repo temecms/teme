@@ -26,7 +26,7 @@ final class RegionCodeLog
     /**
      * Logs each change saved into a revision: added, changed or removed.
      *
-     * @param  list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>}, after: array{code: string, origins: list<string>}}>  $changes
+     * @param  list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>, websites?: array<string, list<string>>}, after: array{code: string, origins: list<string>, websites?: array<string, list<string>>}}>  $changes
      */
     public static function saved(array $changes, int|string|null $actorId, string $contentId, string $region, string $revisionId): void
     {
@@ -44,7 +44,7 @@ final class RegionCodeLog
     /**
      * Logs each change a publish puts on the site.
      *
-     * @param  list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>}, after: array{code: string, origins: list<string>}}>  $changes
+     * @param  list<array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>, websites?: array<string, list<string>>}, after: array{code: string, origins: list<string>, websites?: array<string, list<string>>}}>  $changes
      */
     public static function published(array $changes, int|string|null $actorId, string $contentId, string $region, string $revisionId): void
     {
@@ -54,7 +54,7 @@ final class RegionCodeLog
     }
 
     /**
-     * @param  array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>}, after: array{code: string, origins: list<string>}}  $change
+     * @param  array{kind: 'added'|'changed'|'removed', id: string, before: array{code: string, origins: list<string>, websites?: array<string, list<string>>}, after: array{code: string, origins: list<string>, websites?: array<string, list<string>>}}  $change
      */
     private static function record(SecurityEventType $type, array $change, int|string|null $actorId, string $contentId, string $region, string $revisionId): void
     {
@@ -68,6 +68,26 @@ final class RegionCodeLog
             'after_code' => $change['after']['code'],
             'before_origins' => implode(' ', $change['before']['origins']),
             'after_origins' => implode(' ', $change['after']['origins']),
+            'before_websites' => self::websites($change['before']['websites'] ?? []),
+            'after_websites' => self::websites($change['after']['websites'] ?? []),
         ]);
+    }
+
+    /**
+     * A card's websites as the log keeps them, each kind:host, as site code's are.
+     *
+     * @param  array<string, list<string>>  $websites
+     */
+    private static function websites(array $websites): string
+    {
+        $listed = [];
+
+        foreach ($websites as $kind => $hosts) {
+            foreach ($hosts as $host) {
+                $listed[] = "{$kind}:{$host}";
+            }
+        }
+
+        return implode(' ', $listed);
     }
 }

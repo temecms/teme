@@ -163,7 +163,7 @@ it('passes axe with both cards\' panels open at :dataset', function (int $width,
 
     ($this->openSettings)($page, 'Featured posts');
     ($this->openSettings)($page, 'Custom HTML');
-    cmWaitUntil($page, "['How many', 'Hosts it connects to'].every((words) => document.querySelector('.ProseMirror').innerText.includes(words))");
+    cmWaitUntil($page, "['How many', 'Hosts this code loads from'].every((words) => document.querySelector('.ProseMirror').innerText.includes(words))");
 
     $sideways = $page->script(<<<'JS'
         () => ({
@@ -196,10 +196,10 @@ it('gives a Custom HTML card a labelled Code field, no switch, and its hosts fol
         ->assertScript("document.querySelector('.ProseMirror textarea')?.getAttribute('placeholder') === null", true)
         ->assertScript("document.querySelector('.ProseMirror').innerText.includes('Paste the ad unit or embed code exactly as the service gives it.')", true)
         ->assertNotPresent('.ProseMirror [role="switch"]')
-        ->assertScript("document.querySelector('.ProseMirror').innerText.includes('Hosts it connects to')", false)
+        ->assertScript("document.querySelector('.ProseMirror').innerText.includes('Hosts this code loads from')", false)
         ->assertScript("document.querySelector('.ProseMirror').innerText.includes('This code is off')", false)
         ->click('.ProseMirror button:has-text("More: hosts this code loads from")');
-    cmWaitUntil($page, "document.querySelector('.ProseMirror').innerText.includes('Hosts it connects to')");
+    cmWaitUntil($page, "document.querySelector('.ProseMirror').innerText.includes('Hosts this code loads from')");
     cmNoJavaScriptErrors($page);
 });
 

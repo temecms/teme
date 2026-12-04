@@ -19,7 +19,11 @@ type PluginScripts = {
     waiting: Record<string, { id: string; script: string }[]>;
     approver: boolean;
     /** The websites the plugin's markup may load from (issue 872). */
-    websites?: { pluginName: string; rows: PluginWebsiteRow[] };
+    websites?: {
+        pluginName: string;
+        rows: PluginWebsiteRow[];
+        unusable: Record<string, string[]>;
+    };
 };
 
 /**

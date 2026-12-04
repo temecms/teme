@@ -34,6 +34,8 @@ export type AdWebsitesBox = {
     pluginName: string;
     rows: PluginWebsiteRow[];
     approver: boolean;
+    /** By the code field's path, the addresses it loads from that can never be allowed (issue 883): plain http://, or a port. */
+    unusable?: Record<string, string[]>;
 };
 
 /** Each kind of website, as a person reads it. */
@@ -48,6 +50,28 @@ export function websiteKind(kind: PluginWebsiteRow['kind']): string {
         default:
             return __('Connections');
     }
+}
+
+/**
+ * Each kind of website site code or a Custom HTML card may name, its
+ * field's label, and whether it shows before the rarer kinds are opened
+ * (issues 872 and 883).
+ */
+export function websiteKinds(): {
+    kind: string;
+    label: string;
+    first: boolean;
+}[] {
+    return [
+        { kind: 'script', label: __('Scripts from'), first: true },
+        { kind: 'connect', label: __('Connects to'), first: true },
+        { kind: 'frame', label: __('Frames from'), first: true },
+        { kind: 'img', label: __('Images from'), first: true },
+        { kind: 'style', label: __('Styles from'), first: false },
+        { kind: 'font', label: __('Fonts from'), first: false },
+        { kind: 'media', label: __('Audio and video from'), first: false },
+        { kind: 'form', label: __('Forms sent to'), first: false },
+    ];
 }
 
 /**
@@ -117,6 +141,49 @@ export function useWebsiteDecision(): {
             />
         ),
     };
+}
+
+/**
+ * The addresses a code field's markup loads from that can never be allowed
+ * (issue 883), plain http:// or a port, each named, with the sentence that
+ * says pages never load from them; nothing when there are none.
+ */
+export function UnusableWebsites({ addresses }: { addresses: string[] }) {
+    if (addresses.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            className="bg-surface-2 grid gap-1 rounded-md p-3"
+            data-test="ad-websites-unusable"
+        >
+            <ul
+                className="grid gap-2"
+                aria-label={__('Websites that can’t be allowed')}
+            >
+                {addresses.map((address) => (
+                    <li
+                        key={address}
+                        className="flex flex-wrap items-center gap-2"
+                        data-test="ad-website-unusable"
+                    >
+                        <code className="text-small text-ink font-mono break-all">
+                            {address}
+                        </code>
+                        <StatusPill tone="danger">
+                            {__('Can’t be allowed')}
+                        </StatusPill>
+                    </li>
+                ))}
+            </ul>
+            <p className="text-caption text-ink-3">
+                {__(
+                    'Pages never load from these: a website an ad loads from must start with https:// and have no port. Ask the ad’s service for its https:// address.',
+                )}
+            </p>
+        </div>
+    );
 }
 
 /**

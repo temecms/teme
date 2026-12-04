@@ -279,7 +279,7 @@ final class SettingsController extends Controller
      *
      * @param  array<string, mixed>  $values
      *
-     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>}}|null
+     * @return array{code: string, waiting: array<string, list<array{id: string, script: string}>>, approver: bool, websites: array{pluginName: string, rows: list<array<string, mixed>>, unusable: array<string, list<string>>}}|null
      */
     private function pluginScripts(SettingsRegistry $registry, string $group, array $values, Request $request): ?array
     {
@@ -290,12 +290,13 @@ final class SettingsController extends Controller
         }
 
         $code = substr($group, strlen('plugin.'));
+        $fields = CodeScripts::inSettings($definition->settings, $values);
 
         return [
             'code' => $code,
-            'waiting' => CodeScripts::waiting($code, CodeScripts::inSettings($definition->settings, $values)),
+            'waiting' => CodeScripts::waiting($code, $fields),
             'approver' => CodeScripts::approver($request->user()),
-            'websites' => CodeScripts::websites($code),
+            'websites' => CodeScripts::websites($code, $fields),
         ];
     }
 
