@@ -256,3 +256,11 @@ it('never shows the name of an account outside the writers list when a record is
         ->and($people->pluck('value'))->not->toContain((string) $outsider->id)
         ->and($people->pluck('label'))->toContain('Wren Writer');
 });
+
+it('refuses a person field inside a repeater, in a plain sentence', function (bool $multiple): void {
+    $field = ['key' => 'authors', 'type' => 'person', 'label' => 'Authors', 'multiple' => $multiple];
+
+    expect(app(AreaValidator::class)->fieldErrors($field, [], false))
+        ->toContain('A person field can’t go inside a repeater; put it in the form itself.')
+        ->and(app(AreaValidator::class)->fieldErrors($field, [], true))->toBe([]);
+})->with(['one person' => [false], 'several people' => [true]]);

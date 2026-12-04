@@ -760,6 +760,11 @@ final class AreaValidator
             $errors[] = __('Only a person field may say whether it holds several people, true or false.');
         }
 
+        // A repeater's items carry no people: the form draws and checks a person field only at its own level.
+        if ($type === 'person' && ! $repeaterAllowed) {
+            $errors[] = __('A person field can’t go inside a repeater; put it in the form itself.');
+        }
+
         if ($type === 'repeater') {
             array_push($errors, ...$this->repeaterErrors($field, $key));
         }

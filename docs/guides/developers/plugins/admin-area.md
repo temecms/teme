@@ -76,7 +76,7 @@ The field types are the settings types `text`, `textarea`, `number`, `boolean`, 
 | `region` | A slug of the active theme's regions |
 | `repeater` | A list of items, each with its own `fields` |
 
-A repeater gives `fields` (any type but another repeater), `minItems`, `maxItems` (up to 50, 20 when left out), `itemLabel` and `itemTitle`, the sub-field whose value names each item. People add, collapse, remove and move items with Move up and Move down.
+A repeater gives `fields` (any type but another repeater or a person), `minItems`, `maxItems` (up to 50, 20 when left out), `itemLabel` and `itemTitle`, the sub-field whose value names each item. People add, collapse, remove and move items with Move up and Move down.
 
 A `terms` field picks terms by searching as the person types. By default it stores each term's ID, which follows a term if it is renamed. Give `storeAs: "slug"` to store the slug instead, the short form in the term's address such as `rivers-state-budget`. A slug is what your `save()` receives. The form shows a hint that your plugin saves slugs. If a term is renamed or deleted, the stored slug stays as it was and the form warns about it; a slug no term has any more is refused when the person saves, so they choose the term again.
 
