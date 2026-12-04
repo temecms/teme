@@ -5,7 +5,7 @@
  * and the person generating it.
  *
  * @package Teme
- * @since   1.11.0
+ * @since   next
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ use Teme\Contracts\Operations\OperationInput;
 /**
  * One secret to generate, in a settings group, for the person who asks.
  *
- * @since 1.11.0
+ * @since next
  */
 final readonly class GenerateSettingSecretInput implements OperationInput
 {
@@ -28,7 +28,7 @@ final readonly class GenerateSettingSecretInput implements OperationInput
         public ?string $actorId,
     ) {}
 
-    /** @since 1.11.0 */
+    /** @since next */
     public function actorId(): ?string
     {
         return $this->actorId;

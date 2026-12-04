@@ -70,7 +70,7 @@ enum SettingType: string
     /**
      * A time of day, stored as `HH:MM` in 24-hour time, or `''` when unset.
      *
-     * @since 1.11.0
+     * @since next
      */
     case Time = 'time';
 
