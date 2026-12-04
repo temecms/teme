@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use App\Domain\Feeds\Feed;
 use App\Domain\Feeds\FeedBuilder;
+use App\Domain\Feeds\FeedImage;
+use App\Domain\Feeds\FeedItem;
 use App\Domain\Feeds\FeedSubject;
 use App\Domain\Feeds\Rss2;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -82,4 +85,15 @@ it('puts no picture in the body of an excerpt feed, but still gives the enclosur
     expect($feed->items[0]->html)->toBeNull()
         ->and($xml->evaluate('count(//item/content:encoded)'))->toBe(0.0)
         ->and($xml->evaluate('count(//item/enclosure)'))->toBe(1.0);
+});
+
+it('gives no enclosure for a picture whose size was not recorded, and keeps its media:content', function (): void {
+    $image = new FeedImage('https://example.test/storage/picture.webp', 'image/webp', 1200, 675, 0);
+    $item = new FeedItem('teme:content/1', 'No size', 'https://example.test/no-size/', null, CarbonImmutable::now(), [], 'Summary.', null, $image);
+    $feed = new Feed('Site', 'https://example.test/', 'https://example.test/feed/', 'Site', 'en', null, [$item], 'noindex, follow');
+
+    $xml = feedParse((new Rss2)->render($feed));
+
+    expect($xml->evaluate('count(//item/enclosure)'))->toBe(0.0)
+        ->and($xml->evaluate('count(//item/media:content)'))->toBe(1.0);
 });
