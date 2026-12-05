@@ -36,6 +36,7 @@ use App\Domain\Plugins\Scripts\ScriptSize;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
+use App\Domain\Plugins\Tools\DeclaredTool;
 use App\Domain\Plugins\Types\PluginTypesReport;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use Illuminate\Support\Facades\DB;
@@ -99,6 +100,7 @@ final readonly class PluginsScreen
             $notices = $manifest === null ? [] : array_column(DeclaredNotices::of($manifest), 'label');
             $securityKinds = $manifest === null ? [] : array_values(DeclaredSecurityKinds::of($manifest));
             $downloadBytes = $manifest === null ? null : DeclaredDownloads::declared($manifest);
+            $tools = $manifest === null ? [] : DeclaredTool::all($manifest);
 
             return [
                 'name' => $row->name,
@@ -122,11 +124,13 @@ final readonly class PluginsScreen
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
                 'hasSettings' => $this->labels($manifest?->contributes()['settings'] ?? null) !== [],
                 'adds' => $this->places($manifest, $words, $locale),
+                // Each tool it offers on the management API, for the dialog's "Tools it offers" (issue 785).
+                'tools' => $this->toolRows($manifest, $tools, $words, $locale),
                 // Every setting's label, shown in a collapsed part of the consent and details dialogs, never as a line of its own (issue 877).
                 'settings' => array_map(fn (string $label): string => $words->text($label, $locale), $this->labels($manifest?->contributes()['settings'] ?? null)),
                 'agreedVersion' => $record?->version,
                 'agreed' => [
-                    ...$this->accessLines($row->consent['capabilities'] ?? [], $row->consent['hosts'] ?? [], [], [], $row->consent['routes'] ?? [], [], Consent::agreedImports($row->consent), false, array_values(array_filter($aiTasks, fn (DeclaredAiTask $task): bool => array_key_exists($task->id, is_array($row->consent['aiTasks'] ?? null) ? $row->consent['aiTasks'] : []))), notices: $notices, securityKinds: $securityKinds, downloadBytes: isset($row->consent['downloads']) ? $row->consent['downloads']['maxBytes'] : null),
+                    ...$this->accessLines($row->consent['capabilities'] ?? [], $row->consent['hosts'] ?? [], [], [], $row->consent['routes'] ?? [], [], Consent::agreedImports($row->consent), false, array_values(array_filter($aiTasks, fn (DeclaredAiTask $task): bool => array_key_exists($task->id, is_array($row->consent['aiTasks'] ?? null) ? $row->consent['aiTasks'] : []))), notices: $notices, securityKinds: $securityKinds, downloadBytes: isset($row->consent['downloads']) ? $row->consent['downloads']['maxBytes'] : null, tools: count($tools)),
                     ...$this->insertionHostsLine($this->agreedInsertionHosts($row->consent), false),
                     ...$this->permissionLines($manifest, (array) ($row->consent['permissions'] ?? []), false),
                     ...$this->panelLines($manifest, $row->consent['capabilities'] ?? []),
@@ -148,6 +152,7 @@ final readonly class PluginsScreen
                     notices: $notices,
                     securityKinds: $securityKinds,
                     downloadBytes: $downloadBytes,
+                    tools: count($tools),
                 ), ...$this->insertionHostsLine(
                     $manifest === null ? [] : array_merge(...array_values(Consent::declaredInsertionHosts($manifest))),
                     $row->consent !== [] && ($row->added['insertionHosts'] ?? []) !== [],
@@ -206,6 +211,33 @@ final readonly class PluginsScreen
         }
 
         return $lines;
+    }
+
+    /**
+     * Each tool the manifest declares, as the consent dialog lists it: its
+     * label and description, whether it changes things, and the permission a
+     * person needs, by its label for one of the plugin's own and its name
+     * for one of Teme's; null when only administrators may run it.
+     *
+     * @param  list<DeclaredTool>  $tools
+     *
+     * @return list<array{id: string, label: string, description: string, writes: bool, permission: string|null}>
+     */
+    private function toolRows(?Manifest $manifest, array $tools, ManifestText $words, string $locale): array
+    {
+        $own = [];
+
+        foreach ($manifest === null ? [] : PluginPermissions::declared($manifest) as $permission) {
+            $own[$permission['id']] = $words->text($permission['label'], $locale);
+        }
+
+        return array_map(fn (DeclaredTool $tool): array => [
+            'id' => $tool->id,
+            'label' => $words->text($tool->label, $locale),
+            'description' => $words->text($tool->description, $locale),
+            'writes' => $tool->writes(),
+            'permission' => $tool->permission === null ? null : ($own[$tool->permission] ?? $tool->permission),
+        ], $tools);
     }
 
     /**
@@ -453,14 +485,15 @@ final readonly class PluginsScreen
      * @param  list<string>  $newAiTasks
      * @param  list<string>  $notices  the labels of the kinds of notice it declares
      * @param  list<string>  $securityKinds  the labels of the kinds of security log line it declares
+     * @param  int  $tools  how many tools it declares (issue 785)
      *
      * @return list<array{words: string, new: bool}>
      */
-    private function accessLines(array $capabilities, array $hosts, array $newCapabilities, array $newHosts = [], array $routes = [], array $newRoutes = [], array $imports = [], bool $newImports = false, array $aiTasks = [], array $newAiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null): array
+    private function accessLines(array $capabilities, array $hosts, array $newCapabilities, array $newHosts = [], array $routes = [], array $newRoutes = [], array $imports = [], bool $newImports = false, array $aiTasks = [], array $newAiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null, int $tools = 0): array
     {
         $labels = array_map(fn (DeclaredAiTask $task): string => $task->label, $aiTasks);
         $lines = array_map(fn (string $capability): array => [
-            'words' => PluginWords::capability($capability, $hosts, $imports, $labels, $notices, $securityKinds, $downloadBytes),
+            'words' => PluginWords::capability($capability, $hosts, $imports, $labels, $notices, $securityKinds, $downloadBytes, $tools),
             'new' => in_array($capability, $newCapabilities, true) || ($capability === 'http' && $newHosts !== []) || ($capability === Capability::ImportWordPress->value && $newImports),
         ], $capabilities);
 

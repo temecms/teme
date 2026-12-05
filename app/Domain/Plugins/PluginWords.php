@@ -55,8 +55,9 @@ final readonly class PluginWords
      * @param  list<string>  $notices  the labels of the kinds of notice it declares
      * @param  list<string>  $securityKinds  the labels of the kinds of security log line it declares
      * @param  int|null  $downloadBytes  the largest file its downloads may hold, when its manifest declares one
+     * @param  int  $tools  how many tools it declares (issue 785)
      */
-    public static function capability(string $capability, array $hosts = [], array $imports = [], array $aiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null): string
+    public static function capability(string $capability, array $hosts = [], array $imports = [], array $aiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null, int $tools = 0): string
     {
         return self::core(fn (): string => match ($capability) {
             Capability::Ai->value => __('Use your site’s AI connection (Settings › AI) for: :tasks. What it sends goes to the AI service chosen there, and it spends your site’s AI budget.', ['tasks' => implode(', ', $aiTasks)]),
@@ -89,6 +90,7 @@ final readonly class PluginWords
             Capability::SecurityLog->value => __('Write lines into your site’s security log under its own name: :kinds', ['kinds' => implode('; ', $securityKinds)]),
             Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
             Capability::SiteScripts->value => __('Run its own code in visitors’ browsers on the pages that show its output'),
+            Capability::Tools->value => trans_choice('Offer :count tool that can be run from the management API|Offer :count tools that can be run from the management API', $tools, ['count' => $tools]),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             default => $capability,
         });
