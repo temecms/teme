@@ -101,6 +101,7 @@ const BlockKeys = Extension.create({
                                 .extendMarkRange('link')
                                 .unsetLink()
                                 .run();
+                            event.stopPropagation();
 
                             return true;
                         }

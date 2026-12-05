@@ -51,6 +51,11 @@ final class LinkSummary
 
         $url = app(LinkResolver::class)->target($kind, $id);
 
+        // A path is given the site's public address, as the editor knows it, so Open never lands on a path of the admin's own origin.
+        if ($url !== null && str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            $url = rtrim(url('/'), '/').$url;
+        }
+
         return [...$found, 'url' => $url === null ? null : $url.$target['place']];
     }
 

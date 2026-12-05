@@ -83,6 +83,22 @@ beforeEach(function (): void {
     // The bubble's rectangle against the link's, as numbers: how far below the link's bottom, and how far from its left.
     $this->lbGap = "(() => { const bubble = document.querySelector('[data-test=\"link-bubble\"]').getBoundingClientRect(); const link = document.querySelector('.teme-prose a').getBoundingClientRect(); return [Math.round(bubble.top - link.bottom), Math.round(bubble.left - link.left)]; })()";
 
+    // Waits in the browser until a save newer than $before has landed, then gives the link on $word in the autosave.
+    $this->lbSavedAt = fn (mixed $page): mixed => $page->script("document.querySelector('[data-test=\"save-state\"]').dataset.savedAt ?? null");
+    $this->lbSavedLinkSince = function (mixed $page, mixed $before, string $word): ?array {
+        cmWaitUntil($page, "(() => { const state = document.querySelector('[data-test=\"save-state\"]'); return state.dataset.state === 'saved' && (state.dataset.savedAt ?? null) !== ".json_encode($before, JSON_THROW_ON_ERROR).'; })()');
+
+        foreach (ContentAutosave::query()->where('content_id', $this->item->id)->value('document')['content'][0]['content'] ?? [] as $run) {
+            foreach ($run['marks'] ?? [] as $mark) {
+                if ($mark['type'] === 'link' && ($run['text'] ?? '') === $word) {
+                    return $mark['attrs'];
+                }
+            }
+        }
+
+        return null;
+    };
+
     $this->lbSavedLink = function (): ?array {
         $runs = ContentAutosave::query()->where('content_id', $this->item->id)->value('document')['content'][0]['content'] ?? [];
 
@@ -144,7 +160,8 @@ it('opens an internal link at its public page, resolved from the stored id', fun
     $page = ($this->lbOpen)("teme:content/{$this->festival->id}");
     $page->script(($this->lbSelect)(false));
 
-    cmWaitUntil($page, "document.querySelector('{$this->lbBubble} a')?.getAttribute('href')?.includes('harbour-festival')");
+    // The full address: this site's origin and the item's path.
+    cmWaitUntil($page, "document.querySelector('{$this->lbBubble} a')?.href === location.origin + '/harbour-festival/'");
     $page->assertScript("document.querySelector('{$this->lbBubble} a').getAttribute('target')", '_blank');
 });
 
@@ -181,10 +198,11 @@ it('edits where the link goes, in the same place, saying what it now links to', 
     cmWaitUntil($page, "document.querySelectorAll('[data-slot=\"combobox-item\"]').length === 1");
     $page->page()->locator(':focus')->press('ArrowDown');
     $page->page()->locator(':focus')->press('Enter');
+    $before = ($this->lbSavedAt)($page);
     $page->click('[data-test="link-editor"] button:text-is("Apply")');
     cmWaitUntil($page, "document.querySelector('.teme-prose a')?.getAttribute('href') === 'teme:content/{$this->festival->id}'");
 
-    expect(($this->lbSavedLink)() === null || str_starts_with((string) ($this->lbSavedLink)()['href'], 'teme:'))->toBeTrue();
+    expect(($this->lbSavedLinkSince)($page, $before, 'timetable')['href'] ?? null)->toBe("teme:content/{$this->festival->id}");
 });
 
 it('opens the form with Ctrl K at the caret, not under the toolbar button, when nothing is selected', function (): void {
@@ -196,21 +214,51 @@ it('opens the form with Ctrl K at the caret, not under the toolbar button, when 
     $page->assertScript("(() => { const caret = getSelection().getRangeAt(0).getBoundingClientRect(); const form = document.querySelector('[data-test=\"link-editor\"]').getBoundingClientRect(); const toolbar = document.querySelector('[aria-label=\"Link\"]').getBoundingClientRect(); return form.top >= caret.bottom - 2 && form.top - caret.bottom < 40 && Math.abs(form.left - caret.left) < 20 && Math.abs(form.top - toolbar.bottom) > 40; })()", true);
 });
 
-it('closes on Esc and returns focus to the text', function (): void {
+it('closes on Esc from a button in the bubble, returning focus to the text with the link still selected', function (): void {
     $page = ($this->lbOpen)('https://example.org/tide');
-    $page->script(($this->lbSelect)(false));
+    $page->script(($this->lbSelect)(true));
     cmWaitUntil($page, "document.querySelector('{$this->lbBubble}') !== null");
 
-    $page->keys('.teme-prose', 'Escape');
-    cmWaitUntil($page, "document.querySelector('{$this->lbBubble}') === null && document.activeElement === document.querySelector('.teme-prose')");
-    $page->assertScript("document.querySelector('.teme-prose a')?.getAttribute('href')", 'https://example.org/tide');
+    // Tab from the text into the bubble: focus is on Edit, not in the text.
+    $page->page()->locator(':focus')->press('Tab');
+    cmWaitUntil($page, "document.querySelector('{$this->lbBubble}').contains(document.activeElement)");
 
-    // The form closes the same way.
+    $page->page()->locator(':focus')->press('Escape');
+    cmWaitUntil($page, "document.querySelector('{$this->lbBubble}') === null && document.activeElement === document.querySelector('.teme-prose')");
+    $page->assertScript('getSelection().toString()', 'timetable')
+        ->assertScript("document.querySelector('.teme-prose a')?.getAttribute('href')", 'https://example.org/tide');
+});
+
+it('closes the form on Esc from inside it, returning focus to the text with the link still selected', function (): void {
+    $page = ($this->lbOpen)('https://example.org/tide');
+    $page->script(($this->lbSelect)(true));
+    $page->keys('.teme-prose', 'Control+k');
+    cmWaitUntil($page, "document.activeElement === document.querySelector('[data-test=\"link-editor\"] [data-slot=\"combobox-trigger\"]')");
+
+    $page->page()->locator(':focus')->press('Escape');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"link-editor\"]') === null && document.querySelector('{$this->lbBubble}') === null && document.activeElement === document.querySelector('.teme-prose')");
+    $page->assertScript('getSelection().toString()', 'timetable');
+});
+
+it('writes a link at the caret with Ctrl K when nothing is selected, keeping the target\'s id', function (): void {
+    $page = ($this->lbOpen)(null);
     $page->script(($this->lbSelect)(false));
     $page->keys('.teme-prose', 'Control+k');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"link-editor\"]') !== null");
-    $page->page()->locator(':focus')->press('Escape');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"link-editor\"]') === null && document.activeElement === document.querySelector('.teme-prose')");
+    cmWaitUntil($page, "document.activeElement === document.querySelector('[data-test=\"link-editor\"] [data-slot=\"combobox-trigger\"]')");
+
+    $page->page()->locator(':focus')->press('ArrowDown');
+    cmWaitUntil($page, "document.activeElement?.getAttribute('data-slot') === 'combobox-input'");
+    $page->page()->locator(':focus')->type('festiv');
+    cmWaitUntil($page, "document.querySelectorAll('[data-slot=\"combobox-item\"]').length === 1");
+    $page->page()->locator(':focus')->press('ArrowDown');
+    $page->page()->locator(':focus')->press('Enter');
+    $before = ($this->lbSavedAt)($page);
+    $page->click('[data-test="link-editor"] button:text-is("Apply")');
+
+    cmWaitUntil($page, "document.querySelector('.teme-prose a')?.textContent === 'Harbour festival'");
+    $page->assertScript("document.querySelector('.teme-prose a').getAttribute('href')", "teme:content/{$this->festival->id}");
+
+    expect(($this->lbSavedLinkSince)($page, $before, 'Harbour festival')['href'] ?? null)->toBe("teme:content/{$this->festival->id}");
 });
 
 it('keeps the selection when the Link menu opens, so the link lands on the selected word', function (): void {

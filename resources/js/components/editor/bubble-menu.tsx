@@ -1,4 +1,4 @@
-// Later (I-200): extensions contribute entries to the bubble's More group.
+// Extensions will contribute entries to the bubble's More group.
 import { Content as MenuContent } from '@radix-ui/react-dropdown-menu';
 import { isNodeSelection } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
@@ -187,7 +187,7 @@ export function BubbleMenu({ editor }: { editor: Editor }) {
                             <RemoveFormatting />
                             {__('Clear formatting')}
                         </DropdownMenuItem>
-                        {/* Later (I-200): a plugin's selection buttons, drawn by core under a "From plugins" heading, once there are any. */}
+                        {/* A plugin's selection buttons, drawn by core under a "From plugins" heading, once there are any. */}
                     </MenuContent>
                 </DropdownMenu>
                 <RewriteMenu editor={editor} />

@@ -31,10 +31,13 @@ function LinkView({
     href,
     onEdit,
     onRemove,
+    onClose,
 }: {
     href: string;
     onEdit: () => void;
     onRemove: () => void;
+    /** Esc, from any button in the bubble. */
+    onClose: () => void;
 }) {
     const summary = useLinkSummary(href);
     const target = describeLink(href, summary);
@@ -45,6 +48,13 @@ function LinkView({
             role="group"
             aria-label={__('Where this link goes')}
             className="bg-surface shadow-float relative z-(--z-float) grid w-80 max-w-full gap-2 rounded-lg p-3"
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onClose();
+                }
+            }}
         >
             <div className="grid gap-0.5">
                 <p
@@ -167,6 +177,27 @@ export function LinkBubble({
             }
         };
         const keys = (event: KeyboardEvent): void => {
+            // Tab from a link goes into its bubble; Esc there comes back.
+            if (
+                event.key === 'Tab' &&
+                !event.shiftKey &&
+                !editingRef.current &&
+                !dismissed.current &&
+                editor.isActive('link')
+            ) {
+                const first = document.querySelector<HTMLElement>(
+                    '[data-test="link-bubble"] button, [data-test="link-bubble"] a',
+                );
+
+                if (first !== null && first !== undefined) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    first.focus();
+                }
+
+                return;
+            }
+
             if (
                 event.key === 'Escape' &&
                 !editingRef.current &&
@@ -183,13 +214,14 @@ export function LinkBubble({
         };
 
         dom.addEventListener(EDIT_LINK, asked);
-        dom.addEventListener('keydown', keys);
+        // In the capture phase, ahead of the editor's own Tab, which goes to the block's handle.
+        dom.addEventListener('keydown', keys, true);
         editor.on('focus', back);
         editor.on('selectionUpdate', moved);
 
         return () => {
             dom.removeEventListener(EDIT_LINK, asked);
-            dom.removeEventListener('keydown', keys);
+            dom.removeEventListener('keydown', keys, true);
             editor.off('focus', back);
             editor.off('selectionUpdate', moved);
         };
@@ -275,6 +307,10 @@ export function LinkBubble({
                 <LinkView
                     href={href}
                     onEdit={startEditing}
+                    onClose={() => {
+                        cancel();
+                        editor.commands.focus();
+                    }}
                     onRemove={() => {
                         editor
                             .chain()

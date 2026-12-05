@@ -21,7 +21,7 @@ it('says where a link by id leads: its title, its kind and its public address no
         ->assertOk()
         ->assertJsonPath('title', 'Harbour festival')
         ->assertJsonPath('kind', 'Post')
-        ->assertJsonPath('url', '/harbour-festival/#tickets');
+        ->assertJsonPath('url', rtrim(url('/'), '/').'/harbour-festival/#tickets');
 });
 
 it('answers nothing for an outside address or an item that is gone', function (): void {
