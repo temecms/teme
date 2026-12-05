@@ -55,7 +55,7 @@ Each entry is the plugin's code and the output, `code:card:<id>`, `code:insertio
 
 ## In a region drawn from a width
 
-A theme's region can wait for a viewport width, and core's own script then fetches its content once the viewport is wide enough. When that content draws a plugin's card, the fetched fragment carries the card's script and stylesheet links too, as the page would give them, under the same rules. Core's script adds the stylesheet to the head unless the page already links it, puts the region's content in place, and then adds the script once. A script the page already carries, because the same card is drawn in the page itself, isn't added again, so it runs once.
+A theme's region can wait for a viewport width, and core's own script then fetches its content once the viewport is wide enough. The page doesn't link the script of a card drawn only in such a region, so below the width the script never loads. The page's policy still allows the origins the plugin's csp names, ready for it. When the region loads, its fragment carries the card's script and stylesheet links, as the page would give them, under the same rules. Core's script adds the stylesheet to the head unless the page already links it, puts the region's content in place, and then adds the script, so the script finds the card. A script the page already carries, because the same card is drawn in the page itself, isn't added again, so it runs once.
 
 ## Size
 

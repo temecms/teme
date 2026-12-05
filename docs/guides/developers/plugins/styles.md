@@ -37,7 +37,7 @@ The sheet is sent wrapped in `@layer teme.plugins`, so a theme's own rules win o
 
 When a page draws a card or an insertion of a plugin, Teme records that output. The page's head then links that plugin's sheet for the output. Head, body-start and body-end insertions are declared before the head is written, so their sheets are linked in the head. A fixed-edge insertion is drawn after the body, so its sheet is linked once, after the body's end. A stylesheet for an output the page does not draw is not linked, and neither is one Teme refuses.
 
-A region that waits for a viewport width is fetched by core's own script once the viewport is wide enough. Its fragment carries the stylesheets of the plugin outputs it draws, as the page would link them, and core's script adds each to the head unless the page already links it.
+A region that waits for a viewport width is fetched by core's own script once the viewport is wide enough. The page links the stylesheets of the plugin outputs drawn there all the same, so the region is styled the moment it fills. Its fragment carries them too, as the page would link them, and core's script adds each to the head unless the page already links it.
 
 ## Styling in the right place
 
