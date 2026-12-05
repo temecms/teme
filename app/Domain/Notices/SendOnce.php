@@ -7,7 +7,7 @@
  * rather than repeated.
  *
  * @package Teme
- * @since   next
+ * @since   1.15.1
  * @license MIT
  */
 
