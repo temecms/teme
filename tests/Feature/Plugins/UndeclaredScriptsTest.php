@@ -53,8 +53,7 @@ beforeEach(function (): void {
     $this->undeclared = fn (): array => array_values(array_filter(hkFaults(), fn (array $fault): bool => $fault['id'] === 'scripts#undeclared'));
     // A page view as the server makes it: drawn, sent, and then the work kept for after the answer.
     $this->view = function (): void {
-        // The page still draws the plugin's markup, script and all: the warning never stops it.
-        addrGet('/harbour-story/')->assertOk()->assertSee('https://widgets.example/w.js', false);
+        addrGet('/harbour-story/')->assertOk();
         app()->terminate();
     };
     $this->kept = fn (): array => PluginRecord::query()->where('name', 'tests/billboard')->firstOrFail()->faults;
@@ -69,6 +68,9 @@ afterEach(function (): void {
 it('keeps an insertion’s undeclared script on the plugin’s row once for its version, however many pages draw it', function (): void {
     Billboard::$gives = [new PageInsertion('billboard.top', PagePosition::bodyStart(), '<div data-test="widget">Widget</div><script src="https://widgets.example/w.js"></script>')];
 
+    // The page still draws the plugin's markup, script and all: the warning never stops it.
+    addrGet('/harbour-story/')->assertOk()->assertSee('https://widgets.example/w.js', false);
+    app()->terminate();
     ($this->view)();
     ($this->view)();
 
