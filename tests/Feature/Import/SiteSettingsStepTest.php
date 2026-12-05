@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Domain\Addresses\AddressSettings;
 use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Settings\SitemapAddresses;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
 use App\Domain\Import\Queries\ImportScreen;
+use App\Domain\Seo\SearchAndSocial;
+use App\Domain\Seo\SocialCards;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Models\User;
@@ -216,4 +219,96 @@ it('says nothing of a front page that has content of its own, or that was empty 
     DB::table('content_revisions')->where('id', DB::table('contents')->where('id', $home->id)->value('published_revision_id'))->update(['document' => json_encode(['type' => 'doc', 'content' => []])]);
 
     expect(ssCodes(ssRun($this->source, $this->run, (new OldSite)->options(['show_on_front' => 'page', 'page_on_front' => '2']))))->not->toContain('setting.front-page-empty');
+});
+
+/**
+ * An image the import made of the old site's attachment $id, mapped as the media phase maps one.
+ */
+function ssPicture(string $source, string $run, User $admin, int $id): string
+{
+    $media = pageImage($admin, 300, 300);
+    ImportRecords::entry($source, $run, 'attachment', (string) $id, 'created', ['teme_type' => 'media', 'teme_id' => $media->id]);
+
+    return $media->id;
+}
+
+it('maps the old site’s icon and custom_logo to the media the import made (issue 22)', function (): void {
+    $icon = ssPicture($this->source, $this->run, $this->admin, 41);
+    $logo = ssPicture($this->source, $this->run, $this->admin, 42);
+    $companion = json_decode((string) file_get_contents(base_path('tests/Fixtures/Import/Companion/settings.json')), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($companion['options'])->toHaveKey('custom_logo');
+
+    $said = ssRun($this->source, $this->run, (new OldSite)->options(['site_icon' => '41', 'custom_logo' => '42']));
+    $settings = app(SettingsReader::class);
+
+    expect($settings->string('design', 'site_icon'))->toBe($icon)
+        ->and($settings->string('design', 'site_logo'))->toBe($logo)
+        ->and(ssCodes($said))->not->toContain(SiteSettingsStep::PICTURE_MISSING);
+});
+
+it('leaves the logo alone when the companion sends no custom_logo', function (): void {
+    $logo = pageImage($this->admin, 300, 300);
+    cmSettings(['site_logo' => $logo->id], 'design');
+
+    ssRun($this->source, $this->run, new OldSite);
+
+    expect(app(SettingsReader::class)->string('design', 'site_logo'))->toBe($logo->id);
+});
+
+it('fills the default social image from Yoast or Rank Math only while it is empty here (issue 22)', function (string $plugin, string $option): void {
+    $picture = ssPicture($this->source, $this->run, $this->admin, 51);
+
+    ssRun($this->source, $this->run, (new OldSite)->options([$option => '51'], 'en_GB', $plugin));
+
+    expect(app(SettingsReader::class)->string(SearchAndSocial::KEY, SocialCards::DEFAULT_IMAGE))->toBe($picture);
+})->with([
+    'Yoast SEO' => ['yoast', 'og_default_image_id'],
+    'Rank Math' => ['rank_math', 'open_graph_image_id'],
+]);
+
+it('keeps a default social image chosen here before the import', function (): void {
+    $own = pageImage($this->admin, 300, 300);
+    cmSettings([SocialCards::DEFAULT_IMAGE => $own->id], SearchAndSocial::KEY);
+    ssPicture($this->source, $this->run, $this->admin, 51);
+
+    ssRun($this->source, $this->run, (new OldSite)->options(['og_default_image_id' => '51'], 'en_GB', 'yoast'));
+
+    expect(app(SettingsReader::class)->string(SearchAndSocial::KEY, SocialCards::DEFAULT_IMAGE))->toBe($own->id);
+});
+
+it('keeps a logo changed here since the last import', function (): void {
+    ssPicture($this->source, $this->run, $this->admin, 42);
+    ssRun($this->source, $this->run, (new OldSite)->options(['custom_logo' => '42']));
+    $mine = pageImage($this->admin, 300, 300);
+    cmSettings(['site_logo' => $mine->id], 'design');
+
+    $said = ssRun($this->source, $this->run, (new OldSite)->options(['custom_logo' => '42']));
+
+    expect(app(SettingsReader::class)->string('design', 'site_logo'))->toBe($mine->id)
+        ->and(collect($said)->firstWhere('code', 'setting.kept-here')?->message)->toBe('Changed here since the last import, so kept as they are: Logo.');
+});
+
+it('says when the old site’s logo, icon or default social image is a picture the import didn’t bring', function (): void {
+    $said = ssRun($this->source, $this->run, (new OldSite)->options(['site_icon' => '61', 'custom_logo' => '62', 'og_default_image_id' => '63'], 'en_GB', 'yoast'));
+    $missing = collect($said)->where('code', SiteSettingsStep::PICTURE_MISSING)->pluck('message')->values()->all();
+
+    expect($missing)->toBe([
+        'The old site’s icon was a picture the import didn’t bring, so it isn’t set here. Choose one in Settings › Design.',
+        'The old site’s logo was a picture the import didn’t bring, so it isn’t set here. Choose one in Settings › Design.',
+        'The old site’s default social image was a picture the import didn’t bring, so it isn’t set here. Choose one in Settings › Search and social.',
+    ])
+        ->and(app(SettingsReader::class)->string('design', 'site_logo'))->toBe('');
+});
+
+it('says a file import can’t tell which picture was the logo or icon', function (): void {
+    $said = scElevated(function (): array {
+        $context = OldSite::context($this->source, $this->run);
+        $file = new ImportContext($context->runId, $context->sourceId, $context->kind, $context->actor, null, 0, [], (string) Str::ulid());
+
+        return OldSite::walk(app(SiteSettingsStep::class), $file, new OldSite);
+    });
+
+    expect(ssCodes($said))->toBe([SiteSettingsStep::PICTURES_FROM_FILE])
+        ->and($said[0]->message)->toBe('An export file doesn’t say which picture was the logo or icon: choose them in Settings › Design.');
 });

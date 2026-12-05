@@ -37,6 +37,7 @@ The plan lists what isn't in an export file, under **Not in an export file**:
 - **Redirects made by plugins**: each item's own address comes across. Redirects kept by a plugin such as Redirection don't.
 - **Custom types Teme doesn’t have**: their items stay behind until the site has such a type. Add one with a plugin or a types file, then import again. WordPress’s own records, such as a theme’s custom CSS, styles and templates, aren’t content and are never listed.
 - **Widgets and theme settings**: set up in Teme’s theme.
+- The logo and the site icon: the file doesn’t say which picture was which. Choose them in the theme’s settings, under Logo and icon; the report reminds you.
 - **Spam comments**: WordPress leaves them out of the export.
 
 To bring these too, [connect the live site](import-from-a-live-site.md) with Teme Companion instead.

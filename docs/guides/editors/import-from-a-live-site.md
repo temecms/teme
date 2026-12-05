@@ -139,6 +139,6 @@ Some things stay behind, and the plan or the report says so:
 - *Custom types and custom taxonomies*: Teme can't import them from a live site yet. Their addresses would answer "not found" after the switch.
 - *Layouts made by other plugins*: blocks from a page builder or a blocks plugin that Teme can't turn into its own come across as an *Imported content* card holding their markup as it was. You can read it, move it or delete it. WordPress's own layout blocks, such as columns and groups, keep what they held, in order, without their layout: Teme's theme owns the layout. Blocks WordPress drew when the page loaded, such as the latest posts, are left out, since the theme does that job.
 - *Data that plugins kept for themselves*: it comes across only when a plugin installed on Teme says it imports that plugin's data. Otherwise it stays behind.
-- *Widgets and theme settings*: set up in Teme's theme.
+- *Widgets and theme settings*: set up in Teme's theme. The site's logo and icon do come across, and so does the SEO plugin's default social image when Teme has none yet; the report says when one was a picture the import didn't bring.
 - *Subscribers*: readers can't have accounts on Teme yet. Their comments come across, and those who have published posts come as contributors.
 - *Revisions*: earlier versions stay in WordPress.
