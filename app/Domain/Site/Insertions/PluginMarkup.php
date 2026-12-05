@@ -50,7 +50,7 @@ final readonly class PluginMarkup
 
         $policy->allowScriptHashes($cleaned['scripts']);
 
-        // A script written straight into the markup, not declared, is a warning on the plugin's row (issue 783).
+        // A script written straight into the markup, not declared, is a warning on the plugin's row.
         if ($code !== null) {
             $this->container->make(UndeclaredScripts::class)->check($code, $cleaned['html']);
         }

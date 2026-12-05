@@ -46,7 +46,7 @@ final class RegionFragmentController extends Controller
         $pageLanguage->use($shown);
         $html = trim($draw->html($theme, (string) $name, $declaration));
 
-        // The stylesheets and scripts of the plugin outputs it drew, for core's script to add to the page (issue 783).
+        // The stylesheets and scripts of the plugin outputs it drew, for core's script to add to the page.
         if ($html !== '') {
             $html .= $assets->html();
         }

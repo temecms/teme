@@ -70,7 +70,7 @@ final readonly class RegionDrawing
         // A region that waits for a width is drawn here all the same: its cards' styles and its scripts' hashes and hosts are
         // noted for this page's head and policy, though the component prints only a placeholder (docs/guides/developers/themes/regions.md).
         $waitsForWidth = $declared && ($declaration['minWidth'] ?? null) !== null;
-        // Its plugin outputs are kept apart, so their scripts come with the region's fragment rather than the page (issue 783).
+        // Its plugin outputs are kept apart, so their scripts come with the region's fragment rather than the page.
         $html = ! $declared ? '' : ($waitsForWidth
             ? app(PluginStyleUsage::class)->whileWaiting(fn (): string => $this->draw->html($theme, $name, $declaration))
             : $this->draw->html($theme, $name, $declaration));

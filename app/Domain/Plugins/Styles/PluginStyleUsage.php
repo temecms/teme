@@ -63,7 +63,7 @@ final class PluginStyleUsage
 
     /**
      * Draws a region that waits for a viewport width: what it records is kept apart, since the page
-     * carries only its placeholder and core's script adds its scripts once it loads (issue 783).
+     * carries only its placeholder and core's script adds its scripts once it loads.
      *
      * @template T
      *
