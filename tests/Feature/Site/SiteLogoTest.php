@@ -165,3 +165,22 @@ it('says on Settings › Design whether the active theme draws the logo, and a t
 
     expect(app(DesignScreen::class)->data()['themeShowsLogo'])->toBeTrue();
 });
+
+it('refuses an SVG logo by its type, though the library holds it as an image', function (): void {
+    $svg = pageImage($this->admin, 300, 300);
+    DB::table('media')->where('id', $svg->id)->update(['mime_type' => 'image/svg+xml']);
+
+    expect(fn () => siteLogoPublish($this->admin, $svg->id))->toThrow(ValidationException::class, 'The logo must be a PNG, JPEG or WebP picture.')
+        ->and(app(SettingsReader::class)->string('design', 'site_logo'))->toBe('');
+});
+
+it('gives the Organization a site logo of exactly 112 pixels, but not one a pixel short either way', function (int $width, int $height, bool $taken): void {
+    cmSettings(['publisher_type' => 'Organization'], SearchAndSocial::KEY);
+    siteLogoPublish($this->admin, pageImage($this->admin, $width, $height)->id);
+
+    expect(array_key_exists('logo', sdNode(sdGraph('/'), 'http://localhost/#organization') ?? []))->toBe($taken);
+})->with([
+    '112 × 112' => [112, 112, true],
+    '111 × 112' => [111, 112, false],
+    '112 × 111' => [112, 111, false],
+]);
