@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentAutosave;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Contents\Operations\CreateDraft;
+use App\Domain\Contents\Operations\Input\CreateDraftInput;
 use App\Domain\Contents\Operations\Input\SaveAutosaveInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
@@ -12,6 +14,7 @@ use App\Domain\Contents\Operations\SaveAutosave;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\Fields\FieldValidator;
 use App\Domain\Fields\Stored\StoredFields;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -112,7 +115,7 @@ it('keeps a choice taken off the list while the item doesn’t change it, and re
 
     expect(fbkWorking($rated)[FBK_RATING])->toBe('pg')
         ->and(fn () => fbkSave($unrated, $this->editor, [FBK_RATING => 'pg']))
-        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey(FBK_RATING));
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey('fields.'.FBK_RATING));
 });
 
 it('still refuses a key the type has never had', function (): void {
@@ -154,4 +157,21 @@ it('keeps the value of a field whose stored row can’t be read, through every s
 
     expect(fbkWorking($movie))->toMatchArray([FBK_TAGLINE => 'Second contact', FBK_TRAILER => 'https://a.test/t'])
         ->and(app(FieldRegistry::class)->unreadable('movie'))->toBe([['key' => FBK_TRAILER, 'handle' => 'trailer_url', 'reason' => '[label] is missing.']]);
+});
+
+it('says a bad value under that field, by fields. and its key, on a save and an autosave (issue 55)', function (): void {
+    $movie = lifecycleDraft($this->editor, 'Arrival', 'movie');
+    $bad = [FBK_TRAILER => 'not an address'];
+
+    expect(fn () => fbkSave($movie, $this->editor, $bad))->toThrow(fn (ValidationException $e) => expect(array_keys($e->errors()))->toBe(['fields.'.FBK_TRAILER]))
+        ->and(fn () => fbkAutosave($movie, $this->editor, $bad))->toThrow(fn (ValidationException $e) => expect(array_keys($e->errors()))->toBe(['fields.'.FBK_TRAILER]));
+});
+
+it('keeps the bare key for the callers that read it: a new draft, an import and the validator itself (issue 55)', function (): void {
+    $bad = [FBK_TRAILER => 'not an address'];
+    $bare = fn (ValidationException $e) => expect(array_keys($e->errors()))->toBe([FBK_TRAILER]);
+
+    expect(fn () => app(CreateDraft::class)->execute(new CreateDraftInput('movie', 'Arrival', ['type' => 'doc', 'content' => []], $bad, (string) $this->editor->id)))->toThrow($bare)
+        ->and(fn () => app(FieldValidator::class)->validate('movie', $bad))->toThrow($bare)
+        ->and(fn () => app(FieldValidator::class)->validate('movie', $bad, imported: true))->toThrow($bare);
 });
