@@ -22,6 +22,9 @@ Since 0.1.0. Registered by `core`.
 | `caption` | nullable, string, max:2000 | — |
 | `credit` | nullable, string, max:255 | — |
 | `width` | in:column,wide,full | `"column"` |
+| `href` | nullable, string, max:2048, regex:/^(?:teme:\|\/\|#\|https?:)/i | — |
+| `newTab` | boolean | `false` |
+| `sponsored` | boolean | `false` |
 
 Refers to: media, by `mediaId`.
 
