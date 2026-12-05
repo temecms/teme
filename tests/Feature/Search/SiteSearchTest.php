@@ -151,6 +151,7 @@ it('finds a rare word through an index of contents, and walks a common one newes
     // so the test asks only that an index of contents is read, never the
     // whole table. Pass the whole plan as the failure message: Pest truncates toContain().
     expect(planReadsIndex($rare, 'contents_\w+', 'contents'))->toBeTrue($rare)
+        ->and(preg_match('/(Index|Recheck) Cond: .*search_tsv @@/', $rare) === 1)->toBeTrue($rare)
         ->and(str_contains($rare, 'contents_published_order'))->toBeFalse($rare)
         ->and(str_contains($rare, 'Seq Scan'))->toBeFalse($rare)
         ->and(str_contains($common, 'using contents_published_order on contents'))->toBeTrue($common)
