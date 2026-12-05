@@ -12,7 +12,7 @@ use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Plugins\Plugin;
 
 /**
- * A fixture plugin that gives each new post a rating before it is saved, and
+ * A fixture plugin that gives a post without a rating one before it is saved, and
  * refuses a save without one, beside the Rating field the test registers
  * under RATING. The browser tests enable it to see both in the admin.
  */
@@ -23,7 +23,7 @@ final class Reviews implements Plugin
 
     public function register(Hooks $hooks): void
     {
-        $hooks->on(BeforeSaveChange::class, fn (SaveDraftValues $values, BeforeSaveChange $save): SaveDraftValues => $save->kind === 'create' && ($values->fields[self::RATING] ?? null) === null
+        $hooks->on(BeforeSaveChange::class, fn (SaveDraftValues $values, BeforeSaveChange $save): SaveDraftValues => ($values->fields[self::RATING] ?? null) === null
             ? $values->withField(self::RATING, 3)
             : $values);
 

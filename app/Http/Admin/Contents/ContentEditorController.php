@@ -111,7 +111,7 @@ final class ContentEditorController extends Controller
      * may send a slug with this request; a live post's address is never
      * changed here (only Update / Publish may).
      */
-    public function checkpoint(Request $request, string $content, CheckpointDraft $checkpoint): JsonResponse
+    public function checkpoint(Request $request, string $content, CheckpointDraft $checkpoint, SaveWarnings $warnings): JsonResponse
     {
         $actorId = (string) $request->user()?->getAuthIdentifier();
         $session = EditorSession::for($content, $actorId);
@@ -124,7 +124,8 @@ final class ContentEditorController extends Controller
             : null;
 
         try {
-            $revisionId = $checkpoint->execute(new CheckpointDraftInput($content, $actorId, $slug));
+            // Only the Save draft the person pressed asks plugins (issue 781); a timed one never does.
+            $revisionId = $checkpoint->execute(new CheckpointDraftInput($content, $actorId, $slug, asked: $request->boolean('asked')));
         } catch (StaleRevisionException) {
             $current = EditorSession::for($content, $actorId)?->workingRevisionId;
             $author = RevisionAuthor::of($current);
@@ -139,8 +140,18 @@ final class ContentEditorController extends Controller
 
         $session = EditorSession::for($content, $actorId);
 
+        // What plugins changed is said beside the save, and the editor takes the values stored.
+        $changed = $warnings->changed();
+        $taken = $warnings->take();
+
         // The address too: a draft's first title may have given it one (I-425).
-        return response()->json(['revisionId' => $revisionId, 'slug' => $session?->slug]);
+        return response()->json([
+            'revisionId' => $revisionId,
+            'slug' => $session?->slug,
+            'warnings' => $taken,
+            // As the editor opens with them, so it shows what plugins left and the next autosave keeps it.
+            'stored' => $changed && $session !== null ? ['title' => $session->title, 'fields' => (object) $session->fields] : null,
+        ]);
     }
 
     /**

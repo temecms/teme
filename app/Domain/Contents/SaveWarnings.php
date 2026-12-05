@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Contents;
 
+use App\Domain\Hooks\TimeBudget;
+use Closure;
+
 /**
  * The warnings plugins gave for the saves of one request. Scoped to the
  * request, so a warning never outlives the save that gave it.
@@ -32,6 +35,12 @@ final class SaveWarnings
 
     /** What plugins changed in the save being checked, kept only once the save goes ahead. */
     private ?string $held = null;
+
+    /** Whether a save kept a sentence saying what plugins changed in it, since the last take(). */
+    private bool $changed = false;
+
+    /** The time the plugins may take on the save being checked, across its change and its check. */
+    private ?TimeBudget $budget = null;
 
     /**
      * Keeps one warning sentence for the save being made, cut to 300
@@ -61,17 +70,78 @@ final class SaveWarnings
     }
 
     /**
-     * Keeps the held sentence for the save that goes ahead, ahead of the
-     * plugins' warnings.
+     * Keeps the held sentence for a save once it is written, ahead of the
+     * plugins' warnings, marks that a plugin changed what was saved, and
+     * ends the save's time budget.
      *
      * @since next
      */
     public function keepHeld(): void
     {
-        if ($this->held !== null) {
-            $this->add($this->held);
-            $this->held = null;
+        $this->budget = null;
+
+        if ($this->held === null) {
+            return;
         }
+
+        array_unshift($this->warnings, mb_substr($this->held, 0, self::MOST_CHARACTERS));
+        $this->warnings = array_slice($this->warnings, 0, self::MOST_PER_SAVE);
+        $this->held = null;
+        $this->changed = true;
+    }
+
+    /**
+     * Returns whether a save since the last take() kept what plugins changed
+     * in it, so the editor takes the values stored.
+     *
+     * @since next
+     */
+    public function changed(): bool
+    {
+        return $this->changed;
+    }
+
+    /**
+     * Starts the time budget of a save about to be changed and checked,
+     * made by $make, in place of any earlier one.
+     *
+     * @param  Closure(): TimeBudget  $make
+     *
+     * @since next
+     */
+    public function startBudget(Closure $make): TimeBudget
+    {
+        return $this->budget = $make();
+    }
+
+    /**
+     * Returns the time budget the save's change started, or one made by
+     * $make when nothing started one, and ends it: one save's plugins share
+     * one budget across its change and its check.
+     *
+     * @param  Closure(): TimeBudget  $make
+     *
+     * @since next
+     */
+    public function takeBudget(Closure $make): TimeBudget
+    {
+        $budget = $this->budget ?? $make();
+        $this->budget = null;
+
+        return $budget;
+    }
+
+    /**
+     * Forgets everything held for a refused save, its warnings and what
+     * plugins changed in it, so none of it reaches a later notice.
+     *
+     * @since next
+     */
+    public function refused(): void
+    {
+        $this->warnings = [];
+        $this->held = null;
+        $this->budget = null;
     }
 
     /**
@@ -85,6 +155,7 @@ final class SaveWarnings
     {
         $warnings = $this->warnings;
         $this->warnings = [];
+        $this->changed = false;
 
         return $warnings;
     }

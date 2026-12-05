@@ -3,7 +3,7 @@
     "name": "tests/reviews",
     "code": "reviews",
     "label": "Acme Reviews",
-    "description": "A plugin the tests enable, which gives each new post a rating before it is saved, and refuses a save without one beside the Rating field.",
+    "description": "A plugin the tests enable, which gives a post without a rating one before it is saved, and refuses a save without one beside the Rating field.",
     "version": "1.0.0",
     "requires": { "teme": "^0.5" },
     "plugin": "Tests\\Fixtures\\Plugins\\Reviews\\Reviews",

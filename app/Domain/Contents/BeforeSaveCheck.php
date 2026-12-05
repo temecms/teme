@@ -68,21 +68,12 @@ final readonly class BeforeSaveCheck
         ?string $via = null,
         string $key = 'title',
     ): void {
-        if ($this->skipped($kind, $via) || ! $this->dispatcher->wants(BeforeSave::class)) {
-            // What a plugin changed before this save is shown with it (change()).
-            $this->warnings->keepHeld();
+        // One save's plugins share one budget across its change and this check.
+        $budget = $this->warnings->takeBudget($this->newBudget(...));
 
+        if ($this->skipped($kind, $via) || ! $this->dispatcher->wants(BeforeSave::class)) {
             return;
         }
-
-        $budget = new TimeBudget(
-            self::CALL_BUDGET_MS,
-            self::PAGE_BUDGET_MS,
-            static fn (): int => (int) hrtime(true),
-            fn (string $owner, int $milliseconds, int $budget): ListenerFailed => new ListenerFailed(
-                $owner.' took '.$milliseconds.' ms to check a save, over its '.$budget.' ms budget, so the save went ahead.',
-            ),
-        );
 
         $warnings = [];
         $refusal = $this->dispatcher->gate(
@@ -92,14 +83,12 @@ final readonly class BeforeSaveCheck
         );
 
         if ($refusal !== null) {
-            $this->warnings->hold(null);
+            // A refused save shows its refusal alone: nothing held for it reaches a later notice.
+            $this->warnings->refused();
 
             // A refusal aimed at a field is shown beside it, under the key the editor reads for that field.
             throw ValidationException::withMessages([self::keyFor($refusal->field, $key) => $refusal->reason]);
         }
-
-        // Warnings are kept only for a save that goes ahead (a refused save shows its refusal alone).
-        $this->warnings->keepHeld();
 
         foreach ($warnings as $warning) {
             $this->warnings->add($warning);
@@ -112,8 +101,10 @@ final readonly class BeforeSaveCheck
      * input itself when none changed anything. Nothing is asked in the cases
      * ask() passes over, nor when no plugin listens. A listener that fails,
      * answers anything but SaveDraftValues, or runs over its time is
-     * recorded, and its change dropped. The plugins that changed something
-     * are named in one sentence, held until ask() lets the save go ahead.
+     * recorded, and its change dropped. A restore is never changed. The
+     * plugins that changed something are named in one sentence, held until
+     * the save is written (SaveWarnings::keepHeld()). The save's budget,
+     * started here, is shared with ask().
      *
      * @template T of CreateDraftInput|SaveDraftInput
      *
@@ -125,22 +116,16 @@ final readonly class BeforeSaveCheck
      */
     public function change(CreateDraftInput|SaveDraftInput $input, ?string $itemId, string $type, ?string $language): CreateDraftInput|SaveDraftInput
     {
-        // A sentence held by an earlier save that core then refused is never shown.
-        $this->warnings->hold(null);
         $kind = $input instanceof SaveDraftInput ? $input->kind : 'save';
 
-        if ($this->skipped($kind, $input->via) || ! $this->dispatcher->wants(BeforeSaveChange::class)) {
+        // A restore brings back exactly what was there, so it is never changed.
+        if ($kind === 'restore' || $this->skipped($kind, $input->via) || ! $this->dispatcher->wants(BeforeSaveChange::class)) {
             return $input;
         }
 
-        $budget = new TimeBudget(
-            self::CALL_BUDGET_MS,
-            self::PAGE_BUDGET_MS,
-            static fn (): int => (int) hrtime(true),
-            fn (string $owner, int $milliseconds, int $budget): ListenerFailed => new ListenerFailed(
-                $owner.' took '.$milliseconds.' ms to change a save, over its '.$budget.' ms budget, so its change was dropped.',
-            ),
-        );
+        // A sentence held by an earlier save that was then refused is never shown.
+        $this->warnings->hold(null);
+        $budget = $this->warnings->startBudget($this->newBudget(...));
 
         $before = new SaveDraftValues(trim($input->title), $input->fields);
         /** @var array<string, list<string>> $changed the labels of what each plugin changed, by plugin */
@@ -181,6 +166,22 @@ final readonly class BeforeSaveCheck
         )));
 
         return $input->with($after->title, $after->fields);
+    }
+
+    /**
+     * A save's time budget: each plugin's call at most CALL_BUDGET_MS, and
+     * all of them, across the save's change and its check, PAGE_BUDGET_MS.
+     */
+    private function newBudget(): TimeBudget
+    {
+        return new TimeBudget(
+            self::CALL_BUDGET_MS,
+            self::PAGE_BUDGET_MS,
+            static fn (): int => (int) hrtime(true),
+            fn (string $owner, int $milliseconds, int $budget): ListenerFailed => new ListenerFailed(
+                $owner.' took '.$milliseconds.' ms on a save, over its '.$budget.' ms budget, so its answer was passed over and the save went ahead.',
+            ),
+        );
     }
 
     /**

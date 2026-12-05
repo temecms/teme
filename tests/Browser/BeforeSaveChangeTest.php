@@ -16,6 +16,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -58,10 +59,11 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
-it('shows a plugin’s refusal beside its own field, and says what a plugin changed after a save', function (): void {
+it('shows a plugin’s refusal beside its own field, and says what a plugin changed after Save draft', function (): void {
     // A refusal aimed at Rating is shown beside Rating, not under Title.
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate("/admin/content/{$this->draft->id}/edit"))
-        ->click('[aria-label="Post settings"] button:text-is("Publish")');
+    $page = cmEditorSettled(cmSignIn($this->editor)->navigate("/admin/content/{$this->draft->id}/edit"));
+    cmWaitUntil($page, "[...document.querySelectorAll('[aria-label=\"Post settings\"] button')].some((button) => button.textContent.trim() === 'Publish' && !button.disabled)");
+    $page->click('[aria-label="Post settings"] button:text-is("Publish")');
 
     ($this->textShown)($page, 'Publish this post?');
     cmWaitUntil($page, "{$this->arrived} === 0");
@@ -72,14 +74,20 @@ it('shows a plugin’s refusal beside its own field, and says what a plugin chan
 
     expect(Content::query()->findOrFail($this->draft->id)->status)->toBe('draft');
 
-    // A new post is given its rating before the save, and the toast says so.
-    $page->navigate('/admin/posts');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"add-new\"]')?.tagName === 'BUTTON'");
-    $page->click('[data-test="add-new"]');
-    cmWaitUntil($page, "location.pathname.endsWith('/edit') && !location.pathname.includes('{$this->draft->id}')");
-    ($this->textShown)($page, 'Acme Reviews changed: Rating.');
+    // Save draft: the plugin gives the post its rating, the notice says so on its own line, and the field shows it.
+    $page->type('#editor-title', 'Harbour walk at dawn');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
+    $page->click('[aria-label="Post settings"] button:text-is("Save draft")');
+    cmWaitUntil($page, "[...document.querySelectorAll('[role=\"status\"]')].some((line) => line.innerText === 'Saved.\\nAcme Reviews changed: Rating.')");
+    cmWaitUntil($page, "document.getElementById('editor-field-rating')?.value === '3'");
 
-    $created = Content::query()->whereKeyNot($this->draft->id)->sole();
+    // An autosave afterwards keeps the plugin's value: Save draft left none, so this one is new.
+    $page->type('#editor-title', 'Harbour walk at dawn again');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saving'");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
+    $autosave = DB::table('content_autosaves')->where('content_id', $this->draft->id)->first();
 
-    expect((array) ContentRevision::query()->whereKey($created->working_revision_id)->value('fields'))->toHaveKey('01K6A0P1CE000000000000BC03', 3);
+    expect((array) ContentRevision::query()->whereKey(Content::query()->findOrFail($this->draft->id)->working_revision_id)->value('fields'))->toHaveKey('01K6A0P1CE000000000000BC03', 3)
+        ->and($autosave?->title)->toContain('again')
+        ->and(json_decode((string) $autosave?->fields, true))->toHaveKey('01K6A0P1CE000000000000BC03', 3);
 });

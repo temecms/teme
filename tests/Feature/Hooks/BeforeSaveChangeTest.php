@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Contents\Operations\CheckpointDraft;
 use App\Domain\Contents\Operations\CreateDraft;
+use App\Domain\Contents\Operations\Input\CheckpointDraftInput;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\RestoreRevisionInput;
@@ -35,13 +37,16 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Content\BeforeSave;
 use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\ItemChanges;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Content\SaveDraftValues;
+use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Hooks\HookRefused;
+use Teme\Contracts\Hooks\Veto;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
@@ -209,20 +214,21 @@ it('is not asked for a checkpoint, an AI suggestion, a plugin’s own write, an 
         ->and(app(HookDispatcher::class)->wants(BeforeSaveChange::class))->toBeTrue();
 });
 
-it('is asked for a restore, which saves a draft', function (): void {
+it('is not asked for a restore, which brings back exactly what was there', function (): void {
     $content = app(CreateDraft::class)->execute(($this->draftInput)('First'));
     $first = $content->working_revision_id;
     docSave($content, $this->author, ['type' => 'doc', 'content' => []], title: 'Second');
-    $kinds = [];
-    ($this->changer)()->on(BeforeSaveChange::class, function (SaveDraftValues $values, BeforeSaveChange $hook) use (&$kinds): SaveDraftValues {
-        $kinds[] = $hook->kind;
+    $asked = 0;
+    ($this->changer)()->on(BeforeSaveChange::class, function (SaveDraftValues $values) use (&$asked): SaveDraftValues {
+        $asked++;
 
-        return $values;
+        return $values->withTitle('Never stored');
     });
 
     app(RestoreRevision::class)->execute(new RestoreRevisionInput($content->id, (string) $first, (string) $this->author->id));
 
-    expect($kinds)->toBe(['save']);
+    expect($asked)->toBe(0)
+        ->and($content->refresh()->title)->toBe('First');
 });
 
 it('refuses a plugin without content.write the change hook', function (): void {
@@ -313,4 +319,103 @@ describe('a plugin’s own writes', function (): void {
 
         Date::setTestNow();
     });
+});
+
+describe('the editor’s Save draft', function (): void {
+    beforeEach(function (): void {
+        $this->item = app(CreateDraft::class)->execute(($this->draftInput)('Harbour walk'));
+        edSave($this->item->id, $this->author, ['type' => 'doc', 'content' => []], title: 'Harbour walk, typed');
+    });
+
+    it('lets plugins change the autosave it gathers, outside any transaction, and says so', function (): void {
+        $outside = DB::transactionLevel();
+        $levels = [];
+        ($this->changer)()->on(BeforeSaveChange::class, function (SaveDraftValues $values, BeforeSaveChange $hook) use (&$levels): SaveDraftValues {
+            $levels[] = [DB::transactionLevel(), $hook->kind, $values->title];
+
+            return $values->withField(BSC_RATING, 4);
+        });
+
+        $this->actingAs($this->author)
+            ->postJson(route('content.checkpoint', ['content' => $this->item->id]), ['asked' => true])
+            ->assertOk()
+            ->assertJsonPath('warnings', ['acme/one changed: Rating.'])
+            ->assertJsonPath('stored.title', 'Harbour walk, typed')
+            ->assertJsonPath('stored.fields.'.BSC_RATING, 4);
+
+        expect($levels)->toBe([[$outside, 'save', 'Harbour walk, typed']])
+            ->and(bscFields($this->item)[BSC_RATING])->toEqual(4)
+            ->and($this->item->refresh()->title)->toBe('Harbour walk, typed');
+    });
+
+    it('is never asked for the timed checkpoint, leaving the page, or an autosave', function (): void {
+        $asked = 0;
+        ($this->changer)()->on(BeforeSaveChange::class, function (SaveDraftValues $values) use (&$asked): SaveDraftValues {
+            $asked++;
+
+            return $values->withTitle('Never stored');
+        });
+
+        // An autosave, then a checkpoint the person didn't press: the timed one, and the one leaving the page sends.
+        edSave($this->item->id, $this->author, ['type' => 'doc', 'content' => []], title: 'Typed again');
+        $this->actingAs($this->author)
+            ->postJson(route('content.checkpoint', ['content' => $this->item->id]))
+            ->assertOk()
+            ->assertJsonPath('warnings', [])
+            ->assertJsonPath('stored', null);
+        edSave($this->item->id, $this->author, ['type' => 'doc', 'content' => []], basedOn: $this->item->refresh()->working_revision_id, title: 'Typed once more');
+        app(CheckpointDraft::class)->execute(new CheckpointDraftInput($this->item->id, (string) $this->author->id));
+
+        expect($asked)->toBe(0)
+            ->and($this->item->refresh()->title)->toBe('Typed once more');
+    });
+
+    it('saves a newer autosave as typed, and says nothing, when it is no longer the one plugins were shown', function (): void {
+        ($this->changer)()->on(BeforeSaveChange::class, function (SaveDraftValues $values): SaveDraftValues {
+            // Someone types again while the plugin is asked.
+            DB::table('content_autosaves')->where('content_id', $this->item->id)->update(['title' => 'Typed meanwhile']);
+
+            return $values->withField(BSC_RATING, 4);
+        });
+
+        app(CheckpointDraft::class)->execute(new CheckpointDraftInput($this->item->id, (string) $this->author->id, asked: true));
+
+        expect($this->item->refresh()->title)->toBe('Typed meanwhile')
+            ->and(bscFields($this->item))->not->toHaveKey(BSC_RATING)
+            ->and(app(SaveWarnings::class)->take())->toBe([]);
+    });
+});
+
+it('gives one save one budget across its change and its check', function (): void {
+    hkRecordFaults();
+    foreach (['acme/one', 'acme/two'] as $owner) {
+        ($this->changer)($owner)->on(BeforeSaveChange::class, function (SaveDraftValues $values): SaveDraftValues {
+            usleep(200_000);
+
+            return $values;
+        });
+    }
+    hkSubscriber('acme/three')->on(BeforeSave::class, function (): ?Veto {
+        usleep(200_000);
+
+        return null;
+    });
+    hkSubscriber('acme/four')->on(BeforeSave::class, fn (): Veto => new Veto('Asked past the save’s budget.'));
+
+    $content = app(CreateDraft::class)->execute(($this->draftInput)('Within budget'));
+
+    expect($content->title)->toBe('Within budget')
+        ->and(array_column(hkFaults(), 'id'))->toBe(['acme/four#BeforeSave#1']);
+});
+
+it('lets no sentence from a refused save reach a later save’s notice', function (): void {
+    ($this->changer)()->on(BeforeSaveChange::class, fn (SaveDraftValues $values): SaveDraftValues => $values->withField(BSC_RATING, 'lots'));
+    hkSubscriber('acme/two')->on(BeforeSave::class, fn (): SaveWarning => new SaveWarning('This ad code looks incomplete.'));
+    $kept = app(CreateDraft::class)->execute(new CreateDraftInput('post', 'Kept', ['type' => 'doc', 'content' => []], [BSC_RATING => 2], (string) $this->author->id, via: 'acme/one'));
+
+    expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Refused by core')))->toThrow(ValidationException::class);
+
+    app(SaveDraft::class)->execute(($this->saveInput)($kept, 'Kept, by the assistant', [BSC_RATING => 2], kind: 'ai'));
+
+    expect(app(SaveWarnings::class)->take())->toBe([]);
 });

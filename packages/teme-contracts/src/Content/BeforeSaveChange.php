@@ -29,9 +29,13 @@ use Teme\Contracts\Hooks\Transform;
  * recorded as a fault and its change is dropped. The person saving is told
  * which plugins changed which fields.
  *
- * It is not asked for an autosave or checkpoint, an import run, an AI
- * suggestion, or a plugin's own writes, nor for a publish or a schedule,
- * which publish a revision the person already saw.
+ * It is asked when a draft is created or saved, and when a person presses
+ * Save draft in the editor. It is never asked while a person types: not
+ * for an autosave, the editor's timed checkpoint, or the save made when
+ * they leave. Nor is it asked for a restore, an import run, an AI
+ * suggestion, a plugin's own writes, a publish or a schedule.
+ *
+ * Its values come before core's checks, so a listener must not trust them.
  *
  * Listening needs the content.write capability.
  *
@@ -45,7 +49,7 @@ final readonly class BeforeSaveChange implements Transform
      * @param  string  $type  the item's content type
      * @param  string|null  $language  the item's language, or null for the site's default
      * @param  string|null  $actorId  the account ID of the person saving it, or null when none
-     * @param  string  $kind  `create` for a new draft, `save` for a saved draft
+     * @param  string  $kind  `create` for a new draft, `save` for a saved draft or a Save draft
      * @param  array<mixed>  $document  the document as it would be saved, as Tiptap JSON, to read only
      * @param  SaveDraftValues  $values  the title and fields before any listener changed them
      *

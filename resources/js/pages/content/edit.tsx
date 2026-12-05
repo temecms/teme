@@ -183,6 +183,8 @@ export default function ContentEdit(page: ContentEditPage) {
     const [title, setTitle] = useState(session.title);
     // A canonical naming an item gone from the site is let go as the editor
     // opens: the server refuses to save one, which would stop every save (I-292).
+    // Moves when a plugin changed a Save draft, so the Details controls show what was stored.
+    const [storedVersion, setStoredVersion] = useState(0);
     const [values, setValues] = useState<Record<string, unknown>>(() =>
         withoutGoneCanonical(session.fields, page.seo.canonicalItem),
     );
@@ -316,6 +318,21 @@ export default function ContentEdit(page: ContentEditPage) {
         sidePending: slug !== savedSlug,
         // A first title may have given the draft its address (I-425). Never
         // overwrite a pending typed address the person has not saved yet.
+        // A Save draft a plugin changed: the editor shows what was stored,
+        // so the next autosave keeps it, and says so under "Saved.".
+        onSaved: ({ warnings, stored }) => {
+            if (stored !== null) {
+                setTitle(stored.title);
+                setValues((current) => ({ ...current, ...stored.fields }));
+                // The Details controls keep what was typed: drawn again, they show what was stored.
+                setStoredVersion((current) => current + 1);
+                setFieldErrors({});
+            }
+
+            if (warnings.length > 0) {
+                setNotice([__('Saved.'), ...warnings].join('\n'));
+            }
+        },
         onSlug: (next, sent) => {
             // A save that carried the typed address (even an emptied one)
             // shows what the server stored; otherwise only an untouched field
@@ -367,11 +384,12 @@ export default function ContentEdit(page: ContentEditPage) {
      */
     const checkpoint = async (
         withDraftAddress = false,
+        askPlugins = false,
     ): Promise<string | null> => {
         const address =
             withDraftAddress && !live && slug !== savedSlug ? slug : undefined;
 
-        return checkpointOnly(address);
+        return checkpointOnly(address, askPlugins);
     };
 
     // A failed autosave stays on screen as one notice until a save succeeds.
@@ -508,7 +526,8 @@ export default function ContentEdit(page: ContentEditPage) {
             if ((event.ctrlKey || event.metaKey) && event.key === 's') {
                 event.preventDefault();
                 // Draft Save carries a pending address; a live Save does not.
-                void checkpoint(!live);
+                // It is Save draft, so plugins may change it (issue 781).
+                void checkpoint(!live, true);
             }
 
             if (
@@ -700,8 +719,8 @@ export default function ContentEdit(page: ContentEditPage) {
             missing.length === 0
                 ? 'Published.'
                 : `Published. ${missing.length === 1 ? 'This image has' : 'These images have'} no alt text: ${missing.join(', ')}.`;
-        // A plugin's warning goes through with the save, so its sentence is shown beside it.
-        setNotice([published, ...warnings].join(' '));
+        // A plugin's warning goes through with the save, so each sentence is shown on its own line beside it.
+        setNotice([published, ...warnings].join('\n'));
     };
 
     const scheduleRevision = async (
@@ -1521,7 +1540,7 @@ export default function ContentEdit(page: ContentEditPage) {
                             onChangeSlug={changeSlug}
                             slugProblem={slugProblem}
                             saveDisabled={saving.state === 'stale'}
-                            onSave={() => void checkpoint(!live)}
+                            onSave={() => void checkpoint(!live, true)}
                             onPreview={
                                 themeRegion === null ? openPreview : null
                             }
@@ -1755,6 +1774,7 @@ export default function ContentEdit(page: ContentEditPage) {
                         </section>
 
                         <DetailsSection
+                            key={storedVersion}
                             fields={fields}
                             values={values}
                             onChange={setValue}

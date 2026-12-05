@@ -53,6 +53,12 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+/** A Save draft's answer, for the editor: what to show beside it, and what was stored when a plugin changed it. */
+export type SavedAnswer = {
+    warnings: string[];
+    stored: { title: string; fields: Record<string, unknown> } | null;
+};
+
 /**
  * Saves the person's work as they type, to their own autosave: two seconds
  * after typing stops, and at least every ten seconds while it continues, one
@@ -81,6 +87,7 @@ export function useAutosave({
     onSlug,
     onSlugRefused,
     askPassword,
+    onSaved,
     sidePending = false,
 }: Draft & {
     contentId: string;
@@ -99,6 +106,11 @@ export function useAutosave({
     onSlugRefused?: (message: string) => void;
     /** Asks for the password in place when a save answers 423 (a change to Custom HTML code); true once confirmed. */
     askPassword?: () => Promise<boolean>;
+    /**
+     * A Save draft's answer: the plugins' sentences to show beside it, and
+     * the title and fields stored when a plugin changed them (issue 781).
+     */
+    onSaved?: (answer: SavedAnswer) => void;
     /**
      * Extra unsaved work outside the autosave draft (the address), so leaving
      * asks and the save bar shows pending until it is saved with the post.
@@ -125,6 +137,7 @@ export function useAutosave({
     const slugChanged = useRef(onSlug);
     const slugRefused = useRef(onSlugRefused);
     const passwordAsked = useRef(askPassword);
+    const saved = useRef(onSaved);
     const lastRevisionAt = useRef(Date.now());
     const backoff = useRef(1000);
     const idleTimer = useRef<number | null>(null);
@@ -150,6 +163,7 @@ export function useAutosave({
     slugChanged.current = onSlug;
     slugRefused.current = onSlugRefused;
     passwordAsked.current = askPassword;
+    saved.current = onSaved;
 
     const clearTimers = () => {
         for (const timer of [idleTimer, maxTimer, retryTimer]) {
@@ -192,8 +206,23 @@ export function useAutosave({
      * is, holding the latest text.
      */
     const checkpointNow = useCallback(
-        async (asked = false, address?: string): Promise<string | null> => {
-            const body = address === undefined ? undefined : { slug: address };
+        async (
+            asked = false,
+            address?: string,
+            askPlugins = false,
+        ): Promise<string | null> => {
+            const sent: Record<string, unknown> = {};
+
+            if (address !== undefined) {
+                sent.slug = address;
+            }
+
+            // Only the Save draft the person pressed lets plugins change it.
+            if (askPlugins) {
+                sent.asked = true;
+            }
+
+            const body = Object.keys(sent).length === 0 ? undefined : sent;
             let answer = await post(
                 ContentEditorController.checkpoint(contentId).url,
                 body,
@@ -253,6 +282,17 @@ export function useAutosave({
 
             if (typeof answer.body.slug === 'string') {
                 slugChanged.current?.(answer.body.slug, address);
+            }
+
+            if (askPlugins) {
+                saved.current?.({
+                    warnings:
+                        (answer.body.warnings as string[] | undefined) ?? [],
+                    stored:
+                        (answer.body.stored as
+                            | SavedAnswer['stored']
+                            | undefined) ?? null,
+                });
             }
 
             based.current = revisionId;
@@ -758,7 +798,10 @@ export function useAutosave({
      * pending address so it travels in the same request.
      */
     const checkpoint = useCallback(
-        async (address?: string): Promise<string | null> => {
+        async (
+            address?: string,
+            askPlugins = false,
+        ): Promise<string | null> => {
             await flush();
 
             if (stopped.current || version.current !== savedVersion.current) {
@@ -776,7 +819,7 @@ export function useAutosave({
 
             // On its way like any save, so a save after it waits for its answer
             // and is sent on the revision it writes.
-            const writing = checkpointNow(true, address);
+            const writing = checkpointNow(true, address, askPlugins);
             const done = writing.then(
                 () => undefined,
                 () => undefined,

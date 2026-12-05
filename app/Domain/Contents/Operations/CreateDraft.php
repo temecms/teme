@@ -33,6 +33,7 @@ use App\Domain\Contents\LinkProjection;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\SearchText;
 use App\Domain\Contents\Slugs;
 use App\Domain\Fields\FieldValidator;
@@ -79,16 +80,35 @@ final class CreateDraft extends BaseOperation
     protected function prepare(OperationInput $input): OperationInput
     {
         /** @var CreateDraftInput $input */
-        // A language the site doesn't have is refused here, before a plugin is asked about it.
-        LanguageChoice::check($input->language);
-        $language = $input->language === null ? null : app(SiteLanguages::class)->stored($input->language);
+        $languages = app(SiteLanguages::class);
+
+        // A language the site doesn't have is never shown to a plugin: validate() refuses it.
+        if ($input->language !== null && ! $languages->has($input->language)) {
+            return $input;
+        }
+
+        $language = $input->language === null ? null : $languages->stored($input->language);
 
         return app(BeforeSaveCheck::class)->change($input, null, $input->type, $language);
     }
 
+    /**
+     * Checks the save; a refused one leaves nothing in SaveWarnings for a later notice.
+     */
     protected function validate(OperationInput $input): void
     {
         /** @var CreateDraftInput $input */
+        try {
+            $this->check($input);
+        } catch (ValidationException $refused) {
+            app(SaveWarnings::class)->refused();
+
+            throw $refused;
+        }
+    }
+
+    private function check(CreateDraftInput $input): void
+    {
         LanguageChoice::check($input->language);
         $language = $input->language === null ? null : app(SiteLanguages::class)->stored($input->language);
 
@@ -141,6 +161,14 @@ final class CreateDraft extends BaseOperation
             $input->actorId(),
             via: $input->via,
         );
+    }
+
+    /**
+     * Shows, beside the save, what plugins changed in it, now it is written (BeforeSaveCheck).
+     */
+    protected function afterCommit(mixed $result): void
+    {
+        app(SaveWarnings::class)->keepHeld();
     }
 
     protected function perform(OperationInput $input): Content

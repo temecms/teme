@@ -28,6 +28,7 @@ use App\Domain\Contents\LinkProjection;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\SearchText;
 use App\Domain\Contents\Slugs;
 use App\Domain\Fields\FieldValidator;
@@ -42,6 +43,7 @@ use App\Domain\Types\CoreTypes;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
@@ -99,9 +101,23 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
         return app(BeforeSaveCheck::class)->change($input, (string) $content->id, (string) $content->type, $content->language);
     }
 
+    /**
+     * Checks the save; a refused one leaves nothing in SaveWarnings for a later notice.
+     */
     protected function validate(OperationInput $input): void
     {
         /** @var SaveDraftInput $input */
+        try {
+            $this->check($input);
+        } catch (ValidationException $refused) {
+            app(SaveWarnings::class)->refused();
+
+            throw $refused;
+        }
+    }
+
+    private function check(SaveDraftInput $input): void
+    {
         DraftChecks::validate($input->contentId, $input->title, $input->document, $input->fields, $input->terms);
 
         // Asked before the transaction opens, so a refusal writes nothing (BeforeSaveCheck).
@@ -117,6 +133,14 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
             $input->kind,
             $input->via,
         );
+    }
+
+    /**
+     * Shows, beside the save, what plugins changed in it, now it is written (BeforeSaveCheck).
+     */
+    protected function afterCommit(mixed $result): void
+    {
+        app(SaveWarnings::class)->keepHeld();
     }
 
     protected function perform(OperationInput $input): Content
