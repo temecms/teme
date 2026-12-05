@@ -4,7 +4,7 @@
  * What a tool would change, as its preview says it.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -18,11 +18,11 @@ use InvalidArgumentException;
  * What a tool would change, as its preview says it: one sentence, and each
  * change, at most 100.
  *
- * @since next
+ * @since 1.17.0
  */
 final readonly class ToolPreview
 {
-    /** The most changes a preview may list. @since next */
+    /** The most changes a preview may list. @since 1.17.0 */
     public const int MOST_CHANGES = 100;
 
     /**
@@ -31,7 +31,7 @@ final readonly class ToolPreview
      *
      * @throws InvalidArgumentException for an empty summary, more than 100 changes, or one that isn't a ToolChange
      *
-     * @since next
+     * @since 1.17.0
      */
     public function __construct(
         public string $summary,
@@ -64,7 +64,7 @@ final readonly class ToolPreview
     /**
      * A preview of a run that would change nothing.
      *
-     * @since next
+     * @since 1.17.0
      */
     public static function nothing(string $summary): self
     {

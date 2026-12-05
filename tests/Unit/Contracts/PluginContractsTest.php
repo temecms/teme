@@ -300,14 +300,14 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SitemapPartsReader::class, '1.16.0'],
     [OffersSettingChoices::class, '1.16.0'],
     [SettingChoice::class, '1.16.0'],
-    [HasTools::class, 'next'],
-    [ToolHandler::class, 'next'],
-    [PreviewsChanges::class, 'next'],
-    [ToolCall::class, 'next'],
-    [ToolPreview::class, 'next'],
-    [ToolChange::class, 'next'],
-    [ToolResult::class, 'next'],
-    [ToolRefused::class, 'next'],
+    [HasTools::class, '1.17.0'],
+    [ToolHandler::class, '1.17.0'],
+    [PreviewsChanges::class, '1.17.0'],
+    [ToolCall::class, '1.17.0'],
+    [ToolPreview::class, '1.17.0'],
+    [ToolChange::class, '1.17.0'],
+    [ToolResult::class, '1.17.0'],
+    [ToolRefused::class, '1.17.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

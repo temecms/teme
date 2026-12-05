@@ -4,7 +4,7 @@
  * Thrown by a tool that can't do what it was asked.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -19,6 +19,6 @@ use RuntimeException;
  * Its message is one plain sentence, which reaches the caller as a 422
  * problem; everything the call wrote is undone.
  *
- * @since next
+ * @since 1.17.0
  */
 final class ToolRefused extends RuntimeException {}

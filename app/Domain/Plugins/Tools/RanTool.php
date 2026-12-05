@@ -4,7 +4,7 @@
  * What a tool's run did, as the caller reads it (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

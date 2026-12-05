@@ -9,7 +9,7 @@
  * refusal, whose line in the security log is kept.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

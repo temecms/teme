@@ -5,7 +5,7 @@
  * one-use token the run hands back (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

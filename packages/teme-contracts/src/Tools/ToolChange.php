@@ -4,7 +4,7 @@
  * One change a tool's preview says a run would make.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -19,20 +19,20 @@ use InvalidArgumentException;
  * what it changes in plain text, and the ID of the thing changed, when it
  * has one.
  *
- * @since next
+ * @since 1.17.0
  */
 final readonly class ToolChange
 {
-    /** @since next */
+    /** @since 1.17.0 */
     public const string CREATE = 'create';
 
-    /** @since next */
+    /** @since 1.17.0 */
     public const string UPDATE = 'update';
 
-    /** @since next */
+    /** @since 1.17.0 */
     public const string DELETE = 'delete';
 
-    /** The most characters `what` may hold. @since next */
+    /** The most characters `what` may hold. @since 1.17.0 */
     public const int MOST_WHAT = 300;
 
     /**
@@ -42,7 +42,7 @@ final readonly class ToolChange
      *
      * @throws InvalidArgumentException for another kind, or `what` outside those bounds
      *
-     * @since next
+     * @since 1.17.0
      */
     public function __construct(
         public string $kind,

@@ -4,7 +4,7 @@
  * A plugin whose manifest declares tools, run from the management API.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Tools;
  * caller of the management API may run, with a preview first when it
  * changes things (issue 785). Needs the tools capability.
  *
- * @since next
+ * @since 1.17.0
  */
 interface HasTools
 {
@@ -27,7 +27,7 @@ interface HasTools
      *
      * @return array<string, ToolHandler>
      *
-     * @since next
+     * @since 1.17.0
      */
     public function tools(): array;
 }

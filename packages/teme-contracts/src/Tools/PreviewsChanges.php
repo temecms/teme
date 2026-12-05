@@ -4,7 +4,7 @@
  * Says what a tool would change, without changing it.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Tools;
  * again just before a run: a run whose preview differs from the one the
  * caller saw is refused.
  *
- * @since next
+ * @since 1.17.0
  */
 interface PreviewsChanges
 {
@@ -29,7 +29,7 @@ interface PreviewsChanges
      *
      * @throws ToolRefused when the work couldn't be done, in one plain sentence the caller reads
      *
-     * @since next
+     * @since 1.17.0
      */
     public function preview(ToolCall $call): ToolPreview;
 }

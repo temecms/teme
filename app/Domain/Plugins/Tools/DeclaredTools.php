@@ -5,7 +5,7 @@
  * (issue 785), as part of the manifest's validation.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

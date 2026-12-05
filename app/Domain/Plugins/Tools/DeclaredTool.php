@@ -4,7 +4,7 @@
  * One tool a plugin's manifest declares under `contributes.tools` (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
