@@ -5,7 +5,7 @@
  * search engines' switch, Discussion, the comments module and its home
  * page, its icon, logo and default social image (issue 22), each group on
  * its own and what a person changed since kept; and its SEO plugin's
- * sitemaps sent on to /sitemap.xml (I-1717). One job.
+ * sitemaps sent on to /sitemap.xml. One job.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
