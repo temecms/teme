@@ -19,6 +19,7 @@ use App\Models\User;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Notifications\Notification;
+use Throwable;
 
 final readonly class SendOnce
 {
@@ -34,10 +35,21 @@ final readonly class SendOnce
     {
         $run = $job?->uuid();
 
-        if ($run !== null && ! $this->cache->add('teme.notice-sent.'.$run.'.'.$person->getKey(), true, now()->addHours(self::HOURS))) {
+        $mark = 'teme.notice-sent.'.$run.'.'.$person->getKey();
+
+        if ($run !== null && ! $this->cache->add($mark, true, now()->addHours(self::HOURS))) {
             return;
         }
 
-        $person->notifyNow($notice);
+        try {
+            $person->notifyNow($notice);
+        } catch (Throwable $failure) {
+            // Not sent: a retry of the job, queue:retry's included, sends it.
+            if ($run !== null) {
+                $this->cache->forget($mark);
+            }
+
+            throw $failure;
+        }
     }
 }
