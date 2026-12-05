@@ -921,8 +921,8 @@ final class AreaValidator
     }
 
     /**
-     * A setting's `section` and `visibleWhen` (A4), given the sections the
-     * plugin declares and the settings before it.
+     * A setting's `section`, `visibleWhen` (A4) and `enabledWhen`, given the
+     * sections the plugin declares and the settings before it.
      *
      * @param  array<array-key, mixed>  $setting
      * @param  list<string>  $sections
@@ -941,6 +941,11 @@ final class AreaValidator
 
         if (array_key_exists('visibleWhen', $setting)) {
             array_push($errors, ...$this->conditionErrors(true, $key, $setting['visibleWhen'], $earlier));
+        }
+
+        // The same rule greys a setting instead of hiding it (issue 585).
+        if (array_key_exists('enabledWhen', $setting) && $this->conditionErrors(true, $key, $setting['enabledWhen'], $earlier) !== []) {
+            $errors[] = __('The setting “:key” has an enabledWhen that must map settings declared before it to a value, or a list of values.', ['key' => $key]);
         }
 
         return $errors;

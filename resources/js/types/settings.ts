@@ -23,7 +23,8 @@ export type FieldType =
     | 'term'
     | 'type'
     | 'code'
-    | 'repeater';
+    | 'repeater'
+    | 'switches';
 
 export type FieldDefinition = {
     key: string;
@@ -48,6 +49,10 @@ export type FieldDefinition = {
     generate?: { length: number; url: string } | null;
     /** The other settings' values this one shows for: every entry must hold (empty: always). */
     visibleWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
+    /** The other settings' values this one can be changed for; otherwise it shows greyed (issue 585). */
+    enabledWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
+    /** A switches setting's switches, as its plugin gave them when the page opened (issue 585). */
+    choices?: SettingChoice[];
     /** A plugin's setting: the id of the section it sits in (docs/plans/plugin-sockets-2.md, A4), or null. */
     section?: string | null;
     /** A repeater setting's fields, one item's worth (A5). */
@@ -56,6 +61,16 @@ export type FieldDefinition = {
     itemLabel?: string;
     /** The key of the field whose value titles a collapsed item. */
     itemTitle?: string | null;
+};
+
+/** One switch of a switches setting (issue 585). */
+export type SettingChoice = {
+    value: string;
+    label: string;
+    /** A quiet note beside it, such as a count; null for none. */
+    note: string | null;
+    /** Why it can't be changed here; it then shows switched off and greyed. */
+    unavailable: string | null;
 };
 
 /** A plugin's action, as its settings page offers it (round 1, A5). */

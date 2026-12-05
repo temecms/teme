@@ -31,6 +31,7 @@ import {
 } from '@/components/plugins/area/area-form';
 import {
     CodeSetting,
+    Greyed,
     Hidden,
     PluginActionsPanel,
     PluginListsPanel,
@@ -563,18 +564,29 @@ export default function SettingsGroup({
         field: (typeof fields)[number],
         errors: Record<string, string>,
         shown?: Set<string>,
+        enabled?: Set<string>,
     ) => {
         // Only a setting with a condition can hide; it alone is wrapped (Hidden).
         const conditional =
             shown !== undefined &&
             Object.keys(field.visibleWhen ?? {}).length > 0;
+        // Only a setting with an enabledWhen can grey (issue 585).
+        const greys =
+            enabled !== undefined &&
+            Object.keys(field.enabledWhen ?? {}).length > 0;
+        const greyed = (node: ReactNode) =>
+            greys ? (
+                <Greyed greyed={!enabled.has(field.key)}>{node}</Greyed>
+            ) : (
+                node
+            );
         const wrap = (node: ReactNode) =>
             conditional ? (
                 <Hidden key={field.key} hidden={!shown.has(field.key)}>
-                    {node}
+                    {greyed(node)}
                 </Hidden>
             ) : (
-                <Fragment key={field.key}>{node}</Fragment>
+                <Fragment key={field.key}>{greyed(node)}</Fragment>
             );
 
         if (field.type === 'repeater' || field.type === 'code') {
@@ -726,7 +738,7 @@ export default function SettingsGroup({
                             )}
 
                             <SettingsConditions fields={fields} values={values}>
-                                {(shown) =>
+                                {(shown, enabled) =>
                                     sections.map((panel, index) => (
                                         <SettingsPanel
                                             key={`${index}-${panel.title}`}
@@ -759,6 +771,7 @@ export default function SettingsGroup({
                                                             field,
                                                             errors,
                                                             shown,
+                                                            enabled,
                                                         )}
                                                         {key ===
                                                             'posts_per_page' &&

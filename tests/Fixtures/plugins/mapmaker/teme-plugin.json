@@ -10,7 +10,8 @@
     "capabilities": ["sitemaps"],
     "contributes": {
         "settings": [
-            { "key": "listed", "type": "boolean", "label": "List my site in a sitemap", "description": "Turn this off and /sitemap.xml goes away.", "default": true }
+            { "key": "listed", "type": "boolean", "label": "List my site in a sitemap", "description": "Turn this off and /sitemap.xml goes away.", "default": true },
+            { "key": "parts", "type": "switches", "label": "What it lists", "description": "Anything hidden from search engines is left out anyway.", "enabledWhen": { "listed": true } }
         ]
     }
 }

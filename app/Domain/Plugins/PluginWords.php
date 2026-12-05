@@ -82,7 +82,7 @@ final readonly class PluginWords
             Capability::PeopleRead->value => __('See the names and IDs of the site’s people: who writes, who is invited, who joins. Never an email or a role.'),
             Capability::NoticesSend->value => __('Send notices to people on this site, by email or in their inbox: :kinds', ['kinds' => implode('; ', $notices)]),
             Capability::PagesHead->value => __('Add tags that search engines and social sites read, and structured data, to the head of your site’s public pages'),
-            Capability::Sitemaps->value => __('Add its own sitemaps to your site’s sitemap index'),
+            Capability::Sitemaps->value => __('Add its own sitemaps to your site’s sitemap, and choose which parts it lists, or turn it off.'),
             Capability::DirectoryRead->value => __('Read the plugins and themes listed in Teme’s directory, as Teme verified them'),
             Capability::ContentSubmissions->value => __('Keep what visitors send from its public forms, as items waiting for someone to review them'),
             Capability::Redirects->value => __('Add redirects from old addresses of your site, and remove the ones it added'),

@@ -463,7 +463,8 @@
                                     "term",
                                     "type",
                                     "code",
-                                    "repeater"
+                                    "repeater",
+                                    "switches"
                                 ]
                             },
                             "label": {
@@ -527,6 +528,10 @@
                             "visibleWhen": {
                                 "type": "object",
                                 "description": "Shows the setting only while every earlier setting named has this value, or one of a list of values."
+                            },
+                            "enabledWhen": {
+                                "type": "object",
+                                "description": "Lets the setting be changed only while every earlier setting named has this value, or one of a list of values; otherwise it shows greyed and keeps its value."
                             },
                             "fields": {
                                 "type": "array",

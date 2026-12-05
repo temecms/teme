@@ -53,7 +53,6 @@ final class Sitemaps
     public function __construct(
         private readonly Container $container,
         private readonly RenderRecord $record,
-        private readonly PluginSitemapChoices $choices,
     ) {}
 
     /**
@@ -70,7 +69,7 @@ final class Sitemaps
      */
     public function switchedOff(): bool
     {
-        return $this->choices->off(fn (): SitemapParts => $this->offered($this->everyChild()));
+        return self::choices()->off(fn (): SitemapParts => $this->offered($this->everyChild()));
     }
 
     /**
@@ -152,11 +151,20 @@ final class Sitemaps
     {
         $children = $this->everyChild();
 
-        foreach ($this->choices->leftOut(fn (): SitemapParts => $this->offered($children)) as $name) {
+        foreach (self::choices()->leftOut(fn (): SitemapParts => $this->offered($children)) as $name) {
             unset($children[$name]);
         }
 
         return $children;
+    }
+
+    /**
+     * This request's plugin choices, found when asked: a controller holding
+     * this class outlives the request, and the choices must not.
+     */
+    private static function choices(): PluginSitemapChoices
+    {
+        return app(PluginSitemapChoices::class);
     }
 
     /**
@@ -167,23 +175,10 @@ final class Sitemaps
      */
     private function offered(array $children): SitemapParts
     {
-        $types = app(ContentTypeRegistry::class);
-        $taxonomies = app(TaxonomyRegistry::class);
         $parts = [];
 
         foreach ($children as $name => $provider) {
-            $type = str_starts_with($name, ItemsSitemap::PREFIX) ? substr($name, strlen(ItemsSitemap::PREFIX)) : null;
-            $taxonomy = str_starts_with($name, TermsSitemap::PREFIX) ? substr($name, strlen(TermsSitemap::PREFIX)) : null;
-
-            $part = match (true) {
-                $provider instanceof PluginSitemaps => null,
-                $name === HomeSitemap::NAME => new SitemapPart(SitemapPart::HOME, null, __('Home page')),
-                $name === ArchivesSitemap::NAME => new SitemapPart(SitemapPart::ARCHIVES, null, __('Archive pages')),
-                $name === AuthorsSitemap::NAME => new SitemapPart(SitemapPart::AUTHORS, null, __('Author pages')),
-                $type !== null && $types->has($type) => new SitemapPart(SitemapPart::ITEMS, $type, __($types->get($type)->plural)),
-                $taxonomy !== null && $taxonomies->has($taxonomy) => new SitemapPart(SitemapPart::TERMS, $taxonomy, __($taxonomies->get($taxonomy)->plural)),
-                default => null,
-            };
+            $part = $provider instanceof PluginSitemaps ? null : self::part($name);
 
             if ($part !== null) {
                 $parts[] = $part;
@@ -191,6 +186,27 @@ final class Sitemaps
         }
 
         return new SitemapParts($parts);
+    }
+
+    /**
+     * The part of core's index with this name, labelled in the admin's
+     * language, or null for a name that isn't one of core's.
+     */
+    public static function part(string $name): ?SitemapPart
+    {
+        $types = app(ContentTypeRegistry::class);
+        $taxonomies = app(TaxonomyRegistry::class);
+        $type = str_starts_with($name, ItemsSitemap::PREFIX) ? substr($name, strlen(ItemsSitemap::PREFIX)) : null;
+        $taxonomy = str_starts_with($name, TermsSitemap::PREFIX) ? substr($name, strlen(TermsSitemap::PREFIX)) : null;
+
+        return match (true) {
+            $name === HomeSitemap::NAME => new SitemapPart(SitemapPart::HOME, null, __('Home page')),
+            $name === ArchivesSitemap::NAME => new SitemapPart(SitemapPart::ARCHIVES, null, __('Date archives')),
+            $name === AuthorsSitemap::NAME => new SitemapPart(SitemapPart::AUTHORS, null, __('Author pages')),
+            $type !== null && $types->has($type) => new SitemapPart(SitemapPart::ITEMS, $type, __($types->get($type)->plural)),
+            $taxonomy !== null && $taxonomies->has($taxonomy) => new SitemapPart(SitemapPart::TERMS, $taxonomy, __($taxonomies->get($taxonomy)->plural)),
+            default => null,
+        };
     }
 
     /**

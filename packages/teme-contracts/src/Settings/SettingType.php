@@ -85,4 +85,12 @@ enum SettingType: string
 
     /** A list of items of one shape, stored as a JSON list. @since 1.0.0 */
     case Repeater = 'repeater';
+
+    /**
+     * A list of switches whose choices the owner gives each time the
+     * settings page opens; the value is the choices switched off.
+     *
+     * @since next
+     */
+    case Switches = 'switches';
 }

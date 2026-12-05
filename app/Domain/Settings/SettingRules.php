@@ -52,6 +52,9 @@ final class SettingRules
      */
     public const int MOST_ITEMS = 20;
 
+    /** The most values a switches setting may hold switched off (issue 585). */
+    public const int MOST_SWITCHES = 200;
+
     /** An opening or closing time: 24-hour hours and minutes. */
     private const string TIME = '/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/';
 
@@ -99,6 +102,8 @@ final class SettingRules
             SettingType::Code => [$presence, 'string', 'max:'.self::MOST_CODE],
             // Its items one by one, under values.{key}.{n}.{field} (docs/plans/plugin-sockets-2.md, A5).
             SettingType::Repeater => ['present', 'array', 'list', 'min:'.($setting->min ?? 0), 'max:'.($setting->max ?? self::MOST_ITEMS)],
+            // The values switched off, each one the owner's (issue 585).
+            SettingType::Switches => ['present', 'array', 'max:'.self::MOST_SWITCHES],
         };
     }
 
@@ -128,6 +133,10 @@ final class SettingRules
 
                 if ($setting->type === SettingType::MultiSelect) {
                     $rules["values.{$key}.*"] = ['nullable', Rule::in(array_keys($setting->options))];
+                }
+
+                if ($setting->type === SettingType::Switches) {
+                    $rules["values.{$key}.*"] = ['nullable', 'string', 'max:191'];
                 }
 
                 if ($setting->type === SettingType::Repeater) {
@@ -190,6 +199,8 @@ final class SettingRules
                 : (is_scalar($raw) ? trim((string) $raw) : ''),
             SettingType::Code => is_scalar($raw) ? (string) $raw : '',
             SettingType::Repeater => self::items($setting, $raw),
+            // Drops empties and repeats, keeping the order sent.
+            SettingType::Switches => array_values(array_unique(array_map(strval(...), array_filter((array) $raw, fn (mixed $value): bool => is_scalar($value) && trim((string) $value) !== '')))),
             default => trim((string) $raw),
         };
     }

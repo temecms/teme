@@ -12,6 +12,7 @@ import { HoursSetting } from './hours-setting';
 import { MediaSetting } from './media-setting';
 import { PairsSetting } from './pairs-setting';
 import { SecretControl } from './secret-control';
+import { SwitchesSetting } from './switches-setting';
 
 const controlClass =
     'border-edge bg-surface text-body focus-visible:outline-ring w-full rounded-md border px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-0';
@@ -140,6 +141,16 @@ export function FieldControl({
                     options={field.options}
                     value={text}
                     describedBy={describedBy}
+                    disabled={disabled}
+                />
+            );
+        case 'switches':
+            return (
+                <SwitchesSetting
+                    id={id}
+                    name={name}
+                    choices={field.choices ?? []}
+                    value={value}
                     disabled={disabled}
                 />
             );
