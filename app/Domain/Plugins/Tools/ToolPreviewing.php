@@ -18,9 +18,9 @@ use Closure;
 use Teme\Contracts\Content\WriteRefused;
 
 /**
- * Open while a tool's preview() runs. Each door's write asks it first, and
- * it notes that the plugin tried, so the preview's caller can record a
- * fault even when the plugin caught the refusal.
+ * Open while a tool's preview() runs, or the run of a tool that only reads.
+ * Each door's write asks it first, and it notes that the plugin tried, so
+ * the caller can record a fault even when the plugin caught the refusal.
  */
 final class ToolPreviewing
 {
@@ -28,10 +28,15 @@ final class ToolPreviewing
 
     private bool $tried = false;
 
+    private bool $triedLast = false;
+
+    private string $sentence = '';
+
     /**
-     * Runs the preview with every write door shut, and opens them after,
-     * however the preview ends. Returns what it returned, and whether the
-     * plugin tried to write meanwhile.
+     * Runs the preview, or a read tool's run, with every write door shut,
+     * and opens them after, however it ends. Returns what it returned, and
+     * whether the plugin tried to write meanwhile. A write is refused with
+     * $sentence, or the preview's own sentence when none is given.
      *
      * @template T
      *
@@ -39,20 +44,41 @@ final class ToolPreviewing
      *
      * @return array{0: T, 1: bool}
      */
-    public function during(Closure $preview): array
+    public function during(Closure $preview, ?string $sentence = null): array
     {
         $this->open++;
         $before = $this->tried;
+        $saying = $this->sentence;
         $this->tried = false;
+        $this->sentence = $sentence ?? __('A preview changes nothing.');
 
         try {
             $result = $preview();
 
             return [$result, $this->tried];
         } finally {
+            $this->triedLast = $this->tried;
             $this->tried = $before || $this->tried;
+            $this->sentence = $saying;
             $this->open--;
         }
+    }
+
+    /**
+     * Whether the plugin tried to write during the last during() that ended,
+     * however it ended.
+     */
+    public function triedLast(): bool
+    {
+        return $this->triedLast;
+    }
+
+    /**
+     * The sentence a write is refused with now.
+     */
+    public function sentence(): string
+    {
+        return $this->sentence;
     }
 
     /**
@@ -93,7 +119,7 @@ final class ToolPreviewing
         if ($previewing->isOpen()) {
             $previewing->attempt();
 
-            throw new WriteRefused(__('A preview changes nothing.'));
+            throw new WriteRefused($previewing->sentence());
         }
     }
 }

@@ -7,7 +7,7 @@
     "version": "1.0.0",
     "requires": { "teme": "^0.5" },
     "plugin": "Tests\\Fixtures\\Plugins\\Toolbox\\Toolbox",
-    "capabilities": ["tools", "content.write", "http"],
+    "capabilities": ["tools", "content.read", "content.write", "http"],
     "hosts": ["api.example.com"],
     "contributes": {
         "permissions": [

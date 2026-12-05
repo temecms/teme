@@ -6,6 +6,7 @@ namespace Tests\Fixtures\Plugins\Toolbox;
 
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Hooks\Hooks;
@@ -37,7 +38,7 @@ final class Toolbox implements HasTools, Plugin
     /** @var list<array{0: string, 1: string, 2: ToolCall}> each call: preview or run, the tool's id, the call */
     public static array $calls = [];
 
-    public function __construct(public ContentWriter $writer, public OutboundHttp $http) {}
+    public function __construct(public ContentWriter $writer, public OutboundHttp $http, public ContentReader $reader) {}
 
     public static function reset(): void
     {

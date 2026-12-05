@@ -141,11 +141,11 @@ trait CallsPluginTools
         try {
             [$preview, $tried] = $previewing->during(fn (): ToolPreview => $this->asPerson($call->personId, fn (): ToolPreview => $handler->preview($call)));
         } catch (ToolRefused $refused) {
-            $refusal = $previewing->tried()
+            $refusal = $previewing->triedLast()
                 ? $this->failed($tool, ToolFault::triedToWrite($tool->tool->id))
                 : new ToolRefusal(ToolRefusal::REFUSED, $refused->getMessage() !== '' ? $refused->getMessage() : $this->failure($tool));
         } catch (Throwable $failure) {
-            $refusal = $this->failed($tool, $previewing->tried() || $failure instanceof WriteRefused ? ToolFault::triedToWrite($tool->tool->id) : $failure);
+            $refusal = $this->failed($tool, $previewing->triedLast() || $failure instanceof WriteRefused ? ToolFault::triedToWrite($tool->tool->id) : $failure);
         } finally {
             DB::rollBack();
         }

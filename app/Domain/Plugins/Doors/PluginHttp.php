@@ -204,11 +204,11 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
      */
     private function send(string $method, string $url, ?Closure $body, string $contentType, array $headers, int $timeoutSeconds, bool $ownContentType = false, ?int $answerBytes = null, ?string $sink = null): HttpAnswer
     {
-        // A tool's preview may read from outside, never send (issue 785).
+        // A tool's preview, or a tool that only reads, may read from outside, never send (issue 785).
         if ($method !== 'GET' && $method !== 'HEAD' && app(ToolPreviewing::class)->isOpen()) {
             app(ToolPreviewing::class)->attempt();
 
-            throw new RequestFailed(__('A preview changes nothing.'));
+            throw new RequestFailed(app(ToolPreviewing::class)->sentence());
         }
 
         $limit = $answerBytes ?? $this->maxBytes;

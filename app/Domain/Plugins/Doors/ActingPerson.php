@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Doors;
 
-use App\Domain\Plugins\Tools\ToolPreviewing;
 use App\Domain\Users\Actors;
 use Illuminate\Support\Facades\Auth;
 use Teme\Contracts\Content\WriteRefused;
@@ -22,15 +21,12 @@ final class ActingPerson
 {
     /**
      * Refuses when the ID is not all digits, is not the current actor, or
-     * names nobody, and always while a plugin's tool previews.
+     * names nobody.
      *
      * @throws WriteRefused
      */
     public static function require(string $actingPersonId): void
     {
-        // A tool's preview writes for nobody (issue 785).
-        ToolPreviewing::refuseWrites();
-
         if (! ctype_digit($actingPersonId)) {
             throw new WriteRefused(__('A plugin writes on behalf of a person, and none was named.'));
         }

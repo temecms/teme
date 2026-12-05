@@ -16,7 +16,7 @@ use RuntimeException;
 
 /**
  * A tool's fault that no throw of the plugin's own carries: a preview or run
- * over its budget, a preview that tried to write, an output its schema
+ * over its budget, a preview or a read tool that tried to write, an output its schema
  * refuses, or a handler the running plugin doesn't hand over.
  */
 final class ToolFault extends RuntimeException
@@ -29,6 +29,11 @@ final class ToolFault extends RuntimeException
     public static function triedToWrite(string $tool): self
     {
         return new self("The tool {$tool}'s preview tried to write.");
+    }
+
+    public static function readerTriedToWrite(string $tool): self
+    {
+        return new self("The tool {$tool} tried to write, but it only reads.");
     }
 
     /**

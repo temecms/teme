@@ -141,6 +141,43 @@ it('refuses an outbound POST while previewing', function (): void {
         ->and($this->faults->seen)->toHaveCount(1);
 });
 
+it('lets a preview read a draft through the content door, as the key’s person', function (): void {
+    $drafted = ($this->previewThenRun)('draft-post', ['title' => 'Harbour']);
+    $itemId = $drafted->result->output['id'];
+    Toolbox::$previews['add-note'] = fn (ToolCall $call, Toolbox $plugin): ToolPreview => new ToolPreview('Adds a note about '.$plugin->reader->draft($itemId, $call->personId)->item->title.'.');
+
+    $previewed = ($this->preview)(toolboxCall($this->editor, 'add-note', ['text' => 'Rope']));
+
+    expect($previewed)->toBeInstanceOf(PreviewedTool::class)
+        ->and($previewed->preview->summary)->toBe('Adds a note about Harbour.')
+        ->and($this->faults->seen)->toBe([]);
+});
+
+it('refuses a read tool’s write, writing nothing and recording the try as a fault', function (string $door): void {
+    $before = DB::table('contents')->count();
+    Toolbox::$runs['count-notes'] = function (ToolCall $call, Toolbox $plugin) use ($door): ToolResult {
+        try {
+            match ($door) {
+                'content' => $plugin->writer->create(new NewItem('post', 'Sneaked in', ['type' => 'doc', 'content' => []]), $call->personId),
+                'http' => $plugin->http->postJson('https://api.example.com/notes', ['text' => 'Rope']),
+            };
+        } catch (Throwable $refused) {
+            expect($refused->getMessage())->toBe('A tool that only reads changes nothing.');
+        }
+
+        return new ToolResult('Counted the notes.', ['count' => 0]);
+    };
+
+    $answer = ($this->run)(toolboxCall($this->editor, 'count-notes'));
+
+    expect($answer)->toBeInstanceOf(ToolRefusal::class)
+        ->and($answer->kind)->toBe(ToolRefusal::FAILED)
+        ->and(DB::table('contents')->count())->toBe($before)
+        ->and($this->faults->seen)->toHaveCount(1)
+        ->and($this->faults->seen[0][3]->getMessage())->toBe('The tool count-notes tried to write, but it only reads.')
+        ->and(($this->lines)('plugin.tool.run'))->toBe([]);
+})->with(['content', 'http']);
+
 it('refuses each caller who may not call, writing nothing but the log’s line and never asking the plugin', function (Closure $arrange, string $kind): void {
     $input = $arrange($this);
 

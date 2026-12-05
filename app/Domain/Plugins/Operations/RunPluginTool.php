@@ -27,11 +27,13 @@ use App\Domain\Plugins\Tools\PluginTools;
 use App\Domain\Plugins\Tools\RanTool;
 use App\Domain\Plugins\Tools\ToolFault;
 use App\Domain\Plugins\Tools\ToolPlugin;
+use App\Domain\Plugins\Tools\ToolPreviewing;
 use App\Domain\Plugins\Tools\ToolRefusal;
 use App\Domain\Plugins\Tools\ToolSchema;
 use App\Domain\Plugins\Tools\ToolTokens;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Support\Operations\BaseOperation;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -150,7 +152,7 @@ final class RunPluginTool extends BaseOperation
 
         try {
             return DB::transaction(fn (): ToolResult => $this->asPerson($input->personId, function () use ($tool, $handler, $call, $clock, $started): ToolResult {
-                $result = $handler->run($call);
+                $result = $tool->tool->writes() ? $handler->run($call) : $this->onlyReading($tool, fn (): ToolResult => $handler->run($call));
                 $took = intdiv($clock->nanoseconds() - $started, 1_000_000);
 
                 if ($took > self::RUN_BUDGET_MS) {
@@ -174,6 +176,31 @@ final class RunPluginTool extends BaseOperation
         } catch (Throwable $failure) {
             return $this->failed($tool, $failure);
         }
+    }
+
+    /**
+     * A read tool's run, with every write door shut as for a preview; a try
+     * to write, caught or not, is the plugin's fault.
+     *
+     * @param  Closure(): ToolResult  $run
+     *
+     * @throws ToolFault
+     */
+    private function onlyReading(ToolPlugin $tool, Closure $run): ToolResult
+    {
+        $reading = app(ToolPreviewing::class);
+
+        try {
+            [$result, $tried] = $reading->during($run, __('A tool that only reads changes nothing.'));
+        } catch (Throwable $failure) {
+            throw $reading->triedLast() ? ToolFault::readerTriedToWrite($tool->tool->id) : $failure;
+        }
+
+        if ($tried) {
+            throw ToolFault::readerTriedToWrite($tool->tool->id);
+        }
+
+        return $result;
     }
 
     /**
