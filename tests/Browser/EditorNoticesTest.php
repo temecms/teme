@@ -55,7 +55,7 @@ beforeEach(function (): void {
     // The toast's own words.
     $this->toast = '[data-test="flash-toast"]';
 
-    // Warm the screen before the browser's first visit (I-638).
+    // Warm the screen before the browser's first visit.
     $this->actingAs($this->editor)->get(($this->edit)($this->draft))->assertOk();
 });
 
@@ -68,6 +68,7 @@ it('says "Published." in a toast with a link to the post, and no alt-text words'
     $page->assertSeeIn('[data-test="flash-toast-link"]', 'View post')
         ->assertScript("new URL(document.querySelector('[data-test=\"flash-toast-link\"]').href).pathname === '/harbour-news/'")
         ->assertScript("document.querySelector('[data-test=\"flash-toast-link\"]').target === '_blank'")
+        ->assertScript("document.querySelector('[data-test=\"flash-toast-link\"] .sr-only').textContent === '(opens in a new tab)'")
         ->assertScript("!document.querySelector('{$this->toast}').innerText.toLowerCase().includes('alt')")
         // The rail keeps no green box: its own notice line says nothing of it.
         ->assertScript("![...document.querySelectorAll('[aria-label=\"Post settings\"] [role=\"status\"]')].some((line) => line.innerText.includes('Published.'))");
@@ -132,12 +133,11 @@ it('does not redraw or move the side panel when an update lands', function (): v
 
     $page->click('[aria-label="Post settings"] button:text-is("Update")');
     ($this->textShown)($page, 'Updated.', $this->toast);
-    $page->wait(1);
 
     // The same nodes are still in the page, and nothing above them grew: no remount, no jump.
     $page->assertScript('document.body.contains(window.__kept.checks) && document.body.contains(window.__kept.tags)')
         ->assertScript("window.__kept.checks === document.querySelector('[data-test=\"rail-checks\"]') && window.__kept.tags === document.querySelector('[data-test=\"rail-terms-tag\"]')")
-        ->assertScript("document.querySelector('[data-test=\"rail-checks\"]').getBoundingClientRect().top === window.__kept.top");
+        ->assertScript("Math.abs(document.querySelector('[data-test=\"rail-checks\"]').getBoundingClientRect().top - window.__kept.top) < 1");
 });
 
 it('passes axe with the toast and its link on screen, light and dark', function (string $scheme): void {

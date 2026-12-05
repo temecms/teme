@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react';
-import { OctagonAlert, TriangleAlert, X } from 'lucide-react';
+import { ExternalLink, OctagonAlert, TriangleAlert, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { __ } from '@/lib/i18n';
 import type { FlashToast } from '@/types/ui';
 
 /** How long a result stays: 6 seconds, or 10 when it offers an Undo or a place to go, so the offer can be found. */
@@ -66,6 +67,10 @@ function FlashToastView({
                         onClick={() => toast.dismiss(id)}
                     >
                         {action.label}
+                        <ExternalLink aria-hidden="true" />
+                        <span className="sr-only">
+                            {__('(opens in a new tab)')}
+                        </span>
                     </a>
                 </Button>
             )}
