@@ -92,12 +92,13 @@ final readonly class SiteSettingsStep implements StepPhase
             return StepResult::done();
         }
 
+        // Cleared first, so a step run again says each thing once.
+        app(ClearRunMessages::class)->execute(new ClearRunMessagesInput($context->runId, 'setting.', $context->actorId()));
+
         // An export file has none of this (docs/architecture/import.md), nor which picture was the logo or icon.
         if ($context->readsFile()) {
             return StepResult::done([new ImportMessage(self::PICTURES_FROM_FILE, 'An export file doesn’t say which picture was the logo or icon: choose them in Settings › Design.')]);
         }
-
-        app(ClearRunMessages::class)->execute(new ClearRunMessagesInput($context->runId, 'setting.', $context->actorId()));
 
         $answer = $reader->whole('settings');
         $options = is_array($answer['options'] ?? null) ? $answer['options'] : [];

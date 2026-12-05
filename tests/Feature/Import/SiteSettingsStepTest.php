@@ -30,7 +30,7 @@ beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
     config(['app.url' => 'http://localhost']);
     $this->admin = User::factory()->create()->assignRole('administrator');
-    [$this->source, $this->run] = OldSite::running('settings');
+    [$this->source, $this->run, $this->token] = OldSite::running('settings');
 });
 
 /**
@@ -311,4 +311,32 @@ it('says a file import can’t tell which picture was the logo or icon', functio
 
     expect(ssCodes($said))->toBe([SiteSettingsStep::PICTURES_FROM_FILE])
         ->and($said[0]->message)->toBe('An export file doesn’t say which picture was the logo or icon: choose them in Settings › Design.');
+});
+
+it('records the file import’s logo and icon line once, however often the step runs again', function (): void {
+    [$source, $run, $token] = [$this->source, $this->run, $this->token];
+
+    $walk = fn (): array => scElevated(function () use ($source, $run, $token): array {
+        $context = OldSite::context($source, $run);
+        $file = new ImportContext($context->runId, $context->sourceId, $context->kind, $context->actor, null, 0, [], (string) Str::ulid());
+
+        return OldSite::walk(app(SiteSettingsStep::class), $file, new OldSite, $token);
+    });
+
+    $walk();
+    $walk();
+
+    expect(DB::table('import_messages')->where('run_id', $run)->where('code', SiteSettingsStep::PICTURES_FROM_FILE)->count())->toBe(1);
+});
+
+it('keeps an icon changed here since the last import', function (): void {
+    ssPicture($this->source, $this->run, $this->admin, 41);
+    ssRun($this->source, $this->run, (new OldSite)->options(['site_icon' => '41']));
+    $mine = pageImage($this->admin, 300, 300);
+    cmSettings(['site_icon' => $mine->id], 'design');
+
+    $said = ssRun($this->source, $this->run, (new OldSite)->options(['site_icon' => '41']));
+
+    expect(app(SettingsReader::class)->string('design', 'site_icon'))->toBe($mine->id)
+        ->and(collect($said)->firstWhere('code', 'setting.kept-here')?->message)->toBe('Changed here since the last import, so kept as they are: Site icon.');
 });
