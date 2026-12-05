@@ -187,6 +187,11 @@ final readonly class FilePageStore implements PageStore
             do {
                 $hashes = self::batch(DB::table('page_cache_tags')->whereIn('tag', $chunk));
 
+                // No page carries these tags: an empty whereIn would still send a DELETE (issue 132).
+                if ($hashes === []) {
+                    break;
+                }
+
                 // Every row of each page, not only the purged tag's, and rows
                 // before files, as flush() takes them.
                 DB::table('page_cache_tags')->whereIn('entry', $hashes)->delete();
@@ -199,7 +204,7 @@ final readonly class FilePageStore implements PageStore
                 $this->staticPages?->remove($hashes);
 
                 $removed += count($hashes);
-            } while ($hashes !== []);
+            } while (true);
         }
 
         return $removed;

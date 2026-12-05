@@ -63,7 +63,7 @@ final readonly class FindSettings
             // A group is found on the page that draws it: its own, the page
             // that renames it (Writing, People), or the screen it is changed
             // on, as the comments switch is on Discussion's.
-            $home = $group->screen === null ? SettingsPlacement::pageShowing($group->key) : Str::after($group->screen, 'settings.');
+            $home = $group->screen === null ? SettingsPlacement::pageShowing($group->key) : Str::beforeLast(Str::after($group->screen, 'settings.'), '.show');
 
             if (! $actor->can($group->ability)) {
                 continue;

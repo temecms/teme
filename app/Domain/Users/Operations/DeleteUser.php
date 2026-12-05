@@ -69,7 +69,7 @@ final class DeleteUser extends BaseOperation implements RequiresElevation
             ],
         )->validate();
 
-        $hasWritten = Content::query()->where('author_id', $input->userId)->exists()
+        $hasWritten = Content::withTrashed()->where('author_id', $input->userId)->exists()
             || ContentRevision::query()->where('author_id', $input->userId)->exists()
             || Media::withTrashed()->where('uploaded_by', $input->userId)->exists();
 
@@ -97,7 +97,7 @@ final class DeleteUser extends BaseOperation implements RequiresElevation
 
         if ($input->reassignTo !== null) {
             // The query builder, not Eloquent's update(), which would stamp updated_at: reassigning work isn't editing it (I-3131).
-            Content::query()->where('author_id', $user->id)->toBase()->update([
+            Content::withTrashed()->where('author_id', $user->id)->toBase()->update([
                 'author_id' => (int) $input->reassignTo,
                 'author_sort' => AuthorSort::of(User::query()->whereKey($input->reassignTo)->value('name')),
             ]);

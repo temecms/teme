@@ -70,7 +70,7 @@ final class SettingsNavigation
             // A group is its own page when it has no screen, or when its
             // screen is the Settings route named for it, as Addresses' is.
             // The design's groups, changed on Site › Themes, aren't.
-            if ($group->screen !== null && $group->screen !== 'settings.'.$group->key) {
+            if ($group->screen !== null && ! in_array($group->screen, ['settings.'.$group->key, 'settings.'.$group->key.'.show'], true)) {
                 continue;
             }
 
