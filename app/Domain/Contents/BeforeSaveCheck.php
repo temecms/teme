@@ -112,7 +112,7 @@ final readonly class BeforeSaveCheck
      *
      * @return T
      *
-     * @since next
+     * @since 1.16.0
      */
     public function change(CreateDraftInput|SaveDraftInput $input, ?string $itemId, string $type, ?string $language): CreateDraftInput|SaveDraftInput
     {

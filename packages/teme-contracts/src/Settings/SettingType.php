@@ -90,7 +90,7 @@ enum SettingType: string
      * A list of switches whose choices the owner gives each time the
      * settings page opens; the value is the choices switched off.
      *
-     * @since next
+     * @since 1.16.0
      */
     case Switches = 'switches';
 }

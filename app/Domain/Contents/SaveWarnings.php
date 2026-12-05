@@ -62,7 +62,7 @@ final class SaveWarnings
      * checked, or forgets the one held when $sentence is null. It is shown
      * only once keepHeld() says the save goes ahead.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function hold(?string $sentence): void
     {
@@ -74,7 +74,7 @@ final class SaveWarnings
      * plugins' warnings, marks that a plugin changed what was saved, and
      * ends the save's time budget.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function keepHeld(): void
     {
@@ -94,7 +94,7 @@ final class SaveWarnings
      * Returns whether a save since the last take() kept what plugins changed
      * in it, so the editor takes the values stored.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function changed(): bool
     {
@@ -107,7 +107,7 @@ final class SaveWarnings
      *
      * @param  Closure(): TimeBudget  $make
      *
-     * @since next
+     * @since 1.16.0
      */
     public function startBudget(Closure $make): TimeBudget
     {
@@ -121,7 +121,7 @@ final class SaveWarnings
      *
      * @param  Closure(): TimeBudget  $make
      *
-     * @since next
+     * @since 1.16.0
      */
     public function takeBudget(Closure $make): TimeBudget
     {
@@ -135,7 +135,7 @@ final class SaveWarnings
      * Forgets everything held for a refused save, its warnings and what
      * plugins changed in it, so none of it reaches a later notice.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function refused(): void
     {

@@ -5,7 +5,7 @@
  * parts out, or switch the sitemap off.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -19,14 +19,14 @@ namespace Teme\Contracts\Sitemaps;
  * plugin's answers: a part any plugin leaves out is left out, and the
  * sitemap is off when any plugin says so.
  *
- * @since next
+ * @since 1.16.0
  */
 final readonly class SitemapChoice
 {
     /**
      * @param  list<string>  $leaveOut  the names of the parts to leave out, as SitemapPart::name() gives them
      *
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public bool $off = false,
@@ -36,7 +36,7 @@ final readonly class SitemapChoice
     /**
      * List every part offered.
      *
-     * @since next
+     * @since 1.16.0
      */
     public static function all(): self
     {
@@ -46,7 +46,7 @@ final readonly class SitemapChoice
     /**
      * Leave out the parts with these names.
      *
-     * @since next
+     * @since 1.16.0
      */
     public static function leaveOut(string ...$names): self
     {
@@ -57,7 +57,7 @@ final readonly class SitemapChoice
      * Switch the sitemap off: /sitemap.xml and every part answer 404, and
      * robots.txt has no Sitemap line.
      *
-     * @since next
+     * @since 1.16.0
      */
     public static function off(): self
     {

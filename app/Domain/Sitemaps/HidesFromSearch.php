@@ -5,7 +5,7 @@
  * those its hide boxes keep out now, by the same rules it lists them by.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 

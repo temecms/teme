@@ -22,7 +22,7 @@ use InvalidArgumentException;
  *
  * @since 0.1.0
  * @since 1.0.0 Term, content type, code and repeater settings, and sections: $taxonomy, $multiple, $section, $fields, $itemTitle and $scripts.
- * @since next Switches settings, and $enabledWhen.
+ * @since 1.16.0 Switches settings, and $enabledWhen.
  */
 final class Setting
 {
@@ -107,7 +107,7 @@ final class Setting
          *
          * @var array<string, scalar|list<scalar>>
          *
-         * @since next
+         * @since 1.16.0
          */
         public readonly array $enabledWhen = [],
     ) {}
@@ -316,7 +316,7 @@ final class Setting
      * on the site's own types. Stored as the values switched off, an empty
      * list by default, so a choice that appears later starts switched on.
      *
-     * @since next
+     * @since 1.16.0
      */
     public static function switches(string $key, string $label, string $description, string $since): self
     {
@@ -495,7 +495,7 @@ final class Setting
      *
      * @param  array<string, scalar|list<scalar>>  $conditions  key => value, or key => [value, value]
      *
-     * @since next
+     * @since 1.16.0
      */
     public function enabledWhen(array $conditions): self
     {

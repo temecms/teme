@@ -4,7 +4,7 @@
  * Reads the parts of core's sitemap index, for a plugin granted sitemaps.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Sitemaps;
  * what it leaves out because Settings › Search and social hides it from
  * search engines. Neither counts what a plugin leaves out.
  *
- * @since next
+ * @since 1.16.0
  */
 interface SitemapPartsReader
 {
@@ -26,7 +26,7 @@ interface SitemapPartsReader
      * The parts core lists now, after its own "hidden from search" rules:
      * what ChoosesSitemapParts is offered.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function listed(): SitemapParts;
 
@@ -34,7 +34,7 @@ interface SitemapPartsReader
      * The parts core leaves out because they are hidden from search
      * engines, whether or not it has anything to list.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function hidden(): SitemapParts;
 }

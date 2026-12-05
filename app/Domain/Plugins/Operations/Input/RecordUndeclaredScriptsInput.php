@@ -6,7 +6,7 @@
  * for nobody, so there is no actor.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 

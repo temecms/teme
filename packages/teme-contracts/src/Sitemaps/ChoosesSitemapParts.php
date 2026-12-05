@@ -5,7 +5,7 @@
  * index lists, or switches the sitemap off. It may only remove.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ namespace Teme\Contracts\Sitemaps;
  * within the sitemap's time budget; a plugin that throws or runs over is
  * passed over, and the sitemap stays as core lists it.
  *
- * @since next
+ * @since 1.16.0
  */
 interface ChoosesSitemapParts
 {
@@ -30,7 +30,7 @@ interface ChoosesSitemapParts
      * Which of the offered parts to leave out, or whether to switch the
      * sitemap off. A name that wasn't offered changes nothing.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function sitemapParts(SitemapParts $offered): SitemapChoice;
 }
