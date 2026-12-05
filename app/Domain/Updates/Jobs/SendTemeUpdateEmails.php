@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates\Jobs;
 
+use App\Domain\Notices\SendOnce;
 use App\Domain\Updates\Notifications\TemeUpdateNotice;
 use App\Domain\Updates\Queries\TemeUpdates;
 use App\Domain\Updates\Queries\UpdateAdministrators;
@@ -27,12 +28,18 @@ final class SendTemeUpdateEmails implements ShouldQueue
 {
     use Queueable;
 
-    /** A job that failed after some recipients would email them again: it runs once. */
-    public int $tries = 1;
+    /**
+     * A job that failed after some recipients would email them again: one try, which an update's cut-off doesn't
+     * spend (docs/guides/operators/updates.md), and no one emailed twice.
+     */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     public function __construct(public readonly string $updateId, public readonly string $kind) {}
 
-    public function handle(TemeUpdates $updates, SettingsReader $settings, UpdateAdministrators $administrators): void
+    public function handle(SendOnce $once, TemeUpdates $updates, SettingsReader $settings, UpdateAdministrators $administrators): void
     {
         $update = $updates->find($this->updateId);
 
@@ -44,7 +51,7 @@ final class SendTemeUpdateEmails implements ShouldQueue
         $notice = new TemeUpdateNotice($this->kind, $update->from, $update->to, $who, $update->error, $settings->string('general', 'site_title'), $update->kind === UpdateKind::Rollback);
 
         foreach ($administrators->all() as $person) {
-            $person->notifyNow($notice);
+            $once->to($this->job, $person, $notice);
         }
     }
 }

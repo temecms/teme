@@ -6,7 +6,9 @@
  * last ID. With a term, only the items filed under it or beneath it; with
  * a language, only its items and terms, whose prefix moved (I-3360). It
  * carries the person who changed things (I-392), and RebuildPaths
- * authorizes them. Progress is kept in the cache for Settings › Addresses.
+ * authorizes them. Each rebuild keeps its own cursor and progress in the
+ * cache, so rebuilds that overlap both end, and a part the queue hands out
+ * again runs and queues nothing (issue 912).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -21,24 +23,32 @@ use App\Domain\Addresses\Operations\Input\RebuildPathsInput;
 use App\Domain\Addresses\Operations\RebuildPaths;
 use App\Domain\Support\Security\JobActor;
 use App\Domain\Taxonomy\Queries\TermTree;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
-final class RecomputeAddresses implements ShouldQueue
+final class RecomputeAddresses implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    /** The cache key Settings › Addresses polls: done, total, running. */
+    /** The cache key Settings › Addresses polls: done, total, running, for the rebuild begun last. */
     public const string PROGRESS = 'addresses.recompute';
 
     /** One run at a time, as WithoutOverlapping would, but released before the next is queued. */
     public const string LOCK = 'addresses-recompute';
 
+    /** A part stays queued once, by its rebuild and its place, until it has run: a day is far longer than any queue's wait. */
+    public int $uniqueFor = 86400;
+
     /** The kinds of Paths::KINDS with targets to rebuild; a type's archive page follows its setting. */
     private const array ORDER = ['content', 'term', 'user', 'person'];
+
+    /** Which rebuild this part belongs to: each has its own cursor and progress, so rebuilds that overlap both end. */
+    public readonly string $rebuild;
 
     public function __construct(
         public readonly JobActor $actor,
@@ -46,7 +56,10 @@ final class RecomputeAddresses implements ShouldQueue
         public readonly string $afterId = '',
         public readonly string $kind = 'content',
         public readonly ?string $language = null,
-    ) {}
+        ?string $rebuild = null,
+    ) {
+        $this->rebuild = $rebuild ?? strtolower((string) Str::ulid());
+    }
 
     public function handle(): void
     {
@@ -66,9 +79,26 @@ final class RecomputeAddresses implements ShouldQueue
             return;
         }
 
+        // Unique by its rebuild and place, the next part is queued once, however often this part runs.
         if ($next !== null) {
             dispatch($next);
         }
+    }
+
+    /**
+     * Which part of the rebuild this is: its kind, and the last ID before it.
+     */
+    public function part(): string
+    {
+        return $this->kind.'|'.$this->afterId;
+    }
+
+    /**
+     * The key that keeps a second copy of this part off the queue while one waits or runs (issue 912).
+     */
+    public function uniqueId(): string
+    {
+        return $this->rebuildId().'|'.$this->part();
     }
 
     /**
@@ -76,32 +106,128 @@ final class RecomputeAddresses implements ShouldQueue
      */
     private function runBatch(): ?self
     {
-        if ($this->kind === 'content' && $this->afterId === '') {
-            Cache::put(self::PROGRESS, ['done' => 0, 'total' => $this->total(), 'running' => true], now()->addDay());
+        $rebuild = $this->rebuildId();
+        $key = $rebuild === '' ? null : self::PROGRESS.'.'.$rebuild;
+        $state = $key === null ? null : Cache::get($key);
+        $state = is_array($state) ? $state : null;
+
+        if ($key !== null && $state === null && $this->kind === 'content' && $this->afterId === '') {
+            $state = ['done' => 0, 'total' => $this->total(), 'running' => true, 'next' => $this->part()];
+            $this->keep($key, $state, shown: true);
+        }
+
+        // This part ran already (issue 912): it rebuilds and counts nothing more. Its next part is queued again only
+        // while none has run since, and its unique key keeps a copy that waits from being queued twice.
+        if ($state !== null && ($state['next'] ?? null) !== $this->part()) {
+            return ($state['from'] ?? null) === $this->part() && is_string($state['next'] ?? null) && $state['next'] !== ''
+                ? $this->partAt($state['next'])
+                : null;
         }
 
         $ids = $this->nextIds();
 
         if ($ids !== []) {
             app(RebuildPaths::class)->execute(new RebuildPathsInput($this->kind, $ids, $this->actor->userId));
-
-            $progress = (array) Cache::get(self::PROGRESS, ['done' => 0, 'total' => 0, 'running' => true]);
-            Cache::put(self::PROGRESS, [...$progress, 'done' => (int) ($progress['done'] ?? 0) + count($ids)], now()->addDay());
         }
 
+        $next = $this->nextPart($ids);
+
+        if ($key === null || $state === null) {
+            // A part queued before rebuilds had their own cursor, or whose cursor the cache lost: it runs as it did.
+            $this->countAsBefore(count($ids), $next === null);
+
+            return $next;
+        }
+
+        $done = (int) ($state['done'] ?? 0) + count($ids);
+
+        $this->keep($key, [
+            ...$state,
+            // Never past the whole: items added since the total was counted are rebuilt, not counted.
+            'done' => min($done, (int) ($state['total'] ?? 0)),
+            'running' => $next !== null,
+            'next' => $next?->part() ?? '',
+            'from' => $this->part(),
+        ]);
+
+        return $next;
+    }
+
+    /**
+     * This part's rebuild, or none for a part queued by a release before rebuilds had one.
+     */
+    private function rebuildId(): string
+    {
+        // A part serialized by an earlier release has no rebuild at all.
+        return isset($this->rebuild) ? $this->rebuild : '';
+    }
+
+    /**
+     * Keeps the rebuild's cursor and progress, and shows its progress on Settings › Addresses when it is the rebuild
+     * begun last, or when $shown says it begins now.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function keep(string $key, array $state, bool $shown = false): void
+    {
+        Cache::put($key, $state, now()->addDay());
+
+        $showing = (array) Cache::get(self::PROGRESS, []);
+
+        if ($shown || ($showing['rebuild'] ?? null) === $this->rebuildId()) {
+            Cache::put(self::PROGRESS, ['done' => $state['done'], 'total' => $state['total'], 'running' => $state['running'], 'rebuild' => $this->rebuildId()], now()->addDay());
+        }
+    }
+
+    /**
+     * Counts a part with no cursor of its own on the page's progress, as every part did before, when that progress
+     * is no later rebuild's.
+     */
+    private function countAsBefore(int $count, bool $last): void
+    {
+        $progress = (array) Cache::get(self::PROGRESS, []);
+
+        if (isset($progress['rebuild'])) {
+            return;
+        }
+
+        $done = (int) ($progress['done'] ?? 0) + $count;
+        $total = (int) ($progress['total'] ?? 0);
+
+        Cache::put(self::PROGRESS, [
+            ...$progress,
+            'done' => $total > 0 ? min($done, $total) : $done,
+            'running' => ! $last,
+        ], now()->addDay());
+    }
+
+    /**
+     * The part of this rebuild that part() named.
+     */
+    private function partAt(string $part): self
+    {
+        [$kind, $afterId] = explode('|', $part, 2) + [1 => ''];
+
+        return new self($this->actor, $kind === $this->kind ? $this->termId : null, $afterId, $kind, $this->language, $this->rebuildId());
+    }
+
+    /**
+     * The part after this one, given the IDs it rebuilt, or null when the rebuild is done.
+     *
+     * @param  list<string>  $ids
+     */
+    private function nextPart(array $ids): ?self
+    {
         if (count($ids) === RebuildPaths::MOST) {
-            return new self($this->actor, $this->termId, (string) end($ids), $this->kind, $this->language);
+            return new self($this->actor, $this->termId, (string) end($ids), $this->kind, $this->language, $this->rebuildId());
         }
 
         $following = $this->termId === null ? (self::ORDER[array_search($this->kind, self::ORDER, true) + 1] ?? null) : null;
 
         // A language's run stops after its terms: of Paths::KINDS, people have no language.
         if ($following !== null && ! ($this->language !== null && $following === 'user')) {
-            return new self($this->actor, null, '', $following, $this->language);
+            return new self($this->actor, null, '', $following, $this->language, $this->rebuildId());
         }
-
-        $progress = (array) Cache::get(self::PROGRESS, []);
-        Cache::put(self::PROGRESS, [...$progress, 'running' => false], now()->addDay());
 
         return null;
     }

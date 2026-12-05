@@ -10,8 +10,10 @@ use App\Domain\Contents\Tree\SubtreeJobKind;
 use App\Domain\Support\Security\JobActor;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\Fixtures\Tree\PageTree;
 use Tests\Fixtures\Updates\UpdateDrill;
 
@@ -74,16 +76,37 @@ it('moves every address to where the settings put it when the update meets the m
         ->and(DB::table('jobs')->count())->toBe(0)
         ->and(DB::table('failed_jobs')->count())->toBe(0);
 
-    // Today's outcome: a part handed out again counts its batch twice (issue 912).
-    if ($way !== UpdateDrill::HANDED_OUT_AGAIN) {
-        expect($progress['done'])->toBe($progress['total']);
-    }
+    // A part handed out again counts nothing twice (issue 912).
+    expect($progress['done'])->toBe($progress['total']);
 })->with(UpdateDrill::ways());
 
 it('moves the addresses once, and counts them once, when the update hands a finished part out again', function (): void {
-    // A part handed out again rebuilds its batch again and queues the next part a second time, so the whole move
-    // runs twice and Settings › Addresses counts past its total (issue 912).
-})->todo();
+    $ids = PageTree::many($this->tree->about, 1050, withAddresses: true);
+    DB::table('contents')->whereIn('id', $ids)->update(['slug' => DB::raw("replace(slug, 'many-', 'moved-')")]);
+    Cache::forget(RecomputeAddresses::PROGRESS);
+    $parts = [];
+    Event::listen(JobProcessed::class, function (JobProcessed $event) use (&$parts): void {
+        $command = unserialize($event->job->payload()['data']['command']);
+
+        if ($command instanceof RecomputeAddresses) {
+            $parts[] = $command->kind.'|'.$command->afterId;
+        }
+    });
+    $drill = UpdateDrill::onTheQueue();
+
+    dispatch(new RecomputeAddresses(JobActor::person($this->tree->admin->id)));
+
+    expect($drill->run(UpdateDrill::HANDED_OUT_AGAIN, 1))->toBeTrue();
+
+    $progress = Cache::get(RecomputeAddresses::PROGRESS);
+
+    // Only the part handed out again ran twice; every later part ran once, and the count stops at the whole.
+    expect(count($parts))->toBe(count(array_unique($parts)) + 1)
+        ->and(array_count_values($parts)[$parts[1]])->toBe(2)
+        ->and([$progress['done'], $progress['running']])->toBe([$progress['total'], false])
+        ->and(surviveAddresses('about/moved-'))->toBe(['at' => 1050, 'twice' => 0])
+        ->and(DB::table('jobs')->count())->toBe(0);
+});
 
 it('rebuilds search when the update meets the rebuild, each item once', function (string $way): void {
     $posts = [

@@ -34,8 +34,14 @@ final class WarmPages implements ShouldQueue
      */
     private const int SECONDS = 30;
 
-    /** A page not drawn now is drawn by its next reader: never worth a second try. */
-    public int $tries = 1;
+    /**
+     * A page not drawn now is drawn by its next reader: never worth a second try. An update's cut-off doesn't
+     * spend it (docs/guides/operators/updates.md).
+     */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     /**
      * @param  list<string>  $urls
