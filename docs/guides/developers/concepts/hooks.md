@@ -26,6 +26,8 @@ Hooks are how Teme tells a plugin what happened, or asks it to take part in a de
 
 Hooks fire after the change is saved, never during the database transaction. A listener that reads the item sees the committed state. If the transaction had rolled back, no listener would have run for a change that never happened.
 
+Gate and Transform hooks on a save run before the transaction; Notification hooks run after commit. So `BeforeSaveChange` and `BeforeSave` are asked before anything is written, and the `ContentSaved` that follows carries what was saved, with any change a plugin made.
+
 ## Hooks for media, terms and purged pages
 
 These are all Notifications, sent after commit.
