@@ -640,6 +640,9 @@
         "SiteView::$locale": {
             "type": "string"
         },
+        "SiteView::$logo": {
+            "type": "?ImageRef"
+        },
         "SiteView::$name": {
             "type": "string"
         },

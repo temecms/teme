@@ -15,7 +15,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -289,6 +289,15 @@
 | `contributes.homePanels[].size` | string | no | How wide the panel is drawn until a person changes it. Small when none is named. | "small", "medium", "large", "full" |
 | `contributes.homePanels[].page` | string | yes | The id of a page of the area that holds the blocks. |  |
 | `contributes.homePanels[].blocks` | array | yes | The ids of blocks on that page: figures, chart, table or notice. |  |
+| `contributes.tools` | array | no | Tools a caller of the management API may run, with a preview first when they change things; with tools. The plugin implements Teme\Contracts\Tools\HasTools. |  |
+| `contributes.tools[].id` | string | yes | Its id within the plugin, in the tool's address. | ^[a-z][a-z0-9-]{1,39}$ |
+| `contributes.tools[].label` | string | yes | Its name in the consent dialog and the list of tools. |  |
+| `contributes.tools[].description` | string | yes | What it does, in plain words. |  |
+| `contributes.tools[].effect` | enum | yes | Whether it only reads, or changes things. A write tool implements PreviewsChanges and runs only after a preview. | "read", "write" |
+| `contributes.tools[].destructive` | boolean | no | Whether it removes things that can't be brought back; for write tools only. |  |
+| `contributes.tools[].permission` | string | no | One of the plugin's own permissions, by id, or a core permission. Without one, only administrators may run it. | ^[a-z][a-z0-9.-]{1,63}$ |
+| `contributes.tools[].input` | object | yes | A JSON Schema of type object for its input, in the subset Teme checks itself: string, integer, number, boolean, enum, and arrays of those; required, minLength, maxLength, minimum, maximum and maxItems. Extra properties are always refused. |  |
+| `contributes.tools[].output` | object | yes | A JSON Schema of type object for its output, in the same subset. An output that doesn't match undoes the run. |  |
 | `owns` | object | no | Tables this plugin creates. Each name starts with the plugin’s code as a prefix (hyphens become underscores). |  |
 | `owns.tables` | array | yes | Table names the plugin’s migrations create: lower-case letters, digits and underscores, starting with the prefix, at most 63 characters. |  |
 | `author` | string | no | Who wrote the plugin. |  |

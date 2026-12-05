@@ -444,7 +444,7 @@ One section of a search's results: a content type with matches, its name and cou
 
 ### SiteView
 
-The site as every theme view sees it, as `$site`: its name and tagline, its home address, and its language, both as a locale for PHP, such as "pt_BR", and as the BCP 47 tag `lang` takes, such as "pt-BR"; and the current year on the site's clock, for a footer's copyright; the posts page's address and each type's archive page's.
+The site as every theme view sees it, as `$site`: its name and tagline, its home address, and its language, both as a locale for PHP, such as "pt_BR", and as the BCP 47 tag `lang` takes, such as "pt-BR"; and the current year on the site's clock, for a footer's copyright; the posts page's address and each type's archive page's; and its logo.
 
 | Name | Type | Description |
 |---|---|---|
@@ -454,6 +454,7 @@ The site as every theme view sees it, as `$site`: its name and tagline, its home
 | `$locale` | `string` | the site's default language as a locale for PHP, such as pt_BR |
 | `$language` | `string` | the site's default language as the BCP 47 tag `lang` takes, such as pt-BR |
 | `$year` | `int` | the current year on the site's clock |
+| `$logo` | `?ImageRef` | The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise. |
 | `$postsUrl` | `string` | The address of the page listing the latest posts, in the page's language: the posts page when Settings › Reading names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise. |
 | `$archives` | `array<string, string>` | The address of each public type's archive page, by type key, in the page's language; the first public type's, which lists the latest posts, is `$postsUrl` and has no key while that is empty. Read the first time a template asks, never otherwise. |
 
