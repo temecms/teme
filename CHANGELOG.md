@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.15.1] — 2026-12-05
+
+### Fixed
+
+- **Work an update cuts off runs again, once:** emails, AI requests, page warmings, emptying comments, plugins' fediverse handlers and plugin jobs that declare one try are taken up again on the new release instead of being recorded as failed. Nobody is emailed twice. An AI answer that came back before the cut is kept, so the editor shows it without asking the model or charging the AI budget twice; if it couldn't be kept, the model is asked once more and the budget counts both calls. A plugin's own job may do its work again, and the plugin guide asks plugins to make that safe. A job that really fails still fails once. Jobs queued before 1.15.1 keep their single try, so the update that installs 1.15.1 may still show a cut-off one as failed (#910, #911).
+- **Address rebuilds:** a rebuild the queue hands out again no longer runs a second time, two rebuilds that overlap both run to the end, and Settings › Addresses no longer counts past 100% (#912).
+- **The Stackstead guide** now says Stackstead can set a user for each part, so the in-container installer commands are only for hosts that can't. It also explains the updater part, whose deploy token is pasted in Settings › Updates and never written into a compose file (#920).
+
 ## [1.15.0] — 2026-12-05
 
 ### Added
