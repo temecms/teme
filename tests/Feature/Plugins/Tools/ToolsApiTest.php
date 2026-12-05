@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domain\Plugins\LoadedPlugins;
+use App\Domain\Plugins\Operations\EnablePlugin;
+use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,9 +18,11 @@ use Teme\Contracts\Tools\ToolRefused;
 use Teme\Contracts\Tools\ToolResult;
 use Tests\Feature\ManageApi\ManageApiFixture;
 use Tests\Fixtures\Plugins\PluginFixtures;
+use Tests\Fixtures\Plugins\Spares\Spares;
 use Tests\Fixtures\Plugins\Toolbox\Toolbox;
 
 require_once __DIR__.'/Toolbox.php';
+require_once dirname(__DIR__, 3).'/Fixtures/plugins/spares/src/Spares.php';
 
 uses(RefreshDatabase::class);
 
@@ -140,3 +148,29 @@ it('answers a changed preview, the plugin’s refusal and a fault as the API ans
 
     expect(DB::table('toolbox_notes')->count())->toBe(0);
 });
+
+it('refuses a token used with another key, another plugin or another tool, and runs nothing', function (string $other): void {
+    PluginFixtures::use('toolbox', 'spares');
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/spares', '1.0.0', ['tools'], [], [], null));
+    app()->forgetInstance(Elevation::class);
+    app()->instance(LoadedPlugins::class, new LoadedPlugins);
+    app(PluginLoader::class)->load();
+    Spares::$calls = [];
+
+    $token = $this->postJson('/api/manage/v1/tools/toolbox/add-note/preview', ['input' => ['text' => 'Rope']], $this->headers)->assertOk()->json('data.token');
+
+    [$address, $input, $headers] = match ($other) {
+        'key' => ['toolbox/add-note', ['text' => 'Rope'], ManageApiFixture::headers(ManageApiFixture::key($this->editor, ['site.read', 'tools.run'], name: 'Other'))],
+        'plugin' => ['spares/add-note', ['text' => 'Rope'], $this->headers],
+        'tool' => ['toolbox/draft-post', ['title' => 'Rope'], $this->headers],
+    };
+
+    $this->postJson('/api/manage/v1/tools/'.$address.'/run', ['input' => $input, 'token' => $token], $headers)
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'preview_needed');
+
+    expect(DB::table('toolbox_notes')->count())->toBe(0)
+        ->and(array_filter(Toolbox::$calls, fn (array $call): bool => $call[0] === 'run'))->toBe([])
+        ->and(Spares::$calls)->toBe([]);
+})->with(['key', 'plugin', 'tool']);
