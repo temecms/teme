@@ -36,7 +36,14 @@ final class RunActivityHandler implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    /**
+     * One try, which an update's cut-off doesn't spend, as a plugin's one-try job has
+     * (docs/guides/operators/updates.md). A run whose tracked job has ended does nothing.
+     */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     public int $timeout = 60;
 

@@ -29,6 +29,7 @@ use App\Domain\Comments\Queries\CommentRecipients;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Visibility;
+use App\Domain\Notices\SendOnce;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -37,15 +38,18 @@ final class SendCommentApprovedEmail implements ShouldQueue
 {
     use Queueable;
 
-    /** It runs once, as SendCommentWaitingEmails does. */
-    public int $tries = 1;
+    /** One try, as SendCommentWaitingEmails has. */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     public function __construct(
         public readonly string $commentId,
         public readonly ?string $actorId,
     ) {}
 
-    public function handle(CommentRecipients $recipients, ContentTypeRegistry $types): void
+    public function handle(SendOnce $once, CommentRecipients $recipients, ContentTypeRegistry $types): void
     {
         if (! CommentEmails::sends(CommentEmails::APPROVED)) {
             return;
@@ -69,7 +73,7 @@ final class SendCommentApprovedEmail implements ShouldQueue
 
         $revision = ContentRevision::query()->find($item->published_revision_id);
 
-        $author->notifyNow(new CommentApprovedNotice(
+        $once->to($this->job, $author, new CommentApprovedNotice(
             $comment->id,
             (string) $comment->author_name,
             CommentText::plain($comment->body ?? []),

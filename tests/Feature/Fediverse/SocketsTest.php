@@ -130,6 +130,19 @@ it('tells a plugin granted fediverse.read of a Like, and queues its handler for 
         ->and(Follower::query()->count())->toBe(1);
 });
 
+it('runs a handler’s job that the queue hands out again after it finished, without running the handler twice', function (): void {
+    fsockPlugin();
+    fsockRun(['id' => $this->alice->uri.'#likes/1', 'type' => 'Like', 'actor' => $this->alice->uri, 'object' => url('/ap/objects/x')], $this->alice->uri);
+    $job = Queue::pushed(RunActivityHandler::class)->first();
+
+    // A cut-off doesn't spend its one try (issue 910): taken up again, it finds its tracked job ended.
+    $job->handle();
+    $job->handle();
+
+    expect(LikeHandler::$handled)->toBe(['Like from '.$this->alice->uri.' for '.$this->admin->id])
+        ->and(TrackedJob::query()->sole()->state)->toBe(JobState::Finished);
+});
+
 it('tells nothing to a plugin without fediverse.read', function (): void {
     $heard = [];
     $quiet = app(HookDispatcher::class)->subscriber('acme/quiet', ['content.read']);

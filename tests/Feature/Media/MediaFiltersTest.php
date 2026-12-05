@@ -106,9 +106,9 @@ it('finds each month that holds a live file by probing the index, never by readi
 
     // Which live index PostgreSQL picks, and whether it probes created_at or
     // counts the table's two rows straight through, varies with statistics
-    // (issue 456), so the test asks only that a live index is read, never
-    // the whole table. Pass the whole plan as the failure message: Pest
-    // truncates toContain().
+    // (issue 36, issue 456), so the test asks only that a live index is
+    // read, never the whole table. Pass the whole plan as the failure
+    // message: Pest truncates toContain().
     expect(planReadsIndex($plan, 'media_live_\w+', 'media'))->toBeTrue($plan)
         ->and(preg_match('/Seq Scan on media\b/', $plan) === 1)->toBeFalse($plan);
 

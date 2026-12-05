@@ -9,13 +9,13 @@ written_for: the settings Teme reads at its own tag
 
 > Not proved yet: Teme's tests cover the commands and settings this page names, but no Stackstead panel has been followed from this page.
 
-Stackstead imports a Compose file and starts a deploy group's parts together, with no order between them. It cannot set a user per part, it gives each database as a `DATABASE_URL`, it checks a part's health over HTTP by its container's IP address, and it reads log levels. Teme's image has a setting or a command for each of these. Everything on this page is an option: the [Compose recipe](../install.md) and [Dokploy](dokploy.md) work exactly as before.
+Stackstead imports a Compose file and starts a deploy group's parts together, with no order between them. It can set a user per part, it gives each database as a `DATABASE_URL`, it checks a part's health over HTTP by its container's IP address, and it reads log levels. Teme's image has a setting or a command for each of these. Everything on this page is an option: the [Compose recipe](../install.md) and [Dokploy](dokploy.md) work exactly as before.
 
 ## The installer
 
-The plugin and theme installer must run as its own user (uid 9990), and Stackstead cannot set a user. Replace the installer part's **entrypoint** with `teme-installer`, and set no user. The entrypoint, not the command: the installer part's file already replaces the entrypoint with `php artisan teme:installer`, so a command set beside it never runs. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so.
+The plugin and theme installer must run as its own user (uid 9990). On Stackstead, set that user on the installer part, as the [temecms-for-stackstead](https://github.com/temecms/temecms-for-stackstead) installer already does. [Plugins and themes installed from the admin](../extensions.md) says what the installer does.
 
-[Plugins and themes installed from the admin](../extensions.md) says what the installer does.
+On a host that cannot set a user per part, replace the installer part's **entrypoint** with `teme-installer`, and set no user. The entrypoint, not the command: the installer part's file already replaces the entrypoint with `php artisan teme:installer`, so a command set beside it never runs. The part starts as root, and the command drops to uid 9990 by itself, with none of the site's secrets in the installer's environment. Started as any other user, it refuses and says so. [On a host that cannot set a user or order its parts](../extensions.md#on-a-host-that-cannot-set-a-user-or-order-its-parts) names both commands.
 
 ## The installer's check, before the site starts
 
@@ -37,4 +37,10 @@ The image writes each log line as one JSON object with `level_name`, `message`, 
 
 ## Updating from the admin
 
-The admin's **Update** button works on Stackstead through the `stackstead` driver, with the updater running as a part of the deploy group. Set `TEME_UPDATER_PLATFORM=stackstead` and `TEME_STACKSTEAD_URL` on that part, and paste a deploy token made for the group in **Settings › Updates**, or set it on that part alone as `TEME_STACKSTEAD_TOKEN`. [Updating and rolling back](../updates.md#stackstead) says what an update does there.
+The admin's **Update** button works on Stackstead through the `stackstead` driver, with the updater running as a part of the deploy group. On that part:
+
+1. Set `TEME_UPDATER_PLATFORM=stackstead`.
+2. Set `TEME_STACKSTEAD_URL` to your Stackstead panel's address, starting with `https://`.
+3. Paste a deploy token made for the group in **Settings › Updates**, or set it on the updater part alone as `TEME_STACKSTEAD_TOKEN` (or from a file named by `TEME_STACKSTEAD_TOKEN_FILE`; a token set on the server wins).
+
+[Updating and rolling back](../updates.md#stackstead) says what an update does there.

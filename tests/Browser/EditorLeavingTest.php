@@ -106,16 +106,36 @@ it('keeps the last sentence of an article over 64 KB when the person leaves by t
     $paragraphs = array_map(fn (int $n): array => docText("Paragraph {$n} of the long harbour history, told slowly so the article grows past what a keepalive request may carry."), range(1, 700));
     docSave($this->draft, $this->editor, docWith(...$paragraphs));
 
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)));
+    // One navigate attempt: a large article can take longer than the plugin's
+    // one-second retry, which then leaves a timeout for the next keys() call
+    // (issue 917).
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)));
 
     // At the end of the article, well inside the two seconds an autosave waits.
-    $page->keys('.teme-prose', 'Control+End')
-        ->typeSlowly('.teme-prose', ' The last ferry leaves at midnight.', 0)
-        ->click('[data-test="editor-place"]')->click('[role="menuitem"] >> text="All posts"');
+    // Wait for the caret at the end and for the typed sentence in the prose
+    // before leaving: fixed sleeps race the large document (issue 917).
+    $page->script(<<<'JS'
+        () => {
+            const prose = document.querySelector('.teme-prose');
+            prose.focus();
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(prose);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+        JS);
+    cmWaitUntil($page, "(() => { const selection = window.getSelection(); const prose = document.querySelector('.teme-prose'); return selection?.rangeCount === 1 && selection.getRangeAt(0).collapsed && selection.focusNode !== null && prose?.contains(selection.focusNode); })()");
+    $page->typeSlowly('.teme-prose', ' The last ferry leaves at midnight.', 0);
+    cmWaitUntil($page, "document.querySelector('.teme-prose')?.innerText.includes('The last ferry leaves at midnight.') ?? false");
+    $page->click('[data-test="editor-place"]');
+    cmWaitUntil($page, "document.querySelector('[role=\"menu\"]') !== null");
+    $page->click('[role="menuitem"] >> text="All posts"');
 
     ($this->onList)($page);
 
-    cmEditorSettled($page->navigate(($this->edit)($this->draft)));
+    cmEditorSettled(cmNavigate($page, ($this->edit)($this->draft)));
     cmWaitUntil($page, "document.querySelector('.teme-prose')?.innerText.includes('The last ferry leaves at midnight.') ?? false");
 
     expect(strlen(($this->autosaved)()))->toBeGreaterThan(65536)

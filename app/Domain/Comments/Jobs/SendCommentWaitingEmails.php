@@ -28,6 +28,7 @@ use App\Domain\Comments\Queries\CommentRecipients;
 use App\Domain\Comments\Queries\CommentsWaiting;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Notices\SendOnce;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Teme\Contracts\Settings\SettingsReader;
@@ -36,15 +37,21 @@ final class SendCommentWaitingEmails implements ShouldQueue
 {
     use Queueable;
 
-    /** A job that failed after some recipients would email them again: it runs once. */
-    public int $tries = 1;
+    /**
+     * A job that failed after some recipients would email them again: one try, which an update's cut-off doesn't
+     * spend (docs/guides/operators/updates.md), and no one emailed twice.
+     */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     public function __construct(
         public readonly string $commentId,
         public readonly ?string $actorId,
     ) {}
 
-    public function handle(CommentRecipients $recipients, CommentsWaiting $waiting, SettingsReader $settings): void
+    public function handle(SendOnce $once, CommentRecipients $recipients, CommentsWaiting $waiting, SettingsReader $settings): void
     {
         if (! CommentEmails::sends(CommentEmails::WAITING)) {
             return;
@@ -64,7 +71,7 @@ final class SendCommentWaitingEmails implements ShouldQueue
         $revision = ContentRevision::query()->find($item->published_revision_id);
 
         foreach ($recipients->moderators($item, $leaveOut, CommentEmails::WAITING) as $person) {
-            $person->notifyNow(new CommentWaitingNotice(
+            $once->to($this->job, $person, new CommentWaitingNotice(
                 $comment->id,
                 (string) $comment->author_name,
                 CommentText::plain($comment->body ?? []),
