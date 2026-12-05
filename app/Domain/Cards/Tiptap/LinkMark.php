@@ -49,23 +49,36 @@ final class LinkMark extends Link
     {
         $attrs = (array) ($mark->attrs ?? []);
         $href = is_string($attrs['href'] ?? null) ? $attrs['href'] : '';
+        $anchor = $this->anchor($href, ($attrs['target'] ?? null) === '_blank');
 
+        return $anchor === null ? null : ['a', $anchor, 0];
+    }
+
+    /**
+     * The attributes a link to this stored address is drawn with, by the
+     * rules above, or null to draw no link; an image card's link is drawn
+     * by them too (issue 12).
+     *
+     * @return array<string, string>|null
+     */
+    public function anchor(string $href, bool $newTab): ?array
+    {
         if (str_starts_with($href, 'teme:')) {
             $link = DocumentSchema::linkTarget($href);
             $url = $link === null ? null : $this->context->links->target($link['kind'], $link['id']);
 
             // A link by ID keeps its place (I-1670).
-            return $link === null || $url === null ? null : ['a', $this->asked($href, ['href' => $url.$link['place']]), 0];
+            return $link === null || $url === null ? null : $this->asked($href, ['href' => $url.$link['place']]);
         }
 
         // A place on the same page is drawn as it is, with no target and no rel (I-452).
         if (preg_match(DocumentSchema::FRAGMENT, $href) === 1) {
-            return ['a', ['href' => $href], 0];
+            return ['href' => $href];
         }
 
         // A page of this site, with no target and no rel; absolute in a feed (I-1669).
         if (preg_match(DocumentSchema::SITE_PATH, $href) === 1) {
-            return ['a', $this->asked($href, ['href' => $this->context->links->path($href)]), 0];
+            return $this->asked($href, ['href' => $this->context->links->path($href)]);
         }
 
         if ($href === '' || ! DocumentSchema::allowsHref($href)) {
@@ -74,13 +87,13 @@ final class LinkMark extends Link
 
         $anchor = ['href' => $href];
 
-        if (($attrs['target'] ?? null) === '_blank') {
+        if ($newTab) {
             $anchor['target'] = '_blank';
         }
 
         $anchor['rel'] = 'noopener';
 
-        return ['a', $this->asked($href, $anchor), 0];
+        return $this->asked($href, $anchor);
     }
 
     /**

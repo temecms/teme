@@ -230,3 +230,16 @@ export function typedAddress(
             : 'A link can go to an http or https address, an email (mailto:), a phone number (tel:), a page on this site (/…) or a place on this page (#…).',
     };
 }
+
+/**
+ * Whether an image may link to this address: whatever a text link may lead
+ * to but an email or a phone address (ImageCard::href, issue 12).
+ */
+export function imageLinkAllowed(href: string): boolean {
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1]?.toLowerCase();
+
+    return (
+        allowsHref(href) &&
+        (scheme === undefined || ['http', 'https', 'teme'].includes(scheme))
+    );
+}

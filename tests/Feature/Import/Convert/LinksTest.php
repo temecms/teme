@@ -302,3 +302,17 @@ it('shows an own image from the old site while the pictures come after the artic
     ])->and(WordPressContent::said($conversion))->toBe([])
         ->and($conversion->waitingMedia)->toBe(['a:99', 'f:2024/05/teeth-whitening.jpg']);
 });
+
+it('keeps the link around an image as a text link’s: by ID when its target came across, else its path for the second pass (issue 12)', function (): void {
+    $image = '01K5Z9P2QH7N3X4C8V6B0M1I01';
+    $linked = fn (string $href): string => '<p><a href="'.e($href).'"><img src="https://old.example/wp-content/uploads/boat.jpg" alt="Boat" class="wp-image-14"/></a></p>';
+
+    $conversion = WordPressContent::convert([WordPressContent::classic($linked('https://old.example/ferries/').$linked('https://old.example/later-story/'))], $this->targets, attachments: [14 => $image]);
+    wpAccepted($conversion->document);
+
+    expect(array_map(fn (array $card): ?string => $card['attrs']['href'] ?? null, $conversion->document['content']))->toBe([
+        DocumentSchema::linkTo('content', $this->article),
+        '/later-story/',
+    ])->and($conversion->pendingLinks)->toBe(['/later-story/'])
+        ->and(json_encode($conversion->document))->not->toContain('old.example/ferries');
+});

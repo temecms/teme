@@ -2,6 +2,7 @@ import { variant } from '@/lib/media-urls';
 import type { CardManifest, CardMedia } from '@/types/editor';
 import {
     allowsHref,
+    imageLinkAllowed,
     isFragment,
     isSitePath,
     linkTarget,
@@ -312,6 +313,77 @@ function targetUrl(link: LinkTarget, context: Context): string | undefined {
 }
 
 /**
+ * The attributes a link to this stored address is drawn with, or null to
+ * draw none (LinkMark::anchor): a link by ID at its target's address now,
+ * a place or a path on this site as it is, any other address the server
+ * allows with noopener, and a target only when asked.
+ */
+function linkAnchor(
+    href: string,
+    newTab: boolean,
+    context: Context,
+): [string, string | null][] | null {
+    if (href.startsWith('teme:')) {
+        // A link by ID goes to its target's address now, its place kept (LinkMark).
+        const link = linkTarget(href);
+        const url = link === null ? undefined : targetUrl(link, context);
+
+        return link === null || url === undefined
+            ? null
+            : [['href', `${url}${link.place}`]];
+    }
+
+    // A place on the same page or a path on this site: no target and no rel (LinkMark).
+    if (isFragment(href) || isSitePath(href)) {
+        return [['href', href]];
+    }
+
+    if (href === '' || !allowsHref(href)) {
+        return null;
+    }
+
+    return [
+        ['href', href],
+        ['target', newTab ? '_blank' : null],
+        ['rel', 'noopener'],
+    ];
+}
+
+/**
+ * The image wrapped in its link, with rel="sponsored nofollow" when it was
+ * paid for (ImageCard::linked); the image alone when it links nowhere.
+ */
+function linkedImage(image: string, attrs: Attrs, context: Context): string {
+    const href = text(attrs.href);
+    const anchor =
+        href === '' || !imageLinkAllowed(href)
+            ? null
+            : linkAnchor(href, attrs.newTab === true, context);
+
+    if (anchor === null) {
+        return image;
+    }
+
+    if (attrs.sponsored === true) {
+        const rel = anchor.find(([name]) => name === 'rel');
+        const values = [
+            ...(rel?.[1] ? rel[1].split(' ') : []),
+            'sponsored',
+            'nofollow',
+        ];
+        const joined = [...new Set(values)].join(' ');
+
+        if (rel === undefined) {
+            anchor.push(['rel', joined]);
+        } else {
+            rel[1] = joined;
+        }
+    }
+
+    return `<a${attributes(anchor)}>${image}</a>`;
+}
+
+/**
  * A mark's opening and closing tags, or null when it draws none: an
  * internal link to something unpublished, or an address the server refuses
  * (LinkMark).
@@ -335,43 +407,15 @@ function markTags(mark: Mark, context: Context): [string, string] | null {
         case 'superscript':
             return ['<sup>', '</sup>'];
         case 'link': {
-            const href =
-                typeof mark.attrs?.href === 'string' ? mark.attrs.href : '';
+            const anchor = linkAnchor(
+                typeof mark.attrs?.href === 'string' ? mark.attrs.href : '',
+                mark.attrs?.target === '_blank',
+                context,
+            );
 
-            if (href.startsWith('teme:')) {
-                // A link by ID goes to its target's address now, its place kept (LinkMark).
-                const link = linkTarget(href);
-                const url =
-                    link === null ? undefined : targetUrl(link, context);
-
-                return link === null || url === undefined
-                    ? null
-                    : [
-                          `<a${attributes([['href', `${url}${link.place}`]])}>`,
-                          '</a>',
-                      ];
-            }
-
-            // A place on the same page or a path on this site: no target and no rel (LinkMark).
-            if (isFragment(href) || isSitePath(href)) {
-                return [`<a${attributes([['href', href]])}>`, '</a>'];
-            }
-
-            if (href === '' || !allowsHref(href)) {
-                return null;
-            }
-
-            return [
-                `<a${attributes([
-                    ['href', href],
-                    [
-                        'target',
-                        mark.attrs?.target === '_blank' ? '_blank' : null,
-                    ],
-                    ['rel', 'noopener'],
-                ])}>`,
-                '</a>',
-            ];
+            return anchor === null
+                ? null
+                : [`<a${attributes(anchor)}>`, '</a>'];
         }
         default:
             return null;
@@ -607,7 +651,8 @@ function outsideMarkup(source: string, attrs: Attrs): string {
 type CardRenderer = (attrs: Attrs, context: Context) => string;
 
 const CARDS: Record<string, CardRenderer> = {
-    image: (attrs, { media, manifest }) => {
+    image: (attrs, context) => {
+        const { media, manifest } = context;
         const item = media[text(attrs.mediaId)];
         const source = text(attrs.source);
 
@@ -630,6 +675,7 @@ const CARDS: Record<string, CardRenderer> = {
             return '';
         }
 
+        const linked = linkedImage(image, attrs, context);
         const caption = text(attrs.caption).trim();
         const credit = text(attrs.credit).trim();
         const figcaption =
@@ -641,7 +687,7 @@ const CARDS: Record<string, CardRenderer> = {
                           : `<span class="credit">${escape(credit)}</span>`
                   }</figcaption>`;
 
-        return `<figure class="${escape(`card-image card-image--${or(attrs.width, 'column')}`)}">${image}${figcaption}</figure>`;
+        return `<figure class="${escape(`card-image card-image--${or(attrs.width, 'column')}`)}">${linked}${figcaption}</figure>`;
     },
 
     gallery: (attrs, { media, manifest }) => {

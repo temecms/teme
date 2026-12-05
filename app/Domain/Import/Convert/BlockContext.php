@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\Convert;
 
 use App\Domain\Cards\Imported\MarkupCleaner;
+use App\Domain\Cards\Types\ImageCard;
 use App\Domain\Cards\Types\ImportedContentCard;
 use App\Domain\Import\Convert\Blocks\Embeds;
 use App\Domain\Import\Convert\Html\Frames;
@@ -350,7 +351,7 @@ final class BlockContext
 
         // The pictures come after the articles: shown from the old site until the picture pass brings the file (#716).
         if ($found['mediaId'] === null && $found['own'] && $this->targets->drawsOldSiteImages()) {
-            $outside = $this->outsideCard($img, $attachmentId, $caption, $width, $decorative, $captionId);
+            $outside = $this->outsideCard($img, $attachmentId, $caption, $width, $decorative, $captionId, $link, $linkDestination);
 
             if ($outside !== null) {
                 return $outside;
@@ -381,10 +382,7 @@ final class BlockContext
             $this->report->count('images.other-host', $imageHost);
         }
 
-        if ($link !== null && trim($link) !== '' && ! $this->linksToItself($link, $img, $linkDestination)) {
-            $this->report->count('image.link');
-        }
-
+        $linked = $this->imageLink($img, $link, $linkDestination);
         $alt = $decorative ? '' : mb_substr(HtmlFragment::words((string) $img->getAttribute('alt')), 0, self::ALT);
         $long = $caption !== null && mb_strlen($caption) > self::CAPTION;
 
@@ -396,6 +394,7 @@ final class BlockContext
             'caption' => $long ? null : $caption,
             'credit' => null,
             'width' => $width,
+            ...$linked,
         ]];
 
         return $long ? [$card, Nodes::paragraph([['type' => 'text', 'text' => (string) $caption]])] : [$card];
@@ -444,13 +443,15 @@ final class BlockContext
      *
      * @return list<array<string, mixed>>|null
      */
-    private function outsideCard(Element $img, ?int $attachmentId, ?string $caption, string $width, bool $decorative, ?int $captionId): ?array
+    private function outsideCard(Element $img, ?int $attachmentId, ?string $caption, string $width, bool $decorative, ?int $captionId, ?string $link, ?string $linkDestination): ?array
     {
         $source = $this->site->absolute(ImageTrace::source($img));
 
         if ($source === null || ! OutsideImage::isWebAddress($source)) {
             return null;
         }
+
+        $linked = $this->imageLink($img, $link, $linkDestination);
 
         foreach (ImageTrace::waitingKeys($img, $this->site, $attachmentId, $captionId) as $key) {
             $this->waiting[$key] = true;
@@ -472,6 +473,7 @@ final class BlockContext
             'caption' => $long ? null : $caption,
             'credit' => null,
             'width' => $width,
+            ...$linked,
         ]];
 
         return $long ? [$card, Nodes::paragraph([['type' => 'text', 'text' => (string) $caption]])] : [$card];
@@ -787,6 +789,44 @@ final class BlockContext
         $href = InlineContent::href($src);
 
         return [Nodes::paragraph([['type' => 'text', 'text' => $words, ...($href === null ? [] : ['marks' => [['type' => 'link', 'attrs' => ['href' => $href]]]])]])];
+    }
+
+    /**
+     * An Image card's link attributes for the link around the image, kept as
+     * a text link's address is (issue 12): a page of the old site becomes a
+     * link by ID to what the import made of it, or its path for the second
+     * pass; the link's rel and target say whether it was sponsored and
+     * opened a new tab. None for no link, or a link to the image itself;
+     * none, said, for an address an image can't link to, such as an email.
+     *
+     * @return array{href?: string, newTab?: bool, sponsored?: bool}
+     */
+    private function imageLink(Element $img, ?string $link, ?string $destination): array
+    {
+        if ($link === null || trim($link) === '' || $this->linksToItself($link, $img, $destination)) {
+            return [];
+        }
+
+        $href = $this->links->href($link);
+
+        if ($href === null) {
+            return [];
+        }
+
+        if (ImageCard::href(['href' => $href]) === null) {
+            $this->report->count('image.link');
+
+            return [];
+        }
+
+        $anchor = $img->closest('a');
+        $rel = $anchor === null ? [] : preg_split('/\s+/', strtolower(trim((string) $anchor->getAttribute('rel'))));
+
+        return [
+            'href' => $href,
+            'newTab' => $anchor !== null && strtolower(trim((string) $anchor->getAttribute('target'))) === '_blank',
+            'sponsored' => in_array('sponsored', (array) $rel, true),
+        ];
     }
 
     /**

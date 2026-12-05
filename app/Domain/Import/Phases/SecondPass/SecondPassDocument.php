@@ -62,7 +62,7 @@ final class SecondPassDocument
 
     /**
      * The content with each link mark, each link in an Imported content
-     * card, and each link in a card's rich text, whose address is a key of $hrefs led where it says.
+     * card, each Image card's link, and each link in a card's rich text, whose address is a key of $hrefs led where it says.
      *
      * @param  list<array<string, mixed>>  $content
      * @param  array<string, string>  $hrefs
@@ -300,6 +300,11 @@ final class SecondPassDocument
             if (is_string($href) && isset($hrefs[$href])) {
                 $node['marks'][$i]['attrs']['href'] = $hrefs[$href];
             }
+        }
+
+        // An Image card's own link (issue 12).
+        if (($node['type'] ?? null) === 'image' && is_string($node['attrs']['href'] ?? null) && isset($hrefs[$node['attrs']['href']])) {
+            $node['attrs']['href'] = $hrefs[$node['attrs']['href']];
         }
 
         if (($node['type'] ?? null) === self::IMPORTED && is_array($node['attrs']['markup'] ?? null)) {

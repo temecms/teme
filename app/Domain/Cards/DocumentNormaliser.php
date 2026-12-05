@@ -221,6 +221,11 @@ final class DocumentNormaliser
             }
         }
 
+        // An image's link keeps what a text link would: this site's own address becomes its ID (issue 12).
+        if ($type === 'image' && is_string($attrs['href'] ?? null) && $attrs['href'] !== '') {
+            $attrs['href'] = $this->href($attrs['href']);
+        }
+
         if ($type === 'button' && is_string($attrs['contentId'] ?? null)
             && preg_match('/^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}$/', $attrs['contentId']) === 1) {
             $attrs['contentId'] = strtolower($attrs['contentId']);

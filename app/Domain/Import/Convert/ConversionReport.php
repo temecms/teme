@@ -111,8 +111,8 @@ final class ConversionReport
                 ? "Kept the words of 1 link to a file that isn’t in Teme’s library, without the link{$named}."
                 : "Kept the words of {$count} links to files that aren’t in Teme’s library, without the links{$named}.",
             'image.link' => $one
-                ? 'Left out the link on 1 image: Teme’s images don’t link anywhere.'
-                : "Left out the links on {$count} images: Teme’s images don’t link anywhere.",
+                ? 'Left out the link on 1 image: an image can link only to a web address.'
+                : "Left out the links on {$count} images: an image can link only to a web address.",
             'caption.links' => $one
                 ? 'Kept the words of 1 link in a caption, without the link: Teme’s captions are plain text.'
                 : "Kept the words of {$count} links in captions, without the links: Teme’s captions are plain text.",
