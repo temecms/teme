@@ -39,7 +39,7 @@ final class VariantMaker
         }
 
         // A large image in GD needs width × height × 4 bytes, several times over.
-        ini_set('memory_limit', '1024M');
+        MemoryLimit::raiseTo(1024 * 1024 * 1024);
 
         $work = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teme-variants-'.Str::random(12);
         File::ensureDirectoryExists($work);
