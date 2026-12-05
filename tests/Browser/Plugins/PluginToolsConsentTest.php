@@ -60,6 +60,7 @@ it('lists the tools a plugin offers in its consent dialog, and passes axe in bot
         ->assertScript('document.querySelector(\'[data-test="consent-tool-count-notes"]\').innerText.includes("Reads only")', true)
         ->assertScript('document.querySelector(\'[data-test="consent-tool-add-note"]\').innerText.includes("Changes things")', true)
         ->assertScript('document.querySelector(\'[data-test="consent-tool-add-note"]\').innerText.includes("Needs the permission: Keep notes")', true)
+        ->assertScript('document.querySelector(\'[data-test="consent-tool-draft-post"]\').innerText.includes("Needs the permission: Write posts")', true)
         // It sits between what the plugin asks to do and what it adds.
         ->assertScript('(() => { const text = document.querySelector(\'[data-test="consent-dialog"]\').innerText; return text.indexOf("It asks to") < text.indexOf("Tools it offers") && (text.indexOf("What it adds") === -1 || text.indexOf("Tools it offers") < text.indexOf("What it adds")); })()', true)
         ->assertNoAccessibilityIssues(3);

@@ -11,6 +11,7 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginsScreen;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
+use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -66,6 +67,18 @@ it('lists the tools it offers for the consent dialog, and says how many in what 
         ['id' => 'draft-post', 'label' => 'Draft a post', 'description' => 'Drafts a post with the title given.', 'writes' => true, 'permission' => 'content.create'],
         ['id' => 'clear-notes', 'label' => 'Clear notes', 'description' => 'Removes every note.', 'writes' => true, 'permission' => null],
     ])->and(array_column($row['asks'], 'words'))->toContain('Offer 4 tools that can be run from the management API');
+});
+
+it('names each tool’s permission in words on the Plugins page, as the consent dialog shows it', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+    $row = collect($this->actingAs($admin)->get('/admin/plugins')->assertOk()->viewData('page')['props']['plugins'])->firstWhere('name', 'tests/toolbox');
+
+    expect(array_column($row['tools'], 'permission', 'id'))->toBe([
+        'count-notes' => 'Keep notes',
+        'add-note' => 'Keep notes',
+        'draft-post' => 'Write posts',
+        'clear-notes' => null,
+    ]);
 });
 
 it('offers keys the ability to run plugin tools, with its hint', function (): void {
