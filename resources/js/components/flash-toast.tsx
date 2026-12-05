@@ -47,7 +47,7 @@ function FlashToastView({
             )}
             {/* A long message scrolls inside the toast, so no toast is taller than the window. */}
             <ScrollArea className="max-h-48 min-w-0 flex-1">
-                <p>
+                <p className="whitespace-pre-line">
                     {type === 'warning' && (
                         <span className="sr-only">Warning: </span>
                     )}

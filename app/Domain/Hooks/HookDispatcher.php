@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 use LogicException;
 use ReflectionClass;
 use Teme\Contracts\Content\BeforeSave;
+use Teme\Contracts\Content\FieldVeto;
 use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Hooks\Collect;
 use Teme\Contracts\Hooks\Failure;
@@ -110,11 +111,15 @@ final class HookDispatcher
      * fails, or gives a value of the wrong type, is recorded and skipped, or
      * fails the Operation when core marked the hook so.
      *
-     * With a budget, a listener over it is recorded and skipped too.
+     * With a budget, a listener over it is recorded and skipped too. With
+     * $changed, each listener's value that is kept is passed to it with the
+     * owner and the value before, so a caller can tell who changed what.
+     *
+     * @param  (Closure(string, mixed, mixed): void)|null  $changed
      *
      * @throws ListenerFailed when a listener of a hook marked Failure::FailOperation fails
      */
-    public function transform(Transform $hook, ?TimeBudget $budget = null): mixed
+    public function transform(Transform $hook, ?TimeBudget $budget = null, ?Closure $changed = null): mixed
     {
         // Read before enter(), whose depth only the finally below gives back.
         $value = $hook->value();
@@ -156,6 +161,10 @@ final class HookDispatcher
                     continue;
                 }
 
+                if ($changed !== null) {
+                    $changed($listener->owner, $value, $next);
+                }
+
                 $value = $next;
             }
         } finally {
@@ -174,7 +183,8 @@ final class HookDispatcher
      * over, so the change goes ahead.
      *
      * A BeforeSave listener's warning is kept in $warnings and lets the save
-     * go ahead; every other gate refuses what it does not answer with a Veto.
+     * go ahead, and its FieldVeto refuses as a Veto does, naming its field;
+     * every other gate refuses what it does not answer with a Veto.
      *
      * @param  list<string>|null  $warnings
      */
@@ -195,6 +205,10 @@ final class HookDispatcher
                         $warnings[] = $answer->reason;
 
                         continue;
+                    }
+
+                    if ($answer instanceof FieldVeto && $hook instanceof BeforeSave) {
+                        return new Refusal($listener->owner, $answer->reason, $answer->field);
                     }
 
                     if ($answer !== null && ! $answer instanceof Veto) {
@@ -542,6 +556,10 @@ final class HookDispatcher
                     $warnings[] = $answer->reason;
 
                     continue;
+                }
+
+                if ($answer instanceof FieldVeto && $hook instanceof BeforeSave) {
+                    return new Refusal($listener->owner, $answer->reason, $answer->field);
                 }
 
                 if (! $answer instanceof Veto) {

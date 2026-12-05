@@ -39,4 +39,17 @@ final readonly class CreateDraftInput implements OperationInput
     {
         return $this->actorId;
     }
+
+    /**
+     * Returns a copy with this title and these fields, as a plugin changed
+     * them before the save (BeforeSaveCheck).
+     *
+     * @param  array<string, mixed>  $fields
+     *
+     * @since next
+     */
+    public function with(string $title, array $fields): self
+    {
+        return new self($this->type, $title, $this->document, $fields, $this->actorId, $this->terms, $this->language, $this->via);
+    }
 }

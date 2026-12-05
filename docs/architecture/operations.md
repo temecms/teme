@@ -77,14 +77,15 @@ A sink is append-only apart from retention pruning, or, like the cache and the h
 
 1. **`authorize()`** — throws before anything is read or written
 2. **Elevation** — for an Operation implementing `Teme\Contracts\Operations\RequiresElevation`, the bound `Elevation` must confirm a fresh proof of identity (`docs/architecture/security.md`)
-3. **`validate()`** — throws before the transaction opens
-4. **`perform()`** — inside a database transaction
-5. **`afterCommit()`** — after commit: the Operation's own work once the change is saved (named `dispatchHooks()` before slice 5.1a)
-6. **`invalidateCache()`** — after commit
-7. **The page cache's purge** of what `perform()` told through `purgeAfterCommit()` — after the outermost commit (slice 1.7b, `docs/architecture/page-cache.md`); the CDN's purge, and the drawing again of the pages it emptied, go on the queue from it (slice 1.7d′)
-8. **The hooks plugins hear** — the notifications `perform()` gave `notifyAfterCommit()`, delivered last, after the purge, once the outermost transaction has committed; never after a rollback, and held during an import run (slice 5.1a, I-3353)
+3. **`prepare()`** — before validation, outside the transaction: returns the input the rest of the Operation works on, unchanged by default. `CreateDraft` and `SaveDraft` let plugins change a draft's title and fields here (issue 781), so `validate()` checks the changed values. `authorize()` has already run on the input as it came, so nothing here changes who acts
+4. **`validate()`** — throws before the transaction opens
+5. **`perform()`** — inside a database transaction
+6. **`afterCommit()`** — after commit: the Operation's own work once the change is saved (named `dispatchHooks()` before slice 5.1a)
+7. **`invalidateCache()`** — after commit
+8. **The page cache's purge** of what `perform()` told through `purgeAfterCommit()` — after the outermost commit (slice 1.7b, `docs/architecture/page-cache.md`); the CDN's purge, and the drawing again of the pages it emptied, go on the queue from it (slice 1.7d′)
+9. **The hooks plugins hear** — the notifications `perform()` gave `notifyAfterCommit()`, delivered last, after the purge, once the outermost transaction has committed; never after a rollback, and held during an import run (slice 5.1a, I-3353)
 
-Steps 5 to 7 run after commit deliberately. Invalidating cache inside the transaction means a rollback leaves the cache purged for a change that never happened — or repopulated from uncommitted state, which is worse because it is silent and permanent.
+Steps 6 to 8 run after commit deliberately. Invalidating cache inside the transaction means a rollback leaves the cache purged for a change that never happened — or repopulated from uncommitted state, which is worse because it is silent and permanent.
 
 `execute()` is `final`. A subclass that overrode it could skip authorization, and that is precisely the failure this design exists to prevent.
 

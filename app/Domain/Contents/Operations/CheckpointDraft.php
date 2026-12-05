@@ -7,7 +7,10 @@
  * a revision per checkpoint, not per keystroke. With no autosave it writes
  * nothing. An autosave whose base is no longer the working revision is
  * refused by SaveDraft, and nothing is written. A draft address travels in
- * the same transaction after the revision, checked before any write.
+ * the same transaction after the revision, checked before any write. When
+ * the person pressed Save draft, plugins may change the title and fields
+ * first, outside the transaction (issue 781); a timed checkpoint, leaving
+ * the page and an autosave are never changed.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -18,11 +21,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Contents\Operations;
 
+use App\Domain\Contents\BeforeSaveCheck;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentAutosave;
 use App\Domain\Contents\Operations\Input\CheckpointDraftInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
+use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\Slugs;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Models\User;
@@ -41,6 +46,39 @@ final class CheckpointDraft extends BaseOperation
         if ($user === null || ! Gate::forUser($user)->allows('update', $content)) {
             throw new AuthorizationException('Not permitted to edit this content.');
         }
+    }
+
+    /**
+     * For a Save draft the person pressed, the input with the title and
+     * fields plugins changed in the autosave, asked before the transaction
+     * opens (BeforeSaveCheck); any other checkpoint is never changed.
+     */
+    protected function prepare(OperationInput $input): OperationInput
+    {
+        /** @var CheckpointDraftInput $input */
+        if (! $input->asked) {
+            return $input;
+        }
+
+        $content = Content::query()->findOrFail($input->contentId);
+        $autosave = self::autosaveOf($content, $input->actorId());
+
+        if ($autosave === null) {
+            return $input;
+        }
+
+        $asked = new SaveDraftInput(
+            $content->id,
+            (string) $autosave->title,
+            (array) $autosave->document,
+            (array) $autosave->fields,
+            $autosave->based_on_revision_id,
+            $input->actorId(),
+            (array) $autosave->terms,
+        );
+        $changed = app(BeforeSaveCheck::class)->change($asked, (string) $content->id, (string) $content->type, $content->language);
+
+        return $changed === $asked ? $input : $input->withChanged($changed->title, $changed->fields, self::fingerprint($autosave));
     }
 
     protected function validate(OperationInput $input): void
@@ -62,17 +100,23 @@ final class CheckpointDraft extends BaseOperation
     {
         /** @var CheckpointDraftInput $input */
         $content = Content::lockForUpdate()->findOrFail($input->contentId);
-        $autosave = ContentAutosave::query()->where('content_id', $content->id)
-            ->where('user_id', (int) $input->actorId())->first();
+        $autosave = self::autosaveOf($content, $input->actorId());
 
         $revisionId = $content->working_revision_id;
 
         if ($autosave !== null) {
+            // What plugins changed applies only to the autosave they were shown; a newer one is saved as typed.
+            $changed = $input->changed !== null && $input->changed['read'] === self::fingerprint($autosave) ? $input->changed : null;
+
+            if ($changed === null) {
+                app(SaveWarnings::class)->hold(null);
+            }
+
             $saved = app(SaveDraft::class)->execute(new SaveDraftInput(
                 $content->id,
-                $autosave->title,
+                $changed['title'] ?? $autosave->title,
                 $autosave->document,
-                $autosave->fields,
+                $changed['fields'] ?? $autosave->fields,
                 $autosave->based_on_revision_id,
                 $input->actorId(),
                 $autosave->terms,
@@ -93,5 +137,22 @@ final class CheckpointDraft extends BaseOperation
         }
 
         return $revisionId;
+    }
+
+    /**
+     * This person's autosave of the item, or null when they have none.
+     */
+    private static function autosaveOf(Content $content, ?string $actorId): ?ContentAutosave
+    {
+        return ContentAutosave::query()->where('content_id', $content->id)
+            ->where('user_id', (int) $actorId)->first();
+    }
+
+    /**
+     * A fingerprint of what an autosave holds, so perform() knows it is still the one plugins were shown.
+     */
+    private static function fingerprint(ContentAutosave $autosave): string
+    {
+        return hash('sha256', (string) json_encode([$autosave->based_on_revision_id, $autosave->title, $autosave->document, $autosave->fields, $autosave->terms]));
     }
 }

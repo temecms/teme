@@ -224,7 +224,8 @@ it('shows a plugin’s warning beside the publish notice, and publishes the post
     $page->click('[role="dialog"] button:text-is("Publish")');
 
     ($this->dialogGone)($page);
-    ($this->textShown)($page, 'Published. This ad code looks incomplete.');
+    // Each sentence on its own line: the publish, then the plugin's warning (issue 781).
+    ($this->textShown)($page, "Published.\nThis ad code looks incomplete.");
 
     expect(Content::query()->findOrFail($this->draft->id)->status)->toBe('published');
 });
