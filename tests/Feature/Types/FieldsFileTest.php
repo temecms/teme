@@ -244,3 +244,61 @@ it('refuses a file entry taking the handle of a field only here, before writing 
     ]])))->toThrow(fn (ValidationException $e) => expect($e->errors())->toBe(['fields.1.handle' => ['Movies already have a field called poster.']]))
         ->and(fbfRows())->toBe($before);
 });
+
+it('imports a swap while a field holds the handle a temporary name would have taken (issue 26)', function (): void {
+    StoredFieldRows::movieType();
+    StoredFieldRows::store(fbfFields()[0], 1);
+    StoredFieldRows::store(fbfFields()[1], 2);
+    StoredFieldRows::store(StoredFieldRows::entry(FBF_TRAILER, 'tmp_'.strtolower(FBF_RELEASE)), 3);
+
+    $report = ($this->import)(ctFile([fbfMovie()], ['fields' => [
+        StoredFieldRows::entry(FBF_RELEASE, 'runtime', ['label' => 'Release date', 'fieldType' => 'datetime', 'settings' => ['dateOnly' => true], 'required' => true]),
+        StoredFieldRows::entry(FBF_RUNTIME, 'release_date', ['label' => 'Runtime', 'fieldType' => 'number']),
+        StoredFieldRows::entry(FBF_TRAILER, 'tmp_'.strtolower(FBF_RELEASE)),
+    ]]));
+
+    expect(DB::table(StoredFields::TABLE)->orderBy('key')->pluck('handle', 'key')->all())->toBe([
+        FBF_RELEASE => 'runtime',
+        FBF_RUNTIME => 'release_date',
+        FBF_TRAILER => 'tmp_'.strtolower(FBF_RELEASE),
+    ])->and($report['fieldsUpdated'])->toBe(['movie.runtime', 'movie.release_date']);
+});
+
+it('imports a file where a field takes a handle another gives up, whichever order they come in (issue 26)', function (): void {
+    StoredFieldRows::movieType();
+    StoredFieldRows::store(fbfFields()[0], 1);
+    StoredFieldRows::store(fbfFields()[1], 2);
+    StoredFieldRows::store(StoredFieldRows::entry(FBF_POSTER, 'poster', ['fieldType' => 'media']), 3);
+
+    ($this->import)(ctFile([fbfMovie()], ['fields' => [
+        StoredFieldRows::entry(FBF_POSTER, 'release_date', ['fieldType' => 'media']),
+        StoredFieldRows::entry(FBF_RUNTIME, 'poster', ['label' => 'Runtime', 'fieldType' => 'number']),
+        StoredFieldRows::entry(FBF_RELEASE, 'runtime', ['label' => 'Release date', 'fieldType' => 'datetime', 'settings' => ['dateOnly' => true], 'required' => true]),
+    ]]));
+
+    expect(DB::table(StoredFields::TABLE)->orderBy('key')->pluck('handle', 'key')->all())->toBe([
+        FBF_POSTER => 'release_date',
+        FBF_RELEASE => 'runtime',
+        FBF_RUNTIME => 'poster',
+    ]);
+});
+
+it('answers a plain sentence, never a database error, for a file whose handles can’t all be kept (issue 26)', function (): void {
+    StoredFieldRows::movieType();
+    StoredFieldRows::store(fbfFields()[0], 1);
+    StoredFieldRows::store(fbfFields()[1], 2);
+    $before = fbfRows();
+    $same = [
+        StoredFieldRows::entry(FBF_RELEASE, 'runtime', ['label' => 'Release date', 'fieldType' => 'datetime', 'settings' => ['dateOnly' => true], 'required' => true]),
+        StoredFieldRows::entry(FBF_RUNTIME, 'runtime', ['fieldType' => 'number']),
+    ];
+    $unwritable = [
+        StoredFieldRows::entry(FBF_RELEASE, 'Not A Handle'),
+        StoredFieldRows::entry(FBF_RUNTIME, str_repeat('a', 65)),
+    ];
+
+    foreach ([$same, $unwritable] as $fields) {
+        expect(fn () => ($this->import)(ctFile([fbfMovie()], ['fields' => $fields])))->toThrow(ValidationException::class)
+            ->and(fbfRows())->toBe($before);
+    }
+});
