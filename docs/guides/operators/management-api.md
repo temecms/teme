@@ -38,6 +38,7 @@ Making and revoking a key are written to the security log.
 | `media.write` | Uploading media and changing its title, alt text, caption and credit. |
 | `content.write` | Creating items as drafts. |
 | `content.publish` | Publishing or scheduling the items it creates. It needs `content.write` too. |
+| `tools.run` | Running plugins' tools, with a preview first. On the settings page it is **Run plugin tools**. |
 
 A request that needs an ability the key lacks answers `403` with the problem `forbidden`, before anything is written.
 
@@ -112,3 +113,7 @@ curl -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
   -d '{"type": "post", "title": "Harbour notes", "html": "<p>The boats came in late.</p>", "status": "draft"}' \
   https://example.com/api/manage/v1/items
 ```
+
+### Plugin tools
+
+A plugin can offer tools, such as one that adds a redirect. Its consent dialog lists them under **Tools it offers**. `GET /tools` answers the tools the key may run. A key runs one only if it has `tools.run` and its person holds the permission the tool names; a tool that names none is for administrators only. A tool that changes things is previewed first with `POST /tools/{plugin}/{tool}/preview`, and run with `POST /tools/{plugin}/{tool}/run` and the token the preview gave. Every run and every refusal is written to the security log, without what was sent.

@@ -15,6 +15,7 @@ use App\Http\Api\Manage\LookupController;
 use App\Http\Api\Manage\MeController;
 use App\Http\Api\Manage\MediaController;
 use App\Http\Api\Manage\Middleware\RequireApiAbility;
+use App\Http\Api\Manage\ToolsController;
 use Illuminate\Support\Facades\Route;
 
 // The management API's routes (docs/proposals/management-api.md), inside
@@ -29,7 +30,17 @@ Route::middleware(RequireApiAbility::class.':site.read')->group(function (): voi
         ->where('taxonomy', '[a-z][a-z0-9_-]*')
         ->name('api.manage.terms');
     Route::get('people', [LookupController::class, 'people'])->name('api.manage.people');
+    Route::get('tools', [ToolsController::class, 'index'])->name('api.manage.tools');
 });
+
+// Plugins' tools (issue 785): tools.run is the Operations' to check, so a
+// call without it is logged as a refusal like any other.
+Route::post('tools/{plugin}/{tool}/preview', [ToolsController::class, 'preview'])
+    ->where(['plugin' => '[a-z0-9][a-z0-9-]*', 'tool' => '[a-z][a-z0-9-]*'])
+    ->name('api.manage.tools.preview');
+Route::post('tools/{plugin}/{tool}/run', [ToolsController::class, 'run'])
+    ->where(['plugin' => '[a-z0-9][a-z0-9-]*', 'tool' => '[a-z][a-z0-9-]*'])
+    ->name('api.manage.tools.run');
 
 Route::middleware(RequireApiAbility::class.':media.write')->group(function (): void {
     Route::post('media', [MediaController::class, 'store'])->name('api.manage.media.store');

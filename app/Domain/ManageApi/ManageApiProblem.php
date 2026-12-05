@@ -18,6 +18,7 @@ namespace App\Domain\ManageApi;
 
 use App\Domain\Api\Problems;
 use App\Domain\Media\Exceptions\DuplicateMediaException;
+use App\Domain\Plugins\Tools\ToolRefusal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Contracts\Support\Responsable;
@@ -131,6 +132,27 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
     public static function notSupportedYet(string $detail): self
     {
         return new self(422, 'not_supported_yet', $detail);
+    }
+
+    /**
+     * A plugin tool's call refused, as the API answers it (issue 785): no
+     * tools.run or no permission as forbidden, an unknown tool as not_found,
+     * refused input as invalid_parameter, a missing, used, expired or other
+     * call's token and a changed preview as conflicts, the plugin's own
+     * refusal as tool_refused, and a fault as tool_failed.
+     */
+    public static function fromToolRefusal(ToolRefusal $refusal): self
+    {
+        return match ($refusal->kind) {
+            ToolRefusal::ABILITY => self::missingAbility(ApiAbility::ToolsRun),
+            ToolRefusal::PERMISSION => self::notPermitted(),
+            ToolRefusal::NOT_FOUND => self::notFound($refusal->getMessage()),
+            ToolRefusal::INVALID => self::invalid($refusal->errors),
+            ToolRefusal::TOKEN => new self(409, 'preview_needed', $refusal->getMessage()),
+            ToolRefusal::CHANGED => new self(409, 'changed_since_preview', $refusal->getMessage()),
+            ToolRefusal::REFUSED => new self(422, 'tool_refused', $refusal->getMessage()),
+            default => new self(500, 'tool_failed', $refusal->getMessage() !== '' ? $refusal->getMessage() : __('The tool couldn’t do this. Nothing was changed.')),
+        };
     }
 
     /**
