@@ -28,7 +28,7 @@ use App\Domain\Sitemaps\Queries\SitemapImages;
 use App\Domain\Types\ContentTypeRegistry;
 use Carbon\CarbonImmutable;
 
-final readonly class ItemsSitemap implements SitemapProvider
+final readonly class ItemsSitemap implements HidesFromSearch, SitemapProvider
 {
     public const string PREFIX = 'items-';
 
@@ -41,16 +41,42 @@ final readonly class ItemsSitemap implements SitemapProvider
 
     public function names(): array
     {
-        $addresses = AddressSettings::current();
         $names = [];
 
-        foreach ($this->types->all() as $type) {
-            if ($type->public && $addresses->hasPattern($type->key) && ! TitlesAndListing::hidesType($type->key) && $this->items->anyShown($type->key)) {
-                $names[] = self::PREFIX.$type->key;
+        foreach ($this->addressed() as $type) {
+            if (! TitlesAndListing::hidesType($type) && $this->items->anyShown($type)) {
+                $names[] = self::PREFIX.$type;
             }
         }
 
         return $names;
+    }
+
+    public function hiddenFromSearch(): array
+    {
+        return array_values(array_map(
+            fn (string $type): string => self::PREFIX.$type,
+            array_filter($this->addressed(), TitlesAndListing::hidesType(...)),
+        ));
+    }
+
+    /**
+     * The public types with an address pattern, by key: those a child may list.
+     *
+     * @return list<string>
+     */
+    private function addressed(): array
+    {
+        $addresses = AddressSettings::current();
+        $keys = [];
+
+        foreach ($this->types->all() as $type) {
+            if ($type->public && $addresses->hasPattern($type->key)) {
+                $keys[] = $type->key;
+            }
+        }
+
+        return $keys;
     }
 
     public function starts(string $name): array

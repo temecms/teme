@@ -40,7 +40,7 @@ use Teme\Contracts\Plugins\Capability;
 final class ContributionsValidator implements ContributionsCheck
 {
     /** The setting types a plugin may declare. */
-    public const array TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'url', 'urls', 'email', 'secret', 'color', 'person', 'time', 'term', 'type', 'code', 'repeater'];
+    public const array TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'url', 'urls', 'email', 'secret', 'color', 'person', 'time', 'term', 'type', 'code', 'repeater', 'switches'];
 
     /** Where a plugin may add a link: Tools alone in the first release. */
     public const array SURFACES = ['tools'];
@@ -475,7 +475,7 @@ final class ContributionsValidator implements ContributionsCheck
                 $errors[] = __('A card’s field needs a label.');
             }
 
-            if (array_key_exists('section', $field) || array_key_exists('visibleWhen', $field)) {
+            if (array_key_exists('section', $field) || array_key_exists('visibleWhen', $field) || array_key_exists('enabledWhen', $field)) {
                 $errors[] = __('A card’s field has no section or condition.');
             }
 

@@ -26,7 +26,7 @@ use App\Domain\Sitemaps\Queries\ListedItems;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
 
-final readonly class ArchivesSitemap implements SitemapProvider
+final readonly class ArchivesSitemap implements HidesFromSearch, SitemapProvider
 {
     public const string NAME = 'archives';
 
@@ -35,6 +35,16 @@ final readonly class ArchivesSitemap implements SitemapProvider
     public function names(): array
     {
         return $this->entries() === [] ? [] : [self::NAME];
+    }
+
+    /**
+     * The child, while every shown archive page is hidden and so it lists none.
+     */
+    public function hiddenFromSearch(): array
+    {
+        $shown = array_keys(TypeArchives::shown());
+
+        return $shown !== [] && array_all($shown, TitlesAndListing::hidesArchive(...)) && $this->names() === [] ? [self::NAME] : [];
     }
 
     public function starts(string $name): array

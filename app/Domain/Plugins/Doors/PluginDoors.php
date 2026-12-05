@@ -13,7 +13,8 @@
  * declares AI tasks, HookSender when it declares hooks of its own, and
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
- * granted terms.write, and GateRules when it was granted requests.gate.
+ * granted terms.write, and GateRules when it was granted requests.gate,
+ * and SitemapPartsReader when it was granted sitemaps.
  * Bound as the loader's PluginServices.
  *
  * @package Teme
@@ -56,6 +57,7 @@ use App\Domain\Site\CoreSiteInfo;
 use App\Domain\Site\Insertions\CoreInsertionsChanged;
 use App\Domain\Site\Insertions\Scripts\PluginInlineScripts;
 use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
+use App\Domain\Sitemaps\SitemapPartsOnSite;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Cards\CardsChanged;
@@ -88,6 +90,7 @@ use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Sitemaps\SitemapPartsReader;
 use Teme\Contracts\Taxonomy\TermWriter;
 
 final readonly class PluginDoors implements PluginServices
@@ -219,6 +222,10 @@ final readonly class PluginDoors implements PluginServices
 
         if (in_array(Capability::TermsWrite->value, $capabilities, true)) {
             $offered[TermWriter::class] = new PluginTermWriter($name, $code);
+        }
+
+        if (in_array(Capability::Sitemaps->value, $capabilities, true)) {
+            $offered[SitemapPartsReader::class] = app(SitemapPartsOnSite::class);
         }
 
         $manifest = $this->registry->find($name)?->manifest;

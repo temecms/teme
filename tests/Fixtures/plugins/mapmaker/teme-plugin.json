@@ -1,0 +1,17 @@
+{
+    "manifest": 1,
+    "name": "tests/mapmaker",
+    "code": "mapmaker",
+    "label": "Mapmaker",
+    "description": "A plugin the tests enable, which chooses the parts of the sitemap.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Mapmaker\\Mapmaker",
+    "capabilities": ["sitemaps"],
+    "contributes": {
+        "settings": [
+            { "key": "listed", "type": "boolean", "label": "List my site in a sitemap", "description": "Turn this off and /sitemap.xml goes away.", "default": true },
+            { "key": "parts", "type": "switches", "label": "What it lists", "description": "Anything hidden from search engines is left out anyway.", "enabledWhen": { "listed": true } }
+        ]
+    }
+}
