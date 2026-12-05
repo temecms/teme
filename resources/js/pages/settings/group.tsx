@@ -636,7 +636,7 @@ export default function SettingsGroup({
             drawn
         );
 
-        return conditional ? wrap(agreed) : agreed;
+        return conditional || greys ? wrap(agreed) : agreed;
     };
 
     const themeLine = themePerPage !== null && (
