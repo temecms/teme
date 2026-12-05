@@ -3,7 +3,7 @@ title: Scripts for a plugin's output
 type: how-to
 audience: plugin
 summary: How a plugin ships a built script for its cards and its page insertions, so Teme serves it and links it only on a public page that shows that output, and only when the site allows the plugin to run code in visitors' browsers.
-rests_on: [app/Domain/Plugins/Scripts, app/Http/Site/PluginScriptController.php, app/Domain/Plugins/Styles/PluginStylesheet.php, app/View/Components/Teme/Document.php, packages/teme-contracts/schema/teme-plugin.schema.json]
+rests_on: [app/Domain/Plugins/Scripts, app/Http/Site/PluginScriptController.php, app/Http/Site/RegionFragmentController.php, resources/views/teme/components/region.blade.php, app/Domain/Plugins/Queries/PluginsScreen.php, app/Domain/Plugins/Styles/PluginStylesheet.php, app/View/Components/Teme/Document.php, packages/teme-contracts/schema/teme-plugin.schema.json]
 ---
 
 # Scripts for a plugin's output
@@ -53,6 +53,10 @@ A theme can switch a plugin's script off by output, so it does without the scrip
 
 Each entry is the plugin's code and the output, `code:card:<id>`, `code:insertion:<id>` or `code:insertions`. A script declared for `insertions` is linked once on a page that draws any of the plugin's insertions, and on no page that draws none.
 
+## In a region drawn from a width
+
+A theme's region can wait for a viewport width, and core's own script then fetches its content once the viewport is wide enough. When that content draws a plugin's card, the fetched fragment carries the card's script and stylesheet links too, as the page would give them, under the same rules. Core's script adds the stylesheet to the head unless the page already links it, puts the region's content in place, and then adds the script once. A script the page already carries, because the same card is drawn in the page itself, isn't added again, so it runs once.
+
 ## Size
 
 A plugin's scripts on one page are measured compressed. Past 20 KB, Teme records a fault for the plugin once for each version. The Plugins screen shows each plugin's declared scripts as their compressed size, on its row and in its consent dialog, whether or not the plugin is enabled, and warns past 20 KB. It never stops the plugin from running.
@@ -60,8 +64,11 @@ A plugin's scripts on one page are measured compressed. Past 20 KB, Teme records
 ## Traps
 
 - A script that ends with a `//# sourceMappingURL=` line asks the browser for a `.map` file. Teme serves only the declared file, so that request answers 404. Build without the source-map comment.
-- A card drawn inside a lazy region fragment gets no script, just as it gets no stylesheet. The script is linked only on a page where the card is drawn in the page itself.
 
 ## What is not in this release
 
 The size is measured per plugin, not per script, and only the scripts it declares are counted. The per-page fault is a report for the plugin, not a block, and the maintainers have deferred the rest of the budget work. A script can also be put in an insertion's markup directly, as before, but Teme does not check, serve or switch those, so a declared script is the supported way.
+
+## A script written straight into the markup
+
+When a plugin's insertion or card still carries a `<script src>` after cleaning, and the address isn't one of the plugin's own declared scripts, Teme records a fault for the plugin once for each version. The Plugins screen then shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts straight into your pages without declaring them. Teme can't tell where they are needed." The plugin stays enabled, and its markup is drawn as before. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.
