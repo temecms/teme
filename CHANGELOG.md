@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.17.1] — 2026-12-05
+
+### Fixed
+
+- **Deleting a person whose items are in the trash** now works with a reassignment, and their trashed items move to the new author (#24).
+- **Image sizes** no longer lower a higher PHP memory limit while they are made (#77).
+- **Publishing a very long document** no longer fails because of search; its search text is trimmed to fit (#134).
+- **The default theme's front page** honours "Show author and date on cards" (#87).
+- **The addresses settings link** points to a real screen (#150), and clearing the page cache no longer sends empty database deletes (#132).
+- **Types files:** importing one that swaps two fields' handles no longer fails with a database error (#26), and importing the same file again with a Choice field's settings in another order reports no change and keeps the page cache (#175).
+- **Deleting a content type** also removes its archive page's addresses and setting, so a type made again with the same key starts from the default address (#172).
+- **A field's error** now shows under that field when saving or autosaving in the editor (#55).
+- **On a phone,** one tap on an editor toolbar button applies it instead of only closing the keyboard (#54), and the editor's Tools menu fits the screen (#441).
+- **Focus rings:** checkboxes, radio buttons, switches and tabs show one when reached with the keyboard (#546).
+- **Quick edit** shows the name of an author who is suspended or can no longer write, and keeps them when you save (#67).
+
 ## [1.17.0] — 2026-12-05
 
 ### Added

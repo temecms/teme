@@ -5,7 +5,7 @@
  * server that already allows more, or allows everything, is left alone.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.1
  * @license MIT
  */
 
