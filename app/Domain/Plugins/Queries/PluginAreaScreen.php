@@ -38,7 +38,7 @@ use Teme\Contracts\Admin\TableQuery;
  */
 final readonly class PluginAreaScreen
 {
-    /** The person's Compare switch, a preference of their own (issue 891). @since next */
+    /** The person's Compare switch, a preference of their own (issue 891). @since 1.15.0 */
     public const string COMPARE = 'plugins.statistics.compare';
 
     public function __construct(
@@ -181,7 +181,7 @@ final readonly class PluginAreaScreen
      *
      * @return array{id: string, options: list<array{id: string, label: string}>, groups: list<array{id: string, label: string, options: list<array{id: string, label: string, key: string|null}>}>, label: string, range: string, compare: string|null, compares: bool, unit: string, from: string|null, to: string|null, timezone: string, lower: string, before: string}
      *
-     * @since next
+     * @since 1.15.0
      */
     public function periodProps(AreaPlugin $plugin, string $personId, ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): array
     {
@@ -229,7 +229,7 @@ final readonly class PluginAreaScreen
      * switch. A custom range that is refused, or All time the plugin can't
      * date, reads as the last 30 days.
      *
-     * @since next
+     * @since 1.15.0
      */
     public function resolve(AreaPlugin $plugin, string $personId, ?string $periodId, ?string $from = null, ?string $to = null, ?bool $compares = null): AreaPeriod
     {
@@ -243,7 +243,7 @@ final readonly class PluginAreaScreen
      * Whether this person compares with the period before: the Compare
      * switch they last set, on unless they turned it off. A given answer wins.
      *
-     * @since next
+     * @since 1.15.0
      */
     public function compares(string $personId, ?bool $given = null): bool
     {
@@ -278,7 +278,7 @@ final readonly class PluginAreaScreen
      *
      * @return list<array<string, mixed>>|null
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordFrame(AreaPlugin $plugin, string $record): ?array
     {
@@ -300,7 +300,7 @@ final readonly class PluginAreaScreen
      *
      * @return array<string, mixed>|null
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordData(AreaPlugin $plugin, string $record, string $id, string $block, string $personId, ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): ?array
     {

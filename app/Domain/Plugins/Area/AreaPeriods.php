@@ -32,7 +32,7 @@ final class AreaPeriods
         return in_array($requested, AreaPeriod::ids(), true) ? (string) $requested : AreaPeriod::LAST_30_DAYS;
     }
 
-    /** The longest custom range, in days, both ends counted: two years. @since next */
+    /** The longest custom range, in days, both ends counted: two years. @since 1.15.0 */
     public const int MOST_CUSTOM_DAYS = 731;
 
     /**
@@ -95,7 +95,7 @@ final class AreaPeriods
      * before the end, and two years at most, once an end in the future is
      * cut to today.
      *
-     * @since next
+     * @since 1.15.0
      */
     public static function customError(?string $from, ?string $to, string $timezone, ?DateTimeImmutable $now = null): ?string
     {
@@ -124,7 +124,7 @@ final class AreaPeriods
     /**
      * The chart's unit for this period: hour, day, week or month.
      *
-     * @since next
+     * @since 1.15.0
      */
     public static function unit(AreaPeriod $period): string
     {
@@ -159,7 +159,7 @@ final class AreaPeriods
      *
      * @return list<array{id: string, label: string, options: list<array{id: string, label: string, key: string|null}>}>
      *
-     * @since next
+     * @since 1.15.0
      */
     public static function groups(bool $allTime): array
     {
