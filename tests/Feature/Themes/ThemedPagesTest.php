@@ -54,6 +54,12 @@ it('uses core\'s error view when the theme\'s own error view fails', function ()
     addrGet('/_teme-test/teapot')->assertStatus(418)->assertSee('data-fallback="error"', false);
 });
 
+it('names the site in the title of core\'s error view (issue 167)', function (): void {
+    cmSettings(['site_title' => 'The Garden City Ledger'], 'general');
+
+    addrGet('/_teme-test/teapot')->assertStatus(418)->assertSee('<title>418 - The Garden City Ledger</title>', false);
+});
+
 it('sends no template headers in production', function (): void {
     $this->app['env'] = 'production';
     addrPublished($this->editor, 'Hello World');
