@@ -79,7 +79,7 @@ it('keeps an AI answer, or asks once more, when the update cut the request off o
         ->and(DB::table('failed_jobs')->count())->toBe(0);
 })->with([UpdateDrill::CUT_OFF => [UpdateDrill::CUT_OFF], UpdateDrill::HANDED_OUT_AGAIN => [UpdateDrill::HANDED_OUT_AGAIN]]);
 
-it('asks once more, and does not mark the request failed, when the answer could not be kept', function (): void {
+it('asks once more, counts the lost answer’s spend, and does not mark the request failed, when the answer could not be kept', function (): void {
     $this->fake->answer(aiText('Fares rise Monday.'));
     $this->fake->answer(aiText('Fares rise Monday.'));
     $store = new class(new ArrayStore) extends CacheRepository
@@ -106,7 +106,11 @@ it('asks once more, and does not mark the request failed, when the answer could 
     expect($store->refused)->toBeTrue()
         ->and($this->fake->requests)->toHaveCount(2)
         ->and(app(AiSuggestions::class)->find($id)?->state)->toBe('ready')
-        ->and(DB::table('ai_activity')->where('id', $id)->count())->toBe(1)
+        ->and(DB::table('ai_activity')->where('id', $id)->pluck('outcome')->all())->toBe(['suggested'])
+        // The first answer was paid for though it was lost: the budget counts both calls.
+        ->and(DB::table('ai_activity')->where('id', '<>', $id)->pluck('outcome')->all())->toBe(['discarded'])
+        ->and((int) DB::table('ai_monthly_spend')->sum('requests'))->toBe(2)
+        ->and((int) DB::table('ai_monthly_spend')->sum('cost_microunits'))->toBe(2200)
         ->and(DB::table('failed_jobs')->count())->toBe(0)
         ->and(DB::table('jobs')->count())->toBe(0);
 });

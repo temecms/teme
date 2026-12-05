@@ -44,6 +44,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Str;
 use Throwable;
 
 final class AnswerAiRequest implements ShouldQueue
@@ -227,12 +228,45 @@ final class AnswerAiRequest implements ShouldQueue
             $suggestions->keep($this->id, ['record' => self::recordToArray($record), 'then' => $then]);
         } catch (Throwable $failure) {
             report($failure);
+            $this->recordUnkept($record);
             $this->release();
 
             return;
         }
 
         $this->settle($suggestions, $record, $then);
+    }
+
+    /**
+     * Records the spend of a model's answer that couldn't be kept, under an ID of its own and as discarded, so the
+     * budget never under-counts a call that was paid for while the request is asked once more.
+     */
+    private function recordUnkept(RecordAiActivityInput $record): void
+    {
+        // No model was asked: nothing was paid.
+        if ($record->provider === null) {
+            return;
+        }
+
+        try {
+            app(RecordAiActivity::class)->execute(new RecordAiActivityInput(
+                id: strtolower((string) Str::ulid()),
+                task: $record->task,
+                prompt: $record->prompt,
+                subjectType: $record->subjectType,
+                subjectId: $record->subjectId,
+                outcome: AiOutcome::Discarded,
+                provider: $record->provider,
+                model: $record->model,
+                usage: $record->usage,
+                costMicrounits: $record->costMicrounits,
+                latencyMs: $record->latencyMs,
+                variant: $record->variant,
+                actorId: $record->actorId,
+            ));
+        } catch (Throwable $failure) {
+            report($failure);
+        }
     }
 
     /**
