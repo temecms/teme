@@ -95,6 +95,7 @@ export function trashSentence(
     publishedUses: number,
     usages: Usages,
     pictureOf = 0,
+    siteLogo = false,
 ): string {
     const live = usages.rows
         .filter((usage) => usage.published)
@@ -130,9 +131,13 @@ export function trashSentence(
               );
     }
 
+    const logo = siteLogo
+        ? ` ${__('It is the site’s logo: the header shows the site title instead until you restore it.')}`
+        : '';
+
     return pictureOf > 0
-        ? `${sentence} ${pictureSentence(pictureOf)}`
-        : sentence;
+        ? `${sentence} ${pictureSentence(pictureOf)}${logo}`
+        : `${sentence}${logo}`;
 }
 
 /** What Delete permanently says before it asks: the file, how many items still refer to it, and whose picture it is. */
@@ -644,6 +649,14 @@ function DetailBody({
                         )}
                     </dd>
                 </div>
+                {item.siteLogo && (
+                    <>
+                        <dt className="text-ink-3">{__('Used as')}</dt>
+                        <dd data-test="media-site-logo">
+                            {__('The site’s logo')}
+                        </dd>
+                    </>
+                )}
                 {item.pictureOf > 0 && (
                     <>
                         <dt className="text-ink-3">{__('Picture of')}</dt>
@@ -746,6 +759,7 @@ function DetailBody({
                                           item.publishedUses,
                                           usages,
                                           item.pictureOf,
+                                          item.siteLogo,
                                       )
                             }
                         >

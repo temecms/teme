@@ -4,7 +4,8 @@
  * What Site › Themes shows of the design: the themes with their states, the
  * theme being previewed, the chosen theme's settings by fieldset and its menu
  * places, each value the draft's over the live one, and whether a draft is
- * pending. Also each section's preview address, and a theme's screenshot.
+ * pending, and whether that theme draws the site's logo. Also each
+ * section's preview address, and a theme's screenshot.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -70,6 +71,7 @@ final readonly class DesignScreen
      *     slots: list<array{slot: string, key: string, label: string, navigationId: string}>,
      *     menus: list<array{id: string, name: string}>,
      *     draft: array{by: string|null, at: string}|null,
+     *     themeShowsLogo: bool,
      * }
      */
     public function data(): array
@@ -89,7 +91,8 @@ final readonly class DesignScreen
         $fieldsets = $this->fieldsets($definition->settings ?? []);
         $themeMedia = $this->mediaOf($definition->settings ?? [], $themeValues);
         $siteIconId = (string) ($design['site_icon'] ?? '');
-        $siteIconMedia = $siteIconId === '' ? [] : $this->media->forIds([$siteIconId]);
+        $siteLogoId = (string) ($design['site_logo'] ?? '');
+        $siteMedia = $this->media->forIds(array_values(array_filter([$siteIconId, $siteLogoId], fn (string $id): bool => $id !== '')));
 
         return [
             'themes' => array_map(fn (Theme $theme): array => [
@@ -115,13 +118,25 @@ final readonly class DesignScreen
             'values' => ['design' => $design, 'theme' => $themeValues],
             'media' => [
                 ...$themeMedia,
-                'site_icon' => $siteIconMedia[$siteIconId] ?? null,
+                'site_icon' => $siteMedia[$siteIconId] ?? null,
+                'site_logo' => $siteMedia[$siteLogoId] ?? null,
             ],
+            // Whether the chosen theme draws a logo, which it declares with images.logo (issue 22).
+            'themeShowsLogo' => $this->showsLogo($chosen ?? $this->themes->find($liveTheme)),
             'slots' => $this->slots($definition->settings ?? [], $themeValues),
             'menus' => Navigation::query()->orderBy('name')->orderBy('id')->get(['id', 'name'])
                 ->map(fn (Navigation $menu): array => ['id' => $menu->id, 'name' => $menu->name])->values()->all(),
             'draft' => $this->draft(),
         ];
+    }
+
+    /**
+     * Whether a theme draws the site's logo: it declares the `logo` image
+     * context, the space its header gives the logo (issue 22).
+     */
+    private function showsLogo(?Theme $theme): bool
+    {
+        return array_key_exists('logo', $theme?->manifest?->images() ?? []);
     }
 
     /**

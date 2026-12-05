@@ -1,4 +1,4 @@
-{{-- The header (study Q §4): the site title, an <h1> only on the home page (I-442); the primary menu and search, drawn twice, for wide screens and in a disclosure for small ones, which CSS chooses between, with no script. --}}
+{{-- The header (study Q §4): the site's logo or title, an <h1> only on the home page (I-442); the primary menu and search, drawn twice, for wide screens and in a disclosure for small ones, which CSS chooses between, with no script. --}}
 <header class="site-header" data-layout="{{ $themeSettings['header_layout'] ?? 'left' }}" data-tone="{{ $themeSettings['header_color'] ?? 'page' }}">
     <div class="wrap header-inner">
         @if ($isFront)

@@ -2,7 +2,7 @@
 
 /**
  * Core's composer, run before any theme's on every theme view: `site`, the
- * site's name, tagline, home address, language and year, and `isFront`, true
+ * site's name, tagline, home address, language, year and logo, and `isFront`, true
  * only on the home page and its numbered pages (I-442), and `teme`, the
  * version of Teme the site runs and its release. The language is the
  * site language setting's (I-435), the default, whatever the page's own
@@ -20,6 +20,7 @@ namespace App\Domain\Themes\CoreComposers;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteDates;
 use App\Domain\Site\SiteLanguage;
+use App\Domain\Site\SiteLogo;
 use App\Domain\Site\ViewModels\SiteView;
 use App\Domain\Updates\TemeVersion;
 use Teme\Contracts\Settings\SettingsReader;
@@ -39,16 +40,18 @@ final readonly class SiteComposer implements ViewComposer
     {
         $language = $this->site->tag();
         $version = TemeVersion::current();
+        $name = $this->settings->string('general', 'site_title');
 
         return [
             'site' => new SiteView(
-                name: $this->settings->string('general', 'site_title'),
+                name: $name,
                 tagline: $this->settings->string('general', 'tagline'),
                 url: rtrim(url('/'), '/').'/',
                 locale: str_replace('-', '_', $language),
                 language: $language,
                 year: SiteDates::inSite('now')->year,
                 addresses: $this->addresses,
+                siteLogo: new SiteLogo($this->settings, $name),
             ),
             'isFront' => $context->isFront(),
             'teme' => ['version' => $version, 'release' => $this->release($version)],

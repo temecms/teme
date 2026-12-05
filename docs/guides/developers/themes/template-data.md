@@ -2,8 +2,8 @@
 title: Addresses, listings and bodies in a template
 type: how-to
 audience: theme
-summary: The values and tags a template can read for the site's own addresses, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
-rests_on: [app/Domain/Site/SiteAddresses.php, app/Domain/Site/ViewModels, app/Domain/Site/Breadcrumbs.php, app/Domain/Site/PageFamily.php, app/View/Components/Teme/Items.php, app/Domain/Regions/RegionDrawing.php, app/Domain/Cards/DocumentRenderer.php, resources/css/cards, docs/reference/theme.md, themes/default]
+summary: The values and tags a template can read for the site's logo and its own addresses, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
+rests_on: [app/Domain/Site/SiteAddresses.php, app/Domain/Site/SiteLogo.php, app/Domain/Site/ViewModels, app/Domain/Site/Breadcrumbs.php, app/Domain/Site/PageFamily.php, app/View/Components/Teme/Items.php, app/Domain/Regions/RegionDrawing.php, app/Domain/Cards/DocumentRenderer.php, resources/css/cards, docs/reference/theme.md, themes/default]
 ---
 
 # Addresses, listings and bodies in a template
@@ -17,6 +17,16 @@ This page covers what a template can read beyond the basics, so it needn't count
 In `teme-theme.json`, a setting may carry a `group`, a short label. Settings that share one are drawn together as a foldable section inside their fieldset, in manifest order; a setting with no group stays at the top. The group only changes how the screen draws them. It has no effect on `$themeSettings`.
 
 `site_icon` is a manifest key, not a setting: a path inside the theme's `public` folder to the picture the site shows as its icon until a person chooses one. The icon chosen under Settings › Design always wins over it. A chosen picture is made into PNG icons in the background, so the page names each icon with the size it really has, and a picture smaller than a size gives a smaller icon.
+
+## The site's logo
+
+`$site->logo` is the logo chosen under Settings › Design, as an image reference with the site's name as its alt text, or `null` when none is chosen or it is in the trash. Core only offers it: each theme decides whether and how to draw it. A theme that draws a logo declares the `logo` image context in `teme-theme.json`'s `images`, its value the `sizes` for the space its header gives the logo, such as `"(min-width: 40rem) 240px, 160px"`. Core serves the widths every image gets, and the browser picks one from that value. Your own CSS caps the logo's height: core never crops or resizes it to a fixed shape. A theme that doesn't declare `logo` draws its title as before, and Settings › Design tells people so. Draw the title whenever `$site->logo` is `null`:
+
+```blade
+<a href="{{ $site->url }}">@if ($site->logo)<x-teme::image :id="$site->logo->id" context="logo" :alt="$site->logo->alt" />@else{{ $site->name }}@endif</a>
+```
+
+The logo is read from the database only the first time a template reads it.
 
 ## The posts page and each archive's address
 

@@ -258,6 +258,13 @@
             "type": "object",
             "required": ["content"],
             "description": "Image context, then its sizes value: lengths in px, vw or rem, every entry but the last after a media condition in parentheses.",
+            "properties": {
+                "logo": {
+                    "type": "string",
+                    "$comment": "@since next",
+                    "description": "Declares that the theme draws the site's logo, as $site->logo: the sizes value for the space its header gives the logo, such as \"(min-width: 40rem) 240px, 160px\". A theme without it draws the site's title."
+                }
+            },
             "additionalProperties": { "type": "string" }
         },
         "fonts": {
