@@ -2,6 +2,7 @@ import { getMarkRange } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { TextButton } from '@/components/ui/text-button';
@@ -32,18 +33,22 @@ function LinkView({
     onEdit,
     onRemove,
     onClose,
+    viewRef,
 }: {
     href: string;
     onEdit: () => void;
     onRemove: () => void;
     /** Esc, from any button in the bubble. */
     onClose: () => void;
+    /** The bubble itself, so Tab from the link can move into it. */
+    viewRef: RefObject<HTMLDivElement | null>;
 }) {
     const summary = useLinkSummary(href);
     const target = describeLink(href, summary);
 
     return (
         <div
+            ref={viewRef}
             data-test="link-bubble"
             role="group"
             aria-label={__('Where this link goes')}
@@ -119,6 +124,7 @@ export function LinkBubble({
     editingRef.current = editing;
     // Set by Esc; lasts until the caret leaves the link.
     const dismissed = useRef(false);
+    const viewRef = useRef<HTMLDivElement | null>(null);
     // The link the caret is in, read when the bubble is drawn.
     const [href, setHref] = useState('');
 
@@ -185,9 +191,9 @@ export function LinkBubble({
                 !dismissed.current &&
                 editor.isActive('link')
             ) {
-                const first = document.querySelector<HTMLElement>(
-                    '[data-test="link-bubble"] button, [data-test="link-bubble"] a',
-                );
+                const first =
+                    viewRef.current?.querySelector<HTMLElement>('button, a') ??
+                    null;
 
                 if (first !== null && first !== undefined) {
                     event.preventDefault();
@@ -305,6 +311,7 @@ export function LinkBubble({
                 </div>
             ) : (
                 <LinkView
+                    viewRef={viewRef}
                     href={href}
                     onEdit={startEditing}
                     onClose={() => {
