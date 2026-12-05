@@ -187,9 +187,19 @@ export function TagInput({
                     const text = event.clipboardData.getData('text');
 
                     // "a, b, c" is three tags; a single name pastes as text.
+                    // What was selected is replaced by the paste, as in any field.
                     if (/[,\n]/.test(text)) {
+                        const input = event.currentTarget;
+                        const before = typed.slice(
+                            0,
+                            input.selectionStart ?? typed.length,
+                        );
+                        const after = typed.slice(
+                            input.selectionEnd ?? typed.length,
+                        );
+
                         event.preventDefault();
-                        void addNames([typed, ...text.split(/[,\n]/)]);
+                        void addNames((before + text + after).split(/[,\n]/));
                     }
                 }}
                 className="h-8"
