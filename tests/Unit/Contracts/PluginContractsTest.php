@@ -29,9 +29,11 @@ use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Ai\AiStanding;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ArticleLinks;
+use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\FeaturedImage;
+use Teme\Contracts\Content\FieldVeto;
 use Teme\Contracts\Content\ImageSize;
 use Teme\Contracts\Content\ItemBody;
 use Teme\Contracts\Content\ItemBodyReader;
@@ -50,6 +52,7 @@ use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
+use Teme\Contracts\Content\SaveDraftValues;
 use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Editor\CheckedItem;
@@ -272,6 +275,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SaveWarning::class, '1.11.0'],
     [HasAreaEarliest::class, 'next'],
     [HasRecordStatistics::class, 'next'],
+    [BeforeSaveChange::class, 'next'],
+    [SaveDraftValues::class, 'next'],
+    [FieldVeto::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

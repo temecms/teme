@@ -30,6 +30,9 @@ final class SaveWarnings
     /** @var list<string> */
     private array $warnings = [];
 
+    /** What plugins changed in the save being checked, kept only once the save goes ahead. */
+    private ?string $held = null;
+
     /**
      * Keeps one warning sentence for the save being made, cut to 300
      * characters, and passes it over once the save already has three.
@@ -43,6 +46,32 @@ final class SaveWarnings
         }
 
         $this->warnings[] = mb_substr($reason, 0, self::MOST_CHARACTERS);
+    }
+
+    /**
+     * Holds the sentence saying what plugins changed in the save about to be
+     * checked, or forgets the one held when $sentence is null. It is shown
+     * only once keepHeld() says the save goes ahead.
+     *
+     * @since next
+     */
+    public function hold(?string $sentence): void
+    {
+        $this->held = $sentence;
+    }
+
+    /**
+     * Keeps the held sentence for the save that goes ahead, ahead of the
+     * plugins' warnings.
+     *
+     * @since next
+     */
+    public function keepHeld(): void
+    {
+        if ($this->held !== null) {
+            $this->add($this->held);
+            $this->held = null;
+        }
     }
 
     /**

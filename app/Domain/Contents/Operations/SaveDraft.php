@@ -87,6 +87,18 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
         return RegionCode::changes($base, $document) !== [];
     }
 
+    /**
+     * The input with the title and fields plugins changed before the save,
+     * which validate() then checks as any (BeforeSaveCheck).
+     */
+    protected function prepare(OperationInput $input): OperationInput
+    {
+        /** @var SaveDraftInput $input */
+        $content = Content::query()->findOrFail($input->contentId);
+
+        return app(BeforeSaveCheck::class)->change($input, (string) $content->id, (string) $content->type, $content->language);
+    }
+
     protected function validate(OperationInput $input): void
     {
         /** @var SaveDraftInput $input */

@@ -42,4 +42,17 @@ final readonly class SaveDraftInput implements OperationInput
     {
         return $this->actorId;
     }
+
+    /**
+     * Returns a copy with this title and these fields, as a plugin changed
+     * them before the save (BeforeSaveCheck).
+     *
+     * @param  array<string, mixed>  $fields
+     *
+     * @since next
+     */
+    public function with(string $title, array $fields): self
+    {
+        return new self($this->contentId, $title, $this->document, $fields, $this->expectedRevisionId, $this->actorId, $this->terms, $this->kind, $this->restoredFromId, $this->via);
+    }
 }

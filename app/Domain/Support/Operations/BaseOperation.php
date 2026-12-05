@@ -30,7 +30,7 @@ use Teme\Contracts\Operations\RequiresElevation;
 use Throwable;
 
 /**
- *   authorize -> elevation -> validate -> mutate (in a transaction)
+ *   authorize -> elevation -> prepare -> validate -> mutate (in a transaction)
  *              -> its own after-commit work -> invalidate cache
  *              -> purge pages -> notify plugins -> return
  *
@@ -53,6 +53,10 @@ abstract class BaseOperation implements Operation
         if ($this instanceof RequiresElevation && $this->requiresElevation($input)) {
             app(Elevation::class)->ensure($input);
         }
+
+        // After authorize, on the input it was asked with, so nothing here
+        // changes who acts; before validate, so what it changes is checked.
+        $input = $this->prepare($input);
 
         $this->validate($input);
 
@@ -104,6 +108,18 @@ abstract class BaseOperation implements Operation
     }
 
     abstract protected function authorize(OperationInput $input): void;
+
+    /**
+     * Extension seam, before validation and outside the transaction: returns
+     * the input the rest of the Operation works on, such as one a plugin
+     * changed before a save (issue 781). Returns it unchanged by default.
+     *
+     * @since next
+     */
+    protected function prepare(OperationInput $input): OperationInput
+    {
+        return $input;
+    }
 
     abstract protected function validate(OperationInput $input): void;
 

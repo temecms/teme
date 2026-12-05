@@ -72,6 +72,20 @@ final class CreateDraft extends BaseOperation
         }
     }
 
+    /**
+     * The input with the title and fields plugins changed before the save,
+     * which validate() then checks as any (BeforeSaveCheck).
+     */
+    protected function prepare(OperationInput $input): OperationInput
+    {
+        /** @var CreateDraftInput $input */
+        // A language the site doesn't have is refused here, before a plugin is asked about it.
+        LanguageChoice::check($input->language);
+        $language = $input->language === null ? null : app(SiteLanguages::class)->stored($input->language);
+
+        return app(BeforeSaveCheck::class)->change($input, null, $input->type, $language);
+    }
+
     protected function validate(OperationInput $input): void
     {
         /** @var CreateDraftInput $input */
