@@ -9,6 +9,8 @@ use App\Domain\Addresses\PathLinkResolver;
 use App\Domain\Addresses\TypeArchives;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\RestoreContent;
+use App\Domain\Types\Operations\DeleteType;
+use App\Domain\Types\Operations\Input\DeleteTypeInput;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
@@ -212,4 +214,35 @@ it('names an address of a kind this release doesn’t know in words, refusing an
         ->toThrow(ValidationException::class, 'The address /jane-doe/ is used by something this version of Teme doesn’t know (gadget).')
         ->and(app(RestoreContent::class)->execute(new ContentActionInput($page->id, (string) $this->admin->id))->slug)
         ->toBe('jane-roe-2');
+});
+
+it('removes a deleted type’s archive page rows and address setting, so a type made again with its key starts from the default (issue 172)', function (): void {
+    archMove($this->admin, ['film' => 'movies']);
+    archMove($this->admin, ['film' => 'cinema']);
+
+    expect(($this->rows)('film'))->not->toBe([]);
+
+    app(DeleteType::class)->execute(new DeleteTypeInput('film', (string) $this->admin->id));
+
+    expect(($this->rows)('film'))->toBe([])
+        ->and(DB::table('paths')->where('target_type', 'type')->where('target_id', 'film')->count())->toBe(0)
+        ->and(json_decode((string) DB::table('settings')->where('group_key', 'addresses')->value('overrides'), true))->not->toHaveKey('archive_film');
+
+    ctCreate(null);
+
+    expect(TypeArchives::path('film'))->toBe('films')
+        ->and(app(SettingsReader::class)->string('addresses', 'archive_film'))->toBe('films')
+        ->and(($this->rows)('film'))->toBe([]);
+});
+
+it('writes nothing when authorization fails to delete a type with a moved archive page (issue 172)', function (): void {
+    archMove($this->admin, ['film' => 'movies']);
+    $paths = DB::table('paths')->orderBy('id')->get()->all();
+    $settings = DB::table('settings')->where('group_key', 'addresses')->value('overrides');
+    $editor = User::factory()->create()->assignRole('editor');
+
+    expect(fn () => app(DeleteType::class)->execute(new DeleteTypeInput('film', (string) $editor->id)))->toThrow(AuthorizationException::class)
+        ->and(DB::table('paths')->orderBy('id')->get()->all())->toEqual($paths)
+        ->and(DB::table('settings')->where('group_key', 'addresses')->value('overrides'))->toBe($settings)
+        ->and(TypeArchives::path('film'))->toBe('movies');
 });
