@@ -264,7 +264,7 @@ export default function NavigationEdit({
                 </>
             }
         >
-            <Head title={navigation.name} />
+            <Head title={__('Edit: :title', { title: navigation.name })} />
 
             <div className="grid gap-4">
                 {themeCode !== null && slots.length > 0 && (
