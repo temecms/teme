@@ -57,7 +57,7 @@ final class LinkMark extends Link
     /**
      * The attributes a link to this stored address is drawn with, by the
      * rules above, or null to draw no link; an image card's link is drawn
-     * by them too (issue 12).
+     * by them too.
      *
      * @return array<string, string>|null
      */

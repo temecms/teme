@@ -302,7 +302,7 @@ final class SecondPassDocument
             }
         }
 
-        // An Image card's own link (issue 12).
+        // An Image card's own link.
         if (($node['type'] ?? null) === 'image' && is_string($node['attrs']['href'] ?? null) && isset($hrefs[$node['attrs']['href']])) {
             $node['attrs']['href'] = $hrefs[$node['attrs']['href']];
         }

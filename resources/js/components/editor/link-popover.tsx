@@ -89,14 +89,15 @@ export function LinkPanel({
 }
 
 /**
- * The link editor's form, for a text link and an image card's link alike
- * (issue 12): the Combobox, "Open in a new tab", any
+ * The link editor's form, for a text link and an image card's link alike:
+ * the Combobox, "Open in a new tab", any
  * more choices the caller adds, Remove link and Apply. It changes nothing
  * itself: the caller stores what is applied. `allows` narrows the
  * addresses it offers, as an image links only to the web.
  */
 export function LinkForm({
     current,
+    currentLabel,
     newTab: initialNewTab,
     siteUrl,
     onApply,
@@ -107,6 +108,8 @@ export function LinkForm({
 }: {
     /** The address the link has now, or '' for none. */
     current: string;
+    /** What a link by ID leads to now, in words, so Apply can keep it while other choices change. */
+    currentLabel?: string;
     /** Whether the link opens a new tab now. */
     newTab: boolean;
     /** The site's address, for links to the site itself. */
@@ -126,14 +129,25 @@ export function LinkForm({
     const [query, setQuery] = useState('');
     const { groups, loading } = useLinkChoices(query, open);
     const [newTab, setNewTab] = useState(initialNewTab);
-    const [chosen, setChosen] = useState<Chosen | null>(() =>
-        current !== '' && !isInternalLink(current)
-            ? {
-                  option: { value: `href:${current}`, label: current },
+    const [chosen, setChosen] = useState<Chosen | null>(() => {
+        if (current === '') {
+            return null;
+        }
+
+        if (!isInternalLink(current)) {
+            return {
+                option: { value: `href:${current}`, label: current },
+                href: current,
+            };
+        }
+
+        return currentLabel === undefined
+            ? null
+            : {
+                  option: { value: current, label: currentLabel },
                   href: current,
-              }
-            : null,
-    );
+              };
+    });
     // Every choice offered so far, so the one chosen is found after the search moves on.
     const seen = useRef(new Map<string, LinkChoice>());
     const panel = useRef<HTMLDivElement>(null);
@@ -218,6 +232,8 @@ export function LinkForm({
 
         if (choice !== undefined) {
             onApply(choice.href, shownTitle(choice.title), newTab);
+        } else if (chosen.href === current) {
+            onApply(current, chosen.option.label, newTab);
         }
     };
 

@@ -114,6 +114,31 @@ it('turns this site’s own address into an id, and Remove link clears the link 
     expect(($this->ilSaved)())->toMatchArray(['href' => null, 'sponsored' => false]);
 });
 
+it('keeps the sponsored tick until Apply: ticked and then cancelled, nothing is stored', function (): void {
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+
+    ($this->ilOpen)($page);
+    $page->click('[data-test="image-link-sponsored"]');
+    $page->assertScript("document.querySelector('[data-test=\"image-link-sponsored\"]').getAttribute('data-state')", 'checked');
+    $page->page()->locator(':focus')->press('Escape');
+    cmWaitUntil($page, "document.querySelector('{$this->ilPanel}') === null");
+
+    // Typing elsewhere makes the next save, which would carry a stray tick.
+    $before = ($this->ilSavedAt)($page);
+    $page->click('.teme-prose > p:first-child');
+    $page->keys('.teme-prose > p:first-child', 'End');
+    $page->keys('.teme-prose > p:first-child', '!');
+    ($this->ilSavedSince)($page, $before);
+
+    expect(($this->ilSaved)()['sponsored'] ?? false)->toBeFalse()
+        ->and(($this->ilSaved)()['href'] ?? null)->toBeNull();
+    $page->assertScript("document.querySelector('[data-test=\"image-link-chip\"]') === null");
+
+    // Opened again, the tick is clear.
+    ($this->ilOpen)($page);
+    $page->assertScript("document.querySelector('[data-test=\"image-link-sponsored\"]').getAttribute('data-state')", 'unchecked');
+});
+
 it('passes axe on the card with its link box open, in both schemes', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     docSave($this->item, $this->editor, docWith(docText('The festival is on.'), [...$this->card, 'attrs' => [...$this->card['attrs'], 'href' => 'https://shop.example.com/boats', 'sponsored' => true]]));

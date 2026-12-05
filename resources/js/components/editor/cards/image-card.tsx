@@ -50,7 +50,7 @@ type ImageAttrs = {
     caption: string | null;
     credit: string | null;
     width: string | null;
-    /** Where the image links, as a text link stores it, or null (issue 12). */
+    /** Where the image links, as a text link stores it, or null. */
     href?: string | null;
     newTab?: boolean | null;
     sponsored?: boolean | null;
@@ -365,9 +365,10 @@ function ImageLinkChip({
 }
 
 /**
- * The image card's Link: the same link box as text links (issue 12), under
- * the button, with the sponsored tick below it. A link chosen for this
- * site is stored by its ID (rule 9), and an address only on the web.
+ * The image card's Link: the same link box as text links, under the
+ * button, with the sponsored tick below it, which waits for Apply as the
+ * rest of the box does. A link chosen for this site is stored by its ID
+ * (rule 9), and an address only on the web.
  */
 function ImageLinkButton({
     attrs,
@@ -378,11 +379,23 @@ function ImageLinkButton({
 }) {
     const [open, setOpen] = useState(false);
     const current = attrs.href ?? '';
+    // Held here until Apply, like the address and the new tab.
+    const [sponsored, setSponsored] = useState(attrs.sponsored === true);
     const tickId = useId();
     const siteUrl = useCardEnvironment().siteUrl ?? '';
+    const place = useLinkPlace(current);
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                if (next) {
+                    setSponsored(attrs.sponsored === true);
+                }
+
+                setOpen(next);
+            }}
+        >
             <PopoverTrigger asChild>
                 <Button
                     type="button"
@@ -403,6 +416,7 @@ function ImageLinkButton({
             >
                 <LinkForm
                     current={current}
+                    currentLabel={place}
                     newTab={attrs.newTab === true}
                     siteUrl={siteUrl}
                     allows={imageLinkAllowed}
@@ -415,7 +429,7 @@ function ImageLinkButton({
                             linkedTitles.set(href, label);
                         }
 
-                        update({ href, newTab });
+                        update({ href, newTab, sponsored });
                         setOpen(false);
                     }}
                     onRemove={() => {
@@ -429,9 +443,9 @@ function ImageLinkButton({
                             <Checkbox
                                 id={tickId}
                                 data-test="image-link-sponsored"
-                                checked={attrs.sponsored === true}
+                                checked={sponsored}
                                 onCheckedChange={(checked) =>
-                                    update({ sponsored: checked === true })
+                                    setSponsored(checked === true)
                                 }
                                 aria-describedby={`${tickId}-hint`}
                             />

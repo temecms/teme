@@ -33,7 +33,7 @@ use Illuminate\Validation\ValidationException;
 
 final class ImageCard implements CardType
 {
-    /** What an image's link may start with: a link by ID, a path or a place on this site, or a web address (issue 12). */
+    /** What an image's link may start with: a link by ID, a path or a place on this site, or a web address. */
     private const string WEB_LINK = '/^(?:teme:|\/|#|https?:)/i';
 
     public function name(): string
@@ -70,7 +70,7 @@ final class ImageCard implements CardType
             'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
             'credit' => new CardAttribute('credit', ['nullable', 'string', 'max:255']),
             'width' => new CardAttribute('width', ['in:column,wide,full'], 'column'),
-            // Where the image links: as a text link stores it, but only on the web (issue 12).
+            // Where the image links: as a text link stores it, but only on the web.
             'href' => new CardAttribute('href', ['nullable', 'string', 'max:2048', 'regex:'.self::WEB_LINK]),
             'newTab' => new CardAttribute('newTab', ['boolean'], false),
             'sponsored' => new CardAttribute('sponsored', ['boolean'], false),

@@ -41,7 +41,7 @@ final readonly class PlainImage implements FeedCardRenderer
             return '';
         }
 
-        // Its link, drawn absolute as every link in a feed is (issue 12).
+        // Its link, drawn absolute as every link in a feed is.
         $image = ImageCard::linked($image, $attrs, $context);
 
         $caption = trim((string) ($attrs['caption'] ?? ''));

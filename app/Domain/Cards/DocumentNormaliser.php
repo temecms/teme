@@ -221,7 +221,7 @@ final class DocumentNormaliser
             }
         }
 
-        // An image's link keeps what a text link would: this site's own address becomes its ID (issue 12).
+        // An image's link keeps what a text link would: this site's own address becomes its ID.
         if ($type === 'image' && is_string($attrs['href'] ?? null) && $attrs['href'] !== '') {
             $attrs['href'] = $this->href($attrs['href']);
         }
