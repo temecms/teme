@@ -60,6 +60,10 @@ it('refuses tools it can’t use, and says why', function (mixed $tools, string 
     'an unknown key' => [[declaredTool(['icon' => 'star'])], 'A tool can’t have icon.'],
     'extra properties allowed' => [[declaredTool(['input' => ['type' => 'object', 'additionalProperties' => true, 'properties' => []]])], 'A tool’s input schema always refuses extra properties, so additionalProperties can only be false.'],
     'a keyword outside the subset' => [[declaredTool(['output' => ['type' => 'object', 'properties' => ['a' => ['type' => 'string', 'format' => 'email']]]])], 'output.a can’t have format.'],
+    'a minimum over its maximum' => [[declaredTool(['input' => ['type' => 'object', 'properties' => ['n' => ['type' => 'integer', 'minimum' => 5, 'maximum' => 1]]]])], 'input.n’s minimum is more than its maximum.'],
+    'a minLength over its maxLength' => [[declaredTool(['input' => ['type' => 'object', 'properties' => ['s' => ['type' => 'string', 'minLength' => 5, 'maxLength' => 1]]]])], 'input.s’s minLength is more than its maxLength.'],
+    'an enum of numbers for text' => [[declaredTool(['input' => ['type' => 'object', 'properties' => ['c' => ['type' => 'string', 'enum' => ['red', 2]]]]])], 'input.c’s enum must hold only values of its type.'],
+    'an enum of text for whole numbers' => [[declaredTool(['input' => ['type' => 'object', 'properties' => ['c' => ['type' => 'integer', 'enum' => [1, '2']]]]])], 'input.c’s enum must hold only values of its type.'],
     'a required name it doesn’t list' => [[declaredTool(['input' => ['type' => 'object', 'properties' => [], 'required' => ['text']]])], 'A tool’s input schema may require only properties it names.'],
 ]);
 
@@ -100,4 +104,14 @@ it('treats a tool whose effect it doesn’t know as one that changes things', fu
     $tools = DeclaredTool::all(new Manifest(['contributes' => ['tools' => [declaredTool(['effect' => 'delete']), declaredTool(['id' => 'reader'])]]]));
 
     expect(array_map(fn (DeclaredTool $tool): bool => $tool->writes(), $tools))->toBe([true, false]);
+});
+
+it('limits text and lists that declare no limit of their own', function (): void {
+    $schema = ['type' => 'object', 'properties' => ['text' => ['type' => 'string'], 'tags' => ['type' => 'array', 'items' => ['type' => 'string']]]];
+
+    expect(ToolSchema::check($schema, ['text' => str_repeat('a', ToolSchema::MOST_TEXT), 'tags' => array_fill(0, ToolSchema::MOST_ITEMS, 'a')], 'input'))->toBe([])
+        ->and(ToolSchema::check($schema, ['text' => str_repeat('a', 10_001), 'tags' => array_fill(0, 101, 'a')], 'input'))->toBe([
+            'input.text' => 'input.text may be at most 10000 characters.',
+            'input.tags' => 'input.tags may hold at most 100 items.',
+        ]);
 });

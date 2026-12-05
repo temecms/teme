@@ -17,7 +17,8 @@ namespace App\Domain\Plugins\Tools;
 /**
  * Checks a tool's schema when its manifest is read, and a value against it
  * when the tool is called: extra properties are always refused, whatever
- * the schema says. Holds nothing.
+ * the schema says, and text and lists without a limit of their own get one.
+ * Holds nothing.
  */
 final class ToolSchema
 {
@@ -29,6 +30,12 @@ final class ToolSchema
 
     /** The keys a property may hold. */
     private const array PROPERTY_KEYS = ['type', 'enum', 'items', 'minLength', 'maxLength', 'minimum', 'maximum', 'maxItems', 'title', 'description'];
+
+    /** The most characters text may hold when its property names no maxLength. */
+    public const int MOST_TEXT = 10_000;
+
+    /** The most items a list may hold when its property names no maxItems. */
+    public const int MOST_ITEMS = 100;
 
     /** A property's name. */
     public const string NAME = '/^[A-Za-z_][A-Za-z0-9_]{0,63}$/D';
@@ -135,6 +142,10 @@ final class ToolSchema
             if ($type !== null && ! in_array($type, ['string', 'integer'], true)) {
                 $errors[] = __(':where’s enum goes with type string or integer, or none.', ['where' => $where]);
             }
+
+            if (is_array($enum) && (($type === 'string' && array_any($enum, fn (mixed $value): bool => ! is_string($value))) || ($type === 'integer' && array_any($enum, fn (mixed $value): bool => ! is_int($value))))) {
+                $errors[] = __(':where’s enum must hold only values of its type.', ['where' => $where]);
+            }
         } elseif (! in_array($type, self::SCALARS, true)) {
             return [...$errors, __(':where must be of type string, integer, number, boolean or array, or an enum.', ['where' => $where])];
         }
@@ -149,6 +160,17 @@ final class ToolSchema
             if (array_key_exists($bound, $property) && (! in_array($type, ['integer', 'number'], true) || (! is_int($property[$bound]) && ! is_float($property[$bound])))) {
                 $errors[] = __(':where’s :bound goes with type integer or number and is a number.', ['where' => $where, 'bound' => $bound]);
             }
+        }
+
+        if (is_int($property['minLength'] ?? null) && is_int($property['maxLength'] ?? null) && $property['minLength'] > $property['maxLength']) {
+            $errors[] = __(':where’s minLength is more than its maxLength.', ['where' => $where]);
+        }
+
+        $minimum = $property['minimum'] ?? null;
+        $maximum = $property['maximum'] ?? null;
+
+        if ((is_int($minimum) || is_float($minimum)) && (is_int($maximum) || is_float($maximum)) && $minimum > $maximum) {
+            $errors[] = __(':where’s minimum is more than its maximum.', ['where' => $where]);
         }
 
         return $errors;
@@ -213,8 +235,10 @@ final class ToolSchema
                 return [$field, __(':field must be a list.', ['field' => $field])];
             }
 
-            if (is_int($property['maxItems'] ?? null) && count($value) > $property['maxItems']) {
-                return [$field, __(':field may hold at most :count items.', ['field' => $field, 'count' => $property['maxItems']])];
+            $most = is_int($property['maxItems'] ?? null) ? $property['maxItems'] : self::MOST_ITEMS;
+
+            if (count($value) > $most) {
+                return [$field, __(':field may hold at most :count items.', ['field' => $field, 'count' => $most])];
             }
 
             /** @var array<string, mixed> $items */
@@ -259,8 +283,10 @@ final class ToolSchema
             return [$field, __(':field must be at least :count characters.', ['field' => $field, 'count' => $property['minLength']])];
         }
 
-        if (is_int($property['maxLength'] ?? null) && mb_strlen($value) > $property['maxLength']) {
-            return [$field, __(':field may be at most :count characters.', ['field' => $field, 'count' => $property['maxLength']])];
+        $most = is_int($property['maxLength'] ?? null) ? $property['maxLength'] : self::MOST_TEXT;
+
+        if (mb_strlen($value) > $most) {
+            return [$field, __(':field may be at most :count characters.', ['field' => $field, 'count' => $most])];
         }
 
         return null;
