@@ -38,7 +38,8 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Teme') }}</title>
+            {{-- The site's own title from the first paint; Teme only while the site has none (issue 167). --}}
+            <title>{{ trim((string) ($page['props']['name'] ?? '')) ?: 'Teme' }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

@@ -58,6 +58,10 @@ function Section({ id, children }: { id: string; children: ReactNode }) {
 export default function TaxonomiesShow(page: TaxonomyPage) {
     const title =
         page.mode === 'new' ? __('New taxonomy') : page.taxonomy.plural;
+    const tabTitle =
+        page.mode === 'new'
+            ? __('New taxonomy')
+            : __('Taxonomy: :name', { name: page.taxonomy.plural });
     // Discard starts the form again from the saved taxonomy.
     const [discards, setDiscards] = useState(0);
     const siteCrumb = useSectionCrumb('site');
@@ -89,7 +93,7 @@ export default function TaxonomiesShow(page: TaxonomyPage) {
                 </Button>
             }
         >
-            <Head title={title} />
+            <Head title={tabTitle} />
 
             <div className="grid gap-4">
                 {page.mode === 'view' && page.source === 'code' && (

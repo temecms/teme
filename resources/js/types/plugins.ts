@@ -39,6 +39,15 @@ export type PluginSettingHosts = {
 /** One of a plugin’s recorded tables, with its approximate row count (-1 unknown). */
 export type PluginTableRow = { name: string; rows: number };
 
+/** One tool a plugin offers on the management API, as the consent dialog lists it (issue 785). */
+export type PluginToolRow = {
+    id: string;
+    label: string;
+    description: string;
+    writes: boolean;
+    permission: string | null;
+};
+
 /** One plugin as Site › Plugins draws it (I-3353, I-3442). */
 export type PluginRowPage = {
     name: string;
@@ -65,6 +74,8 @@ export type PluginRowPage = {
     action: 'enable' | 'review' | 'migrate' | 'disable' | null;
     hasSettings: boolean;
     adds: string[];
+    /** Each tool it offers on the management API, with the permission it needs; null permission: administrators only (issue 785). */
+    tools: PluginToolRow[];
     /** Every setting's label, for the collapsed "Show its settings" part of the dialogs (issue 877). */
     settings: string[];
     agreedVersion: string | null;

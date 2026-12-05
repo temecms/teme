@@ -265,7 +265,6 @@ pages/navigation/edit.tsx	Rename menu
 pages/navigation/edit.tsx	Rename the menu
 pages/navigation/edit.tsx	This menu has no items yet
 pages/regions/index.tsx	Theme no longer installed
-pages/settings/group.tsx	{} settings
 pages/taxonomies/show.tsx	, which keeps every old address working as a redirect.
 pages/taxonomies/show.tsx	/admin/
 pages/taxonomies/show.tsx	Address base
@@ -361,7 +360,6 @@ pages/types/fields.tsx	Yes
 pages/types/fields.tsx	Yes
 pages/types/fields.tsx	brings it back with them. Nothing is deleted.
 pages/types/fields.tsx	hold stay stored, so
-pages/types/fields.tsx	{} fields
 pages/types/fields.tsx	{} fields
 pages/types/fields.tsx	{}, by {}
 pages/types/fields.tsx	· removed

@@ -1,8 +1,9 @@
 <?php
 
 /**
- * When design.site_icon changes: purge every cached page (every head shows
- * the icon), and queue favicon sizes for a newly chosen raster image, as
+ * When design.site_icon or design.site_logo changes: purge every cached page
+ * (every head shows the icon, and every header the logo); for the icon
+ * alone, queue favicon sizes for a newly chosen raster image, as
  * DefaultImageCard does for the default social image (issue 388). A change
  * no person made queues nothing; teme:media:regenerate makes sizes a chosen
  * icon still lacks.
@@ -20,6 +21,7 @@ use App\Domain\Cache\PageTags;
 use App\Domain\Cache\PublicChanges;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Media\Queries\SiteIconUse;
+use App\Domain\Media\Queries\SiteLogoUse;
 use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Support\Security\JobActor;
 use Illuminate\Support\Facades\DB;
@@ -29,13 +31,14 @@ final class SiteIconSizes
 {
     public function handle(SettingsChanged $change): void
     {
-        if ($change->group !== SiteIconUse::GROUP || ! in_array(SiteIconUse::KEY, $change->keys, true)) {
+        if ($change->group !== SiteIconUse::GROUP || array_intersect([SiteIconUse::KEY, SiteLogoUse::KEY], $change->keys) === []) {
             return;
         }
 
         app(PublicChanges::class)->add(new CacheKeysFor(CacheKeysFor::SETTINGS, SiteIconUse::GROUP, [PageTags::EVERYTHING]));
 
-        if ($change->actorId === null) {
+        // Sizes for the icon only: the logo is served the widths every image gets.
+        if ($change->actorId === null || ! in_array(SiteIconUse::KEY, $change->keys, true)) {
             return;
         }
 

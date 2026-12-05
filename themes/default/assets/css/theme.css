@@ -302,6 +302,30 @@
         text-decoration: none;
     }
 
+    /* The logo (issue 22): its height capped, its width following its shape. */
+    .site-title {
+        min-width: 0;
+    }
+
+    .site-title a.site-brand {
+        display: flex;
+        align-items: center;
+        gap: var(--teme-space-3);
+    }
+
+    .site-name {
+        display: grid;
+    }
+
+    .site-logo {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        max-height: 2.5rem;
+        object-fit: contain;
+    }
+
     .site-tagline {
         display: none;
         font-weight: 400;
@@ -521,6 +545,18 @@
         .site-header[data-layout='centred'] .site-title {
             flex-basis: 100%;
             text-align: center;
+        }
+
+        .site-logo {
+            max-height: 3.5rem;
+        }
+
+        .site-header[data-layout='centred'] .site-title a.site-brand {
+            justify-content: center;
+        }
+
+        .site-header[data-layout='stacked'] .site-logo {
+            max-height: 4.5rem;
         }
 
         .site-header[data-layout='centred'] .nav-wide {

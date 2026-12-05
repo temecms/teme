@@ -48,6 +48,7 @@
 | `layout.wide` | integer | yes |  |  |
 | `layout.full` | integer\|null | no | Null for the whole viewport. |  |
 | `images` | object | no | Image context, then its sizes value: lengths in px, vw or rem, every entry but the last after a media condition in parentheses. |  |
+| `images.logo` | string | no | Declares that the theme draws the site's logo, as $site->logo: the sizes value for the space its header gives the logo, such as "(min-width: 40rem) 240px, 160px". A theme without it draws the site's title. |  |
 | `fonts` | array | no | The theme's fonts. Core writes an @font-face for each with face true or absent (family, weight, style, src as the same-origin theme file, font-display swap, optional unicode_range) and preloads at most one. face false means preload only — the theme ships its own @font-face. Each file is relative to the theme's public folder and exists there. A theme that writes every face itself may leave this key out, or keep it for preload with face false. |  |
 | `fonts[].family` | string | yes |  |  |
 | `fonts[].file` | string | yes |  |  |

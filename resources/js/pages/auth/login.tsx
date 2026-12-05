@@ -43,6 +43,7 @@ export default function Login({
     return (
         <AuthPage
             title={__('Sign in')}
+            tabTitle={__('Sign in')}
             lead={__('Use your email address and password.')}
             notices={
                 <>

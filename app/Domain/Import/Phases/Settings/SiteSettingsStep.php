@@ -3,8 +3,9 @@
 /**
  * Once the items are here (I-342): the old site's title, tagline, feeds,
  * search engines' switch, Discussion, the comments module and its home
- * page, each group on its own and what a person changed since kept; and its
- * SEO plugin's sitemaps sent on to /sitemap.xml (I-1717). One job.
+ * page, its icon, logo and default social image (issue 22), each group on
+ * its own and what a person changed since kept; and its SEO plugin's
+ * sitemaps sent on to /sitemap.xml. One job.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -30,8 +31,12 @@ use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\SourceReader;
+use App\Domain\Media\Queries\SiteIconUse;
+use App\Domain\Media\Queries\SiteLogoUse;
 use App\Domain\Redirects\Operations\ImportRedirect;
 use App\Domain\Redirects\Operations\Input\ImportRedirectInput;
+use App\Domain\Seo\SearchAndSocial;
+use App\Domain\Seo\SocialCards;
 use App\Domain\Settings\SettingsRegistry;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +54,15 @@ final readonly class SiteSettingsStep implements StepPhase
 
     /** The code that says the front page came across empty, which the report shows first. */
     public const string FRONT_EMPTY = 'setting.front-page-empty';
+
+    /** The code that says an export file names no logo or icon (issue 22). */
+    public const string PICTURES_FROM_FILE = 'setting.pictures-from-file';
+
+    /** The code that says the old site's logo, icon or default social image didn't come (issue 22). */
+    public const string PICTURE_MISSING = 'setting.picture-missing';
+
+    /** The code that says the old site's logo is a picture type Teme's logo doesn't take (issue 22). */
+    public const string LOGO_TYPE = 'setting.logo-type';
 
     public function __construct(private ImportMap $map, private SettingsReader $settings) {}
 
@@ -74,12 +88,17 @@ final readonly class SiteSettingsStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
-        // An export file has none of this (docs/architecture/import.md).
-        if ($context->readsFile() || LeftBehind::of($context->choices)->has(LeftBehind::SETTINGS)) {
+        if (LeftBehind::of($context->choices)->has(LeftBehind::SETTINGS)) {
             return StepResult::done();
         }
 
+        // Cleared first, so a step run again says each thing once.
         app(ClearRunMessages::class)->execute(new ClearRunMessagesInput($context->runId, 'setting.', $context->actorId()));
+
+        // An export file has none of this (docs/architecture/import.md), nor which picture was the logo or icon.
+        if ($context->readsFile()) {
+            return StepResult::done([new ImportMessage(self::PICTURES_FROM_FILE, 'An export file doesn’t say which picture was the logo or icon: choose them in Settings › Design.')]);
+        }
 
         $answer = $reader->whole('settings');
         $options = is_array($answer['options'] ?? null) ? $answer['options'] : [];
@@ -89,7 +108,14 @@ final readonly class SiteSettingsStep implements StepPhase
         $messages = $later['messages'];
         [$home, $said] = $this->home($options, $context->sourceId, $pageType);
         $messages = [...$messages, ...$said];
+        $plugin = is_string($answer['seo_plugin'] ?? null) ? $answer['seo_plugin'] : null;
+        [$pictures, $said] = $this->pictures($options, $plugin, $context->sourceId);
+        $messages = [...$messages, ...$said];
         $kept = [];
+
+        foreach ($pictures as $group => $groupValues) {
+            $values[$group] = [...($values[$group] ?? []), ...$groupValues];
+        }
 
         if ($home !== null) {
             $values['addresses'] = $home;
@@ -110,8 +136,6 @@ final readonly class SiteSettingsStep implements StepPhase
         if ($kept !== []) {
             $messages[] = new ImportMessage('setting.kept-here', 'Changed here since the last import, so kept as they are: '.WordPressSettings::labels($kept).'.', ['settings' => $kept]);
         }
-
-        $plugin = is_string($answer['seo_plugin'] ?? null) ? $answer['seo_plugin'] : null;
 
         return StepResult::done([...$messages, ...$this->sitemaps($options, $plugin, $context)]);
     }
@@ -180,6 +204,85 @@ final readonly class SiteSettingsStep implements StepPhase
         $title = Str::limit((string) $page?->title, 200);
 
         return ImportMessage::error(self::FRONT_EMPTY, "The front page, {$title}, came across empty: what it showed was made by {$blocks} that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Reading, or add content to {$title}.", ['item' => $front, 'blocks' => array_slice($names, 0, 10)]);
+    }
+
+    /**
+     * The old site's pictures by the media the import made of them (issue
+     * 22): its icon, its logo when the companion sends `custom_logo`, and
+     * its SEO plugin's default social image, which fills Teme's only while
+     * that is empty here or was the import's own. One that didn't come, or
+     * a logo of a type Teme's logo doesn't take, is said and left out.
+     *
+     * @param  array<string, mixed>  $options
+     *
+     * @return array{0: array<string, array<string, string>>, 1: list<ImportMessage>}
+     */
+    private function pictures(array $options, ?string $plugin, string $sourceId): array
+    {
+        /** @var list<array{0: string, 1: string, 2: mixed, 3: string}> $wanted */
+        $wanted = [
+            [SiteIconUse::GROUP, SiteIconUse::KEY, $options['site_icon'] ?? null, 'icon'],
+        ];
+
+        if (array_key_exists('custom_logo', $options)) {
+            $wanted[] = [SiteLogoUse::GROUP, SiteLogoUse::KEY, $options['custom_logo'], 'logo'];
+        }
+
+        $social = match ($plugin) {
+            'yoast' => $options['og_default_image_id'] ?? null,
+            'rank_math' => $options['open_graph_image_id'] ?? null,
+            default => null,
+        };
+
+        if ($social !== null && $this->socialImageOpen($sourceId)) {
+            $wanted[] = [SearchAndSocial::KEY, SocialCards::DEFAULT_IMAGE, $social, 'default social image'];
+        }
+
+        $values = [];
+        $messages = [];
+
+        foreach ($wanted as [$group, $key, $id, $what]) {
+            $number = is_numeric($id) ? (int) $id : 0;
+
+            if ($number < 1) {
+                continue;
+            }
+
+            $media = $this->map->temeId($sourceId, SourceRef::of('attachment', $number));
+            $type = $media === null ? null : DB::table('media')->where('id', $media)->where('kind', 'image')->whereNull('deleted_at')->value('mime_type');
+            $where = $group === SearchAndSocial::KEY ? 'Settings › Search and social' : 'Settings › Design';
+
+            if ($type === null) {
+                $messages[] = new ImportMessage(self::PICTURE_MISSING, "The old site’s {$what} was a picture the import didn’t bring, so it isn’t set here. Choose one in {$where}.", ['setting' => "{$group}.{$key}", 'attachment' => $number]);
+
+                continue;
+            }
+
+            if ($key === SiteLogoUse::KEY && ! in_array(strtolower((string) $type), SiteLogoUse::TYPES, true)) {
+                $messages[] = new ImportMessage(self::LOGO_TYPE, 'The old site’s logo isn’t a PNG, JPEG or WebP picture, which a logo must be, so it isn’t set here. Choose one in Settings › Design.', ['attachment' => $number]);
+
+                continue;
+            }
+
+            $values[$group][$key] = (string) $media;
+        }
+
+        return [$values, $messages];
+    }
+
+    /**
+     * Whether the default social image may be filled: empty here, or still
+     * the one an earlier import wrote, which the kept rule then guards.
+     */
+    private function socialImageOpen(string $sourceId): bool
+    {
+        if ($this->settings->string(SearchAndSocial::KEY, SocialCards::DEFAULT_IMAGE) === '') {
+            return true;
+        }
+
+        $facts = $this->map->entry($sourceId, new SourceRef('setting', self::OBJECT))->facts ?? [];
+
+        return is_array($facts['written'] ?? null) && array_key_exists(SearchAndSocial::KEY.'.'.SocialCards::DEFAULT_IMAGE, $facts['written']);
     }
 
     /**

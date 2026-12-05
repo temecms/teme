@@ -3,8 +3,8 @@
 /**
  * The site as every theme view sees it, as `$site`: its name and tagline, its
  * home address, and its language, both as a locale for PHP, such as "pt_BR",
- * and as the BCP 47 tag `lang` takes, such as "pt-BR"; and the current year on
- * the site's clock, for a footer's copyright.
+ * and as the BCP 47 tag `lang` takes, such as "pt-BR"; the current year on
+ * the site's clock, for a footer's copyright; and its logo.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -16,13 +16,14 @@ declare(strict_types=1);
 namespace App\Domain\Site\ViewModels;
 
 use App\Domain\Site\SiteAddresses;
+use App\Domain\Site\SiteLogo;
 
 /**
  * The site as every theme view sees it, as `$site`: its name and tagline,
  * its home address, and its language, both as a locale for PHP,
  * such as "pt_BR", and as the BCP 47 tag `lang` takes, such as "pt-BR";
  * and the current year on the site's clock, for a footer's copyright; the
- * posts page's address and each type's archive page's.
+ * posts page's address and each type's archive page's; and its logo.
  */
 final class SiteView
 {
@@ -42,7 +43,17 @@ final class SiteView
         public readonly string $language,
         public readonly int $year,
         private readonly ?SiteAddresses $addresses = null,
+        private readonly ?SiteLogo $siteLogo = null,
     ) {}
+
+    /**
+     * The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise.
+     *
+     * @since next
+     */
+    public ?ImageRef $logo {
+        get => $this->siteLogo?->image();
+    }
 
     /**
      * The address of the page listing the latest posts, in the page's language: the posts page when Settings › Reading names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise.

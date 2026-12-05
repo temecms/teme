@@ -23,9 +23,11 @@ use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingRules;
+use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Themes\ThemeRegistry;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -40,6 +42,7 @@ final class SaveDesignDraft extends BaseOperation
     public function __construct(
         private readonly SettingsRegistry $registry,
         private readonly ThemeRegistry $themes,
+        private readonly Container $container,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -97,6 +100,15 @@ final class SaveDesignDraft extends BaseOperation
 
             foreach ($validator->errors()->messages() as $key => $messages) {
                 $problems["groups.{$group}.{$key}"] = $messages;
+            }
+
+            // A group's own checks, as UpdateSettings asks them, such as the logo's picture type.
+            foreach ($this->container->tagged(SettingsCheck::TAG) as $check) {
+                if ($check instanceof SettingsCheck && $check->group() === $group) {
+                    foreach ($check->problems($values) as $field => $message) {
+                        $problems['groups.'.$group.'.'.preg_replace('/^values\./', '', $field)] ??= [$message];
+                    }
+                }
             }
         }
 

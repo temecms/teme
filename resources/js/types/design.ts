@@ -106,6 +106,8 @@ export type DesignPage = {
     slots: DesignSlot[];
     menus: { id: string; name: string }[];
     draft: DesignDraft | null;
+    /** Whether the chosen theme draws the site's logo, which it declares with images.logo. */
+    themeShowsLogo: boolean;
     /** The active theme's regions and the rows it leaves unplaced, as Content › Regions reads them. */
     regions: RegionsIndexPage;
     /** The previewed theme's regions and what it would leave unplaced; null with no preview. */

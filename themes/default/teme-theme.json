@@ -23,7 +23,8 @@
         "feature": "100vw",
         "lead": "(min-width: 72rem) 640px, 100vw",
         "card": "(min-width: 64rem) 352px, (min-width: 40rem) 45vw, 100vw",
-        "thumb": "(min-width: 40rem) 224px, 100vw"
+        "thumb": "(min-width: 40rem) 224px, 100vw",
+        "logo": "(min-width: 40rem) 240px, 160px"
     },
     "fonts": [
         {
@@ -124,6 +125,14 @@
             "description": "When on, the theme's accent follows the site's brand colour from Settings › General.",
             "fieldset": "site",
             "default": true
+        },
+        {
+            "key": "show_name_with_logo",
+            "type": "boolean",
+            "label": "Show the site's name beside the logo",
+            "description": "For a logo that is only a mark. The tagline shows only with the name.",
+            "fieldset": "site",
+            "default": false
         },
         {
             "key": "header_layout",

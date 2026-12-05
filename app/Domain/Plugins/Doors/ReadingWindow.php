@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Doors;
 
+use App\Domain\Plugins\Tools\ToolPreviewing;
 use Closure;
 use Teme\Contracts\Content\WriteRefused;
 
@@ -59,6 +60,9 @@ final class ReadingWindow
      */
     public static function refuseWrites(): void
     {
+        // A tool's preview changes nothing either (issue 785).
+        ToolPreviewing::refuseWrites();
+
         if (app(self::class)->isOpen()) {
             throw new WriteRefused(__('A plugin can’t change anything while Teme is only reading it, such as drawing a panel, a column or an area.'));
         }

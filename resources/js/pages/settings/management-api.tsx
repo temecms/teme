@@ -48,7 +48,7 @@ type ApiKeyRow = {
     live: boolean;
 };
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; hint?: string };
 
 type ManagementApiPageProps = {
     description: string;
@@ -372,29 +372,52 @@ function CreateKeyDialog({
                             {abilities.map((ability) => (
                                 <div
                                     key={ability.value}
-                                    className="flex items-center gap-2"
+                                    className="flex items-start gap-2"
                                 >
-                                    <Checkbox
-                                        id={`api-ability-${ability.value}`}
-                                        checked={chosen.includes(ability.value)}
-                                        onCheckedChange={(checked) =>
-                                            setChosen((now) =>
-                                                checked === true
-                                                    ? [...now, ability.value]
-                                                    : now.filter(
-                                                          (value) =>
-                                                              value !==
+                                    <div className="flex h-lh items-center">
+                                        <Checkbox
+                                            id={`api-ability-${ability.value}`}
+                                            aria-describedby={
+                                                ability.hint === undefined
+                                                    ? undefined
+                                                    : `api-ability-${ability.value}-hint`
+                                            }
+                                            checked={chosen.includes(
+                                                ability.value,
+                                            )}
+                                            onCheckedChange={(checked) =>
+                                                setChosen((now) =>
+                                                    checked === true
+                                                        ? [
+                                                              ...now,
                                                               ability.value,
-                                                      ),
-                                            )
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor={`api-ability-${ability.value}`}
-                                        className="text-body text-ink"
-                                    >
-                                        {ability.label}
-                                    </Label>
+                                                          ]
+                                                        : now.filter(
+                                                              (value) =>
+                                                                  value !==
+                                                                  ability.value,
+                                                          ),
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <Label
+                                            htmlFor={`api-ability-${ability.value}`}
+                                            className="text-body text-ink"
+                                        >
+                                            {ability.label}
+                                        </Label>
+                                        {ability.hint !== undefined && ' '}
+                                        {ability.hint !== undefined && (
+                                            <span
+                                                id={`api-ability-${ability.value}-hint`}
+                                                className="text-small text-ink-2"
+                                            >
+                                                {ability.hint}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                             ))}
                             <InputError message={errors.abilities} />

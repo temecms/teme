@@ -37,11 +37,14 @@ use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
 use App\Domain\Plugins\Operations\Input\ApplyPluginTypesInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\SettingHosts;
 use App\Domain\Plugins\Tables\PluginMigrations;
 use App\Domain\Plugins\Tables\PluginTablesRefused;
+use App\Domain\Plugins\Tools\DeclaredTool;
+use App\Domain\Plugins\Tools\OfferedTools;
 use App\Domain\Plugins\Types\PluginTypesFile;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\PublicRoutes\RootFile;
@@ -60,6 +63,7 @@ use Teme\Contracts\Insertions\InsertionsChanged;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
 use Teme\Contracts\Plugins\Capability;
+use Throwable;
 
 final class EnablePlugin extends BaseOperation implements RequiresElevation
 {
@@ -243,6 +247,9 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             'migrations' => $migrations,
         ])->save();
 
+        // It hands over exactly the tools it declares, each that changes things able to preview (issue 785); a refusal undoes the enable.
+        $this->refuseUnofferedTools($found, $record);
+
         // Its content types, taxonomies and fields, and back again those it brought before (docs/architecture/plugins.md, *Content types from a plugin*).
         if (PluginTypesFile::declared($manifest) !== null || TypeOwners::ownedBy($input->name) !== ['types' => [], 'taxonomies' => [], 'fields' => []]) {
             $this->types->execute(new ApplyPluginTypesInput($input->name, $input->actorId()));
@@ -284,6 +291,31 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         DB::afterCommit(fn () => $this->records->changed());
 
         return $input->name;
+    }
+
+    /**
+     * Refuses when the plugin, granted tools, doesn't hand over exactly the
+     * tools its manifest declares (issue 785), built as boot builds it.
+     *
+     * @throws ValidationException
+     */
+    private function refuseUnofferedTools(FoundPlugin $found, PluginRecord $record): void
+    {
+        $declared = $found->manifest === null ? [] : DeclaredTool::all($found->manifest);
+
+        if ($declared === [] || ! in_array(Capability::Tools->value, (array) ($record->consent['capabilities'] ?? []), true)) {
+            return;
+        }
+
+        try {
+            $refusal = OfferedTools::refusal(app(PluginLoader::class)->instance($found, $record), $declared);
+        } catch (Throwable $failure) {
+            $refusal = __('Teme couldn’t start it to check its tools: :error', ['error' => $failure->getMessage()]);
+        }
+
+        if ($refusal !== null) {
+            throw ValidationException::withMessages(['plugin' => [$refusal]]);
+        }
     }
 
     /**

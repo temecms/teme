@@ -74,7 +74,7 @@ final readonly class ManagementApiScreen
                 ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => (string) $user->name])
                 ->values()
                 ->all(),
-            'abilities' => array_map(fn (ApiAbility $ability): array => ['value' => $ability->value, 'label' => $ability->label()], ApiAbility::cases()),
+            'abilities' => array_map(fn (ApiAbility $ability): array => ['value' => $ability->value, 'label' => $ability->label(), ...($ability->hint() === null ? [] : ['hint' => $ability->hint()])], ApiAbility::cases()),
         ];
     }
 }

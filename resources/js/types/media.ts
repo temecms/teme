@@ -62,6 +62,8 @@ export type MediaDetailsData = MediaRow & {
     altText: AltTextOffer | null;
     /** How many people use it as their picture; never who (I-3410). */
     pictureOf: number;
+    /** Whether it is the site's logo, which the header shows. */
+    siteLogo: boolean;
 };
 
 export type MediaUsage = {

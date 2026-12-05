@@ -9,7 +9,11 @@
 @if ($refreshSeconds !== null)
     <meta http-equiv="refresh" content="{{ $refreshSeconds }}">
 @endif
+@if (! $holding && $brand['name'] !== null)
+    <title>{{ $title }} - {{ $brand['name'] }}</title>
+@else
     <title>{{ $title }}</title>
+@endif
 @if (($fonts = app(\App\Http\Standalone\StandaloneStyle::class)->fonts()) !== null)
     <link rel="stylesheet" href="{{ $fonts }}" data-fonts>
 @endif

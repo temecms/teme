@@ -1,0 +1,63 @@
+{
+    "manifest": 1,
+    "name": "tests/toolbox",
+    "code": "toolbox",
+    "label": "Toolbox",
+    "description": "A plugin the tests enable, which offers tools on the management API: one that counts its notes, one that adds a note, one that drafts a post and one only administrators may run.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Toolbox\\Toolbox",
+    "capabilities": ["tools", "content.read", "content.write", "http"],
+    "hosts": ["api.example.com"],
+    "contributes": {
+        "permissions": [
+            { "id": "notes", "label": "Keep notes", "description": "Count and add the toolbox's notes.", "roles": ["editor"] }
+        ],
+        "tools": [
+            {
+                "id": "count-notes",
+                "label": "Count notes",
+                "description": "Counts the notes the toolbox keeps.",
+                "effect": "read",
+                "permission": "notes",
+                "input": { "type": "object", "properties": { "prefix": { "type": "string", "maxLength": 20 } } },
+                "output": { "type": "object", "properties": { "count": { "type": "integer", "minimum": 0 } }, "required": ["count"] }
+            },
+            {
+                "id": "add-note",
+                "label": "Add a note",
+                "description": "Adds one note to the toolbox.",
+                "effect": "write",
+                "permission": "notes",
+                "input": {
+                    "type": "object",
+                    "properties": {
+                        "text": { "type": "string", "minLength": 1, "maxLength": 80 },
+                        "colour": { "enum": ["red", "green"] },
+                        "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 3 }
+                    },
+                    "required": ["text"]
+                },
+                "output": { "type": "object", "properties": { "id": { "type": "integer" } }, "required": ["id"] }
+            },
+            {
+                "id": "draft-post",
+                "label": "Draft a post",
+                "description": "Drafts a post with the title given.",
+                "effect": "write",
+                "permission": "content.create",
+                "input": { "type": "object", "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 120 } }, "required": ["title"] },
+                "output": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] }
+            },
+            {
+                "id": "clear-notes",
+                "label": "Clear notes",
+                "description": "Removes every note.",
+                "effect": "write",
+                "destructive": true,
+                "input": { "type": "object" },
+                "output": { "type": "object", "properties": { "removed": { "type": "integer" } } }
+            }
+        ]
+    }
+}

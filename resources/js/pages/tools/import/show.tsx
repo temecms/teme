@@ -375,7 +375,7 @@ export default function ImportShow({
 
     return (
         <>
-            <Head title={site.host} />
+            <Head title={__('Import :host', { host: site.host })} />
 
             <ListPage title={site.host} description={description}>
                 <ResumeAction siteId={site.id} resume={resume} />
