@@ -27,7 +27,7 @@ Add `tools` to the manifest's `capabilities`. People enabling the plugin read th
 - A plugin declares at most 20 tools.
 - `id` is 2 to 40 lower-case letters, digits and hyphens, starting with a letter, and unique within the plugin. It is part of the tool's address.
 - `label` is at most 40 characters, and `description` at most 300.
-- `effect` is `read` or `write`. A `write` tool changes something, and must preview first.
+- `effect` is `read` or `write`. A `write` tool changes something, and must preview first. A `read` tool runs with every write door shut, as a preview does.
 - `destructive: true` marks a write tool that removes things that can't be brought back. Callers see it when they list the tools.
 - `permission` is one of the plugin's own permissions by its id, or one of Teme's, such as `content.create`. A tool with no permission can be run only by administrators.
 - `input` and `output` are schemas, described below.
@@ -38,6 +38,8 @@ Teme checks every input and every output itself, against a small part of JSON Sc
 
 - The top is `{"type": "object", "properties": {...}}`, with an optional `required` that lists only properties it names.
 - A property is a `string` with `minLength` and `maxLength`; an `integer` or a `number` with `minimum` and `maximum`; a `boolean`; an `enum` of strings or whole numbers; or an `array` with `items`, one of those, and `maxItems`. A list of lists isn't allowed.
+- A minimum can't be more than its maximum, nor `minLength` more than `maxLength`. An `enum` with a `type` holds only values of that type.
+- Text without a `maxLength` holds at most 10,000 characters, and a list without `maxItems` at most 100 items.
 - `additionalProperties` is always false, whether you write it or not. A field the schema doesn't name is refused.
 - Nothing else is allowed: no `format`, `pattern`, `$ref`, `oneOf` or nested objects. A schema that uses one is refused when the manifest is read, so a plugin can't start with a schema Teme can't check.
 
@@ -73,11 +75,17 @@ All four must hold, or the call is refused and the plugin is never asked:
 - the tool is one it declares;
 - the key's person holds the tool's permission, or is an administrator when it names none.
 
-A **preview** runs inside a transaction that is always rolled back. While it runs, the doors refuse every write with `WriteRefused("A preview changes nothing.")`, and the HTTP door sends only GET and HEAD. A preview that tries to write is recorded as the plugin's fault. A preview of a write tool gives the caller a token: it can be used once, for ten minutes, by the same key and person, for the same tool and the same input.
+A tool the person may not run is answered exactly as one that doesn't exist, `not_found`, so a key can't learn which tools a site has. The security log still says which it was.
 
-A **run** of a write tool needs that token. Teme previews the call again first, and if what it would change is different, the run is refused as changed since the preview, and the caller previews again. The run is one transaction: the doors' own writes nest inside it, and a refusal, a fault, an output its schema refuses or a run over its time undoes all of it. Hooks and cache purges happen only after it commits. A revision a tool writes is marked as written by the key's person, via the plugin's code.
+A **preview** runs inside a transaction that is always rolled back. While it runs, it may read through any door, such as a draft through the content reader, but every write door refuses with `WriteRefused("A preview changes nothing.")`, and the HTTP door sends only GET and HEAD. A preview that tries to write is recorded as the plugin's fault, whether or not it catches the refusal.
 
-A preview may take 2 seconds and a run 10. A call that takes longer is cut off as the plugin's fault, and everything is undone. Work that may take longer belongs in one of the plugin's [declared jobs](jobs.md): queue it from `run()` and give the caller the job's ID in the output.
+"A preview writes nothing" covers the database and everything that goes through Teme's doors. It doesn't cover what a plugin does around them: its own cache, a file, mail sent directly or a queue it calls itself. Teme can't stop or undo those, so never do them in `preview()`. A preview of a write tool gives the caller a token: it can be used once, for ten minutes, by the same key and person, for the same tool and the same input.
+
+A **run** of a write tool needs that token. Teme previews the call again first, and if what it would change is different, the run is refused as changed since the preview, and the caller previews again. The run is one transaction: the doors' own writes nest inside it, and a refusal, a fault, an output its schema refuses or a run over its time undoes all of it. A **read** tool runs straight away, with the write doors shut as for a preview; a try to write is the plugin's fault, and the run is undone. Hooks and cache purges happen only after it commits. A revision a tool writes is marked as written by the key's person, via the plugin's code.
+
+A preview may take 2 seconds and a run 10. Teme measures the time once the call returns: it doesn't interrupt a call that takes longer, but when the call ends over its time, Teme undoes everything it did and records it as the plugin's fault. A tool that hangs holds the caller's request until it returns.
+
+Work that may take longer is the plugin's to arrange. Declare it as one of the plugin's [jobs](jobs.md), queue it from `run()` with `Jobs::queue()`, and give the caller the job's ID in the output. Queueing is a write, so such a tool is declared `write`, and it queues nothing while it previews. The job runs as the key's person.
 
 Faults are recorded under the plugin, as its other faults are, and show on the Plugins screen. Every run and every refusal writes a line to the security log, `plugin.tool.run` or `plugin.tool.refused`, with the plugin, the tool, the key's name, a hash of the input, the outcome and the number of changes. The input itself is never logged.
 
@@ -86,4 +94,4 @@ Faults are recorded under the plugin, as its other faults are, and show on the P
 - A tool's id is part of an address. Renaming it breaks every caller that uses the old one.
 - `preview()` must say the same thing for the same input when nothing has changed. A preview that names the time, or a random number, always differs from the run's, so every run is refused as changed.
 - A preview runs as the person, and anything it reads through a door is what that person may see.
-- A preview must not write by any other route, such as a cache or a file. Teme only rolls back the database.
+- A preview must not write by any other route, such as a cache, a file, mail or a queue of its own. Teme refuses writes only at its doors, and rolls back only the database.
