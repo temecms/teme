@@ -120,6 +120,22 @@ it('reassigns content and revisions before deleting', function (): void {
         ->and(ContentRevision::query()->where('author_id', $this->author->id)->exists())->toBeFalse();
 });
 
+it('counts items in the trash when deleting someone, and reassigns them', function (): void {
+    $content = usersWriteSomething($this->author);
+    $content->delete();
+    // Only the item itself is left, so the check cannot lean on a revision (issue 24).
+    $content->forceFill(['working_revision_id' => null, 'published_revision_id' => null])->saveQuietly();
+    ContentRevision::query()->where('author_id', $this->author->id)->delete();
+
+    expect(fn () => usersDelete($this->admin, $this->author))->toThrow(ValidationException::class);
+    expect(User::query()->find($this->author->id))->not->toBeNull();
+
+    usersDelete($this->admin, $this->author, $this->admin);
+
+    expect(User::query()->find($this->author->id))->toBeNull()
+        ->and(Content::withTrashed()->findOrFail($content->id)->author_id)->toBe($this->admin->id);
+});
+
 it('refuses to delete someone with content unless it is reassigned to someone else', function (): void {
     usersWriteSomething($this->author);
 
