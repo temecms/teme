@@ -33,11 +33,11 @@
                 @endif
                 @if (($themeSettings['latest_header'] ?? 'lead') === 'none' || ! ($themeSettings['show_featured'] ?? true))
                     @foreach ($page->featured as $item)
-                        @include('theme::partials.card', ['item' => $item, 'context' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'card' : 'thumb', 'showImage' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' || ($themeSettings['feed_images'] ?? true), 'showMeta' => true])
+                        @include('theme::partials.card', ['item' => $item, 'context' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'card' : 'thumb', 'showImage' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' || ($themeSettings['feed_images'] ?? true), 'showMeta' => $themeSettings['show_card_meta'] ?? true])
                     @endforeach
                 @endif
                 @foreach ($page->feed->items as $item)
-                    @include('theme::partials.card', ['item' => $item, 'context' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'card' : 'thumb', 'showImage' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' || ($themeSettings['feed_images'] ?? true), 'showMeta' => true])
+                    @include('theme::partials.card', ['item' => $item, 'context' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' ? 'card' : 'thumb', 'showImage' => ($themeSettings['feed_layout'] ?? 'list') === 'grid' || ($themeSettings['feed_images'] ?? true), 'showMeta' => $themeSettings['show_card_meta'] ?? true])
                     <x-teme::between-items :after="$loop->iteration" :last="$loop->last" />
                 @endforeach
             </div>
