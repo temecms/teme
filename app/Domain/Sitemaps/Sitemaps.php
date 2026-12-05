@@ -83,6 +83,32 @@ final class Sitemaps
     }
 
     /**
+     * The parts of core's index that Search and social hides from search
+     * engines now, as the parts' own providers read its hide boxes, in the
+     * providers' order.
+     */
+    public function hiddenFromSearch(): SitemapParts
+    {
+        $parts = [];
+
+        foreach ($this->container->tagged(SitemapProvider::TAG) as $provider) {
+            if (! $provider instanceof HidesFromSearch) {
+                continue;
+            }
+
+            foreach ($provider->hiddenFromSearch() as $name) {
+                $part = self::part($name);
+
+                if ($part !== null) {
+                    $parts[] = $part;
+                }
+            }
+        }
+
+        return new SitemapParts($parts);
+    }
+
+    /**
      * A page's address, absolute, made now from the site's address: the
      * child's first page, or the page that starts at $from.
      */

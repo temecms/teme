@@ -15,6 +15,7 @@ use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\Queries\SettingsForm;
+use App\Domain\Sitemaps\Sitemaps;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -134,4 +135,16 @@ it('offers a plugin granted sitemaps the sitemap’s parts, those listed and tho
     expect($refused)->not->toHaveKey(SitemapPartsReader::class)
         ->and(array_map(fn (SitemapPart $part): array => [$part->name(), $part->label], $hidden->parts))->toContain(['items-page', 'Pages'])
         ->and($granted[SitemapPartsReader::class]->listed()->names())->not->toContain('items-page');
+});
+
+it('reads what is hidden from search from the sitemap’s own providers, each kind its part', function (): void {
+    expect(app(Sitemaps::class)->hiddenFromSearch()->names())->toBe([]);
+
+    cmSettings(['hide_type_page' => true, 'hide_taxonomy_tag' => true, 'hide_author' => true], SearchAndSocial::KEY);
+
+    $hidden = app(Sitemaps::class)->hiddenFromSearch()->names();
+
+    expect($hidden)->toContain('items-page', 'terms-tag', 'authors')
+        ->and($hidden)->not->toContain('items-post', 'terms-category')
+        ->and(app(PluginServices::class)->for('tests/mapmaker', 'mapmaker', ['sitemaps'], [])[SitemapPartsReader::class]->hidden()->names())->toBe($hidden);
 });
