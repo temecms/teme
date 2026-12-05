@@ -685,7 +685,7 @@ final class AreaValidator
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordStatisticsErrors(mixed $statistics): array
     {

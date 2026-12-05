@@ -63,42 +63,42 @@ final readonly class AreaPeriod
      * From the first day the plugin has data for, as HasAreaEarliest says,
      * to today; never compared.
      *
-     * @since next
+     * @since 1.15.0
      */
     public const string ALL_TIME = 'all_time';
 
     /**
      * Two dates the person chose, at most two years apart.
      *
-     * @since next
+     * @since 1.15.0
      */
     public const string CUSTOM = 'custom';
 
     /**
      * The chart's unit: one point an hour, for a period of one day.
      *
-     * @since next
+     * @since 1.15.0
      */
     public const string UNIT_HOUR = 'hour';
 
     /**
      * One point a day, for a period of up to 92 days.
      *
-     * @since next
+     * @since 1.15.0
      */
     public const string UNIT_DAY = 'day';
 
     /**
      * One point a week, starting on Monday, for 93 to 200 days.
      *
-     * @since next
+     * @since 1.15.0
      */
     public const string UNIT_WEEK = 'week';
 
     /**
      * One point a month, for a period longer than 200 days.
      *
-     * @since next
+     * @since 1.15.0
      */
     public const string UNIT_MONTH = 'month';
 
@@ -106,7 +106,7 @@ final readonly class AreaPeriod
      * The chart's unit, one of the UNIT_ constants: what one label of a
      * chart for this period stands for.
      *
-     * @since next
+     * @since 1.15.0
      */
     public string $unit;
 
@@ -121,7 +121,7 @@ final readonly class AreaPeriod
      * @throws InvalidArgumentException for an unknown id or unit, or a date that is not Y-m-d
      *
      * @since 1.9.0
-     * @since next Takes $compares and $unit.
+     * @since 1.15.0 Takes $compares and $unit.
      */
     public function __construct(
         public string $id,
@@ -152,7 +152,7 @@ final readonly class AreaPeriod
     /**
      * The number of days from start to end, both counted.
      *
-     * @since next
+     * @since 1.15.0
      */
     public function days(): int
     {

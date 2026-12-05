@@ -140,7 +140,7 @@ final readonly class DeclaredArea
      *
      * @return array<string, mixed>|null
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordBlock(string $record, string $block): ?array
     {

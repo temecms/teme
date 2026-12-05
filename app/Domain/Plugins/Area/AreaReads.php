@@ -211,7 +211,7 @@ final class AreaReads
      *
      * @return array{items: list<array{id: string, label: string, format: string, value: string|int|float|null, change: float|null}>, failed: string|null, empty?: bool}
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordFigures(AreaPlugin $plugin, string $record, string $id, array $block, AreaContext $context): array
     {
@@ -226,7 +226,7 @@ final class AreaReads
      *
      * @return array{labels: list<string>, series: list<array{id: string, label: string, values: list<int|float>, dashed: bool}>, failed: string|null, empty?: bool}
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordChart(AreaPlugin $plugin, string $record, string $id, array $block, AreaContext $context): array
     {
@@ -251,7 +251,7 @@ final class AreaReads
      * doesn't say, says something else, or the read fails; a day after
      * today reads as today.
      *
-     * @since next
+     * @since 1.15.0
      */
     public function earliest(AreaPlugin $plugin, AreaContext $context): ?string
     {

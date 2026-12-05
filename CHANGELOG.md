@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.15.0] — 2026-12-05
+
+### Added
+
+- **A period menu for plugin statistics:**
+  - the period is one button beside the page title, opening a menu grouped into days, months and the year, and longer periods;
+  - "All time" is offered when the plugin says when its data begins, and a custom range runs up to two years;
+  - keys choose a period (T, Y, W, M, Q, L, A, R) and C switches Compare;
+  - charts follow the period's length, by hour, day, week or month (#891).
+- **"Compare with before":** a switch in the period menu that each person keeps. When it is off, figures and charts show no comparison, on the plugin's own pages and on its panels on Home (#891).
+- **A record's own statistics:** a plugin's record can show its own figures and chart on a Statistics tab beside its form. They are read only when that tab opens, and what was typed in the form is kept while switching (#892).
+- **For plugin authors:** `AreaPeriod` gains the new periods, its chart unit and whether it compares. Two optional interfaces arrive: `HasAreaEarliest` says when a plugin's data begins, and `HasRecordStatistics` draws a record's own figures and chart (#891, #892).
+
+### Changed
+
+- **Times of day in the admin's language:** times in settings, opening hours, plugin forms and a post's date and time show the admin's language and its own 12- or 24-hour clock, whatever language the browser is set to. Type the digits and the box moves along; Up and Down change a part, and screen readers hear each change. A required time asks to be filled in before saving. Times are still saved as HH:MM (#895).
+
 ## [1.14.0] — 2026-12-04
 
 ### Added

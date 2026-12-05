@@ -5,7 +5,7 @@
  * figures and chart, on its Statistics tab.
  *
  * @package Teme
- * @since   next
+ * @since   1.15.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ namespace Teme\Contracts\Admin;
  * gets the period in `$context->period`, runs under the area's time budget,
  * and may write nothing.
  *
- * @since next
+ * @since 1.15.0
  */
 interface HasRecordStatistics
 {
@@ -30,7 +30,7 @@ interface HasRecordStatistics
      *
      * @return array<string, Figure>
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordFigures(string $record, string $id, string $block, AreaContext $context): array;
 
@@ -38,7 +38,7 @@ interface HasRecordStatistics
      * This one record's chart for a chart block, its values by the block's
      * series id, and the earlier period's in `$compare`.
      *
-     * @since next
+     * @since 1.15.0
      */
     public function recordChart(string $record, string $id, string $block, AreaContext $context): Chart;
 }
