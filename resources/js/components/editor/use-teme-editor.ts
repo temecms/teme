@@ -89,6 +89,23 @@ const BlockKeys = Extension.create({
                             return false;
                         }
 
+                        // Ctrl Shift K takes the link off the text the caret is in.
+                        if (event.shiftKey) {
+                            if (!this.editor.isActive('link')) {
+                                return false;
+                            }
+
+                            this.editor
+                                .chain()
+                                .focus()
+                                .extendMarkRange('link')
+                                .unsetLink()
+                                .run();
+                            event.stopPropagation();
+
+                            return true;
+                        }
+
                         const opened = !view.dom.dispatchEvent(
                             new Event(EDIT_LINK, { cancelable: true }),
                         );

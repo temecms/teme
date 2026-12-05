@@ -1,16 +1,11 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxOption } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover';
 import { TextButton } from '@/components/ui/text-button';
 import { __ } from '@/lib/i18n';
 import { shownTitle } from '@/lib/titles';
@@ -18,8 +13,13 @@ import { typedAddress } from './link-address';
 import { isInternalLink } from './schema';
 import { useLinkChoices } from './use-link-choices';
 import type { LinkChoice } from './use-link-choices';
+import {
+    describeLink,
+    forgetLinkSummary,
+    useLinkSummary,
+} from './use-link-summary';
 
-/** The event Ctrl K (⌘ K) sends from the text: whoever opens the link editor cancels it. */
+/** The event Ctrl K (⌘ K) sends from the text, and the toolbar's Link button: the link bubble opens its form and cancels it. */
 export const EDIT_LINK = 'teme:edit-link';
 
 /**
@@ -40,18 +40,24 @@ type Chosen = { option: ComboboxOption; href: string };
  * that finds something on this site by its title or name, stored by its ID
  * and never as a URL (rule 9), and offers an address typed or pasted as its
  * first option; this site's own address becomes the item's ID as
- * link-address.ts reads it. Then "Open in a new tab", Remove link and
- * Apply. Esc closes it and returns to the text.
+ * link-address.ts reads it. On a link it begins "Now links to …". Then
+ * "Open in a new tab", Remove link and Apply. With nothing selected, a
+ * link is written at the caret, as its title or address. Esc closes it
+ * and returns to the text.
  */
 export function LinkPanel({
     editor,
     siteUrl,
     onDone,
+    onCancel,
 }: {
     editor: Editor;
     /** The site's address, for links to the site itself. */
     siteUrl: string;
+    /** Called once a link is applied or removed. */
     onDone: () => void;
+    /** Called on Esc, before focus returns to the text; defaults to onDone. */
+    onCancel?: () => void;
 }) {
     // Mounted only while open.
     const open = true;
@@ -73,6 +79,8 @@ export function LinkPanel({
     const panel = useRef<HTMLDivElement>(null);
     const fieldId = useId();
     const hintId = `${fieldId}-hint`;
+    const summary = useLinkSummary(current);
+    const now = describeLink(current, summary);
 
     // The address typed or pasted, as the link would keep it, or null for words.
     const typedHref = useMemo(() => {
@@ -136,17 +144,32 @@ export function LinkPanel({
     }, [fieldId]);
 
     const close = () => {
-        onDone();
+        (onCancel ?? onDone)();
         editor.commands.focus();
     };
 
-    const apply = (href: string) => {
-        editor
-            .chain()
-            .focus()
-            .extendMarkRange('link')
-            .setLink({ href, target: newTab ? '_blank' : null })
-            .run();
+    const apply = (href: string, label: string) => {
+        const attrs = { href, target: newTab ? '_blank' : null };
+
+        if (current !== '') {
+            forgetLinkSummary(current);
+        }
+
+        if (editor.state.selection.empty && current === '') {
+            // No text to link: the link is written at the caret.
+            editor
+                .chain()
+                .focus()
+                .insertContent({
+                    type: 'text',
+                    text: label,
+                    marks: [{ type: 'link', attrs }],
+                })
+                .run();
+        } else {
+            editor.chain().focus().extendMarkRange('link').setLink(attrs).run();
+        }
+
         onDone();
     };
 
@@ -161,7 +184,7 @@ export function LinkPanel({
         }
 
         if (chosen.option.value.startsWith('href:')) {
-            apply(chosen.href);
+            apply(chosen.href, chosen.href);
 
             return;
         }
@@ -169,7 +192,7 @@ export function LinkPanel({
         const choice = seen.current.get(chosen.option.value);
 
         if (choice !== undefined) {
-            apply(choice.href);
+            apply(choice.href, shownTitle(choice.title));
         }
     };
 
@@ -192,6 +215,14 @@ export function LinkPanel({
                 }
             }}
         >
+            {current !== '' && (
+                <p data-test="link-now" className="text-small text-ink-2">
+                    {__('Now links to')}{' '}
+                    <span className="text-ink font-medium break-all">
+                        {now.heading ?? '…'}
+                    </span>
+                </p>
+            )}
             <div className="grid gap-2">
                 <Label id={`${fieldId}-label`} htmlFor={fieldId}>
                     {__('Link to')}
@@ -252,55 +283,5 @@ export function LinkPanel({
                 </Button>
             </div>
         </div>
-    );
-}
-
-/**
- * The toolbar's Link: the link editor in a popover under the button. Ctrl K
- * opens it when no text is selected (the selection's bubble takes Ctrl K
- * when some is).
- */
-export function LinkPopover({
-    editor,
-    trigger,
-    siteUrl,
-}: {
-    editor: Editor;
-    trigger: ReactNode;
-    /** The site's address, for links to the site itself. */
-    siteUrl: string;
-}) {
-    const [open, setOpen] = useState(false);
-
-    useEffect(() => {
-        const dom = editor.view.dom;
-        const asked = (event: Event): void => {
-            if (!event.defaultPrevented && editor.state.selection.empty) {
-                event.preventDefault();
-                setOpen(true);
-            }
-        };
-
-        dom.addEventListener(EDIT_LINK, asked);
-
-        return () => dom.removeEventListener(EDIT_LINK, asked);
-    }, [editor]);
-
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-            <PopoverContent
-                align="start"
-                className="w-auto p-0"
-                onOpenAutoFocus={(event) => event.preventDefault()}
-                onCloseAutoFocus={(event) => event.preventDefault()}
-            >
-                <LinkPanel
-                    editor={editor}
-                    siteUrl={siteUrl}
-                    onDone={() => setOpen(false)}
-                />
-            </PopoverContent>
-        </Popover>
     );
 }

@@ -46,6 +46,7 @@ use App\Http\Admin\Contents\EditorPanelController;
 use App\Http\Admin\Contents\ItemChoicesController;
 use App\Http\Admin\Contents\LinkChoicesController;
 use App\Http\Admin\Contents\LinkedContentController;
+use App\Http\Admin\Contents\LinkSummaryController;
 use App\Http\Admin\Contents\LinkTargetsController;
 use App\Http\Admin\Contents\PluginCardChoicesController;
 use App\Http\Admin\Contents\PluginChecksController;
@@ -484,6 +485,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('content/linked', LinkedContentController::class)
             ->middleware('can:content.create')
             ->name('content.linked');
+        Route::get('content/link-summary', LinkSummaryController::class)
+            ->middleware('can:content.create')
+            ->name('content.link-summary');
         Route::get('content/card-media', CardMediaController::class)
             ->middleware('can:content.create')
             ->name('content.card-media');
