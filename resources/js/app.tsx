@@ -20,7 +20,26 @@ import { installHistoryGuard } from '@/lib/history-guard';
 import { setDateContext } from '@/lib/dates';
 import { setWords } from '@/lib/i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Teme';
+// The site's own title, from the shared props: every tab names it (issue 167).
+let siteName = '';
+
+/** The site's title, kept for the tab's title callback. */
+function setSiteName(name: unknown): void {
+    siteName = typeof name === 'string' ? name.trim() : '';
+}
+
+// The page's own part of the tab's title, and the site title it was last written with.
+let pageTitle = '';
+let titledWith = '';
+
+/** `{page} - {site}`, or the site alone; Teme only while the site has no title. */
+function tabTitle(title: string): string {
+    const site = siteName !== '' ? siteName : 'Teme';
+    pageTitle = title;
+    titledWith = siteName;
+
+    return title === '' || title === site ? site : `${title} - ${site}`;
+}
 
 // Before Inertia's own popstate listener, so the editor can hold Back.
 installHistoryGuard();
@@ -28,7 +47,7 @@ installHistoryGuard();
 installConnectionRecovery();
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => tabTitle(title),
     layout: (name) => {
         switch (true) {
             case name.startsWith('auth/'):
@@ -47,8 +66,9 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp(app, { page }) {
-        // The first page's words, zone and language, before anything is drawn.
+        // The first page's words, zone, language and site title, before anything is drawn.
         setWords(page.props.i18n);
+        setSiteName(page.props.name);
         setDateContext(page.props.siteTimezone, page.props.i18n?.locale);
 
         return (
@@ -65,13 +85,21 @@ void createInertiaApp({
     },
 });
 
-// Every later page's words, zone and language, before it is drawn: the same while the catalogue is unchanged.
+// Every later page's words, zone, language and site title, before it is drawn: the same while the catalogue is unchanged.
 router.on('beforeUpdate', (event) => {
     setWords(event.detail.page.props.i18n);
+    setSiteName(event.detail.page.props.name);
     setDateContext(
         event.detail.page.props.siteTimezone,
         event.detail.page.props.i18n?.locale,
     );
+});
+
+// A save that answers with the same page draws no new head: a renamed site still reaches the tab.
+router.on('success', () => {
+    if (siteName !== titledWith) {
+        document.title = tabTitle(pageTitle);
+    }
 });
 
 initializeTheme();

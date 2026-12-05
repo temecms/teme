@@ -20,6 +20,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
     return (
         <AuthPage
             title={__('Choose a new password')}
+            tabTitle={__('Reset your password')}
             lead={__('Pick one you have not used here before.')}
         >
             <Form

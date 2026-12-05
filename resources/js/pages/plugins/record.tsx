@@ -219,6 +219,9 @@ export default function PluginRecord(props: PluginRecordPageProps) {
             : title !== ''
               ? title
               : record.label;
+    // The tab names a saved record with its kind, as the editor's does.
+    const tabHeading =
+        id !== null && title !== '' ? __('Edit: :title', { title }) : heading;
     const visibleSections = sections.filter((section) =>
         section.fields.some((field) => shown.has(field.key)),
     );
@@ -334,7 +337,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                 </div>
             }
         >
-            <Head title={`${heading} · ${plugin.name}`} />
+            <Head title={`${tabHeading} · ${plugin.name}`} />
             {hasStatistics && (
                 <Tabs
                     value={tab}

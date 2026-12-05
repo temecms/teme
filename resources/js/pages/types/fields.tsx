@@ -134,7 +134,7 @@ export default function TypeFields(page: FieldsPage) {
                 </>
             }
         >
-            <Head title={`${type.singular} fields`} />
+            <Head title={__(':name fields', { name: type.singular })} />
 
             {locked && (
                 <Notice tone="info">

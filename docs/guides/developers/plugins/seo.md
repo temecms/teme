@@ -108,7 +108,7 @@ The `robots` tag is the exception: it is laid over core's, and can only make the
 
 ## The page's title
 
-A plugin that asks for `pages.head` and implements `HasPageTitle` can answer the title of a public page, the words in `<title>`. Core asks `pageTitle(HeadPage $page, string $coreTitle)` with the same `HeadPage` the head tags get and the title core would write, which comes from the item's SEO title or from Search and social's templates. Return a title, or null to leave it to core.
+A plugin that asks for `pages.head` and implements `HasPageTitle` can answer the title of a public page, the words in `<title>`. Core asks `pageTitle(HeadPage $page, string $coreTitle)` with the same `HeadPage` the head tags get and the title core would write, which comes from the item's SEO title or from Search and social's templates. Return a title, or null to leave it to core. Your title replaces core's whole title, site name included, so add the site's name yourself where you want it: core adds nothing after it.
 
 The answer is plain text of 1 to 200 characters. An empty answer, or one over 200 characters, is refused: it is recorded as the plugin's fault and core's title is used. A title is asked within 100 ms, and a plugin that runs over is dropped for the rest of the request, with its slowness recorded once, as for the head tags.
 
