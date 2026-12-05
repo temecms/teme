@@ -30,6 +30,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Adding redirects from a plugin](plugins/redirects.md)
 - [Writing lines to the security log](plugins/security-log.md)
 - [Refusing visitors with request gates](plugins/request-gates.md)
+- [Tools on the management API](plugins/tools.md)
 - [Creating terms from a plugin](plugins/terms.md)
 - [Sending files and raw bodies](plugins/outbound-files.md)
 - [Jobs and schedules](plugins/jobs.md)

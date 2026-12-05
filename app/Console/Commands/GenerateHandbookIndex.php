@@ -48,6 +48,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/redirects.md',
         'plugins/security-log.md',
         'plugins/request-gates.md',
+        'plugins/tools.md',
         'plugins/terms.md',
         'plugins/outbound-files.md',
         'plugins/jobs.md',

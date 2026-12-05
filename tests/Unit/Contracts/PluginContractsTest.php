@@ -119,6 +119,14 @@ use Teme\Contracts\StructuredData\GraphNode;
 use Teme\Contracts\StructuredData\HasStructuredData;
 use Teme\Contracts\StructuredData\Step;
 use Teme\Contracts\StructuredData\StepsCard;
+use Teme\Contracts\Tools\HasTools;
+use Teme\Contracts\Tools\PreviewsChanges;
+use Teme\Contracts\Tools\ToolCall;
+use Teme\Contracts\Tools\ToolChange;
+use Teme\Contracts\Tools\ToolHandler;
+use Teme\Contracts\Tools\ToolPreview;
+use Teme\Contracts\Tools\ToolRefused;
+use Teme\Contracts\Tools\ToolResult;
 
 it('gives every new contract its @since and nothing from a framework', function (string $class, string $since, array $later = []): void {
     $reflection = new ReflectionClass($class);
@@ -272,6 +280,14 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SaveWarning::class, '1.11.0'],
     [HasAreaEarliest::class, '1.15.0'],
     [HasRecordStatistics::class, '1.15.0'],
+    [HasTools::class, 'next'],
+    [ToolHandler::class, 'next'],
+    [PreviewsChanges::class, 'next'],
+    [ToolCall::class, 'next'],
+    [ToolPreview::class, 'next'],
+    [ToolChange::class, 'next'],
+    [ToolResult::class, 'next'],
+    [ToolRefused::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -309,6 +325,7 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'import.read',
         'security.log', 'terms.write', 'site.scripts',
         'requests.gate',
+        'tools',
     ]);
 });
 
