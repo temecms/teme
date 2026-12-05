@@ -2,7 +2,7 @@
 
 /**
  * Plugins' choices of which of core's sitemap parts the index lists
- * (issue 585, docs/guides/developers/plugins/seo.md): each enabled plugin
+ * (docs/guides/developers/plugins/seo.md): each enabled plugin
  * granted sitemaps that chooses is offered what core would list now, and
  * may only leave parts out or switch the sitemap off. A plugin that fails
  * is passed over, so the sitemap stays as core lists it.

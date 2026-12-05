@@ -52,7 +52,7 @@ final class SettingRules
      */
     public const int MOST_ITEMS = 20;
 
-    /** The most values a switches setting may hold switched off (issue 585). */
+    /** The most values a switches setting may hold switched off. */
     public const int MOST_SWITCHES = 200;
 
     /** An opening or closing time: 24-hour hours and minutes. */
@@ -102,7 +102,7 @@ final class SettingRules
             SettingType::Code => [$presence, 'string', 'max:'.self::MOST_CODE],
             // Its items one by one, under values.{key}.{n}.{field} (docs/plans/plugin-sockets-2.md, A5).
             SettingType::Repeater => ['present', 'array', 'list', 'min:'.($setting->min ?? 0), 'max:'.($setting->max ?? self::MOST_ITEMS)],
-            // The values switched off, each one the owner's (issue 585).
+            // The values switched off, each one the owner's.
             SettingType::Switches => ['present', 'array', 'max:'.self::MOST_SWITCHES],
         };
     }

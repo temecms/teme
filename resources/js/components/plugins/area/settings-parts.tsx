@@ -112,7 +112,7 @@ export function SettingsConditions({
 }
 
 /**
- * A setting a condition greys (issue 585): shown, but switched off like a
+ * A setting a condition greys: shown, but switched off like a
  * hidden one, so the browser sends nothing and the server leaves it as stored.
  */
 export function Greyed({

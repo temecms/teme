@@ -1,8 +1,8 @@
 <?php
 
 /**
- * The parts of core's sitemap index as a plugin granted sitemaps reads them
- * (issue 585): what core lists now, and what Search and social hides.
+ * The parts of core's sitemap index as a plugin granted sitemaps reads them:
+ * what core lists now, and what Search and social hides.
  *
  * @package Teme
  * @since   next

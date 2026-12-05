@@ -12,7 +12,7 @@ type Props = {
 };
 
 /**
- * A switches setting (issue 585): one switch a choice, as the plugin gave
+ * A switches setting: one switch a choice, as the plugin gave
  * them when the page opened, each with its quiet note. A choice that can't
  * be changed here shows switched off and greyed, with the reason under it.
  * The form sends the values switched off, keeping those of choices not

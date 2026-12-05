@@ -254,7 +254,7 @@ final class SettingsForm
             'visibleWhen' => $setting->visibleWhen,
             'enabledWhen' => $setting->enabledWhen,
             'section' => $setting->section,
-            // Its switches, given by the plugin each time the page opens (issue 585).
+            // Its switches, given by the plugin each time the page opens.
             ...($setting->type === SettingType::Switches ? ['choices' => $group === null ? [] : app(PluginSettingChoices::class)->for($group, $setting->key)] : []),
             // A repeater's items: its fields, one item's worth, and the field titling a collapsed item.
             ...($setting->type === SettingType::Repeater ? [

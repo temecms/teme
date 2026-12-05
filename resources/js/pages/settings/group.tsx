@@ -570,7 +570,7 @@ export default function SettingsGroup({
         const conditional =
             shown !== undefined &&
             Object.keys(field.visibleWhen ?? {}).length > 0;
-        // Only a setting with an enabledWhen can grey (issue 585).
+        // Only a setting with an enabledWhen can grey.
         const greys =
             enabled !== undefined &&
             Object.keys(field.enabledWhen ?? {}).length > 0;

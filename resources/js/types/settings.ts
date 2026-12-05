@@ -49,9 +49,9 @@ export type FieldDefinition = {
     generate?: { length: number; url: string } | null;
     /** The other settings' values this one shows for: every entry must hold (empty: always). */
     visibleWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
-    /** The other settings' values this one can be changed for; otherwise it shows greyed (issue 585). */
+    /** The other settings' values this one can be changed for; otherwise it shows greyed. */
     enabledWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
-    /** A switches setting's switches, as its plugin gave them when the page opened (issue 585). */
+    /** A switches setting's switches, as its plugin gave them when the page opened. */
     choices?: SettingChoice[];
     /** A plugin's setting: the id of the section it sits in (docs/plans/plugin-sockets-2.md, A4), or null. */
     section?: string | null;
@@ -63,7 +63,7 @@ export type FieldDefinition = {
     itemTitle?: string | null;
 };
 
-/** One switch of a switches setting (issue 585). */
+/** One switch of a switches setting. */
 export type SettingChoice = {
     value: string;
     label: string;

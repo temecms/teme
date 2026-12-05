@@ -61,7 +61,7 @@ final class RobotsTxt
             ));
         }
 
-        // Enabling a plugin that may switch the sitemaps off purges the sitemaps' tag (issue 585).
+        // Enabling a plugin that may switch the sitemaps off purges the sitemaps' tag.
         app(RenderRecord::class)->tag(Sitemaps::CACHE_TAG);
 
         // Last, as crawlers expect it; the sitemaps are off while the site discourages search engines, or a plugin switched them off.

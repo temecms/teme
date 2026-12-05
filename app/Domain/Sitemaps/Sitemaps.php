@@ -57,7 +57,7 @@ final class Sitemaps
 
     /**
      * Whether the sitemaps answer: never while the site discourages search
-     * engines (I-291), nor while a plugin has switched them off (issue 585).
+     * engines (I-291), nor while a plugin has switched them off.
      */
     public static function on(): bool
     {
@@ -169,7 +169,7 @@ final class Sitemaps
 
     /**
      * Each child's provider, by the child's name, in the providers' order,
-     * but for core's children that a plugin leaves out (issue 585).
+     * but for core's children that a plugin leaves out.
      *
      * @return array<string, SitemapProvider>
      */

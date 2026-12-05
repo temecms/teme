@@ -14,7 +14,7 @@
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
  * granted terms.write, and GateRules when it was granted requests.gate,
- * and SitemapPartsReader when it was granted sitemaps (issue 585).
+ * and SitemapPartsReader when it was granted sitemaps.
  * Bound as the loader's PluginServices.
  *
  * @package Teme

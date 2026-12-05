@@ -943,7 +943,7 @@ final class AreaValidator
             array_push($errors, ...$this->conditionErrors(true, $key, $setting['visibleWhen'], $earlier));
         }
 
-        // The same rule greys a setting instead of hiding it (issue 585).
+        // The same rule greys a setting instead of hiding it.
         if (array_key_exists('enabledWhen', $setting) && $this->conditionErrors(true, $key, $setting['enabledWhen'], $earlier) !== []) {
             $errors[] = __('The setting “:key” has an enabledWhen that must map settings declared before it to a value, or a list of values.', ['key' => $key]);
         }
