@@ -53,13 +53,79 @@ export function LinkPanel({
     siteUrl: string;
     onDone: () => void;
 }) {
+    const attributes = editor.getAttributes('link');
+    const current = (attributes.href as string | undefined) ?? '';
+
+    const close = () => {
+        onDone();
+        editor.commands.focus();
+    };
+
+    const apply = (href: string, _label: string, newTab: boolean) => {
+        editor
+            .chain()
+            .focus()
+            .extendMarkRange('link')
+            .setLink({ href, target: newTab ? '_blank' : null })
+            .run();
+        onDone();
+    };
+
+    const remove = () => {
+        editor.chain().focus().extendMarkRange('link').unsetLink().run();
+        onDone();
+    };
+
+    return (
+        <LinkForm
+            current={current}
+            newTab={attributes.target === '_blank'}
+            siteUrl={siteUrl}
+            onApply={apply}
+            onRemove={remove}
+            onCancel={close}
+        />
+    );
+}
+
+/**
+ * The link editor's form, for a text link and an image card's link alike
+ * (issue 12): the Combobox, "Open in a new tab", any
+ * more choices the caller adds, Remove link and Apply. It changes nothing
+ * itself: the caller stores what is applied. `allows` narrows the
+ * addresses it offers, as an image links only to the web.
+ */
+export function LinkForm({
+    current,
+    newTab: initialNewTab,
+    siteUrl,
+    onApply,
+    onRemove,
+    onCancel,
+    allows,
+    children,
+}: {
+    /** The address the link has now, or '' for none. */
+    current: string;
+    /** Whether the link opens a new tab now. */
+    newTab: boolean;
+    /** The site's address, for links to the site itself. */
+    siteUrl: string;
+    /** Called with the address to store, what it was chosen as, and whether it opens a new tab. */
+    onApply: (href: string, label: string, newTab: boolean) => void;
+    onRemove: () => void;
+    /** Called on Esc. */
+    onCancel: () => void;
+    /** Whether an address typed or pasted may be offered; any a text link may take when left out. */
+    allows?: (href: string) => boolean;
+    /** More choices, under "Open in a new tab". */
+    children?: ReactNode;
+}) {
     // Mounted only while open.
     const open = true;
     const [query, setQuery] = useState('');
     const { groups, loading } = useLinkChoices(query, open);
-    const attributes = editor.getAttributes('link');
-    const current = (attributes.href as string | undefined) ?? '';
-    const [newTab, setNewTab] = useState(attributes.target === '_blank');
+    const [newTab, setNewTab] = useState(initialNewTab);
     const [chosen, setChosen] = useState<Chosen | null>(() =>
         current !== '' && !isInternalLink(current)
             ? {
@@ -84,8 +150,10 @@ export function LinkPanel({
 
         const typed = typedAddress(address, siteUrl);
 
-        return 'href' in typed ? typed.href : null;
-    }, [query, siteUrl]);
+        return 'href' in typed && (allows === undefined || allows(typed.href))
+            ? typed.href
+            : null;
+    }, [query, siteUrl, allows]);
 
     const options = useMemo((): ComboboxOption[] => {
         const found = groups.flatMap((group) =>
@@ -135,33 +203,13 @@ export function LinkPanel({
         return () => cancelAnimationFrame(frame);
     }, [fieldId]);
 
-    const close = () => {
-        onDone();
-        editor.commands.focus();
-    };
-
-    const apply = (href: string) => {
-        editor
-            .chain()
-            .focus()
-            .extendMarkRange('link')
-            .setLink({ href, target: newTab ? '_blank' : null })
-            .run();
-        onDone();
-    };
-
-    const remove = () => {
-        editor.chain().focus().extendMarkRange('link').unsetLink().run();
-        onDone();
-    };
-
     const confirm = () => {
         if (chosen === null) {
             return;
         }
 
         if (chosen.option.value.startsWith('href:')) {
-            apply(chosen.href);
+            onApply(chosen.href, chosen.href, newTab);
 
             return;
         }
@@ -169,7 +217,7 @@ export function LinkPanel({
         const choice = seen.current.get(chosen.option.value);
 
         if (choice !== undefined) {
-            apply(choice.href);
+            onApply(choice.href, shownTitle(choice.title), newTab);
         }
     };
 
@@ -188,7 +236,7 @@ export function LinkPanel({
                 ) {
                     event.preventDefault();
                     event.stopPropagation();
-                    close();
+                    onCancel();
                 }
             }}
         >
@@ -235,9 +283,10 @@ export function LinkPanel({
                     {__('Open in a new tab')}
                 </Label>
             </div>
+            {children}
             <div className="flex items-center gap-2">
                 {current !== '' && (
-                    <TextButton type="button" onClick={remove}>
+                    <TextButton type="button" onClick={onRemove}>
                         {__('Remove link')}
                     </TextButton>
                 )}

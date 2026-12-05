@@ -82,6 +82,8 @@ Fill in these on the card:
 - **Caption** and **Credit** are shown with the image.
 - **Width** sets how wide it stands in the column.
 
+To make the image a link, select the card and choose **Link** in its toolbar. The same link box as for words opens: find something on this site by its title, or paste an address, and choose **Apply**. Tick **Sponsored or affiliate link** when the link was paid for: search engines are told so. A chip on the image then shows where it links. To take the link off, choose **Link** again, then **Remove link**.
+
 If you paste an article from another site, its images are not yours yet. They wait under **Pasted images**, marked **Pasted image, not imported**. Choose **Import** for one image, or **Import all**, but only for images you have the right to use. Choose **Remove** to drop one instead. If an import fails, choose **Try again**.
 
 For uploading and describing files in the library, see [media](media.md).

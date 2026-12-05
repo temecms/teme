@@ -29,11 +29,13 @@ use App\Domain\Cards\RenderContext;
 use App\Domain\Cards\Tiptap\LinkMark;
 use App\Domain\Media\ImageMarkup;
 use App\Domain\Media\OutsideImage;
-use Closure;
 use Illuminate\Validation\ValidationException;
 
 final class ImageCard implements CardType
 {
+    /** What an image's link may start with: a link by ID, a path or a place on this site, or a web address (issue 12). */
+    private const string WEB_LINK = '/^(?:teme:|\/|#|https?:)/i';
+
     public function name(): string
     {
         return 'image';
@@ -69,7 +71,7 @@ final class ImageCard implements CardType
             'credit' => new CardAttribute('credit', ['nullable', 'string', 'max:255']),
             'width' => new CardAttribute('width', ['in:column,wide,full'], 'column'),
             // Where the image links: as a text link stores it, but only on the web (issue 12).
-            'href' => new CardAttribute('href', ['nullable', 'string', 'max:2048', self::linkable(...)]),
+            'href' => new CardAttribute('href', ['nullable', 'string', 'max:2048', 'regex:'.self::WEB_LINK]),
             'newTab' => new CardAttribute('newTab', ['boolean'], false),
             'sponsored' => new CardAttribute('sponsored', ['boolean'], false),
         ];
@@ -136,6 +138,12 @@ final class ImageCard implements CardType
      */
     public function validate(array $attrs): void
     {
+        $href = $attrs['href'] ?? null;
+
+        if (is_string($href) && $href !== '' && self::href($attrs) === null) {
+            throw ValidationException::withMessages(['href' => 'An image can link to something on this site or to a web address.']);
+        }
+
         $held = ($attrs['mediaId'] ?? null) !== null;
         $outside = self::source($attrs) !== null;
 
@@ -215,16 +223,6 @@ final class ImageCard implements CardType
         $scheme = parse_url($href, PHP_URL_SCHEME);
 
         return ! is_string($scheme) || in_array(strtolower($scheme), ['http', 'https', 'teme'], true);
-    }
-
-    /**
-     * Refuses a link an image may not have.
-     */
-    private static function linkable(string $attribute, mixed $value, Closure $fail): void
-    {
-        if (is_string($value) && $value !== '' && ! self::onTheWeb($value)) {
-            $fail(__('An image can link to something on this site or to a web address.'));
-        }
     }
 
     /**

@@ -128,6 +128,16 @@ export function linkedContentIds(document: unknown): string[] {
             add(text(node.attrs?.contentId));
         }
 
+        // An image's own link (issue 12).
+        const imageLink =
+            node.type === 'image'
+                ? CONTENT_LINK.exec(text(node.attrs?.href))
+                : null;
+
+        if (imageLink !== null) {
+            add(imageLink[1]);
+        }
+
         for (const mark of node.marks ?? []) {
             const href = mark.type === 'link' ? text(mark.attrs?.href) : '';
             const match = CONTENT_LINK.exec(href);
