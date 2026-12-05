@@ -75,7 +75,8 @@ final class DraftChecks
         OutsidePictures::refuseAdded($document, (array) ($working->document ?? []));
         OutsidePictures::refuseAddedFields($fields, (array) ($working->fields ?? []));
 
-        app(FieldValidator::class)->validate($type, $fields, (array) ($working->fields ?? []));
+        // The editor shows a field's error under that field, by `fields.` and its key (issue 55).
+        app(FieldValidator::class)->validate($type, $fields, (array) ($working->fields ?? []), errorPrefix: 'fields.');
         // Like a term, a template is checked only when newly chosen (I-443).
         TemplateChoice::check($type, $fields, (array) ($working->fields ?? []));
         // A region keeps to its theme's declaration, for a save and an autosave alike.

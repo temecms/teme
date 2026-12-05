@@ -31,10 +31,11 @@ final class FieldValidator
      * @param  array<string, mixed>  $fields
      * @param  array<string, mixed>  $current  the fields the item holds now
      * @param  bool  $imported  whether an import sends them, which keeps a plugin's values while it is off (PluginSearchFields)
+     * @param  string  $errorPrefix  put before each field's error key, as `fields.` for the editor, which shows an error under its field; the bare key for every other caller
      *
      * @return array<string, mixed>
      */
-    public function validate(string $contentType, array $fields, array $current = [], bool $imported = false): array
+    public function validate(string $contentType, array $fields, array $current = [], bool $imported = false, string $errorPrefix = ''): array
     {
         // A plugin's Search and social values, one object under its key (docs/guides/developers/plugins/seo.md).
         $plugins = app(PluginSearchFields::class)->validate(
@@ -78,7 +79,21 @@ final class FieldValidator
             $rules[$key] = $declared[$key]->type->rules($declared[$key]);
         }
 
-        Validator::make($fields, $rules)->validate();
+        try {
+            Validator::make($fields, $rules)->validate();
+        } catch (ValidationException $refusal) {
+            if ($errorPrefix === '') {
+                throw $refusal;
+            }
+
+            $keyed = [];
+
+            foreach ($refusal->errors() as $key => $messages) {
+                $keyed[$errorPrefix.$key] = $messages;
+            }
+
+            throw ValidationException::withMessages($keyed);
+        }
 
         $stored = [];
 

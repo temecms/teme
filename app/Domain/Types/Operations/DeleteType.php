@@ -2,7 +2,8 @@
 
 /**
  * Removes one of the site's own content types when it has no items, trashed
- * ones included (I-411). Its screens, settings, fields and own permissions go with it.
+ * ones included (I-411). Its screens, settings, fields, own permissions and
+ * archive page's addresses go with it.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -13,8 +14,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Types\Operations;
 
+use App\Domain\Addresses\PathProjection;
+use App\Domain\Addresses\TypeArchives;
 use App\Domain\Fields\Operations\Concerns\ManagesFields;
 use App\Domain\Fields\Stored\StoredFields;
+use App\Domain\Settings\SettingsWrite;
+use App\Domain\Settings\SettingsWriter;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\Operations\Concerns\ManagesTypes;
@@ -94,6 +99,10 @@ final class DeleteType extends BaseOperation
         if ($row?->permissions === TypeDefinition::OWN) {
             TypePermissions::remove($input->key);
         }
+
+        // Its archive page's addresses go too, or a type made again with this key would inherit them (issue 172).
+        app(PathProjection::class)->forget(TypeArchives::TARGET, $input->key);
+        app(SettingsWriter::class)->write(new SettingsWrite(group: 'addresses', values: [], reset: ['archive_'.$input->key], actorId: $input->actorId(), origin: 'human'));
         $this->purgeEverything();
 
         return ['key' => $input->key];
