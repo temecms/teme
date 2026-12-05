@@ -124,6 +124,20 @@ it('purges every page that carries any of the tags, with all its rows, and says 
         ->and(DB::table('page_cache_tags')->pluck('tag')->all())->toBe(['content:tides']);
 });
 
+it('sends no delete when no page carries the purged tags', function (): void {
+    cachePage('/one/', tags: ['list:news']);
+    $deletes = [];
+    DB::listen(function ($query) use (&$deletes): void {
+        if (str_starts_with(strtolower($query->sql), 'delete')) {
+            $deletes[] = $query->sql;
+        }
+    });
+
+    expect(app(PageStore::class)->purge(['content:nowhere', 'list:nothing']))->toBe(0)
+        ->and($deletes)->toBe([])
+        ->and(cacheEntry('/one/'))->not->toBeNull();
+});
+
 it('purges every page for *', function (): void {
     cachePage('/harbour/', tags: ['content:harbour']);
     cachePage('/ferries/', tags: ['content:ferries']);
