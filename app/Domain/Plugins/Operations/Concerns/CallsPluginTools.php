@@ -56,7 +56,8 @@ trait CallsPluginTools
      * The tool, once all four hold: the key was given tools.run, an enabled
      * plugin granted tools declares the tool, and the key's person holds its
      * permission, or is an administrator when it names none. A refusal is
-     * logged, then thrown, before anything is written or the plugin asked.
+     * logged, then thrown, before anything is written or the plugin asked;
+     * one for permission says what one for a missing tool says.
      *
      * @throws ToolRefusal
      */
@@ -66,13 +67,15 @@ trait CallsPluginTools
             throw $this->refused($input, new ToolRefusal(ToolRefusal::ABILITY, ManageApiWords::missingAbility(ApiAbility::ToolsRun)), $step);
         }
 
+        // A tool the person may not run is answered as one that isn't there, so a key learns nothing of what exists (issue 785); the log still says which.
+        $missing = __('No enabled plugin offers the tool :plugin/:tool.', ['plugin' => $input->code, 'tool' => $input->tool]);
         $tool = app(PluginTools::class)->find($input->code, $input->tool)
-            ?? throw $this->refused($input, new ToolRefusal(ToolRefusal::NOT_FOUND, __('No enabled plugin offers the tool :plugin/:tool.', ['plugin' => $input->code, 'tool' => $input->tool])), $step);
+            ?? throw $this->refused($input, new ToolRefusal(ToolRefusal::NOT_FOUND, $missing), $step);
 
         $person = app(Actors::class)->find($input->personId);
 
         if ($person === null || ! PluginTools::mayRun($person, $tool)) {
-            throw $this->refused($input, new ToolRefusal(ToolRefusal::PERMISSION, ManageApiWords::notPermitted()), $step);
+            throw $this->refused($input, new ToolRefusal(ToolRefusal::PERMISSION, $missing), $step);
         }
 
         return $tool;

@@ -111,8 +111,8 @@ it('answers each refusal as the API answers it, writing nothing', function (stri
     expect(DB::table('toolbox_notes')->count())->toBe(0);
 })->with([
     'a key without tools.run' => ['add-note', ['input' => ['text' => 'Rope'], 'token' => 'x'], 'no tools.run', 403, 'forbidden'],
-    'a person without the permission' => ['add-note', ['input' => ['text' => 'Rope'], 'token' => 'x'], 'author', 403, 'forbidden'],
-    'an administrators’ tool' => ['clear-notes', ['input' => [], 'token' => 'x'], null, 403, 'forbidden'],
+    'a person without the permission' => ['add-note', ['input' => ['text' => 'Rope'], 'token' => 'x'], 'author', 404, 'not_found'],
+    'an administrators’ tool' => ['clear-notes', ['input' => [], 'token' => 'x'], null, 404, 'not_found'],
     'a tool it doesn’t offer' => ['sharpen', ['input' => []], null, 404, 'not_found'],
     'no token' => ['add-note', ['input' => ['text' => 'Rope']], null, 409, 'preview_needed'],
     'a token never given' => ['add-note', ['input' => ['text' => 'Rope'], 'token' => str_repeat('a', 64)], null, 409, 'preview_needed'],
@@ -174,3 +174,12 @@ it('refuses a token used with another key, another plugin or another tool, and r
         ->and(array_filter(Toolbox::$calls, fn (array $call): bool => $call[0] === 'run'))->toBe([])
         ->and(Spares::$calls)->toBe([]);
 })->with(['key', 'plugin', 'tool']);
+
+it('answers a tool the person may not run exactly as one that doesn’t exist', function (): void {
+    $forbidden = $this->postJson('/api/manage/v1/tools/toolbox/clear-notes/preview', ['input' => []], $this->headers)->assertStatus(404);
+    $missing = $this->postJson('/api/manage/v1/tools/toolbox/sharpen/preview', ['input' => []], $this->headers)->assertStatus(404);
+
+    $alike = fn (array $problem): array => json_decode(str_replace(['clear-notes', 'sharpen'], 'TOOL', (string) json_encode($problem)), true);
+
+    expect($alike($forbidden->json()))->toEqual($alike($missing->json()));
+});

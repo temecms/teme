@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\Manifest;
+use App\Domain\Plugins\Tools\DeclaredTool;
 use App\Domain\Plugins\Tools\DeclaredTools;
 use App\Domain\Plugins\Tools\ToolSchema;
 
@@ -92,4 +94,10 @@ it('checks a value against a schema, naming each field it refuses', function ():
             'input.tags.1' => 'input.tags.1 must be text.',
         ])
         ->and(ToolSchema::check($schema, 'text', 'input'))->toBe(['input' => 'input must be an object.']);
+});
+
+it('treats a tool whose effect it doesn’t know as one that changes things', function (): void {
+    $tools = DeclaredTool::all(new Manifest(['contributes' => ['tools' => [declaredTool(['effect' => 'delete']), declaredTool(['id' => 'reader'])]]]));
+
+    expect(array_map(fn (DeclaredTool $tool): bool => $tool->writes(), $tools))->toBe([true, false]);
 });

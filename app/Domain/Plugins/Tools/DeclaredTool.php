@@ -48,7 +48,8 @@ final readonly class DeclaredTool
      */
     public function writes(): bool
     {
-        return $this->effect === self::WRITE;
+        // Fails closed: anything but read is a tool that changes things (issue 785).
+        return $this->effect !== self::READ;
     }
 
     /**
@@ -97,7 +98,7 @@ final readonly class DeclaredTool
                 id: $tool['id'],
                 label: is_string($tool['label'] ?? null) ? $tool['label'] : $tool['id'],
                 description: is_string($tool['description'] ?? null) ? $tool['description'] : '',
-                effect: ($tool['effect'] ?? null) === self::WRITE ? self::WRITE : self::READ,
+                effect: ($tool['effect'] ?? null) === self::READ ? self::READ : self::WRITE,
                 destructive: ($tool['destructive'] ?? false) === true,
                 permission: is_string($tool['permission'] ?? null) ? $tool['permission'] : null,
                 ownPermissions: $own,

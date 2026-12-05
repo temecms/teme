@@ -136,7 +136,8 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
 
     /**
      * A plugin tool's call refused, as the API answers it (issue 785): no
-     * tools.run or no permission as forbidden, an unknown tool as not_found,
+     * tools.run as forbidden, an unknown tool, or one the person may not
+     * run, alike as not_found,
      * refused input as invalid_parameter, a missing, used, expired or other
      * call's token and a changed preview as conflicts, the plugin's own
      * refusal as tool_refused, and a fault as tool_failed.
@@ -145,8 +146,7 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
     {
         return match ($refusal->kind) {
             ToolRefusal::ABILITY => self::missingAbility(ApiAbility::ToolsRun),
-            ToolRefusal::PERMISSION => self::notPermitted(),
-            ToolRefusal::NOT_FOUND => self::notFound($refusal->getMessage()),
+            ToolRefusal::PERMISSION, ToolRefusal::NOT_FOUND => self::notFound($refusal->getMessage()),
             ToolRefusal::INVALID => self::invalid($refusal->errors),
             ToolRefusal::TOKEN => new self(409, 'preview_needed', $refusal->getMessage()),
             ToolRefusal::CHANGED => new self(409, 'changed_since_preview', $refusal->getMessage()),
