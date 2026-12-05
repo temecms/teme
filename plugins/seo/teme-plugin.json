@@ -12,7 +12,7 @@
     "license": "MIT",
     "author": "The Teme maintainers",
     "homepage": "https://github.com/temecms/teme-seo",
-    "capabilities": ["content.read", "content.write", "jobs", "http", "ai"],
+    "capabilities": ["content.read", "content.write", "jobs", "http", "ai", "sitemaps"],
     "hosts": ["oauth2.googleapis.com", "searchconsole.googleapis.com"],
     "hooks": [
         "ContentSaved",
@@ -94,6 +94,11 @@
                 "id": "search-console",
                 "label": "Search Console",
                 "description": "Your Google Search Console connection. Teme SEO reads your figures once a day."
+            },
+            {
+                "id": "sitemap",
+                "label": "Sitemap",
+                "description": "Which parts of your site the sitemap lists."
             }
         ],
         "settings": [
@@ -158,6 +163,14 @@
                     "search_console": true
                 },
                 "section": "search-console"
+            },
+            {
+                "key": "sitemap",
+                "type": "boolean",
+                "label": "List my site in a sitemap",
+                "description": "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.",
+                "default": true,
+                "section": "sitemap"
             }
         ],
         "actions": [

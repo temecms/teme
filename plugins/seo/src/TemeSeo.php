@@ -36,6 +36,9 @@ use Teme\Contracts\Lists\ListColumn;
 use Teme\Contracts\Plugins\Plugin;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
+use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
+use Teme\Contracts\Sitemaps\SitemapChoice;
+use Teme\Contracts\Sitemaps\SitemapParts;
 use Teme\Seo\Ai\AskAiForLinks;
 use Teme\Seo\Ai\RewriteForKeyphrase;
 use Teme\Seo\Area\SeoArea;
@@ -53,7 +56,7 @@ use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 use Teme\Seo\Storage\SuggestionStore;
 
-final class TemeSeo implements HasEditorPanels, HasListColumns, HasPluginArea, Plugin, PluginHasJobs
+final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColumns, HasPluginArea, Plugin, PluginHasJobs
 {
     /** The plugin's settings group. */
     public const string SETTINGS = 'plugin.seo';
@@ -145,5 +148,14 @@ final class TemeSeo implements HasEditorPanels, HasListColumns, HasPluginArea, P
             'ai-rewrite' => new RewriteForKeyphrase($this->ai, $this->indexer, $this->suggestions),
             'search-console' => new FetchSearchConsole($this->settings, $this->secrets, new SearchConsoleClient($this->http), new SearchFigures),
         ];
+    }
+
+    /**
+     * The Sitemap section's choice: the sitemap off when its main switch
+     * is, and otherwise every part core offers.
+     */
+    public function sitemapParts(SitemapParts $offered): SitemapChoice
+    {
+        return $this->settings->bool(self::SETTINGS, 'sitemap') ? SitemapChoice::all() : SitemapChoice::off();
     }
 }

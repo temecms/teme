@@ -149,5 +149,9 @@
     "Without a featured image": "Ohne Beitragsbild",
     "Yes": "Ja",
     "Clicks by day": "Klicks nach Tag",
-    "Impressions by day": "Impressionen nach Tag"
+    "Impressions by day": "Impressionen nach Tag",
+    "Sitemap": "Sitemap",
+    "Which parts of your site the sitemap lists.": "Welche Teile deiner Website die Sitemap aufführt.",
+    "List my site in a sitemap": "Meine Website in einer Sitemap aufführen",
+    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "Schalte dies aus, und /sitemap.xml verschwindet. robots.txt lässt dann ihre Sitemap-Zeile weg."
 }

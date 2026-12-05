@@ -2,6 +2,12 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## Unreleased
+
+### Added
+
+- A **Sitemap** section in Teme SEO's settings. **List my site in a sitemap** turns the site's sitemap off: /sitemap.xml goes away, and robots.txt drops its Sitemap line. It needs Teme 1.16, and asks for the `sitemaps` capability, so enabling this release asks you to agree again.
+
 ## 1.0.2
 
 ### Fixed
