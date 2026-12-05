@@ -12,7 +12,7 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        "peer inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-surface-4 inset-ring inset-ring-edge transition-[background-color] duration-(--dur-2) ease-(--ease) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=checked]:bg-accent data-[state=checked]:inset-ring-transparent disabled:cursor-not-allowed disabled:opacity-55",
+        "peer inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-surface-4 inset-ring inset-ring-edge transition-[background-color] duration-(--dur-2) ease-(--ease) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=checked]:bg-accent data-[state=checked]:inset-ring-transparent disabled:cursor-not-allowed disabled:opacity-55",
         className
       )}
       {...props}

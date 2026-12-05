@@ -82,6 +82,23 @@ it('rings a focused text field, text area, select and combobox in the focus colo
     'a combobox' => '#catalogue-combobox-single',
 ]);
 
+it('rings a focused checkbox, radio, switch and tab in the focus colour (#546)', function (string $selector): void {
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/_catalogue');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="catalogue"]\') !== null');
+
+    $focused = frFocused($page, $selector);
+
+    expect($focused['focused'])->toBeTrue()
+        ->and($focused['style'])->toBe('solid')
+        ->and($focused['width'])->toBe('2px')
+        ->and($focused['color'])->toBe($focused['ring']);
+})->with([
+    'a checkbox' => '#catalogue-checkbox-off',
+    'a radio' => '#catalogue-radio-weekly',
+    'a switch' => '#catalogue-switch',
+    'a tab' => '[data-test="catalogue-tab-library"]',
+]);
+
 it('rings the sign-in form\'s email field when it has the focus (#431)', function (): void {
     $page = visit('/admin/login');
     cmWaitUntil($page, 'document.querySelector(\'input[name="email"]\') !== null');

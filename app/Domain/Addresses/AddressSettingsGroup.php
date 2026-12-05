@@ -61,7 +61,7 @@ final class AddressSettingsGroup
             ],
             since: '0.1.0',
             cacheTags: [PageTags::EVERYTHING],
-            screen: 'settings.addresses',
+            screen: 'settings.addresses.show',
         );
     }
 }

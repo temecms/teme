@@ -226,3 +226,23 @@ it('shows each row\'s actions without hovering in the lists that draw them as li
     cmWaitUntil($page, "{$lines}.length > 0")
         ->assertScript("[...{$lines}].every((line) => getComputedStyle(line).opacity === '1')");
 })->with(['/admin/users', '/admin/types']);
+
+it('shows a suspended author\'s name in Quick edit and keeps them when it is saved (#67)', function (): void {
+    $former = User::factory()->create(['name' => 'Sam Suspended'])->assignRole('author');
+    $item = lifecycleDraft($former, 'Ferry timetable');
+    $former->forceFill(['suspended_at' => now()])->save();
+
+    $admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
+    $page = ($this->drawn)(cmSignIn($admin)->navigate('/admin/posts'));
+
+    $page->click('[aria-label="Actions for Ferry timetable"] [data-action="quick-edit"]');
+
+    $sheet = "document.querySelector('[data-slot=\"sheet-content\"]')";
+    cmWaitUntil($page, "{$sheet} !== null && [...document.querySelectorAll('[data-slot=\"sheet-content\"], [data-slot=\"sheet-overlay\"]')].every((element) => element.getAnimations().length === 0)")
+        ->assertScript("{$sheet}.querySelector('[id^=\"author-\"]').textContent.trim()", 'Sam Suspended');
+
+    $page->press('Save');
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]') === null");
+
+    expect($item->fresh()->author_id)->toBe($former->id);
+});

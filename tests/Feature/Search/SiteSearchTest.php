@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\SearchText;
 use App\Domain\Search\Snippet;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -22,6 +23,21 @@ it('finds published posts and pages by their body text', function (): void {
     $page = searchPublished($this->author, 'About', 'We cover the lifeboat station.', type: 'page');
 
     expect(searchIds('lifeboat'))->toEqualCanonicalizing([$post->id, $page->id]);
+});
+
+it('publishes an item whose words overflow a search vector, and still finds its early words', function (): void {
+    $post = searchPublished($this->author, 'Long', 'lifeboat');
+    // A document is capped at 1 MB, but fields and plugin words are added to it: make the overflow directly.
+    $words = [];
+    for ($i = 0; $i < 300_000; $i++) {
+        $words[] = 'w'.base_convert((string) $i, 10, 36).'x';
+    }
+    DB::table('content_revisions')->where('id', $post->fresh()->published_revision_id)->update(['plain_text' => 'lifeboat '.implode(' ', $words)]);
+
+    SearchText::sync($post->fresh());
+
+    expect(DB::table('contents')->where('id', $post->id)->value('search_tsv'))->not->toBeNull()
+        ->and(searchIds('lifeboat'))->toBe([$post->id]);
 });
 
 it('never finds drafts, trashed items or regions', function (): void {

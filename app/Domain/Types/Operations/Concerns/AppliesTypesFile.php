@@ -193,7 +193,7 @@ trait AppliesTypesFile
 
             $next = ($becomesPublic ? $taxonomy : $taxonomy->withBase($current->base))->settled();
 
-            if ($next->toArray() === $current->toArray()) {
+            if (self::sameDefinition($next->toArray(), $current->toArray())) {
                 $report['taxonomies']['unchanged'][] = $taxonomy->key;
 
                 continue;
@@ -255,7 +255,7 @@ trait AppliesTypesFile
                 ? $type->settled()
                 : $type->withPattern($current->pattern)->settled();
 
-            if ($next->toArray() === $current->toArray()) {
+            if (self::sameDefinition($next->toArray(), $current->toArray())) {
                 $report['unchanged'][] = $type->key;
 
                 continue;
@@ -360,7 +360,7 @@ trait AppliesTypesFile
                 continue;
             }
 
-            if ($current->removedAt === null && $current->position === $next->position && $current->toArray() === $next->toArray()) {
+            if ($current->removedAt === null && $current->position === $next->position && self::sameDefinition($current->toArray(), $next->toArray())) {
                 $report['fieldsUnchanged'][] = $name;
 
                 continue;
@@ -398,30 +398,83 @@ trait AppliesTypesFile
     }
 
     /**
+     * Whether two definitions say the same: the same values, and for any
+     * named settings the same whatever order their keys came in. A list
+     * keeps its order, so a Choice's choices must match in order.
+     *
+     * @param  array<mixed>  $a
+     * @param  array<mixed>  $b
+     */
+    private static function sameDefinition(array $a, array $b): bool
+    {
+        return self::canonical($a) === self::canonical($b);
+    }
+
+    /**
+     * The value with every named map's keys in one order, lists left alone.
+     */
+    private static function canonical(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $value = array_map(self::canonical(...), $value);
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
+    /**
      * Gives every live field the file names under its own type, and gives
      * another handle, a temporary handle of its own key, so writing each
-     * final handle never meets another's on the way.
+     * final handle never meets another's on the way. A temporary handle is
+     * made to differ from every handle the type's rows and the file hold, so
+     * it can never meet a real field's.
      *
      * @param  list<FieldDefinition>  $entries
      */
     private function renameAside(array $entries): void
     {
         $renamed = [];
+        $taken = [];
+
+        foreach ($entries as $entry) {
+            $taken[$entry->type][] = $entry->handle;
+        }
 
         foreach ($entries as $entry) {
             foreach (app(StoredFields::class)->handles($entry->type) as $row) {
+                $taken[$entry->type][] = $row['handle'];
+
                 if ($row['key'] === $entry->key && ! $row['removed'] && $row['handle'] !== $entry->handle) {
-                    $renamed[] = $row['key'];
+                    $renamed[$entry->type][] = $row['key'];
                 }
             }
         }
 
-        if ($renamed === []) {
-            return;
-        }
+        foreach ($renamed as $type => $keys) {
+            $reserved = array_flip($taken[$type]);
 
-        DB::table(StoredFields::TABLE)
-            ->whereIn('key', $renamed)
-            ->update(['handle' => DB::raw("'tmp_' || lower(key)"), 'updated_at' => now()]);
+            foreach (array_unique($keys) as $key) {
+                $handle = 'tmp_'.strtolower($key);
+
+                // A handle holds up to 64 characters; one past the key's own
+                // is room for as many tries as any type has fields.
+                while (isset($reserved[$handle])) {
+                    $handle .= '_';
+
+                    if (strlen($handle) > 64) {
+                        throw ValidationException::withMessages(['fields' => __('A field’s handle could not be changed to make room for another. Rename it first, then import again.')]);
+                    }
+                }
+
+                $reserved[$handle] = true;
+                DB::table(StoredFields::TABLE)->where('key', $key)->update(['handle' => $handle, 'updated_at' => now()]);
+            }
+        }
     }
 }

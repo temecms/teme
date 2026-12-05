@@ -193,7 +193,22 @@ function QuickEdit({
                                         page.authors[0]?.value ??
                                         '',
                                 )}
-                                options={page.authors}
+                                options={
+                                    // An author who can no longer write is not in the list; add the row's own, so the name shows and is kept (issue 67).
+                                    row.authorId === null ||
+                                    page.authors.some(
+                                        (author) =>
+                                            author.value === row.authorId,
+                                    )
+                                        ? page.authors
+                                        : [
+                                              {
+                                                  value: row.authorId,
+                                                  label: row.authorName ?? '—',
+                                              },
+                                              ...page.authors,
+                                          ]
+                                }
                             />
                         </div>
                     )}

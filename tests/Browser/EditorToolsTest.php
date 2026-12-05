@@ -202,3 +202,30 @@ it('passes axe with Tools open, light and dark', function (string $scheme): void
     expect(cmAxeViolations($page))->toBe([])
         ->and(cmSmallTargets($page)['small'])->toBe([]);
 })->with(['light', 'dark']);
+
+it('keeps the focus in the writing area when a toolbar button is pressed, so one tap applies it on a phone (#54)', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(375, 812), $this->edit);
+    cmWaitUntil($page, "document.querySelector('.ProseMirror') !== null && document.querySelector('[role=\"toolbar\"] [aria-label=\"Bold\"]') !== null");
+
+    $page->click('text=Fares rise on Monday.');
+    cmWaitUntil($page, "document.activeElement?.classList.contains('ProseMirror') === true");
+
+    // A button that takes the focus, even for a moment, closes a phone's keyboard: count every time the writing area loses it.
+    $page->script("window.__editorBlurs = 0; document.querySelector('.ProseMirror').addEventListener('blur', () => { window.__editorBlurs++; })");
+
+    $page->click('[role="toolbar"] [aria-label="Bold"]');
+    cmWaitUntil($page, "document.querySelector('[role=\"toolbar\"] [aria-label=\"Bold\"]').getAttribute('aria-pressed') === 'true'");
+
+    $page->assertScript("document.activeElement?.classList.contains('ProseMirror') === true", true)
+        ->assertScript('window.__editorBlurs', 0);
+});
+
+it('keeps the Tools menu and its pin buttons inside a 375 pixel screen (#441)', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(375, 812), $this->edit);
+    cmWaitUntil($page, "document.querySelector('.ProseMirror') !== null && document.querySelector('[role=\"toolbar\"] [aria-label=\"Bold\"]') !== null");
+    ($this->etlOpenTools)($page);
+
+    cmWaitUntil($page, "[...document.querySelectorAll('[data-slot=\"popover-content\"]')].every((element) => element.getAnimations().length === 0)");
+
+    $page->assertScript("(() => { const menu = document.querySelector('[data-slot=\"popover-content\"]').getBoundingClientRect(); return menu.right <= document.documentElement.clientWidth && menu.left >= 0; })()", true);
+});

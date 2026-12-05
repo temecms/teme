@@ -72,7 +72,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 text-body font-medium whitespace-nowrap text-ink-2 transition-[background-color,border-color,color] duration-(--dur-1) ease-(--ease) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 data-[state=active]:text-ink",
+        "inline-flex shrink-0 items-center gap-2 text-body font-medium whitespace-nowrap text-ink-2 transition-[background-color,border-color,color] duration-(--dur-1) ease-(--ease) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 data-[state=active]:text-ink",
         variant === "underline"
           ? "h-12 border-b-2 border-transparent px-4 hover:text-ink data-[state=active]:border-accent"
           : "h-(--ctl-h) rounded-md px-3 hover:bg-surface-3 data-[state=active]:bg-surface-3",
@@ -96,7 +96,7 @@ function TabsContent({
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn(
-        "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         className
       )}
       {...props}

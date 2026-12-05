@@ -41,6 +41,20 @@ it('switches the feed to a grid and the header to none from settings, losing no 
         ->and($dom->query('//*[contains(@class,"feed-grid")]//article//h2/a')->item(0)->textContent)->toBe($this->site['pinnedNewest']->title);
 });
 
+it('shows the byline on the front page feed\'s cards only while "Show author and date on cards" is on (issue 87)', function (): void {
+    $feedMeta = fn (): int => dtDom(addrGet('/')->getContent())->query('//*[contains(@class,"feed-list")]//article//p[contains(@class,"meta")]')->length;
+
+    expect($feedMeta())->toBeGreaterThan(0);
+
+    designPublish(['theme.default' => ['show_card_meta' => false]]);
+
+    expect($feedMeta())->toBe(0);
+
+    designPublish(['theme.default' => ['show_card_meta' => true]]);
+
+    expect($feedMeta())->toBeGreaterThan(0);
+});
+
 it('titles an archive from its subject, with the description', function (): void {
     $html = addrGet('/category/'.$this->site['news']->slug.'/')->getContent();
 
