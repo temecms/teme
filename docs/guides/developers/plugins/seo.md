@@ -187,6 +187,8 @@ Each `SitemapPart` in `$offered->parts` has a `kind` (`home`, `items`, `terms`, 
 - Switched off, `/sitemap.xml` and every part answer 404, and robots.txt drops its `Sitemap:` line.
 - When several plugins answer, a part any of them leaves out is left out, and the sitemap is off when any of them says so.
 
+To let people choose the parts in your settings, ask for `SitemapPartsReader` in your constructor. It is offered only to a plugin granted `sitemaps`. `listed()` answers the parts core lists now, and `hidden()` those an administrator hid from search, which your settings can show greyed. Teme SEO pairs them with a [`switches` setting](settings.md#sections-conditions-lists-and-markup) and answers `leaveOut()` with the values switched off.
+
 The question is asked once a request, within the sitemap's two seconds. A plugin that throws or runs over is passed over and recorded as a fault, and the sitemap stays as core lists it. The stored index, its parts and robots.txt are purged when the plugin's settings are saved, and when it is turned on or off.
 
 ## What the person agrees to
