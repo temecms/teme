@@ -28,8 +28,14 @@ final class EmptyComments implements ShouldQueue
     /** Comments one job deletes: about 18 s at the benchmark's 9.1 ms each, under half the worker's 60 s (I-884). */
     public const int PER_JOB = 2000;
 
-    /** A job that fails leaves the rest for another press: never run half again. */
-    public int $tries = 1;
+    /**
+     * A job that fails leaves the rest for another press: one try, which an update's cut-off doesn't spend
+     * (docs/guides/operators/updates.md). Run again, it deletes only what is still there before the cut-off.
+     */
+    public int $tries = 2;
+
+    /** A real failure ends it at once. */
+    public int $maxExceptions = 1;
 
     public function __construct(
         public readonly int $viewerId,
