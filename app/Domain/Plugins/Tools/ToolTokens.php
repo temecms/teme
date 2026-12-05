@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Tools;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Teme\Contracts\Tools\ToolChange;
 use Teme\Contracts\Tools\ToolPreview;
@@ -50,6 +51,8 @@ final class ToolTokens
      * was never issued, was taken already, or has expired.
      *
      * @return array{key: string, person: string, plugin: string, tool: string, input: string, preview: string}|null
+     *
+     * @throws LockTimeoutException when another run holds the token's lock too long
      */
     public static function take(string $token): ?array
     {

@@ -16,6 +16,7 @@ use App\Domain\Plugins\Tools\ToolRefusal;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Content\NewItem;
@@ -289,6 +290,20 @@ it('refuses a run without a token, or with one used, expired or for another call
     'for other input' => [fn ($test, $tokenFor) => $tokenFor(['text' => 'Sail'])],
     'for another person' => [fn ($test, $tokenFor) => $tokenFor(['text' => 'Rope'], User::factory()->create()->assignRole('editor'))],
 ]);
+
+it('asks to try again, logged, when another run holds the token’s lock too long', function (): void {
+    $token = ($this->preview)(toolboxCall($this->editor, 'add-note', ['text' => 'Rope']))->token;
+    // Another run holds the lock for as long as taking a token waits.
+    $held = Cache::lock('plugin-tool-token:'.hash('sha256', $token).':taking', 30);
+    $held->get();
+
+    expect(fn () => ($this->run)(toolboxCall($this->editor, 'add-note', ['text' => 'Rope'], $token)))
+        ->toThrow(fn (ToolRefusal $refusal) => expect($refusal->kind)->toBe(ToolRefusal::TOKEN)->and($refusal->getMessage())->toBe('Another run is checking that preview token. Try again.'))
+        ->and(DB::table('toolbox_notes')->count())->toBe(0)
+        ->and(array_column(($this->lines)('plugin.tool.refused'), 'outcome'))->toBe(['token']);
+
+    $held->release();
+});
 
 it('refuses a run whose preview differs from the one its token was for, writing nothing', function (): void {
     $admin = User::factory()->create()->assignRole('administrator');

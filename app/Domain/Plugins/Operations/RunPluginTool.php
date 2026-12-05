@@ -35,6 +35,7 @@ use App\Domain\Security\SecurityEventType;
 use App\Domain\Support\Operations\BaseOperation;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\WriteRefused;
@@ -86,7 +87,13 @@ final class RunPluginTool extends BaseOperation
         }
 
         // Taken now, whatever follows: a token is good for one try.
-        $binding = ToolTokens::take($input->token)
+        try {
+            $taken = ToolTokens::take($input->token);
+        } catch (LockTimeoutException) {
+            throw $this->refused($input, new ToolRefusal(ToolRefusal::TOKEN, __('Another run is checking that preview token. Try again.')), self::STEP);
+        }
+
+        $binding = $taken
             ?? throw $this->refused($input, new ToolRefusal(ToolRefusal::TOKEN, __('That preview token was used already, or has expired. Preview the tool again.')), self::STEP);
 
         $same = $binding['key'] === $input->keyId
