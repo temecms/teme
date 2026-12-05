@@ -6,7 +6,7 @@
  * reads only; nothing is changed.
  *
  * @package Teme
- * @since   next
+ * @since   1.15.2
  * @license MIT
  */
 

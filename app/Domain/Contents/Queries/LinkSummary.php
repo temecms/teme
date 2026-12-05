@@ -6,7 +6,7 @@
  * address is worked out here, never stored (rule 9).
  *
  * @package Teme
- * @since   next
+ * @since   1.15.2
  * @license MIT
  */
 
