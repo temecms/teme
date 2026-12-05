@@ -1,7 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import type { Change } from '@/components/extensions/installer';
-import { ScriptSizeLine } from '@/components/plugins/script-size-line';
+import {
+    ScriptSizeLine,
+    UndeclaredScriptsLine,
+} from '@/components/plugins/script-size-line';
 import { Button } from '@/components/ui/button';
 import {
     Collapsible,
@@ -346,6 +349,10 @@ export function PluginRow({
                     <ScriptSizeLine
                         scripts={plugin.scripts}
                         testId="plugin-scripts"
+                    />
+                    <UndeclaredScriptsLine
+                        undeclared={plugin.undeclaredScripts}
+                        testId="plugin-undeclared-scripts"
                     />
                     {plugin.typesChanges.length > 0 && (
                         <Collapsible

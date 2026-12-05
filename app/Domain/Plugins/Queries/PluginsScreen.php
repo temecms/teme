@@ -33,6 +33,7 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginState;
 use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Scripts\ScriptSize;
+use App\Domain\Plugins\Scripts\UndeclaredScripts;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
@@ -117,6 +118,8 @@ final readonly class PluginsScreen
                 'schedules' => $row->schedules,
                 // How big its declared scripts are, compressed, and whether they pass the budget: a warning, never a block (docs/guides/developers/plugins/scripts.md).
                 'scripts' => ScriptSize::of($this->registry->find($row->name)),
+                // Whether this version was found writing scripts straight into pages, undeclared: a warning on its row and in its consent dialog, never a block (issue 783).
+                'undeclaredScripts' => UndeclaredScripts::seen($row->name, $row->version),
                 'enabled' => $enabled,
                 'needsAttention' => in_array($row->state, self::NEEDS_ATTENTION, true),
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
