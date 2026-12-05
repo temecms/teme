@@ -40,7 +40,7 @@ final readonly class CheckpointDraftInput implements OperationInput
      *
      * @param  array<string, mixed>  $fields
      *
-     * @since next
+     * @since 1.16.0
      */
     public function withChanged(string $title, array $fields, string $read): self
     {

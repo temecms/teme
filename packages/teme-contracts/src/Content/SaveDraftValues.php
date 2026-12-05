@@ -5,7 +5,7 @@
  * listener reads them and hands back its changed copy.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Content;
  * listener returns a copy with what it changed, made by withTitle() and
  * withField(); the values it returns are then checked by core as any save is.
  *
- * @since next
+ * @since 1.16.0
  */
 final readonly class SaveDraftValues
 {
@@ -26,7 +26,7 @@ final readonly class SaveDraftValues
      * @param  string  $title  the title as it would be saved
      * @param  array<string, mixed>  $fields  the fields as they would be saved, by field key
      *
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public string $title,
@@ -36,7 +36,7 @@ final readonly class SaveDraftValues
     /**
      * Returns a copy with this title.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function withTitle(string $title): self
     {
@@ -46,7 +46,7 @@ final readonly class SaveDraftValues
     /**
      * Returns a copy with this field's value set.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function withField(string $key, mixed $value): self
     {

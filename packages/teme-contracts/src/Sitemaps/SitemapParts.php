@@ -5,7 +5,7 @@
  * list now, after its own "hidden from search" rules.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -19,14 +19,14 @@ namespace Teme\Contracts\Sitemaps;
  * search" rules. A part core hides, or one with nothing to list, isn't
  * here.
  *
- * @since next
+ * @since 1.16.0
  */
 final readonly class SitemapParts
 {
     /**
      * @param  list<SitemapPart>  $parts
      *
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public array $parts,
@@ -37,7 +37,7 @@ final readonly class SitemapParts
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.16.0
      */
     public function names(): array
     {

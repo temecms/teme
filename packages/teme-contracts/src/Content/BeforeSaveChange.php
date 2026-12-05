@@ -5,7 +5,7 @@
  * written, so a plugin can change its title or fields first.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -39,7 +39,7 @@ use Teme\Contracts\Hooks\Transform;
  *
  * Listening needs the content.write capability.
  *
- * @since next
+ * @since 1.16.0
  */
 #[HookContract(capability: 'content.write')]
 final readonly class BeforeSaveChange implements Transform
@@ -53,7 +53,7 @@ final readonly class BeforeSaveChange implements Transform
      * @param  array<mixed>  $document  the document as it would be saved, as Tiptap JSON, to read only
      * @param  SaveDraftValues  $values  the title and fields before any listener changed them
      *
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public ?string $itemId,
@@ -65,13 +65,13 @@ final readonly class BeforeSaveChange implements Transform
         public SaveDraftValues $values,
     ) {}
 
-    /** @since next */
+    /** @since 1.16.0 */
     public static function valueType(): string
     {
         return SaveDraftValues::class;
     }
 
-    /** @since next */
+    /** @since 1.16.0 */
     public function value(): mixed
     {
         return $this->values;

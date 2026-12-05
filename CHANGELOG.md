@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.16.0] — 2026-12-05
+
+### Added
+
+- **A plugin can change a draft before it is saved:** through the new `BeforeSaveChange` hook, a plugin can change a draft's title or fields when it is created or saved, and when someone presses Save draft. It is never asked while they type, on the timed checkpoint or on a restore. Teme checks the changed values as it checks any save, the editor shows what was stored, and the notice says which plugin changed what, each sentence on its own line. A plugin's refusal can now name a field with `FieldVeto`, and is shown beside that field (#781).
+- **Sitemap choices:** a plugin can leave parts of the sitemap out, or turn it off (its address then answers "not found" and robots.txt drops its Sitemap line), but never list a part Teme hides from search. A plugin setting can be a list of switches whose choices the plugin gives each time its settings page opens. Teme SEO uses both in a new Sitemap section, and now needs Teme 1.16. The `sitemaps` permission now reads "Add its own sitemaps to your site's sitemap, and choose which parts it lists, or turn it off." (#585).
+- **Image links:** an image card can link to something on your site (stored by its ID, so it follows the item's address) or to a web address, from the same link box as words. A "Sponsored or affiliate link" tick tells search engines the link was paid for (`rel="sponsored nofollow"`), and a chip on the image shows where it links. Pages and feeds wrap the image in its link, and imports keep image links instead of dropping them (#12).
+
+### Changed
+
+- **Plugin assets in lazy regions:** a plugin card in a region that waits for a viewport width now gets its stylesheet and script when the region loads, each added once, and the page no longer loads the script of a card drawn only there. A plugin that writes `<script src>` straight into its pages without declaring it shows an amber warning on its row in Plugins and in its consent dialog; it stays enabled (#783).
+- **The publish notice** shows each sentence on its own line, as the save notice does.
+
 ## [1.15.2] — 2026-12-05
 
 ### Fixed

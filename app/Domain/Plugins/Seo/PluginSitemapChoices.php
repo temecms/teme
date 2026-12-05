@@ -8,7 +8,7 @@
  * is passed over, so the sitemap stays as core lists it.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 

@@ -49,7 +49,7 @@ final readonly class SaveDraftInput implements OperationInput
      *
      * @param  array<string, mixed>  $fields
      *
-     * @since next
+     * @since 1.16.0
      */
     public function with(string $title, array $fields): self
     {

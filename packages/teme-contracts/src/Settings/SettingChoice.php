@@ -5,7 +5,7 @@
  * page opens.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -20,12 +20,12 @@ namespace Teme\Contracts\Settings;
  * as a count; and, when it can't be changed here, the reason, shown under
  * it while it is drawn switched off and greyed.
  *
- * @since next
+ * @since 1.16.0
  */
 final readonly class SettingChoice
 {
     /**
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public string $value,

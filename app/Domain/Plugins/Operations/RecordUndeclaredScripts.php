@@ -8,7 +8,7 @@
  * other faults. Only a finding this request's drawing made may be recorded.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 

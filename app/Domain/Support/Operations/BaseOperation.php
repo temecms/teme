@@ -114,7 +114,7 @@ abstract class BaseOperation implements Operation
      * the input the rest of the Operation works on, such as one a plugin
      * changed before a save (issue 781). Returns it unchanged by default.
      *
-     * @since next
+     * @since 1.16.0
      */
     protected function prepare(OperationInput $input): OperationInput
     {

@@ -5,7 +5,7 @@
  * field in the editor.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Content;
  * a Veto does, and its one sentence is shown beside that field, or beside
  * the title when $field is `title`.
  *
- * @since next
+ * @since 1.16.0
  */
 final readonly class FieldVeto
 {
@@ -26,7 +26,7 @@ final readonly class FieldVeto
      * @param  string  $field  the field's key, or `title`
      * @param  string  $reason  one sentence for the person, shown beside the field
      *
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public string $field,

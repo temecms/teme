@@ -5,7 +5,7 @@
  * settings page opens.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Settings;
  * types. Asked within a time budget; one that throws or runs over gives no
  * switches, and the setting keeps its stored value.
  *
- * @since next
+ * @since 1.16.0
  */
 interface OffersSettingChoices
 {
@@ -31,7 +31,7 @@ interface OffersSettingChoices
      *
      * @return list<SettingChoice>
      *
-     * @since next
+     * @since 1.16.0
      */
     public function settingChoices(string $key): array;
 }

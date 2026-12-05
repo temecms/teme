@@ -73,7 +73,7 @@ An item is about to be saved as a new draft or a saved draft. It is asked before
 - **Class:** `Teme\Contracts\Content\BeforeSaveChange`
 - **Verb:** Transform
 - **Capability:** `content.write`
-- **Since:** next
+- **Since:** 1.16.0
 
 | Parameter | Description |
 |---|---|

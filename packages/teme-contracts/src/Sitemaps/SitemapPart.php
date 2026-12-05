@@ -5,7 +5,7 @@
  * taxonomy's terms, the archive pages or the author pages.
  *
  * @package Teme
- * @since   next
+ * @since   1.16.0
  * @license MIT
  */
 
@@ -19,23 +19,23 @@ namespace Teme\Contracts\Sitemaps;
  * language. Its kind is a string, not an enum, so kinds can be added later;
  * a plugin should treat a kind it doesn't know by its name and label alone.
  *
- * @since next
+ * @since 1.16.0
  */
 final readonly class SitemapPart
 {
-    /** The site's home page. @since next */
+    /** The site's home page. @since 1.16.0 */
     public const string HOME = 'home';
 
-    /** A content type's items; the key is the type's. @since next */
+    /** A content type's items; the key is the type's. @since 1.16.0 */
     public const string ITEMS = 'items';
 
-    /** A taxonomy's terms; the key is the taxonomy's. @since next */
+    /** A taxonomy's terms; the key is the taxonomy's. @since 1.16.0 */
     public const string TERMS = 'terms';
 
-    /** The archive pages. @since next */
+    /** The archive pages. @since 1.16.0 */
     public const string ARCHIVES = 'archives';
 
-    /** The author pages. @since next */
+    /** The author pages. @since 1.16.0 */
     public const string AUTHORS = 'authors';
 
     /**
@@ -43,7 +43,7 @@ final readonly class SitemapPart
      * @param  string|null  $key  the type's or taxonomy's key, or null for a part of its own
      * @param  string  $label  the part's name in the admin's language, such as "Posts"
      *
-     * @since next
+     * @since 1.16.0
      */
     public function __construct(
         public string $kind,
@@ -55,7 +55,7 @@ final readonly class SitemapPart
      * The child's name in the sitemap index, such as `home`, `items-post`
      * or `terms-tag`: the name SitemapChoice::leaveOut() takes.
      *
-     * @since next
+     * @since 1.16.0
      */
     public function name(): string
     {
