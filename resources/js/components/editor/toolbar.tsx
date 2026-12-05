@@ -70,6 +70,9 @@ function ToolButton({
             aria-pressed={active}
             title={label}
             className={cn('shrink-0', className)}
+            // Keep the editor's focus when the button is pressed, so one tap applies it and a phone's keyboard stays up (issue 54).
+            onPointerDown={(event) => event.preventDefault()}
+            onMouseDown={(event) => event.preventDefault()}
             {...props}
         >
             {children}
