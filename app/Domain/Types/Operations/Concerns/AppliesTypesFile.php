@@ -193,7 +193,7 @@ trait AppliesTypesFile
 
             $next = ($becomesPublic ? $taxonomy : $taxonomy->withBase($current->base))->settled();
 
-            if ($next->toArray() === $current->toArray()) {
+            if (self::sameDefinition($next->toArray(), $current->toArray())) {
                 $report['taxonomies']['unchanged'][] = $taxonomy->key;
 
                 continue;
@@ -255,7 +255,7 @@ trait AppliesTypesFile
                 ? $type->settled()
                 : $type->withPattern($current->pattern)->settled();
 
-            if ($next->toArray() === $current->toArray()) {
+            if (self::sameDefinition($next->toArray(), $current->toArray())) {
                 $report['unchanged'][] = $type->key;
 
                 continue;
@@ -360,7 +360,7 @@ trait AppliesTypesFile
                 continue;
             }
 
-            if ($current->removedAt === null && $current->position === $next->position && $current->toArray() === $next->toArray()) {
+            if ($current->removedAt === null && $current->position === $next->position && self::sameDefinition($current->toArray(), $next->toArray())) {
                 $report['fieldsUnchanged'][] = $name;
 
                 continue;
@@ -395,6 +395,37 @@ trait AppliesTypesFile
         }
 
         return $report;
+    }
+
+    /**
+     * Whether two definitions say the same: the same values, and for any
+     * named settings the same whatever order their keys came in. A list
+     * keeps its order, so a Choice's choices must match in order.
+     *
+     * @param  array<mixed>  $a
+     * @param  array<mixed>  $b
+     */
+    private static function sameDefinition(array $a, array $b): bool
+    {
+        return self::canonical($a) === self::canonical($b);
+    }
+
+    /**
+     * The value with every named map's keys in one order, lists left alone.
+     */
+    private static function canonical(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $value = array_map(self::canonical(...), $value);
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
     }
 
     /**

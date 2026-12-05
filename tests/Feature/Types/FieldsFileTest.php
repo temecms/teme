@@ -302,3 +302,33 @@ it('answers a plain sentence, never a database error, for a file whose handles c
             ->and(fbfRows())->toBe($before);
     }
 });
+
+it('reports no change, and empties no page cache, when a file is imported again with its settings in another key order (issue 175)', function (): void {
+    $choices = [['value' => 'g', 'label' => 'G'], ['value' => 'pg', 'label' => 'PG']];
+    $file = fn (array $choices): array => ctFile([fbfMovie()], ['fields' => [
+        StoredFieldRows::entry(FBF_RELEASE, 'rating', ['label' => 'Rating', 'fieldType' => 'select', 'settings' => ['choices' => $choices]]),
+        StoredFieldRows::entry(FBF_RUNTIME, 'runtime', ['fieldType' => 'number']),
+    ]]);
+    StoredFieldRows::movieType();
+
+    ($this->import)($file($choices));
+    $folder = cacheOn();
+    cachePage('/about/');
+
+    // The table keeps an object's keys in its own order, so the same file again, and one with its keys the other way round, both match it.
+    foreach ([$choices, array_map(fn (array $choice): array => array_reverse($choice, true), $choices)] as $again) {
+        $report = ($this->import)($file($again));
+
+        expect($report['fieldsUnchanged'])->toBe(['movie.rating', 'movie.runtime'])
+            ->and($report['fieldsUpdated'])->toBe([])
+            ->and($report['updated'])->toBe([])
+            ->and(cacheKept('/about/'))->toBe(['/about/']);
+    }
+
+    $reordered = ($this->import)($file(array_reverse($choices)));
+
+    expect($reordered['fieldsUpdated'])->toBe(['movie.rating'])
+        ->and(cacheKept('/about/'))->toBe([]);
+
+    cacheOff($folder);
+});
