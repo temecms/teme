@@ -19,10 +19,16 @@ namespace App\Domain\Sitemaps;
 
 use App\Domain\Cache\PageCache;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Plugins\Seo\PluginSitemapChoices;
+use App\Domain\Plugins\Seo\PluginSitemaps;
 use App\Domain\Seo\WholeSite;
+use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\Cache;
 use LogicException;
+use Teme\Contracts\Sitemaps\SitemapPart;
+use Teme\Contracts\Sitemaps\SitemapParts;
 
 final class Sitemaps
 {
@@ -47,15 +53,34 @@ final class Sitemaps
     public function __construct(
         private readonly Container $container,
         private readonly RenderRecord $record,
+        private readonly PluginSitemapChoices $choices,
     ) {}
 
     /**
      * Whether the sitemaps answer: never while the site discourages search
-     * engines (I-291).
+     * engines (I-291), nor while a plugin has switched them off (issue 585).
      */
     public static function on(): bool
     {
-        return ! WholeSite::discouraged();
+        return ! WholeSite::discouraged() && ! app(self::class)->switchedOff();
+    }
+
+    /**
+     * Whether a plugin that chooses sitemap parts has switched the sitemaps off.
+     */
+    public function switchedOff(): bool
+    {
+        return $this->choices->off(fn (): SitemapParts => $this->offered($this->everyChild()));
+    }
+
+    /**
+     * The parts of core's index a plugin may leave out: core's own children
+     * as they stand now, after its "hidden from search" rules, in the index's
+     * order. Plugins' own sitemaps aren't offered.
+     */
+    public function parts(): SitemapParts
+    {
+        return $this->offered($this->everyChild());
     }
 
     /**
@@ -118,11 +143,62 @@ final class Sitemaps
     }
 
     /**
-     * Each child's provider, by the child's name, in the providers' order.
+     * Each child's provider, by the child's name, in the providers' order,
+     * but for core's children that a plugin leaves out (issue 585).
      *
      * @return array<string, SitemapProvider>
      */
     private function children(): array
+    {
+        $children = $this->everyChild();
+
+        foreach ($this->choices->leftOut(fn (): SitemapParts => $this->offered($children)) as $name) {
+            unset($children[$name]);
+        }
+
+        return $children;
+    }
+
+    /**
+     * Core's children as parts a plugin may leave out, each labelled in the
+     * admin's language.
+     *
+     * @param  array<string, SitemapProvider>  $children
+     */
+    private function offered(array $children): SitemapParts
+    {
+        $types = app(ContentTypeRegistry::class);
+        $taxonomies = app(TaxonomyRegistry::class);
+        $parts = [];
+
+        foreach ($children as $name => $provider) {
+            $type = str_starts_with($name, ItemsSitemap::PREFIX) ? substr($name, strlen(ItemsSitemap::PREFIX)) : null;
+            $taxonomy = str_starts_with($name, TermsSitemap::PREFIX) ? substr($name, strlen(TermsSitemap::PREFIX)) : null;
+
+            $part = match (true) {
+                $provider instanceof PluginSitemaps => null,
+                $name === HomeSitemap::NAME => new SitemapPart(SitemapPart::HOME, null, __('Home page')),
+                $name === ArchivesSitemap::NAME => new SitemapPart(SitemapPart::ARCHIVES, null, __('Archive pages')),
+                $name === AuthorsSitemap::NAME => new SitemapPart(SitemapPart::AUTHORS, null, __('Author pages')),
+                $type !== null && $types->has($type) => new SitemapPart(SitemapPart::ITEMS, $type, __($types->get($type)->plural)),
+                $taxonomy !== null && $taxonomies->has($taxonomy) => new SitemapPart(SitemapPart::TERMS, $taxonomy, __($taxonomies->get($taxonomy)->plural)),
+                default => null,
+            };
+
+            if ($part !== null) {
+                $parts[] = $part;
+            }
+        }
+
+        return new SitemapParts($parts);
+    }
+
+    /**
+     * Every child's provider, by the child's name, in the providers' order.
+     *
+     * @return array<string, SitemapProvider>
+     */
+    private function everyChild(): array
     {
         $children = [];
 

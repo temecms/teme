@@ -39,6 +39,7 @@ use App\Domain\Plugins\Seams\HookSubscriptions;
 use App\Domain\Plugins\Seams\PluginContributions;
 use App\Domain\Plugins\Seams\PluginServices;
 use App\Domain\Plugins\Seo\PluginHead;
+use App\Domain\Plugins\Seo\PluginSitemapChoices;
 use App\Domain\Plugins\Seo\PluginSitemaps;
 use App\Domain\Plugins\Seo\SlowSockets;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
@@ -70,6 +71,8 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->scoped(PublicRouteRegistry::class);
         // Scoped: which plugins ran over a search socket's budget in this request or job.
         $this->app->scoped(SlowSockets::class);
+        // Scoped: plugins' sitemap choices, asked once a request or job.
+        $this->app->scoped(PluginSitemapChoices::class);
         // Scoped: finds the image service's driver once a request or job.
         $this->app->scoped(ImageServices::class);
         $this->app->scoped(PluginStyleUsage::class);

@@ -107,9 +107,13 @@ use Teme\Contracts\Security\SecurityLines;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
 use Teme\Contracts\Sitemaps\HasSitemaps;
 use Teme\Contracts\Sitemaps\PluginSitemap;
+use Teme\Contracts\Sitemaps\SitemapChoice;
 use Teme\Contracts\Sitemaps\SitemapEntry;
+use Teme\Contracts\Sitemaps\SitemapPart;
+use Teme\Contracts\Sitemaps\SitemapParts;
 use Teme\Contracts\Status\ChecksStatus;
 use Teme\Contracts\Status\StatusCheck;
 use Teme\Contracts\Status\StatusNotice;
@@ -272,6 +276,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SaveWarning::class, '1.11.0'],
     [HasAreaEarliest::class, 'next'],
     [HasRecordStatistics::class, 'next'],
+    [ChoosesSitemapParts::class, 'next'],
+    [SitemapPart::class, 'next'],
+    [SitemapParts::class, 'next'],
+    [SitemapChoice::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

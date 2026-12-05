@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\RobotsTxt;
 
+use App\Domain\Cache\RenderRecord;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Sitemaps\Sitemaps;
 use Teme\Contracts\Settings\SettingsReader;
@@ -28,7 +29,8 @@ final class RobotsTxt
      * The file, ending in one line break. The same whatever Discourage
      * search engines says but for its last line, the sitemap's, left out
      * while the sitemaps are off: every page then says noindex, which a
-     * crawler kept out would never read (I-883).
+     * crawler kept out would never read (I-883). A plugin that switches the
+     * sitemaps off takes the line out too, and its tags go on the file.
      */
     public static function text(): string
     {
@@ -59,7 +61,10 @@ final class RobotsTxt
             ));
         }
 
-        // Last, as crawlers expect it; the sitemaps are off while the site discourages search engines.
+        // Enabling a plugin that may switch the sitemaps off purges the sitemaps' tag (issue 585).
+        app(RenderRecord::class)->tag(Sitemaps::CACHE_TAG);
+
+        // Last, as crawlers expect it; the sitemaps are off while the site discourages search engines, or a plugin switched them off.
         if (Sitemaps::on()) {
             $blocks[] = 'Sitemap: '.rtrim(url('/'), '/').'/sitemap.xml';
         }
