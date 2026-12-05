@@ -79,8 +79,12 @@ Listening needs the `content.write` capability.
 
 Plugins are asked one after another, each given what the one before returned. Teme then checks the changed values as it checks any save, and asks `BeforeSave` with them, so a change that breaks a field's rules is refused with Teme's own message, and nothing is written.
 
+You see the values before Teme checks them: a new draft's title and fields are what the person or the client sent, and may break a field's rules. Don't trust them. Read them defensively, and never act on them outside the save, such as calling another service, since the save may still be refused.
+
 The person is told which plugins changed which fields, in one sentence beside the save, such as "Acme Reviews changed: Rating.".
 
-You are asked when a person creates a draft or saves one, including a restore. You are not asked for an autosave or checkpoint, an AI suggestion, an import run or a plugin's own writes, nor for a publish or a schedule, which publish a revision the person already saw.
+You are asked when a person creates a draft, saves one, or presses Save draft in the editor. The editor then shows the values you left, and says under "Saved." which plugins changed what. You are not asked while the person types: never for an autosave, the editor's timed checkpoint, or the save made when they leave the page. Nor are you asked for a restore, which brings back exactly what was there, an AI suggestion, an import run, a plugin's own writes, a publish or a schedule, which publish a revision the person already saw.
 
 A listener that fails, answers anything but `SaveDraftValues`, or takes longer than its time is recorded as a fault for your plugin, and its change is dropped: the save goes ahead with the values the plugins before it left.
+
+A save has one time budget for all its plugins, shared between `BeforeSaveChange` and the `BeforeSave` check that follows.
