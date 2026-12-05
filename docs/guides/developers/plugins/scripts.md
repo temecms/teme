@@ -59,7 +59,7 @@ A theme's region can wait for a viewport width, and core's own script then fetch
 
 ## Size
 
-A plugin's scripts on one page are measured compressed. Past 20 KB, Teme records a fault for the plugin once for each version. The Plugins screen shows each plugin's declared scripts as their compressed size, on its row and in its consent dialog, whether or not the plugin is enabled, and warns past 20 KB. It never stops the plugin from running.
+A plugin's scripts on one page are measured compressed. Past 20 KB, Teme keeps a fault on the plugin's own row once for each version, written after the page is sent, never while it is drawn. Enabling the plugin again empties it with its other faults. The Plugins screen shows each plugin's declared scripts as their compressed size, on its row and in its consent dialog, whether or not the plugin is enabled, and warns past 20 KB. It never stops the plugin from running.
 
 ## Traps
 
@@ -71,4 +71,4 @@ The size is measured per plugin, not per script, and only the scripts it declare
 
 ## A script written straight into the markup
 
-When a plugin's insertion or card still carries a `<script src>` after cleaning, and the address isn't one of the plugin's own declared scripts, Teme records a fault for the plugin once for each version. The Plugins screen then shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed." The consent dialog can show it only once the plugin has drawn its insertions on a page, so it never shows at a plugin's first enable. The plugin stays enabled, and its markup is drawn as before. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.
+When a plugin's insertion or card still carries a `<script src>` after cleaning, and the address isn't one of the plugin's own declared scripts, Teme keeps a fault on the plugin's own row once for each version, written after the page is sent, never while it is drawn. Enabling the plugin again empties it with its other faults. The Plugins screen then shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed." The consent dialog can show it only once the plugin has drawn its insertions on a page, so it never shows at a plugin's first enable. The plugin stays enabled, and its markup is drawn as before. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.

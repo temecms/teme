@@ -118,8 +118,8 @@ final readonly class PluginsScreen
                 'schedules' => $row->schedules,
                 // How big its declared scripts are, compressed, and whether they pass the budget: a warning, never a block (docs/guides/developers/plugins/scripts.md).
                 'scripts' => ScriptSize::of($this->registry->find($row->name)),
-                // Whether this version was found writing scripts straight into pages, undeclared: a warning on its row and in its consent dialog, never a block.
-                'undeclaredScripts' => UndeclaredScripts::seen($row->name, $row->version),
+                // Whether this version was found writing scripts straight into pages, undeclared, as kept on its row: a warning on its row and in its consent dialog, never a block.
+                'undeclaredScripts' => $record !== null && UndeclaredScripts::recordedIn($record->faults, $row->version),
                 'enabled' => $enabled,
                 'needsAttention' => in_array($row->state, self::NEEDS_ATTENTION, true),
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),

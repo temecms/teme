@@ -2,9 +2,10 @@
 
 /**
  * Plugins that write `<script src>` straight into their markup on a public page instead of declaring
- * the script under contributes.scripts, so Teme can't tell where it is needed. Each is recorded as a
- * fault once per plugin and version, as the scripts' size is, and the Plugins screen warns on its row.
- * It never stops the plugin or its markup (docs/guides/developers/plugins/scripts.md).
+ * the script under contributes.scripts, so Teme can't tell where it is needed. A finding is noted while
+ * the page is drawn and kept on the plugin's row after the page is sent, once per plugin version, by
+ * RecordUndeclaredScripts; the Plugins screen then warns on that row. It never stops the plugin or its
+ * markup (docs/guides/developers/plugins/scripts.md). Scoped to a request.
  *
  * @package Teme
  * @since   next
@@ -17,21 +18,36 @@ namespace App\Domain\Plugins\Scripts;
 
 use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\FoundPlugin;
+use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Plugins\Operations\Input\RecordUndeclaredScriptsInput;
+use App\Domain\Plugins\Operations\RecordUndeclaredScripts;
+use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use Dom\HTMLDocument;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 
-final readonly class UndeclaredScripts
+final class UndeclaredScripts
 {
+    /** The key the finding is kept under among the plugin's faults. */
+    public const string FAULT = 'scripts#undeclared';
+
+    /** What the kept fault says, for whoever reads the plugin's faults. */
+    public const string MESSAGE = 'It writes <script src> into its markup without declaring the script under contributes.scripts.';
+
+    /** @var array<string, array{name: string, version: string}> the plugins found on this page, by name and version */
+    private array $found = [];
+
     public function __construct(
-        private PluginRegistry $registry,
-        private ListenerFaults $faults,
+        private readonly PluginRegistry $registry,
+        private readonly PluginRecords $records,
+        private readonly ListenerFaults $faults,
     ) {}
 
     /**
-     * Records the plugin's fault, once for its version, when its cleaned markup still carries a script
-     * loaded from an address other than one of the plugin's own declared scripts.
+     * Notes the plugin, while the page is drawn, when its cleaned markup still carries a script loaded
+     * from an address other than one of its own declared scripts, unless its enabled row keeps this
+     * version's finding already. Nothing is written here.
      *
      * @param  string  $code  the plugin's code
      * @param  string  $html  the markup as cleaned, as the page draws it
@@ -43,27 +59,56 @@ final readonly class UndeclaredScripts
         }
 
         $plugin = $this->plugin($code);
+        $version = $plugin?->manifest?->version();
+        $record = $plugin === null ? null : $this->enabledRecord($plugin->name);
 
-        if ($plugin === null) {
+        // The enabled rows are read for every page already, so knowing it is kept costs nothing more.
+        if ($plugin === null || $version === null || $record === null || self::recordedIn($record->faults, $version)) {
             return;
         }
 
-        if (Cache::add(self::key($plugin->name, $plugin->manifest?->version() ?? ''), true)) {
-            $this->faults->record($plugin->name, 'scripts#undeclared', self::class, new InvalidArgumentException('It writes <script src> into its markup without declaring the script under contributes.scripts.'));
-        }
+        $this->found[$plugin->name.':'.$version] = ['name' => $plugin->name, 'version' => $version];
     }
 
     /**
-     * Whether this version of the plugin was found writing an undeclared script into a page.
+     * Whether this request's drawing found this version of the plugin writing an undeclared script.
      */
-    public static function seen(string $name, string $version): bool
+    public function foundNow(string $name, string $version): bool
     {
-        return Cache::has(self::key($name, $version));
+        return isset($this->found[$name.':'.$version]);
     }
 
-    private static function key(string $name, string $version): string
+    /**
+     * Keeps what this page found, after it was sent. RecordUndeclaredScripts reads the row under its
+     * lock and writes only when this version isn't kept there yet.
+     */
+    public function record(): void
     {
-        return 'plugin-scripts-undeclared:'.$name.':'.$version;
+        $found = $this->found;
+
+        foreach ($found as $finding) {
+            try {
+                if (app(RecordUndeclaredScripts::class)->execute(new RecordUndeclaredScriptsInput($finding['name'], $finding['version'])) === true) {
+                    $this->faults->record($finding['name'], self::FAULT, self::class, new InvalidArgumentException(self::MESSAGE));
+                }
+            } catch (AuthorizationException) {
+                continue;
+            }
+        }
+
+        $this->found = [];
+    }
+
+    /**
+     * Whether a plugin's kept faults hold the finding for this version.
+     *
+     * @param  array<array-key, mixed>  $faults
+     */
+    public static function recordedIn(array $faults, string $version): bool
+    {
+        $kept = $faults[self::FAULT] ?? null;
+
+        return is_array($kept) && ($kept['version'] ?? null) === $version;
     }
 
     /**
@@ -72,8 +117,7 @@ final readonly class UndeclaredScripts
     private function carriesScript(string $code, string $html): bool
     {
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$html, LIBXML_NOERROR, 'UTF-8');
-        $own = route('teme.plugins.scripts', ['code' => $code, 'file' => 'x'], false);
-        $own = substr($own, 0, -1);
+        $own = substr(route('teme.plugins.scripts', ['code' => $code, 'file' => 'x'], false), 0, -1);
 
         foreach ($document->querySelectorAll('script[src]') as $script) {
             $path = (string) parse_url(trim((string) $script->getAttribute('src')), PHP_URL_PATH);
@@ -84,6 +128,17 @@ final readonly class UndeclaredScripts
         }
 
         return false;
+    }
+
+    private function enabledRecord(string $name): ?PluginRecord
+    {
+        foreach ($this->records->enabled() as $record) {
+            if ($record->name === $name) {
+                return $record;
+            }
+        }
+
+        return null;
     }
 
     private function plugin(string $code): ?FoundPlugin
