@@ -9,6 +9,7 @@ use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\Queries\SettingsForm;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\TestDox;
 use Teme\Seo\Tests\Support\SeoTestCase;
 
@@ -51,5 +52,51 @@ final class SitemapTest extends SeoTestCase
             app()->forgetScopedInstances();
             $this->get('/sitemap.xml')->assertOk();
         }
+    }
+
+    #[TestDox('lists each part the sitemap offers as a switch, and greys a part hidden from search with the reason')]
+    public function test_it_lists_each_part_as_a_switch_and_greys_a_hidden_part_with_the_reason(): void
+    {
+        seoWrite($this->editor, 'Feeding roses');
+        $this->hideFromSearch(['hide_type_page' => true]);
+
+        $this->signIn($this->admin);
+        $this->get('/admin/plugin/seo/settings')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('fields', function (iterable $fields): bool {
+                $parts = collect($fields)->firstWhere('key', 'sitemap_parts');
+
+                $this->assertSame('switches', $parts['type']);
+                $this->assertSame(['sitemap' => true], $parts['enabledWhen']);
+                $this->assertContains(['value' => 'items-post', 'label' => 'Posts', 'note' => null, 'unavailable' => null], $parts['choices']);
+                $this->assertContains(['value' => 'items-page', 'label' => 'Pages', 'note' => null, 'unavailable' => 'Hidden from search in Settings › Search and social'], $parts['choices']);
+
+                return true;
+            }));
+    }
+
+    #[TestDox('leaves a part switched off out of /sitemap.xml, and its address then answers 404')]
+    public function test_it_leaves_a_part_switched_off_out_of_the_sitemap(): void
+    {
+        seoWrite($this->editor, 'Feeding roses');
+
+        $this->assertStringContainsString('/sitemap-items-post.xml', (string) $this->get('/sitemap.xml')->getContent());
+
+        $this->seo->changeSettings(['sitemap_parts' => ['items-post']]);
+        app()->forgetScopedInstances();
+
+        $this->assertStringNotContainsString('/sitemap-items-post.xml', (string) $this->get('/sitemap.xml')->getContent());
+        app()->forgetScopedInstances();
+        $this->get('/sitemap-items-post.xml')->assertNotFound();
+    }
+
+    /**
+     * Hides parts of the site from search in Settings › Search and social.
+     *
+     * @param  array<string, bool>  $values
+     */
+    private function hideFromSearch(array $values): void
+    {
+        $this->seo->changeSettings('seo', $values, $this->admin);
     }
 }

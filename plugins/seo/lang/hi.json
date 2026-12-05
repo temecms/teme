@@ -153,5 +153,8 @@
     "Sitemap": "साइटमैप",
     "Which parts of your site the sitemap lists.": "साइटमैप आपकी साइट के कौन-से हिस्से सूचीबद्ध करता है।",
     "List my site in a sitemap": "मेरी साइट को साइटमैप में सूचीबद्ध करें",
-    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "इसे बंद करें और /sitemap.xml हट जाता है। तब robots.txt अपनी Sitemap पंक्ति हटा देता है।"
+    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "इसे बंद करें और /sitemap.xml हट जाता है। तब robots.txt अपनी Sitemap पंक्ति हटा देता है।",
+    "What it lists": "इसमें क्या सूचीबद्ध है",
+    "Anything hidden from search engines is left out anyway.": "सर्च इंजन से छिपी कोई भी चीज़ वैसे भी शामिल नहीं होती।",
+    "Hidden from search in Settings › Search and social": "सेटिंग्स › सर्च और सोशल में सर्च से छिपा हुआ"
 }

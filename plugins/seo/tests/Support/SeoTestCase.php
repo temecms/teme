@@ -28,6 +28,11 @@ abstract class SeoTestCase extends TemeTestCase
     {
         parent::setUp();
 
+        // The sitemap socket arrives in Teme 1.16 (issue 585); until the release stamps its @since, a build reports an older version.
+        if (version_compare((string) config('teme.version'), '1.16.0', '<')) {
+            config(['teme.version' => '1.16.0']);
+        }
+
         $this->admin = $this->person('administrator');
         $this->editor = $this->person('editor');
         $this->seo = $this->plugin(dirname(__DIR__, 2))->enable($this->admin);

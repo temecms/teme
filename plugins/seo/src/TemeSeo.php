@@ -34,11 +34,15 @@ use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Lists\HasListColumns;
 use Teme\Contracts\Lists\ListColumn;
 use Teme\Contracts\Plugins\Plugin;
+use Teme\Contracts\Settings\OffersSettingChoices;
 use Teme\Contracts\Settings\SecretReader;
+use Teme\Contracts\Settings\SettingChoice;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
 use Teme\Contracts\Sitemaps\SitemapChoice;
+use Teme\Contracts\Sitemaps\SitemapPart;
 use Teme\Contracts\Sitemaps\SitemapParts;
+use Teme\Contracts\Sitemaps\SitemapPartsReader;
 use Teme\Seo\Ai\AskAiForLinks;
 use Teme\Seo\Ai\RewriteForKeyphrase;
 use Teme\Seo\Area\SeoArea;
@@ -56,7 +60,7 @@ use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 use Teme\Seo\Storage\SuggestionStore;
 
-final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColumns, HasPluginArea, Plugin, PluginHasJobs
+final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColumns, HasPluginArea, OffersSettingChoices, Plugin, PluginHasJobs
 {
     /** The plugin's settings group. */
     public const string SETTINGS = 'plugin.seo';
@@ -74,6 +78,7 @@ final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColu
         private readonly SiteAi $ai,
         private readonly SettingsReader $settings,
         private readonly SecretReader $secrets,
+        private readonly SitemapPartsReader $sitemapParts,
     ) {
         $this->index = new ItemIndex;
         $this->suggestions = new SuggestionStore;
@@ -152,10 +157,32 @@ final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColu
 
     /**
      * The Sitemap section's choice: the sitemap off when its main switch
-     * is, and otherwise every part core offers.
+     * is, and otherwise every part core offers but those switched off.
      */
     public function sitemapParts(SitemapParts $offered): SitemapChoice
     {
-        return $this->settings->bool(self::SETTINGS, 'sitemap') ? SitemapChoice::all() : SitemapChoice::off();
+        if (! $this->settings->bool(self::SETTINGS, 'sitemap')) {
+            return SitemapChoice::off();
+        }
+
+        return SitemapChoice::leaveOut(...array_values(array_intersect($this->settings->stringList(self::SETTINGS, 'sitemap_parts'), $offered->names())));
+    }
+
+    /**
+     * The Sitemap section's switches: one a part core lists now, then each
+     * part Search and social hides, switched off and greyed with the reason.
+     *
+     * @return list<SettingChoice>
+     */
+    public function settingChoices(string $key): array
+    {
+        if ($key !== 'sitemap_parts') {
+            return [];
+        }
+
+        return [
+            ...array_map(fn (SitemapPart $part): SettingChoice => new SettingChoice($part->name(), $part->label), $this->sitemapParts->listed()->parts),
+            ...array_map(fn (SitemapPart $part): SettingChoice => new SettingChoice($part->name(), $part->label, unavailable: __('Hidden from search in Settings › Search and social')), $this->sitemapParts->hidden()->parts),
+        ];
     }
 }

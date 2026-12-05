@@ -153,5 +153,8 @@
     "Sitemap": "Sitemap",
     "Which parts of your site the sitemap lists.": "Quali parti del tuo sito elenca la sitemap.",
     "List my site in a sitemap": "Elenca il mio sito in una sitemap",
-    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "Disattivalo e /sitemap.xml scompare. robots.txt toglie allora la sua riga Sitemap."
+    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "Disattivalo e /sitemap.xml scompare. robots.txt toglie allora la sua riga Sitemap.",
+    "What it lists": "Cosa elenca",
+    "Anything hidden from search engines is left out anyway.": "Ciò che è nascosto ai motori di ricerca resta comunque fuori.",
+    "Hidden from search in Settings › Search and social": "Nascosto alla ricerca in Impostazioni › Ricerca e social"
 }
