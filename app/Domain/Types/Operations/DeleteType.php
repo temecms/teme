@@ -2,7 +2,7 @@
 
 /**
  * Removes one of the site's own content types when it has no items, trashed
- * ones included (I-411). Its screens, settings, fields, own permissions and
+ * ones included. Its screens, settings, fields, own permissions and
  * archive page's addresses go with it.
  *
  * @package Teme
