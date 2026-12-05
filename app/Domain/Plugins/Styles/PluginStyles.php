@@ -33,7 +33,8 @@ final class PluginStyles
 
     /**
      * Each stylesheet to link, as its key (`code:output`) and its address with its version,
-     * in the order the outputs were drawn; none when nothing drawn has a sheet that can be served.
+     * in the order the outputs were drawn, those drawn only in a region that waits for a width
+     * after, so it is styled the moment it fills; none when nothing drawn has a sheet that can be served.
      *
      * @return list<array{key: string, href: string}>
      */
@@ -50,7 +51,7 @@ final class PluginStyles
 
         $linked = [];
 
-        foreach ($this->usage->entries() as $entry) {
+        foreach ([...$this->usage->entries(), ...$this->usage->waiting()] as $entry) {
             $name = $codes[$entry['code']] ?? null;
             $manifest = $name === null ? null : ($this->registry->all()[$name]->manifest ?? null);
 

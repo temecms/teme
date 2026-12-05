@@ -39,9 +39,9 @@ beforeEach(function (): void {
     $this->themes = null;
 
     // The cardbox fixture, with a stylesheet and a built script for its note card.
-    $this->enable = function (array $capabilities = ['pages.insert', 'site.scripts']): void {
+    $this->enable = function (array $capabilities = ['pages.insert', 'site.scripts'], array $extra = []): void {
         $cardbox = json_decode((string) file_get_contents(PluginFixtures::path('cardbox').'/teme-plugin.json'), true, flags: JSON_THROW_ON_ERROR);
-        $contributes = [...$cardbox['contributes'], ...(in_array('site.scripts', $capabilities, true) ? ['scripts' => [['output' => 'card:note', 'file' => 'dist/note.js']]] : [])];
+        $contributes = [...$cardbox['contributes'], ...(in_array('site.scripts', $capabilities, true) ? ['scripts' => [['output' => 'card:note', 'file' => 'dist/note.js']]] : []), ...$extra];
 
         PluginFixtures::use(PluginFixtures::copy('cardbox', ['capabilities' => $capabilities, 'contributes' => $contributes], [], [
             'dist/note.js' => 'document.documentElement.dataset.note = "1";',
@@ -53,8 +53,8 @@ beforeEach(function (): void {
     };
 
     // Publishes the half-page region, which waits for a width, with these nodes.
-    $this->place = function (array $nodes): void {
-        $region = regionCreate($this->admin, 'wide', 'half-page');
+    $this->place = function (array $nodes, string $name = 'half-page'): void {
+        $region = regionCreate($this->admin, 'wide', $name);
         regionSave($region, $this->admin, $nodes);
         listsPublish($region, $this->admin);
     };
@@ -80,6 +80,34 @@ it('carries the stylesheet and script of a plugin card it drew, in a template co
         ->toMatch('#<template data-teme-assets><link rel="stylesheet" href="[^"]*/_teme/plugins/cardbox/dist/note\.css\?v=[0-9a-f]+" data-teme-plugin-style="cardbox:card:note">#')
         ->toMatch('#<script type="module" src="[^"]*/_teme/plugin-scripts/cardbox/dist/note\.js\?v=[0-9a-f]+" data-teme-plugin-script="cardbox:card:note"></script></template>#')
         ->and(substr_count($html, 'data-teme-assets'))->toBe(1);
+});
+
+it('leaves the script of a card only that region draws to the region, and links its stylesheet in the page', function (): void {
+    ($this->enable)();
+    ($this->place)([($this->note)()]);
+    pageArticle($this->admin, 'A story');
+
+    expect((string) addrGet('/a-story/')->assertOk()->getContent())
+        ->toContain('data-teme-plugin-style="cardbox:card:note"')
+        ->not->toContain('data-teme-plugin-script="cardbox:card:note"');
+});
+
+it('links the script in the page when the page itself draws the same card too', function (): void {
+    ($this->enable)();
+    ($this->place)([($this->note)()]);
+    ($this->place)([($this->note)()], 'after-content');
+    pageArticle($this->admin, 'A story');
+
+    expect(substr_count((string) addrGet('/a-story/')->assertOk()->getContent(), 'data-teme-plugin-script="cardbox:card:note"'))->toBe(1);
+});
+
+it('lets the agreed csp origin of a script the region will add into the page’s policy', function (): void {
+    config(['teme.public_csp' => 'enforce']);
+    ($this->enable)(['pages.insert', 'site.scripts'], ['csp' => ['connect' => ['api.example.test']]]);
+    ($this->place)([($this->note)()]);
+    pageArticle($this->admin, 'A story');
+
+    expect(addrGet('/a-story/')->assertOk()->headers->get('Content-Security-Policy'))->toMatch('/connect-src[^;]*https:\/\/api\.example\.test/');
 });
 
 it('carries no script for a plugin without site.scripts, its stylesheet still', function (): void {
