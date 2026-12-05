@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.15.2] — 2026-12-05
+
+### Fixed
+
+- **A bubble under a link:** clicking into a link opens a small bubble right under it, saying where the link goes (the item's title and kind, or the outside address), with Edit, Remove and Open. Edit changes the target in the same place, and Open takes an internal link to the item's public page. Ctrl+K opens the link form at the selection, or writes the chosen link at the caret when nothing is selected; Ctrl+Shift+K removes the link; Esc closes the bubble from any of its buttons and returns to the text. Internal links still store only the target's id (#9).
+- **The notice after Publish:** the editor says "Published." or "Updated." in a toast, with a link to view the item that says it opens in a new tab, and the side panel no longer jumps when it lands. The missing-alt-text warning stays in the Checks list, where Show scrolls to the image (#14).
+- **Tags:** a comma adds the tag typed so far, and a pasted list such as "a, b, c" adds each tag (#13).
+- **Compare versions:** changed words are marked more clearly, in light, dark and high contrast (#11).
+- **Pasted pictures:** a picture pasted from the clipboard that can't be taken in is reported instead of dropped without a word (#8).
+
 ## [1.15.1] — 2026-12-05
 
 ### Fixed
