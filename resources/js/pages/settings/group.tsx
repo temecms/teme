@@ -818,7 +818,7 @@ export default function SettingsGroup({
 
     return (
         <>
-            <Head title={`${heading.label} settings`} />
+            <Head title={__(':name settings', { name: heading.label })} />
             {pluginScripts !== null && approval.password}
 
             <SettingsPage

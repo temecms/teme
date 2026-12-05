@@ -59,6 +59,10 @@ function Section({ id, children }: { id: string; children: ReactNode }) {
  */
 export default function TypesShow(page: TypePage) {
     const title = page.mode === 'new' ? __('New type') : page.type.plural;
+    const tabTitle =
+        page.mode === 'new'
+            ? __('New type')
+            : __('Type: :name', { name: page.type.plural });
     const items = itemsPhrase(page.items, page.trashed);
     const siteCrumb = useSectionCrumb('site');
 
@@ -97,7 +101,7 @@ export default function TypesShow(page: TypePage) {
                 </>
             }
         >
-            <Head title={title} />
+            <Head title={tabTitle} />
 
             <div className="grid gap-4">
                 {page.mode === 'view' && <CodeNote page={page} />}

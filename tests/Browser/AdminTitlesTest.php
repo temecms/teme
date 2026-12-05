@@ -23,6 +23,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RouteEntry;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -109,12 +110,21 @@ function titlesAdminPaths(mixed $test, User $admin): array
 it('ends every admin screen\'s tab with the site title, after a page part of its own', function (): void {
     $post = aiDraft($this->admin, 'The ferry is late.', 'Fares rise on Monday.');
     $source = ImportRecords::source(['created_by' => $this->admin->id]);
-    $paths = [
-        ...titlesAdminPaths($this, $this->admin),
-        "/admin/content/{$post->id}/edit",
-        "/admin/tools/import/{$source}",
-        '/admin/plugin/placard',
+    $menu = navCreate($this->admin, 'Harbour menu');
+    $author = User::factory()->create(['name' => 'Bea Author'])->assignRole('author');
+    DB::table('placard_ads')->insert(['name' => 'Ferry banner', 'status' => 'active', 'impressions' => 10, 'data' => json_encode(['location' => 'between_items', 'versions' => [['label' => 'Wide', 'code' => '<div>Ad</div>', 'weight' => 1]], 'types' => [], 'terms' => []]), 'created_at' => now(), 'updated_at' => now()]);
+    $ad = (string) DB::table('placard_ads')->where('name', 'Ferry banner')->value('id');
+    $things = [
+        "/admin/content/{$post->id}/edit" => 'Edit: Harbour news',
+        "/admin/tools/import/{$source}" => 'Import '.parse_url(ImportRecords::ADDRESS, PHP_URL_HOST),
+        "/admin/navigation/{$menu->id}" => 'Edit: Harbour menu',
+        '/admin/types/post' => 'Type: Posts',
+        '/admin/taxonomies/category' => 'Taxonomy: Categories',
+        "/admin/plugin/placard/records/ad/{$ad}" => 'Edit: Ferry banner · Placard',
+        // A person's own page: the content they wrote, from the Author filter.
+        "/admin/posts?author={$author->id}" => 'Posts',
     ];
+    $paths = [...titlesAdminPaths($this, $this->admin), '/admin/plugin/placard', ...array_keys($things)];
 
     // Enough of the admin that a route list gone wrong shows here.
     expect(count($paths))->toBeGreaterThan(30);
@@ -127,9 +137,12 @@ it('ends every admin screen\'s tab with the site title, after a page part of its
         $titles[$path] = titlesFor($page, 'The Garden City Ledger');
     }
 
-    expect($titles['/admin'])->toBe('Home - The Garden City Ledger')
-        ->and($titles["/admin/content/{$post->id}/edit"])->toStartWith('Edit: ')
-        ->and($titles["/admin/tools/import/{$source}"])->toBe('Import '.parse_url(ImportRecords::ADDRESS, PHP_URL_HOST).' - The Garden City Ledger');
+    expect($titles['/admin'])->toBe('Home - The Garden City Ledger');
+
+    // A screen about one thing names it with its kind, never by its bare name.
+    foreach ($things as $path => $part) {
+        expect($titles[$path])->toBe("{$part} - The Garden City Ledger");
+    }
 });
 
 it('names the site\'s new title in the tab as soon as it is saved, without a reload', function (): void {
@@ -148,13 +161,31 @@ it('names the site\'s new title in the tab as soon as it is saved, without a rel
     $page->assertScript('window.titlesSamePage === true');
 });
 
-it('names the site on the pages before sign-in', function (): void {
-    $page = visit('/admin/login');
-    expect(titlesFor($page, 'The Garden City Ledger'))->toBe('Sign in - The Garden City Ledger');
+it('names the site on every page before sign-in', function (string $which, string $part): void {
+    $signIn = function (User $person): mixed {
+        return visit('/admin/login')
+            ->type('email', $person->email)
+            ->type('password', 'password')
+            ->click('[data-test="login-button"]');
+    };
 
-    cmNavigate($page, '/admin/forgot-password');
-    expect(titlesFor($page, 'The Garden City Ledger'))->toBe('Forgotten your password? - The Garden City Ledger');
+    $page = match ($which) {
+        'sign in' => visit('/admin/login'),
+        'forgotten password' => visit('/admin/forgot-password'),
+        'reset password' => visit(route('password.reset', ['token' => 'a-token', 'email' => $this->admin->email], false)),
+        'accept an invitation' => visit(route('invitation.show', ['token' => 'a-token', 'email' => 'new@example.com'], false)),
+        'two-factor' => $signIn(User::factory()->withTwoFactor()->create()->assignRole('editor'))->assertPathIs('/admin/two-factor-challenge'),
+        'verify email' => cmNavigate($signIn(User::factory()->unverified()->create()->assignRole('editor')), route('verification.notice', [], false)),
+        'confirm password' => cmNavigate($signIn($this->admin)->assertPathIs('/admin'), route('password.confirm', [], false)),
+    };
 
-    cmNavigate($page, '/admin/reset-password/a-token?email=ada%40example.com');
-    expect(titlesFor($page, 'The Garden City Ledger'))->toBe('Reset your password - The Garden City Ledger');
-});
+    expect(titlesFor($page, 'The Garden City Ledger'))->toBe("{$part} - The Garden City Ledger");
+})->with([
+    ['sign in', 'Sign in'],
+    ['forgotten password', 'Forgotten your password?'],
+    ['reset password', 'Reset your password'],
+    ['accept an invitation', 'You’re invited'],
+    ['two-factor', 'Two-factor sign-in'],
+    ['verify email', 'Check your email'],
+    ['confirm password', 'Confirm your password'],
+]);
