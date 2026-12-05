@@ -182,8 +182,10 @@ export default function ContentEdit(page: ContentEditPage) {
               );
 
     const [title, setTitle] = useState(session.title);
+    // Moves when a plugin changed a Save draft, so the Details controls show what was stored.
+    const [storedVersion, setStoredVersion] = useState(0);
     // A canonical naming an item gone from the site is let go as the editor
-    // opens: the server refuses to save one, which would stop every save (I-292).
+    // opens: the server refuses to save one, which would stop every save.
     const [values, setValues] = useState<Record<string, unknown>>(() =>
         withoutGoneCanonical(session.fields, page.seo.canonicalItem),
     );
@@ -244,6 +246,7 @@ export default function ContentEdit(page: ContentEditPage) {
                         ? 'region'
                         : (type?.singular ?? 'item').toLowerCase(),
             },
+            siteUrl: page.siteUrl,
         }),
         [
             media,
@@ -253,6 +256,7 @@ export default function ContentEdit(page: ContentEditPage) {
             session.id,
             themeRegion,
             type,
+            page.siteUrl,
         ],
     );
 
@@ -315,7 +319,22 @@ export default function ContentEdit(page: ContentEditPage) {
         // Pending while the typed address differs from the saved one; an
         // emptied field is sent as '' and takes the server's address on Save.
         sidePending: slug !== savedSlug,
-        // A first title may have given the draft its address (I-425). Never
+        // A Save draft a plugin changed: the editor shows what was stored,
+        // so the next autosave keeps it, and says so under "Saved.".
+        onSaved: ({ warnings, stored }) => {
+            if (stored !== null) {
+                setTitle(stored.title);
+                setValues((current) => ({ ...current, ...stored.fields }));
+                // The Details controls keep what was typed: drawn again, they show what was stored.
+                setStoredVersion((current) => current + 1);
+                setFieldErrors({});
+            }
+
+            if (warnings.length > 0) {
+                setNotice([__('Saved.'), ...warnings].join('\n'));
+            }
+        },
+        // A first title may have given the draft its address. Never
         // overwrite a pending typed address the person has not saved yet.
         onSlug: (next, sent) => {
             // A save that carried the typed address (even an emptied one)
@@ -368,11 +387,12 @@ export default function ContentEdit(page: ContentEditPage) {
      */
     const checkpoint = async (
         withDraftAddress = false,
+        askPlugins = false,
     ): Promise<string | null> => {
         const address =
             withDraftAddress && !live && slug !== savedSlug ? slug : undefined;
 
-        return checkpointOnly(address);
+        return checkpointOnly(address, askPlugins);
     };
 
     // A failed autosave stays on screen as one notice until a save succeeds.
@@ -509,7 +529,8 @@ export default function ContentEdit(page: ContentEditPage) {
             if ((event.ctrlKey || event.metaKey) && event.key === 's') {
                 event.preventDefault();
                 // Draft Save carries a pending address; a live Save does not.
-                void checkpoint(!live);
+                // It is Save draft, so plugins may change it (issue 781).
+                void checkpoint(!live, true);
             }
 
             if (
@@ -706,10 +727,10 @@ export default function ContentEdit(page: ContentEditPage) {
 
         // The result is a toast with the way to see it; the images without alt
         // text are the Checks list's to say, never part of this message. A
-        // plugin's warning goes through with the save, so its sentence is shown beside it.
+        // plugin's warning goes through with the save, so each sentence is shown on its own line beside it.
         showToast({
             type: 'success',
-            message: [published, ...warnings].join(' '),
+            message: [published, ...warnings].join('\n'),
             action: {
                 label: __('View :type', {
                     type: (type?.singular ?? __('Item')).toLowerCase(),
@@ -1536,7 +1557,7 @@ export default function ContentEdit(page: ContentEditPage) {
                             onChangeSlug={changeSlug}
                             slugProblem={slugProblem}
                             saveDisabled={saving.state === 'stale'}
-                            onSave={() => void checkpoint(!live)}
+                            onSave={() => void checkpoint(!live, true)}
                             onPreview={
                                 themeRegion === null ? openPreview : null
                             }
@@ -1770,6 +1791,7 @@ export default function ContentEdit(page: ContentEditPage) {
                         </section>
 
                         <DetailsSection
+                            key={storedVersion}
                             fields={fields}
                             values={values}
                             onChange={setValue}

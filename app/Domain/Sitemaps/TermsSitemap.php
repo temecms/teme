@@ -26,7 +26,7 @@ use App\Domain\Sitemaps\Queries\ListedItems;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\DB;
 
-final readonly class TermsSitemap implements SitemapProvider
+final readonly class TermsSitemap implements HidesFromSearch, SitemapProvider
 {
     public const string PREFIX = 'terms-';
 
@@ -67,22 +67,49 @@ final readonly class TermsSitemap implements SitemapProvider
 
     public function names(): array
     {
-        $addresses = AddressSettings::current();
         $names = [];
 
-        foreach ($this->taxonomies->all() as $taxonomy) {
-            $types = ListingTypes::usingTaxonomy($taxonomy->key);
-
-            if ($types === [] || ! $taxonomy->public || ! $addresses->hasBase($taxonomy->key) || TitlesAndListing::hidesTaxonomy($taxonomy->key)) {
+        foreach ($this->addressed() as $taxonomy => $types) {
+            if (TitlesAndListing::hidesTaxonomy($taxonomy)) {
                 continue;
             }
 
-            if (DB::selectOne('SELECT EXISTS (SELECT 1 '.self::listed(count($types), $taxonomy->key).') AS found', [$taxonomy->key, ...$types])?->found === true) {
-                $names[] = self::PREFIX.$taxonomy->key;
+            if (DB::selectOne('SELECT EXISTS (SELECT 1 '.self::listed(count($types), $taxonomy).') AS found', [$taxonomy, ...$types])?->found === true) {
+                $names[] = self::PREFIX.$taxonomy;
             }
         }
 
         return $names;
+    }
+
+    public function hiddenFromSearch(): array
+    {
+        return array_values(array_map(
+            fn (string $taxonomy): string => self::PREFIX.$taxonomy,
+            array_filter(array_keys($this->addressed()), TitlesAndListing::hidesTaxonomy(...)),
+        ));
+    }
+
+    /**
+     * The public taxonomies with an address base that a listed type uses,
+     * each with those types: those a child may list.
+     *
+     * @return array<string, non-empty-list<string>>
+     */
+    private function addressed(): array
+    {
+        $addresses = AddressSettings::current();
+        $found = [];
+
+        foreach ($this->taxonomies->all() as $taxonomy) {
+            $types = ListingTypes::usingTaxonomy($taxonomy->key);
+
+            if ($types !== [] && $taxonomy->public && $addresses->hasBase($taxonomy->key)) {
+                $found[$taxonomy->key] = $types;
+            }
+        }
+
+        return $found;
     }
 
     public function starts(string $name): array

@@ -1,5 +1,8 @@
 import { CheckIcon, ChevronDown } from 'lucide-react';
-import { ScriptSizeLine } from '@/components/plugins/script-size-line';
+import {
+    ScriptSizeLine,
+    UndeclaredScriptsLine,
+} from '@/components/plugins/script-size-line';
 import {
     Collapsible,
     CollapsibleContent,
@@ -214,6 +217,10 @@ export function ConsentDialog({
                         <ScriptSizeLine
                             scripts={plugin.scripts}
                             testId="consent-scripts"
+                        />
+                        <UndeclaredScriptsLine
+                            undeclared={plugin.undeclaredScripts}
+                            testId="consent-undeclared-scripts"
                         />
 
                         {plugin.shown.capabilities.includes('ai') && (

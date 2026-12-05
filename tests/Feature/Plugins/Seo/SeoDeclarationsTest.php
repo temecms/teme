@@ -95,7 +95,7 @@ it('says in the consent what each declaration may do, on the plugins screen and 
     $row = collect($this->actingAs($admin)->get('/admin/plugins')->assertOk()->viewData('page')['props']['plugins'])->firstWhere('name', 'tests/seokit');
     $lines = [
         'Add tags that search engines and social sites read, and structured data, to the head of your site’s public pages',
-        'Add its own sitemaps to your site’s sitemap index',
+        'Add its own sitemaps to your site’s sitemap, and choose which parts it lists, or turn it off.',
         'Check the Posts, Pages you edit and show what it finds beside the editor’s own checks: Focus keyphrase, Text length.',
         'Add a tab, “SEO Kit”, to Search and social for Posts, whose values are saved with each item.',
         'Its sitemaps: News.',

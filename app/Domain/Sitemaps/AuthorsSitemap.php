@@ -23,7 +23,7 @@ use App\Domain\Seo\TitlesAndListing;
 use App\Domain\Sitemaps\Queries\ListedItems;
 use Illuminate\Support\Facades\DB;
 
-final readonly class AuthorsSitemap implements SitemapProvider
+final readonly class AuthorsSitemap implements HidesFromSearch, SitemapProvider
 {
     public const string NAME = 'authors';
 
@@ -84,6 +84,11 @@ final readonly class AuthorsSitemap implements SitemapProvider
         [$listed, $bindings] = self::listed($types);
 
         return DB::selectOne("SELECT EXISTS (SELECT 1 FROM ({$listed}) listed) AS found", $bindings)?->found === true ? [self::NAME] : [];
+    }
+
+    public function hiddenFromSearch(): array
+    {
+        return ListingTypes::withArchive() !== [] && TitlesAndListing::hidesAuthors() ? [self::NAME] : [];
     }
 
     /**

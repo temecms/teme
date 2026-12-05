@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { __ } from '@/lib/i18n';
-import { visibleKeys } from '@/lib/visible-when';
+import { shows, visibleKeys } from '@/lib/visible-when';
 import type {
     FieldDefinition,
     PluginActionOffer,
@@ -55,12 +55,14 @@ export function SettingsConditions({
 }: {
     fields: FieldDefinition[];
     values: Record<string, unknown>;
-    children: (shown: Set<string>) => ReactNode;
+    children: (shown: Set<string>, enabled: Set<string>) => ReactNode;
 }) {
     const ref = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(values);
     const conditional = fields.some(
-        (field) => Object.keys(field.visibleWhen ?? {}).length > 0,
+        (field) =>
+            Object.keys(field.visibleWhen ?? {}).length > 0 ||
+            Object.keys(field.enabledWhen ?? {}).length > 0,
     );
 
     const follow = useCallback(() => {
@@ -95,8 +97,39 @@ export function SettingsConditions({
             onChange={conditional ? follow : undefined}
             onClick={conditional ? () => queueMicrotask(follow) : undefined}
         >
-            {children(shown)}
+            {children(
+                shown,
+                new Set(
+                    fields
+                        .filter((field) =>
+                            shows(field.enabledWhen ?? {}, current),
+                        )
+                        .map((field) => field.key),
+                ),
+            )}
         </div>
+    );
+}
+
+/**
+ * A setting a condition greys: shown, but switched off like a
+ * hidden one, so the browser sends nothing and the server leaves it as stored.
+ */
+export function Greyed({
+    greyed,
+    children,
+}: {
+    greyed: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <fieldset
+            disabled={greyed}
+            className="contents"
+            data-test={greyed ? 'setting-greyed' : undefined}
+        >
+            {children}
+        </fieldset>
     );
 }
 

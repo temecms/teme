@@ -149,5 +149,12 @@
     "Without a featured image": "Sem imagem destacada",
     "Yes": "Sim",
     "Clicks by day": "Cliques por dia",
-    "Impressions by day": "Impressões por dia"
+    "Impressions by day": "Impressões por dia",
+    "Sitemap": "Sitemap",
+    "Which parts of your site the sitemap lists.": "Quais partes do seu site o sitemap lista.",
+    "List my site in a sitemap": "Listar meu site em um sitemap",
+    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "Desligue isto e o /sitemap.xml deixa de existir. O robots.txt então remove sua linha Sitemap.",
+    "What it lists": "O que ele lista",
+    "Anything hidden from search engines is left out anyway.": "O que está oculto dos buscadores fica de fora de qualquer forma.",
+    "Hidden from search in Settings › Search and social": "Oculto da busca em Configurações › Busca e redes sociais"
 }

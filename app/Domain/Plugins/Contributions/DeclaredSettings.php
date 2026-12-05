@@ -163,6 +163,8 @@ final class DeclaredSettings
             'term' => Setting::term($key, $label, $description, $version, self::text($declared, 'taxonomy'), ($declared['multiple'] ?? false) === true),
             'type' => Setting::contentType($key, $label, $description, $version, ($declared['multiple'] ?? false) === true),
             'code' => Setting::code($key, $label, $description, $version),
+            // Its switches, which the plugin gives when the page opens.
+            'switches' => Setting::switches($key, $label, $description, $version),
             // Its fields one level down, built by the same rules (docs/plans/plugin-sockets-2.md, A5).
             'repeater' => Setting::repeater($key, $label, $description, $version, array_map(
                 fn (mixed $field): Setting => self::setting("{$group}.{$key}", is_array($field) ? $field : [], $version),
@@ -217,6 +219,12 @@ final class DeclaredSettings
             /** @var array<string, scalar|list<scalar>> $conditions */
             $conditions = $declared['visibleWhen'];
             $setting = $setting->visibleWhen($conditions);
+        }
+
+        if (is_array($declared['enabledWhen'] ?? null) && $declared['enabledWhen'] !== []) {
+            /** @var array<string, scalar|list<scalar>> $conditions */
+            $conditions = $declared['enabledWhen'];
+            $setting = $setting->enabledWhen($conditions);
         }
 
         if (is_string($declared['section'] ?? null)) {

@@ -149,5 +149,12 @@
     "Without a featured image": "アイキャッチ画像なし",
     "Yes": "はい",
     "Clicks by day": "日別クリック数",
-    "Impressions by day": "日別インプレッション"
+    "Impressions by day": "日別インプレッション",
+    "Sitemap": "サイトマップ",
+    "Which parts of your site the sitemap lists.": "サイトマップに載せるサイトの部分。",
+    "List my site in a sitemap": "サイトをサイトマップに載せる",
+    "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.": "オフにすると /sitemap.xml はなくなり、robots.txt から Sitemap の行が消えます。",
+    "What it lists": "載せるもの",
+    "Anything hidden from search engines is left out anyway.": "検索エンジンから隠しているものは、いずれにせよ載りません。",
+    "Hidden from search in Settings › Search and social": "設定 › 検索とソーシャル で検索から隠しています"
 }

@@ -230,8 +230,9 @@ export function RegionPanel({
             manifest,
             addMedia,
             uploadedFor: { id: session.id, noun: 'region' },
+            siteUrl: page.siteUrl,
         }),
-        [media, loading, manifest, addMedia, session.id],
+        [media, loading, manifest, addMedia, session.id, page.siteUrl],
     );
 
     const rows = useMemo(

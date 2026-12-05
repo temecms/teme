@@ -12,9 +12,12 @@ use Teme\Contracts\Head\HeadMeta;
 use Teme\Contracts\Head\HeadPage;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Plugins\Plugin;
+use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
 use Teme\Contracts\Sitemaps\HasSitemaps;
 use Teme\Contracts\Sitemaps\PluginSitemap;
+use Teme\Contracts\Sitemaps\SitemapChoice;
 use Teme\Contracts\Sitemaps\SitemapEntry;
+use Teme\Contracts\Sitemaps\SitemapParts;
 use Teme\Contracts\StructuredData\GraphNode;
 use Teme\Contracts\StructuredData\HasStructuredData;
 
@@ -22,7 +25,7 @@ use Teme\Contracts\StructuredData\HasStructuredData;
  * The handbook's SEO example: every socket an SEO plugin plugs into, each
  * answering from what core hands it and nothing else.
  */
-final class SeoPlugin implements HasEditorChecks, HasHeadMeta, HasSitemaps, HasStructuredData, Plugin
+final class SeoPlugin implements ChoosesSitemapParts, HasEditorChecks, HasHeadMeta, HasSitemaps, HasStructuredData, Plugin
 {
     public function register(Hooks $hooks): void {}
 
@@ -75,5 +78,10 @@ final class SeoPlugin implements HasEditorChecks, HasHeadMeta, HasSitemaps, HasS
                 return [SitemapEntry::path('/start-here/'), SitemapEntry::path('/pricing/')];
             }
         }];
+    }
+
+    public function sitemapParts(SitemapParts $offered): SitemapChoice
+    {
+        return SitemapChoice::leaveOut('terms-tag', 'authors');
     }
 }

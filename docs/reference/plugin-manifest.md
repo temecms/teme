@@ -66,7 +66,7 @@
 | `contributes.types` | string | no | The path, inside the plugin, of a teme-types file, version 1, as Settings › Types exports: the content types, taxonomies and fields the plugin brings. They work while the plugin is enabled. | ^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.json$ |
 | `contributes.settings` | array | no | Settings the plugin declares. |  |
 | `contributes.settings[].key` | string | yes | The setting's key. | ^[a-z][a-z0-9_]{1,40}$ |
-| `contributes.settings[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "secret", "color", "person", "time", "term", "type", "code", "repeater" |
+| `contributes.settings[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "secret", "color", "person", "time", "term", "type", "code", "repeater", "switches" |
 | `contributes.settings[].label` | string | yes | The name people see. |  |
 | `contributes.settings[].description` | string | yes | What the setting does. |  |
 | `contributes.settings[].default` |  | no | The value before anyone changes it; any JSON value. |  |
@@ -82,6 +82,7 @@
 | `contributes.settings[].generate` | integer | no | For a secret: the length of a random key the settings page generates for it, shown once. |  |
 | `contributes.settings[].section` | string | no | The id of the settingsSections entry the setting sits in. |  |
 | `contributes.settings[].visibleWhen` | object | no | Shows the setting only while every earlier setting named has this value, or one of a list of values. |  |
+| `contributes.settings[].enabledWhen` | object | no | Lets the setting be changed only while every earlier setting named has this value, or one of a list of values; otherwise it shows greyed and keeps its value. |  |
 | `contributes.settings[].fields` | array | no | A repeater's fields, one item's worth: scalar types and code. |  |
 | `contributes.settings[].minItems` | integer | no | A repeater's fewest items. |  |
 | `contributes.settings[].maxItems` | integer | no | A repeater's most items. |  |

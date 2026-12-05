@@ -1,15 +1,33 @@
+import { useHttp } from '@inertiajs/react';
 import type { ReactNodeViewProps } from '@tiptap/react';
-import { AlertTriangle } from 'lucide-react';
-import { useId, useState } from 'react';
+import { AlertTriangle, Link as LinkIcon } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import LinkedContentController from '@/actions/App/Http/Admin/Contents/LinkedContentController';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { SelectField } from '@/components/ui/select-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { __ } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
+import { shownTitle } from '@/lib/titles';
 import { cn } from '@/lib/utils';
+import type { LinkedContent } from '@/types';
+import {
+    imageLinkAllowed,
+    isFragment,
+    isSitePath,
+    linkTarget,
+} from '../link-address';
+import { LinkForm } from '../link-popover';
 import { useMediaPicker } from '../pick-media';
 import type { MediaPickerOptions } from '../pick-media';
 import { CardField, CardFrame, TextSetting } from './card-frame';
@@ -32,6 +50,10 @@ type ImageAttrs = {
     caption: string | null;
     credit: string | null;
     width: string | null;
+    /** Where the image links, as a text link stores it, or null. */
+    href?: string | null;
+    newTab?: boolean | null;
+    sponsored?: boolean | null;
 };
 
 const WIDTHS: Record<string, string> = {
@@ -82,6 +104,7 @@ export function ImageCard({
     );
     const missingAlt = item !== undefined && isMissingAlt(attrs, item);
     const widths = optionsFor(manifest, 'image', 'width');
+    const href = attrs.href ?? '';
 
     return (
         <>
@@ -101,24 +124,30 @@ export function ImageCard({
                 onRemove={deleteNode}
                 preview={attrs.caption ?? item?.title ?? ''}
                 tools={
-                    widths.length > 0 && (
-                        <Segmented
-                            aria-label={__('Width')}
-                            value={attrs.width ?? 'column'}
-                            onValueChange={(width) =>
-                                updateAttributes({ width })
-                            }
-                        >
-                            {widths.map((width) => (
-                                <SegmentedItem
-                                    key={width.value}
-                                    value={width.value}
-                                >
-                                    {__(width.label)}
-                                </SegmentedItem>
-                            ))}
-                        </Segmented>
-                    )
+                    <>
+                        <ImageLinkButton
+                            attrs={attrs}
+                            update={updateAttributes}
+                        />
+                        {widths.length > 0 && (
+                            <Segmented
+                                aria-label={__('Width')}
+                                value={attrs.width ?? 'column'}
+                                onValueChange={(width) =>
+                                    updateAttributes({ width })
+                                }
+                            >
+                                {widths.map((width) => (
+                                    <SegmentedItem
+                                        key={width.value}
+                                        value={width.value}
+                                    >
+                                        {__(width.label)}
+                                    </SegmentedItem>
+                                ))}
+                            </Segmented>
+                        )}
+                    </>
                 }
                 settings={
                     <ImageSettings
@@ -150,6 +179,12 @@ export function ImageCard({
                             height={item.height}
                             className="h-auto w-full rounded-sm"
                         />
+                        {href !== '' && (
+                            <ImageLinkChip
+                                href={href}
+                                sponsored={attrs.sponsored === true}
+                            />
+                        )}
                         <figcaption className="mt-1 flex items-baseline gap-2">
                             <Input
                                 value={attrs.caption ?? ''}
@@ -213,6 +248,12 @@ export function ImageCard({
                             referrerPolicy="no-referrer"
                             className="h-auto w-full rounded-sm"
                         />
+                        {href !== '' && (
+                            <ImageLinkChip
+                                href={href}
+                                sponsored={attrs.sponsored === true}
+                            />
+                        )}
                         <figcaption className="text-small text-ink-2 mt-1">
                             <span data-test="image-card-outside">
                                 {__('From the old site, being copied')}
@@ -234,6 +275,196 @@ export function ImageCard({
             </CardFrame>
             {picker}
         </>
+    );
+}
+
+/** The titles of articles an image links to, once asked, for its chip. */
+const linkedTitles = new Map<string, string | null>();
+
+/**
+ * Where an image's link leads, in words: the item's title for a link to an
+ * article on this site, something on this site for another link by ID, and
+ * the host or path for an address.
+ */
+function useLinkPlace(href: string): string {
+    const { submit } = useHttp();
+    // The latest submit, read in the effect: it changes with every state of the request.
+    const ask = useRef(submit);
+    ask.current = submit;
+    const target = linkTarget(href);
+    const articleId = target?.kind === 'content' ? target.id : null;
+    const [, setAnswered] = useState(0);
+
+    useEffect(() => {
+        if (articleId === null || linkedTitles.has(href)) {
+            return;
+        }
+
+        let live = true;
+
+        void (
+            ask.current(
+                LinkedContentController({ query: { ids: [articleId] } }),
+            ) as Promise<Record<string, LinkedContent>>
+        )
+            .then((found) => {
+                const title = found[articleId]?.title;
+
+                linkedTitles.set(href, title ? shownTitle(title) : null);
+            })
+            .catch(() => linkedTitles.set(href, null))
+            .finally(() => {
+                if (live) {
+                    setAnswered((count) => count + 1);
+                }
+            });
+
+        return () => {
+            live = false;
+        };
+    }, [articleId, href]);
+
+    if (target !== null) {
+        return linkedTitles.get(href) ?? __('something on this site');
+    }
+
+    if (isFragment(href) || isSitePath(href)) {
+        return href;
+    }
+
+    try {
+        return new URL(href).host;
+    } catch {
+        return href;
+    }
+}
+
+/** The chip on a linked image: where it links, and whether it was paid for. */
+function ImageLinkChip({
+    href,
+    sponsored,
+}: {
+    href: string;
+    sponsored: boolean;
+}) {
+    const place = useLinkPlace(href);
+
+    return (
+        <Badge
+            variant="outline"
+            data-test="image-link-chip"
+            className="bg-surface absolute top-2 right-2 left-2"
+        >
+            <LinkIcon aria-hidden="true" />
+            <span className="truncate">
+                {__('Links to :place', { place })}
+                {sponsored ? ` · ${__('Sponsored')}` : ''}
+            </span>
+        </Badge>
+    );
+}
+
+/**
+ * The image card's Link: the same link box as text links, under the
+ * button, with the sponsored tick below it, which waits for Apply as the
+ * rest of the box does. A link chosen for this site is stored by its ID
+ * (rule 9), and an address only on the web.
+ */
+function ImageLinkButton({
+    attrs,
+    update,
+}: {
+    attrs: ImageAttrs;
+    update: (attrs: Record<string, unknown>) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const current = attrs.href ?? '';
+    // Held here until Apply, like the address and the new tab.
+    const [sponsored, setSponsored] = useState(attrs.sponsored === true);
+    const tickId = useId();
+    const siteUrl = useCardEnvironment().siteUrl ?? '';
+    const place = useLinkPlace(current);
+
+    return (
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                if (next) {
+                    setSponsored(attrs.sponsored === true);
+                }
+
+                setOpen(next);
+            }}
+        >
+            <PopoverTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    data-test="image-link-button"
+                    aria-pressed={current !== ''}
+                >
+                    <LinkIcon />
+                    {__('Link')}
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent
+                align="start"
+                className="w-auto p-0"
+                aria-label={__('Link the image')}
+                onOpenAutoFocus={(event) => event.preventDefault()}
+            >
+                <LinkForm
+                    current={current}
+                    currentLabel={place}
+                    newTab={attrs.newTab === true}
+                    siteUrl={siteUrl}
+                    allows={imageLinkAllowed}
+                    onApply={(href, label, newTab) => {
+                        // The title it was chosen by, for the chip until the editor is opened again.
+                        if (
+                            linkTarget(href) !== null &&
+                            !linkedTitles.has(href)
+                        ) {
+                            linkedTitles.set(href, label);
+                        }
+
+                        update({ href, newTab, sponsored });
+                        setOpen(false);
+                    }}
+                    onRemove={() => {
+                        update({ href: null, newTab: false, sponsored: false });
+                        setOpen(false);
+                    }}
+                    onCancel={() => setOpen(false)}
+                >
+                    <div className="grid gap-1">
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id={tickId}
+                                data-test="image-link-sponsored"
+                                checked={sponsored}
+                                onCheckedChange={(checked) =>
+                                    setSponsored(checked === true)
+                                }
+                                aria-describedby={`${tickId}-hint`}
+                            />
+                            <Label htmlFor={tickId}>
+                                {__('Sponsored or affiliate link')}
+                            </Label>
+                        </div>
+                        <p
+                            id={`${tickId}-hint`}
+                            className="text-small text-ink-3 pl-6"
+                        >
+                            {__(
+                                'Search engines are told this link was paid for.',
+                            )}
+                        </p>
+                    </div>
+                </LinkForm>
+            </PopoverContent>
+        </Popover>
     );
 }
 

@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Regions;
 
+use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Themes\ActiveTheme;
 use Teme\Contracts\Insertions\PagePosition;
@@ -68,7 +69,11 @@ final readonly class RegionDrawing
         $declared = $declaration !== null;
         // A region that waits for a width is drawn here all the same: its cards' styles and its scripts' hashes and hosts are
         // noted for this page's head and policy, though the component prints only a placeholder (docs/guides/developers/themes/regions.md).
-        $html = $declared ? $this->draw->html($theme, $name, $declaration) : '';
+        $waitsForWidth = $declared && ($declaration['minWidth'] ?? null) !== null;
+        // Its plugin outputs are kept apart, so their scripts come with the region's fragment rather than the page.
+        $html = ! $declared ? '' : ($waitsForWidth
+            ? app(PluginStyleUsage::class)->whileWaiting(fn (): string => $this->draw->html($theme, $name, $declaration))
+            : $this->draw->html($theme, $name, $declaration));
         $before = '';
         $after = '';
         $start = '';

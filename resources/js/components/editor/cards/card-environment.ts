@@ -15,6 +15,8 @@ export type CardEnvironment = {
     addMedia: (ids: string[]) => Promise<void>;
     /** The item open in the editor, which every upload made in it is for (I-553). */
     uploadedFor: UploadTarget;
+    /** The site's address, so a card's link box reads one to the site itself. */
+    siteUrl?: string;
 };
 
 export const CardEnvironmentContext = createContext<CardEnvironment | null>(

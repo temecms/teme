@@ -12,6 +12,9 @@ use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Contents\SaveWarnings;
+use App\Domain\Fields\Field;
+use App\Domain\Fields\FieldRegistry;
+use App\Domain\Fields\Types\NumberField;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Import\ImportMode;
 use App\Domain\Import\ImportRunKind;
@@ -29,9 +32,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\BeforeSave;
+use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\FieldVeto;
 use Teme\Contracts\Content\ItemChanges;
 use Teme\Contracts\Content\NewItem;
+use Teme\Contracts\Content\SaveDraftValues;
 use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Hooks\Veto;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -340,5 +346,59 @@ describe('a plugin’s own writes', function (): void {
         expect($asked)->toBe(0);
 
         Date::setTestNow();
+    });
+});
+
+describe('a refusal aimed at a field', function (): void {
+    beforeEach(function (): void {
+        $this->rating = '01K6A0P1CE000000000000BC02';
+        app(FieldRegistry::class)->register(new Field($this->rating, 'rating', 'Rating', 'Out of five.', new NumberField, ['post'], '0.2.0'));
+    });
+
+    it('answers the editor’s publish with a 422 keyed to that field, and publishes nothing', function (): void {
+        $editor = User::factory()->create()->assignRole('editor');
+        $content = app(CreateDraft::class)->execute(($this->draftInput)('Unrated'));
+        hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): FieldVeto => new FieldVeto($this->rating, 'Give the review a rating.'));
+
+        $this->actingAs($editor)
+            ->postJson(route('content.publish', ['content' => $content->id]), ['revision_id' => $content->working_revision_id])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors', ['fields.'.$this->rating => ['Give the review a rating.']]);
+
+        expect($content->refresh()->status)->toBe('draft')
+            ->and($content->published_revision_id)->toBeNull();
+    });
+
+    it('stops a new draft with the reason under that field, and writes nothing', function (): void {
+        hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): FieldVeto => new FieldVeto($this->rating, 'Give the review a rating.'));
+
+        expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Unrated')))
+            ->toThrow(fn (ValidationException $failure) => expect($failure->errors())->toBe(['fields.'.$this->rating => ['Give the review a rating.']]));
+
+        expect(Content::query()->count())->toBe(0);
+    });
+
+    it('keys a refusal aimed at the title to the title', function (): void {
+        hkSubscriber('acme/one')->on(BeforeSave::class, fn (BeforeSave $hook): FieldVeto => new FieldVeto('title', 'Name the place in the title.'));
+
+        expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Somewhere')))
+            ->toThrow(fn (ValidationException $failure) => expect($failure->errors())->toBe(['title' => ['Name the place in the title.']]));
+    });
+
+    it('sees the values a plugin changed, and drops the sentence saying so when it refuses them', function (): void {
+        hkSubscriber('acme/one', ['content.write'])->on(BeforeSaveChange::class, fn (SaveDraftValues $values): SaveDraftValues => $values->withField($this->rating, 9));
+        $seen = null;
+        hkSubscriber('acme/two')->on(BeforeSave::class, function (BeforeSave $hook) use (&$seen): FieldVeto {
+            $seen = $hook->fields[$this->rating] ?? null;
+
+            return new FieldVeto($this->rating, 'A rating is out of five.');
+        });
+
+        expect(fn () => app(CreateDraft::class)->execute(($this->draftInput)('Over the top')))
+            ->toThrow(ValidationException::class);
+
+        expect($seen)->toBe(9)
+            ->and(Content::query()->count())->toBe(0)
+            ->and(app(SaveWarnings::class)->take())->toBe([]);
     });
 });

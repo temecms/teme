@@ -13,7 +13,7 @@ Core already writes a page's title, description, social tags, canonical address,
 - checks shown beside the editor's own, from `HasEditorChecks`;
 - fields of the plugin's own on items, drawn in the editor's Search and social box or its side panel, which need no code;
 - tags and structured data in the head of public pages, from `HasHeadMeta` and `HasStructuredData`, and the page's title from `HasPageTitle`;
-- sitemaps in the site's sitemap index, from `HasSitemaps`.
+- sitemaps in the site's sitemap index, from `HasSitemaps`, and which of core's own parts it lists, from `ChoosesSitemapParts`.
 
 Each socket is asked within a time budget, only reads, and fails safe. A plugin that throws, answers too late or answers out of bounds never stops anyone typing, saving or loading a page. Its part is left out, and the failure is recorded as a fault under the plugin, where the plugin's row on the Plugins screen shows it. A call is never stopped part way: core times it, and drops an answer that came back late. A plugin that runs over the budget for a page's tags, its structured data or a sitemap is asked nothing more on that socket for the rest of the request, so the page or sitemap never waits on it twice, and the fault is recorded once.
 
@@ -168,6 +168,28 @@ Core lists each in the sitemap index as `sitemap-plugin-{code}-{id}.xml`. `start
 - `SitemapEntry::item()`, an item by ID, listed at its address only while it is published and listed, with its own last change. As in core's sitemaps, an item of a type hidden from search, or of a type that isn't public, is left out.
 
 Each call has two seconds. Pages are cached and purged as core's are: when a listed item changes, when the plugin is turned on or off, and when its settings are saved.
+
+### Choosing which of core's parts are listed
+
+A plugin granted `sitemaps` may also implement `ChoosesSitemapParts`, to leave parts of core's sitemap out or switch the sitemap off. It may only remove: it is offered what core would list now, after core's own "hidden from search" rules, so it can never bring back a part an administrator hid in Settings › Search and social, and a name it wasn't offered changes nothing. Plugins' own sitemaps aren't offered; a plugin switches its own off itself.
+
+```php
+// docs/guides/developers/examples/plugins/seo-sockets/src/SeoPlugin.php
+    public function sitemapParts(SitemapParts $offered): SitemapChoice
+    {
+        return SitemapChoice::leaveOut('terms-tag', 'authors');
+    }
+```
+
+Each `SitemapPart` in `$offered->parts` has a `kind` (`home`, `items`, `terms`, `archives` or `authors`, as `SitemapPart`'s constants name them; more may come, so treat a kind you don't know by its name and label), the type's or taxonomy's `key` or null, a `label` in the admin's language, and `name()`, the part's name in the index, such as `items-post` or `terms-tag`. Answer with `SitemapChoice::all()`, `SitemapChoice::leaveOut(...$names)` or `SitemapChoice::off()`.
+
+- A part left out drops from `/sitemap.xml`, and its address answers 404.
+- Switched off, `/sitemap.xml` and every part answer 404, and robots.txt drops its `Sitemap:` line.
+- When several plugins answer, a part any of them leaves out is left out, and the sitemap is off when any of them says so.
+
+To let people choose the parts in your settings, ask for `SitemapPartsReader` in your constructor. It is offered only to a plugin granted `sitemaps`. `listed()` answers the parts core lists now, and `hidden()` those an administrator hid from search, which your settings can show greyed. Teme SEO pairs them with a [`switches` setting](settings.md#sections-conditions-lists-and-markup) and answers `leaveOut()` with the values switched off.
+
+The question is asked once a request, within the sitemap's two seconds. A plugin that throws or runs over is passed over and recorded as a fault, and the sitemap stays as core lists it. The stored index, its parts and robots.txt are purged when the plugin's settings are saved, and when it is turned on or off.
 
 ## What the person agrees to
 

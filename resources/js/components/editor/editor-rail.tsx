@@ -594,7 +594,7 @@ function ActionBar({
             )}
 
             {notice && (
-                <p role="status" className="text-caption">
+                <p role="status" className="text-caption whitespace-pre-line">
                     {notice}
                 </p>
             )}

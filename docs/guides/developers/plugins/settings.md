@@ -14,7 +14,7 @@ A plugin does not draw its own settings screen. It declares its settings in `tem
 
 List them under `contributes.settings` in the manifest. Each entry needs a `key`, a `type`, a `label` and a `description`, for example `{"key": "api_key", "type": "secret", "label": "API key", "description": "The key the service gave you."}`.
 
-A key is 2 to 41 lower-case letters, digits and underscores, starting with a letter. The types are `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `url`, `urls`, `email`, `secret`, `color`, `person`, `time`, `term`, `type`, `code` and `repeater`. An entry may also give:
+A key is 2 to 41 lower-case letters, digits and underscores, starting with a letter. The types are `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `url`, `urls`, `email`, `secret`, `color`, `person`, `time`, `term`, `type`, `code`, `repeater` and `switches`. An entry may also give:
 
 - `default`, the value before anyone changes it;
 - `options`, value to label, for a `select` or a `multiselect`;
@@ -30,6 +30,10 @@ Teme checks the declarations when the plugin is enabled and again each time it s
 A long settings page reads better in parts. Declare up to eight sections under `contributes.settingsSections`, each with an `id`, a `label` and an optional `description`, and name one in a setting's `section`. Each section is a panel, in the order you declare them; settings without a section come first, in a panel with no title.
 
 A setting with `visibleWhen` is shown only while its condition holds, such as `{"provider": "adsense"}`, or a list of values, `{"provider": ["adsense", "other"]}`. A yes or no setting works too: `{"notice_on": true}` shows the setting only while that box is ticked, and `{"notice_on": false}` only while it is not. A condition names settings declared before it. A hidden setting is never checked when the page is saved, and keeps what it held.
+
+A setting with `enabledWhen`, written the same way, is always shown but can be changed only while its condition holds. Otherwise it shows greyed, the page sends nothing for it, and it keeps what it held. Use it where seeing the setting helps, such as the parts of something a switch above turns off.
+
+A `switches` setting draws one switch per choice your plugin gives when the page opens, for choices only known at run time. Implement `Teme\Contracts\Settings\OffersSettingChoices` on your plugin's class: `settingChoices(string $key)` answers a list of at most 100 `SettingChoice`, each with a `value`, a `label`, and optionally a `note` shown beside it, such as a count, and an `unavailable` reason, which shows the switch greyed with that reason under it. The labels are plain text, and a value given twice is shown once. Core stores only the values switched off, as a list read with `stringList()`, empty at first, so a choice your plugin adds later starts on. A value that is not offered when the page is saved, or offered as unavailable, keeps its stored state. The question has half a second: a plugin that throws, answers anything else or runs over draws no switches, and is recorded as a fault.
 
 A `repeater` setting holds a list of items, each with its own `fields`, which may be `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `email`, `url`, `color` or `code` settings. A theme's links setting uses `url` for each address, and a plugin may do the same for a list of links. A `urls` setting (many addresses in one field) is not allowed inside a repeater — use one `url` field per item instead. Give the repeater `minItems`, `maxItems` (20 when left out) and `itemTitle`, the field whose value names each item. People add, collapse, remove and move items with Move up and Move down, and the value is stored as one JSON list.
 

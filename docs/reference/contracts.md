@@ -39,6 +39,7 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Insertions\WebsiteSuggestions` | granted `content.insert` or `pages.insert` | 1.11.0 |
 | `Teme\Contracts\Content\QueueCounter` | granted `content.read` | 1.11.0 |
 | `Teme\Contracts\Content\ItemBodyReader` | granted `content.read` | 1.11.0 |
+| `Teme\Contracts\Sitemaps\SitemapPartsReader` | granted `sitemaps` | next |
 
 ## Teme\Contracts\Admin
 
@@ -440,6 +441,14 @@ An item is about to be saved: a new draft, a saved draft or a publish. It is ask
 
 A hook: its parameters are in the [hooks reference](hooks.md#beforesave).
 
+### BeforeSaveChange
+
+`Teme\Contracts\Content\BeforeSaveChange`, class. Since next.
+
+An item is about to be saved as a new draft or a saved draft. It is asked before core checks the save and before the Operation's transaction opens: a listener is `fn (SaveDraftValues $values, BeforeSaveChange $hook): SaveDraftValues` and returns the title and fields to save. Core then checks the changed values as it checks any save, and BeforeSave is asked with them, so a change can't slip past either.
+
+A hook: its parameters are in the [hooks reference](hooks.md#beforesavechange).
+
 ### ContentDeleted
 
 `Teme\Contracts\Content\ContentDeleted`, class. Since 0.5.0.
@@ -534,6 +543,14 @@ How a plugin granted content.write creates and changes items, publishes and sche
 A published item's featured image for a card: its public address and the sizes that exist, never a draft or a private item's. Addresses are made when read from the current site address.
 
 - `__construct(string $id, string $address, array $sizes, ?string $alt = null)`. Since 1.9.0.
+
+### FieldVeto
+
+`Teme\Contracts\Content\FieldVeto`, class. Since next.
+
+A BeforeSave listener's refusal aimed at one field: it refuses the save as a Veto does, and its one sentence is shown beside that field, or beside the title when $field is `title`.
+
+- `__construct(string $field, string $reason)`. Since next.
 
 ### HtmlToDocument
 
@@ -686,6 +703,16 @@ One unpublished item in ContentReader::queue(): the item, whose status says wher
 `Teme\Contracts\Content\ReadRefused`, class. Since 1.0.0.
 
 Thrown when a plugin's read of a draft is refused. Its message is one plain sentence; nothing was read.
+
+### SaveDraftValues
+
+`Teme\Contracts\Content\SaveDraftValues`, class. Since next.
+
+The title and fields of an item about to be saved. A BeforeSaveChange listener returns a copy with what it changed, made by withTitle() and withField(); the values it returns are then checked by core as any save is.
+
+- `__construct(string $title, array $fields)`. Since next.
+- `withTitle(string $title): self` — Returns a copy with this title. Since next.
+- `withField(string $key, mixed $value): self` — Returns a copy with this field's value set. Since next.
 
 ### SaveWarning
 
@@ -2051,6 +2078,14 @@ Writes a line into the security log under the plugin's name, of a kind the plugi
 
 ## Teme\Contracts\Settings
 
+### OffersSettingChoices
+
+`Teme\Contracts\Settings\OffersSettingChoices`, interface. Since next.
+
+A plugin that gives the switches of its switches settings each time its settings page opens, for choices only known on the site, such as its types. Asked within a time budget; one that throws or runs over gives no switches, and the setting keeps its stored value.
+
+- `settingChoices(string $key): array` — The switches for one of the plugin's switches settings, at most 100, in the order shown. Since next.
+
 ### PluginSecretStore
 
 `Teme\Contracts\Settings\PluginSecretStore`, interface. Since 1.9.0.
@@ -2105,6 +2140,7 @@ One setting's declaration: its type, its default, its constraints and the docume
 - `term(string $key, string $label, string $description, string $since, string $taxonomy, bool $multiple = false): self` — Terms of one taxonomy, stored as their slugs: one slug, or `''` when none is chosen; with $multiple, a list of slugs, empty by default. Since 1.0.0.
 - `contentType(string $key, string $label, string $description, string $since, bool $multiple = false): self` — One of the site's content types with public addresses, stored as its key, or `''` when none is chosen. Since 1.0.0.
 - `code(string $key, string $label, string $description, string $since): self` — Markup, such as an ad network's snippet, in a plain monospace box, never run or drawn on the settings page; at most 65,535 characters. Since 1.0.0.
+- `switches(string $key, string $label, string $description, string $since): self` — A list of switches whose choices its owner gives each time the settings page opens, through OffersSettingChoices, as when they depend on the site's own types. Since next.
 - `repeater(string $key, string $label, string $description, string $since, array $fields): self` — A list of items of one shape, stored as a JSON list of objects keyed by field, empty by default. Since 1.0.0.
 - `itemTitle(string $key): self` — The field of a repeater whose value titles a collapsed item. Since 1.0.0.
 - `scripts(): self` — A code setting whose inline scripts wait for an administrator's approval before they run. Since 1.0.0.
@@ -2119,9 +2155,18 @@ One setting's declaration: its type, its default, its constraints and the docume
 - `unit(string $unit): self` — The unit a number setting counts in, such as "days", shown beside its field. Since 0.1.0.
 - `fieldset(string $fieldset): self` — The fieldset the settings screen shows this setting under, one of FIELDSETS. Since 0.1.0.
 - `visibleWhen(array $conditions): self` — Shows this setting only while every condition holds: another setting of the same group has this value, or one of these values. Since 0.1.0.
+- `enabledWhen(array $conditions): self` — Lets this setting be changed only while every condition holds, read as visibleWhen() reads them; otherwise it is shown greyed and keeps its stored value. Since next.
 - `section(string $id): self` — The section of a plugin's settings page this setting sits in: the id of one of the plugin's settingsSections. Since 1.0.0.
 - `group(string $label): self` — A titled foldable section inside a theme fieldset. Since 1.8.0.
 - `generates(int $length): self` — Lets the settings page generate this secret: a random key of $length characters, shown to the person once and stored encrypted (issue 868). Since 1.11.0.
+
+### SettingChoice
+
+`Teme\Contracts\Settings\SettingChoice`, class. Since next.
+
+One switch of a switches setting, as its owner gives it when the settings page opens: the value stored while it is off, at most 191 characters; its label, plain text of at most 120 characters; a quiet note beside it, such as a count; and, when it can't be changed here, the reason, shown under it while it is drawn switched off and greyed.
+
+- `__construct(string $value, string $label, ?string $note = null, ?string $unavailable = null)`. Since next.
 
 ### SettingType
 
@@ -2150,6 +2195,7 @@ The kinds of value a setting can hold. Each has one form control.
 - case `ContentType`. Since 1.0.0.
 - case `Code` — Markup in a monospace box, up to 65,535 characters. Since 1.0.0.
 - case `Repeater` — A list of items of one shape, stored as a JSON list. Since 1.0.0.
+- case `Switches` — A list of switches whose choices the owner gives each time the settings page opens; the value is the choices switched off. Since next.
 
 ### SettingsChanged
 
@@ -2206,6 +2252,14 @@ The site's public facts, offered to every plugin with no capability: its address
 
 ## Teme\Contracts\Sitemaps
 
+### ChoosesSitemapParts
+
+`Teme\Contracts\Sitemaps\ChoosesSitemapParts`, interface. Since next.
+
+A plugin granted sitemaps that chooses which of core's sitemap parts the index lists, or switches the whole sitemap off, which also takes the Sitemap line out of robots.txt. It is offered only what core would list now, after core's own "hidden from search" rules, so it can never bring back a part core hides. Plugins' own sitemaps aren't offered. Asked within the sitemap's time budget; a plugin that throws or runs over is passed over, and the sitemap stays as core lists it.
+
+- `sitemapParts(SitemapParts $offered): SitemapChoice` — Which of the offered parts to leave out, or whether to switch the sitemap off. Since next.
+
 ### HasSitemaps
 
 `Teme\Contracts\Sitemaps\HasSitemaps`, interface. Since 1.1.0.
@@ -2225,6 +2279,17 @@ One of a plugin's sitemaps: where each of its pages after the first starts, and 
 - `starts(): array` — The first key of each page after the first, in order; none when it has one page. Since 1.1.0.
 - `entries(?string $from): array` — One page's entries, at most 1,000: the first page when $from is null, else the page that starts at that key. Since 1.1.0.
 
+### SitemapChoice
+
+`Teme\Contracts\Sitemaps\SitemapChoice`, class. Since next.
+
+A plugin's answer to ChoosesSitemapParts: list everything offered, leave out some parts by name, or switch the sitemap off. Core joins every plugin's answers: a part any plugin leaves out is left out, and the sitemap is off when any plugin says so.
+
+- `__construct(bool $off = false, array $leaveOut = [])`. Since next.
+- `all(): self` — List every part offered. Since next.
+- `leaveOut(string ...$names): self` — Leave out the parts with these names. Since next.
+- `off(): self` — Switch the sitemap off: /sitemap.xml and every part answer 404, and robots.txt has no Sitemap line. Since next.
+
 ### SitemapEntry
 
 `Teme\Contracts\Sitemaps\SitemapEntry`, class. Since 1.1.0.
@@ -2233,6 +2298,38 @@ One address a plugin's sitemap lists: a path on the site, or an item by its ID. 
 
 - `path(string $path, ?DateTimeImmutable $lastModified = null): self` — A path on the site, starting with a single /, with no host. Since 1.1.0.
 - `item(string $itemId): self` — An item, by its ID: listed at its address, with when it last changed, while it is published for everyone and not hidden from search engines. Since 1.1.0.
+
+### SitemapPart
+
+`Teme\Contracts\Sitemaps\SitemapPart`, class. Since next.
+
+One part of core's sitemap index, as ChoosesSitemapParts is offered it: its kind, the type or taxonomy it lists, and its label in the admin's language. Its kind is a string, not an enum, so kinds can be added later; a plugin should treat a kind it doesn't know by its name and label alone.
+
+- `HOME` — The site's home page. Since next.
+- `ITEMS` — A content type's items; the key is the type's. Since next.
+- `TERMS` — A taxonomy's terms; the key is the taxonomy's. Since next.
+- `ARCHIVES` — The archive pages. Since next.
+- `AUTHORS` — The author pages. Since next.
+- `__construct(string $kind, ?string $key, string $label)`. Since next.
+- `name(): string` — The child's name in the sitemap index, such as `home`, `items-post` or `terms-tag`: the name SitemapChoice::leaveOut() takes. Since next.
+
+### SitemapParts
+
+`Teme\Contracts\Sitemaps\SitemapParts`, class. Since next.
+
+The parts of core's sitemap index ChoosesSitemapParts is offered, in the index's order: what core would list now, after its own "hidden from search" rules. A part core hides, or one with nothing to list, isn't here.
+
+- `__construct(array $parts)`. Since next.
+- `names(): array` — Each offered part's name, in the index's order. Since next.
+
+### SitemapPartsReader
+
+`Teme\Contracts\Sitemaps\SitemapPartsReader`, interface. Since next.
+
+Reads the parts of core's sitemap index, for a plugin granted sitemaps, as on a settings page that chooses among them: what core lists now, and what it leaves out because Settings › Search and social hides it from search engines. Neither counts what a plugin leaves out.
+
+- `listed(): SitemapParts` — The parts core lists now, after its own "hidden from search" rules: what ChoosesSitemapParts is offered. Since next.
+- `hidden(): SitemapParts` — The parts core leaves out because they are hidden from search engines, whether or not it has anything to list. Since next.
 
 ## Teme\Contracts\Status
 

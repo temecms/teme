@@ -29,9 +29,11 @@ use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Ai\AiStanding;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Content\ArticleLinks;
+use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\FeaturedImage;
+use Teme\Contracts\Content\FieldVeto;
 use Teme\Contracts\Content\ImageSize;
 use Teme\Contracts\Content\ItemBody;
 use Teme\Contracts\Content\ItemBodyReader;
@@ -50,6 +52,7 @@ use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
+use Teme\Contracts\Content\SaveDraftValues;
 use Teme\Contracts\Content\SaveWarning;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Editor\CheckedItem;
@@ -104,12 +107,19 @@ use Teme\Contracts\Routes\PublicResponse;
 use Teme\Contracts\Security\GateRules;
 use Teme\Contracts\Security\GateRuleSet;
 use Teme\Contracts\Security\SecurityLines;
+use Teme\Contracts\Settings\OffersSettingChoices;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
+use Teme\Contracts\Settings\SettingChoice;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
 use Teme\Contracts\Sitemaps\HasSitemaps;
 use Teme\Contracts\Sitemaps\PluginSitemap;
+use Teme\Contracts\Sitemaps\SitemapChoice;
 use Teme\Contracts\Sitemaps\SitemapEntry;
+use Teme\Contracts\Sitemaps\SitemapPart;
+use Teme\Contracts\Sitemaps\SitemapParts;
+use Teme\Contracts\Sitemaps\SitemapPartsReader;
 use Teme\Contracts\Status\ChecksStatus;
 use Teme\Contracts\Status\StatusCheck;
 use Teme\Contracts\Status\StatusNotice;
@@ -272,6 +282,16 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SaveWarning::class, '1.11.0'],
     [HasAreaEarliest::class, '1.15.0'],
     [HasRecordStatistics::class, '1.15.0'],
+    [BeforeSaveChange::class, 'next'],
+    [SaveDraftValues::class, 'next'],
+    [FieldVeto::class, 'next'],
+    [ChoosesSitemapParts::class, 'next'],
+    [SitemapPart::class, 'next'],
+    [SitemapParts::class, 'next'],
+    [SitemapChoice::class, 'next'],
+    [SitemapPartsReader::class, 'next'],
+    [OffersSettingChoices::class, 'next'],
+    [SettingChoice::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

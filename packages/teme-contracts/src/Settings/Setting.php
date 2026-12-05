@@ -22,6 +22,7 @@ use InvalidArgumentException;
  *
  * @since 0.1.0
  * @since 1.0.0 Term, content type, code and repeater settings, and sections: $taxonomy, $multiple, $section, $fields, $itemTitle and $scripts.
+ * @since next Switches settings, and $enabledWhen.
  */
 final class Setting
 {
@@ -100,6 +101,15 @@ final class Setting
          * @since 1.11.0
          */
         public readonly ?int $generates = null,
+        /**
+         * The other settings' values this one can be changed for: while one
+         * doesn't hold, it is shown greyed, and kept as stored.
+         *
+         * @var array<string, scalar|list<scalar>>
+         *
+         * @since next
+         */
+        public readonly array $enabledWhen = [],
     ) {}
 
     /** @since 0.1.0 */
@@ -301,6 +311,19 @@ final class Setting
     }
 
     /**
+     * A list of switches whose choices its owner gives each time the
+     * settings page opens, through OffersSettingChoices, as when they depend
+     * on the site's own types. Stored as the values switched off, an empty
+     * list by default, so a choice that appears later starts switched on.
+     *
+     * @since next
+     */
+    public static function switches(string $key, string $label, string $description, string $since): self
+    {
+        return new self($key, SettingType::Switches, $label, $description, $since, []);
+    }
+
+    /**
      * A list of items of one shape, stored as a JSON list of objects keyed
      * by field, empty by default. Its fields are text, textarea, number,
      * boolean, select, multiselect, email, url, color and code settings;
@@ -463,6 +486,20 @@ final class Setting
     public function visibleWhen(array $conditions): self
     {
         return $this->with(['visibleWhen' => $conditions]);
+    }
+
+    /**
+     * Lets this setting be changed only while every condition holds, read as
+     * visibleWhen() reads them; otherwise it is shown greyed and keeps its
+     * stored value.
+     *
+     * @param  array<string, scalar|list<scalar>>  $conditions  key => value, or key => [value, value]
+     *
+     * @since next
+     */
+    public function enabledWhen(array $conditions): self
+    {
+        return $this->with(['enabledWhen' => $conditions]);
     }
 
     /**

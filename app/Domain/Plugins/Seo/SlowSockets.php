@@ -18,8 +18,8 @@ namespace App\Domain\Plugins\Seo;
 
 final class SlowSockets
 {
-    /** The sockets a page, a sitemap or an image asks: head tags, titles, structured data, sitemaps and image addresses. */
-    public const array ENFORCED = ['head-meta', 'head-title', 'structured-data', 'sitemaps', 'image-service', 'comment-check', 'search'];
+    /** The sockets a page, a sitemap or an image asks: head tags, titles, structured data, sitemaps and their parts, and image addresses. */
+    public const array ENFORCED = ['head-meta', 'head-title', 'structured-data', 'sitemaps', 'image-service', 'comment-check', 'search', 'sitemap-parts'];
 
     /** @var array<string, true> */
     private array $over = [];

@@ -15,6 +15,7 @@ namespace App\Domain\Settings\Queries;
 
 use App\Domain\Cards\CardMedia;
 use App\Domain\Plugins\Contributions\DeclaredSettings;
+use App\Domain\Plugins\Contributions\PluginSettingChoices;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsRegistry;
@@ -251,7 +252,10 @@ final class SettingsForm
             'example' => $setting->example,
             'unit' => $setting->unit,
             'visibleWhen' => $setting->visibleWhen,
+            'enabledWhen' => $setting->enabledWhen,
             'section' => $setting->section,
+            // Its switches, given by the plugin each time the page opens.
+            ...($setting->type === SettingType::Switches ? ['choices' => $group === null ? [] : app(PluginSettingChoices::class)->for($group, $setting->key)] : []),
             // A repeater's items: its fields, one item's worth, and the field titling a collapsed item.
             ...($setting->type === SettingType::Repeater ? [
                 'fields' => array_map($this->field(...), $setting->fields),

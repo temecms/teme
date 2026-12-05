@@ -35,3 +35,27 @@ export function ScriptSizeLine({
         </p>
     );
 }
+
+/**
+ * The warning for a plugin found writing scripts straight into pages without declaring them, for its
+ * row or its consent dialog. The plugin stays enabled; null when it wasn't found doing so.
+ */
+export function UndeclaredScriptsLine({
+    undeclared,
+    testId,
+}: {
+    undeclared: boolean;
+    testId: string;
+}) {
+    if (!undeclared) {
+        return null;
+    }
+
+    return (
+        <p data-test={testId} className="text-small text-warn-ink">
+            {__(
+                'Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed.',
+            )}
+        </p>
+    );
+}

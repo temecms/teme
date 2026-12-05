@@ -14,8 +14,11 @@ use Teme\Contracts\Head\HeadMeta;
 use Teme\Contracts\Head\HeadPage;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Plugins\Plugin;
+use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
 use Teme\Contracts\Sitemaps\HasSitemaps;
 use Teme\Contracts\Sitemaps\PluginSitemap;
+use Teme\Contracts\Sitemaps\SitemapChoice;
+use Teme\Contracts\Sitemaps\SitemapParts;
 use Teme\Contracts\StructuredData\GraphNode;
 use Teme\Contracts\StructuredData\HasStructuredData;
 
@@ -23,7 +26,7 @@ use Teme\Contracts\StructuredData\HasStructuredData;
  * A fixture plugin that answers every SEO socket. The tests set what each
  * answers and read what each was asked.
  */
-final class Seokit implements HasEditorChecks, HasHeadMeta, HasPageTitle, HasSitemaps, HasStructuredData, Plugin
+final class Seokit implements ChoosesSitemapParts, HasEditorChecks, HasHeadMeta, HasPageTitle, HasSitemaps, HasStructuredData, Plugin
 {
     /** @var (Closure(CheckedItem): mixed)|null */
     public static ?Closure $checks = null;
@@ -37,6 +40,9 @@ final class Seokit implements HasEditorChecks, HasHeadMeta, HasPageTitle, HasSit
     /** @var (Closure(HeadPage, string): mixed)|null */
     public static ?Closure $title = null;
 
+    /** @var (Closure(SitemapParts): mixed)|null */
+    public static ?Closure $sitemapChoice = null;
+
     /** @var list<CheckedItem> */
     public static array $checked = [];
 
@@ -49,6 +55,7 @@ final class Seokit implements HasEditorChecks, HasHeadMeta, HasPageTitle, HasSit
         self::$meta = null;
         self::$nodes = null;
         self::$title = null;
+        self::$sitemapChoice = null;
         self::$checked = [];
         self::$pages = [];
         NewsSitemap::reset();
@@ -103,5 +110,11 @@ final class Seokit implements HasEditorChecks, HasHeadMeta, HasPageTitle, HasSit
     public function sitemaps(): array
     {
         return ['news' => new NewsSitemap];
+    }
+
+    public function sitemapParts(SitemapParts $offered): SitemapChoice
+    {
+        /** @var SitemapChoice */
+        return self::$sitemapChoice === null ? SitemapChoice::all() : (self::$sitemapChoice)($offered);
     }
 }

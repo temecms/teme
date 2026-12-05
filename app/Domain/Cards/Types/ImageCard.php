@@ -5,7 +5,9 @@
  * image is held by ID; its address and its sizes are worked out at render
  * time (rule 9). While an import brings its file, the card may hold the old
  * site's address instead, an outside picture, which the import swaps for
- * the library item once the file is here.
+ * the library item once the file is here. The image may link somewhere:
+ * to something on this site by its ID, resolved at render time (rule 9),
+ * or to a web address, and the link may be marked sponsored (issue 12).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -22,13 +24,18 @@ use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
 use App\Domain\Cards\ChangeList;
 use App\Domain\Cards\DocumentSchema;
+use App\Domain\Cards\References;
 use App\Domain\Cards\RenderContext;
+use App\Domain\Cards\Tiptap\LinkMark;
 use App\Domain\Media\ImageMarkup;
 use App\Domain\Media\OutsideImage;
 use Illuminate\Validation\ValidationException;
 
 final class ImageCard implements CardType
 {
+    /** What an image's link may start with: a link by ID, a path or a place on this site, or a web address. */
+    private const string WEB_LINK = '/^(?:teme:|\/|#|https?:)/i';
+
     public function name(): string
     {
         return 'image';
@@ -63,6 +70,10 @@ final class ImageCard implements CardType
             'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
             'credit' => new CardAttribute('credit', ['nullable', 'string', 'max:255']),
             'width' => new CardAttribute('width', ['in:column,wide,full'], 'column'),
+            // Where the image links: as a text link stores it, but only on the web.
+            'href' => new CardAttribute('href', ['nullable', 'string', 'max:2048', 'regex:'.self::WEB_LINK]),
+            'newTab' => new CardAttribute('newTab', ['boolean'], false),
+            'sponsored' => new CardAttribute('sponsored', ['boolean'], false),
         ];
     }
 
@@ -91,6 +102,7 @@ final class ImageCard implements CardType
             return '';
         }
 
+        $image = self::linked($image, $attrs, $context);
         $classes = 'card-image card-image--'.($attrs['width'] ?? 'column');
 
         $caption = trim((string) ($attrs['caption'] ?? ''));
@@ -111,7 +123,13 @@ final class ImageCard implements CardType
 
     public function references(array $attrs): array
     {
-        return isset($attrs['mediaId']) ? [CardReference::media((string) $attrs['mediaId'])] : [];
+        $link = self::href($attrs);
+        $linked = $link === null ? null : References::link($link);
+
+        return [
+            ...(isset($attrs['mediaId']) ? [CardReference::media((string) $attrs['mediaId'])] : []),
+            ...($linked === null ? [] : [$linked]),
+        ];
     }
 
     /**
@@ -120,6 +138,12 @@ final class ImageCard implements CardType
      */
     public function validate(array $attrs): void
     {
+        $href = $attrs['href'] ?? null;
+
+        if (is_string($href) && $href !== '' && self::href($attrs) === null) {
+            throw ValidationException::withMessages(['href' => 'An image can link to something on this site or to a web address.']);
+        }
+
         $held = ($attrs['mediaId'] ?? null) !== null;
         $outside = self::source($attrs) !== null;
 
@@ -141,6 +165,64 @@ final class ImageCard implements CardType
         $source = $attrs['source'] ?? null;
 
         return is_string($source) && $source !== '' ? $source : null;
+    }
+
+    /**
+     * The address the image links to as stored, or null for none or one an
+     * image may not link to.
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public static function href(array $attrs): ?string
+    {
+        $href = $attrs['href'] ?? null;
+
+        return is_string($href) && $href !== '' && self::onTheWeb($href) ? $href : null;
+    }
+
+    /**
+     * The image wrapped in its link, drawn by the text links' rules, with
+     * rel="sponsored nofollow" added when the link was paid for; the image
+     * alone when it links nowhere or its target has no address now.
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public static function linked(string $image, array $attrs, RenderContext $context): string
+    {
+        $href = self::href($attrs);
+        $anchor = $href === null ? null : (new LinkMark($context))->anchor($href, ($attrs['newTab'] ?? false) === true);
+
+        if ($anchor === null) {
+            return $image;
+        }
+
+        if (($attrs['sponsored'] ?? false) === true) {
+            $rel = isset($anchor['rel']) ? explode(' ', $anchor['rel']) : [];
+            $anchor['rel'] = implode(' ', array_values(array_unique([...$rel, 'sponsored', 'nofollow'])));
+        }
+
+        $attributes = '';
+
+        foreach ($anchor as $name => $value) {
+            $attributes .= sprintf(' %s="%s"', $name, e($value));
+        }
+
+        return "<a{$attributes}>{$image}</a>";
+    }
+
+    /**
+     * Whether an image may link to this address: whatever a text link may
+     * lead to, except an email or a phone address.
+     */
+    private static function onTheWeb(string $href): bool
+    {
+        if (! DocumentSchema::allowsHref($href)) {
+            return false;
+        }
+
+        $scheme = parse_url($href, PHP_URL_SCHEME);
+
+        return ! is_string($scheme) || in_array(strtolower($scheme), ['http', 'https', 'teme'], true);
     }
 
     /**
@@ -177,10 +259,14 @@ final class ImageCard implements CardType
             $parts[] = ($after['decorative'] ?? false) ? 'marked decorative' : 'no longer decorative';
         }
 
-        foreach (['caption' => 'caption changed', 'credit' => 'credit changed', 'width' => 'width changed'] as $key => $words) {
+        foreach (['caption' => 'caption changed', 'credit' => 'credit changed', 'width' => 'width changed', 'href' => 'link changed'] as $key => $words) {
             if (ChangeList::differs($before, $after, $key)) {
                 $parts[] = $words;
             }
+        }
+
+        if ((bool) ($before['sponsored'] ?? false) !== (bool) ($after['sponsored'] ?? false)) {
+            $parts[] = ($after['sponsored'] ?? false) ? 'marked sponsored' : 'no longer sponsored';
         }
 
         return ChangeList::line($this->label(), $parts);

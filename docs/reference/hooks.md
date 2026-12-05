@@ -66,6 +66,25 @@ An item is about to be saved: a new draft, a saved draft or a publish. It is ask
 | `fields` |  |
 | `actorId` | the account ID of the person saving it, or null when none |
 
+## BeforeSaveChange
+
+An item is about to be saved as a new draft or a saved draft. It is asked before core checks the save and before the Operation's transaction opens: a listener is `fn (SaveDraftValues $values, BeforeSaveChange $hook): SaveDraftValues` and returns the title and fields to save. Core then checks the changed values as it checks any save, and BeforeSave is asked with them, so a change can't slip past either.
+
+- **Class:** `Teme\Contracts\Content\BeforeSaveChange`
+- **Verb:** Transform
+- **Capability:** `content.write`
+- **Since:** next
+
+| Parameter | Description |
+|---|---|
+| `itemId` | the item's ID, or null for an item not yet created |
+| `type` | the item's content type |
+| `language` | the item's language, or null for the site's default |
+| `actorId` | the account ID of the person saving it, or null when none |
+| `kind` | `create` for a new draft, `save` for a saved draft or a Save draft |
+| `document` | the document as it would be saved, as Tiptap JSON, to read only |
+| `values` | the title and fields before any listener changed them |
+
 ## ContentDeleted
 
 An item was deleted for good, from the trash. Only its ID, type and title are left to tell of it. Sent after the change is saved, never during an import run.

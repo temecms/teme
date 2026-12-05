@@ -6,13 +6,20 @@
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
     "version": "1.0.2",
     "requires": {
-        "teme": "^1.3.1"
+        "teme": "^1.16"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
     "license": "MIT",
     "author": "The Teme maintainers",
     "homepage": "https://github.com/temecms/teme-seo",
-    "capabilities": ["content.read", "content.write", "jobs", "http", "ai"],
+    "capabilities": [
+        "content.read",
+        "content.write",
+        "jobs",
+        "http",
+        "ai",
+        "sitemaps"
+    ],
     "hosts": ["oauth2.googleapis.com", "searchconsole.googleapis.com"],
     "hooks": [
         "ContentSaved",
@@ -94,6 +101,11 @@
                 "id": "search-console",
                 "label": "Search Console",
                 "description": "Your Google Search Console connection. Teme SEO reads your figures once a day."
+            },
+            {
+                "id": "sitemap",
+                "label": "Sitemap",
+                "description": "Which parts of your site the sitemap lists."
             }
         ],
         "settings": [
@@ -158,6 +170,24 @@
                     "search_console": true
                 },
                 "section": "search-console"
+            },
+            {
+                "key": "sitemap",
+                "type": "boolean",
+                "label": "List my site in a sitemap",
+                "description": "Turn this off and /sitemap.xml goes away. robots.txt then drops its Sitemap line.",
+                "default": true,
+                "section": "sitemap"
+            },
+            {
+                "key": "sitemap_parts",
+                "type": "switches",
+                "label": "What it lists",
+                "description": "Anything hidden from search engines is left out anyway.",
+                "enabledWhen": {
+                    "sitemap": true
+                },
+                "section": "sitemap"
             }
         ],
         "actions": [
