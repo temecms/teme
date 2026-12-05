@@ -246,6 +246,7 @@ export default function ContentEdit(page: ContentEditPage) {
                         ? 'region'
                         : (type?.singular ?? 'item').toLowerCase(),
             },
+            siteUrl: page.siteUrl,
         }),
         [
             media,
@@ -255,6 +256,7 @@ export default function ContentEdit(page: ContentEditPage) {
             session.id,
             themeRegion,
             type,
+            page.siteUrl,
         ],
     );
 

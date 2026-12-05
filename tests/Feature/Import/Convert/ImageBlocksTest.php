@@ -54,14 +54,20 @@ it('leaves an empty alt to the library, unless WordPress marked the image decora
     expect($content)->toBe([($this->card)(1, ['alt' => null]), ($this->card)(2, ['alt' => null, 'decorative' => true])]);
 });
 
-it('leaves out an image\'s link unless it goes to its own file or page, saying so', function (): void {
-    [, $said] = ($this->convert)([
+it('keeps an image\'s link, sponsored and in a new tab as it was, unless it goes to its own file or page, saying when it can’t keep one (issue 12)', function (): void {
+    [$content, $said] = ($this->convert)([
         wpBlock('core/image', '<figure class="wp-block-image"><a href="https://old.example/wp-content/uploads/2024/05/cat.jpg"><img src="https://old.example/wp-content/uploads/2024/05/cat-1024x768.jpg" class="wp-image-12"/></a></figure>', ['id' => 12]),
         wpBlock('core/image', '<figure class="wp-block-image"><a href="https://old.example/?attachment_id=13"><img src="https://old.example/wp-content/uploads/b.jpg" class="wp-image-13"/></a></figure>', ['id' => 13, 'linkDestination' => 'attachment']),
-        wpBlock('core/image', '<figure class="wp-block-image"><a href="https://shop.example/cat"><img src="https://old.example/wp-content/uploads/c.jpg" class="wp-image-14"/></a></figure>', ['id' => 14, 'linkDestination' => 'custom']),
+        wpBlock('core/image', '<figure class="wp-block-image"><a href="https://shop.example/cat" target="_blank" rel="sponsored noopener"><img src="https://old.example/wp-content/uploads/c.jpg" class="wp-image-14"/></a></figure>', ['id' => 14, 'linkDestination' => 'custom']),
+        wpBlock('core/image', '<figure class="wp-block-image"><a href="mailto:shop@example.com"><img src="https://old.example/wp-content/uploads/d.jpg" class="wp-image-15"/></a></figure>', ['id' => 15, 'linkDestination' => 'custom']),
     ]);
 
-    expect($said)->toBe([['image.link', 'Left out the link on 1 image: Teme’s images don’t link anywhere.', ['count' => 1]]]);
+    expect(array_map(fn (array $card): array => array_intersect_key($card['attrs'], array_flip(['href', 'newTab', 'sponsored'])), $content))->toBe([
+        [],
+        [],
+        ['href' => 'https://shop.example/cat', 'newTab' => true, 'sponsored' => true],
+        [],
+    ])->and($said)->toBe([['image.link', 'Left out the link on 1 image: an image can link only to a web address.', ['count' => 1]]]);
 });
 
 it('keeps a caption too long for the card as a paragraph after it', function (): void {

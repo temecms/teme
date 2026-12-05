@@ -203,6 +203,16 @@ it('finishes the links inside a card’s rich text, an FAQ answer and a step ali
         ->and($done[0]['attrs']['items'][0]['question'])->toBe('Where?');
 });
 
+it('finishes the link around an image, leaving its other links alone (issue 12)', function (): void {
+    $image = fn (string $href): array => ['type' => 'image', 'attrs' => ['id' => '01K5Z0F1ED0000000000000IMG', 'mediaId' => '01K5Z0F1ED0000000000000MED', 'href' => $href, 'sponsored' => true]];
+
+    $done = SecondPassDocument::relink([$image('/later-story/'), $image('https://shop.example/')], ['/later-story/' => 'teme:content/01k5z0f1ed0000000000000abc']);
+
+    expect($done[0]['attrs']['href'])->toBe('teme:content/01k5z0f1ed0000000000000abc')
+        ->and($done[0]['attrs']['sponsored'])->toBeTrue()
+        ->and($done[1]['attrs']['href'])->toBe('https://shop.example/');
+});
+
 it('makes node IDs the schema accepts, the same for the same seed', function (): void {
     expect(preg_match(DocumentSchema::NODE_ID, SecondPassDocument::nodeId('item:A:2')))->toBe(1)
         ->and(SecondPassDocument::nodeId('item:A:2'))->toBe(SecondPassDocument::nodeId('item:A:2'))
