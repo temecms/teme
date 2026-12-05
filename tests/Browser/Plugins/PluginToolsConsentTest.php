@@ -85,6 +85,8 @@ it('offers Run plugin tools with its hint when making a key, and passes axe in b
 
     $page->assertScript('document.querySelector(\'label[for="api-ability-tools.run"]\').textContent', 'Run plugin tools')
         ->assertScript('document.getElementById(document.getElementById("api-ability-tools.run").getAttribute("aria-describedby")).textContent', 'This key may run plugin tools, with a preview first.')
+        // The hint sits on the tick box's line, beside its label.
+        ->assertScript('Math.abs(document.querySelector(\'label[for="api-ability-tools.run"]\').getBoundingClientRect().top - document.getElementById("api-ability-tools.run-hint").getClientRects()[0].top) < 6', true)
         ->assertNoAccessibilityIssues(3);
 
     cmNoJavaScriptErrors($page);

@@ -401,20 +401,21 @@ function CreateKeyDialog({
                                             }
                                         />
                                     </div>
-                                    <div className="grid gap-0.5">
+                                    <div className="min-w-0">
                                         <Label
                                             htmlFor={`api-ability-${ability.value}`}
                                             className="text-body text-ink"
                                         >
                                             {ability.label}
                                         </Label>
+                                        {ability.hint !== undefined && ' '}
                                         {ability.hint !== undefined && (
-                                            <p
+                                            <span
                                                 id={`api-ability-${ability.value}-hint`}
                                                 className="text-small text-ink-2"
                                             >
                                                 {ability.hint}
-                                            </p>
+                                            </span>
                                         )}
                                     </div>
                                 </div>
