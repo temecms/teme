@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domain\Addresses\PathProjection;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -15,18 +17,14 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Teme\Contracts\Settings\SettingChoice;
-use Tests\Fixtures\Plugins\Mapmaker\Mapmaker;
 use Tests\Fixtures\Plugins\PluginFixtures;
-
-require_once dirname(__DIR__).'/Fixtures/plugins/mapmaker/src/Mapmaker.php';
 
 uses(RefreshDatabase::class);
 
 /*
- * A switches setting (issue 585): one switch a choice the plugin gives when
- * the page opens, a choice it can't change greyed with its reason, and the
- * whole setting greyed while the switch above it is off.
+ * Teme SEO's Sitemap section, a switches setting in a real browser: one
+ * switch a part the sitemap lists, a part hidden from search greyed with
+ * its reason, and every part greyed while the sitemap is off.
  */
 beforeEach(function (): void {
     // TestCase turns Vite off for PHP tests; the admin in a real browser needs its script.
@@ -41,62 +39,69 @@ beforeEach(function (): void {
         app('cookie')->flushQueuedCookies();
     });
 
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good')]]);
+    themeActivate('good');
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
-    Mapmaker::reset();
-    PluginFixtures::use('mapmaker');
+    $author = User::factory()->create(['name' => 'Jane Doe'])->assignRole('author');
+    app(PathProjection::class)->syncUser($author);
+    pageArticle($author, 'Harbour news', tags: [typesTerm($this->admin, 'tag', 'Harbour')]);
+    cmSettings(['hide_type_page' => true], SearchAndSocial::KEY);
+
+    // Teme SEO itself, at the Teme its manifest needs: before a release stamps the contracts, a build reports an older one.
+    $folder = base_path('plugins/seo');
+    $requires = json_decode((string) file_get_contents($folder.'/teme-plugin.json'), true, flags: JSON_THROW_ON_ERROR)['requires']['teme'];
+    PluginFixtures::use($folder);
+    config(['teme.version' => preg_replace('/^\^(\d+)\.(\d+)$/', '$1.$2.0', $requires)]);
     app()->instance(Elevation::class, new OperatorElevation);
-    $manifest = app(PluginRegistry::class)->find('tests/mapmaker')?->manifest;
-    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/mapmaker', $manifest?->version() ?? '1.0.0', $manifest?->capabilities() ?? [], [], [], null));
+    $manifest = app(PluginRegistry::class)->find('teme/seo')?->manifest;
+    app(EnablePlugin::class)->execute(new EnablePluginInput('teme/seo', $manifest?->version() ?? '', $manifest?->capabilities() ?? [], $manifest?->hosts() ?? [], $manifest?->hooks() ?? [], (string) $this->admin->id));
     app()->instance(LoadedPlugins::class, new LoadedPlugins);
     app(PluginLoader::class)->load();
     app()->forgetInstance(Elevation::class);
 
-    Mapmaker::$switches = fn (string $key): array => $key === 'parts' ? [
-        new SettingChoice('items-post', 'Posts', note: '12'),
-        new SettingChoice('terms-tag', 'Tags'),
-        new SettingChoice('items-page', 'Pages', unavailable: 'Hidden from search in Settings › Search and social'),
-    ] : [];
-
     // What the switches setting holds now, as the database has it.
-    $this->parts = fn (): ?string => DB::table('settings')->where('group_key', 'plugin.mapmaker')->value(DB::raw("overrides->>'parts'"));
+    $this->parts = fn (): ?string => DB::table('settings')->where('group_key', 'plugin.seo')->value(DB::raw("overrides->>'sitemap_parts'"));
 
-    // Warm the screen before the browser's first visit.
-    $this->actingAs($this->admin)->get('/admin/settings/plugin.mapmaker')->assertOk();
-});
-
-afterEach(function (): void {
-    Mapmaker::reset();
-    PluginFixtures::forget();
-});
-
-it('draws a switch for each choice, greys the one it can’t change with its reason, and the whole setting while the sitemap is off, with no accessibility issue', function (string $scheme): void {
-    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
-
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/plugin.mapmaker')
-        ->assertSee('What it lists')
-        ->assertSee('Posts')
-        ->assertSee('12')
-        ->assertSee('Tags')
-        ->assertSee('Hidden from search in Settings › Search and social');
-
-    $states = fn (): array => cmScriptArray($page, <<<'JS'
-        () => [...document.querySelectorAll('#field-parts [role="switch"]')].map((one) => one.getAttribute('aria-checked') + ' ' + (one.matches(':disabled') ? 'greyed' : 'open'))
+    // The switches by their labels, each on or off and open or greyed.
+    $this->states = fn (mixed $page): array => cmScriptArray($page, <<<'JS'
+        () => Object.fromEntries([...document.querySelectorAll('#field-sitemap_parts [role="switch"]')].map((one) => [document.querySelector(`label[for="${one.id}"]`)?.textContent ?? '', (one.getAttribute('aria-checked') === 'true' ? 'on' : 'off') + ' ' + (one.matches(':disabled') ? 'greyed' : 'open')]))
         JS, 'switches');
 
-    expect($states())->toBe(['true open', 'true open', 'false greyed'])
+    // Warm the screen before the browser's first visit.
+    $this->actingAs($this->admin)->get('/admin/plugin/seo/settings')->assertOk();
+});
+
+afterEach(fn () => PluginFixtures::forget());
+
+it('draws a switch for each part, greys a part hidden from search with its reason, and every part while the sitemap is off, with no accessibility issue', function (string $scheme): void {
+    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
+
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/plugin/seo/settings')
+        ->assertSee('List my site in a sitemap')
+        ->assertSee('What it lists')
+        ->assertSee('Hidden from search in Settings › Search and social');
+
+    expect(($this->states)($page))->toMatchArray(['Posts' => 'on open', 'Tags' => 'on open', 'Pages' => 'off greyed'])
         ->and(cmAxeViolations($page))->toBe([]);
 
-    $page->click('#field-listed');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"setting-greyed\"]') !== null");
+    $page->click('#field-sitemap');
+    cmWaitUntil($page, "document.querySelector('#field-sitemap_parts')?.closest('[data-test=\"setting-greyed\"]') !== null");
 
-    expect($states())->toBe(['true greyed', 'true greyed', 'false greyed'])
+    expect(($this->states)($page))->toMatchArray(['Posts' => 'on greyed', 'Tags' => 'on greyed', 'Pages' => 'off greyed'])
         ->and(cmAxeViolations($page))->toBe([]);
 })->with(['light', 'dark']);
 
-it('saves the switches turned off', function (): void {
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/plugin.mapmaker')
-        ->click('#field-parts-1')
+it('saves the parts switched off', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/plugin/seo/settings');
+    $tags = $page->script("() => [...document.querySelectorAll('#field-sitemap_parts label')].find((label) => label.textContent === 'Tags')?.htmlFor");
+
+    $page->click('#'.$tags)
         ->click('[data-test="settings-save"]');
+
+    // Teme SEO keeps a secret, so saving asks for the password again.
+    shellSettled($page, '[data-slot="dialog-content"]');
+    $page->type('[data-test="fresh-password-input"]', 'password')
+        ->click('[data-test="fresh-password-confirm"]');
     cmWaitUntil($page, "document.querySelector('[data-sonner-toast]') !== null");
 
     for ($tries = 0; $tries < 100 && ($this->parts)() === null; $tries++) {
