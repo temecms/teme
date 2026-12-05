@@ -77,6 +77,8 @@ final class MediaDetails
             'updatedAt' => $media->updated_at?->toIso8601String(),
             // Whose picture it is, counted only: names are People's to show (I-3410).
             'pictureOf' => DB::table('users')->where('picture_media_id', $media->id)->count(),
+            // Whether it is the site's logo, which the trash would take from the header (issue 22).
+            'siteLogo' => SiteLogoUse::wanted((string) $media->id),
             'uploaderName' => $media->uploaded_by === null ? null : User::query()->whereKey($media->uploaded_by)->value('name'),
             'can' => [
                 'edit' => Gate::forUser($viewer)->allows('update', $media),

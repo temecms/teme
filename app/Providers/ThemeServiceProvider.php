@@ -21,11 +21,13 @@ use App\Domain\Cards\CardUsage;
 use App\Domain\Cards\HeadingIds;
 use App\Domain\Design\SiteDesign;
 use App\Domain\Design\SiteIconSizes;
+use App\Domain\Design\SiteLogoCheck;
 use App\Domain\Design\ThemeSettings;
 use App\Domain\Menus\SlotMenus;
 use App\Domain\Regions\RegionDrawing;
 use App\Domain\Regions\Regions;
 use App\Domain\Settings\Events\SettingsChanged;
+use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Site\PageWarnings;
 use App\Domain\Status\Checks\NavigationSlotsBound;
@@ -85,6 +87,9 @@ final class ThemeServiceProvider extends ServiceProvider
 
         // Favicon sizes for design.site_icon, queued after publish (issue 388).
         Event::listen(SettingsChanged::class, SiteIconSizes::class);
+
+        // The site logo is a PNG, JPEG or WebP picture (issue 22).
+        $this->app->tag([SiteLogoCheck::class], SettingsCheck::TAG);
 
         // Administrators are told when the site's theme can't draw it.
         $this->app->make(StatusChecks::class)->register(ThemeUsable::class);

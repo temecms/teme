@@ -70,6 +70,27 @@ function Section({
     );
 }
 
+/** One of the site's own pictures in the design group, drawn as a media field. */
+function siteField(
+    key: string,
+    label: string,
+    description: string,
+): DesignField {
+    return {
+        key,
+        type: 'media',
+        label,
+        description,
+        options: {},
+        visibleWhen: {},
+        group: null,
+        min: null,
+        max: null,
+        step: null,
+        unit: null,
+    };
+}
+
 /**
  * The visible fields of one fieldset, ungrouped first, then each group in
  * manifest order as a foldable section.
@@ -129,30 +150,50 @@ export function ThemeSettings({
             data-test="theme-settings"
             className="grid max-w-(--form-max) scroll-mt-4 gap-4"
         >
-            <Section id="theme-settings-site-icon" title={__('Site icon')}>
-                <DesignFieldInput
-                    field={{
-                        key: 'site_icon',
-                        type: 'media',
-                        label: __('Site icon'),
-                        description: __(
-                            'The favicon and home-screen icon. Empty uses the active theme’s default, when it has one.',
-                        ),
-                        options: {},
-                        visibleWhen: {},
-                        group: null,
-                        min: null,
-                        max: null,
-                        step: null,
-                        unit: null,
-                    }}
-                    value={design.designValues.site_icon}
-                    media={media.site_icon}
-                    error={design.errorOf('design', 'site_icon')}
-                    onChange={(value) =>
-                        design.change('design', 'site_icon', value)
-                    }
-                />
+            <Section
+                id="theme-settings-logo-and-icon"
+                title={__('Logo and icon')}
+                test="logo-and-icon"
+            >
+                <p className="text-small text-ink-2" data-test="logo-hint">
+                    {page.themeShowsLogo
+                        ? __(
+                              'Your theme shows the logo in its header. With no logo, it shows the site title instead.',
+                          )
+                        : __(
+                              'Your current theme shows the site title, not a logo. The logo is still used for search engines, and by any theme that shows one.',
+                          )}
+                </p>
+                <div className="grid gap-5 sm:grid-cols-2">
+                    <DesignFieldInput
+                        field={siteField(
+                            'site_logo',
+                            __('Logo'),
+                            __('A PNG, JPEG or WebP picture.'),
+                        )}
+                        value={design.designValues.site_logo}
+                        media={media.site_logo}
+                        error={design.errorOf('design', 'site_logo')}
+                        onChange={(value) =>
+                            design.change('design', 'site_logo', value)
+                        }
+                    />
+                    <DesignFieldInput
+                        field={siteField(
+                            'site_icon',
+                            __('Site icon'),
+                            __(
+                                'The favicon and home-screen icon. Empty uses the active theme’s default, when it has one.',
+                            ),
+                        )}
+                        value={design.designValues.site_icon}
+                        media={media.site_icon}
+                        error={design.errorOf('design', 'site_icon')}
+                        onChange={(value) =>
+                            design.change('design', 'site_icon', value)
+                        }
+                    />
+                </div>
             </Section>
 
             {themeGroup === null ? (

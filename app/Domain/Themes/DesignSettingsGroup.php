@@ -3,7 +3,8 @@
 /**
  * The `design` settings group: which theme the public site is drawn with,
  * chosen from the usable themes, and the site's brand colour (`design.brand`),
- * empty to leave `--teme-brand` unset. It is built from the themes found, so
+ * empty to leave `--teme-brand` unset, the site logo and the site icon
+ * (`design.site_logo`, `design.site_icon`). It is built from the themes found, so
  * it registers through replace() and can be built again when they change.
  * Site › Themes is its screen, and its Operations write it.
  *
@@ -42,17 +43,19 @@ final class DesignSettingsGroup
         $registry->replace(new SettingsGroup(
             key: 'design',
             label: 'Design',
-            description: 'How the public site looks: the theme it is drawn with, the brand colour, and the site icon.',
+            description: 'How the public site looks: the theme it is drawn with, the brand colour, the logo and the site icon.',
             section: 'site',
             ability: 'settings.design.manage',
             settings: [
                 Setting::select('theme', 'Theme', 'The theme the public site is drawn with. A theme that can\'t be used gives visitors plain pages until it is fixed.', '0.1.0', $options)->default('default'),
                 Setting::color('brand', 'Brand colour', 'The site\'s identity colour: the browser tab, and --teme-brand for themes. Empty leaves the token unset. A theme may opt to use it as its accent.', '1.8.0'),
                 Setting::media('site_icon', 'Site icon', 'The favicon and home-screen icon. Empty uses the active theme’s default, when it has one.', '1.8.0'),
+                Setting::media('site_logo', 'Logo', 'A PNG, JPEG or WebP picture.', '1.17.0'),
             ],
             since: '0.1.0',
-            // Theme and accent refresh theme-tagged pages. site_icon alone
-            // also purges everything (SiteIconSizes), because every head shows it.
+            // Theme and accent refresh theme-tagged pages. site_icon and
+            // site_logo also purge everything (SiteIconSizes), because every
+            // head shows the icon and every header the logo.
             cacheTags: [PageTags::THEME],
             screen: 'themes.index',
         ));

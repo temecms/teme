@@ -3,7 +3,7 @@
 /**
  * Who publishes the site, as structured data (I-708, I-725): the
  * organization, local business or person the site represents, its logo
- * and the organization that owns it, and the reference every page's
+ * (the site's own from Settings › Design when it has none) and the organization that owns it, and the reference every page's
  * WebSite and every article give as their publisher. Nothing for nobody in
  * particular, or for a person whose account is gone (I-878). Resolved once
  * a page, for its view model, as PageHead resolves the head's values.
@@ -20,6 +20,7 @@ namespace App\Domain\StructuredData;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Media\Queries\SiteLogoUse;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Site\Document\JsonLdNode;
 use App\Domain\Site\SiteLanguage;
@@ -94,7 +95,8 @@ final class PublisherNodes
         $own = self::text($values[WhoPublishes::NAME] ?? null);
         $name = $own !== '' ? $own : $siteTitle;
         $other = self::text($values[WhoPublishes::OTHER_NAME] ?? null);
-        $logo = $this->logo($values[WhoPublishes::LOGO] ?? null);
+        $ownLogo = self::text($values[WhoPublishes::LOGO] ?? null);
+        $logo = $ownLogo !== '' ? $this->logo($ownLogo) : $this->siteLogo();
         $owner = self::owner($values);
 
         $properties = [
@@ -133,6 +135,31 @@ final class PublisherNodes
         $image = is_string($mediaId) && $mediaId !== '' ? $this->images->for($mediaId) : null;
 
         return $image === null ? null : new JsonLdNode(['@id' => GraphAddresses::home().NodeIds::LOGO, ...$image['object'], 'inLanguage' => $this->language->tag()]);
+    }
+
+    /**
+     * The site's logo from Settings › Design, for an organization with no
+     * logo of its own (issue 22): only a live image at least
+     * WhoPublishes::LOGO_SMALLEST pixels each way, as its own logo must be.
+     */
+    private function siteLogo(): ?JsonLdNode
+    {
+        $id = $this->settings->string(SiteLogoUse::GROUP, SiteLogoUse::KEY);
+
+        if ($id === '') {
+            return null;
+        }
+
+        $size = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->first(['width', 'height']);
+
+        if ($size === null || (int) $size->width < WhoPublishes::LOGO_SMALLEST || (int) $size->height < WhoPublishes::LOGO_SMALLEST) {
+            // Its tag still, so a bigger file in its place refreshes the page.
+            app(RenderRecord::class)->tag(PageTags::media($id));
+
+            return null;
+        }
+
+        return $this->logo($id);
     }
 
     /**
