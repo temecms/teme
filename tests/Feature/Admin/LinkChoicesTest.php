@@ -78,7 +78,7 @@ it('refuses the search to someone who may not write', function (): void {
 it('searches with the link box for everything a link can lead to by ID, and stores the address it is given', function (): void {
     expect(uiComponent('components/editor/link-popover.tsx'))
         ->toContain('useLinkChoices(query, open)')
-        ->toContain('apply(choice.href)')
+        ->toContain('apply(choice.href, shownTitle(choice.title))')
         ->toContain('Link to something on this site')
         ->toContain('placeholder="Search by title or name"')
         ->not->toContain('useLinkTargets')

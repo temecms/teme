@@ -90,7 +90,7 @@ it('updates a published item at once, as before, with no confirmation (I-880)', 
 
     $page->click('[aria-label="Post settings"] button:text-is("Update")');
 
-    ($this->textShown)($page, 'Published.');
+    ($this->textShown)($page, 'Updated.');
     ($this->dialogGone)($page);
 
     $content = Content::query()->findOrFail($live->id);
@@ -173,7 +173,7 @@ it('offers the primary category once two are ticked, says it moves a published p
 
     $page->click('[aria-label="Post settings"] button:text-is("Update")');
 
-    ($this->textShown)($page, 'Published.');
+    ($this->textShown)($page, 'Updated.');
 
     // The draft beforeEach makes holds "harbour-news", so this post's slug is its own.
     expect(addrCurrent('content', $post->id))->toBe("news/local/{$post->slug}")

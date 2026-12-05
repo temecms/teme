@@ -51,7 +51,7 @@ import {
 import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { LinkPopover } from './link-popover';
+import { openLinkForm } from './link-bubble';
 
 /** A 32px toolbar button: ghost, at full strength, its pressed state the design system's. */
 function ToolButton({
@@ -125,12 +125,9 @@ type Foldable = (typeof FOLD_ORDER)[number];
  */
 export function Toolbar({
     editor,
-    siteUrl,
     onInsert,
 }: {
     editor: Editor;
-    /** The site's address, for links to the site itself. */
-    siteUrl: string;
     /** Opens the block picker under Insert. */
     onInsert: (button: HTMLElement) => void;
 }) {
@@ -506,15 +503,15 @@ export function Toolbar({
                 >
                     <Quote />
                 </ToolButton>
-                <LinkPopover
-                    editor={editor}
-                    siteUrl={siteUrl}
-                    trigger={
-                        <ToolButton label={__('Link')} active={state.link}>
-                            <LinkIcon />
-                        </ToolButton>
-                    }
-                />
+                <ToolButton
+                    label={__('Link')}
+                    active={state.link}
+                    // Keeps the selection in the text; the link bubble opens its form there.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => openLinkForm(editor)}
+                >
+                    <LinkIcon />
+                </ToolButton>
                 {fold('table')}
                 {fold('horizontalRule')}
                 <Divider />

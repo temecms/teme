@@ -16,6 +16,7 @@ import { blockName } from './block-actions';
 import type { TopBlock } from './block-actions';
 import { BlockHandles } from './block-handle';
 import { BubbleMenu } from './bubble-menu';
+import { LinkBubble } from './link-bubble';
 import { useCardEnvironment } from './cards/card-environment';
 import { PastedImagesBar } from './pasted-image-view';
 import { WordCount } from './rail/document-panel';
@@ -235,11 +236,7 @@ export function ProseEditor({
 
     return (
         <div className="grid grid-cols-1">
-            <Toolbar
-                editor={editor}
-                siteUrl={siteUrl}
-                onInsert={insertAtCursor}
-            />
+            <Toolbar editor={editor} onInsert={insertAtCursor} />
             <PastedImagesBar editor={editor} />
             {/* The text lines up with the title; its handles sit in the gutter before it. */}
             <div className="relative sm:-mx-8">
@@ -247,7 +244,8 @@ export function ProseEditor({
                 <BlockHandles editor={editor} cards={cards} onAdd={addAfter} />
                 <BetweenBlocks editor={editor} onAdd={addHere} />
             </div>
-            <BubbleMenu editor={editor} siteUrl={siteUrl} />
+            <BubbleMenu editor={editor} />
+            <LinkBubble editor={editor} siteUrl={siteUrl} />
             <BlockPicker
                 editor={editor}
                 cards={shown}

@@ -347,6 +347,42 @@ it('creates a tag by typing its name, for someone who may create tags, and keeps
         ->and(cbSavedTerms($item))->toContain($created);
 });
 
+it('adds the tag typed so far when a comma is typed, as Enter does (issue 13)', function (): void {
+    $item = lifecycleDraft($this->admin, 'Ferry notes');
+
+    $page = cbEditorAtTags($this->admin, $item);
+
+    cbType($page, 'Lighthouse keepers,');
+    cmWaitUntil($page, cbEditorTags()." === 'Lighthouse keepers'");
+
+    $page->assertScript("document.querySelector('[data-test=\"rail-terms-tag\"] input').value === ''");
+    expect(DB::table('terms')->where('taxonomy', 'tag')->where('name', 'Lighthouse keepers')->exists())->toBeTrue();
+});
+
+it('adds three tags when "a, b, c" is pasted into the tag input (issue 13)', function (): void {
+    $item = lifecycleDraft($this->admin, 'Ferry notes');
+
+    $page = cbEditorAtTags($this->admin, $item);
+
+    $page->script('(() => { const input = document.querySelector(\'[data-test="rail-terms-tag"] input\'); input.focus(); const data = new DataTransfer(); data.setData("text/plain", "Tides, Ferries, Piers"); input.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })); return true; })()');
+    cmWaitUntil($page, cbEditorTags()." === 'Tides,Ferries,Piers'");
+
+    expect(DB::table('terms')->where('taxonomy', 'tag')->count())->toBe(3);
+});
+
+it('replaces the selected text with a pasted list of tags (issue 13)', function (): void {
+    $item = lifecycleDraft($this->admin, 'Ferry notes');
+
+    $page = cbEditorAtTags($this->admin, $item);
+
+    cbType($page, 'stray');
+    $page->page()->locator(':focus')->press('Control+a');
+    $page->script('(() => { const input = document.querySelector(\'[data-test="rail-terms-tag"] input\'); const data = new DataTransfer(); data.setData("text/plain", "Tides, Ferries"); input.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })); return true; })()');
+    cmWaitUntil($page, cbEditorTags()." === 'Tides,Ferries'");
+
+    expect(DB::table('terms')->where('name', 'stray')->exists())->toBeFalse();
+});
+
 it('creates no tag for someone who may not create tags, and says there is none of that name', function (): void {
     $author = User::factory()->create(['name' => 'Bea Author'])->assignRole('author');
     $item = lifecycleDraft($author, 'Ferry notes');
