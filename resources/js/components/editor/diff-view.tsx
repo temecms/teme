@@ -49,13 +49,14 @@ function changeOf(kind: DiffBlock['kind']): string | null {
 }
 
 /**
- * Colors for marked words: added text on the success token, underlined,
- * removed on the destructive one, struck through, always the muted
- * variants, so a long diff reads as a document rather than an alarm, and a
- * change never shows by color alone.
+ * Colors for marked words: added text on a fifth of the success token,
+ * underlined, removed on a fifth of the destructive one, struck through,
+ * the line two pixels thick, so the change is plain at a glance while a
+ * long diff still reads as a document, and a change never shows by color
+ * alone.
  */
 const MARKS =
-    '[&_ins]:bg-ok-soft [&_ins]:text-ok-ink [&_ins]:underline [&_ins]:underline-offset-3 [&_del]:bg-danger-soft [&_del]:text-danger-ink [&_del]:line-through';
+    '[&_ins]:bg-ok/20 [&_ins]:text-ok-ink [&_ins]:underline [&_ins]:decoration-2 [&_ins]:underline-offset-3 [&_del]:bg-danger/20 [&_del]:text-danger-ink [&_del]:line-through [&_del]:decoration-2';
 
 /** The texts the server escaped (DocumentDiff), drawn as HTML to show the marked words. */
 function Marked({ html }: { html: string | null }) {

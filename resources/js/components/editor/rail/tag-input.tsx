@@ -27,7 +27,7 @@ function serverMessage(error: unknown): string | null {
 /**
  * A flat taxonomy in the rail (docs/architecture/design-system.md, 4.39):
  * its chosen terms as removable flat pills over "Add a tag and press Enter".
- * Enter takes the term of that name, or makes it for someone who may.
+ * Enter or a comma takes the term of that name, or makes it for someone who may; pasting a comma-separated list takes each.
  */
 export function TagInput({
     taxonomy,
@@ -53,60 +53,69 @@ export function TagInput({
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
 
-    const add = async () => {
-        const name = typed.trim();
-        const same = (other: string) =>
-            other.trim().toLocaleLowerCase() === name.toLocaleLowerCase();
+    // Takes each name in turn: the term of that name, or a new one for
+    // someone who may make it. A name already chosen is skipped.
+    const addNames = async (names: string[]) => {
+        const wanted = names.map((name) => name.trim()).filter((n) => n !== '');
+        const same = (one: string, other: string) =>
+            one.trim().toLocaleLowerCase() === other.trim().toLocaleLowerCase();
 
-        if (name === '' || busy) {
-            return;
-        }
-
-        if (value.some((term) => same(term.name))) {
-            setTyped('');
-
+        if (wanted.length === 0 || busy) {
             return;
         }
 
         setBusy(true);
         setProblem(null);
 
+        let chosen = value;
+
         try {
-            const found = (await submit(
-                searchTerms({ query: { taxonomy, q: name } }),
-            )) as { id: string; name: string }[];
-            const match = found.find((term) => same(term.name));
+            for (const name of wanted) {
+                if (chosen.some((term) => same(term.name, name))) {
+                    continue;
+                }
 
-            if (match !== undefined) {
-                onChange([...value, { ...match, taxonomy }]);
-                setTyped('');
+                const found = (await submit(
+                    searchTerms({ query: { taxonomy, q: name } }),
+                )) as { id: string; name: string }[];
+                const match = found.find((term) => same(term.name, name));
 
-                return;
+                if (match !== undefined) {
+                    chosen = [...chosen, { ...match, taxonomy }];
+                    onChange(chosen);
+
+                    continue;
+                }
+
+                if (!canCreate) {
+                    setProblem(
+                        __('There is no :name “:typed”.', {
+                            name: singular.toLowerCase(),
+                            typed: name,
+                        }),
+                    );
+
+                    return;
+                }
+
+                const response = await http.getClient().request({
+                    method: 'post',
+                    url: TermController.store(segment).url,
+                    data: { name },
+                    headers: { Accept: 'application/json' },
+                });
+                const term = JSON.parse(response.data) as {
+                    id: string;
+                    name: string;
+                };
+
+                chosen = [
+                    ...chosen,
+                    { id: term.id, name: term.name, taxonomy },
+                ];
+                onChange(chosen);
             }
 
-            if (!canCreate) {
-                setProblem(
-                    __('There is no :name “:typed”.', {
-                        name: singular.toLowerCase(),
-                        typed: name,
-                    }),
-                );
-
-                return;
-            }
-
-            const response = await http.getClient().request({
-                method: 'post',
-                url: TermController.store(segment).url,
-                data: { name },
-                headers: { Accept: 'application/json' },
-            });
-            const term = JSON.parse(response.data) as {
-                id: string;
-                name: string;
-            };
-
-            onChange([...value, { id: term.id, name: term.name, taxonomy }]);
             setTyped('');
         } catch (error) {
             setProblem(
@@ -168,9 +177,29 @@ export function TagInput({
                 onKeyDown={(event) => {
                     event.stopPropagation();
 
-                    if (event.key === 'Enter') {
+                    // A comma ends a tag as Enter does.
+                    if (event.key === 'Enter' || event.key === ',') {
                         event.preventDefault();
-                        void add();
+                        void addNames([typed]);
+                    }
+                }}
+                onPaste={(event) => {
+                    const text = event.clipboardData.getData('text');
+
+                    // "a, b, c" is three tags; a single name pastes as text.
+                    // What was selected is replaced by the paste, as in any field.
+                    if (/[,\n]/.test(text)) {
+                        const input = event.currentTarget;
+                        const before = typed.slice(
+                            0,
+                            input.selectionStart ?? typed.length,
+                        );
+                        const after = typed.slice(
+                            input.selectionEnd ?? typed.length,
+                        );
+
+                        event.preventDefault();
+                        void addNames((before + text + after).split(/[,\n]/));
                     }
                 }}
                 className="h-8"

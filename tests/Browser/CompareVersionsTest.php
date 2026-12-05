@@ -9,6 +9,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Pest\Browser\Playwright\Client;
 
 uses(RefreshDatabase::class);
 
@@ -123,3 +124,59 @@ it('keeps a struck word apart from its replacement where before and after are dr
 
     $page->assertScript("document.querySelector('[data-kind=\"changed\"] [data-inline]').innerText.includes('Tickets are hot four pounds today.')");
 });
+
+// A changed word is clear on the screen in both schemes (issue 11): the marked
+// text passes the contrast check against its own ground, and the ground is
+// told from the page, so the mark never rests on the underline alone.
+it('marks added and removed words so they pass the contrast check and stand out, light and dark, and with more contrast asked for', function (string $scheme, bool $more): void {
+    lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
+
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 900), $this->compare);
+
+    if ($more) {
+        // The computer's own setting, which app.css answers by remapping the soft tokens: Playwright's media emulation, sent on the page's own channel.
+        $channel = new ReflectionProperty($page->page(), 'guid');
+        iterator_to_array(Client::instance()->execute($channel->getValue($page->page()), 'emulateMedia', ['contrast' => 'more']));
+        cmWaitUntil($page, "matchMedia('(prefers-contrast: more)').matches");
+    }
+
+    cmWaitUntil($page, "document.querySelector('[aria-label=\"Changes\"] ins') !== null && document.querySelector('[aria-label=\"Changes\"] del') !== null");
+    cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running')");
+
+    expect(cmAxeViolations($page))->toBe([]);
+
+    // Contrast ratios read through a canvas, so any colour syntax works and a tint with some see-through lies over the ground it is drawn on.
+    $measure = <<<'JS'
+        (() => {
+            const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            const over = (value, ground) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = ground; canvas.fillRect(0, 0, 1, 1); canvas.fillStyle = value; canvas.fillRect(0, 0, 1, 1); return Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3); };
+            const light = (rgb) => rgb.map((c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+            const ratio = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+            const out = {};
+            for (const tag of ['ins', 'del']) {
+                const mark = document.querySelector('[aria-label="Changes"] ' + tag);
+                const style = getComputedStyle(mark);
+                let behind = mark.parentElement;
+                while (behind !== null && getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') { behind = behind.parentElement; }
+                const ground = behind === null ? getComputedStyle(document.body).backgroundColor : getComputedStyle(behind).backgroundColor;
+                const tinted = over(style.backgroundColor, ground);
+                out[tag] = { text: ratio(over(style.color, ground.replace(/^.*$/, 'white')), tinted), ground: ratio(tinted, over(ground, 'white')), line: style.textDecorationLine };
+            }
+            return JSON.stringify(out);
+        })()
+        JS;
+
+    $result = json_decode((string) $page->script($measure), true);
+
+    expect($result['ins']['text'])->toBeGreaterThanOrEqual(4.5)
+        ->and($result['del']['text'])->toBeGreaterThanOrEqual(4.5)
+        ->and($result['ins']['line'])->toContain('underline')
+        ->and($result['del']['line'])->toContain('line-through')
+        ->and($result['ins']['ground'])->toBeGreaterThanOrEqual(1.3)
+        ->and($result['del']['ground'])->toBeGreaterThanOrEqual(1.3);
+})->with([
+    'light' => ['light', false],
+    'dark' => ['dark', false],
+    'light with more contrast' => ['light', true],
+    'dark with more contrast' => ['dark', true],
+]);

@@ -83,6 +83,7 @@ import { usePaletteCommands } from '@/components/palette/use-palette';
 import { useSidebar } from '@/components/ui/sidebar';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { showToast } from '@/components/flash-toast';
 import { __ } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -694,14 +695,28 @@ export default function ContentEdit(page: ContentEditPage) {
 
         // A publish by hand ends any schedule; the answer says so.
         setSchedule(null);
-        const missing = (answer.body.missingAlt as string[]) ?? [];
         const warnings = (answer.body.warnings as string[] | undefined) ?? [];
-        const published =
-            missing.length === 0
-                ? 'Published.'
-                : `Published. ${missing.length === 1 ? 'This image has' : 'These images have'} no alt text: ${missing.join(', ')}.`;
-        // A plugin's warning goes through with the save, so its sentence is shown beside it.
-        setNotice([published, ...warnings].join(' '));
+        const wasLive = status === 'published';
+        const published = wasLive ? __('Updated.') : __('Published.');
+        const live = addressOf(
+            page.siteUrl,
+            addressPattern,
+            typeof answer.body.slug === 'string' ? answer.body.slug : slug,
+        );
+
+        // The result is a toast with the way to see it; the images without alt
+        // text are the Checks list's to say, never part of this message. A
+        // plugin's warning goes through with the save, so its sentence is shown beside it.
+        showToast({
+            type: 'success',
+            message: [published, ...warnings].join(' '),
+            action: {
+                label: __('View :type', {
+                    type: (type?.singular ?? __('Item')).toLowerCase(),
+                }),
+                href: live,
+            },
+        });
     };
 
     const scheduleRevision = async (
