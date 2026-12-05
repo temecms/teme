@@ -3,7 +3,9 @@
 /**
  * The scripts a public page links for the plugin outputs it drew: each recorded output whose enabled
  * plugin agreed to site.scripts and declares a script for it under contributes.scripts, and whose
- * active theme doesn't switch it off. Core serves each script at its own route with the script's content
+ * active theme doesn't switch it off. An output drawn only in a region that waits for a viewport width
+ * links no script here: that region's fragment carries it, and only its csp origins join the page's
+ * policy. Core serves each script at its own route with the script's content
  * hash as its version. A script's csp origins the plugin agreed to join the page's policy. A plugin whose
  * scripts pass 20 KB compressed on one page is recorded as a fault once per version, never blocked.
  *
@@ -53,7 +55,10 @@ final class PluginScripts
         $versions = [];
         $linked = [];
 
-        foreach ($this->usage->entries() as $entry) {
+        $entries = array_map(fn (array $entry): array => [...$entry, 'link' => true], $this->usage->entries());
+        $waiting = array_map(fn (array $entry): array => [...$entry, 'link' => false], $this->usage->waiting());
+
+        foreach ([...$entries, ...$waiting] as $entry) {
             $found = $served[$entry['code']] ?? null;
 
             if ($found === null) {
@@ -83,10 +88,16 @@ final class PluginScripts
                     continue;
                 }
 
+                // A script for a region that waits for a width is added by core's script once it loads; its origins are the page's to allow now.
+                $this->allowOrigins($found['manifest'], $found['consent']);
+
+                if (! $entry['link']) {
+                    continue;
+                }
+
                 $linked[] = $key;
                 $sizes[$found['name']] = ($sizes[$found['name']] ?? 0) + $verdict['gzip'];
                 $versions[$found['name']] = $found['version'];
-                $this->allowOrigins($found['manifest'], $found['consent']);
                 $links[] = [
                     'key' => $key,
                     'href' => route('teme.plugins.scripts', ['code' => $entry['code'], 'file' => $script['file']]).'?v='.$verdict['hash'],

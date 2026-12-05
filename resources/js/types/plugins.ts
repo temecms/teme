@@ -58,6 +58,8 @@ export type PluginRowPage = {
     schedules: string | null;
     /** How big its declared scripts are, compressed, and whether they pass the 20 KB budget; null when it declares none. A warning, never a block. */
     scripts: { bytes: number; over: boolean } | null;
+    /** Whether this version was found writing scripts straight into pages without declaring them. A warning, never a block. */
+    undeclaredScripts: boolean;
     enabled: boolean;
     needsAttention: boolean;
     action: 'enable' | 'review' | 'migrate' | 'disable' | null;

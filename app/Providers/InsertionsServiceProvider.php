@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Plugins\Scripts\UndeclaredScripts;
 use App\Domain\Site\Document\Placements;
 use App\Domain\Site\Insertions\CoreInsertionsChanged;
 use App\Domain\Site\Insertions\InsertionOrigins;
@@ -39,6 +40,8 @@ final class InsertionsServiceProvider extends ServiceProvider
         $this->app->tag([PluginPlacements::class], Placements::CONTRIBUTORS);
         // What plugins' markup named that nobody allowed, suggested after the answer is sent (issue 872).
         $this->app->scoped(MarkupWebsites::class);
+        // Plugins found writing scripts straight into the page, kept on their rows after the answer is sent.
+        $this->app->scoped(UndeclaredScripts::class);
     }
 
     public function boot(): void
@@ -46,6 +49,10 @@ final class InsertionsServiceProvider extends ServiceProvider
         $this->app->terminating(function (): void {
             if ($this->app->resolved(MarkupWebsites::class)) {
                 $this->app->make(MarkupWebsites::class)->record();
+            }
+
+            if ($this->app->resolved(UndeclaredScripts::class)) {
+                $this->app->make(UndeclaredScripts::class)->record();
             }
         });
     }
