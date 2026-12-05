@@ -3,6 +3,8 @@ import { Plugin } from '@tiptap/pm/state';
 import { useEditor } from '@tiptap/react';
 import type { Editor, JSONContent } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
+import { showToast } from '@/components/flash-toast';
+import { __n } from '@/lib/i18n';
 import { ulid } from '@/lib/ulid';
 import type { CardManifestEntry, EditorDocument, EmbedProvider } from '@/types';
 import { currentBlock, duplicateBlock, moveBlock } from './block-actions';
@@ -174,6 +176,27 @@ export function useTemeEditor({
             },
             transformPastedHTML: (html) => cleanPastedHtml(html, site.current),
             handlePaste: (view, event) => {
+                // A picture that comes as a file (a screenshot) has no page to
+                // read it from: say it was left out rather than paste nothing.
+                const pictures = Array.from(
+                    event.clipboardData?.files ?? [],
+                ).filter((file) => file.type.startsWith('image/')).length;
+
+                if (
+                    pictures > 0 &&
+                    (event.clipboardData?.getData('text/html') ?? '') === ''
+                ) {
+                    showToast({
+                        type: 'warning',
+                        message: __n(
+                            ':count image wasn’t pasted. Add pictures with Insert, then Image.|:count images weren’t pasted. Add pictures with Insert, then Image.',
+                            pictures,
+                        ),
+                    });
+
+                    return true;
+                }
+
                 const { selection, schema } = view.state;
                 const { $from } = selection;
                 const inEmptyParagraph =

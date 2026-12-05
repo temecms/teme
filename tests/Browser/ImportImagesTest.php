@@ -137,3 +137,13 @@ it('passes axe with pasted images waiting, in the light and dark schemes, every 
     'light' => ['light'],
     'dark' => ['dark'],
 ]);
+
+it('says how many images were not pasted when a picture comes from the clipboard as a file, and pastes nothing (issue 8)', function (): void {
+    $page = cmSignIn($this->editor)->navigate($this->edit)->assertPresent('.teme-prose');
+
+    $page->script('(() => { const body = document.querySelector(".teme-prose"); body.focus(); const data = new DataTransfer(); data.items.add(new File(["x"], "screenshot.png", { type: "image/png" })); data.items.add(new File(["y"], "second.png", { type: "image/png" })); body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })); return true; })()');
+
+    cmWaitUntil($page, "(document.querySelector('[data-test=\"flash-toast\"]')?.innerText ?? '').includes('2 images weren’t pasted')");
+
+    $page->assertScript("document.querySelector('.teme-prose').querySelector('img, [data-pasted-image]') === null");
+});
