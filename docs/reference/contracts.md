@@ -54,7 +54,7 @@ Who is looking at a plugin's area, in which language and time zone, and which of
 
 `Teme\Contracts\Admin\AreaPeriod`, class. Since 1.9.0.
 
-The statistics window core hands a plugin's area: its id, and the start and end dates of this period and the one to compare it with, as Y-m-d in the site's time zone. Plugins never invent a period; they only read these dates.
+The statistics window core hands a plugin's area: its id, and the start and end dates of this period and the one to compare it with, as Y-m-d in the site's time zone, whether the person compares, and the chart's unit. Plugins never invent a period; they only read these dates.
 
 - `LAST_7_DAYS` — The periods core offers; plugins cannot add. Since 1.9.0.
 - `TODAY`. Since 1.11.0.
@@ -65,7 +65,14 @@ The statistics window core hands a plugin's area: its id, and the start and end 
 - `THIS_MONTH`. Since 1.9.0.
 - `LAST_MONTH`. Since 1.9.0.
 - `THIS_YEAR`. Since 1.9.0.
-- `__construct(string $id, string $start, string $end, string $compareStart, string $compareEnd)`. Since 1.9.0.
+- `ALL_TIME` — From the first day the plugin has data for, as HasAreaEarliest says, to today; never compared. Since next.
+- `CUSTOM` — Two dates the person chose, at most two years apart. Since next.
+- `UNIT_HOUR` — The chart's unit: one point an hour, for a period of one day. Since next.
+- `UNIT_DAY` — One point a day, for a period of up to 92 days. Since next.
+- `UNIT_WEEK` — One point a week, starting on Monday, for 93 to 200 days. Since next.
+- `UNIT_MONTH` — One point a month, for a period longer than 200 days. Since next.
+- `__construct(string $id, string $start, string $end, string $compareStart, string $compareEnd, bool $compares = true, ?string $unit = null)` — The compare dates are always filled; $compares says whether the person wants them drawn. Since 1.9.0.
+- `days(): int` — The number of days from start to end, both counted. Since next.
 - `ids(): array` — The period ids, in the select's order. Since 1.9.0.
 
 ### Chart
@@ -106,6 +113,14 @@ A plugin area that supplies a count for each of its pages' tabs. Implemented on 
 
 - `counts(AreaContext $context): array` — Counts by page id for tabs that have one. Since 1.9.0.
 
+### HasAreaEarliest
+
+`Teme\Contracts\Admin\HasAreaEarliest`, interface. Since next.
+
+A plugin area that says when its data begins, so core can offer the "All time" period from that day to today. Implemented on the same class as PluginArea. Without it, or when it answers null, "All time" isn't offered.
+
+- `earliest(AreaContext $context): ?string` — The first day the plugin has data for, as Y-m-d in the site's time zone ($context->timezone), or null when it has none yet. Since next.
+
 ### HasPluginArea
 
 `Teme\Contracts\Admin\HasPluginArea`, interface. Since 1.0.0.
@@ -121,6 +136,15 @@ A plugin whose manifest declares an area: its own admin pages, which core draws 
 A plugin area that supplies a record's page header: its status and meta. Implemented on the same class as PluginArea. Null means title only.
 
 - `header(string $record, string $id, AreaContext $context): ?RecordHeader` — The header for this record, or null when the page shows only the title. Since 1.9.0.
+
+### HasRecordStatistics
+
+`Teme\Contracts\Admin\HasRecordStatistics`, interface. Since next.
+
+A plugin area whose records have statistics of their own, drawn on a record's Statistics tab from the blocks declared under the record's `statistics`. Implemented on the same class as PluginArea. Each read gets the period in `$context->period`, runs under the area's time budget, and may write nothing.
+
+- `recordFigures(string $record, string $id, string $block, AreaContext $context): array` — This one record's figures for a figures block, `Figure` values by the block's item id. Since next.
+- `recordChart(string $record, string $id, string $block, AreaContext $context): Chart` — This one record's chart for a chart block, its values by the block's series id, and the earlier period's in `$compare`. Since next.
 
 ### HasRowById
 

@@ -608,7 +608,11 @@ final class AreaValidator
      */
     private function recordErrors(array $record): array
     {
-        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections']);
+        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics']);
+
+        if (array_key_exists('statistics', $record)) {
+            array_push($errors, ...$this->recordStatisticsErrors($record['statistics']));
+        }
 
         if (preg_match(self::ID, is_string($record['id'] ?? null) ? $record['id'] : '') !== 1) {
             $errors[] = __('A record’s id must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter.');
@@ -672,6 +676,62 @@ final class AreaValidator
         }
 
         return $errors;
+    }
+
+    /**
+     * Why a record's own statistics can't be used, or nothing (issue 892):
+     * `blocks` holds at most one figures block and one chart, each checked
+     * as a page's block is.
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public function recordStatisticsErrors(mixed $statistics): array
+    {
+        if (! is_array($statistics) || ($statistics !== [] && array_is_list($statistics))) {
+            return [__('A record’s statistics must be an object with its blocks.')];
+        }
+
+        $errors = $this->unknownKeys($statistics, ['blocks']);
+        $blocks = $statistics['blocks'] ?? null;
+
+        if (! is_array($blocks) || ! array_is_list($blocks) || $blocks === []) {
+            return [...$errors, __('A record’s statistics need one figures block, one chart, or one of each.')];
+        }
+
+        $ids = [];
+        $types = [];
+
+        foreach ($blocks as $block) {
+            $block = is_array($block) ? $block : [];
+            $id = is_string($block['id'] ?? null) ? $block['id'] : null;
+            $type = $block['type'] ?? null;
+
+            if (preg_match(self::ID, $id ?? '') !== 1) {
+                $errors[] = __('A block’s id must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter.');
+            }
+
+            if ($id !== null && in_array($id, $ids, true)) {
+                $errors[] = __('Two blocks of a record’s statistics can’t share the id :id.', ['id' => $id]);
+            }
+
+            $ids[] = $id;
+
+            if (in_array($type, $types, true) || count($blocks) > 2) {
+                $errors[] = __('A record’s statistics hold at most one figures block and one chart.');
+            }
+
+            $types[] = $type;
+
+            array_push($errors, ...match ($type) {
+                'figures' => $this->figuresErrors($block),
+                'chart' => $this->chartErrors($block),
+                default => [__('A block of a record’s statistics must be figures or a chart.')],
+            });
+        }
+
+        return array_values(array_unique($errors));
     }
 
     /**

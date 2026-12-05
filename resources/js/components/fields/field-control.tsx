@@ -5,6 +5,7 @@ import type { ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { SelectField } from '@/components/ui/select-field';
 import { Switch } from '@/components/ui/switch';
+import { TimeField } from '@/components/ui/time-field';
 import { __ } from '@/lib/i18n';
 import type { CardMedia, FieldDefinition, SecretStatus } from '@/types';
 import { HoursSetting } from './hours-setting';
@@ -58,17 +59,16 @@ export function FieldControl({
                 />
             );
         case 'time':
-            // The browser's own picker, in the person's language; the value is HH:MM (issue 861).
+            // Teme's own picker, in the admin's language; the value is HH:MM (issue 895).
             return (
-                <Input
+                <TimeField
                     id={id}
+                    aria-label={field.label}
                     aria-describedby={describedBy}
-                    type="time"
                     name={name}
                     defaultValue={text}
                     required={field.required}
                     disabled={disabled}
-                    className="w-40 tabular-nums"
                 />
             );
         case 'number':

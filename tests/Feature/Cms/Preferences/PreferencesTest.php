@@ -33,6 +33,7 @@ it('gives a person the declared defaults before they change anything', function 
         'lists.per_page' => 10,
         'appearance.mode' => 'system',
         'dashboard.getting_started_hidden' => false,
+        'plugins.statistics.compare' => true,
         'notifications.comments.waiting' => ['mail'],
         'notifications.comments.approved' => ['mail'],
         'notifications.site_code.script_waiting' => ['mail'],

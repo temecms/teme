@@ -29,8 +29,29 @@ const COLOURS = ['var(--chart-1)', 'var(--chart-2)', 'var(--ink-3)'];
 /** Legend swatch fills as Tailwind token classes (no inline colour styles). */
 const SWATCH = ['bg-chart-1', 'bg-chart-2', 'bg-ink-3'] as const;
 
-/** A chart label as people read a day: "18 Oct", else the label as given. */
+/**
+ * A chart label as people read it: an hour (`Y-m-d H:i`) as "14:00", a day
+ * as "18 Oct", a month (`Y-m`) as "Oct 2026", else the label as given.
+ */
 function dayLabel(label: string): string {
+    const hour = /^\d{4}-\d{2}-\d{2} (\d{2}):(\d{2})$/.exec(label);
+
+    if (hour !== null) {
+        return `${hour[1]}:${hour[2]}`;
+    }
+
+    const month = /^(\d{4})-(\d{2})$/.exec(label);
+
+    if (month !== null) {
+        return new Intl.DateTimeFormat(adminLocale(), {
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC',
+        }).format(
+            new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)),
+        );
+    }
+
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(label);
 
     if (match === null) {
@@ -89,16 +110,18 @@ export function AreaChart({
         return built;
     }, [data.labels, data.series]);
     const Chart = block.kind === 'bar' ? BarChart : LineChart;
-    // Long periods group by week; the rest by day — from the period id, not
-    // how many points the plugin returned.
-    const byMonth = period?.id === 'last_12_months';
-    const byWeek = period?.id === 'last_90_days' || period?.id === 'this_year';
+    // The unit follows the period's length (issue 891): the server says which.
+    const unit =
+        period?.unit ?? (period?.id === 'last_12_months' ? 'month' : 'day');
     // One sentence per unit, so a translator can put the label where their language needs it.
-    const title = byMonth
-        ? __(':label by month', { label: block.label })
-        : byWeek
-          ? __(':label by week', { label: block.label })
-          : __(':label by day', { label: block.label });
+    const title =
+        unit === 'month'
+            ? __(':label by month', { label: block.label })
+            : unit === 'week'
+              ? __(':label by week', { label: block.label })
+              : unit === 'hour'
+                ? __(':label by hour', { label: block.label })
+                : __(':label by day', { label: block.label });
     const ariaLabel =
         period !== null && period !== undefined
             ? `${title}: ${period.range}.`

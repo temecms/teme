@@ -13,6 +13,9 @@ use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Queries\PluginAreaScreen;
+use App\Domain\Preferences\Operations\Input\UpdatePreferencesInput;
+use App\Domain\Preferences\Operations\UpdatePreferences;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -58,6 +61,19 @@ it('shows a person with the area permission the figures and chart of the plugin\
         ->and($panel['blocks'][0]['data']['items'][0]['id'])->toBe('impressions')
         ->and($panel['blocks'][1]['data']['labels'])->toHaveCount(3)
         ->and($panel['blocks'][2]['text'])->toBe('Ads show to readers once they are active.');
+});
+
+it('shows no change figures on a Home panel while the person\'s Compare switch is off', function (): void {
+    ($this->start)();
+
+    expect(dashPanel($this->editor, 'plugin.placard.ads')['blocks'][0]['data']['items'][0]['change'])->toBe(0.12);
+
+    app(UpdatePreferences::class)->execute(new UpdatePreferencesInput([PluginAreaScreen::COMPARE => false], (string) $this->editor->id));
+
+    $items = dashPanel($this->editor, 'plugin.placard.ads')['blocks'][0]['data']['items'];
+
+    expect($items[0]['change'])->toBeNull()
+        ->and($items[1]['change'])->toBeNull();
 });
 
 it('keeps the plugin\'s panel off Home for a person who lacks the area permission', function (): void {
