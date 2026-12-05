@@ -123,7 +123,13 @@ it('keeps the picture as it is until the email address is verified, saying why',
         ->type('email', $waiting->email)
         ->type('password', 'password')
         ->click('[data-test="login-button"]');
-    $page->navigate('/admin/account/profile');
+    // Wait for the email check so the session cookie is set; navigating to
+    // Profile before that races the login and the server answers Unauthenticated
+    // (issue 916). One navigate attempt with the plugin's whole timeout, as
+    // cmNavigate does, so a slow Profile load cannot leave a one-second
+    // timeout for the next call.
+    cmWaitUntil($page, 'location.pathname === "/admin/email/verify"');
+    $page = cmNavigate($page, '/admin/account/profile');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="picture-choose"]\') !== null');
 
     $page->assertScript('document.querySelector(\'[data-test="picture-choose"]\').disabled', true)
