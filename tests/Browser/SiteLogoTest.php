@@ -18,6 +18,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -90,3 +91,72 @@ it('passes axe on Logo and icon in both schemes', function (string $scheme): voi
     $page->assertSeeIn('[data-test="logo-and-icon"]', 'A PNG, JPEG or WebP picture.')
         ->assertNoAccessibilityIssues(3);
 })->with(['light', 'dark']);
+
+it('says on a text-only theme\'s settings that it shows the site title, not a logo', function (): void {
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good')]]);
+    themeActivate('good');
+    DB::table('settings')->where('group_key', 'design')->update(['version' => 1]);
+    $this->actingAs($this->admin)->get('/admin/themes/good/settings')->assertOk();
+
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"logo-hint\"]') !== null");
+
+    $page->assertSeeIn('[data-test="logo-hint"]', 'Your current theme shows the site title, not a logo. The logo is still used for search engines, and by any theme that shows one.');
+});
+
+/**
+ * A logo of this size, its files copied to where the test server serves
+ * them (the fake media disk is not served), chosen as the site's logo;
+ * its ID, for removing those files afterwards.
+ */
+function logoServed(User $admin, int $width, int $height): string
+{
+    $media = pageImage($admin, $width, $height);
+
+    // The public disk is served from public/storage, the link `storage:link` makes.
+    if (! file_exists(public_path('storage'))) {
+        File::link(storage_path('app/public'), public_path('storage'));
+    }
+
+    foreach (Storage::disk('media')->allFiles($media->id) as $path) {
+        Storage::disk('public')->put($path, (string) Storage::disk('media')->get($path));
+    }
+
+    cmSettings(['site_logo' => $media->id], 'design');
+
+    return $media->id;
+}
+
+it('caps the logo\'s height on a phone in every header layout, a tall square mark too', function (string $layout, int $width, int $height): void {
+    $served = logoServed($this->admin, $width, $height);
+    cmSettings(['header_layout' => $layout], 'theme.default');
+
+    // The theme's built styles are served from public/themes, the link `teme:themes:link` makes.
+    $styles = public_path('themes/default');
+    $linked = ! file_exists($styles);
+
+    if ($linked) {
+        File::ensureDirectoryExists(public_path('themes'));
+        File::link(base_path('themes/default/public'), $styles);
+    }
+
+    try {
+        visit('/')->resize(375, 812)
+            ->assertScript("(() => { const logo = document.querySelector('header h1 a img.site-logo'); return logo !== null && logo.complete && logo.naturalWidth > 0; })()")
+            ->assertScript("(() => { const box = document.querySelector('header h1 a img.site-logo').getBoundingClientRect(); return box.height > 0 && box.height <= 40.5 && box.right <= window.innerWidth; })()")
+            ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    } finally {
+        Storage::disk('public')->deleteDirectory($served);
+
+        if ($linked && is_link($styles)) {
+            unlink($styles);
+        }
+    }
+})->with([
+    'stacked, a wide logo' => ['stacked', 960, 240],
+    'centred, a wide logo' => ['centred', 960, 240],
+    'left, a wide logo' => ['left', 960, 240],
+    'stacked, a tall square mark' => ['stacked', 800, 800],
+    'centred, a tall square mark' => ['centred', 800, 800],
+]);
