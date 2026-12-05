@@ -40,6 +40,7 @@ use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\SettingHosts;
 use App\Http\Admin\Requests\EnablePluginRequest;
 use App\Http\Controllers\Controller;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,7 @@ final class PluginsController extends Controller
     {
         // Core's own words only: a plugin's language file never re-words what a person agrees to (docs/plans/plugin-sockets-1.md, A-W14).
         return app(PluginSentences::class)->coreOnly(fn (): Response => Inertia::render('plugins/index', [
-            'plugins' => $screen->rows(),
+            'plugins' => $this->permissionWords($screen->rows()),
             'settingHosts' => $this->settingHosts($registry, $hosts),
             // Site AI limits the consent dialog names as figures (I-320).
             'aiSite' => [
@@ -274,5 +275,27 @@ final class PluginsController extends Controller
         }
 
         abort(404);
+    }
+
+    /**
+     * The rows with each tool's core permission in words, such as "Write
+     * posts", as the consent dialog says it (issue 785); a plugin's own
+     * permission already comes by its label.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function permissionWords(array $rows): array
+    {
+        foreach ($rows as $at => $row) {
+            foreach (is_array($row['tools'] ?? null) ? $row['tools'] : [] as $index => $tool) {
+                if (is_array($tool) && is_string($tool['permission'] ?? null) && in_array($tool['permission'], RoleSeeder::PERMISSIONS, true)) {
+                    $rows[$at]['tools'][$index]['permission'] = PermissionLabels::of($tool['permission']);
+                }
+            }
+        }
+
+        return $rows;
     }
 }

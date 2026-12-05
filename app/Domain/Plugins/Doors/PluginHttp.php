@@ -21,6 +21,7 @@ namespace App\Domain\Plugins\Doors;
 
 use App\Domain\Plugins\Downloads\DownloadFolders;
 use App\Domain\Plugins\HostPattern;
+use App\Domain\Plugins\Tools\ToolPreviewing;
 use Closure;
 use Exception;
 use FilesystemIterator;
@@ -203,6 +204,13 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
      */
     private function send(string $method, string $url, ?Closure $body, string $contentType, array $headers, int $timeoutSeconds, bool $ownContentType = false, ?int $answerBytes = null, ?string $sink = null): HttpAnswer
     {
+        // A tool's preview, or a tool that only reads, may read from outside, never send (issue 785).
+        if ($method !== 'GET' && $method !== 'HEAD' && app(ToolPreviewing::class)->isOpen()) {
+            app(ToolPreviewing::class)->attempt();
+
+            throw new RequestFailed(app(ToolPreviewing::class)->sentence());
+        }
+
         $limit = $answerBytes ?? $this->maxBytes;
 
         // Parsed once, by the parser Guzzle sends with, so the host checked is the host connected to.

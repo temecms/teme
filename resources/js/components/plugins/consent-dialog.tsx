@@ -87,8 +87,8 @@ function AccessLine({
 }
 
 /**
- * The consent dialog: trust in a warn banner, then It asks to / What it adds /
- * It listens for / It needs. AI task lines from the server (PluginWords) sit
+ * The consent dialog: trust in a warn banner, then It asks to / Tools it offers /
+ * What it adds / It listens for / It needs. AI task lines from the server (PluginWords) sit
  * under It asks to. The password ask stays on Teme's password screen when
  * needed; this dialog has no password box.
  */
@@ -113,8 +113,8 @@ export function ConsentDialog({
             {plugin !== null && (
                 <DialogContent
                     data-test="consent-dialog"
-                    // Never taller than the window: the dialog scrolls inside it (issue 877).
-                    className="max-h-(--dialog-xl-h)"
+                    // Never taller than the window: the dialog scrolls inside it (issue 877). As a column, its scrolling part shrinks to fit, so a long list of tools stays inside it (issue 785).
+                    className="flex max-h-(--dialog-xl-h) flex-col"
                     // The page gives focus back to the button that opened it.
                     onCloseAutoFocus={(event) => event.preventDefault()}
                 >
@@ -149,7 +149,13 @@ export function ConsentDialog({
                             </div>
                         </div>
                     </DialogHeader>
-                    <ScrollArea className="grid max-h-(--dialog-xl-h) gap-4">
+                    <ScrollArea
+                        className="grid max-h-(--dialog-xl-h) gap-4"
+                        label={__(
+                            'Review what :name asks for before you enable it.',
+                            { name: plugin.label },
+                        )}
+                    >
                         <Notice tone="warn" data-test="consent-trust">
                             <strong>{__('Plugins are trusted code.')}</strong>{' '}
                             {__(
@@ -209,6 +215,72 @@ export function ConsentDialog({
                                             line={line}
                                             hosts={settingHosts}
                                         />
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+
+                        {plugin.tools.length > 0 && (
+                            <section
+                                aria-labelledby="consent-tools"
+                                className="grid gap-2"
+                            >
+                                <h3
+                                    id="consent-tools"
+                                    className="text-small font-semibold"
+                                >
+                                    {__('Tools it offers')}
+                                </h3>
+                                <p className="text-small text-ink-2">
+                                    {__(
+                                        'Each tool can be run from the management API, with a preview first. Nothing runs unless you allow a key to run plugin tools.',
+                                    )}
+                                </p>
+                                <ul
+                                    data-test="consent-tools"
+                                    className="text-small grid gap-3"
+                                >
+                                    {plugin.tools.map((tool) => (
+                                        <li
+                                            key={tool.id}
+                                            data-test={`consent-tool-${tool.id}`}
+                                            className="grid gap-1"
+                                        >
+                                            <span className="flex flex-wrap items-baseline gap-2">
+                                                <span className="font-medium">
+                                                    {tool.label}
+                                                </span>
+                                                <StatusPill
+                                                    tone={
+                                                        tool.writes
+                                                            ? 'warn'
+                                                            : 'neutral'
+                                                    }
+                                                    flat
+                                                    className="text-caption h-5 px-2"
+                                                >
+                                                    {tool.writes
+                                                        ? __('Changes things')
+                                                        : __('Reads only')}
+                                                </StatusPill>
+                                            </span>
+                                            <span className="text-ink-2">
+                                                {tool.description}
+                                            </span>
+                                            <span className="text-ink-2">
+                                                {tool.permission === null
+                                                    ? __(
+                                                          'Only administrators can run it.',
+                                                      )
+                                                    : __(
+                                                          'Needs the permission: :permission',
+                                                          {
+                                                              permission:
+                                                                  tool.permission,
+                                                          },
+                                                      )}
+                                            </span>
+                                        </li>
                                     ))}
                                 </ul>
                             </section>

@@ -114,7 +114,8 @@
                     "security.log",
                     "terms.write",
                     "site.scripts",
-                    "requests.gate"
+                    "requests.gate",
+                    "tools"
                 ]
             }
         },
@@ -2056,6 +2057,65 @@
                                     "type": "string"
                                 },
                                 "description": "The ids of blocks on that page: figures, chart, table or notice."
+                            }
+                        }
+                    }
+                },
+                "tools": {
+                    "$comment": "@since next",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "description": "Tools a caller of the management API may run, with a preview first when they change things; with tools. The plugin implements Teme\\Contracts\\Tools\\HasTools.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "id",
+                            "label",
+                            "description",
+                            "effect",
+                            "input",
+                            "output"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,39}$",
+                                "description": "Its id within the plugin, in the tool's address."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "Its name in the consent dialog and the list of tools."
+                            },
+                            "description": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300,
+                                "description": "What it does, in plain words."
+                            },
+                            "effect": {
+                                "enum": ["read", "write"],
+                                "description": "Whether it only reads, or changes things. A write tool implements PreviewsChanges and runs only after a preview."
+                            },
+                            "destructive": {
+                                "type": "boolean",
+                                "description": "Whether it removes things that can't be brought back; for write tools only."
+                            },
+                            "permission": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9.-]{1,63}$",
+                                "description": "One of the plugin's own permissions, by id, or a core permission. Without one, only administrators may run it."
+                            },
+                            "input": {
+                                "type": "object",
+                                "description": "A JSON Schema of type object for its input, in the subset Teme checks itself: string, integer, number, boolean, enum, and arrays of those; required, minLength, maxLength, minimum, maximum and maxItems. Extra properties are always refused."
+                            },
+                            "output": {
+                                "type": "object",
+                                "description": "A JSON Schema of type object for its output, in the same subset. An output that doesn't match undoes the run."
                             }
                         }
                     }

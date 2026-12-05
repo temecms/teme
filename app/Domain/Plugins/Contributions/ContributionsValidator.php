@@ -32,6 +32,7 @@ use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoValidator;
 use App\Domain\Plugins\Slots\PluginSlotDeclaration;
 use App\Domain\Plugins\Styles\DeclaredStyles;
+use App\Domain\Plugins\Tools\DeclaredTools;
 use App\Domain\Plugins\Types\PluginTypesFile;
 use App\Domain\Settings\SettingsRegistry;
 use InvalidArgumentException;
@@ -267,7 +268,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...$this->cardErrors($contributes['cards'], $version));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'scripts', 'listFilters'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'scripts', 'listFilters', 'tools'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }
@@ -382,6 +383,11 @@ final class ContributionsValidator implements ContributionsCheck
 
         // Its scripts, one per output, which need site.scripts (docs/guides/developers/plugins/scripts.md).
         $errors = [...$errors, ...DeclaredScripts::errors($contributes, $capabilities)];
+
+        // Its tools, run from the management API with a preview first (docs/guides/developers/plugins/tools.md).
+        if (array_key_exists('tools', $contributes)) {
+            $errors = [...$errors, ...DeclaredTools::errors($contributes['tools'], $contributes, $capabilities)];
+        }
 
         return $errors;
     }

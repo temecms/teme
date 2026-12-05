@@ -1,0 +1,24 @@
+{
+    "manifest": 1,
+    "name": "tests/spares",
+    "code": "spares",
+    "label": "Spares",
+    "description": "A second plugin the tests enable, with a tool of the same id as one of Toolbox's, so a token for one is tried on the other.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Spares\\Spares",
+    "capabilities": ["tools"],
+    "contributes": {
+        "tools": [
+            {
+                "id": "add-note",
+                "label": "Add a note",
+                "description": "Adds nothing; it only answers.",
+                "effect": "write",
+                "permission": "content.create",
+                "input": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 80 } }, "required": ["text"] },
+                "output": { "type": "object", "properties": {} }
+            }
+        ]
+    }
+}

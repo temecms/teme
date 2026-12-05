@@ -47,6 +47,8 @@ namespace Teme\Contracts\Plugins;
  * run in visitors' browsers on the public pages that draw its output (@since 1.9.0).
  * RequestsGate opens GateRules, to publish the rules Teme refuses visitors with:
  * by address, country, browser, path and rate (@since 1.11.0).
+ * Tools lets the plugin offer the tools its manifest declares under
+ * contributes.tools, run from the management API with a preview first (@since next).
  *
  * @since 0.5.0
  */
@@ -138,4 +140,7 @@ enum Capability: string
 
     /** @since 1.11.0 */
     case RequestsGate = 'requests.gate';
+
+    /** @since next */
+    case Tools = 'tools';
 }
