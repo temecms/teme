@@ -42,6 +42,7 @@ use App\Domain\Plugins\Seo\PluginHead;
 use App\Domain\Plugins\Seo\PluginSitemaps;
 use App\Domain\Plugins\Seo\SlowSockets;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
+use App\Domain\Plugins\Tools\ToolPreviewing;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\Site\Document\DocumentMeta;
 use App\Domain\Sitemaps\SitemapProvider;
@@ -64,6 +65,8 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentJobActor::class);
         // Open while core only reads a plugin, so its write doors refuse (issue 442).
         $this->app->scoped(ReadingWindow::class);
+        // Open while a plugin's tool previews, so every write door refuses (issue 785).
+        $this->app->scoped(ToolPreviewing::class);
         $this->app->scoped(PluginWrites::class);
         // Scoped: the compiled list changes when a plugin is enabled or
         // disabled in this request; Octane and the queue forget it between.
