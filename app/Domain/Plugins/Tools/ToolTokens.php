@@ -5,7 +5,7 @@
  * (issue 785). Kept in the cache for 10 minutes, never in a table.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

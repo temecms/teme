@@ -6,7 +6,7 @@
  * request or job.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

@@ -31,7 +31,7 @@ it('states the tools’ limits and pattern in the schema as the validator does',
     $schema = json_decode((string) file_get_contents(base_path('packages/teme-contracts/schema/teme-plugin.schema.json')), true, 512, JSON_THROW_ON_ERROR);
     $tools = $schema['properties']['contributes']['properties']['tools'];
 
-    expect($tools['$comment'])->toBe('@since next')
+    expect($tools['$comment'])->toBe('@since 1.17.0')
         ->and($tools['maxItems'])->toBe(DeclaredTools::MOST)
         ->and($tools['items']['properties']['id']['pattern'])->toBe(substr(DeclaredTools::ID, 1, -2))
         ->and($tools['items']['properties']['label']['maxLength'])->toBe(DeclaredTools::MOST_LABEL)

@@ -6,7 +6,7 @@
  * isn't a live image is left to the media type's own rule.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

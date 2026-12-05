@@ -6,7 +6,7 @@
  * trashed, since a trashed logo leaves the header showing the site title.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

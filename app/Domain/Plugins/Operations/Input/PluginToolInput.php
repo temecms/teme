@@ -4,7 +4,7 @@
  * A call of a plugin's tool from the management API (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

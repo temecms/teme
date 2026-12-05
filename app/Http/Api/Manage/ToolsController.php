@@ -6,7 +6,7 @@
  * a run would change and gives a one-use token; POST .../run runs it.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

@@ -2062,7 +2062,7 @@
                     }
                 },
                 "tools": {
-                    "$comment": "@since next",
+                    "$comment": "@since 1.17.0",
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 20,

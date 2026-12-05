@@ -49,7 +49,7 @@ final class SiteView
     /**
      * The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise.
      *
-     * @since next
+     * @since 1.17.0
      */
     public ?ImageRef $logo {
         get => $this->siteLogo?->image();

@@ -4,7 +4,7 @@
  * Which plugins' tools exist, and who may run each (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

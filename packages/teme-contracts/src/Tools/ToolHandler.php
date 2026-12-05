@@ -4,7 +4,7 @@
  * Runs one of a plugin's tools.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Tools;
  * a ToolRefused, any other throw, an output its schema refuses, or a run
  * over its budget undoes everything it wrote through Teme's doors.
  *
- * @since next
+ * @since 1.17.0
  */
 interface ToolHandler
 {
@@ -27,7 +27,7 @@ interface ToolHandler
      *
      * @throws ToolRefused when the work can't be done, in one plain sentence the caller reads
      *
-     * @since next
+     * @since 1.17.0
      */
     public function run(ToolCall $call): ToolResult;
 }

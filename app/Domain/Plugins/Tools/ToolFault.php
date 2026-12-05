@@ -4,7 +4,7 @@
  * What went wrong with a plugin's tool, as its fault is recorded (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

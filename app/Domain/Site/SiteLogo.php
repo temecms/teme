@@ -8,7 +8,7 @@
  * tag, so trashing or restoring it refreshes the page.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

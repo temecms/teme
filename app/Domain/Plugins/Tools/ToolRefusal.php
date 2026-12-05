@@ -4,7 +4,7 @@
  * Why a call of a plugin's tool was refused (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

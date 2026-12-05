@@ -4,7 +4,7 @@
  * One call of a plugin's tool: what was asked, by whom and through which key.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Tools;
  * against the tool's input schema, the person the API key acts for, the
  * caller as `api:<key name>`, and the caller's reason, when it gave one.
  *
- * @since next
+ * @since 1.17.0
  */
 final readonly class ToolCall
 {
@@ -28,7 +28,7 @@ final readonly class ToolCall
      * @param  string  $caller  who called: `api:` and the key's name
      * @param  string|null  $reason  why, in the caller's words, at most 200 characters
      *
-     * @since next
+     * @since 1.17.0
      */
     public function __construct(
         public string $tool,

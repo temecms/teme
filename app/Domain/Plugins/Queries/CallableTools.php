@@ -4,7 +4,7 @@
  * The plugin tools a management API key may call (issue 785).
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 

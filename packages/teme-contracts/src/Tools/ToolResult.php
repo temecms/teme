@@ -4,7 +4,7 @@
  * What a tool's run did, and what it gives back.
  *
  * @package Teme
- * @since   next
+ * @since   1.17.0
  * @license MIT
  */
 
@@ -16,7 +16,7 @@ namespace Teme\Contracts\Tools;
  * What a tool's run did, in one sentence, and its output, which Teme checks
  * against the tool's output schema before the run's writes are kept.
  *
- * @since next
+ * @since 1.17.0
  */
 final readonly class ToolResult
 {
@@ -24,7 +24,7 @@ final readonly class ToolResult
      * @param  string  $summary  one sentence
      * @param  array<string, mixed>  $output  what the output schema describes
      *
-     * @since next
+     * @since 1.17.0
      */
     public function __construct(
         public string $summary,
