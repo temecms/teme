@@ -133,7 +133,7 @@ final class RunPluginTool extends BaseOperation
         $handler = $tool->handler;
 
         if (! $handler instanceof ToolHandler) {
-            return $this->refused($input, $this->failed($tool, ToolFault::noHandler($tool->tool->id)), self::STEP, $changes);
+            return $this->refused($input, $this->failed($tool, $tool->failure ?? ToolFault::noHandler($tool->tool->id)), self::STEP, $changes);
         }
 
         $ran = $this->ran($tool, $handler, $input, $call);

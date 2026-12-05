@@ -140,7 +140,8 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
      * run, alike as not_found,
      * refused input as invalid_parameter, a missing, used, expired or other
      * call's token and a changed preview as conflicts, the plugin's own
-     * refusal as tool_refused, and a fault as tool_failed.
+     * refusal as tool_refused, and a fault, recorded under the plugin, as
+     * tool_failed: a refusal like any other, never a server error.
      */
     public static function fromToolRefusal(ToolRefusal $refusal): self
     {
@@ -151,7 +152,7 @@ final class ManageApiProblem extends RuntimeException implements Responsable, Sh
             ToolRefusal::TOKEN => new self(409, 'preview_needed', $refusal->getMessage()),
             ToolRefusal::CHANGED => new self(409, 'changed_since_preview', $refusal->getMessage()),
             ToolRefusal::REFUSED => new self(422, 'tool_refused', $refusal->getMessage()),
-            default => new self(500, 'tool_failed', $refusal->getMessage() !== '' ? $refusal->getMessage() : __('The tool couldn’t do this. Nothing was changed.')),
+            default => new self(422, 'tool_failed', $refusal->getMessage() !== '' ? $refusal->getMessage() : __('The tool couldn’t do this. Nothing was changed.')),
         };
     }
 

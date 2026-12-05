@@ -123,12 +123,12 @@ trait CallsPluginTools
         $handler = $tool->handler;
 
         if (! $handler instanceof ToolHandler) {
-            return $this->failed($tool, ToolFault::noHandler($tool->tool->id));
+            return $this->failed($tool, $tool->failure ?? ToolFault::noHandler($tool->tool->id));
         }
 
         if (! $handler instanceof PreviewsChanges) {
             return $tool->tool->writes()
-                ? $this->failed($tool, ToolFault::noHandler($tool->tool->id))
+                ? $this->failed($tool, $tool->failure ?? ToolFault::noHandler($tool->tool->id))
                 : ToolPreview::nothing(__('This tool only reads, so running it changes nothing.'));
         }
 

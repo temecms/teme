@@ -29,15 +29,19 @@ use Throwable;
  * The tools of every enabled plugin granted tools, read from the records and
  * manifests each time, each with its handler while the plugin runs here.
  * A tool that names a permission is for whoever holds it; one that names
- * none is for administrators only. Holds nothing itself.
+ * none is for administrators only. Bound for one request, it asks each
+ * plugin for its tools once and keeps the answer.
  */
-final readonly class PluginTools
+final class PluginTools
 {
+    /** @var array<string, array{handlers: array<string, ToolHandler>, failure: Throwable|null}> each plugin's answer, by its name */
+    private array $handed = [];
+
     public function __construct(
-        private PluginRecords $records,
-        private PluginRegistry $registry,
-        private LoadedPlugins $loaded,
-        private Actors $actors,
+        private readonly PluginRecords $records,
+        private readonly PluginRegistry $registry,
+        private readonly LoadedPlugins $loaded,
+        private readonly Actors $actors,
     ) {}
 
     /**
@@ -65,7 +69,7 @@ final readonly class PluginTools
             }
 
             $words = ManifestText::for($record->code);
-            $handlers = $this->handlers($record->name);
+            ['handlers' => $handlers, 'failure' => $failure] = $this->handlers($record->name);
 
             foreach ($declared as $tool) {
                 $tools[] = new ToolPlugin(
@@ -84,6 +88,7 @@ final readonly class PluginTools
                         output: $tool->output,
                     ),
                     handler: $handlers[$tool->id] ?? null,
+                    failure: $failure,
                 );
             }
         }
@@ -129,23 +134,28 @@ final readonly class PluginTools
     }
 
     /**
-     * The handlers the running plugin hands over, by id; none when it isn't
-     * running here or can't hand them over.
+     * The handlers the running plugin hands over, by id, asked for once;
+     * none when it isn't running here, and none with why when its tools()
+     * failed.
      *
-     * @return array<string, ToolHandler>
+     * @return array{handlers: array<string, ToolHandler>, failure: Throwable|null}
      */
     private function handlers(string $name): array
     {
+        if (array_key_exists($name, $this->handed)) {
+            return $this->handed[$name];
+        }
+
         $running = $this->loaded->running()[$name] ?? null;
 
         if (! $running instanceof HasTools) {
-            return [];
+            return $this->handed[$name] = ['handlers' => [], 'failure' => null];
         }
 
         try {
-            return array_filter($running->tools(), OfferedTools::isHandler(...));
-        } catch (Throwable) {
-            return [];
+            return $this->handed[$name] = ['handlers' => array_filter($running->tools(), OfferedTools::isHandler(...)), 'failure' => null];
+        } catch (Throwable $failure) {
+            return $this->handed[$name] = ['handlers' => [], 'failure' => $failure];
         }
     }
 }

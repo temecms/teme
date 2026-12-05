@@ -144,7 +144,7 @@ it('answers a changed preview, the plugin’s refusal and a fault as the API ans
     $run($token())->assertStatus(422)->assertJsonPath('code', 'tool_refused')->assertJsonPath('detail', 'The toolbox is full.');
 
     Toolbox::$runs['add-note'] = fn (ToolCall $call): ToolResult => throw new RuntimeException('Broken.');
-    $run($token())->assertStatus(500)->assertJsonPath('code', 'tool_failed')->assertJsonPath('detail', 'Toolbox couldn’t do this. Nothing was changed.');
+    $run($token())->assertStatus(422)->assertJsonPath('code', 'tool_failed')->assertJsonPath('detail', 'Toolbox couldn’t do this. Nothing was changed.');
 
     expect(DB::table('toolbox_notes')->count())->toBe(0);
 });
@@ -182,4 +182,26 @@ it('answers a tool the person may not run exactly as one that doesn’t exist', 
     $alike = fn (array $problem): array => json_decode(str_replace(['clear-notes', 'sharpen'], 'TOOL', (string) json_encode($problem)), true);
 
     expect($alike($forbidden->json()))->toEqual($alike($missing->json()));
+});
+
+it('asks the plugin for its tools once a request', function (): void {
+    Toolbox::$asked = 0;
+
+    $this->postJson('/api/manage/v1/tools/toolbox/add-note/preview', ['input' => ['text' => 'Rope']], $this->headers)->assertOk();
+
+    expect(Toolbox::$asked)->toBe(1);
+});
+
+it('answers a plugin whose tools() fails with a problem, and records the fault', function (): void {
+    Toolbox::$failing = new RuntimeException('Broken.');
+
+    $this->postJson('/api/manage/v1/tools/toolbox/add-note/preview', ['input' => ['text' => 'Rope']], $this->headers)
+        ->assertStatus(422)
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('code', 'tool_failed')
+        ->assertJsonPath('detail', 'Toolbox couldn’t do this. Nothing was changed.');
+
+    expect($this->faults->seen)->toHaveCount(1)
+        ->and($this->faults->seen[0][0])->toBe('plugin:toolbox')
+        ->and($this->faults->seen[0][3]->getMessage())->toBe('Broken.');
 });

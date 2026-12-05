@@ -13,11 +13,12 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Tools;
 
 use Teme\Contracts\Tools\ToolHandler;
+use Throwable;
 
 /**
  * One tool of an enabled plugin granted tools: the plugin's Composer name,
  * code and label, the tool as declared, and its handler while the plugin
- * runs in this process.
+ * runs in this process, or why the plugin couldn't hand it over.
  */
 final readonly class ToolPlugin
 {
@@ -27,6 +28,7 @@ final readonly class ToolPlugin
         public string $plugin,
         public DeclaredTool $tool,
         public ?ToolHandler $handler,
+        public ?Throwable $failure = null,
     ) {}
 
     /**

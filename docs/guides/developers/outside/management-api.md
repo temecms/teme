@@ -75,8 +75,8 @@ A refusal is a problem document, `application/problem+json`, with a `status`, a 
 | 422 | `invalid_parameter` | A field was refused; see `errors` |
 | 422 | `not_supported_yet` | Something this release doesn't do yet |
 | 422 | `tool_refused` | The plugin's tool refused; `detail` says why |
+| 422 | `tool_failed` | The plugin's tool failed; nothing was changed, and the fault is recorded for the site's administrators |
 | 429 | `rate_limited` | Too many requests; wait as `Retry-After` says |
-| 500 | `tool_failed` | The plugin's tool failed; nothing was changed |
 
 Branch on `code`, not on `detail`, whose words may change.
 

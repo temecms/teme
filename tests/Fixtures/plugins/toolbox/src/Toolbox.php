@@ -18,6 +18,7 @@ use Teme\Contracts\Tools\ToolChange;
 use Teme\Contracts\Tools\ToolHandler;
 use Teme\Contracts\Tools\ToolPreview;
 use Teme\Contracts\Tools\ToolResult;
+use Throwable;
 
 /**
  * A fixture plugin that offers four tools on the management API. Its notes
@@ -38,6 +39,12 @@ final class Toolbox implements HasTools, Plugin
     /** @var list<array{0: string, 1: string, 2: ToolCall}> each call: preview or run, the tool's id, the call */
     public static array $calls = [];
 
+    /** How many times Teme asked for the tools. */
+    public static int $asked = 0;
+
+    /** What tools() throws, when a test makes it fail. */
+    public static ?Throwable $failing = null;
+
     public function __construct(public ContentWriter $writer, public OutboundHttp $http, public ContentReader $reader) {}
 
     public static function reset(): void
@@ -46,6 +53,8 @@ final class Toolbox implements HasTools, Plugin
         self::$runs = [];
         self::$tools = null;
         self::$calls = [];
+        self::$asked = 0;
+        self::$failing = null;
     }
 
     public function register(Hooks $hooks): void {}
@@ -55,6 +64,12 @@ final class Toolbox implements HasTools, Plugin
      */
     public function tools(): array
     {
+        self::$asked++;
+
+        if (self::$failing !== null) {
+            throw self::$failing;
+        }
+
         /** @var array<string, ToolHandler> */
         return self::$tools ?? [
             'count-notes' => new ReadingTool($this, 'count-notes', fn (ToolCall $call): ToolResult => new ToolResult('Counted the notes.', ['count' => DB::table('toolbox_notes')->count()])),
