@@ -204,7 +204,7 @@ final readonly class FilePageStore implements PageStore
                 $this->staticPages?->remove($hashes);
 
                 $removed += count($hashes);
-            } while ($hashes !== []);
+            } while (true);
         }
 
         return $removed;
