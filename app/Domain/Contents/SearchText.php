@@ -20,10 +20,16 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\FieldRegistry;
 use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Site\SiteLanguage;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 final class SearchText
 {
+    /**
+     * How much text is indexed at first: far under the 1 MB vector limit for ordinary prose.
+     */
+    private const int INDEXED_BYTES = 400_000;
+
     /**
      * Brings one item's search_text and search_tsv into line. Call in every
      * content Operation's perform(), after the content row is saved.
@@ -59,9 +65,41 @@ final class SearchText
         $config = $language->searchConfig($language->forContent($content));
 
         // search_config records the rules used, so a change of language knows what to rebuild.
-        DB::statement(
-            'UPDATE contents SET search_text = ?, search_tsv = to_tsvector(?::regconfig, coalesce(?, \'\')), search_config = ? WHERE id = ?',
-            [$text, $config, $title.' '.$text.($extra === '' ? '' : ' '.$extra), $config, $content->id],
-        );
+        // PostgreSQL refuses a search vector over 1 MB (issue 134): index a bounded
+        // amount, and halve it until the database accepts it, so publishing never
+        // fails because of search. The full text stays in search_text.
+        $indexed = self::bounded($title.' '.$text.($extra === '' ? '' : ' '.$extra), self::INDEXED_BYTES);
+
+        while (true) {
+            try {
+                DB::transaction(fn () => DB::statement(
+                    'UPDATE contents SET search_text = ?, search_tsv = to_tsvector(?::regconfig, coalesce(?, \'\')), search_config = ? WHERE id = ?',
+                    [$text, $config, $indexed, $config, $content->id],
+                ));
+
+                return;
+            } catch (QueryException $e) {
+                if (! str_contains($e->getMessage(), 'SQLSTATE[54000]') || strlen($indexed) < 1024) {
+                    throw $e;
+                }
+
+                $indexed = self::bounded($indexed, intdiv(strlen($indexed), 2));
+            }
+        }
+    }
+
+    /**
+     * The text cut to at most this many bytes, at the last space before the cut.
+     */
+    private static function bounded(string $text, int $bytes): string
+    {
+        if (strlen($text) <= $bytes) {
+            return $text;
+        }
+
+        $cut = mb_strcut($text, 0, $bytes);
+        $space = strrpos($cut, ' ');
+
+        return $space === false ? $cut : substr($cut, 0, $space);
     }
 }
