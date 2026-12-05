@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.17.0] — 2026-12-05
+
+### Added
+
+- **Plugin tools on the management API:** a plugin can offer tools that a management API key can run, such as one that adds a redirect. A tool that changes things shows what it would change first, and runs only with the token that preview gave, within ten minutes, for the same key, person, tool and input. A preview may read but writes nothing through Teme, and a tool declared to only read can't write either. Each tool names the permission a person needs, shown in words in the consent dialog, and only administrators can run one that names none. A key runs plugin tools only when "Run plugin tools" is ticked for it under Settings › Management API, and every run and refusal is written to the security log without what was sent (#785).
+- **A site logo:** the Site icon section under Themes › Theme settings is now Logo and icon, with a Logo picker that takes a PNG, JPEG or WebP picture. Themes read it as `$site->logo` and declare the `logo` image context to draw it; a theme that shows only the site title says so there. The default theme shows the logo in its header, linked home and kept small on a phone, with an option to show the site's name beside it. Changing the logo refreshes every cached page, the media library warns before it is trashed, and the structured data's Organization uses it when the publisher has no logo of its own. A WordPress import brings the logo, the icon and the SEO plugin's default social image (#22).
+
+### Changed
+
+- **Browser tabs name the site:** every admin page reads "{page} - {site title}", and a screen about one thing names it with its kind, such as "Edit: {title}". The pages before sign-in and the error and maintenance pages name the site too. Public pages, and a search engine plugin's own titles, are unchanged (#167).
+
 ## [1.16.0] — 2026-12-05
 
 ### Added
