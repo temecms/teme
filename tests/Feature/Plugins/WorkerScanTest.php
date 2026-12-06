@@ -120,4 +120,11 @@ it('finds no write in a read of a property, a bitwise and, or the constructor’
     expect((new WorkerRules)->findIn($tokens, 'src/Plugin.php', WorkerRules::PLUGIN))->toBe([]);
 });
 
+it('finds no write where array_walk only reads a property', function (): void {
+    $source = "<?php\nfinal class Plugin\n{\n    public function __construct() { \$this->a = [1]; }\n    public function go(): void { array_walk(\$this->a, fn (int \$value) => print(\$value)); }\n}\n";
+    $tokens = array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+
+    expect((new WorkerRules)->findIn($tokens, 'src/Plugin.php', WorkerRules::PLUGIN))->toBe([]);
+});
+
 afterEach(fn () => PluginFixtures::forget());

@@ -79,7 +79,7 @@ final readonly class WorkerRules
 
     /** PHP functions that change, by reference, what is passed to them first. */
     private const array BY_REFERENCE = [
-        'array_push', 'array_unshift', 'array_pop', 'array_shift', 'array_splice', 'array_walk', 'array_multisort', 'settype',
+        'array_push', 'array_unshift', 'array_pop', 'array_shift', 'array_splice', 'array_multisort', 'settype',
         'sort', 'rsort', 'usort', 'asort', 'arsort', 'uasort', 'ksort', 'krsort', 'uksort', 'natsort', 'natcasesort', 'shuffle',
     ];
 

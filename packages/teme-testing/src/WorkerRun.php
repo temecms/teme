@@ -43,6 +43,9 @@ final class WorkerRun
     /** How deep a fingerprint looks into arrays and the plugin's own objects. */
     private const int DEPTH = 8;
 
+    /** Configuration core itself sets for each request: the admin and each public page set the locale to their own language. */
+    private const array SET_PER_REQUEST = ['app.locale'];
+
     /** A string longer than this is fingerprinted by its length and hash. */
     private const int LONG_STRING = 120;
 
@@ -247,7 +250,7 @@ final class WorkerRun
     {
         $found = [];
 
-        foreach (Arr::dot(config()->all()) as $key => $value) {
+        foreach (Arr::except(Arr::dot(config()->all()), self::SET_PER_REQUEST) as $key => $value) {
             $seen = [];
             $found["the configuration's {$key}"] = $this->fingerprint($value, 0, $seen);
         }
@@ -350,7 +353,8 @@ final class WorkerRun
             $real = $path === null ? false : realpath($path);
 
             if ($real !== false) {
-                $folders[] = rtrim($real, '/').'/';
+                // The separator realpath() gives, so a class's file is found under it on Windows too.
+                $folders[] = rtrim($real, '/\\').DIRECTORY_SEPARATOR;
             }
         }
 

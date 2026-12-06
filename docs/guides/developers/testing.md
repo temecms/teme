@@ -125,10 +125,13 @@ $this->assertWorkerSafe(['/', '/a-post', '/admin/my-area']);
 
 It makes two administrators, A and B, plants a marker in A's profile, and asks for your addresses again and again through the one site the test booted: ten requests to warm up, then two hundred more, with A, B and a reader who isn't signed in taking turns. Between requests it forgets what a worker forgets: who is signed in, and everything Teme keeps for one request only. Give `requests:`, `warmUp:` or `memory:` to change the counts or the memory allowed.
 
+Before any request runs, it reads your plugin's own code with the same scan Teme runs when a plugin that declares `workerSafe` is enabled ([Worker safety](plugins/worker-safety.md)), and fails on the first finding with its file, line and sentence. Give `scan: false` to run only the requests.
+
 When it fails, the message names the check, the address and what it saw:
 
 | Check | Fails when | What it usually means |
 |---|---|---|
+| The code scan | your plugin's own code breaks one of the standard's rules | The message names the file and line. Fix that first: the requests don't run until the code is clean. |
 | The people check | an answer shows A's or B's name or email, or A's marker, to someone else | Your plugin kept a person, or something about them, from one request and used it in the next. Ask for the person each time. |
 | The plugin check | a property of your plugin object differs at the end from what it was after the warm-up | Your plugin writes a property after its constructor. Keep only what Teme handed the constructor. |
 | The statics check | a static property of a class your plugin loaded differs at the end from what it was after the warm-up | A static kept something between requests. Use no static properties or static variables. |

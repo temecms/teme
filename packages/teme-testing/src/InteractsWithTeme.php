@@ -26,6 +26,7 @@ use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Design\ThemeSettings;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Plugins\Doors\HostResolver;
+use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Themes\DesignSettingsGroup;
@@ -118,14 +119,22 @@ trait InteractsWithTeme
      * A's data, or when, after the run, a running plugin's properties, a
      * static of a class a plugin loaded, Laravel's shared configuration,
      * bindings or listeners, or the memory in use (by $memory bytes or
-     * more) isn't what it was after the warm-up.
+     * more) isn't what it was after the warm-up. Before any request runs,
+     * each running plugin's own code is read by the worker-safety scan Teme
+     * runs when a plugin is enabled, and the first finding fails the test
+     * with its file, line and sentence; pass $scan as false to run only
+     * the requests.
      *
      * @param  list<string>  $paths
      *
      * @since next
      */
-    public function assertWorkerSafe(array $paths, int $requests = 200, int $warmUp = 10, int $memory = 1_048_576): void
+    public function assertWorkerSafe(array $paths, int $requests = 200, int $warmUp = 10, int $memory = 1_048_576, bool $scan = true): void
     {
+        if ($scan) {
+            $this->temeScanRunningPlugins();
+        }
+
         $owner = $this->temeOwner ??= $this->temeSetUpSite();
         $tag = bin2hex(random_bytes(4));
         $first = $this->temeInvite($owner, Roles::ADMINISTRATOR, 'Alder Worker '.$tag, 'alder.'.$tag.'@example.com');
@@ -137,10 +146,34 @@ trait InteractsWithTeme
             new UpdateProfileInput((string) $first->id, $first->name, $first->email, (string) $first->id, bio: $marker),
         ), 'Writing the marker into '.$first->name.'\'s profile');
 
-        // The code scan joins here (issue 946): each running plugin's own files are scanned, and the first finding fails the test before any request runs.
-
         (new WorkerRun($first, $second, $marker))->run($paths, $requests, $warmUp, $memory);
         $this->addToAssertionCount(1);
+    }
+
+    /**
+     * Reads each running plugin's own files with the worker-safety scan
+     * (issue 946), as enabling a plugin that declares itself safe does, and
+     * fails the test on the first finding.
+     */
+    private function temeScanRunningPlugins(): void
+    {
+        $registry = app(PluginRegistry::class);
+
+        foreach (array_keys(app(LoadedPlugins::class)->running()) as $name) {
+            $found = $registry->find($name);
+
+            if ($found === null) {
+                continue;
+            }
+
+            $findings = $registry->freshWithWorkerScan($found)[1]->findings;
+
+            if ($findings !== []) {
+                $more = count($findings) > 1 ? ' (and '.(count($findings) - 1).' more)' : '';
+
+                Assert::fail("assertWorkerSafe() found a worker-safety rule broken in {$name}, before any request ran:\n- the code scan: {$findings[0]->file}, line {$findings[0]->line}. {$findings[0]->sentence}{$more}");
+            }
+        }
     }
 
     /**
