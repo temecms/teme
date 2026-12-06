@@ -47,7 +47,7 @@ afterEach(function (): void {
     File::deleteDirectory(dirname($this->folder));
 });
 
-it('scans a theme’s composers and views for rules 1, 2, 5 and 6, its views as Blade compiles them', function (): void {
+it('scans a theme’s composers and views for rules 1, 2, 5 and 6, reading its views without compiling them', function (): void {
     $findings = array_map(fn (WorkerFinding $finding): array => [$finding->file, $finding->rule], app(CodeScan::class)->theme($this->folder)->findings);
 
     expect($findings)->toEqualCanonicalizing([
@@ -59,12 +59,42 @@ it('scans a theme’s composers and views for rules 1, 2, 5 and 6, its views as 
     ]);
 });
 
+it('finds, in a view, each rule broken on the line it is written', function (): void {
+    file_put_contents($this->folder.'/views/templates/index.blade.php', implode("\n", [
+        '<x-restless-card :title="$site->name" />',
+        '{{-- static $comment = 1; --}}',
+        '@if (config([\'app.name\' => \'Restless\']))',
+        '    {!! ini_set(\'precision\', \'10\') !!}',
+        '@endif',
+        '@php static $drawn = 0; @endphp',
+        '@{{ config([\'shown\' => \'as written\']) }}',
+    ]));
+
+    $findings = array_map(fn (WorkerFinding $finding): array => [$finding->file, $finding->line, $finding->rule], app(CodeScan::class)->theme($this->folder)->findings);
+    $inView = array_values(array_filter($findings, fn (array $finding): bool => $finding[0] === 'views/templates/index.blade.php'));
+
+    expect(array_map(fn (array $finding): array => [$finding[1], $finding[2]], $inView))->toBe([[3, WorkerFinding::FRAMEWORK], [4, WorkerFinding::PROCESS], [6, WorkerFinding::STATICS]]);
+});
+
 it('finds nothing in a theme that keeps nothing', function (): void {
     expect(app(CodeScan::class)->theme(base_path('tests/Fixtures/themes/good'))->findings)->toBe([]);
 });
 
 it('activates a theme whatever its scan finds, in this release', function (): void {
     $this->seed(RoleSeeder::class);
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good'), $this->folder]]);
+    themeActivate('good');
+    DB::table('settings')->where('group_key', 'design')->update(['version' => 1]);
+    $admin = User::factory()->create()->assignRole('administrator');
+
+    app(ActivateTheme::class)->execute(new ActivateThemeInput('restless', (string) $admin->id));
+
+    expect(app(SettingsReader::class)->string('design', 'theme'))->toBe('restless');
+});
+
+it('activates a theme whose view uses a component of its own', function (): void {
+    $this->seed(RoleSeeder::class);
+    file_put_contents($this->folder.'/views/templates/index.blade.php', '<x-teme::document><main id="main"><x-restless-card :title="$site->name" /></main></x-teme::document>');
     config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good'), $this->folder]]);
     themeActivate('good');
     DB::table('settings')->where('group_key', 'design')->update(['version' => 1]);

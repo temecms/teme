@@ -28,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use LogicException;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Settings\SettingsReader;
+use Throwable;
 
 final class ActivateTheme extends BaseOperation
 {
@@ -66,8 +67,11 @@ final class ActivateTheme extends BaseOperation
             throw ValidationException::withMessages(['theme' => __(':name is already the active theme.', ['name' => $name])]);
         }
 
-        // Its composers and views are scanned for the worker-safety rules; in this release the findings refuse nothing (issue 946).
-        $this->scan->theme($theme->path);
+        // Its composers and views are scanned for the worker-safety rules; in this release the findings refuse nothing, and a scan that fails leaves the theme not scanned (issue 946).
+        try {
+            $this->scan->theme($theme->path);
+        } catch (Throwable) {
+        }
     }
 
     /**

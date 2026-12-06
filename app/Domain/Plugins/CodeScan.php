@@ -24,7 +24,6 @@ namespace App\Domain\Plugins;
 use App\Domain\Plugins\Workers\WorkerRules;
 use App\Domain\Plugins\Workers\WorkerScan;
 use FilesystemIterator;
-use Illuminate\Support\Facades\Blade;
 use PhpToken;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
@@ -309,8 +308,9 @@ final readonly class CodeScan
     /**
      * The worker-safety scan of a theme (issue 946): rules 1, 2, 5 and 6 in
      * its composers, the PHP files its composer.json autoloads, and its
-     * views, each Blade view read as Blade compiles it. Within the same
-     * bounds as a plugin's scan; a file it can't read is left out.
+     * views, each Blade view's PHP read where it is written, never compiled,
+     * so a component Blade can't find stops nothing. Within the same bounds
+     * as a plugin's scan; a file it can't read is left out.
      *
      * @since next
      */
@@ -327,13 +327,39 @@ final readonly class CodeScan
             $relative = substr(str_replace('\\', '/', realpath($file) ?: $file), strlen($root));
 
             if (str_ends_with($file, '.blade.php')) {
-                $source = Blade::compileString($source);
+                $source = $this->bladeAsPhp($source);
             }
 
             array_push($findings, ...$rules->findIn($this->tokens($source), $relative, null, WorkerRules::THEME));
         }
 
         return new WorkerScan($findings);
+    }
+
+    /**
+     * A Blade view's source with its PHP opened as PHP, each piece on the
+     * line it is written: `@php … @endphp`, `{{ … }}`, `{!! … !!}` and a
+     * directive's `(…)`. Comments and `@{{ … }}` stay out of the PHP, and
+     * nothing is compiled, so nothing it names has to exist.
+     */
+    private function bladeAsPhp(string $source): string
+    {
+        $pattern = '/<\?php.*?(?:\?>|\z)|\{\{--.*?--\}\}|@\{\{.*?\}\}|(?<![@\w])@php(?!\s*\()(?<block>.*?)@endphp'
+            .'|\{!!(?<raw>.*?)!!\}|\{\{(?<echo>.*?)\}\}|(?<![@\w])@\w+\s*(?<args>\((?:[^()]++|(?&args))*\))/s';
+
+        return (string) preg_replace_callback($pattern, function (array $match): string {
+            $text = $match[0];
+
+            return match (true) {
+                str_starts_with($text, '<?php') => $text,
+                str_starts_with($text, '{{--'), str_starts_with($text, '@{{') => str_repeat("\n", substr_count($text, "\n")),
+                ($match['block'] ?? '') !== '' => '<?php '.$match['block'].' ?>',
+                ($match['raw'] ?? '') !== '' => '<?php echo '.$match['raw'].'; ?>',
+                ($match['echo'] ?? '') !== '' => '<?php echo '.$match['echo'].'; ?>',
+                ($match['args'] ?? '') !== '' => '<?php '.$match['args'].'; ?>',
+                default => $text,
+            };
+        }, $source);
     }
 
     /**
