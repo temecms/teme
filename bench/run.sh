@@ -77,8 +77,8 @@ login() { # email -> prints a Cookie header
 k6run() { # tag url vus [cookie]
     local tag="$1" url="$2" vus="$3" cookie="${4:-}"
     docker run --rm --network host -v "$PWD/bench:/bench:ro" "$K6" run --quiet --no-summary -e URL="$url" -e VUS=5 -e DURATION="$WARM" -e COOKIE="$cookie" /bench/load.js >/dev/null 2>&1 || true
-    docker run --rm --network host -u "$(id -u)" -v "$PWD/bench:/bench:ro" -v "$OUT:/out" "$K6" run --quiet --no-summary \
-        --summary-export "/out/$tag.json" -e URL="$url" -e VUS="$vus" -e DURATION="$DUR" -e COOKIE="$cookie" /bench/load.js >/dev/null 2>&1 || true
+    docker run --rm --network host -u "$(id -u)" -v "$PWD/bench:/bench:ro" -v "$OUT:/out" "$K6" run --quiet \
+        -e OUTFILE="/out/$tag.json" -e URL="$url" -e VUS="$vus" -e DURATION="$DUR" -e COOKIE="$cookie" /bench/load.js >> "$OUT/k6.log" 2>&1 || true
 }
 
 measure_image() { # name image [extra docker args...]
