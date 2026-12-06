@@ -383,7 +383,10 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
             </div>
 
             <Dialog open={asking} onOpenChange={setAsking}>
-                <ResponsiveDialogContent phone="foot" data-test="meaning-off">
+                <ResponsiveDialogContent
+                    phone="foot"
+                    data-test="meaning-off-dialog"
+                >
                     <DialogHeader>
                         <DialogTitle>{__('Switch off Meaning?')}</DialogTitle>
                         <DialogDescription>
