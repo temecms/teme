@@ -478,10 +478,13 @@ export default function MediaIndex(page: MediaIndexPage) {
                 title={title}
                 description={
                     tab === 'trash'
-                        ? __n(
+                        ? `${__n(
                               ':count file in the trash. Restore one and every item that used it shows it again.|:count files in the trash. Restore one and every item that used it shows it again.',
                               trashCount,
-                          )
+                          )} ${__n(
+                              'Files left here are deleted for good after :count day.|Files left here are deleted for good after :count days.',
+                              page.trashDays,
+                          )}`
                         : __n(
                               ':count file: pictures, video and documents used across the site.|:count files: pictures, video and documents used across the site.',
                               liveCount,

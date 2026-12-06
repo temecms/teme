@@ -345,7 +345,7 @@ export function ChoicesForm({
                         </Button>
                         <p className="text-small text-ink-2">
                             {__(
-                                'Teme asks for your password first. The import runs in the background: you can leave this page, and the result reaches your inbox.',
+                                'Teme asks for your password first, unless you confirmed it recently. The import runs in the background: you can leave this page, and the result reaches your inbox.',
                             )}
                         </p>
                     </div>

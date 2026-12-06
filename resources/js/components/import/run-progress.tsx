@@ -197,7 +197,7 @@ export function RunProgress({
                         </Form>
                         <p className="text-ink-2">
                             {__(
-                                'Carrying on picks up where it stopped. Teme asks for your password first.',
+                                'Carrying on picks up where it stopped. Teme asks for your password first, unless you confirmed it recently.',
                             )}
                         </p>
                     </div>

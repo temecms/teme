@@ -124,10 +124,10 @@ export function SiteAnalysis({
                         <p>
                             {kinds === undefined
                                 ? __(
-                                      'Every old address keeps working: at the same address, or through a permanent redirect to its new one.',
+                                      'Old addresses keep working where Teme can answer them: at the same address, or through a permanent redirect to its new one. The address check lists any that can’t.',
                                   )
                                 : __(
-                                      'Every old address keeps working: at the same address, or through a permanent redirect to its new one. An address of something you leave behind answers “not found” after the switch.',
+                                      'Old addresses keep working where Teme can answer them: at the same address, or through a permanent redirect to its new one. An address of something you leave behind answers “not found” after the switch.',
                                   )}
                         </p>
                         {analysis.seo !== null && (

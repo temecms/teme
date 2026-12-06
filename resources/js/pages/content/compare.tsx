@@ -121,7 +121,7 @@ export default function Compare({
                 title={__('Compare versions of “:title”', { title })}
                 showTitle
                 description={__(
-                    'What changed between two revisions. Nothing here changes the article.',
+                    'What changed between two revisions. Comparing changes nothing; Restore brings an old version back as a new draft.',
                 )}
                 back={
                     <Link

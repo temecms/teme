@@ -702,7 +702,7 @@ export default function SettingsGroup({
                 <Notice tone="info" data-test="settings-password-banner">
                     <strong className="font-semibold">
                         {__(
-                            'Changing a sign-in rule asks you to confirm your password.',
+                            'Changing a sign-in rule asks you to confirm your password, unless you did so recently.',
                         )}
                     </strong>{' '}
                     {__('Teme asks once, then not again for 15 minutes.')}

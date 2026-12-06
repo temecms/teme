@@ -146,7 +146,7 @@ export default function ImportIndex({
             <ListPage
                 title={__('Import')}
                 description={__(
-                    'Move a WordPress site into Teme: from the live site, or from its export file. Every old address keeps working.',
+                    'Move a WordPress site into Teme: from the live site, or from its export file. Old addresses keep working where Teme can answer them.',
                 )}
             >
                 {sites.length > 0 && (
