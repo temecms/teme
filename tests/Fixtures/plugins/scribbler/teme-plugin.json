@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/scribbler",
+    "code": "scribbler",
+    "label": "Scribbler",
+    "description": "A plugin the worker-safety tests enable, which counts the pages it is asked about in a property it writes after its constructor.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Scribbler\\Scribbler",
+    "capabilities": ["pages.head"]
+}

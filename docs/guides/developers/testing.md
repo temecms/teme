@@ -48,6 +48,7 @@ If you keep a base test case of your own, use the `InteractsWithTeme` trait in i
 | `outbound()` | The fake behind your plugin's outbound door, described below. |
 | `fetch('/path/')` | The site's answer to one request for that exact path, with the method, headers and body you give. |
 | `theme($folderOrCode)` | Your theme. `->check()` answers the problems `teme:theme:check` finds, empty when it passes; `->activate()` makes it the site's theme. |
+| `assertWorkerSafe([...])` | Runs those addresses many times through one running site, as a long-lived worker would, and fails when a request leaves something behind for the next. Described below. |
 
 Every method that acts takes the person to act as, last. Name a person to test what someone without the permission meets: an editor who enables a plugin is refused, as in the admin.
 
@@ -117,6 +118,30 @@ vendor/bin/phpstan analyse -c phpstan-plugins.neon --no-progress
 ## The Teme version
 
 The kit sets the site to the version `TEME_VERSION` names when it names a release, and otherwise to the newest version the checkout's contracts offer, which the [contracts reference](../../reference/contracts.md) prints in its first lines. State that version in your manifest's `requires.teme`.
+
+## Worker safety
+
+A queue worker stays alive between jobs, and a worker for web requests would stay alive between requests, so a request must leave nothing behind in PHP's memory that the next one could see. `assertWorkerSafe()` checks your plugin keeps to that:
+
+```php
+$this->plugin(__DIR__.'/..')->enable();
+$this->assertWorkerSafe(['/', '/a-post', '/admin/my-area']);
+```
+
+It makes two administrators, A and B, plants a marker in A's profile, and asks for your addresses again and again through the one site the test booted: ten requests to warm up, then two hundred more, with A, B and a reader who isn't signed in taking turns. Between requests it forgets what a worker forgets: who is signed in, and everything Teme keeps for one request only. Give `requests:`, `warmUp:` or `memory:` to change the counts or the memory allowed.
+
+When it fails, the message names the check, the address and what it saw:
+
+| Check | Fails when | What it usually means |
+|---|---|---|
+| The people check | an answer shows A's or B's name or email, or A's marker, to someone else | Your plugin kept a person, or something about them, from one request and used it in the next. Ask for the person each time. |
+| The plugin check | a property of your plugin object differs at the end from what it was after the warm-up | Your plugin writes a property after its constructor. Keep only what Teme handed the constructor. |
+| The statics check | a static property of a class your plugin loaded differs at the end from what it was after the warm-up | A static kept something between requests. Use no static properties or static variables. |
+| The memory check | memory in use grew by 1 MB or more over the run | Something keeps growing from request to request. Close what you open, and move large work to a job. |
+
+A server error on any address fails it too, since nothing there was checked.
+
+What it proves is limited to what the run did. The people are handed to Teme for each request as signed in, rather than read from a session cookie, so it says nothing about sessions. Your plugin's properties are compared deeply for your own classes and plain data, and by identity for other objects. And it only sees the code your addresses reached: an address you leave out is not checked.
 
 ## What the kit promises
 

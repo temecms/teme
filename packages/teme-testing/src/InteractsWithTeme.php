@@ -35,8 +35,10 @@ use App\Domain\Users\Operations\AcceptInvitation;
 use App\Domain\Users\Operations\Input\AcceptInvitationInput;
 use App\Domain\Users\Operations\Input\InviteUserInput;
 use App\Domain\Users\Operations\Input\SetUpSiteInput;
+use App\Domain\Users\Operations\Input\UpdateProfileInput;
 use App\Domain\Users\Operations\InviteUser;
 use App\Domain\Users\Operations\SetUpSite;
+use App\Domain\Users\Operations\UpdateProfile;
 use App\Domain\Users\Roles;
 use App\Domain\Users\SetupCode;
 use Closure;
@@ -104,6 +106,48 @@ trait InteractsWithTeme
 
         [$name, $email] = $this->temeNextName();
 
+        return $this->temeInvite($owner, $role, $name, $email);
+    }
+
+    /**
+     * Runs these addresses many times through this one booted application,
+     * as a worker serves requests one after another: person A, person B and
+     * an anonymous reader take turns, $warmUp requests first, then
+     * $requests more. Fails the test, naming the check and the address,
+     * when an answer shows one person another's name, email or a marker in
+     * A's data, or when, after the run, a running plugin's properties, a
+     * static of a class a plugin loaded, or the memory in use (by $memory
+     * bytes or more) isn't what it was after the warm-up.
+     *
+     * @param  list<string>  $paths
+     *
+     * @since next
+     */
+    public function assertWorkerSafe(array $paths, int $requests = 200, int $warmUp = 10, int $memory = 1_048_576): void
+    {
+        $owner = $this->temeOwner ??= $this->temeSetUpSite();
+        $tag = bin2hex(random_bytes(4));
+        $first = $this->temeInvite($owner, Roles::ADMINISTRATOR, 'Alder Worker '.$tag, 'alder.'.$tag.'@example.com');
+        $second = $this->temeInvite($owner, Roles::ADMINISTRATOR, 'Birch Worker '.$tag, 'birch.'.$tag.'@example.com');
+        $marker = 'worker-marker-'.bin2hex(random_bytes(8));
+
+        // Planted in A's own data: their bio, shown only under articles A writes, and A writes none.
+        (new Acting)->as($first, fn (): mixed => app(UpdateProfile::class)->execute(
+            new UpdateProfileInput((string) $first->id, $first->name, $first->email, (string) $first->id, bio: $marker),
+        ), 'Writing the marker into '.$first->name.'\'s profile');
+
+        // The code scan joins here (issue 946): each running plugin's own files are scanned, and the first finding fails the test before any request runs.
+
+        (new WorkerRun($first, $second, $marker))->run($paths, $requests, $warmUp, $memory);
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * A new person with this name, email and role, invited by the owner
+     * through InviteUser and joined through AcceptInvitation.
+     */
+    private function temeInvite(Person $owner, string $role, string $name, string $email): Person
+    {
         return $this->temeWithoutBreachCheck(function () use ($owner, $name, $email, $role): Person {
             /** @var array{userId: int, token: string} $invited */
             $invited = (new Acting)->as($owner, fn (): array => app(InviteUser::class)->execute(new InviteUserInput($name, $email, $role, (string) $owner->id, deliver: false)), 'Inviting '.$name);
