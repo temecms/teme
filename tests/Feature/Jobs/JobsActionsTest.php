@@ -65,6 +65,18 @@ it('retries every failed job it can, and says how many', function (): void {
         ->and(DB::table('tracked_jobs')->where('id', $gone)->value('state'))->toBe('failed');
 });
 
+it('retries every failed job, not only the first hundred (issue 161)', function (): void {
+    foreach (range(1, 230) as $minutes) {
+        JobsFixtures::job(['state' => 'failed', 'ended_at' => now(), 'created_at' => now()->subMinutes($minutes)]);
+    }
+
+    ($this->post)('/admin/tools/jobs/retry-failed')
+        ->assertInertiaFlash('toast.message', 'Retrying 230 failed jobs.');
+
+    expect($this->kind->retried)->toHaveCount(230)
+        ->and(DB::table('tracked_jobs')->where('state', 'failed')->count())->toBe(0);
+});
+
 it('says so when there’s no failed job to retry', function (): void {
     JobsFixtures::job();
 

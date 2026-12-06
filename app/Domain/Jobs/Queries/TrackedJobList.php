@@ -122,11 +122,11 @@ final readonly class TrackedJobList
 
     /**
      * Returns the IDs of at most $most failed jobs that could be retried now,
-     * newest first.
+     * newest first, starting after the job $after when one is given.
      *
      * @return list<string>
      */
-    public function failedIds(int $most): array
+    public function failedIds(int $most, ?string $after = null): array
     {
         $installed = array_keys($this->kinds->all());
 
@@ -137,6 +137,7 @@ final readonly class TrackedJobList
         return array_values(DB::table('tracked_jobs')
             ->whereRaw("state = 'failed'")
             ->whereIn('kind', $installed)
+            ->when($after !== null, fn ($query) => $query->whereRaw('(created_at, id) < (SELECT created_at, id FROM tracked_jobs WHERE id = ?)', [$after]))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(max(1, $most))
