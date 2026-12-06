@@ -16,8 +16,9 @@ use Tests\Fixtures\Meaning\Pgvector;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
-    Pgvector::install(tables: false);
+    // Set before install(), which skips the test where the server has no pgvector.
     $this->spare = null;
+    Pgvector::install(tables: false);
     VerifyDatabase::unnamed();
     $this->version = (string) DB::selectOne("SELECT extversion FROM pg_extension WHERE extname = 'vector'")->extversion;
     $this->findings = fn (): array => array_map(fn (Finding $finding): array => [$finding->severity, $finding->message], app(PgvectorCheck::class)->examine());
