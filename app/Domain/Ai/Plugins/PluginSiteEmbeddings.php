@@ -5,9 +5,10 @@
  * 948): only for a task it declares whose needs include embeddings, only
  * for the person its work acts for, who may use AI, and only through the
  * model chosen for the task, never its fallback, since vectors from
- * different models can't be compared. Every request that was sent is
- * recorded under the plugin, its figures and never its texts; a request
- * refused before sending costs nothing and is not recorded.
+ * different models can't be compared. A service that makes queries and
+ * documents differently is told which the texts are. Every request that
+ * was sent is recorded under the plugin, its figures and never its texts;
+ * a request refused before sending costs nothing and is not recorded.
  *
  * @package Teme
  * @since   next
@@ -73,7 +74,7 @@ final readonly class PluginSiteEmbeddings implements SiteEmbeddings
         }
 
         try {
-            $made = $call->embed($embed->texts, $model, $task->id, $actingPersonId, $this->code);
+            $made = $call->embed($embed->texts, $model, $task->id, $actingPersonId, $this->code, $embed->inputType);
         } catch (AiFailure $failure) {
             throw new AiRefused($failure->type->value, __($failure->type->sentence()));   // core's words, never the service's
         }

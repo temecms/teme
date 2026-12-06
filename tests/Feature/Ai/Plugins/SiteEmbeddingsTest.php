@@ -65,6 +65,15 @@ it('turns a plugin’s texts into vectors through its task’s model, recorded u
         ->and((int) DB::table('ai_plugin_monthly_spend')->where('plugin', 'scribe')->value('requests'))->toBe(1);
 });
 
+it('sends a plugin’s search query as a query, and its texts as documents unless it says otherwise (issue 948)', function (): void {
+    $this->fake->vectors(new AiVectors([[0.1, 0.2, 0.3]], 4, 5), new AiVectors([[0.1, 0.2, 0.3]], 4, 5));
+
+    ($this->door)()->embed(new AiEmbed('similar', ['ferries near me'], AiEmbed::QUERY), (string) $this->admin->id);
+    ($this->door)()->embed(new AiEmbed('similar', ['An article about ferries']), (string) $this->admin->id);
+
+    expect($this->fake->inputTypes)->toBe(['query', 'document']);
+});
+
 it('never asks the task’s fallback when its model fails, and throws core’s words (issue 948)', function (): void {
     $this->fake->vectors(AiFailure::unavailable());
     $this->fake->answer(aiText('Never sent.'));
