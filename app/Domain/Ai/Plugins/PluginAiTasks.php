@@ -33,7 +33,7 @@ final readonly class PluginAiTasks
     public const int MOST_ID = 24;
 
     /** What a task may need: the capabilities that have models today. */
-    public const array NEEDS = ['text', 'images-in', 'structured-output', 'web-search'];
+    public const array NEEDS = ['text', 'images-in', 'structured-output', 'web-search', 'embeddings'];
 
     /** The most web searches a task may declare for one request. */
     public const int MOST_SEARCHES = 20;
@@ -103,7 +103,7 @@ final readonly class PluginAiTasks
             $needs = $entry['needs'] ?? null;
 
             if (! is_array($needs) || $needs === [] || ! array_is_list($needs) || array_diff($needs, self::NEEDS) !== [] || count(array_unique($needs, SORT_REGULAR)) !== count($needs)) {
-                $errors[] = __('An AI task needs one or more of text, images-in, structured-output and web-search.');
+                $errors[] = __('An AI task needs one or more of text, images-in, structured-output, web-search and embeddings.');
             }
 
             if (array_key_exists('maxSearches', $entry)) {
