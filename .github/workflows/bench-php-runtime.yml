@@ -33,7 +33,7 @@ jobs:
       - name: Run the benchmark
         env:
           OUT: ${{ github.workspace }}/bench-out
-          VARIANTS: ${{ inputs.variants || 'fpm octane nginx_octane nginx_octane_small' }}
+          VARIANTS: ${{ inputs.variants || 'fpm octane nginx_octane nginx_octane_small valkey' }}
         run: bash bench/run.sh
 
       - name: Write the summary

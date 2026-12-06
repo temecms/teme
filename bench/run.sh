@@ -164,7 +164,7 @@ VALKEY=valkey/valkey:9.2.1
 docker rm -f valkey >/dev/null 2>&1 || true
 docker run -d --name valkey --network bench --cpus 1 --memory 256m "$VALKEY" >/dev/null
 sleep 3
-VK=(-e CACHE_STORE=redis -e SESSION_DRIVER=redis -e QUEUE_CONNECTION=redis -e REDIS_HOST=valkey)
+VK=(-e CACHE_STORE=redis -e QUEUE_CONNECTION=redis -e REDIS_HOST=valkey)
 measure_image fpm_valkey teme:fpm -e PHP_FPM_PM_MAX_CHILDREN=10 "${VK[@]}"
 measure_image octane_valkey teme:octane -e FRANKEN_MODE=worker "${VK[@]}"
 
