@@ -199,6 +199,10 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->httpsAddress($manifest, 'homepage'));
         array_push($errors, ...PackagePictures::errors($manifest, 'plugin'));
 
+        if (array_key_exists('workerSafe', $manifest) && ! is_bool($manifest['workerSafe'])) {
+            $errors[] = __('workerSafe must be true or false.');
+        }
+
         return $errors;
     }
 

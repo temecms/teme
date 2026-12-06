@@ -21,6 +21,7 @@ namespace App\Domain\Plugins;
 
 use App\Domain\Extensions\ActiveRelease;
 use App\Domain\Plugins\Types\PluginTypesFile;
+use App\Domain\Plugins\Workers\WorkerScan;
 use Composer\InstalledVersions;
 use FilesystemIterator;
 use Illuminate\Support\Facades\Context;
@@ -105,9 +106,25 @@ final class PluginRegistry
      */
     public function fresh(FoundPlugin $plugin): FoundPlugin
     {
-        $package = ($this->installedPackages()[$plugin->name] ?? null) === $plugin->path ? $plugin->name : null;
+        return $this->freshWithWorkerScan($plugin)[0];
+    }
 
-        return $this->found($this->entry($plugin->path, $package, ''));
+    /**
+     * This plugin read again as fresh() reads it, with what the worker-safety
+     * scan found in the same pass over its code (issue 946). The findings
+     * are kept nowhere: enabling a plugin that declares itself safe asks for
+     * them, and nothing else does.
+     *
+     * @return array{0: FoundPlugin, 1: WorkerScan}
+     *
+     * @since next
+     */
+    public function freshWithWorkerScan(FoundPlugin $plugin): array
+    {
+        $package = ($this->installedPackages()[$plugin->name] ?? null) === $plugin->path ? $plugin->name : null;
+        [$entry, $worker] = $this->scanned($plugin->path, $package, '');
+
+        return [$this->found($entry), $worker];
     }
 
     /**
@@ -245,26 +262,39 @@ final class PluginRegistry
      */
     private function entry(string $path, ?string $package, string $identity): array
     {
+        return $this->scanned($path, $package, $identity)[0];
+    }
+
+    /**
+     * The plugin's entry, as entry() reads it, and the worker-safety scan
+     * its code scan made in the same pass; an empty scan when the code
+     * wasn't read.
+     *
+     * @return array{0: Entry, 1: WorkerScan}
+     */
+    private function scanned(string $path, ?string $package, string $identity): array
+    {
         try {
             [$raw, $problem] = $this->readManifest($path);
             $composer = $this->composerJson($path, $package);
+            $read = $problem === null ? $this->scan->read($path, $composer, $raw === null ? null : (new Manifest($raw))->pluginClass()) : ['problems' => [$problem], 'worker' => new WorkerScan];
 
-            return [
+            return [[
                 'path' => $path,
                 'package' => $package,
                 'identity' => $identity,
                 'manifest' => $raw,
                 'composer' => $composer,
                 'reading' => $raw === null ? null : $this->validator->classReading($raw, $path, $composer),
-                'code' => $problem === null ? $this->scan->problems($path, $composer) : [$problem],
+                'code' => $read['problems'],
                 'migrations' => $this->migrationNames($path),
                 'types' => $raw === null ? ['version' => null, 'problems' => []] : PluginTypesFile::inspect($path, $raw),
-            ];
+            ], $read['worker']];
         } catch (Throwable $failure) {
             // A folder or file that can't be read stops this plugin, never the others, and is read again next time.
             Context::scope(fn () => report($failure), ['plugin' => $package ?? $path]);
 
-            return ['path' => $path, 'package' => $package, 'identity' => '', 'manifest' => null, 'composer' => null, 'reading' => null, 'code' => [$this->unreadable($failure)], 'migrations' => [], 'types' => ['version' => null, 'problems' => []]];
+            return [['path' => $path, 'package' => $package, 'identity' => '', 'manifest' => null, 'composer' => null, 'reading' => null, 'code' => [$this->unreadable($failure)], 'migrations' => [], 'types' => ['version' => null, 'problems' => []]], new WorkerScan];
         }
     }
 

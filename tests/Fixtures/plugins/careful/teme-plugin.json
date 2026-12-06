@@ -1,0 +1,13 @@
+{
+    "manifest": 1,
+    "name": "tests/careful",
+    "code": "careful",
+    "label": "Careful",
+    "description": "A readonly plugin that keeps nothing between requests, and says so.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Careful\\Careful",
+    "capabilities": ["content.read"],
+    "hooks": ["ContentPublished"],
+    "workerSafe": true
+}
