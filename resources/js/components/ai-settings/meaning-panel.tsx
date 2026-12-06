@@ -4,17 +4,8 @@ import { useId, useRef, useState } from 'react';
 import MeaningController from '@/actions/App/Http/Admin/Settings/MeaningController';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
-import { ResponsiveDialogContent } from '@/components/patterns/responsive-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Progress } from '@/components/ui/progress';
@@ -23,6 +14,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Switch } from '@/components/ui/switch';
 import { formatCost } from '@/lib/ai-cost';
 import { __, __n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { AiMeaningSection } from '@/types/ai-settings';
 
 /** "About 12 minutes left", "About 2 hours left", "Less than a minute left". */
@@ -101,21 +93,32 @@ function useSend() {
 }
 
 /**
- * Settings › AI's Meaning section (issue 948), after Limits: off and ready
- * to start, with the cost first; running, with its progress and Pause; on,
- * with its switch that asks each time whether to keep what was learned;
- * or, with every control disabled, why it can't be switched on.
+ * Settings › AI's Meaning section (issue 948), after Limits, with its state
+ * beside the heading: off and ready to start, with the cost first; running,
+ * with its progress and Pause; on, with what is ready. While it is on, its
+ * switch offers keep or remove on the page. Where it can't be switched on,
+ * every control is disabled and says why.
  */
 export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
     const id = useId();
     const [model, setModel] = useState(meaning.model ?? '');
-    const [asking, setAsking] = useState(false);
+    const [leaving, setLeaving] = useState(false);
     const [keep, setKeep] = useState('keep');
     const { send, busy, password } = useSend();
     const blocked =
         meaning.state === 'no-extension' || meaning.state === 'no-provider';
     const chosen = meaning.models.find((option) => option.value === model);
     const progress = meaning.progress;
+    // On, running or paused: there is something to switch off.
+    const switchedOn =
+        meaning.state === 'on' || meaning.state === 'running' || meaning.paused;
+
+    const status =
+        meaning.state === 'running'
+            ? { label: __('Running'), variant: 'default' as const }
+            : meaning.state === 'on'
+              ? { label: __('On'), variant: 'success' as const }
+              : { label: __('Off'), variant: 'secondary' as const };
 
     const select = (
         <Field htmlFor={`${id}-model`} label={__('Model to use')}>
@@ -132,6 +135,45 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
         </Field>
     );
 
+    const estimate = (
+        <div
+            className={cn('grid gap-1', blocked && 'opacity-55')}
+            aria-disabled={blocked || undefined}
+            data-test="meaning-estimate"
+        >
+            <p className="text-small text-ink-2 flex flex-wrap items-center gap-2">
+                <Badge variant="outline">{__('Estimate')}</Badge>
+                <span>
+                    {chosen === undefined || chosen.costMicrounits === null
+                        ? __(
+                              'About :items articles · around :tokens tokens once with this model',
+                              {
+                                  items: meaning.items.toLocaleString(),
+                                  tokens: (
+                                      chosen?.tokens ?? meaning.tokens
+                                  ).toLocaleString(),
+                              },
+                          )
+                        : __(
+                              'About :items articles · around :cost once with this model, then a few cents a month',
+                              {
+                                  items: meaning.items.toLocaleString(),
+                                  cost: formatCost(chosen.costMicrounits),
+                              },
+                          )}
+                </span>
+            </p>
+            {meaning.budgetMicrounits !== null && (
+                <p className="text-small text-ink-3">
+                    {__(
+                        'Counted against your monthly budget of :budget, shown under Limits.',
+                        { budget: formatCost(meaning.budgetMicrounits) },
+                    )}
+                </p>
+            )}
+        </div>
+    );
+
     const start = (
         <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -141,7 +183,7 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                 aria-busy={busy || undefined}
                 onClick={() => send(MeaningController.start.url(), { model })}
             >
-                {__('Start')}
+                {meaning.stopped === null ? __('Start') : __('Try again')}
             </Button>
             <span className="text-small text-ink-3">
                 {__('You can leave this page once it has started.')}
@@ -158,8 +200,91 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
         </p>
     );
 
+    const offSwitch = switchedOn && (
+        <div className="grid gap-3" data-test="meaning-off-choice">
+            <div className="flex items-center gap-2">
+                <Switch
+                    id={`${id}-on`}
+                    checked={!leaving}
+                    data-test="meaning-switch"
+                    disabled={busy}
+                    onCheckedChange={(checked) => setLeaving(!checked)}
+                />
+                <label htmlFor={`${id}-on`} className="text-body text-ink">
+                    {__('On')}
+                </label>
+            </div>
+            {leaving && (
+                <div className="grid gap-3">
+                    <RadioGroup
+                        value={keep}
+                        onValueChange={setKeep}
+                        aria-label={__('When it is switched off')}
+                    >
+                        <RadioGroupChoice
+                            id={`${id}-keep`}
+                            value="keep"
+                            data-test="meaning-keep"
+                            label={__('Keep what Teme has learned')}
+                            description={__(
+                                'Switching back on is instant and free.',
+                            )}
+                        />
+                        <RadioGroupChoice
+                            id={`${id}-remove`}
+                            value="remove"
+                            data-test="meaning-remove"
+                            label={__('Remove it')}
+                            description={__n(
+                                'Frees the space; starting again costs the first run again. :count article is affected.|Frees the space; starting again costs the first run again. :count articles are affected.',
+                                meaning.kept,
+                                { count: meaning.kept.toLocaleString() },
+                            )}
+                        />
+                    </RadioGroup>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                            type="button"
+                            data-test="meaning-off-confirm"
+                            variant={
+                                keep === 'remove' ? 'destructive' : 'default'
+                            }
+                            disabled={busy}
+                            aria-busy={busy || undefined}
+                            onClick={() =>
+                                send(MeaningController.off.url(), {
+                                    keep: keep === 'keep',
+                                })
+                            }
+                        >
+                            {__('Switch off')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setLeaving(false)}
+                        >
+                            {__('Cancel')}
+                        </Button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+
     return (
-        <SettingsPanel as="section" title={__('Meaning')}>
+        <SettingsPanel
+            as="section"
+            title={__('Meaning')}
+            description={__(
+                'Find articles that are close in meaning, for plugins that suggest links or related reading.',
+            )}
+            aside={
+                <Badge variant={status.variant} data-test="meaning-status">
+                    {status.label}
+                </Badge>
+            }
+        >
             <div className="grid gap-4" data-test={`meaning-${meaning.state}`}>
                 {meaning.state === 'no-extension' && (
                     <Notice tone="warn">
@@ -194,71 +319,43 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                     </Notice>
                 )}
 
+                {meaning.stopped !== null && (
+                    <Notice tone="warn" data-test="meaning-stopped">
+                        <p>
+                            {meaning.stopped === 'unavailable'
+                                ? __(
+                                      'It stopped because your AI provider can’t be reached with this model. Check its key under AI services, then try again. What is done is kept.',
+                                  )
+                                : __(
+                                      'It stopped because your AI provider answered with an error. What is done is kept. Try again when it is working.',
+                                  )}
+                        </p>
+                    </Notice>
+                )}
+
                 <p className="text-body text-ink-2">
                     {__(
                         'Teme can learn what each published article is about, so plugins can find articles that are close in meaning. It does this by asking your AI provider for a list of numbers that stands for what an article says (these are called embeddings). The numbers are kept in your own database.',
                     )}
                 </p>
 
+                <Notice tone="info">
+                    <p>
+                        <strong className="font-medium">
+                            {__(
+                                'Only published articles that anyone can read are sent to your AI provider.',
+                            )}
+                        </strong>{' '}
+                        {__(
+                            'Drafts, private and password-protected articles are never sent in the background.',
+                        )}
+                    </p>
+                </Notice>
+
                 {meaning.state !== 'on' && meaning.state !== 'running' && (
                     <>
-                        <Notice tone="info">
-                            <p>
-                                <strong className="font-medium">
-                                    {__(
-                                        'Only published articles are sent to your AI provider.',
-                                    )}
-                                </strong>{' '}
-                                {__('Drafts are never sent in the background.')}
-                            </p>
-                        </Notice>
                         {select}
-                        {!blocked && (
-                            <div
-                                className="grid gap-1"
-                                data-test="meaning-estimate"
-                            >
-                                <p className="text-small text-ink-2 flex flex-wrap items-center gap-2">
-                                    <Badge variant="outline">
-                                        {__('Estimate')}
-                                    </Badge>
-                                    <span>
-                                        {chosen?.costMicrounits === null ||
-                                        chosen === undefined
-                                            ? __(
-                                                  'About :items articles · around :tokens tokens once with this model',
-                                                  {
-                                                      items: meaning.items.toLocaleString(),
-                                                      tokens: (
-                                                          chosen?.tokens ?? 0
-                                                      ).toLocaleString(),
-                                                  },
-                                              )
-                                            : __(
-                                                  'About :items articles · around :cost once with this model, then a few cents a month',
-                                                  {
-                                                      items: meaning.items.toLocaleString(),
-                                                      cost: formatCost(
-                                                          chosen.costMicrounits,
-                                                      ),
-                                                  },
-                                              )}
-                                    </span>
-                                </p>
-                                {meaning.budgetMicrounits !== null && (
-                                    <p className="text-small text-ink-3">
-                                        {__(
-                                            'Counted against your monthly budget of :budget, shown under Limits.',
-                                            {
-                                                budget: formatCost(
-                                                    meaning.budgetMicrounits,
-                                                ),
-                                            },
-                                        )}
-                                    </p>
-                                )}
-                            </div>
-                        )}
+                        {estimate}
                         {meaning.paused && counted}
                         {start}
                     </>
@@ -272,17 +369,16 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                             label={__('Articles learned')}
                         />
                         {counted}
-                        <p className="text-small text-ink-2">
-                            {[
-                                progress.secondsLeft === null
-                                    ? null
-                                    : timeLeft(progress.secondsLeft),
-                                __(':cost spent so far', {
+                        <p className="text-small text-ink-2 flex flex-wrap items-center gap-2">
+                            {progress.secondsLeft !== null && (
+                                <span>{timeLeft(progress.secondsLeft)}</span>
+                            )}
+                            <Badge variant="outline">{__('Estimate')}</Badge>
+                            <span data-test="meaning-spent">
+                                {__('So far about :cost', {
                                     cost: formatCost(progress.spendMicrounits),
-                                }),
-                            ]
-                                .filter((part) => part !== null)
-                                .join(' · ')}
+                                })}
+                            </span>
                         </p>
                         {progress.waiting === 'budget' && (
                             <Notice tone="warn">
@@ -331,33 +427,16 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                 )}
 
                 {meaning.state === 'on' && meaning.ready !== null && (
-                    <div className="grid gap-4" data-test="meaning-ready">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                            <p className="text-body text-ink">
-                                {__n(
-                                    ':count article is ready. New and changed articles are added as they are published.|:count articles are ready. New and changed articles are added as they are published.',
-                                    meaning.ready.items,
-                                    {
-                                        count: meaning.ready.items.toLocaleString(),
-                                    },
-                                )}
-                            </p>
-                            <div className="flex items-center gap-2">
-                                <Switch
-                                    id={`${id}-on`}
-                                    checked
-                                    data-test="meaning-switch"
-                                    disabled={busy}
-                                    onCheckedChange={() => setAsking(true)}
-                                />
-                                <label
-                                    htmlFor={`${id}-on`}
-                                    className="text-body text-ink"
-                                >
-                                    {__('On')}
-                                </label>
-                            </div>
-                        </div>
+                    <div className="grid gap-2" data-test="meaning-ready">
+                        <p className="text-body text-ink">
+                            {__n(
+                                ':count article is ready. New and changed articles are added as they are published.|:count articles are ready. New and changed articles are added as they are published.',
+                                meaning.ready.items,
+                                {
+                                    count: meaning.ready.items.toLocaleString(),
+                                },
+                            )}
+                        </p>
                         <dl className="text-small text-ink-2 flex flex-wrap gap-x-6 gap-y-1">
                             <div>
                                 <dt className="sr-only">{__('This month')}</dt>
@@ -380,64 +459,9 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                         </dl>
                     </div>
                 )}
-            </div>
 
-            <Dialog open={asking} onOpenChange={setAsking}>
-                <ResponsiveDialogContent
-                    phone="foot"
-                    data-test="meaning-off-dialog"
-                >
-                    <DialogHeader>
-                        <DialogTitle>{__('Switch off Meaning?')}</DialogTitle>
-                        <DialogDescription>
-                            {__(
-                                'Plugins find nothing close in meaning while it is off.',
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <RadioGroup value={keep} onValueChange={setKeep}>
-                        <RadioGroupChoice
-                            id={`${id}-keep`}
-                            value="keep"
-                            data-test="meaning-keep"
-                            label={__('Keep what Teme has learned')}
-                            description={__(
-                                'Switching back on is instant and free.',
-                            )}
-                        />
-                        <RadioGroupChoice
-                            id={`${id}-remove`}
-                            value="remove"
-                            data-test="meaning-remove"
-                            label={__('Remove it')}
-                            description={__n(
-                                'Frees the space; starting again costs the first run again. :count article is affected.|Frees the space; starting again costs the first run again. :count articles are affected.',
-                                meaning.kept,
-                                { count: meaning.kept.toLocaleString() },
-                            )}
-                        />
-                    </RadioGroup>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button variant="outline">{__('Cancel')}</Button>
-                        </DialogClose>
-                        <Button
-                            data-test="meaning-off-confirm"
-                            variant={
-                                keep === 'remove' ? 'destructive' : 'default'
-                            }
-                            onClick={() => {
-                                setAsking(false);
-                                send(MeaningController.off.url(), {
-                                    keep: keep === 'keep',
-                                });
-                            }}
-                        >
-                            {__('Switch off')}
-                        </Button>
-                    </DialogFooter>
-                </ResponsiveDialogContent>
-            </Dialog>
+                {offSwitch}
+            </div>
             {password}
         </SettingsPanel>
     );

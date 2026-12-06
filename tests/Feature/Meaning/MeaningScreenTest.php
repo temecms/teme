@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Ai\AiFailure;
 use App\Domain\Ai\AiSettings;
 use App\Domain\Ai\UsageLimits;
 use App\Domain\Contents\Models\Content;
@@ -17,6 +18,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\Meaning\MeaningFixtures;
@@ -173,4 +175,27 @@ it('switches off while the first run is running, removing the space being built 
 
     expect(MeaningSection::on())->toBeFalse()
         ->and($this->store->spaces)->toBe([]);
+});
+
+it('says why a run stopped on its own, for Try again, and keeps the estimate where it can’t be switched on (issue 948)', function (): void {
+    MeaningFixtures::operator();
+    MeaningFixtures::holdBuilds();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', null));
+    $this->texts->failNext = AiFailure::unavailable();
+    Exceptions::fake();
+    MeaningFixtures::runNextBuild();
+
+    ($this->screen)()->assertInertia(fn (Assert $page) => $page
+        ->where('meaning.state', 'off')
+        ->where('meaning.paused', true)
+        ->where('meaning.stopped', 'unavailable')
+        ->etc());
+
+    $this->store->isAvailable = false;
+
+    ($this->screen)()->assertInertia(fn (Assert $page) => $page
+        ->where('meaning.state', 'no-extension')
+        ->where('meaning.items', 2)
+        ->where('meaning.tokens', fn (int $tokens): bool => $tokens > 0)
+        ->etc());
 });

@@ -37,7 +37,7 @@ beforeEach(function (): void {
     MeaningFixtures::draft($this->admin, 'Peppers', 'A draft about peppers.');
     cmSettings([UsageLimits::BUDGET => 50], AiSettings::KEY);
 
-    // Warm the screen before the browser's first visit (I-638).
+    // Warm the screen before the browser's first visit.
     $this->actingAs($this->admin)->get(route('settings.ai'))->assertOk();
 });
 
@@ -46,7 +46,9 @@ it('starts the first run once the password is confirmed, shows it running, then 
         ->resize(1440, 900)
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-off"]')
-        ->assertSee('Only published articles are sent to your AI provider.')
+        ->assertSeeIn('[data-test="meaning-status"]', 'Off')
+        ->assertSee('Find articles that are close in meaning, for plugins that suggest links or related reading.')
+        ->assertSee('Only published articles that anyone can read are sent to your AI provider.')
         ->assertSee('Model to use')
         ->assertSee('Counted against your monthly budget of $50.00, shown under Limits.')
         ->assertSeeIn('[data-test="meaning-estimate"]', 'About 2 articles')
@@ -56,7 +58,9 @@ it('starts the first run once the password is confirmed, shows it running, then 
     $page->type('[data-test="fresh-password-input"]', 'password')
         ->click('[data-test="fresh-password-confirm"]')
         ->assertPresent('[data-test="meaning-running"]')
+        ->assertSeeIn('[data-test="meaning-status"]', 'Running')
         ->assertSeeIn('[data-test="meaning-done"]', '0 of 2 articles')
+        ->assertSee('Drafts, private and password-protected articles are never sent in the background.')
         ->assertSee('It carries on in the background if you leave this page.')
         ->assertSee('Pausing keeps what is done. Press Start again and it carries on.');
 
@@ -65,6 +69,7 @@ it('starts the first run once the password is confirmed, shows it running, then 
 
     $page->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-on"]')
+        ->assertSeeIn('[data-test="meaning-status"]', 'On')
         ->assertSee('2 articles are ready. New and changed articles are added as they are published.');
 
     expect(array_sum(array_map(count(...), $this->store->rows)))->toBe(2);
@@ -77,10 +82,9 @@ it('switches off and keeps what was learned, or removes it, as chosen (issue 948
     $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-on"]')
-        ->click('[data-test="meaning-switch"]');
-    shellSettled($page, '[data-test="meaning-off-dialog"]');
-
-    $page->assertSee('Keep what Teme has learned')
+        ->click('[data-test="meaning-switch"]')
+        // On the page, under the switch: two plain choices.
+        ->assertSeeIn('[data-test="meaning-off-choice"]', 'Keep what Teme has learned')
         ->assertSee('Switching back on is instant and free.')
         ->assertSee('2 articles are affected.')
         ->click("[data-test=\"meaning-{$choice}\"]")

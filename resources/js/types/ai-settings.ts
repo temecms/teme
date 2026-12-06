@@ -112,6 +112,8 @@ export type AiMeaningSection = {
     models: AiMeaningModel[];
     model: string | null;
     items: number;
+    /** About how many tokens every article holds, for the estimate where no model is offered. */
+    tokens: number;
     budgetMicrounits: number | null;
     progress: {
         done: number;
@@ -121,6 +123,8 @@ export type AiMeaningSection = {
         waiting: 'budget' | 'rate-limited' | null;
     } | null;
     paused: boolean;
+    /** Why the run stopped on its own; null when it didn't. */
+    stopped: 'unavailable' | 'failed' | null;
     ready: {
         items: number;
         model: string;

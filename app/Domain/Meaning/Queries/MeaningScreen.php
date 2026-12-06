@@ -71,7 +71,8 @@ final readonly class MeaningScreen
             default => 'off',
         };
 
-        $estimate = $state === 'no-extension' || $state === 'no-provider' ? ['items' => 0, 'tokens' => 0] : $this->estimate();
+        // Shown in every state, greyed where it can't be switched on.
+        $estimate = $this->estimate();
         $ready = $active === null ? 0 : $this->store->countIn($active->id);
         // Removing affects every article either space holds: the one read now, and the one being built.
         $kept = max($ready, $building === null ? 0 : $this->store->countIn($building->id));
@@ -89,6 +90,7 @@ final readonly class MeaningScreen
             ], $models),
             'model' => $chosen ?? ($models === [] ? null : $models[0]->ref()),
             'items' => $estimate['items'],
+            'tokens' => $estimate['tokens'],
             'budgetMicrounits' => UsageLimits::budgetMicrounits(),
             'progress' => $building === null ? null : $this->progress($building),
             'paused' => $on && $paused && $building !== null,
