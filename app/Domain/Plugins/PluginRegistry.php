@@ -117,7 +117,7 @@ final class PluginRegistry
      *
      * @return array{0: FoundPlugin, 1: WorkerScan}
      *
-     * @since next
+     * @since 1.18.0
      */
     public function freshWithWorkerScan(FoundPlugin $plugin): array
     {

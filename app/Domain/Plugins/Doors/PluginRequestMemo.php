@@ -6,7 +6,7 @@
  * so the plugin object a long-lived process keeps never holds them.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

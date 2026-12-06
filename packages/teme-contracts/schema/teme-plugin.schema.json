@@ -2188,7 +2188,7 @@
         },
         "workerSafe": {
             "type": "boolean",
-            "$comment": "@since next",
+            "$comment": "@since 1.18.0",
             "description": "The plugin keeps nothing from one request to the next, so a long-running worker can serve it. It grants nothing; enabling it refuses a plugin whose own code breaks a worker-safety rule."
         }
     }

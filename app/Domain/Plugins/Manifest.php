@@ -233,7 +233,7 @@ final readonly class Manifest
      * (issue 946): its own code keeps nothing from one request to the next.
      * It grants nothing; enabling it checks the claim with the code scan.
      *
-     * @since next
+     * @since 1.18.0
      */
     public function workerSafe(): bool
     {

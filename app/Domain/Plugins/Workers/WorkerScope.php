@@ -8,7 +8,7 @@
  * each file and dropped when the file is read.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

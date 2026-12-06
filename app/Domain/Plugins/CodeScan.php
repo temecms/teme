@@ -46,7 +46,7 @@ final readonly class CodeScan
      * row when it declares itself safe, so a later release that checks more
      * can tell which plugins an earlier scan passed.
      *
-     * @since next
+     * @since 1.18.0
      */
     public const int WORKER_SCAN = 1;
 
@@ -261,7 +261,7 @@ final readonly class CodeScan
      *
      * @return array{problems: list<string>, worker: WorkerScan}
      *
-     * @since next
+     * @since 1.18.0
      */
     public function read(string $path, ?array $composer, ?string $pluginClass = null): array
     {
@@ -344,7 +344,7 @@ final readonly class CodeScan
      * so a component Blade can't find stops nothing. Within the same bounds
      * as a plugin's scan; a file it can't read is left out.
      *
-     * @since next
+     * @since 1.18.0
      */
     public function theme(string $path): WorkerScan
     {
@@ -403,7 +403,7 @@ final readonly class CodeScan
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.18.0
      */
     public function unchecked(?array $composer): array
     {

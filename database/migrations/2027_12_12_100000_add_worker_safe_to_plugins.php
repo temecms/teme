@@ -4,7 +4,7 @@
  * Migration: adds the worker-safety declaration to plugins.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

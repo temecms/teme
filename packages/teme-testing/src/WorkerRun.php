@@ -7,7 +7,7 @@
  * the test with the check that broke, the address, and what it saw.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

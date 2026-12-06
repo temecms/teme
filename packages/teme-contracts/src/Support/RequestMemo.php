@@ -6,7 +6,7 @@
  * property or a static that would outlive the request (issue 946).
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Closure;
  * empties it after each request and each queued job, and one plugin never
  * sees another's keys. Ask for it in the constructor, like any other door.
  *
- * @since next
+ * @since 1.18.0
  */
 interface RequestMemo
 {
@@ -33,7 +33,7 @@ interface RequestMemo
      *
      * @param  Closure(): mixed  $make
      *
-     * @since next
+     * @since 1.18.0
      */
     public function remember(string $key, Closure $make): mixed;
 }

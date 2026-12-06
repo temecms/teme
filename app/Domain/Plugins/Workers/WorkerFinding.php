@@ -7,7 +7,7 @@
  * and one plain sentence saying what was found.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

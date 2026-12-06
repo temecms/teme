@@ -10,7 +10,7 @@
  * stops honest mistakes, not hidden intent.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

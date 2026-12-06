@@ -127,7 +127,7 @@ trait InteractsWithTeme
      *
      * @param  list<string>  $paths
      *
-     * @since next
+     * @since 1.18.0
      */
     public function assertWorkerSafe(array $paths, int $requests = 200, int $warmUp = 10, int $memory = 1_048_576, bool $scan = true): void
     {
