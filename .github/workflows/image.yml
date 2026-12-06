@@ -262,10 +262,11 @@ jobs:
 
           # /index.php/... redirects only to a path on this site, never to
           # another host through a leading backslash or slash (the base
-          # image's open redirect, fixed in its v5.2.1).
+          # image's open redirect, fixed in its v5.2.1). nginx merges the
+          # double slash, so that one stays on the site as /evil.example.
           test "$(headers http://127.0.0.1:8080/index.php/admin/login | count '^location: /admin/login$')" = 1
           test "$(headers --path-as-is 'http://127.0.0.1:8080/index.php/%5Cevil.example' | count '^location:')" = 0
-          test "$(headers --path-as-is 'http://127.0.0.1:8080/index.php//evil.example' | count '^location:')" = 0
+          test "$(headers --path-as-is 'http://127.0.0.1:8080/index.php//evil.example' | count '^location: /evil.example$')" = 1
 
           # A hashed build file, cached for a year.
           asset="$(web sh -c 'ls public/build/assets | grep "\.js$" | head -n 1')"
