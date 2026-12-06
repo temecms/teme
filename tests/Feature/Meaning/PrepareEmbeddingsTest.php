@@ -5,10 +5,12 @@ declare(strict_types=1);
 use App\Domain\Meaning\Operations\Input\PrepareEmbeddingsInput;
 use App\Domain\Meaning\Operations\PrepareEmbeddings;
 use App\Domain\Meaning\Store\MeaningTables;
+use App\Domain\Meaning\Store\PostgresEmbeddingStore;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Meaning\Pgvector;
 
 uses(RefreshDatabase::class);
@@ -26,6 +28,28 @@ it('makes the tables from the shell once pgvector is installed, and changes noth
     $this->artisan('teme:embeddings:prepare')->expectsOutputToContain('The tables for search by meaning are ready.')->assertSuccessful();
 
     expect(MeaningTables::exist())->toBeTrue();
+});
+
+it('takes, in the migration, the lock that making the tables takes', function (): void {
+    $migration = require database_path('migrations/2027_12_20_100000_create_embedding_tables.php');
+    $other = DB::connectUsing('meaning_other_maker', [...DB::connection()->getConfig(), 'name' => 'meaning_other_maker']);
+    $free = function () use ($other): bool {
+        $taken = (bool) $other->selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS taken', [PostgresEmbeddingStore::LOCK])->taken;
+        $other->select('SELECT pg_advisory_unlock_all()');
+
+        return $taken;
+    };
+
+    try {
+        expect($free())->toBeTrue();
+
+        $migration->up();
+
+        expect($free())->toBeFalse()
+            ->and(MeaningTables::exist())->toBeTrue();
+    } finally {
+        DB::purge('meaning_other_maker');
+    }
 });
 
 it('makes the tables for a person who manages the AI settings', function (): void {

@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 use App\Domain\Meaning\Store\MeaningTables;
+use App\Domain\Meaning\Store\PostgresEmbeddingStore;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -21,11 +22,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! MeaningTables::extensionInstalled() || MeaningTables::exist()) {
+        if (! MeaningTables::extensionInstalled()) {
             return;
         }
 
-        MeaningTables::create();
+        // The lock EmbeddingStore::ensure() takes, so the two never make the tables at once.
+        DB::transaction(function (): void {
+            DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', [PostgresEmbeddingStore::LOCK]);
+
+            if (! MeaningTables::exist()) {
+                MeaningTables::create();
+            }
+        });
     }
 
     public function down(): void

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Domain\Backups\BackupSite;
 use App\Domain\Backups\BackupTrigger;
+use App\Domain\Backups\Verify\SpareDatabase;
 use App\Domain\Backups\Verify\VerifyBackups;
+use App\Domain\Meaning\Jobs\SyncSpaceIndex;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Backups\OtherSession;
 use Tests\Fixtures\Backups\RunnableBackups;
 use Tests\Fixtures\Backups\VerifyDatabase;
@@ -45,6 +48,31 @@ it('backs up a site holding vectors and test-restores it into a spare database t
         ->and($result->succeeded)->toBeTrue((string) $result->sentence)
         ->and($this->spare->tables())->toBe([])
         ->and($this->spare->extensions())->toBe(['plpgsql', 'vector']);
+});
+
+it('brings each space’s index back in the restored copy, built and valid', function (): void {
+    app(BackupSite::class)->run(BackupTrigger::Command);
+    $this->spare = VerifyDatabase::make(asRestrictedRole: true);
+    $this->spare->run('CREATE EXTENSION vector');
+    $name = SyncSpaceIndex::indexName($this->vectors->spaceId);
+    $restored = null;
+
+    // Read as the restore finishes, before the spare database is emptied again.
+    $result = app(VerifyBackups::class)->testRestore(BackupTrigger::Command, progress: function (string $step) use ($name, &$restored): void {
+        if ($step === 'Comparing its rows with the manifest.') {
+            $restored = DB::connection(SpareDatabase::CONNECTION)->selectOne(<<<'SQL'
+                SELECT i.indisvalid AS valid, pg_catalog.pg_get_indexdef(i.indexrelid) AS definition
+                FROM pg_catalog.pg_index AS i JOIN pg_catalog.pg_class AS c ON c.oid = i.indexrelid
+                WHERE c.relname = ?
+                SQL, [$name]);
+            DB::purge(SpareDatabase::CONNECTION);
+        }
+    });
+
+    expect($result->succeeded)->toBeTrue((string) $result->sentence)
+        ->and($restored)->not->toBeNull()
+        ->and($restored->valid)->toBeTrue()
+        ->and($restored->definition)->toContain('USING hnsw', 'halfvec(3)', 'halfvec_cosine_ops', "WHERE (space_id = {$this->vectors->spaceId})");
 });
 
 it('fails the test restore, in words, when the spare database lacks pgvector', function (): void {
