@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/hoarder",
+    "code": "hoarder",
+    "label": "Hoarder",
+    "description": "A plugin the worker-safety tests enable, which keeps every page it is asked about in a static list that never empties.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Hoarder\\Hoarder",
+    "capabilities": ["pages.head"]
+}

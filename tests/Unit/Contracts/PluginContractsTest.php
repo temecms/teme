@@ -129,6 +129,7 @@ use Teme\Contracts\StructuredData\GraphNode;
 use Teme\Contracts\StructuredData\HasStructuredData;
 use Teme\Contracts\StructuredData\Step;
 use Teme\Contracts\StructuredData\StepsCard;
+use Teme\Contracts\Support\RequestMemo;
 use Teme\Contracts\Tools\HasTools;
 use Teme\Contracts\Tools\PreviewsChanges;
 use Teme\Contracts\Tools\ToolCall;
@@ -422,3 +423,14 @@ it('takes a pluginâ€™s own values last, with a default, so code that builds
     [ItemSnapshot::class, []],
     [ItemChanges::class, null],
 ]);
+
+it('gives RequestMemo its @since and nothing from a framework, taking PHP’s own Closure', function (): void {
+    $reflection = new ReflectionClass(RequestMemo::class);
+    $remember = $reflection->getMethod('remember');
+
+    expect($reflection->getDocComment())->toContain('@since next')
+        ->and($remember->getDocComment())->toContain('@since next')
+        ->and(array_map(fn (ReflectionMethod $method): string => $method->getName(), $reflection->getMethods()))->toBe(['remember'])
+        ->and(array_map(fn (ReflectionParameter $parameter): string => (string) $parameter->getType(), $remember->getParameters()))->toBe(['string', Closure::class])
+        ->and((string) $remember->getReturnType())->toBe('mixed');
+});

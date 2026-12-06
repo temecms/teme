@@ -63,4 +63,6 @@ The command fails when the manifest is wrong, a declared template file is missin
 
 On the site’s home address the index template draws. On a published post’s address the single template draws the title. A missing or broken theme never takes the site down: core’s own views draw it instead.
 
+A theme's composers and views keep nothing from one request to the next, as a plugin's code does: no statics, no globals, and no changing Laravel's or PHP's settings. [Worker safety](../plugins/worker-safety.md) gives the rules.
+
 Next: [The manifest](../concepts/manifest.md).

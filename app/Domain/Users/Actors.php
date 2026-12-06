@@ -75,6 +75,16 @@ final class Actors
     }
 
     /**
+     * Whether anyone is kept: true between a keep() and its forget().
+     *
+     * @since next
+     */
+    public function keepsAnyone(): bool
+    {
+        return $this->kept !== [];
+    }
+
+    /**
      * Keeps nobody: the next pass or batch reads its people afresh.
      */
     public function forget(): void

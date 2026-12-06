@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/rememberer",
+    "code": "rememberer",
+    "label": "Rememberer",
+    "description": "A plugin the worker-safety tests enable, which keeps the last person to read a page and names them in the next page's head.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Rememberer\\Rememberer",
+    "capabilities": ["pages.head"]
+}

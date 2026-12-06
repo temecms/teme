@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/configurer",
+    "code": "configurer",
+    "label": "Configurer",
+    "description": "A plugin the worker-safety tests enable, which counts the pages it is asked about in Laravel's configuration.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Configurer\\Configurer",
+    "capabilities": ["pages.head"]
+}

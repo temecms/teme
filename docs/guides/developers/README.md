@@ -16,7 +16,7 @@ It does not cover running a server or writing content. Those have their own guid
 
 1. [Plugin or theme?](start/plugin-or-theme.md), then [Your first plugin](start/first-plugin.md) or [Your first theme](start/first-theme.md), and [Set up a development site](start/development-site.md).
 2. [The manifest](concepts/manifest.md) and [Hooks](concepts/hooks.md).
-3. [Operations](concepts/operations.md), [Code standards for plugins and themes](start/code-standards.md), then [Testing a plugin or theme](testing.md).
+3. [Operations](concepts/operations.md), [Code standards for plugins and themes](start/code-standards.md), [Worker safety](plugins/worker-safety.md), then [Testing a plugin or theme](testing.md).
 4. For a plugin, [Plugin settings and secrets](plugins/settings.md) and [Your plugin's own tables](plugins/tables.md). For a theme, [Regions, site code and featured posts](themes/regions.md).
 5. [Rules for plugins and themes](rules/plugins-and-themes.md) before you publish one, then [Listing your plugin or theme in Teme's directory](start/publishing.md).
 6. [For agents](for-agents.md) if you are building with an agent.

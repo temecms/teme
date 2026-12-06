@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/binder",
+    "code": "binder",
+    "label": "Binder",
+    "description": "A plugin the worker-safety tests enable, which binds a name into Laravel's container for each page it is asked about.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Binder\\Binder",
+    "capabilities": ["pages.head"]
+}

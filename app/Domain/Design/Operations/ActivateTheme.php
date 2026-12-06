@@ -20,6 +20,7 @@ use App\Domain\Design\Operations\Concerns\ManagesDesign;
 use App\Domain\Design\Operations\Input\ActivateThemeInput;
 use App\Domain\Design\Operations\Input\PublishDesignInput;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Plugins\CodeScan;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Themes\Theme;
 use App\Domain\Themes\ThemeRegistry;
@@ -27,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use LogicException;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Settings\SettingsReader;
+use Throwable;
 
 final class ActivateTheme extends BaseOperation
 {
@@ -37,6 +39,7 @@ final class ActivateTheme extends BaseOperation
         private readonly SettingsReader $settings,
         private readonly SaveDesignDraft $save,
         private readonly PublishDesign $publish,
+        private readonly CodeScan $scan,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -62,6 +65,12 @@ final class ActivateTheme extends BaseOperation
 
         if ($theme->code === $this->settings->string(self::DESIGN_GROUP, 'theme')) {
             throw ValidationException::withMessages(['theme' => __(':name is already the active theme.', ['name' => $name])]);
+        }
+
+        // Its composers and views are scanned for the worker-safety rules; in this release the findings refuse nothing, and a scan that fails leaves the theme not scanned (issue 946).
+        try {
+            $this->scan->theme($theme->path);
+        } catch (Throwable) {
         }
     }
 

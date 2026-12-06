@@ -1,0 +1,13 @@
+{
+    "name": "tests/careful",
+    "type": "teme-plugin",
+    "require": {
+        "php": "^8.4",
+        "teme/contracts": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tests\\Fixtures\\Plugins\\Careful\\": "src/"
+        }
+    }
+}

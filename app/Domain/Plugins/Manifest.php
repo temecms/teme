@@ -229,6 +229,18 @@ final readonly class Manifest
     }
 
     /**
+     * Whether the plugin declares itself safe for long-running workers
+     * (issue 946): its own code keeps nothing from one request to the next.
+     * It grants nothing; enabling it checks the claim with the code scan.
+     *
+     * @since next
+     */
+    public function workerSafe(): bool
+    {
+        return ($this->raw['workerSafe'] ?? null) === true;
+    }
+
+    /**
      * The file as it was read.
      *
      * @return array<string, mixed>
