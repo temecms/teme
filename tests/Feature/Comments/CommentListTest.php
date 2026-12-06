@@ -6,6 +6,7 @@ use App\Domain\Comments\Queries\CommentList;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -198,4 +199,26 @@ it('orders comments for deleting deepest first, so a reply goes before the comme
 
     expect(array_column($order, 'id'))->toBe([$deeper->id, $reply->id, $top->id, $other->id])
         ->and($order[0]['authorName'])->toBe('Bola Ade');
+});
+
+it('finds a rare word in the search through trigram indexes, not by reading every comment (issue 941)', function (): void {
+    DB::statement(<<<'SQL'
+        INSERT INTO comments (id, content_id, path, depth, kind, status, author_name, author_email, body, ip, created_at, updated_at, status_changed_at)
+        SELECT lpad((800000000 + g)::text, 26, '0'), ?, lpad((800000000 + g)::text, 26, '0') || '/', 1, 'comment', 'approved', 'Reader ' || g, 'reader' || g || '@example.test',
+            jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Comment number ' || g))))),
+            ('203.0.113.' || (g % 250))::inet, now(), now(), now()
+        FROM generate_series(1, 100000) g
+        SQL, [$this->his->id]);
+    DB::statement('ANALYZE comments');
+
+    $search = fn () => cmList($this->editor, ['view' => 'all', 'search' => 'number 2917']);
+    $page = planOf($search, 'select "comments"."id", "comments"."kind"');
+    $plan = $page.planOf($search, 'select count(*)');
+
+    expect($plan)->toContain('comments_words_trgm')
+        ->toContain('comments_author_name_trgm')
+        ->toContain('comments_author_email_trgm')
+        ->toContain('comments_author_url_trgm')
+        ->toContain('comments_ip_trgm')
+        ->not->toContain('Seq Scan on comments');
 });

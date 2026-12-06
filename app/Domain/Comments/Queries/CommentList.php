@@ -38,17 +38,6 @@ final class CommentList
     /** @var list<int> The page sizes a person may choose (lists.per_page). */
     private const array PAGE_SIZES = [10, 25, 50, 100];
 
-    /**
-     * The words readers see in a comment (D7): the text of its text nodes,
-     * in document order, joined with nothing between them, never a key or
-     * an attribute. The last argument keeps a malformed document from
-     * raising; strict mode reads each node once.
-     */
-    private const string WORDS = <<<'SQL'
-        (SELECT string_agg(t.value #>> '{}', '' ORDER BY t.n)
-         FROM jsonb_path_query(comments.body, 'strict $.**.text', '{}', true) WITH ORDINALITY AS t(value, n))
-        SQL;
-
     /** @var array<int, User> The people read in this request, by ID. */
     private array $viewers = [];
 
@@ -234,7 +223,8 @@ final class CommentList
                 $where->where('comments.author_name', 'ilike', $like)
                     ->orWhere('comments.author_email', 'ilike', $like)
                     ->orWhere('comments.author_url', 'ilike', $like)
-                    ->orWhereRaw(self::WORDS.' ILIKE ?', [$like]);
+                    // The words come through comment_words(), which the search index reads too (issue 941).
+                    ->orWhereRaw('comment_words(comments.body) ILIKE ?', [$like]);
 
                 if ($scope->everyItem) {
                     $where->orWhereRaw('host(comments.ip) ILIKE ?', [$like]);
