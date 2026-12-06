@@ -29,6 +29,12 @@ interface MakesEmbeddings
     public function mostTextsToEmbed(string $model): int;
 
     /**
+     * Returns the most tokens one of its requests to the model may hold in
+     * all, or null when the service sets no such limit below its texts'.
+     */
+    public function mostTokensToEmbed(string $model): ?int;
+
+    /**
      * Sends the texts in one request to exactly this model, waiting at most
      * the timeout. Any failure is an AiFailure, never carrying the service's
      * words or the texts.

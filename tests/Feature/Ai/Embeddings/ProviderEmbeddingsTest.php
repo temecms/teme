@@ -68,6 +68,40 @@ it('sends a batch a service takes fewer of at a time in several requests, record
         ->and(AiActivity::query()->sole()->input_tokens)->toBe(1_000);
 });
 
+it('keeps the vectors already paid for when a later request fails, and sends only the rest next time (issue 948)', function (): void {
+    $this->fake->mostTexts = 40;
+    $first = new AiVectors(array_fill(0, 40, [1.0, 0.0, 0.0]), 400, 5);
+    $this->fake->vectors($first, AiFailure::rateLimited(30));
+    $texts = array_map(fn (int $number): string => "Article {$number}", range(1, 100));
+
+    expect(fn () => app(EmbedsTexts::class)->embed($texts, 'fake:fake-embed'))->toThrow(EmbeddingsPaused::class);
+
+    $this->fake->vectors(new AiVectors(array_fill(0, 40, [0.0, 1.0, 0.0]), 400, 5), new AiVectors(array_fill(0, 20, [0.0, 0.0, 1.0]), 200, 5));
+    $made = app(EmbedsTexts::class)->embed($texts, 'fake:fake-embed');
+
+    expect(array_map(count(...), $this->fake->embedded))->toBe([40, 40, 40, 20])
+        ->and($this->fake->embedded[2][0])->toBe('Article 41')
+        ->and([$made->vectors[0], $made->vectors[39], $made->vectors[40], $made->vectors[99]])->toBe([[1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+        ->and($made->inputTokens)->toBe(600)
+        ->and(AiActivity::query()->orderBy('created_at')->orderBy('id')->pluck('input_tokens')->all())->toBe([400, 600]);
+
+    // Used once: a third ask pays for all of it again.
+    $this->fake->vectors(new AiVectors(array_fill(0, 40, [0.5, 0.5, 0.0]), 400, 5));
+    app(EmbedsTexts::class)->embed(array_slice($texts, 0, 40), 'fake:fake-embed');
+
+    expect($this->fake->embedded[4])->toHaveCount(40);
+});
+
+it('splits texts into requests by the service’s most tokens, a text over it alone (issue 948)', function (): void {
+    $this->fake->mostTokens = 25;
+    $ten = str_repeat('x', 30);
+    $this->fake->vectors(($this->vectors)(2), ($this->vectors)(1), ($this->vectors)(2));
+
+    app(EmbedsTexts::class)->embed([$ten, $ten, str_repeat('y', 300), $ten, $ten], 'fake:fake-embed');
+
+    expect(array_map(count(...), $this->fake->embedded))->toBe([2, 1, 2]);
+});
+
 it('never asks another model when the one named fails: a failure is recorded and thrown (issue 948)', function (): void {
     aiTask('fixture');
     aiChoose('fixture', 'fake:fake-text', 'fake:fake-vision');

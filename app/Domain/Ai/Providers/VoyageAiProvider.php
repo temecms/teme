@@ -3,7 +3,7 @@
 /**
  * Voyage AI (issue 948), used for Meaning only: its key, label, place in
  * Settings › AI, its laravel/ai driver, where Check key asks, and the most
- * texts its largest model takes in one request.
+ * tokens each of its models takes in one request.
  *
  * @package Teme
  * @since   next
@@ -31,10 +31,15 @@ final class VoyageAiProvider extends EmbeddingsOnlyProvider
         return 140;
     }
 
-    // A request to voyage-4-large holds at most 120,000 tokens; 50 of Meaning's texts of about 2,000 tokens fit.
-    public function mostTextsToEmbed(string $model): int
+    // As https://docs.voyageai.com/docs/embeddings gives them, for all the texts of one request.
+    public function mostTokensToEmbed(string $model): ?int
     {
-        return $model === 'voyage-4-large' ? 50 : 100;
+        return match ($model) {
+            'voyage-4-large' => 120_000,
+            'voyage-4' => 320_000,
+            'voyage-4-lite' => 1_000_000,
+            default => null,
+        };
     }
 
     protected function driver(): string

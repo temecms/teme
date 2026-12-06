@@ -5,7 +5,7 @@
  * its key from Settings › AI or the server, its shipped models and the one an
  * administrator adds, its section of Settings › AI and that section's check.
  * The service's errors become Teme's five failure types and are let go, so
- * its words never leave this class (I-314). It turns texts into vectors
+ * its words never leave this class. It turns texts into vectors
  * the same way, for the embedding models Teme's list knows the dimensions
  * of (issue 948). Each service's class says only what differs.
  *
@@ -170,6 +170,11 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
     public function mostTextsToEmbed(string $model): int
     {
         return 100;
+    }
+
+    public function mostTokensToEmbed(string $model): ?int
+    {
+        return null;
     }
 
     /**

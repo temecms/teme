@@ -92,13 +92,13 @@ it('offers a site with only a Voyage AI key that service’s embedding models, p
     ]);
 });
 
-it('offers a site with only a Cohere key that service’s models, with no price where Cohere publishes none (issue 948)', function (): void {
+it('offers a site with only a Cohere key that service’s models, priced where Cohere’s pricing page prices them (issue 948)', function (): void {
     aiKey('cohere_key', 'co-test');
 
     expect(array_map(fn (EmbeddingModel $model): array => [$model->ref(), $model->dimensions, $model->pricePerMillion], app(EmbedsTexts::class)->models()))->toBe([
         ['cohere:embed-v4.0', 1536, null],
-        ['cohere:embed-v5.0-pro', 2048, null],
-        ['cohere:embed-v5.0-fast', 2048, null],
+        ['cohere:embed-v5.0-pro', 2048, 120_000],
+        ['cohere:embed-v5.0-fast', 2048, 80_000],
     ]);
 });
 
@@ -203,4 +203,25 @@ it('tells the caller to pause when the service answers too many requests (issue 
     }
 
     expect(AiActivity::query()->sole()->error_type)->toBe(AiFailureType::RateLimited);
+});
+
+it('sizes voyage-4-large’s requests by its 120,000 tokens, not by a count of texts (issue 948)', function (): void {
+    aiKey('voyageai_key', 'pa-test');
+    Http::fake(fn (Request $request) => Http::response([
+        'data' => array_map(fn (int $index): array => ['embedding' => array_fill(0, 1024, 0.1), 'index' => $index], array_keys($request['input'])),
+        'usage' => ['total_tokens' => count($request['input'])],
+    ]));
+
+    // About 2,000 tokens each, by Teme's careful estimate of one a three bytes.
+    $made = app(EmbedsTexts::class)->embed(array_map(fn (int $number): string => str_pad("Article {$number} ", 6_000, 'x'), range(1, 100)), 'voyageai:voyage-4-large');
+
+    $sizes = [];
+    Http::assertSent(function (Request $request) use (&$sizes): bool {
+        $sizes[] = count($request['input']);
+
+        return true;
+    });
+
+    expect($sizes)->toBe([60, 40])
+        ->and(count($made->vectors))->toBe(100);
 });

@@ -6,7 +6,8 @@
  * share. Never the task's fallback, since vectors from different models can't
  * be compared: a failure is a failure. Texts a service takes fewer of at a
  * time go in several requests, recorded as one line with their tokens and
- * cost, never the texts.
+ * cost, never the texts. When a later request fails, the vectors already
+ * paid for are kept a day, so the next try sends only the rest.
  *
  * @package Teme
  * @since   next
@@ -31,6 +32,7 @@ use App\Domain\Ai\Operations\Input\RecordAiActivityInput;
 use App\Domain\Ai\Operations\RecordAiActivity;
 use App\Domain\Meaning\EmbeddedTexts;
 use App\Domain\Meaning\EmbeddingModel;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -39,6 +41,9 @@ final readonly class EmbeddingCall
 {
     /** What an embeddings request is recorded as asked with: no words go with it but the texts. */
     public const string INSTRUCTIONS = 'Turn each text into a vector that stands for what it says.';
+
+    /** How long the vectors of a request that failed part way are kept for the next try: a day. */
+    private const int KEEP_SECONDS = 86_400;
 
     public function __construct(private AiProviders $providers) {}
 
@@ -91,7 +96,9 @@ final readonly class EmbeddingCall
      * needs, and records them as one line: for nobody when $actorId is null
      * (core's own background work), else for that person and, when given,
      * the plugin. A failure is recorded, with any tokens already spent, and
-     * thrown.
+     * thrown. The vectors of the requests that did succeed are kept for a
+     * day, so asking again for the same texts sends only the rest and never
+     * pays twice.
      *
      * @param  list<string>  $texts
      *
@@ -106,14 +113,18 @@ final readonly class EmbeddingCall
         }
 
         $id = strtolower((string) Str::ulid());
-        $vectors = [];
+        $keys = array_map(fn (string $text): string => self::paidKey($plugin ?? 'core', $model, $text), $texts);
+        $kept = self::kept($keys, $model->dimensions);
+        $vectors = $kept;
+        $made = [];
         $tokens = 0;
         $latency = 0;
         $failure = null;
+        $waiting = array_diff_key($texts, $kept);
 
-        foreach (array_chunk($texts, max(1, $provider->mostTextsToEmbed($model->model))) as $batch) {
+        foreach (self::batches($waiting, $provider->mostTextsToEmbed($model->model), $provider->mostTokensToEmbed($model->model)) as $batch) {
             try {
-                $answer = $provider->embed($batch, $model->model, $model->dimensions);
+                $answer = $provider->embed(array_values($batch), $model->model, $model->dimensions);
             } catch (AiFailure $failed) {
                 $tokens += $failed->usage === null ? 0 : $failed->usage->input;
                 $failure = $failed;
@@ -127,7 +138,10 @@ final readonly class EmbeddingCall
                 break;
             }
 
-            array_push($vectors, ...$answer->vectors);
+            foreach (array_keys($batch) as $offset => $index) {
+                $vectors[$index] = $made[$keys[$index]] = $answer->vectors[$offset];
+            }
+
             $tokens += $answer->inputTokens;
             $latency += $answer->latencyMs;
         }
@@ -154,10 +168,94 @@ final readonly class EmbeddingCall
         ));
 
         if ($failure !== null) {
+            if ($made !== []) {
+                Cache::putMany($made, self::KEEP_SECONDS);
+            }
+
             throw $failure;
         }
 
-        return new EmbeddedTexts($vectors, $model->provider, $model->model, $model->dimensions, $tokens, $cost, $id);
+        if ($kept !== []) {
+            Cache::deleteMultiple(array_values(array_intersect_key($keys, $kept)));
+        }
+
+        ksort($vectors);
+
+        return new EmbeddedTexts(array_values($vectors), $model->provider, $model->model, $model->dimensions, $tokens, $cost, $id);
+    }
+
+    /**
+     * The texts in requests the service takes: at most $most texts each and,
+     * when the service counts them, at most $mostTokens tokens by a careful
+     * estimate. A text longer than that goes alone, for the service to judge.
+     *
+     * @param  array<int, string>  $texts  by their place in the whole batch
+     *
+     * @return list<array<int, string>>
+     */
+    public static function batches(array $texts, int $most, ?int $mostTokens): array
+    {
+        $batches = [];
+        $batch = [];
+        $tokens = 0;
+
+        foreach ($texts as $index => $text) {
+            $estimate = self::tokensIn($text);
+
+            if ($batch !== [] && (count($batch) >= max(1, $most) || ($mostTokens !== null && $tokens + $estimate > $mostTokens))) {
+                $batches[] = $batch;
+                $batch = [];
+                $tokens = 0;
+            }
+
+            $batch[$index] = $text;
+            $tokens += $estimate;
+        }
+
+        return $batch === [] ? $batches : [...$batches, $batch];
+    }
+
+    /**
+     * A careful estimate of a text's tokens: one for every three bytes, more
+     * than any service counts for Latin text, and about one a character for
+     * scripts that take three bytes a character.
+     */
+    public static function tokensIn(string $text): int
+    {
+        return intdiv(strlen($text) + 2, 3);
+    }
+
+    /**
+     * The vectors kept from an earlier request that failed part way, by
+     * their place in the batch; only those of the model's dimensions.
+     *
+     * @param  list<string>  $keys
+     *
+     * @return array<int, list<float>>
+     */
+    private static function kept(array $keys, int $dimensions): array
+    {
+        $found = Cache::many($keys);
+        $kept = [];
+
+        foreach ($keys as $index => $key) {
+            $vector = $found[$key] ?? null;
+
+            if (is_array($vector) && array_is_list($vector) && count($vector) === $dimensions && ! array_any($vector, fn (mixed $number): bool => ! is_float($number))) {
+                $kept[$index] = array_map(floatval(...), $vector);
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Where a paid-for vector is kept: by who asked, the model, its
+     * dimensions and a hash of the text, never the text itself.
+     */
+    private static function paidKey(string $caller, EmbeddingModel $model, string $text): string
+    {
+        return 'teme.embeddings.paid.'.hash('sha256', implode("\0", [$caller, $model->ref(), (string) $model->dimensions, $text]));
     }
 
     /**

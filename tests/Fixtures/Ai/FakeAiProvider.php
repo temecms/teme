@@ -26,6 +26,9 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
     /** The most texts one of its embeddings requests holds. */
     public int $mostTexts = 100;
 
+    /** The most tokens one of its embeddings requests holds, or none. */
+    public ?int $mostTokens = null;
+
     /** @var list<list<string>> the texts of each embeddings request, in order */
     public array $embedded = [];
 
@@ -120,6 +123,11 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
     public function mostTextsToEmbed(string $model): int
     {
         return $this->mostTexts;
+    }
+
+    public function mostTokensToEmbed(string $model): ?int
+    {
+        return $this->mostTokens;
     }
 
     public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30): AiVectors

@@ -40,8 +40,11 @@ final class ShippedModels
     // Voyage AI and Cohere are used for embeddings only (issue 948).
     private const string VOYAGEAI = 'https://docs.voyageai.com/docs/pricing';
 
-    // Cohere publishes no per-token price for its embedding models, so each records its tokens only.
-    private const string COHERE = 'https://docs.cohere.com/docs/cohere-embed';
+    // The pricing page's Advanced retrieval models tab prices Embed 5 only.
+    private const string COHERE = 'https://cohere.com/pricing';
+
+    // Embed 4 has no price on Cohere's pricing page any more, so it records its tokens only.
+    private const string COHERE_MODELS = 'https://docs.cohere.com/docs/cohere-embed';
 
     private const array WRITES = ['text', 'images-in', 'structured-output'];
 
@@ -84,9 +87,9 @@ final class ShippedModels
         ['provider' => 'voyageai', 'id' => 'voyage-4', 'label' => 'Voyage 4', 'can' => ['embeddings'], 'input' => '0.06', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1024, 'reasoning' => 'none', 'source' => self::VOYAGEAI, 'checked' => '2026-12-06'],
         ['provider' => 'voyageai', 'id' => 'voyage-4-lite', 'label' => 'Voyage 4 lite', 'can' => ['embeddings'], 'input' => '0.02', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1024, 'reasoning' => 'none', 'source' => self::VOYAGEAI, 'checked' => '2026-12-06'],
 
-        ['provider' => 'cohere', 'id' => 'embed-v4.0', 'label' => 'Embed 4', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1536, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
-        ['provider' => 'cohere', 'id' => 'embed-v5.0-pro', 'label' => 'Embed 5 Pro', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 2048, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
-        ['provider' => 'cohere', 'id' => 'embed-v5.0-fast', 'label' => 'Embed 5 Fast', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 2048, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
+        ['provider' => 'cohere', 'id' => 'embed-v4.0', 'label' => 'Embed 4', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1536, 'reasoning' => 'none', 'source' => self::COHERE_MODELS, 'checked' => '2026-12-06'],
+        ['provider' => 'cohere', 'id' => 'embed-v5.0-pro', 'label' => 'Embed 5 Pro', 'can' => ['embeddings'], 'input' => '0.12', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 2048, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
+        ['provider' => 'cohere', 'id' => 'embed-v5.0-fast', 'label' => 'Embed 5 Fast', 'can' => ['embeddings'], 'input' => '0.08', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 2048, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
     ];
 
     /**
