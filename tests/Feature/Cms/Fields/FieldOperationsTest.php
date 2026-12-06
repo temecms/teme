@@ -124,7 +124,7 @@ it('refuses a handle another field on the type has, or a removed field holding v
     expect(fn () => app(AddField::class)->execute(new AddFieldInput('movie', fboDefinition(['handle' => 'runtime']), (string) $this->admin->id)))
         ->toThrow(fn (ValidationException $e) => expect($e->errors())->toBe(['handle' => ['Movies already have a field called runtime.']]))
         ->and(fn () => app(AddField::class)->execute(new AddFieldInput('movie', fboDefinition(['handle' => 'trailer_url']), (string) $this->admin->id)))
-        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toBe(['handle' => ['A removed field called trailer_url still holds values on 1 movies. Delete them, or choose another handle.']]))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toBe(['handle' => ['A removed field called trailer_url still holds values on 1 movie. Delete them, or choose another handle.']]))
         ->and(fboTable())->toBe($before);
 });
 

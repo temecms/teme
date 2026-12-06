@@ -114,7 +114,7 @@ it('refuses a file that changes a field’s type in place, or a handle a removed
     expect(fn () => ($this->import)(ctFile([fbfMovie()], ['fields' => [StoredFieldRows::entry(FBF_RUNTIME, 'runtime', ['fieldType' => 'text'])]])))
         ->toThrow(fn (ValidationException $e) => expect($e->errors()['fields.0.fieldType'])->toBe(['Can’t change: stored values would be read as another kind. To change it, add a new field and remove this one.']))
         ->and(fn () => ($this->import)(ctFile([fbfMovie()], ['fields' => [StoredFieldRows::entry(FBF_POSTER, 'trailer_url', ['fieldType' => 'url'])]])))
-        ->toThrow(fn (ValidationException $e) => expect($e->errors()['fields.0.handle'])->toBe(['A removed field called trailer_url still holds values on 1 movies. Delete them, or choose another handle.']))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors()['fields.0.handle'])->toBe(['A removed field called trailer_url still holds values on 1 movie. Delete them, or choose another handle.']))
         ->and(fbfRows())->toBe($before)
         ->and(DB::table('content_type_definitions')->count())->toBe(1);
 });
