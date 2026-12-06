@@ -24,19 +24,20 @@ beforeEach(function (): void {
     $this->person = User::factory()->create(['name' => 'Jane Doe'])->assignRole('author');
     $this->signInMidRequest = false;
     $this->keepMidRequest = false;
+    $this->guard = null;
     $this->folder = cacheOn();
 
     // A public page that greets whoever its render sees.
     Route::middleware('public')->get('cache-probe/greeting', function () {
         if ($this->signInMidRequest) {
-            Auth::setUser($this->person);
+            Auth::guard($this->guard)->setUser($this->person);
         }
 
         if ($this->keepMidRequest) {
             app(Actors::class)->keep($this->person);
         }
 
-        return response('<p>Hello '.(Auth::user()->name ?? 'reader').'</p>');
+        return response('<p>Hello '.(Auth::guard($this->guard)->user()->name ?? 'reader').'</p>');
     });
 });
 
@@ -82,4 +83,14 @@ it('refuses a render while Actors keeps anyone', function (): void {
     personInRenderNextRequest();
 
     addrGet('/cache-probe/greeting')->assertOk()->assertHeader('X-Teme-Cache', 'MISS');
+});
+
+it('refuses a render where a person was signed in on a guard that isn\'t the default', function (): void {
+    config(['auth.guards.readers' => ['driver' => 'session', 'provider' => 'users']]);
+    $this->guard = 'readers';
+    $this->signInMidRequest = true;
+
+    addrGet('/cache-probe/greeting')->assertOk()->assertHeader('X-Teme-Cache', 'BYPASS (person in render)')->assertSee('Hello Jane Doe');
+
+    expect(cacheEntry('/cache-probe/greeting'))->toBeNull();
 });

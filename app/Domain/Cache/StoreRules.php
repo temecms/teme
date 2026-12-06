@@ -97,11 +97,19 @@ final class StoreRules
 
     /**
      * Whether, now the render is done, a person is signed in for this
-     * request or Actors keeps anyone.
+     * request on any configured guard, or Actors keeps anyone.
      */
     private static function personInRender(): bool
     {
-        return Auth::hasUser() || app(Actors::class)->keepsAnyone();
+        $guards = config('auth.guards');
+
+        foreach (is_array($guards) ? array_keys($guards) : [] as $guard) {
+            if (Auth::guard((string) $guard)->hasUser()) {
+                return true;
+            }
+        }
+
+        return app(Actors::class)->keepsAnyone();
     }
 
     private static function markedPrivate(Response $response): bool
