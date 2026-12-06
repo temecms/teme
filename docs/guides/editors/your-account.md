@@ -77,6 +77,6 @@ If you have no jobs, the button is not there. An administrator who wants to see 
 The bell in the header counts the notices you haven't read.
 
 1. Choose **Inbox** (the bell) to see the latest few.
-2. Choose **Mark all as read** to clear the count, or **Open your inbox** to see all of them.
+2. Choose **Mark all as read** to clear the count, or **Open inbox** to see all of them.
 
 The full page, **Inbox**, keeps each notice for 90 days. The **Notifications** page and the Jobs page link to it as **Open inbox**.

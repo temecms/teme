@@ -192,7 +192,7 @@ final readonly class DocumentValidator
             $type = is_array($mark) ? ($mark['type'] ?? null) : null;
 
             if (! is_string($type) || ! in_array($type, DocumentSchema::MARKS, true)) {
-                throw InvalidDocumentException::at("{$path}.{$index}.type", 'Nothing registers a mark of type ['.(is_string($type) ? $type : '?').'].');
+                throw InvalidDocumentException::at("{$path}.{$index}.type", 'Teme doesn’t know the “'.(is_string($type) ? $type : '?').'” mark, so it can’t save it.');
             }
 
             $unknown = array_diff(array_keys($mark), ['type', 'attrs']);
