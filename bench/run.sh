@@ -154,10 +154,12 @@ measure_image franken teme:franken -e FRANKEN_MODE=classic
 measure_image octane teme:octane -e FRANKEN_MODE=worker
 
 {
-    docker run --rm teme:fpm php -v | head -1
+    docker run --rm --entrypoint /usr/local/bin/php teme:franken -r 'echo "PHP ".PHP_VERSION."
+";' || true
     docker run --rm --entrypoint frankenphp teme:franken version || true
-    docker run --rm teme:octane sh -c 'cd /var/www/html && composer show laravel/octane 2>/dev/null | grep versions' || true
-    docker run --rm teme:fpm nginx -v 2>&1 || true
+    docker run --rm --entrypoint sh teme:octane -c 'grep -A3 "\"name\": \"laravel/octane\"" /var/www/html/composer.lock | grep version' || true
+    docker run --rm --entrypoint nginx teme:fpm -v 2>&1 || true
+    grep -m1 "model name" /proc/cpuinfo || true
     nproc; free -h | head -2; uname -r
 } > "$OUT/versions.txt" 2>&1
 python3 bench/summarize.py "$OUT"

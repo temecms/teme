@@ -10,7 +10,7 @@ for f in sorted(os.listdir(out)):
     m = re.match(r'^(fpm|franken|octane)-([a-z_]+)-(\d+)\.json$', f)
     if not m:
         continue
-    data = json.load(open(os.path.join(out, f)))['metrics']
+    data = {k: v.get('values', {}) for k, v in json.load(open(os.path.join(out, f))).items()}
     d = data.get('http_req_duration', {})
     reqs = data.get('http_reqs', {})
     checks = data.get('checks', {})
