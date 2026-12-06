@@ -18,6 +18,7 @@ namespace App\Domain\Contents;
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\Meaning\MeaningIndex;
 use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Site\SiteLanguage;
 use Illuminate\Database\QueryException;
@@ -36,6 +37,9 @@ final class SearchText
      */
     public static function sync(Content $content): void
     {
+        // Its vectors follow the same rule: forgotten here, or queued after commit (issue 948).
+        app(MeaningIndex::class)->changed($content);
+
         $published = ! $content->trashed() && $content->status === 'published' && $content->published_revision_id !== null
             ? DB::table('content_revisions')->where('id', $content->published_revision_id)->first(['title', 'plain_text', 'fields'])
             : null;
