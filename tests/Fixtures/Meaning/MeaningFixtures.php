@@ -44,8 +44,12 @@ final class MeaningFixtures
     {
         $store = new FakeEmbeddingStore;
         $texts = new FakeEmbeddings;
-        app()->instance(EmbeddingStore::class, $store);
-        app()->instance(EmbedsTexts::class, $texts);
+        // Bound through a closure, not as an instance: the real store is a
+        // scoped binding, and forgetting scoped instances after each request
+        // (as the browser tests do) would drop an instance and bring the
+        // real store back.
+        app()->bind(EmbeddingStore::class, fn (): FakeEmbeddingStore => $store);
+        app()->bind(EmbedsTexts::class, fn (): FakeEmbeddings => $texts);
 
         return [$store, $texts];
     }
