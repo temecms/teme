@@ -63,7 +63,7 @@ beforeEach(function (): void {
 });
 
 it('confirms a draft\'s first publication with core\'s checks, and publishes the revision it checked (I-880)', function (): void {
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)))
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)))
         ->click('[aria-label="Post settings"] button:text-is("Publish")');
 
     ($this->textShown)($page, 'Publish this post?');
@@ -83,7 +83,7 @@ it('confirms a draft\'s first publication with core\'s checks, and publishes the
 it('updates a published item at once, as before, with no confirmation (I-880)', function (): void {
     $live = addrPublished($this->editor, 'Ferry fares');
 
-    $page = cmOpenSearch(cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($live))))
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($live))))
         ->type('#editor-seo-title', 'Ferry fares rise in the spring');
 
     ($this->settled)($page);
@@ -99,7 +99,7 @@ it('updates a published item at once, as before, with no confirmation (I-880)', 
 });
 
 it('schedules a draft only from the confirmation, and a cancel schedules nothing', function (): void {
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)))
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)))
         ->click('#editor-when')
         ->click('[role="option"] >> text="At a set time…"');
 
@@ -123,7 +123,7 @@ it('schedules a draft only from the confirmation, and a cancel schedules nothing
 });
 
 it('sets the article type and the snippet controls in the closed Advanced fold, its trigger naming them (I-709, I-714, I-879)', function (): void {
-    $page = cmOpenSearch(cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft))));
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft))));
     cmWaitUntil($page, "document.querySelector('#editor-article-type') !== null && document.querySelector('#editor-article-type').offsetParent === null");
     $page->click('#editor-advanced')
         ->click('#editor-article-type')
@@ -154,7 +154,7 @@ it('offers the primary category once two are ticked, says it moves a published p
     $sport = sdCategory('Sport');
     $post = headPost($this->editor, 'Harbour news', [], [$sport]);
 
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($post)))
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($post)))
         ->assertNotPresent('#editor-primary-category')
         ->click('label:text-is("Local")');
 
@@ -185,7 +185,7 @@ it('offers the primary category once two are ticked, says it moves a published p
 it('passes axe with the Advanced fold open and with the confirmation open, in the light and dark schemes, every target 24 pixels or more', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
 
-    $page = cmOpenSearch(cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft))))
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft))))
         ->click('#editor-advanced')
         ->hover('#editor-page-type');
 
@@ -216,7 +216,7 @@ it('shows a plugin’s warning beside the publish notice, and publishes the post
     app()->forgetInstance(Elevation::class);
     app(PluginLoader::class)->load();
 
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)))
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)))
         ->click('[aria-label="Post settings"] button:text-is("Publish")');
 
     ($this->textShown)($page, 'Publish this post?');

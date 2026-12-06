@@ -260,7 +260,7 @@ it('asks for a required time before it saves, empty or half filled', function ()
     expect($page->script($invalid))->toBe(['hour', 'minute']);
     $page->type('#field-note', 'Stamped');
     $page->click('[data-test="settings-save"]');
-    $page->wait(1);
+    cmWaitUntil($page, "document.activeElement?.id === 'field-at'");
     expect($page->script('() => document.activeElement?.id'))->toBe('field-at')
         ->and($stored())->toBeNull();
 
@@ -268,7 +268,7 @@ it('asks for a required time before it saves, empty or half filled', function ()
     $page->typeSlowly('#field-at', '9', 20);
     expect($page->script($invalid))->toBe(['minute']);
     $page->click('[data-test="settings-save"]');
-    $page->wait(1);
+    cmWaitUntil($page, "document.activeElement?.id === 'field-at-minute'");
     expect($page->script('() => document.activeElement?.id'))->toBe('field-at-minute')
         ->and($stored())->toBeNull();
 
