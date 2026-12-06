@@ -7,7 +7,7 @@
  * by EmbeddingStore::ensure(), so every site runs the same migrations.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

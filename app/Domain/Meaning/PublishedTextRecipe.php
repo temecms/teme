@@ -7,7 +7,7 @@
  * 2,000 tokens. Read only from the published revision.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

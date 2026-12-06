@@ -7,7 +7,7 @@
  * model, so publishing works the same without them.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

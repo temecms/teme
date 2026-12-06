@@ -5,7 +5,7 @@
  * items have been learned.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Meaning;
  * Whether the site can find items by meaning now, why not, and how far its
  * items have been learned.
  *
- * @since next
+ * @since 1.19.0
  */
 final readonly class MeaningStatus
 {
@@ -27,7 +27,7 @@ final readonly class MeaningStatus
      * @param  int  $itemsWithVectors  published items with a vector in that space
      * @param  int  $itemsWanted  published items of searchable types
      *
-     * @since next
+     * @since 1.19.0
      */
     public function __construct(
         public bool $available,

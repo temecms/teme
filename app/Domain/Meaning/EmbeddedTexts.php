@@ -5,7 +5,7 @@
  * order sent, the model that made them, the tokens and the cost when known.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

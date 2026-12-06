@@ -5,7 +5,7 @@
  * one of the calling plugin's declared tasks, for a named person.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ namespace Teme\Contracts\Ai;
  * fallback, since vectors from different models can't be compared, and
  * records the request's figures under the plugin, never its words.
  *
- * @since next
+ * @since 1.19.0
  */
 interface SiteEmbeddings
 {
@@ -30,7 +30,7 @@ interface SiteEmbeddings
      *
      * @throws AiRefused when it may not be asked, or the model fails; the reason says which
      *
-     * @since next
+     * @since 1.19.0
      */
     public function embed(AiEmbed $embed, string $actingPersonId): AiEmbeddings;
 }

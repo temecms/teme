@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.0] — 2026-12-06
+
+### Added
+
+- **Search by meaning (Meaning):** Teme can learn what each article that anyone can read is about, so plugins can find articles that are close in meaning. Switch it on in the new Meaning section of Settings › AI: it shows what the first run would cost with the chosen model, then learns the articles in the background, with progress and Pause, and keeps each one up to date as it is published. Only articles that anyone can read are sent to your AI provider: never drafts, private or password-protected articles, nor a published article dated in the future until its date arrives. Making an article private, or moving its date into the future, removes what was learned about it at once. The numbers are kept in your own database. If the provider can't be reached, the run stops, says why and offers Try again. When it is on, an "If you turn it off" box lets you keep what was learned or remove it, with the space freed and the cost of learning again (#948).
+- **pgvector, optional:** the numbers are kept with PostgreSQL's pgvector extension. Without it Teme runs as before, and the Meaning section says it can't start yet. The recipe's database image now carries pgvector and installs it on new sites. **An existing site** installs it once, as the database's superuser, in the site's database and its spare test-restore database: `docker compose exec postgres psql --username postgres --dbname teme --command 'CREATE EXTENSION IF NOT EXISTS vector;'` (and the same with `--dbname teme_verify`), from the recipe's `docker` folder, then runs `docker compose exec web php artisan teme:embeddings:prepare`. The operators' database guide gives the details. Backups keep the numbers and bring their indexes back, and the doctor says whether pgvector is there (#948).
+- **Voyage AI and Cohere** join Settings › AI as services used for Meaning only, each with its key, Check key and its current embedding models. Embeddings use exactly the model chosen, never a fallback, tell the service whether the texts are articles or a search's words, count against the monthly budget, and are recorded without their texts. A batch the service stops part way is never paid for twice. Cohere's pricing page no longer lists Embed 4, so its requests record their tokens with no cost (#948).
+- **For plugins:** the `meaning.read` capability gives `SiteMeaning`, the published items nearest in meaning to an item or a text, and `SiteEmbeddings` turns texts into vectors for a declared task that needs embeddings. A request leaves out at most 500 items (#948).
+
 ## [1.18.0] — 2026-12-06
 
 ### Added

@@ -6,7 +6,7 @@
  * tokens each of its models takes in one request.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

@@ -10,7 +10,7 @@
  * paid for are kept a day, so the next try sends only the rest.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

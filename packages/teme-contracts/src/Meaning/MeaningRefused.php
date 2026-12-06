@@ -5,7 +5,7 @@
  * candidates, or a text the plugin may not have turned into a vector.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -20,6 +20,6 @@ use RuntimeException;
  * candidates, or a text the plugin may not have turned into a vector. Its
  * message is one plain sentence in core's words, never the AI service's.
  *
- * @since next
+ * @since 1.19.0
  */
 final class MeaningRefused extends RuntimeException {}

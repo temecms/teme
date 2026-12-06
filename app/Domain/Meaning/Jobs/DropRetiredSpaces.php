@@ -6,7 +6,7 @@
  * week at little cost, and no space is left behind by a lost delayed job.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

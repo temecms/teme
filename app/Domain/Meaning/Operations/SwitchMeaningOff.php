@@ -7,7 +7,7 @@
  * again. Plugins get no hits while it is off.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

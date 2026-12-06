@@ -5,7 +5,7 @@
  * in the order sent, the tokens it counted and the time it took (issue 948).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

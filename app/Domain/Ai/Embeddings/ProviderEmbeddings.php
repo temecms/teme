@@ -8,7 +8,7 @@
  * or the service asks for fewer requests, the caller is told to pause.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

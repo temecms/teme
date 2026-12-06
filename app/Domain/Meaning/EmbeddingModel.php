@@ -5,7 +5,7 @@
  * its id, how many dimensions its vectors have, and its price when known.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

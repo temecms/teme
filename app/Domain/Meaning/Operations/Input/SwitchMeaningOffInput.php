@@ -5,7 +5,7 @@
  * and who does it (issue 948).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

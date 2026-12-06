@@ -7,7 +7,7 @@
  * cache, a telemetry sink: the screen reads it, and nothing decides from it.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

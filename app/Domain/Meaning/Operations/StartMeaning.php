@@ -8,7 +8,7 @@
  * model already learned costs only the items published since.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

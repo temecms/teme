@@ -5,7 +5,7 @@
  * the shell, or a person who manages the AI settings.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

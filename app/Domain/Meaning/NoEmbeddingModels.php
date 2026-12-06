@@ -5,7 +5,7 @@
  * (issue 948). Bound only when nothing else binds EmbedsTexts.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

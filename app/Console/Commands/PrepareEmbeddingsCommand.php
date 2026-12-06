@@ -6,7 +6,7 @@
  * once after installing the extension; running it again changes nothing.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
