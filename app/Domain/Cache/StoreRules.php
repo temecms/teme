@@ -7,7 +7,7 @@
  * encoded or streamed, or is neither HTML nor, from a route marked
  * cacheable, XML, plain text, JSON or Markdown; an API "not found" asked
  * with a query, which would be stored once for every value anyone sends;
- * and a degraded render. Each rule names itself, and the name is the
+ * a render that saw a person (issue 946); and a degraded render. Each rule names itself, and the name is the
  * reason `X-Teme-Cache` gives.
  *
  * @package Teme
@@ -20,11 +20,20 @@ declare(strict_types=1);
 namespace App\Domain\Cache;
 
 use App\Domain\Api\ApiPaths;
+use App\Domain\Users\Actors;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 final class StoreRules
 {
+    /**
+     * Why a page whose render saw a person isn't stored.
+     *
+     * @since next
+     */
+    public const string PERSON_IN_RENDER = 'person in render';
+
     /** What a stored page may vary by: the key holds the host, and the body is stored unencoded. */
     private const array VARY = ['accept-encoding', 'host'];
 
@@ -64,6 +73,8 @@ final class StoreRules
             self::variesOtherwise($response) => 'vary',
             $response->headers->has('Content-Encoding') => 'encoded',
             ! self::storableType($request, $response) => PageCache::marked($request) ? 'not xml or text' : 'not html',
+            // Even with no sign-in marker on the request, a page drawn for someone is never kept for everyone.
+            self::personInRender() => self::PERSON_IN_RENDER,
             $renderRefusal !== null => $renderRefusal,
             default => null,
         };
@@ -82,6 +93,15 @@ final class StoreRules
         }
 
         return PageCache::marked($request) && in_array(trim(explode(';', $type)[0]), self::MARKED_TYPES, true);
+    }
+
+    /**
+     * Whether, now the render is done, a person is signed in for this
+     * request or Actors keeps anyone.
+     */
+    private static function personInRender(): bool
+    {
+        return Auth::hasUser() || app(Actors::class)->keepsAnyone();
     }
 
     private static function markedPrivate(Response $response): bool

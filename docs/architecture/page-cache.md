@@ -231,6 +231,7 @@ A page drawn while something it shows changes must never be stored after the cha
 | `not html` | a JSON 404 for a request that expects JSON would otherwise be stored under an article's key. **A route may mark itself cacheable** (`MarkCacheable`, which sets `PageCache::CACHEABLE`, I-1023), and then its `application/rss+xml`, `application/xml`, `text/xml`, `application/xslt+xml`, `text/xsl` or `text/plain` is stored too. Feeds, `robots.txt` and the sitemaps with their stylesheet are marked (I-1076, I-1114) |
 | `not xml or text` | a marked route answered something else, such as JSON or an image: marking a route widens what it may store to those six types and no further. An unmarked route's anything but HTML is still `not html` |
 | `degraded render` | core's plain fallback drew the page, for a missing or broken theme or a theme error view that failed (`PublicPage` tells `RenderRecord`) |
+| `person in render` | at the end of the render a person was signed in for the request (`Auth::hasUser()`), or `Actors` kept anyone: a page drawn while the render saw a person is never stored for everyone, even when the request carried no `teme_auth` marker (issue 946) |
 | `store failed` | the store couldn't be written; reported, and the page served as drawn |
 
 The race guard adds two (above): `purged while drawn` and `drawn too slowly`.
