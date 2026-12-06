@@ -10,6 +10,7 @@ use App\Domain\Meaning\EmbeddingsPaused;
 use App\Domain\Meaning\EmbedsTexts;
 use Illuminate\Support\Str;
 use LogicException;
+use Throwable;
 
 /**
  * An embeddings call for tests that never leaves the process: each text
@@ -28,6 +29,9 @@ final class FakeEmbeddings implements EmbedsTexts
     /** The reason the next request pauses for, once: budget or rate-limited. */
     public ?string $pauseNext = null;
 
+    /** A failure the next call throws, as a provider's error or AI switched off would. */
+    public ?Throwable $failNext = null;
+
     public function __construct()
     {
         $this->offered = [
@@ -43,6 +47,13 @@ final class FakeEmbeddings implements EmbedsTexts
 
     public function embed(array $texts, string $model): EmbeddedTexts
     {
+        if ($this->failNext !== null) {
+            $failure = $this->failNext;
+            $this->failNext = null;
+
+            throw $failure;
+        }
+
         if ($this->pauseNext !== null) {
             $reason = $this->pauseNext;
             $this->pauseNext = null;

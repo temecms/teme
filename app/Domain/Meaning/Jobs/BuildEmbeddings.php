@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Meaning\Jobs;
 
+use App\Domain\Ai\AiFailure;
+use App\Domain\Ai\AiFailureType;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Meaning\EmbeddingsPaused;
 use App\Domain\Meaning\EmbeddingStore;
@@ -26,13 +28,18 @@ use App\Domain\Meaning\MeaningBatch;
 use App\Domain\Meaning\MeaningIndex;
 use App\Domain\Meaning\MeaningProgress;
 use App\Domain\Meaning\MeaningSection;
+use App\Domain\Meaning\Operations\Input\MeaningActorInput;
 use App\Domain\Meaning\Operations\Input\StoreEmbeddingsInput;
+use App\Domain\Meaning\Operations\PauseMeaning;
 use App\Domain\Meaning\Operations\StoreEmbeddings;
 use App\Domain\Meaning\SpaceState;
+use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\JobActor;
+use App\Domain\Support\Security\OperatorElevation;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /**
  * One batch of the run for one space, carrying who started it and the last
@@ -47,6 +54,9 @@ final class BuildEmbeddings implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     /** How long it waits when the provider asked for fewer requests without saying how long. */
     public const int RATE_SECONDS = 60;
+
+    /** How long a batch waits while another send holds the lock. */
+    public const int BUSY_SECONDS = 30;
 
     /** A run queued but never started stops holding its place after a day. */
     public int $uniqueFor = 86_400;
@@ -90,19 +100,56 @@ final class BuildEmbeddings implements ShouldBeUniqueUntilProcessing, ShouldQueu
             return;
         }
 
-        try {
-            $made = $batch->embed($space, Content::query()->whereKey($ids)->orderBy('id')->get());
-        } catch (EmbeddingsPaused $paused) {
-            $seconds = $paused->retryAfterSeconds ?? ($paused->reason === 'budget' ? self::BUDGET_SECONDS : self::RATE_SECONDS);
-            MeaningProgress::waiting($paused->reason, $seconds);
-            self::dispatch($this->actor, $this->spaceId, $this->after)->delay(now()->addSeconds($seconds));
+        // The batch is claimed before it is sent: a second run, or the queue handing it out again, waits and then finds it stored.
+        $lock = MeaningBatch::sending();
+
+        if (! $lock->get()) {
+            self::dispatch($this->actor, $this->spaceId, $this->after)->delay(now()->addSeconds(self::BUSY_SECONDS));
 
             return;
         }
 
-        $storeEmbeddings->execute(new StoreEmbeddingsInput($space->id, $made['items'], $this->actor->userId));
+        try {
+            $made = $batch->embed($space, Content::query()->whereKey($ids)->orderBy('id')->get());
+            $storeEmbeddings->execute(new StoreEmbeddingsInput($space->id, $made['items'], $this->actor->userId));
+        } catch (EmbeddingsPaused $paused) {
+            $seconds = $paused->retryAfterSeconds ?? ($paused->reason === 'budget' ? self::BUDGET_SECONDS : self::RATE_SECONDS);
+            MeaningProgress::waiting($paused->reason, $seconds);
+            $lock->release();
+            self::dispatch($this->actor, $this->spaceId, $this->after)->delay(now()->addSeconds($seconds));
+
+            return;
+        } catch (Throwable $failed) {
+            $lock->release();
+            $this->stop($failed);
+
+            return;
+        }
+
+        $lock->release();
         MeaningProgress::spent($made['costMicrounits']);
 
         self::dispatch($this->actor, $this->spaceId, end($ids));
+    }
+
+    /**
+     * Stops the run on a failure that waiting won't mend, such as AI
+     * switched off, a bad key or the provider's error: it is paused, keeping
+     * what is done, and the screen says why, with Try again.
+     */
+    private function stop(Throwable $failed): void
+    {
+        report($failed);
+
+        $previous = app(Elevation::class);
+        app()->instance(Elevation::class, new OperatorElevation);
+
+        try {
+            app(PauseMeaning::class)->execute(new MeaningActorInput(null));
+        } finally {
+            app()->instance(Elevation::class, $previous);
+        }
+
+        MeaningProgress::stopped($failed instanceof AiFailure && $failed->type === AiFailureType::Unavailable ? 'unavailable' : 'failed');
     }
 }

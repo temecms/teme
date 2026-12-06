@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Ai\AiFailure;
 use App\Domain\Meaning\Jobs\BuildEmbeddings;
-use App\Domain\Meaning\Jobs\DropRetiredSpace;
+use App\Domain\Meaning\Jobs\DropRetiredSpaces;
+use App\Domain\Meaning\Jobs\EmbedContent;
+use App\Domain\Meaning\MeaningBatch;
 use App\Domain\Meaning\MeaningProgress;
 use App\Domain\Meaning\MeaningSection;
 use App\Domain\Meaning\Operations\Input\MeaningActorInput;
@@ -17,6 +20,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Meaning\MeaningFixtures;
@@ -110,7 +114,15 @@ it('builds a new space beside the active one when the model changes, reading the
     expect($this->store->activeSpace()?->id)->toBe($new->id)
         ->and($this->store->space($old->id)->state)->toBe(SpaceState::Retired)
         ->and($this->store->countIn($new->id))->toBe(4);
-    Queue::assertPushed(DropRetiredSpace::class, fn (DropRetiredSpace $job): bool => $job->spaceId === $old->id && $job->delay !== null);
+
+    // The daily sweep keeps a retired space for a week, then drops it.
+    app()->call([new DropRetiredSpaces, 'handle']);
+    expect($this->store->space($old->id))->not->toBeNull();
+
+    $this->travel(DropRetiredSpaces::AFTER_DAYS + 1)->days();
+    app()->call([new DropRetiredSpaces, 'handle']);
+    expect($this->store->space($old->id))->toBeNull()
+        ->and($this->store->space($new->id))->not->toBeNull();
 });
 
 it('refuses a model the site’s AI services don’t offer, and a database without the extension', function (): void {
@@ -163,4 +175,65 @@ it('writes nothing when someone who may not manage AI starts, pauses or switches
     expect($this->store->spaces)->toEqual($before)
         ->and(MeaningSection::on())->toBeTrue()
         ->and(MeaningSection::paused())->toBeFalse();
+});
+
+it('drops a space still being built when a second model change retires it (issue 948)', function (): void {
+    MeaningFixtures::switchOn('openai:text-embedding-3-small');
+    MeaningFixtures::holdBuilds();
+
+    app(StartMeaning::class)->execute(new StartMeaningInput('voyage:voyage-3.5-lite', (string) $this->admin->id));
+    $first = $this->store->buildingSpace();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', (string) $this->admin->id));
+
+    expect($this->store->space($first->id))->toBeNull()
+        ->and($this->store->buildingSpace())->toBeNull();
+});
+
+it('stops on a failure waiting won’t mend, keeping what is done, and says why until it is started again (issue 948)', function (Closure $failure, string $reason): void {
+    MeaningFixtures::holdBuilds();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', (string) $this->admin->id));
+    $this->texts->failNext = $failure();
+    Exceptions::fake();
+
+    MeaningFixtures::runNextBuild();
+
+    expect(MeaningSection::paused())->toBeTrue()
+        ->and(MeaningProgress::stoppedReason())->toBe($reason)
+        ->and(MeaningProgress::figures())->toBeNull()
+        ->and(MeaningFixtures::runNextBuild())->toBeFalse();
+
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', (string) $this->admin->id));
+    MeaningFixtures::runBuilds();
+
+    expect(MeaningProgress::stoppedReason())->toBeNull()
+        ->and($this->store->activeSpace())->not->toBeNull();
+})->with([
+    'AI switched off or no key' => [fn () => AiFailure::unavailable(), 'unavailable'],
+    'the provider’s error' => [fn () => AiFailure::refused(), 'failed'],
+]);
+
+it('never sends a batch twice: a second run waits while one is sending, then finds it stored (issue 948)', function (): void {
+    MeaningFixtures::holdBuilds();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', (string) $this->admin->id));
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', (string) $this->admin->id));
+
+    $lock = MeaningBatch::sending();
+    $lock->get();
+    MeaningFixtures::runNextBuild();
+
+    expect($this->texts->sent)->toBe([]);
+
+    $lock->release();
+    MeaningFixtures::runBuilds();
+
+    expect($this->texts->sent)->toHaveCount(1)
+        ->and($this->store->countIn($this->store->activeSpace()->id))->toBe(3);
+});
+
+it('tries one item a few times with a growing wait, and lets its place go after an hour (issue 948)', function (): void {
+    $job = new EmbedContent('01');
+
+    expect($job->tries)->toBe(5)
+        ->and($job->backoff())->toBe([60, 300, 900, 3_600])
+        ->and($job->uniqueFor)->toBe(3_600);
 });

@@ -7,6 +7,8 @@ namespace Tests\Fixtures\Meaning;
 use App\Domain\Meaning\EmbeddingSpace;
 use App\Domain\Meaning\EmbeddingStore;
 use App\Domain\Meaning\SpaceState;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 use RuntimeException;
@@ -24,6 +26,9 @@ final class FakeEmbeddingStore implements EmbeddingStore
 
     /** Whether reads of near items fail, as a database error would. */
     public bool $readsFail = false;
+
+    /** @var array<int, CarbonImmutable> when each space was retired */
+    public array $retiredAt = [];
 
     /** @var list<list<string>> the excluded IDs of each nearest-items read, in order */
     public array $excludedAsked = [];
@@ -188,6 +193,19 @@ final class FakeEmbeddingStore implements EmbeddingStore
         return count($this->published($spaceId));
     }
 
+    public function retiredBefore(DateTimeInterface $before): array
+    {
+        $ids = [];
+
+        foreach ($this->retiredAt as $id => $at) {
+            if (isset($this->spaces[$id]) && $this->spaces[$id]->state === SpaceState::Retired && $at < $before) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
     /**
      * The space's rows whose item is live, published and public, as the real
      * store's reads ask, each marked stale
@@ -258,6 +276,10 @@ final class FakeEmbeddingStore implements EmbeddingStore
 
     private function with(EmbeddingSpace $space, SpaceState $state): EmbeddingSpace
     {
+        if ($state === SpaceState::Retired && $space->state !== SpaceState::Retired) {
+            $this->retiredAt[$space->id] = now()->toImmutable();
+        }
+
         return new EmbeddingSpace($space->id, $space->provider, $space->model, $space->dimensions, $space->recipe, $state, $space->itemsDone, $space->itemsWanted);
     }
 

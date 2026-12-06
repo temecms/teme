@@ -20,9 +20,11 @@ use App\Domain\Meaning\EmbeddingStore;
 use App\Domain\Meaning\EmbedsTexts;
 use App\Domain\Meaning\MeaningRecipe;
 use App\Domain\Meaning\MeaningSection;
+use App\Domain\Meaning\MeaningSettingsCheck;
 use App\Domain\Meaning\NoEmbeddingModels;
 use App\Domain\Meaning\NoEmbeddingStore;
 use App\Domain\Meaning\PublishedTextRecipe;
+use App\Domain\Settings\SettingsCheck;
 use Illuminate\Support\ServiceProvider;
 
 final class MeaningIndexServiceProvider extends ServiceProvider
@@ -31,6 +33,7 @@ final class MeaningIndexServiceProvider extends ServiceProvider
     {
         $this->app->bind(MeaningRecipe::class, PublishedTextRecipe::class);
         $this->app->tag([MeaningSection::class], AiSettings::SECTIONS);
+        $this->app->tag([MeaningSettingsCheck::class], SettingsCheck::TAG);
     }
 
     public function boot(): void

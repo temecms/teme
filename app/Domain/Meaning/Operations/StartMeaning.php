@@ -78,7 +78,13 @@ final class StartMeaning extends BaseOperation implements RequiresElevation
     {
         /** @var StartMeaningInput $input */
         $model = $this->chosen($input->model) ?? throw ValidationException::withMessages(['model' => __('Choose one of the models your AI services offer.')]);
+        $building = $this->store->buildingSpace();
         $space = $this->store->openSpace($model->provider, $model->model, $model->dimensions, MeaningRecipe::VERSION);
+
+        // A space still being built that this change retired was never read: it goes now.
+        if ($building !== null && $building->id !== $space->id && $this->store->space($building->id)?->state === SpaceState::Retired) {
+            $this->store->dropSpace($building->id);
+        }
 
         $this->writer->write(new SettingsWrite(
             group: AiSettings::KEY,

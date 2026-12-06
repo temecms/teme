@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace App\Domain\Meaning;
 
 use App\Domain\Contents\Models\Content;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Support\Facades\Cache;
 use UnexpectedValueException;
 
 /**
@@ -23,6 +25,19 @@ use UnexpectedValueException;
  */
 final readonly class MeaningBatch
 {
+    /** How long one send may hold the site's sending lock before it lapses. */
+    public const int SENDING_SECONDS = 300;
+
+    /**
+     * Returns the lock a send of the site's own texts holds, from reading
+     * what is stored to storing what came back, so no text is sent twice:
+     * not by two runs, nor by a run and a publish (issue 948).
+     */
+    public static function sending(): Lock
+    {
+        return Cache::lock('meaning.sending', self::SENDING_SECONDS);
+    }
+
     public function __construct(
         private EmbeddingStore $store,
         private EmbedsTexts $texts,

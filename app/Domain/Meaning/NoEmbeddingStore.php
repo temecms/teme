@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Meaning;
 
+use DateTimeInterface;
 use LogicException;
 use Teme\Contracts\Meaning\NearRequest;
 
@@ -87,5 +88,10 @@ final class NoEmbeddingStore implements EmbeddingStore
     public function countIn(int $spaceId): int
     {
         return 0;
+    }
+
+    public function retiredBefore(DateTimeInterface $before): array
+    {
+        return [];
     }
 }

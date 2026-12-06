@@ -47,8 +47,9 @@ final readonly class MeaningScreen
      * Returns the section: its state (no-extension, no-provider, off,
      * running or on), the operators' guide, each model with its dimensions
      * and what the first run would cost with it, the chosen model, the
-     * site's monthly budget, and, by state, the run's progress, what is
-     * ready, and how many items switching off with remove would affect.
+     * site's monthly budget, and, by state, the run's progress, why it
+     * stopped on its own, what is ready, and how many items switching off
+     * with remove would affect.
      *
      * @return array<string, mixed>
      */
@@ -71,7 +72,9 @@ final readonly class MeaningScreen
         };
 
         $estimate = $state === 'no-extension' || $state === 'no-provider' ? ['items' => 0, 'tokens' => 0] : $this->estimate();
-        $kept = $active === null ? 0 : $this->store->countIn($active->id);
+        $ready = $active === null ? 0 : $this->store->countIn($active->id);
+        // Removing affects every article either space holds: the one read now, and the one being built.
+        $kept = max($ready, $building === null ? 0 : $this->store->countIn($building->id));
 
         return [
             'state' => $state,
@@ -81,16 +84,18 @@ final readonly class MeaningScreen
                 'label' => $model->label,
                 'dimensions' => $model->dimensions,
                 // What learning every item still to do would cost with this model; null when it has no price.
-                'costMicrounits' => $model->pricePerMillion === null ? null : (int) ceil($this->tokensFor($model, $estimate, $active, $kept) * $model->pricePerMillion / 1_000_000),
-                'tokens' => $this->tokensFor($model, $estimate, $active, $kept),
+                'costMicrounits' => $model->pricePerMillion === null ? null : (int) ceil($this->tokensFor($model, $estimate, $active, $ready) * $model->pricePerMillion / 1_000_000),
+                'tokens' => $this->tokensFor($model, $estimate, $active, $ready),
             ], $models),
             'model' => $chosen ?? ($models === [] ? null : $models[0]->ref()),
             'items' => $estimate['items'],
             'budgetMicrounits' => UsageLimits::budgetMicrounits(),
             'progress' => $building === null ? null : $this->progress($building),
             'paused' => $on && $paused && $building !== null,
+            // Why the run stopped on its own: unavailable or failed; null when a person paused it, or it didn't stop.
+            'stopped' => $on && $paused && $building !== null ? MeaningProgress::stoppedReason() : null,
             'ready' => $state === 'on' ? [
-                'items' => $kept,
+                'items' => $ready,
                 'model' => $this->labelOf($active, $models),
                 'monthSpendMicrounits' => $this->monthSpend(),
             ] : null,
@@ -137,8 +142,9 @@ final readonly class MeaningScreen
      */
     private function progress(EmbeddingSpace $space): array
     {
-        $done = $this->store->countIn($space->id);
         $wanted = $this->index->wantedCount();
+        // Never past the total: a vector of a type no longer searchable is still stored until its item changes.
+        $done = min($this->store->countIn($space->id), $wanted);
         $figures = MeaningProgress::figures();
         $secondsLeft = null;
 

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use App\Domain\Ai\AiSettings;
 use App\Domain\Ai\UsageLimits;
+use App\Domain\Contents\Models\Content;
+use App\Domain\Meaning\MeaningBatch;
 use App\Domain\Meaning\MeaningSection;
 use App\Domain\Meaning\Operations\Input\MeaningActorInput;
 use App\Domain\Meaning\Operations\Input\StartMeaningInput;
+use App\Domain\Meaning\Operations\Input\StoreEmbeddingsInput;
 use App\Domain\Meaning\Operations\PauseMeaning;
 use App\Domain\Meaning\Operations\StartMeaning;
+use App\Domain\Meaning\Operations\StoreEmbeddings;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -138,5 +142,35 @@ it('refuses everyone who may not manage AI settings, and writes nothing', functi
     $this->actingAs($editor)->withSession(scConfirmed())->post('/admin/settings/ai/meaning/off', ['keep' => true])->assertForbidden();
 
     expect(DB::table('settings')->where('group_key', AiSettings::KEY)->exists())->toBeFalse()
+        ->and($this->store->spaces)->toBe([]);
+});
+
+it('refuses a change to the three Meaning settings through the page’s Save (issue 948)', function (): void {
+    $this->actingAs($this->admin)->withSession(scConfirmed())->from('/admin/settings/ai')
+        ->put('/admin/settings/ai', ['values' => [MeaningSection::ON => true, MeaningSection::MODEL => 'openai:text-embedding-3-small'], 'expected_version' => 0])
+        ->assertSessionHasErrors(['values.'.MeaningSection::ON => 'Meaning changes only with its own buttons, under Settings › AI.', 'values.'.MeaningSection::MODEL]);
+
+    expect(MeaningSection::on())->toBeFalse()
+        ->and(MeaningSection::model())->toBeNull();
+});
+
+it('switches off while the first run is running, removing the space being built too (issue 948)', function (): void {
+    MeaningFixtures::operator();
+    MeaningFixtures::holdBuilds();
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', null));
+    $space = $this->store->buildingSpace();
+    $made = app(MeaningBatch::class)->embed($space, [Content::query()->orderBy('id')->firstOrFail()]);
+    app(StoreEmbeddings::class)->execute(new StoreEmbeddingsInput($space->id, $made['items'], null));
+
+    ($this->screen)()->assertInertia(fn (Assert $page) => $page
+        ->where('meaning.state', 'running')
+        ->where('meaning.kept', 1)
+        ->etc());
+
+    $this->actingAs($this->admin)->withSession(scConfirmed())->from('/admin/settings/ai')
+        ->post('/admin/settings/ai/meaning/off', ['keep' => false])
+        ->assertRedirect('/admin/settings/ai');
+
+    expect(MeaningSection::on())->toBeFalse()
         ->and($this->store->spaces)->toBe([]);
 });

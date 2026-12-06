@@ -16,7 +16,7 @@ use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Meaning\EmbeddingStore;
 use App\Domain\Meaning\EmbedsTexts;
 use App\Domain\Meaning\Jobs\BuildEmbeddings;
-use App\Domain\Meaning\Jobs\DropRetiredSpace;
+use App\Domain\Meaning\Jobs\DropRetiredSpaces;
 use App\Domain\Meaning\Operations\Input\StartMeaningInput;
 use App\Domain\Meaning\Operations\StartMeaning;
 use App\Domain\Support\Security\Elevation;
@@ -71,7 +71,7 @@ final class MeaningFixtures
      */
     public static function holdBuilds(): void
     {
-        Queue::fake([BuildEmbeddings::class, DropRetiredSpace::class]);
+        Queue::fake([BuildEmbeddings::class, DropRetiredSpaces::class]);
         self::$ran = 0;
     }
 

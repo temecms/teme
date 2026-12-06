@@ -4,7 +4,7 @@
  * Stores one batch's vectors in a space (issue 948), only for items still
  * published from the revision the vector was made from, then records how far
  * the space has got. A space being built that now holds every item, or that
- * the run has been through to the end, becomes the active one, and the one it replaces is deleted seven days later.
+ * the run has been through to the end, becomes the active one, and the one it replaces is deleted by the daily sweep seven days later.
  *
  * @package Teme
  * @since   next
@@ -17,7 +17,6 @@ namespace App\Domain\Meaning\Operations;
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Meaning\EmbeddingStore;
-use App\Domain\Meaning\Jobs\DropRetiredSpace;
 use App\Domain\Meaning\MeaningIndex;
 use App\Domain\Meaning\Operations\Input\StoreEmbeddingsInput;
 use App\Domain\Meaning\SpaceState;
@@ -80,15 +79,5 @@ final class StoreEmbeddings extends BaseOperation
         $this->store->setState($space->id, SpaceState::Active);
 
         return ['stored' => $stored, 'active' => true, 'retired' => $before?->id];
-    }
-
-    /**
-     * @param  array{stored: int, active: bool, retired: int|null}  $result
-     */
-    protected function afterCommit(mixed $result): void
-    {
-        if ($result['retired'] !== null) {
-            DropRetiredSpace::dispatch($result['retired'])->delay(now()->addDays(DropRetiredSpace::AFTER_DAYS));
-        }
     }
 }

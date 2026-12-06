@@ -24,11 +24,15 @@ final class MeaningProgress
 {
     private const string KEY = 'meaning.build';
 
+    /** Why the last run stopped on its own, kept until the next start. */
+    private const string STOPPED = 'meaning.stopped';
+
     /**
      * Starts a run's figures for a space.
      */
     public static function start(int $spaceId, int $done): void
     {
+        Cache::forget(self::STOPPED);
         self::write(['space' => $spaceId, 'startedAt' => now()->getTimestamp(), 'doneAtStart' => $done, 'spend' => 0, 'waiting' => null, 'until' => null]);
     }
 
@@ -64,6 +68,27 @@ final class MeaningProgress
     public static function end(): void
     {
         Cache::forget(self::KEY);
+    }
+
+    /**
+     * Records why the run stopped on its own: unavailable (AI is switched
+     * off, or the model has no key) or failed (the provider answered with an
+     * error), and ends its figures.
+     */
+    public static function stopped(string $reason): void
+    {
+        Cache::forget(self::KEY);
+        Cache::put(self::STOPPED, $reason, now()->addDays(31));
+    }
+
+    /**
+     * Returns why the last run stopped on its own, or null when it didn't.
+     */
+    public static function stoppedReason(): ?string
+    {
+        $reason = Cache::get(self::STOPPED);
+
+        return is_string($reason) ? $reason : null;
     }
 
     /**

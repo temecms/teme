@@ -25,6 +25,7 @@ use App\Domain\Meaning\Operations\Input\StoreEmbeddingsInput;
 use App\Domain\Meaning\Operations\StoreEmbeddings;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -42,8 +43,24 @@ final class EmbedContent implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** How long a job put back for a budget waits, when the provider named no time. */
     public const int PAUSED_SECONDS = 3_600;
 
-    /** How many times it is put back before the next run that learns the items catches it up. */
-    public int $tries = 24;
+    /** How long it waits for another send to let go of the lock. */
+    public const int BUSY_SECONDS = 60;
+
+    /** How many times it is tried before the next run that learns the items catches it up. */
+    public int $tries = 5;
+
+    /** A job queued but never started stops holding the item's place after an hour. */
+    public int $uniqueFor = 3_600;
+
+    /**
+     * A growing wait between tries: a minute, five, fifteen, then an hour.
+     *
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [60, 300, 900, 3_600];
+    }
 
     public function __construct(public readonly string $contentId) {}
 
@@ -76,7 +93,12 @@ final class EmbedContent implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $previous = app(Elevation::class);
         app()->instance(Elevation::class, new OperatorElevation);
 
+        // Claimed before it is sent, so a run's batch holding the same item never sends it twice.
+        $lock = MeaningBatch::sending();
+
         try {
+            $lock->block(self::BUSY_SECONDS);
+
             foreach ($store->writableSpaces() as $space) {
                 $made = $batch->embed($space, [$content]);
 
@@ -84,9 +106,12 @@ final class EmbedContent implements ShouldBeUniqueUntilProcessing, ShouldQueue
                     $storeEmbeddings->execute(new StoreEmbeddingsInput($space->id, $made['items'], actorId: null));
                 }
             }
+        } catch (LockTimeoutException) {
+            $this->release(self::BUSY_SECONDS);
         } catch (EmbeddingsPaused $paused) {
             $this->release($paused->retryAfterSeconds ?? self::PAUSED_SECONDS);
         } finally {
+            $lock->release();
             app()->instance(Elevation::class, $previous);
         }
     }
