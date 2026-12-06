@@ -9,8 +9,12 @@
         "teme": "^1.0"
     },
     "plugin": "TemeExamples\\FirstPlugin\\FirstPlugin",
-    "capabilities": ["content.read"],
+    "capabilities": ["content.read", "security.log"],
     "hooks": ["ContentPublished"],
+    "contributes": {
+        "securityLog": [{ "id": "published", "label": "Item published" }]
+    },
+    "workerSafe": true,
     "author": "Teme Examples",
     "author_url": "https://example.com/author",
     "homepage": "https://example.com/first-plugin"

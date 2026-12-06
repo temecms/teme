@@ -24,6 +24,7 @@ The rules come in two parts. Teme enforces the first: an author can't break them
 
 - **No reaching into Teme.** Teme scans a plugin's code when it is enabled, without running it, and refuses a plugin that names a class in Teme's own App namespace, whose class doesn't implement `Teme\Contracts\Plugins\Plugin`, or that extends a class outside its own code. It also refuses a package that has Composer load files on every request. See [Operations](../concepts/operations.md).
 - **Only the doors Teme offers.** A plugin's constructor may ask only for what Teme hands plugins, such as `SettingsReader`, `SecretReader` or `OutboundHttp`, and only for the doors its capabilities open. Anything else is refused at enable. A public route's handler is built the same way, by the same rules.
+- **Worker safety, when declared.** A plugin whose manifest says `"workerSafe": true` is refused at enable while its own code keeps static or global state, writes a property of its class after the constructor, or changes Laravel's or PHP's shared settings. Every plugin and theme should keep these rules, declared or not. See [Worker safety](../plugins/worker-safety.md).
 
 ### Agreement
 
