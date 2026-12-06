@@ -50,7 +50,8 @@ it('starts the first run once the password is confirmed, shows it running, then 
         ->assertSee('Find articles that are close in meaning, for plugins that suggest links or related reading.')
         ->assertSee('Only published articles that anyone can read are sent to your AI provider.')
         ->assertSee('Model to use')
-        ->assertSee('Counted against your monthly budget of $50.00, shown under Limits.')
+        ->assertSee('Counted against your monthly budget of $50.00, shown under Limits. The estimate comes from the number of articles to learn and the model’s price.')
+        ->assertSee('The models your AI provider offers for this. Changing the model later means learning every article again.')
         ->assertSeeIn('[data-test="meaning-estimate"]', 'About 2 articles')
         ->click('[data-test="meaning-start"]');
     shellSettled($page, '[data-slot="dialog-content"]');
@@ -62,6 +63,7 @@ it('starts the first run once the password is confirmed, shows it running, then 
         ->assertSeeIn('[data-test="meaning-done"]', '0 of 2 articles')
         ->assertSee('Drafts, private and password-protected articles are never sent in the background.')
         ->assertSee('It carries on in the background if you leave this page.')
+        ->assertSee('The model cannot be changed while articles are being learned.')
         ->assertSee('Pausing keeps what is done. Press Start again and it carries on.');
 
     // The worker learns the published items; the page says they're ready.

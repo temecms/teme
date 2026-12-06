@@ -121,7 +121,19 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
               : { label: __('Off'), variant: 'secondary' as const };
 
     const select = (
-        <Field htmlFor={`${id}-model`} label={__('Model to use')}>
+        <Field
+            htmlFor={`${id}-model`}
+            label={__('Model to use')}
+            help={
+                meaning.state === 'running'
+                    ? __(
+                          'The model cannot be changed while articles are being learned.',
+                      )
+                    : __(
+                          'The models your AI provider offers for this. Changing the model later means learning every article again.',
+                      )
+            }
+        >
             <SelectField
                 id={`${id}-model`}
                 options={meaning.models.map((option) => ({
@@ -166,7 +178,7 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
             {meaning.budgetMicrounits !== null && (
                 <p className="text-small text-ink-3">
                     {__(
-                        'Counted against your monthly budget of :budget, shown under Limits.',
+                        'Counted against your monthly budget of :budget, shown under Limits. The estimate comes from the number of articles to learn and the model’s price.',
                         { budget: formatCost(meaning.budgetMicrounits) },
                     )}
                 </p>
