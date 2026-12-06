@@ -29,6 +29,7 @@ use ReflectionParameter;
 use ReflectionType;
 use ReflectionUnionType;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Hooks\Collect;
 use Teme\Contracts\Hooks\Gate;
 use Teme\Contracts\Hooks\HookSender;
@@ -61,7 +62,7 @@ final class GenerateContractsReference extends Command
      *
      * @var array<class-string, array{0: string, 1: string}>
      */
-    private const array BY_GRANT_AND_DECLARATION = [SiteAi::class => [Capability::Ai->value, 'contributes.aiTasks']];
+    private const array BY_GRANT_AND_DECLARATION = [SiteAi::class => [Capability::Ai->value, 'contributes.aiTasks'], SiteEmbeddings::class => [Capability::Ai->value, 'contributes.aiTasks']];
 
     /** @var string */
     protected $signature = 'teme:docs:contracts
