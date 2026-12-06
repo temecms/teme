@@ -14,7 +14,7 @@ A plugin never ships its own AI key. It declares the AI tasks it needs, the admi
 
 - `ai` in the plugin's `capabilities`. The consent reads "Use your site’s AI connection (Settings › AI) for:", then the label of each task and what it sends.
 - One to eight entries in `contributes.aiTasks` in `teme-plugin.json`.
-- A constructor parameter typed `SiteAi`. Teme gives it only to a plugin granted `ai` that declares at least one task.
+- A constructor parameter typed `SiteAi`, or `SiteEmbeddings` to turn texts into vectors. Teme gives either only to a plugin granted `ai` that declares at least one task.
 
 ## Declaring a task
 
@@ -23,7 +23,7 @@ Each entry in `contributes.aiTasks` has:
 - `id`: lower-case words joined by hyphens, at most 24 characters. This is what you pass to `SiteAi::ask()`.
 - `label`: the task's name in the consent and on Settings › AI (1 to 40 characters).
 - `description`: what it does, up to 160 characters. Optional.
-- `needs`: what a model must be able to do, one or more of `text`, `images-in`, `structured-output` and `web-search`. Settings › AI offers only models that can do all of it. See [Searching the web](#searching-the-web).
+- `needs`: what a model must be able to do, one or more of `text`, `images-in`, `structured-output`, `web-search` and `embeddings`. Settings › AI offers only models that can do all of it. See [Searching the web](#searching-the-web) and [Turning texts into vectors](#turning-texts-into-vectors).
 - `sends`: what the task sends to the AI service. `brief` is only what the plugin writes itself, `published` is published text only, and `draft` is an item's unpublished text.
 - `maxOutputTokens`: the most tokens one answer may hold, 1 to 64,000.
 - `maxSearches`: for a task that needs `web-search` only, the most web searches one request may run, 1 to 20. Left out, it is 5.
@@ -91,6 +91,24 @@ $pages = array_map(fn (AiSource $source): string => $source->url, $answer->sourc
 - **The refusals.** `no-search` comes before anything is sent: the switch is off, the task doesn't need `web-search`, the request asks for more searches than the task declares, or it isn't inside a long job. `search-off` comes after: the service refused because web search is switched off for the site's account, as an Anthropic organisation can do. That request is recorded as failed.
 
 Tools › AI activity keeps how many searches a request ran, never what it searched for or which pages it read.
+
+## Turning texts into vectors
+
+A task that needs `embeddings` is asked through `SiteEmbeddings` instead of `SiteAi`. Give its `maxOutputTokens` any value from 1: a vector has no answer to limit.
+
+```php
+$made = $this->embeddings->embed(new AiEmbed('similar', [$first, $second]), $personId);
+$vectors = $made->vectors;   // one list of floats for each text, in the order sent
+```
+
+- An `AiEmbed` holds the task's id and 1 to 100 texts, none of them empty.
+- Teme sends them through the model chosen for the task, and never its fallback: vectors from different models can't be compared, so a failure is a failure.
+- The answer names the provider, the model and the vectors' dimensions. Keep them beside any vector you store, and compare only vectors with the same three.
+- `inputTokens`, `costMicrounits` (null when Teme doesn't know the model's price) and `activityId` say what the request spent and where it is recorded.
+
+The same rules as `ask()` apply before anything is sent: the person the work acts for, who may use AI, the task declared and agreed, the plugin's switch, its budgets and its hourly limit, and no database transaction. A task that doesn't need `embeddings` is refused with the reason `no-embeddings`, and a chosen model whose vectors Teme can't size, such as another model an administrator added, with `model-lacks`. When the service fails after sending, the request is recorded and `AiRefused` carries its reason, such as `rate-limited`.
+
+To find your site's published items close in meaning to a text, use `SiteMeaning` instead: it keeps the vectors for you.
 
 ## What Teme records
 
