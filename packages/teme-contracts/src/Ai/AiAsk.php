@@ -59,7 +59,7 @@ final readonly class AiAsk
      * @param  int  $maxOutputTokens  1 to the task's declared maximum
      * @param  int  $timeoutSeconds  1 to 55, or up to 600 inside a long job
      * @param  string|null  $itemId  the item this request is about, recorded with it
-     * @param  int|null  $maxSearches  the most web searches the AI service may run for it, 0 to 20 and at most the task's own; null for the task's own most, 0 for none this time (since next)
+     * @param  int|null  $maxSearches  the most web searches the AI service may run for it, 0 to 20 and at most the task's own; null for the task's own most, 0 for none this time (since 1.11.0)
      *
      * @throws InvalidArgumentException for a value outside these bounds
      *

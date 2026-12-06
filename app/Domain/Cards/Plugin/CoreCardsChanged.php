@@ -37,7 +37,7 @@ final readonly class CoreCardsChanged implements CardsChanged
     ) {}
 
     /**
-     * @param  list<string>|null  $contentIds  the content items whose pages changed, from a job (since next); null for the plugin's tag
+     * @param  list<string>|null  $contentIds  the content items whose pages changed, from a job (since 1.9.0); null for the plugin's tag
      */
     public function notify(?array $contentIds = null): void
     {
