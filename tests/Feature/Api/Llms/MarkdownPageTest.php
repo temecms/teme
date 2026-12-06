@@ -200,3 +200,29 @@ it('tags the page for the page cache with the item and the items its body links 
         ->and($text)->toContain('[the target](http://localhost/target-story/)')
         ->and(app(RenderRecord::class)->tags())->toContain('content:'.$source->id, 'content:'.$target->id);
 });
+
+it('sends an address typed with a slash before .md to the copy’s own address (issue 953)', function (): void {
+    Switches::llmsOn();
+    $site = DeliverySite::build();
+    $path = (string) DB::table('paths')->where('target_id', $site->public->id)->where('is_current', true)->value('path');
+
+    foreach (["/{$path}/.md", "/{$path}/index.md"] as $typed) {
+        addrGet($typed)->assertStatus(301)->assertRedirect("/{$path}.md");
+    }
+
+    addrGet('/never-was/.md')->assertNotFound();
+});
+
+it('links a page to its .md copy in its head, only while the switch is on (issue 953)', function (): void {
+    $post = headPost($this->author, 'Linked story');
+
+    addrGet('/linked-story/')->assertOk()->assertDontSee('text/markdown', false);
+
+    Switches::llmsOn();
+    cacheOff($this->folder);
+
+    addrGet('/linked-story/')->assertOk()
+        ->assertSee('<link rel="alternate" type="text/markdown" href="http://localhost/linked-story.md">', false);
+
+    expect($post->slug)->toBe('linked-story');
+});

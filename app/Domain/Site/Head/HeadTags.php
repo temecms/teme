@@ -17,9 +17,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\Head;
 
+use App\Domain\Api\Delivery\DeliverySwitches;
+use App\Domain\Api\Llms\MarkdownPages;
 use App\Domain\Design\SiteDesign;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
+use App\Domain\Seo\WholeSite;
 use App\Domain\Site\Alternates;
 use App\Domain\Site\Document\DocumentPage;
 use App\Domain\Site\Document\HeadContributor;
@@ -28,6 +31,7 @@ use App\Domain\Site\Document\LinkTag;
 use App\Domain\Site\Document\MetaTag;
 use App\Domain\Site\Document\Precedence;
 use App\Domain\Site\ViewModels\Alternate;
+use App\Domain\Site\ViewModels\ArticleView;
 use Teme\Contracts\Settings\SettingsReader;
 
 final class HeadTags implements HeadContributor
@@ -72,6 +76,12 @@ final class HeadTags implements HeadContributor
             $entries = [...$entries, ...self::hreflang($this->alternates->listed($page))];
         }
 
+        $copy = $this->markdownCopy($page);
+
+        if ($copy !== null) {
+            $entries[] = new LinkTag(LinkRelation::Alternate, $copy, 'text/markdown');
+        }
+
         if ($values->prev !== null) {
             $entries[] = new LinkTag(LinkRelation::Prev, $values->prev);
         }
@@ -81,6 +91,23 @@ final class HeadTags implements HeadContributor
         }
 
         return $entries;
+    }
+
+    /**
+     * The address of the page's Markdown copy (issue 953), or null when the
+     * page has none: the switch is off, the site discourages search engines,
+     * or the route has no copy of this item.
+     */
+    private function markdownCopy(DocumentPage $page): ?string
+    {
+        if (! $page->model instanceof ArticleView || ! DeliverySwitches::llmsOn() || WholeSite::discouraged()) {
+            return null;
+        }
+
+        $path = ($page->intent->isFront ?? false) ? MarkdownPages::FRONT : trim($page->model->url, '/');
+        $found = $path === '' ? null : MarkdownPages::find($path);
+
+        return $found !== null && $found['id'] === $page->model->id ? rtrim(url('/'), '/').'/'.$path.'.md' : null;
     }
 
     /**
