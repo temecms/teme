@@ -20,6 +20,7 @@ use App\Domain\Meaning\EmbeddingSpace;
 use App\Domain\Meaning\EmbeddingStore;
 use App\Domain\Meaning\Jobs\SyncSpaceIndex;
 use App\Domain\Meaning\SpaceState;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use LogicException;
@@ -396,6 +397,26 @@ final class PostgresEmbeddingStore implements EmbeddingStore
              WHERE e.space_id = ?
                AND {$live}
             SQL, [$spaceId, self::now()])->n;
+    }
+
+    /**
+     * Returns the ids of the spaces retired before $before, lowest first:
+     * those the daily sweep drops. None without pgvector or the tables.
+     *
+     * @return list<int>
+     */
+    public function retiredBefore(DateTimeInterface $before): array
+    {
+        if (! $this->available()) {
+            return [];
+        }
+
+        $rows = DB::select(
+            "SELECT id FROM embedding_spaces WHERE state = 'retired' AND retired_at < ? ORDER BY id",
+            [$before->format(DateTimeInterface::ATOM)],
+        );
+
+        return array_map(fn (object $row): int => (int) $row->id, $rows);
     }
 
     /**

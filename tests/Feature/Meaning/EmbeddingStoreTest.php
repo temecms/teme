@@ -83,6 +83,27 @@ it('keeps one space active and one building, retiring the one before', function 
         ->and(DB::table('embedding_spaces')->where('id', $first->id)->value('retired_at'))->toBeNull();
 });
 
+it('names the spaces retired before a time, oldest id first, leaving out those retired since and those not retired', function (): void {
+    $old = $this->store->openSpace('openai', 'a', 3, 1);
+    $this->store->setState($old->id, SpaceState::Retired);
+    $older = $this->store->openSpace('openai', 'b', 3, 1);
+    $this->store->setState($older->id, SpaceState::Retired);
+    $recent = $this->store->openSpace('openai', 'c', 3, 1);
+    $this->store->setState($recent->id, SpaceState::Retired);
+    $active = $this->store->openSpace('openai', 'd', 3, 1);
+    $this->store->setState($active->id, SpaceState::Active);
+    $building = $this->store->openSpace('openai', 'e', 3, 1);
+    DB::update("UPDATE embedding_spaces SET retired_at = now() - interval '9 days' WHERE id = ?", [$old->id]);
+    DB::update("UPDATE embedding_spaces SET retired_at = now() - interval '30 days' WHERE id = ?", [$older->id]);
+    DB::update("UPDATE embedding_spaces SET retired_at = now() - interval '2 days' WHERE id = ?", [$recent->id]);
+    // A space that was retired and opened again is building, its retired_at cleared; one stamped by hand is still not retired.
+    DB::update("UPDATE embedding_spaces SET retired_at = now() - interval '30 days' WHERE id = ?", [$building->id]);
+
+    expect($this->store->retiredBefore(now()->subDays(7)))->toBe([$old->id, $older->id])
+        ->and($this->store->retiredBefore(new DateTimeImmutable('-1 day', new DateTimeZone('Pacific/Auckland'))))->toBe([$old->id, $older->id, $recent->id])
+        ->and($this->store->retiredBefore(now()->subYear()))->toBe([]);
+});
+
 it('refuses a second active space at the database too', function (): void {
     $one = $this->store->openSpace('openai', 'a', 3, 1);
     $this->store->setState($one->id, SpaceState::Active);

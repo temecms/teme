@@ -46,6 +46,7 @@ it('makes nothing when asked to make the tables, and reads and writes nothing, n
         ->and($this->store->nearestToVector(1, [1.0], 'en', new NearRequest))->toBe([])
         ->and($this->store->similarityTo(1, [1.0], ['01ARZ3NDEKTSV4RRFFQ69G5FAV']))->toBe([])
         ->and($this->store->countIn(1))->toBe(0)
+        ->and($this->store->retiredBefore(now()))->toBe([])
         ->and(fn () => $this->store->openSpace('openai', 'text-embedding-3-small', 1536, 1))
         ->toThrow(LogicException::class, 'Search by meaning needs pgvector and its tables, and this database has neither.');
 });
