@@ -42,6 +42,12 @@ final class VoyageAiProvider extends EmbeddingsOnlyProvider
         };
     }
 
+    // https://docs.voyageai.com/docs/embeddings: query or document; left out, neither.
+    protected function embeddingOptions(string $model, int $dimensions, string $inputType): array
+    {
+        return ['input_type' => $inputType === self::QUERY ? 'query' : 'document'];
+    }
+
     protected function driver(): string
     {
         return 'voyageai';

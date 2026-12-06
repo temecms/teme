@@ -179,11 +179,11 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
 
     /**
      * What else the service is sent with an embeddings request, so it makes
-     * vectors of exactly these dimensions.
+     * vectors of exactly these dimensions, for documents or for queries.
      *
      * @return array<string, mixed>
      */
-    protected function embeddingOptions(string $model, int $dimensions): array
+    protected function embeddingOptions(string $model, int $dimensions, string $inputType): array
     {
         return [];
     }
@@ -292,7 +292,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
         return $this->result($request, $response, intdiv(hrtime(true) - $started, 1_000_000));
     }
 
-    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30): AiVectors
+    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors
     {
         $key = $this->secrets->secret(AiSettings::KEY, $this->keySetting());
 
@@ -310,7 +310,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
             }
 
             // Straight to the service: laravel/ai's embeddings cache and failover sit in front of this, unused.
-            $response = $provider->embeddings($texts, $dimensions, $model, $timeoutSeconds, $this->embeddingOptions($model, $dimensions));
+            $response = $provider->embeddings($texts, $dimensions, $model, $timeoutSeconds, $this->embeddingOptions($model, $dimensions, $inputType));
         } catch (AiException|HttpClientException|JsonException $exception) {
             // A new failure, never the original: its message can quote the texts.
             throw $this->failure($exception, false);

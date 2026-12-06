@@ -34,14 +34,22 @@ interface MakesEmbeddings
      */
     public function mostTokensToEmbed(string $model): ?int;
 
+    /** Texts to be found: stored articles. */
+    public const string DOCUMENT = 'document';
+
+    /** Texts that look for others: a search's words. */
+    public const string QUERY = 'query';
+
     /**
      * Sends the texts in one request to exactly this model, waiting at most
-     * the timeout. Any failure is an AiFailure, never carrying the service's
+     * the timeout, telling a service that asks whether they are documents or
+     * queries. Any failure is an AiFailure, never carrying the service's
      * words or the texts.
      *
      * @param  list<string>  $texts
+     * @param  string  $inputType  self::DOCUMENT or self::QUERY
      *
      * @throws AiFailure
      */
-    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30): AiVectors;
+    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors;
 }

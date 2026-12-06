@@ -52,9 +52,9 @@ final class CohereProvider extends EmbeddingsOnlyProvider
         return ['Authorization' => "Bearer {$key}"];
     }
 
-    // laravel/ai sends Cohere no dimensions, so the model's default would be whatever Cohere chooses.
-    protected function embeddingOptions(string $model, int $dimensions): array
+    // laravel/ai sends Cohere no dimensions, and always the document form; https://docs.cohere.com/reference/embed names the query form.
+    protected function embeddingOptions(string $model, int $dimensions, string $inputType): array
     {
-        return ['output_dimension' => $dimensions];
+        return ['output_dimension' => $dimensions, 'input_type' => $inputType === self::QUERY ? 'search_query' : 'search_document'];
     }
 }

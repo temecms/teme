@@ -34,6 +34,7 @@ use App\Domain\Meaning\EmbeddedTexts;
 use App\Domain\Meaning\EmbeddingModel;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -98,13 +99,15 @@ final readonly class EmbeddingCall
      * the plugin. A failure is recorded, with any tokens already spent, and
      * thrown. The vectors of the requests that did succeed are kept for a
      * day, so asking again for the same texts sends only the rest and never
-     * pays twice.
+     * pays twice. Texts are documents unless $inputType says they are a
+     * search's words, for a service that makes the two differently.
      *
      * @param  list<string>  $texts
+     * @param  string  $inputType  MakesEmbeddings::DOCUMENT or MakesEmbeddings::QUERY
      *
      * @throws AiFailure
      */
-    public function embed(array $texts, EmbeddingModel $model, string $task, ?string $actorId = null, ?string $plugin = null): EmbeddedTexts
+    public function embed(array $texts, EmbeddingModel $model, string $task, ?string $actorId = null, ?string $plugin = null, string $inputType = MakesEmbeddings::DOCUMENT): EmbeddedTexts
     {
         $provider = $this->providers->find($model->provider);
 
@@ -112,8 +115,12 @@ final readonly class EmbeddingCall
             throw AiFailure::unavailable();
         }
 
+        if (! in_array($inputType, [MakesEmbeddings::DOCUMENT, MakesEmbeddings::QUERY], true)) {
+            throw new InvalidArgumentException('Texts are embedded as a document or a query.');
+        }
+
         $id = strtolower((string) Str::ulid());
-        $keys = array_map(fn (string $text): string => self::paidKey($plugin ?? 'core', $model, $text), $texts);
+        $keys = array_map(fn (string $text): string => self::paidKey($plugin ?? 'core', $model, $inputType, $text), $texts);
         $kept = self::kept($keys, $model->dimensions);
         $vectors = $kept;
         $made = [];
@@ -124,7 +131,7 @@ final readonly class EmbeddingCall
 
         foreach (self::batches($waiting, $provider->mostTextsToEmbed($model->model), $provider->mostTokensToEmbed($model->model)) as $batch) {
             try {
-                $answer = $provider->embed(array_values($batch), $model->model, $model->dimensions);
+                $answer = $provider->embed(array_values($batch), $model->model, $model->dimensions, inputType: $inputType);
             } catch (AiFailure $failed) {
                 $tokens += $failed->usage === null ? 0 : $failed->usage->input;
                 $failure = $failed;
@@ -251,11 +258,11 @@ final readonly class EmbeddingCall
 
     /**
      * Where a paid-for vector is kept: by who asked, the model, its
-     * dimensions and a hash of the text, never the text itself.
+     * dimensions, the input type and a hash of the text, never the text.
      */
-    private static function paidKey(string $caller, EmbeddingModel $model, string $text): string
+    private static function paidKey(string $caller, EmbeddingModel $model, string $inputType, string $text): string
     {
-        return 'teme.embeddings.paid.'.hash('sha256', implode("\0", [$caller, $model->ref(), (string) $model->dimensions, $text]));
+        return 'teme.embeddings.paid.'.hash('sha256', implode("\0", [$caller, $model->ref(), (string) $model->dimensions, $inputType, $text]));
     }
 
     /**

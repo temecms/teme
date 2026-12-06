@@ -8,6 +8,9 @@ use App\Domain\Ai\AiFailureType;
 use App\Domain\Ai\AiOutcome;
 use App\Domain\Ai\AiProviders;
 use App\Domain\Ai\AiSettings;
+use App\Domain\Ai\Embeddings\EmbeddingCall;
+use App\Domain\Ai\MakesEmbeddings;
+use App\Domain\Ai\ModelRef;
 use App\Domain\Ai\Models\AiActivity;
 use App\Domain\Ai\Providers\CohereProvider;
 use App\Domain\Ai\Providers\ShippedModels;
@@ -139,7 +142,7 @@ it('embeds through a site with only a Voyage AI key, asking for the model’s ow
     $made = app(EmbedsTexts::class)->embed(['Ferries', 'Harbours'], 'voyageai:voyage-4');
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.voyageai.com/v1/embeddings'
-        && $request['model'] === 'voyage-4' && $request['input'] === ['Ferries', 'Harbours'] && $request['output_dimension'] === 1024
+        && $request['model'] === 'voyage-4' && $request['input'] === ['Ferries', 'Harbours'] && $request['output_dimension'] === 1024 && $request['input_type'] === 'document'
         && $request->hasHeader('Authorization', 'Bearer pa-voyage-never-logged'));
 
     expect(count($made->vectors))->toBe(2)
@@ -160,7 +163,7 @@ it('embeds through a site with only a Cohere key, telling it the dimensions and 
     $made = app(EmbedsTexts::class)->embed(['Ferries'], 'cohere:embed-v4.0');
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.cohere.com/v2/embed'
-        && $request['model'] === 'embed-v4.0' && $request['texts'] === ['Ferries'] && $request['output_dimension'] === 1536);
+        && $request['model'] === 'embed-v4.0' && $request['texts'] === ['Ferries'] && $request['output_dimension'] === 1536 && $request['input_type'] === 'search_document');
 
     expect([$made->dimensions, $made->inputTokens, $made->costMicrounits])->toBe([1536, 300, null])
         ->and(AiActivity::query()->sole()->only(['input_tokens', 'cost_microunits']))->toEqual(['input_tokens' => 300, 'cost_microunits' => null]);
@@ -224,4 +227,28 @@ it('sizes voyage-4-large’s requests by its 120,000 tokens, not by a count of t
 
     expect($sizes)->toBe([60, 40])
         ->and(count($made->vectors))->toBe(100);
+});
+
+it('tells Voyage AI and Cohere when texts are a search’s words rather than articles (issue 948)', function (string $key, string $ref, string $host, array $answer, string $sent): void {
+    aiKey("{$key}_key", 'sk-test');
+    Http::fake(["{$host}/*" => Http::response($answer)]);
+    $call = app(EmbeddingCall::class);
+    $model = $call->model(ModelRef::parse($ref) ?? throw new RuntimeException('No model.')) ?? throw new RuntimeException('Not offered.');
+
+    $call->embed(['ferries near me'], $model, 'meaning', inputType: MakesEmbeddings::QUERY);
+
+    Http::assertSent(fn (Request $request): bool => $request['input_type'] === $sent);
+})->with([
+    'Voyage AI' => ['voyageai', 'voyageai:voyage-4-lite', 'api.voyageai.com', ['data' => [['embedding' => array_fill(0, 1024, 0.1), 'index' => 0]], 'usage' => ['total_tokens' => 3]], 'query'],
+    'Cohere' => ['cohere', 'cohere:embed-v5.0-fast', 'api.cohere.com', ['embeddings' => ['float' => [array_fill(0, 2048, 0.1)]], 'meta' => ['billed_units' => ['input_tokens' => 3]]], 'search_query'],
+]);
+
+it('embeds texts only as documents or queries (issue 948)', function (): void {
+    aiKey('voyageai_key', 'sk-test');
+    Http::fake();
+    $call = app(EmbeddingCall::class);
+
+    expect(fn () => $call->embed(['One'], $call->models()[0], 'meaning', inputType: 'classification'))->toThrow(InvalidArgumentException::class);
+
+    Http::assertNothingSent();
 });

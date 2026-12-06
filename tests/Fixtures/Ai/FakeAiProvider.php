@@ -32,6 +32,9 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
     /** @var list<list<string>> the texts of each embeddings request, in order */
     public array $embedded = [];
 
+    /** @var list<string> each embeddings request's input type, in order */
+    public array $inputTypes = [];
+
     /** @var list<AiVectors|AiFailure> */
     private array $vectors = [];
 
@@ -130,9 +133,10 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
         return $this->mostTokens;
     }
 
-    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30): AiVectors
+    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors
     {
         $this->embedded[] = $texts;
+        $this->inputTypes[] = $inputType;
         $next = array_shift($this->vectors) ?? throw new LogicException('The fake AI provider has no vectors left.');
 
         if ($next instanceof AiFailure) {
