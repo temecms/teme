@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.18.0] — 2026-12-06
+
+### Added
+
+- **A worker-safety standard for plugins and themes:** a request must leave nothing in PHP's memory that the next one could see. The developer handbook's new Worker safety page gives the rules, and says what Teme's scan can and can't see. A plugin may declare `"workerSafe": true` in its manifest; enabling it is refused, naming the file and line, while its own code, or a trait its class uses, keeps static or global state, changes a property of its class after the constructor, or changes Laravel's or PHP's shared settings. A theme's views are read for the same rules when it is activated, without being compiled, and what is found never stops a theme. Plugins get a `RequestMemo` door for values that last one request or job. Teme SEO declares itself safe. Nothing changes in how sites run, and nothing new shows on screen (#946).
+- **`assertWorkerSafe()` in the testing kit:** plugin authors can check their plugin is safe for long-lived workers. It reads the plugin's own code with the same scan as enabling, then runs their addresses many times through one running site, and fails when a request leaves something behind for the next: one person's data shown to another, a changed plugin property or static, a change to Laravel's shared configuration, bindings or event listeners, or growing memory (#946).
+
+### Changed
+
+- **The page cache** no longer stores a page whose render saw a person signed in on any guard, or a person Teme was keeping for the request, even when the request carried no sign-in marker (#946).
+
 ## [1.17.2] — 2026-12-06
 
 ### Security

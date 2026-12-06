@@ -428,8 +428,8 @@ it('gives RequestMemo its @since and nothing from a framework, taking PHP’s ow
     $reflection = new ReflectionClass(RequestMemo::class);
     $remember = $reflection->getMethod('remember');
 
-    expect($reflection->getDocComment())->toContain('@since next')
-        ->and($remember->getDocComment())->toContain('@since next')
+    expect($reflection->getDocComment())->toContain('@since 1.18.0')
+        ->and($remember->getDocComment())->toContain('@since 1.18.0')
         ->and(array_map(fn (ReflectionMethod $method): string => $method->getName(), $reflection->getMethods()))->toBe(['remember'])
         ->and(array_map(fn (ReflectionParameter $parameter): string => (string) $parameter->getType(), $remember->getParameters()))->toBe(['string', Closure::class])
         ->and((string) $remember->getReturnType())->toBe('mixed');

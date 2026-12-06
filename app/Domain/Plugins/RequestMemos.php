@@ -7,7 +7,7 @@
  * remembered reaches the next request or job a long-lived process serves.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

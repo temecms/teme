@@ -77,7 +77,7 @@ final class Actors
     /**
      * Whether anyone is kept: true between a keep() and its forget().
      *
-     * @since next
+     * @since 1.18.0
      */
     public function keepsAnyone(): bool
     {

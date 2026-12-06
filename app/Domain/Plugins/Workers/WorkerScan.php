@@ -7,7 +7,7 @@
  * doesn't hold, which the scan doesn't read and so reports as not checked.
  *
  * @package Teme
- * @since   next
+ * @since   1.18.0
  * @license MIT
  */
 

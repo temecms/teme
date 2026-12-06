@@ -30,7 +30,7 @@ final class StoreRules
     /**
      * Why a page whose render saw a person isn't stored.
      *
-     * @since next
+     * @since 1.18.0
      */
     public const string PERSON_IN_RENDER = 'person in render';
 
