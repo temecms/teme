@@ -64,7 +64,7 @@ final class VariantMaker
 
             foreach ($made as $key => $variant) {
                 $path = StorageKeys::variant($item['id'], $fileVersion, $item['name'], $key);
-                MediaDisks::public()->put($path, (string) file_get_contents($variant['file']));
+                $this->place($path, (string) file_get_contents($variant['file']));
                 $variants[$key] = ['path' => $path, 'width' => $variant['width'], 'height' => $variant['height'], 'bytes' => $variant['bytes']];
             }
 
@@ -81,6 +81,33 @@ final class VariantMaker
             }
 
             @rmdir($work);
+        }
+    }
+
+    /**
+     * Writes one variant so a reader never meets it half-written (issue 814):
+     * on a local disk, to a temporary name beside it and then renamed into
+     * place, which is atomic on one filesystem; on a bucket, a put already is.
+     */
+    private function place(string $path, string $contents): void
+    {
+        $disk = MediaDisks::public();
+
+        if (config('filesystems.disks.'.config('media.disk').'.driver') !== 'local') {
+            $disk->put($path, $contents);
+
+            return;
+        }
+
+        $temporary = $path.'.'.Str::random(10).'.tmp';
+
+        try {
+            $disk->put($temporary, $contents);
+            $disk->move($temporary, $path);
+        } finally {
+            if ($disk->exists($temporary)) {
+                $disk->delete($temporary);
+            }
         }
     }
 
