@@ -11,6 +11,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearRequest;
 use Tests\Fixtures\Meaning\Pgvector;
@@ -256,4 +257,44 @@ it('builds an index again that a failed build left invalid', function (): void {
     (new SyncSpaceIndex($space->id))->handle();
 
     expect(SyncSpaceIndex::isBuilt($space->id))->toBeTrue();
+});
+
+it('reads past a long exclusion list without asking pgvector for more than it allows', function (): void {
+    $space = $this->store->openSpace('openai', 'text-embedding-3-small', 3, 1);
+    $post = searchPublished($this->author, 'Harbour', 'The lifeboat.');
+    ($this->put)($space->id, $post, Pgvector::along(0));
+    $excluded = array_map(fn (int $n): string => sprintf('01KEXCLUDED%015d', $n), range(1, 600));
+
+    $hits = $this->store->nearestToVector($space->id, Pgvector::along(0), 'en', new NearRequest(limit: 50, excludeIds: $excluded));
+
+    expect(($this->ids)($hits))->toBe([$post->id]);
+});
+
+it('queues one index job per space at a time, however often it is asked', function (): void {
+    Queue::fake();
+
+    SyncSpaceIndex::dispatch(7);
+    SyncSpaceIndex::dispatch(7);
+    SyncSpaceIndex::dispatch(8);
+
+    Queue::assertPushed(SyncSpaceIndex::class, 2);
+});
+
+it('leaves a space’s index alone while another worker is building it', function (): void {
+    $space = $this->store->openSpace('openai', 'text-embedding-3-small', 3, 1);
+    $name = SyncSpaceIndex::indexName($space->id);
+    // Mid-build, a concurrent build's index is not valid yet.
+    DB::statement('UPDATE pg_index SET indisvalid = false WHERE indexrelid = to_regclass(?)', [$name]);
+    $oid = DB::selectOne('SELECT to_regclass(?)::oid AS oid', [$name])->oid;
+    $other = DB::connectUsing('meaning_other_worker', [...DB::connection()->getConfig(), 'name' => 'meaning_other_worker']);
+    $other->select('SELECT pg_advisory_lock(hashtext(?), ?)', [SyncSpaceIndex::LOCK, $space->id]);
+
+    try {
+        (new SyncSpaceIndex($space->id))->handle();
+    } finally {
+        $other->select('SELECT pg_advisory_unlock_all()');
+        DB::purge('meaning_other_worker');
+    }
+
+    expect(DB::selectOne('SELECT to_regclass(?)::oid AS oid', [$name])->oid)->toBe($oid);
 });

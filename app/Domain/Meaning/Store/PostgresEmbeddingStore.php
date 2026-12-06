@@ -34,6 +34,9 @@ final class PostgresEmbeddingStore implements EmbeddingStore
     /** The most vectors an iterative scan visits before it gives up, as pgvector's own default. */
     public const int MOST_SCANNED = 20000;
 
+    /** The largest candidate list pgvector takes for hnsw.ef_search, from its README. */
+    public const int MOST_EF_SEARCH = 1000;
+
     /** What the site shows now, as public search has it: published, its time come, not trashed, public. */
     private const string LIVE = "c.status = 'published' AND c.published_at <= ? AND c.deleted_at IS NULL AND c.visibility = 'public' AND c.published_revision_id IS NOT NULL";
 
@@ -334,7 +337,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
 
         $rows = DB::transaction(function () use ($sql, $bindings, $request): array {
             DB::statement("SET LOCAL hnsw.iterative_scan = 'relaxed_order'");
-            DB::statement('SET LOCAL hnsw.ef_search = '.max(40, 2 * ($request->limit + count($request->excludeIds))));
+            DB::statement('SET LOCAL hnsw.ef_search = '.min(self::MOST_EF_SEARCH, max(40, 2 * ($request->limit + count($request->excludeIds)))));
             DB::statement('SET LOCAL hnsw.max_scan_tuples = '.self::MOST_SCANNED);
 
             return DB::select($sql, $bindings);
