@@ -2185,6 +2185,11 @@
         "license": {
             "type": "string",
             "description": "The license it is released under."
+        },
+        "workerSafe": {
+            "type": "boolean",
+            "$comment": "@since next",
+            "description": "The plugin keeps nothing from one request to the next, so a long-running worker can serve it. It grants nothing; enabling it refuses a plugin whose own code breaks a worker-safety rule."
         }
     }
 }

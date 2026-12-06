@@ -9,7 +9,9 @@
  * transaction, records that consent, for this exact version and by whom,
  * and clears its faults and stopped parts. Refused while a plugin it
  * requires isn't enabled at a version it accepts. Brings its content types
- * through ApplyPluginTypes. Returns its name.
+ * through ApplyPluginTypes. A plugin that declares itself safe for workers
+ * is refused while the code scan finds a rule it breaks, and whether it
+ * declared is recorded with the scan's version (issue 946). Returns its name.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -24,6 +26,7 @@ use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cache\PageTags;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Plugins\Area\PluginPermissions;
+use App\Domain\Plugins\CodeScan;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Console\CommandNames;
 use App\Domain\Plugins\Dependencies;
@@ -46,6 +49,7 @@ use App\Domain\Plugins\Tables\PluginTablesRefused;
 use App\Domain\Plugins\Tools\DeclaredTool;
 use App\Domain\Plugins\Tools\OfferedTools;
 use App\Domain\Plugins\Types\PluginTypesFile;
+use App\Domain\Plugins\Workers\WorkerScan;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\PublicRoutes\RouteCollisions;
@@ -98,11 +102,16 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             throw ValidationException::withMessages(['plugin' => ["No plugin is named \"{$input->name}\"."]]);
         }
 
-        $plugin = $this->registry->fresh($found);
+        [$plugin, $worker] = $this->registry->freshWithWorkerScan($found);
         $manifest = $plugin->manifest;
 
         if ($plugin->problems !== [] || $manifest === null) {
             throw ValidationException::withMessages(['plugin' => [$plugin->problems[0] ?? 'The plugin has no teme-plugin.json.']]);
+        }
+
+        // A plugin that says it keeps nothing between requests must not break a rule the scan can see (issue 946).
+        if ($manifest->workerSafe() && ! $worker->clean()) {
+            throw ValidationException::withMessages(['plugin' => [$this->workerRefusal($worker)]]);
         }
 
         $same = $input->version === $manifest->version()
@@ -245,6 +254,9 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             'faults' => [],
             'quarantine' => [],
             'migrations' => $migrations,
+            // Whether it declared itself safe for workers, and which scan passed it (issue 946).
+            'worker_safe' => $manifest->workerSafe(),
+            'worker_scan' => $manifest->workerSafe() ? CodeScan::WORKER_SCAN : null,
         ])->save();
 
         // It hands over exactly the tools it declares, each that changes things able to preview (issue 785); a refusal undoes the enable.
@@ -316,6 +328,20 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         if ($refusal !== null) {
             throw ValidationException::withMessages(['plugin' => [$refusal]]);
         }
+    }
+
+    /**
+     * Why a plugin that declares itself safe for workers is refused: the
+     * first finding's file, line and sentence, and how many more there are,
+     * as the code scan names a use of Teme's own code.
+     */
+    private function workerRefusal(WorkerScan $worker): string
+    {
+        $first = $worker->findings[0];
+        $refusal = __('It declares workerSafe, but :file, line :line, breaks a worker-safety rule. :why', ['file' => $first->file, 'line' => $first->line, 'why' => $first->sentence]);
+        $more = count($worker->findings) - 1;
+
+        return $more > 0 ? $refusal.' '.__('(and :count more)', ['count' => $more]) : $refusal;
     }
 
     /**

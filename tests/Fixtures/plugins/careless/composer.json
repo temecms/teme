@@ -1,0 +1,14 @@
+{
+    "name": "tests/careless",
+    "type": "teme-plugin",
+    "require": {
+        "php": "^8.4",
+        "teme/contracts": "*",
+        "acme/stateful-cache": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tests\\Fixtures\\Plugins\\Careless\\": "src/"
+        }
+    }
+}

@@ -41,6 +41,8 @@ use stdClass;
  * @property array<string, array{version?: string, ran_at?: string, tables?: list<string>}> $migrations
  * @property array<string, string> $schedule_runs
  * @property array{version?: string, applied_at?: string, report?: array<string, mixed>} $types
+ * @property bool $worker_safe
+ * @property int|null $worker_scan
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -74,6 +76,8 @@ final class PluginRecord extends Model
     {
         return [
             'consented_by' => 'integer',
+            'worker_safe' => 'boolean',
+            'worker_scan' => 'integer',
             'disabled_by' => 'integer',
             'consented_at' => 'immutable_datetime',
             'enabled_at' => 'immutable_datetime',

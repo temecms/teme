@@ -57,23 +57,18 @@ The handbook's first plugin carries its own test:
 
 ```php
 // docs/guides/developers/examples/plugins/first-plugin/tests/FirstPluginTest.php
-beforeEach(function (): void {
-    if (class_exists(FirstPlugin::class, false)) {
-        FirstPlugin::$heard = [];
-    }
-});
-
 it('hears an item being published', function (): void {
     $this->plugin(__DIR__.'/..')->enable();
 
     $item = $this->publish('Hello from a test');
+    $lines = DB::table('security_events')->where('context->plugin', 'first-plugin')->pluck('context');
 
-    expect(FirstPlugin::$heard)->toHaveCount(1)
-        ->and(FirstPlugin::$heard[0])->toContain($item->id);
+    expect($lines)->toHaveCount(1)
+        ->and($lines[0])->toContain($item->id);
 });
 ```
 
-What the plugin heard is kept in a static, which outlives a test, so `beforeEach` empties it whenever an earlier test already loaded the plugin: otherwise what that test published would be counted too. The plugin's class only exists once a test has enabled the plugin, hence `class_exists(…, false)`. `plugin(__DIR__.'/..')` finds the plugin in the folder above the test, `enable()` enables and starts it as a new administrator, and `publish()` publishes an item, which the plugin hears.
+`plugin(__DIR__.'/..')` finds the plugin in the folder above the test, `enable()` enables and starts it as a new administrator, and `publish()` publishes an item, which the plugin hears. The test then reads what the plugin did, a line in the site's security log, rather than anything the plugin kept: a plugin keeps nothing between requests ([Worker safety](plugins/worker-safety.md)), so there is nothing to empty between tests.
 
 ## The outbound door
 

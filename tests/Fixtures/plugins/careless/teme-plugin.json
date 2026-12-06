@@ -1,0 +1,12 @@
+{
+    "manifest": 1,
+    "name": "tests/careless",
+    "code": "careless",
+    "label": "Careless",
+    "description": "A plugin whose code breaks each worker-safety rule the scan can see.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Careless\\Careless",
+    "capabilities": ["content.read"],
+    "hooks": ["ContentPublished"]
+}

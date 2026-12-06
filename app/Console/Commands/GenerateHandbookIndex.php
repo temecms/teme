@@ -34,6 +34,7 @@ final class GenerateHandbookIndex extends Command
         'concepts/hooks.md',
         'concepts/operations.md',
         'start/code-standards.md',
+        'plugins/worker-safety.md',
         'testing.md',
         'plugins/settings.md',
         'plugins/tables.md',

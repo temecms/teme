@@ -9,6 +9,7 @@
         "teme": "^1.16"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
+    "workerSafe": true,
     "license": "MIT",
     "author": "The Teme maintainers",
     "homepage": "https://github.com/temecms/teme-seo",

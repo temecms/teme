@@ -21,6 +21,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins;
 
+use App\Domain\Plugins\Workers\WorkerFinding;
+use App\Domain\Plugins\Workers\WorkerRules;
+use App\Domain\Plugins\Workers\WorkerScan;
 use FilesystemIterator;
 use PhpToken;
 use RecursiveCallbackFilterIterator;
@@ -37,6 +40,15 @@ final readonly class CodeScan
 
     /** The largest PHP file the scan reads, in bytes; a larger one refuses the plugin. */
     public const int MOST_BYTES = 1_048_576;
+
+    /**
+     * The worker-safety scan's version (issue 946), recorded on a plugin's
+     * row when it declares itself safe, so a later release that checks more
+     * can tell which plugins an earlier scan passed.
+     *
+     * @since next
+     */
+    public const int WORKER_SCAN = 1;
 
     /** Types PHP itself defines, which are never a class a plugin is given. */
     private const array BUILTIN = ['array', 'bool', 'callable', 'false', 'float', 'int', 'iterable', 'mixed', 'never', 'null', 'object', 'self', 'static', 'parent', 'string', 'true', 'void'];
@@ -234,6 +246,25 @@ final readonly class CodeScan
      */
     public function problems(string $path, ?array $composer): array
     {
+        return $this->read($path, $composer)['problems'];
+    }
+
+    /**
+     * What one pass over the plugin's code finds, each file read and
+     * tokenised once: why it may not be used, as problems() says, and the
+     * worker-safety scan (issue 946), whose findings refuse only a plugin
+     * that declares itself safe. $pluginClass is the class the manifest
+     * names, whose methods other than its constructor may not write a
+     * property; null when the manifest names none.
+     *
+     * @param  array<string, mixed>|null  $composer
+     *
+     * @return array{problems: list<string>, worker: WorkerScan}
+     *
+     * @since next
+     */
+    public function read(string $path, ?array $composer, ?string $pluginClass = null): array
+    {
         $problems = [];
         $autoload = is_array($composer['autoload'] ?? null) ? $composer['autoload'] : [];
         $extra = is_array($composer['extra'] ?? null) ? $composer['extra'] : [];
@@ -246,28 +277,175 @@ final readonly class CodeScan
             $problems[] = 'It asks Laravel to load it, so it would run even while disabled.';
         }
 
-        array_push($problems, ...$this->limits($path, $composer));
+        $walked = $this->walk($path, $composer);
+        array_push($problems, ...$walked['problems']);
 
         $root = rtrim(str_replace('\\', '/', realpath($path) ?: $path), '/').'/';
         $first = null;
         $count = 0;
+        $findings = [];
+        $declared = [];
+        $rules = new WorkerRules;
 
-        foreach ($this->sourceFiles($path, $composer) as $file) {
-            $names = $this->namesIn(PluginFileUnreadable::read($path, $file));
+        foreach ($walked['files'] as $file) {
+            $tokens = $this->tokens(PluginFileUnreadable::read($path, $file));
+            $names = $this->namesInTokens($tokens);
+            $declared += $this->declaredIn($tokens);
+            $relative = substr(str_replace('\\', '/', realpath($file) ?: $file), strlen($root));
 
             if ($names !== [] && $first === null) {
-                $relative = substr(str_replace('\\', '/', realpath($file) ?: $file), strlen($root));
                 $first = "It uses Teme’s own code, which plugins may not use: {$names[0][0]} in {$relative}, line {$names[0][1]}.";
             }
 
             $count += count($names);
+            array_push($findings, ...$rules->findIn($tokens, $relative, WorkerRules::PLUGIN));
         }
 
         if ($first !== null) {
             $problems[] = $count > 1 ? $first.' (and '.($count - 1).' more)' : $first;
         }
 
-        return $problems;
+        // Rule 3 holds in the plugin's own class and the traits it uses, never in its other classes.
+        $own = $pluginClass === null ? [] : $this->withTraits(strtolower(ltrim($pluginClass, '\\')), $declared);
+        $findings = array_values(array_filter($findings, fn (WorkerFinding $finding): bool => $finding->rule !== WorkerFinding::CONSTRUCTOR_ONLY || in_array($finding->owner, $own, true)));
+
+        return ['problems' => $problems, 'worker' => new WorkerScan($findings, $this->unchecked($composer))];
+    }
+
+    /**
+     * A class by lower-case full name, with every trait it uses, and the
+     * traits those use, as far as these declarations say.
+     *
+     * @param  array<string, array{traits: list<string>, ...}>  $declared
+     *
+     * @return list<string>
+     */
+    private function withTraits(string $class, array $declared): array
+    {
+        $found = [$class];
+
+        for ($next = 0; $next < count($found); $next++) {
+            foreach ($declared[$found[$next]]['traits'] ?? [] as $trait) {
+                $trait = strtolower(ltrim($trait, '\\'));
+
+                if (! in_array($trait, $found, true)) {
+                    $found[] = $trait;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The worker-safety scan of a theme (issue 946): rules 1, 2, 5 and 6 in
+     * its composers, the PHP files its composer.json autoloads, and its
+     * views, each Blade view's PHP read where it is written, never compiled,
+     * so a component Blade can't find stops nothing. Within the same bounds
+     * as a plugin's scan; a file it can't read is left out.
+     *
+     * @since next
+     */
+    public function theme(string $path): WorkerScan
+    {
+        $composer = $this->themeComposer($path);
+        $folders = [...$this->autoloadPaths($composer), 'composers', 'views'];
+        $root = rtrim(str_replace('\\', '/', realpath($path) ?: $path), '/').'/';
+        $rules = new WorkerRules;
+        $findings = [];
+
+        foreach ($this->walk($path, ['autoload' => ['classmap' => array_values(array_unique($folders))]])['files'] as $file) {
+            $source = (string) @file_get_contents($file);
+            $relative = substr(str_replace('\\', '/', realpath($file) ?: $file), strlen($root));
+
+            if (str_ends_with($file, '.blade.php')) {
+                $source = $this->bladeAsPhp($source);
+            }
+
+            array_push($findings, ...$rules->findIn($this->tokens($source), $relative, WorkerRules::THEME));
+        }
+
+        return new WorkerScan($findings);
+    }
+
+    /**
+     * A Blade view's source with its PHP opened as PHP, each piece on the
+     * line it is written: `@php … @endphp`, `{{ … }}`, `{!! … !!}` and a
+     * directive's `(…)`. Comments and `@{{ … }}` stay out of the PHP, and
+     * nothing is compiled, so nothing it names has to exist.
+     */
+    private function bladeAsPhp(string $source): string
+    {
+        $pattern = '/<\?php.*?(?:\?>|\z)|\{\{--.*?--\}\}|@\{\{.*?\}\}|(?<![@\w])@php(?!\s*\()(?<block>.*?)@endphp'
+            .'|\{!!(?<raw>.*?)!!\}|\{\{(?<echo>.*?)\}\}|(?<![@\w])@\w+\s*(?<args>\((?:[^()]++|(?&args))*\))/s';
+
+        return (string) preg_replace_callback($pattern, function (array $match): string {
+            $text = $match[0];
+
+            return match (true) {
+                str_starts_with($text, '<?php') => $text,
+                str_starts_with($text, '{{--'), str_starts_with($text, '@{{') => str_repeat("\n", substr_count($text, "\n")),
+                ($match['block'] ?? '') !== '' => '<?php '.$match['block'].' ?>',
+                ($match['raw'] ?? '') !== '' => '<?php echo '.$match['raw'].'; ?>',
+                ($match['echo'] ?? '') !== '' => '<?php echo '.$match['echo'].'; ?>',
+                ($match['args'] ?? '') !== '' => '<?php '.$match['args'].'; ?>',
+                default => $text,
+            };
+        }, $source);
+    }
+
+    /**
+     * The plugin's direct Composer dependencies that core's own vendor
+     * folder doesn't hold, by name, sorted: the scan reads none of their
+     * code, so it can't vouch for them. PHP and its extensions never count.
+     *
+     * @param  array<string, mixed>|null  $composer
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public function unchecked(?array $composer): array
+    {
+        $required = is_array($composer['require'] ?? null) ? array_keys($composer['require']) : [];
+        $unchecked = [];
+
+        foreach ($required as $package) {
+            $package = strtolower((string) $package);
+
+            if (! str_contains($package, '/') || is_dir(base_path('vendor/'.$package))) {
+                continue;
+            }
+
+            $unchecked[] = $package;
+        }
+
+        sort($unchecked);
+
+        return array_values(array_unique($unchecked));
+    }
+
+    /**
+     * A theme's composer.json, or an empty one when it has none or it can't be read.
+     *
+     * @return array<string, mixed>
+     */
+    private function themeComposer(string $path): array
+    {
+        $file = $path.'/composer.json';
+        $decoded = is_file($file) ? json_decode((string) @file_get_contents($file), true) : null;
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * A PHP source's tokens, whitespace and comments left out.
+     *
+     * @return list<PhpToken>
+     */
+    private function tokens(string $source): array
+    {
+        return array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
     }
 
     /**
@@ -282,7 +460,18 @@ final readonly class CodeScan
      */
     public function namesIn(string $source): array
     {
-        $tokens = array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+        return $this->namesInTokens($this->tokens($source));
+    }
+
+    /**
+     * namesIn() on a source already tokenised, whitespace and comments left out.
+     *
+     * @param  list<PhpToken>  $tokens
+     *
+     * @return list<array{0: string, 1: int}>
+     */
+    private function namesInTokens(array $tokens): array
+    {
         $found = [];
 
         foreach ($tokens as $at => $token) {
@@ -403,7 +592,18 @@ final readonly class CodeScan
      */
     private function declarationsIn(string $source): array
     {
-        $tokens = array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+        return $this->declaredIn($this->tokens($source));
+    }
+
+    /**
+     * What declarationsIn() says, from a source's tokens.
+     *
+     * @param  list<PhpToken>  $tokens
+     *
+     * @return array<string, array{kind: string, parents: list<string>, interfaces: list<string>, traits: list<string>, conditional: bool, parameters: list<array{name: string, type: string|null, named: bool}>|null}>
+     */
+    private function declaredIn(array $tokens): array
+    {
         $namespace = '';
         $uses = [];
         $declared = [];

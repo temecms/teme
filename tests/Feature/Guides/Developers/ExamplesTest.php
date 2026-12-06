@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Teme\Testing\InteractsWithTeme;
-use TemeExamples\FirstPlugin\FirstPlugin;
 
 uses(RefreshDatabase::class, InteractsWithTeme::class);
 
@@ -17,11 +17,11 @@ it('finds, validates, enables and runs the first-plugin example', function (): v
         ->and($plugin->code)->toBe('first-plugin');
 
     $plugin->enable();
-    FirstPlugin::$heard = [];
     $item = $this->publish('Handbook example');
+    $lines = DB::table('security_events')->where('context->plugin', 'first-plugin')->pluck('context');
 
-    expect(FirstPlugin::$heard)->toHaveCount(1)
-        ->and(FirstPlugin::$heard[0])->toContain($item->id);
+    expect($lines)->toHaveCount(1)
+        ->and($lines[0])->toContain($item->id);
 });
 
 it('enables the first-plugin example with the command its page tells readers to run', function (): void {
