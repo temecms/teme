@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.17.2] — 2026-12-06
+
+### Security
+
+- **Links of the form `/index.php/%5Cexample.com` could redirect a visitor to another website.** Teme's web server settings copied a rule from the base image that had this fault (serversideup/php advisory GHSA-3634-2fr7-xpw4). Teme now redirects `/index.php/…` only to a page on the same site, and only for GET and HEAD. The image also moves to serversideup/php v5.2.4. The fix takes effect when the web container is created afresh, as every update does.
+
 ## [1.17.1] — 2026-12-05
 
 ### Fixed
