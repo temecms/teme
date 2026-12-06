@@ -37,6 +37,7 @@ use App\Domain\Fediverse\Sockets\PluginFollowers;
 use App\Domain\Fediverse\Sockets\PluginSender;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Jobs\Operations\StartJob;
+use App\Domain\Meaning\Plugins\PluginSiteMeaning;
 use App\Domain\Notices\NoticeSender;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
@@ -60,6 +61,7 @@ use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Sitemaps\SitemapPartsOnSite;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
@@ -78,6 +80,7 @@ use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
 use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
+use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
@@ -260,6 +263,11 @@ final readonly class PluginDoors implements PluginServices
             $offered[HookSender::class] = new PluginHookSender($manifest->label(), array_column($declaredHooks, 'class'), $this->dispatcher);
         }
 
+        // Nearest in meaning; a text goes through its own embeddings door, when it has one (issue 948).
+        if (in_array(Capability::MeaningRead->value, $capabilities, true)) {
+            $offered[SiteMeaning::class] = new PluginSiteMeaning($code, self::embeddingsIn($offered));
+        }
+
         return $offered;
     }
 
@@ -278,5 +286,17 @@ final readonly class PluginDoors implements PluginServices
         $record = collect(app(PluginRecords::class)->enabled())->first(fn ($row): bool => $row->name === $name);
 
         return $record !== null && Consent::coversWiderPeopleRead((array) $record->consent);
+    }
+
+    /**
+     * Returns the plugin's own embeddings door among those offered, or null when it has none.
+     *
+     * @param  array<class-string, object>  $offered
+     */
+    private static function embeddingsIn(array $offered): ?SiteEmbeddings
+    {
+        $door = $offered[SiteEmbeddings::class] ?? null;
+
+        return $door instanceof SiteEmbeddings ? $door : null;
     }
 }
