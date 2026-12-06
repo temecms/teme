@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/tidy",
+    "code": "tidy",
+    "label": "Tidy",
+    "description": "A plugin the worker-safety tests enable, which keeps nothing between requests.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Tidy\\Tidy",
+    "capabilities": ["pages.head"]
+}
