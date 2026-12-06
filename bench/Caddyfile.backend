@@ -13,7 +13,8 @@
 	}
 }
 
-http://127.0.0.1:8081 {
+:8081 {
+	bind 127.0.0.1
 	root * /var/www/html/public
 	php_server {
 		index frankenphp-worker.php
