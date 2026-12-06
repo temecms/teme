@@ -5,6 +5,10 @@ name: bench php runtime
 
 on:
   workflow_dispatch:
+    inputs:
+      variants:
+        description: Which variants to run
+        default: fpm franken octane nginx_octane nginx_octane_small valkey
   push:
     branches: [bench/php-runtime]
 
@@ -23,11 +27,13 @@ jobs:
           docker build --pull --platform linux/amd64 --tag teme:fpm .
           docker build --platform linux/amd64 -f bench/frankenphp.Dockerfile --build-arg APP_IMAGE=teme:fpm --tag teme:franken .
           docker build --platform linux/amd64 -f bench/frankenphp.Dockerfile --build-arg APP_IMAGE=teme:fpm --build-arg OCTANE=1 --tag teme:octane .
+          docker build --platform linux/amd64 -f bench/nginx-octane.Dockerfile --tag teme:nginx-octane .
           docker images | grep teme
 
       - name: Run the benchmark
         env:
           OUT: ${{ github.workspace }}/bench-out
+          VARIANTS: ${{ inputs.variants || 'fpm octane nginx_octane nginx_octane_small' }}
         run: bash bench/run.sh
 
       - name: Write the summary

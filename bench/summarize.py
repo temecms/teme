@@ -3,6 +3,7 @@ import json, os, re, sys
 
 out = sys.argv[1]
 labels = {'fpm': 'nginx + PHP-FPM (today)', 'franken': 'FrankenPHP classic', 'octane': 'FrankenPHP + Octane worker',
+          'nginx_octane': 'nginx + Octane worker (10 workers)', 'nginx_octane_small': 'nginx + Octane worker (2 workers)',
           'fpm_valkey': 'PHP-FPM, Valkey cache/sessions/queue', 'octane_valkey': 'Octane worker, Valkey cache/sessions/queue',
           'fpm_pagecache_valkey': 'PHP-FPM, page cache in Valkey'}
 scenarios = ['up', 'home_miss', 'article_miss', 'api_list', 'admin_list', 'editor', 'article_hit']
@@ -52,7 +53,7 @@ def table(images, title):
                 lines.append(f'| {s} | {vus} | ' + ' | '.join(cells) + ' |')
     return lines + ['']
 
-lines = table(['fpm', 'franken', 'octane'], 'Runtimes (2 CPUs, 1 GB each)')
+lines = table(['fpm', 'franken', 'octane', 'nginx_octane', 'nginx_octane_small'], 'Runtimes (2 CPUs, 1 GB each)')
 lines += table(['fpm', 'fpm_valkey', 'octane', 'octane_valkey', 'fpm_pagecache_valkey'], 'Valkey for cache, sessions and queue')
 lines += ['## Memory and CPU per container', '', '| Variant | Phase | Container | Memory max MiB | Memory avg MiB | CPU avg % | Samples |', '|---|---|---|---|---|---|---|']
 for img, items in mem.items():

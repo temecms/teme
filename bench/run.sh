@@ -149,10 +149,16 @@ measure_image() { # name image [extra docker args...]
     endlog
 }
 
-measure_image fpm teme:fpm -e PHP_FPM_PM_MAX_CHILDREN=10
-measure_image franken teme:franken -e FRANKEN_MODE=classic
-measure_image octane teme:octane -e FRANKEN_MODE=worker
+VARIANTS=" ${VARIANTS:-fpm franken octane nginx_octane nginx_octane_small valkey} "
+want() { case "$VARIANTS" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
+want fpm && measure_image fpm teme:fpm -e PHP_FPM_PM_MAX_CHILDREN=10
+want franken && measure_image franken teme:franken -e FRANKEN_MODE=classic
+want octane && measure_image octane teme:octane -e FRANKEN_MODE=worker
+want nginx_octane && measure_image nginx_octane teme:nginx-octane
+want nginx_octane_small && measure_image nginx_octane_small teme:nginx-octane -e OCTANE_WORKERS=2 -e OCTANE_THREADS=3 -e OCTANE_MAX_REQUESTS=250
+
+if want valkey; then
 # Valkey for the cache, sessions and the queue; the page cache stays on files.
 VALKEY=valkey/valkey:9.2.1
 docker rm -f valkey >/dev/null 2>&1 || true
@@ -177,6 +183,8 @@ docker run --rm --network bench --cpus 2 --memory 1g "${ENVS[@]}" teme:fpm php a
 docker run --rm --network bench --cpus 2 --memory 1g "${ENVS[@]}" "${VK[@]}" teme:fpm php artisan teme:bench:jobs 2000 | tail -1 | tee -a "$OUT/queue.txt" >&2
 docker exec valkey valkey-cli info memory | grep -E "used_memory_human|used_memory_peak_human" | tr -d '\r' >> "$OUT/queue.txt" || true
 endlog
+
+fi
 
 {
     docker run --rm --entrypoint /usr/local/bin/php teme:franken -r 'echo "PHP ".PHP_VERSION."

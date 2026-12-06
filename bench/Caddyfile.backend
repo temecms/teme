@@ -1,0 +1,23 @@
+# Benchmark only: the Octane worker behind nginx, on a local port.
+{
+	auto_https off
+	admin off
+	frankenphp {
+		num_threads {$OCTANE_THREADS:11}
+		worker {
+			file /var/www/html/public/frankenphp-worker.php
+			num {$OCTANE_WORKERS:10}
+			env APP_BASE_PATH /var/www/html
+			env MAX_REQUESTS {$OCTANE_MAX_REQUESTS:500}
+		}
+	}
+}
+
+http://127.0.0.1:8081 {
+	root * /var/www/html/public
+	php_server {
+		index frankenphp-worker.php
+		try_files {path} frankenphp-worker.php
+		resolve_root_symlink
+	}
+}
