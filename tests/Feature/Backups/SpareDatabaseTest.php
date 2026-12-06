@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Tests\Fixtures\Backups\VerifyDatabase;
+use Tests\Fixtures\Meaning\Pgvector;
 
 uses(RefreshDatabase::class);
 
@@ -81,6 +82,38 @@ it('empties the spare database: no table, no extension but plpgsql, and its publ
 
     $spare->close();
 });
+
+it('keeps pgvector, which a superuser installed and Teme’s role couldn’t install again, and empties all else (issue 948)', function (bool $schemaMadeAgain): void {
+    Pgvector::offered();
+    $this->spare = VerifyDatabase::make(asRestrictedRole: true);
+    $spare = SpareDatabase::open();
+    $session = DB::connection(SpareDatabase::SESSION);
+
+    // As a spare emptied before pgvector came, whose public schema the role made again.
+    if ($schemaMadeAgain) {
+        $spare->empty();
+    }
+
+    $this->spare->run('CREATE EXTENSION vector');
+    $session->statement('CREATE TABLE content_embeddings (embedding halfvec)');
+    $session->statement('CREATE TABLE leftovers (id int)');
+
+    $spare->empty();
+
+    expect($this->spare->tables())->toBe([])
+        ->and($this->spare->extensions())->toBe(['plpgsql', 'vector'])
+        ->and($this->spare->schemas())->toContain('public');
+
+    // What a restore then makes, as the role, with the extension's type.
+    $session->statement('CREATE TABLE content_embeddings (embedding halfvec)');
+    $spare->close();
+
+    expect($this->spare->tables())->toBe([])
+        ->and($this->spare->extensions())->toBe(['plpgsql', 'vector']);
+})->with([
+    'its schema as the database made it' => [false],
+    'its schema made again by the role' => [true],
+]);
 
 it('counts every table’s rows but the structure-only ones, as a backup’s moment does, and empties itself when closed', function (): void {
     $this->spare = VerifyDatabase::make();

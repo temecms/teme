@@ -315,7 +315,7 @@ jobs:
         run: |
           docker network create teme-aio
           password="$(openssl rand -hex 24)"
-          postgres="$(sed -n 's/^ *image: \(postgres:.*\)$/\1/p' docker/compose.yml)"
+          postgres="$(sed -n 's/^ *image: \(pgvector\/pgvector:.*\)$/\1/p' docker/compose.yml)"
           docker run --detach --name teme-aio-db --network teme-aio \
             --env POSTGRES_PASSWORD="$password" --env POSTGRES_DB=teme "$postgres"
           for _ in $(seq 1 30); do

@@ -117,11 +117,11 @@ it('keeps worker-long off until the long queue has a connection of its own (issu
     }
 });
 
-it('pins PostgreSQL 18.6 by digest, with its data at /var/lib/postgresql and a health check over TCP', function (): void {
+it('pins PostgreSQL 18.6 with pgvector 0.8.7 by digest, with its data at /var/lib/postgresql and a health check over TCP', function (): void {
     $compose = ImageFiles::compose();
     $postgres = $compose['services']['postgres'];
 
-    expect($postgres['image'])->toBe('postgres:18.6-trixie@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336')
+    expect($postgres['image'])->toBe('pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa')
         ->and($postgres['volumes'])->toBe(['pgdata:/var/lib/postgresql'])
         ->and($postgres['healthcheck']['test'])->toBe(['CMD', 'pg_isready', '--host', '127.0.0.1', '--username', 'postgres', '--dbname', 'postgres'])
         ->and($postgres['configs'][0]['source'])->toBe('teme-database')

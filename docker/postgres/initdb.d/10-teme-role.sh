@@ -32,3 +32,12 @@ CREATE DATABASE :"teme_verify_database" OWNER :"teme_role" TEMPLATE template0 EN
 REVOKE ALL ON DATABASE :"teme_database" FROM PUBLIC;
 REVOKE ALL ON DATABASE :"teme_verify_database" FROM PUBLIC;
 SQL
+
+# pgvector, which search by meaning needs (issue 948), in both databases,
+# where the image has it: only a superuser can install it, and Teme's role
+# isn't one. Without it Teme runs as before, with the feature off.
+for database in "$DB_DATABASE" "$TEME_VERIFY_DATABASE"; do
+    psql -v ON_ERROR_STOP=1 --no-psqlrc --username "$POSTGRES_USER" --dbname "$database" <<'VECTOR'
+SELECT 'CREATE EXTENSION IF NOT EXISTS vector' WHERE EXISTS (SELECT 1 FROM pg_catalog.pg_available_extensions WHERE name = 'vector')\gexec
+VECTOR
+done

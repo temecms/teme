@@ -46,6 +46,37 @@ The spare database is the one Teme restores a recent backup into every week, to 
 
 Without a spare database the test restore is never due, and the backup's verdict stays amber.
 
+## pgvector, for search by meaning
+
+Search by meaning keeps a list of numbers for each published item, called an embedding, in the site's own database. It needs pgvector, a PostgreSQL extension. pgvector is optional: without it Teme installs, updates and runs as before, and search by meaning stays off.
+
+The recipe's database image, `pgvector/pgvector`, is PostgreSQL 18 with pgvector added. A new site gets pgvector in both of its databases when the recipe first makes them.
+
+A site that was installed before has the extension's files once its image is updated, but not the extension itself. Only a superuser can install it: Teme's own role can't, on purpose. Run this once, as the superuser, in the site's database and again in the spare one:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+With the recipe, from the `docker` folder, that is:
+
+```bash
+docker compose exec postgres psql --username postgres --dbname teme --command 'CREATE EXTENSION IF NOT EXISTS vector;'
+docker compose exec postgres psql --username postgres --dbname teme_verify --command 'CREATE EXTENSION IF NOT EXISTS vector;'
+```
+
+Use your own database names if you changed them. Then make the tables Teme keeps the embeddings in:
+
+```bash
+docker compose exec web php artisan teme:embeddings:prepare
+```
+
+On a platform's PostgreSQL, the provider must offer pgvector; most do. `php artisan teme:doctor` says whether pgvector is installed, and whether the spare database has it too.
+
+The spare database needs pgvector as well, because a backup of a site that has it can only be restored into a database that has it. Teme keeps the extension when it empties the spare database. Under `TEME_BACKUPS=host` with no spare database named, the test restore's temporary database can't have pgvector, so name a spare database that has it.
+
+The embeddings are kept in backups, because making them again costs money. A backup of a site with pgvector restores only onto a database that has pgvector.
+
 ## The version
 
 The image carries `pg_dump` and `pg_restore` from PostgreSQL 18, and the recipe runs PostgreSQL 18. A database server newer than the image's `pg_dump` is refused by the doctor and by the deploy, because the dump could not be restored with confidence. Update the image first, then the server.

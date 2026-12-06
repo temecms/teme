@@ -38,6 +38,38 @@ final class DatabaseInit
         return $found[1];
     }
 
+    /** The SQL the script hands psql in each database for pgvector, between its <<'VECTOR' and VECTOR lines (issue 948). */
+    public static function vectorSql(): string
+    {
+        if (preg_match("/<<'VECTOR'\n(.*?)\nVECTOR\n/s", ImageFiles::text('docker/postgres/initdb.d/10-teme-role.sh'), $found) !== 1) {
+            throw new RuntimeException("The init script hands psql no SQL between <<'VECTOR' and VECTOR.");
+        }
+
+        return $found[1];
+    }
+
+    /**
+     * Runs the pgvector SQL in each of the script's databases, as the
+     * superuser, as the script does; psql's \gexec runs what the query returns.
+     *
+     * @param  array{role: string, database: string, verify: string, password: string}  $names
+     */
+    public static function runVector(array $names): void
+    {
+        $query = str_replace('\gexec', '', self::vectorSql());
+
+        foreach ([$names['database'], $names['verify']] as $database) {
+            $connection = "teme_initdb_admin_{$database}";
+            DB::connectUsing($connection, [...self::base(), 'database' => $database, 'name' => $connection]);
+
+            foreach (DB::connection($connection)->select($query) as $row) {
+                DB::connection($connection)->statement((string) array_values((array) $row)[0]);
+            }
+
+            DB::purge($connection);
+        }
+    }
+
     /**
      * The statements psql sends, with the script's variables: :"name" as a
      * quoted identifier, :'name' as a quoted literal, and \getenv's
