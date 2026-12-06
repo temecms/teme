@@ -31,12 +31,13 @@ final readonly class PublishedTextRecipe implements MeaningRecipe
     public const int BODY_CHARACTERS = 8_000;
 
     /**
-     * Returns the text, or an empty string when the item has no published
-     * revision, or is trashed or no longer published.
+     * Returns the text, or an empty string when the item isn't one a
+     * visitor who isn't signed in can read: trashed, not published, private
+     * or protected by a password.
      */
     public function textFor(Content $content): string
     {
-        if ($content->trashed() || $content->status !== 'published' || $content->published_revision_id === null) {
+        if (! MeaningIndex::readableByAnyone($content)) {
             return '';
         }
 

@@ -9,6 +9,7 @@ use App\Domain\Meaning\EmbeddingStore;
 use App\Domain\Meaning\SpaceState;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use RuntimeException;
 use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearRequest;
 
@@ -20,6 +21,12 @@ use Teme\Contracts\Meaning\NearRequest;
 final class FakeEmbeddingStore implements EmbeddingStore
 {
     public bool $isAvailable = true;
+
+    /** Whether reads of near items fail, as a database error would. */
+    public bool $readsFail = false;
+
+    /** @var list<list<string>> the excluded IDs of each nearest-items read, in order */
+    public array $excludedAsked = [];
 
     /** @var array<int, EmbeddingSpace> */
     public array $spaces = [];
@@ -133,6 +140,11 @@ final class FakeEmbeddingStore implements EmbeddingStore
 
     public function nearestToVector(int $spaceId, array $vector, string $language, NearRequest $request): array
     {
+        if ($this->readsFail) {
+            throw new RuntimeException('The store can’t be read.');
+        }
+
+        $this->excludedAsked[] = $request->excludeIds;
         $hits = [];
 
         foreach ($this->published($spaceId) as $contentId => $row) {
@@ -154,6 +166,10 @@ final class FakeEmbeddingStore implements EmbeddingStore
 
     public function similarityTo(int $spaceId, array $vector, array $candidateIds): array
     {
+        if ($this->readsFail) {
+            throw new RuntimeException('The store can’t be read.');
+        }
+
         $hits = [];
 
         foreach ($this->published($spaceId) as $contentId => $row) {
@@ -173,7 +189,8 @@ final class FakeEmbeddingStore implements EmbeddingStore
     }
 
     /**
-     * The space's rows whose item is live and published, each marked stale
+     * The space's rows whose item is live, published and public, as the real
+     * store's reads ask, each marked stale
      * when made from another revision than the one published now.
      *
      * @return array<string, array{language: string, type: string, stale: bool, vector: list<float>}>
@@ -187,6 +204,7 @@ final class FakeEmbeddingStore implements EmbeddingStore
         }
 
         $live = DB::table('contents')->whereIn('id', array_keys($rows))->where('status', 'published')->whereNull('deleted_at')
+            ->where('visibility', 'public')
             ->pluck('published_revision_id', 'id')->all();
         $kept = [];
 

@@ -84,14 +84,19 @@ final readonly class MeaningReader
     }
 
     /**
-     * Returns the published item with this ID, or refuses: a draft has no
-     * stored vector, and its words are sent only when a plugin sends them.
+     * Returns the published item with this ID, or refuses: a draft, or an
+     * item private or protected by a password, has no stored vector, and a
+     * draft's words are sent only when a plugin sends them.
      *
      * @throws MeaningRefused
      */
     public function published(string $contentId): Content
     {
         $content = Content::query()->find($contentId);
+
+        if ($content !== null && $content->status === 'published' && ! $content->trashed() && ! MeaningIndex::readableByAnyone($content)) {
+            throw new MeaningRefused(__('That item is private or protected by a password, so Teme keeps no meaning for it.'));
+        }
 
         if ($content === null || ! $this->index->wanted($content)) {
             throw new MeaningRefused(__('That item isn’t published, so Teme keeps no meaning for it. Send its text with nearText() instead.'));

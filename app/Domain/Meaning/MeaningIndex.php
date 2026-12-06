@@ -1,11 +1,12 @@
 <?php
 
 /**
- * What Teme keeps a vector for, and when (issue 948): published items of
- * searchable types, from their published revision, exactly when search
- * keeps their words. SearchText::sync() tells it of every change, so an item
- * that stops being published loses its vectors in the same Operation, and
- * one published queues its embedding after commit.
+ * What Teme keeps a vector for, and when (issue 948): only items a visitor
+ * who isn't signed in can read (published, public, no password) of
+ * searchable types, from their published revision. SearchText::sync() and
+ * ChangeVisibility tell it of every change, so an item that stops being
+ * readable by anyone loses its vectors in the same Operation, and one whose
+ * published text changed queues its embedding after commit.
  *
  * @package Teme
  * @since   next
@@ -17,6 +18,7 @@ declare(strict_types=1);
 namespace App\Domain\Meaning;
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Visibility;
 use App\Domain\Meaning\Jobs\EmbedContent;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Types\ContentType;
@@ -34,13 +36,15 @@ final readonly class MeaningIndex
         private EmbeddingStore $store,
         private ContentTypeRegistry $types,
         private SiteLanguage $language,
+        private MeaningRecipe $recipe,
     ) {}
 
     /**
-     * Called by SearchText::sync() in every content Operation's perform():
-     * forgets the vectors of an item no longer published, inside that
-     * Operation; queues an embedding, after commit, for one that is, while
-     * the feature is on. Sends nothing itself.
+     * Called by SearchText::sync() in every content Operation's perform(),
+     * and by ChangeVisibility: forgets the vectors of an item no longer
+     * readable by anyone, inside that Operation; queues an embedding, after
+     * commit, for one whose published text a space lacks, while the feature
+     * is on. Sends nothing itself.
      */
     public function changed(Content $content): void
     {
@@ -54,21 +58,60 @@ final readonly class MeaningIndex
             return;
         }
 
-        if (MeaningSection::on() && $this->store->writableSpaces() !== []) {
+        if (MeaningSection::on() && $this->stale($content)) {
             EmbedContent::soon((string) $content->id);
         }
     }
 
     /**
      * Returns whether an item should have a vector: live, published, with a
-     * published revision, of a type the site marks searchable.
+     * published revision, readable by anyone, of a type the site marks
+     * searchable.
      */
     public function wanted(Content $content): bool
+    {
+        return self::readableByAnyone($content)
+            && in_array((string) $content->type, $this->searchableTypes(), true);
+    }
+
+    /**
+     * Returns whether a visitor who isn't signed in can read an item: live,
+     * published, with a published revision, public and with no password. The
+     * one rule for what is sent in the background, as the store's reads ask.
+     */
+    public static function readableByAnyone(Content $content): bool
     {
         return ! $content->trashed()
             && $content->status === 'published'
             && $content->published_revision_id !== null
-            && in_array((string) $content->type, $this->searchableTypes(), true);
+            && $content->visibility === Visibility::Public;
+    }
+
+    /**
+     * Returns whether a space new publishes go to lacks the item's current
+     * text, so a draft save or a reindex of an unchanged item queues nothing.
+     */
+    private function stale(Content $content): bool
+    {
+        $spaces = $this->store->writableSpaces();
+
+        if ($spaces === []) {
+            return false;
+        }
+
+        $text = $this->recipe->textFor($content);
+
+        if ($text === '') {
+            return false;
+        }
+
+        foreach ($spaces as $space) {
+            if ($this->store->textHash($space->id, (string) $content->id) !== self::hash($text, $space)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -93,6 +136,7 @@ final readonly class MeaningIndex
             ->where('status', 'published')
             ->whereNull('deleted_at')
             ->whereNotNull('published_revision_id')
+            ->where('visibility', Visibility::Public->value)
             ->whereIn('type', $this->searchableTypes());
     }
 

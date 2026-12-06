@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Fixtures\Meaning;
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Operations\ChangeVisibility;
 use App\Domain\Contents\Operations\CreateDraft;
+use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
@@ -143,5 +145,14 @@ final class MeaningFixtures
     public static function trash(Content $content, User $actor): void
     {
         app(TrashContent::class)->execute(new ContentActionInput($content->id, (string) $actor->id));
+    }
+
+    /**
+     * Sets who may read an item, as the given person: public, private, or
+     * protected by a password.
+     */
+    public static function visibility(Content $content, User $actor, string $visibility, ?string $password = null): void
+    {
+        app(ChangeVisibility::class)->execute(new ChangeVisibilityInput($content->id, $visibility, $password, (string) $actor->id));
     }
 }
