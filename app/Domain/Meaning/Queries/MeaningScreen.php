@@ -106,7 +106,7 @@ final readonly class MeaningScreen
             ] : null,
             'kept' => $kept,
             // About what removing frees: each vector's floats, again for its index, and the row around them.
-            'freedBytes' => $kept * (4 * 2 * max($active?->dimensions ?? 0, $building?->dimensions ?? 0) + self::ROW_BYTES),
+            'freedBytes' => $kept * (4 * 2 * max($active === null ? 0 : $active->dimensions, $building === null ? 0 : $building->dimensions) + self::ROW_BYTES),
         ];
     }
 
