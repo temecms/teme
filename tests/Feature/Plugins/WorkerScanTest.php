@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Plugins\CodeScan;
 use App\Domain\Plugins\Workers\WorkerFinding;
+use App\Domain\Plugins\Workers\WorkerRules;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 /**
@@ -22,7 +23,7 @@ function carelessFindings(?string $file = null): array
 it('finds each worker-safety rule broken, by file, line and rule', function (string $file, array $expected): void {
     expect(carelessFindings($file))->toBe($expected);
 })->with([
-    'rule 1: a static property and a static variable, never a static method, static:: or new static' => ['src/Counter.php', [['src/Counter.php', 14, 1], ['src/Counter.php', 20, 1]]],
+    'rule 1: a static property and a static variable, never a static method, a static closure, static::, new static or instanceof static' => ['src/Counter.php', [['src/Counter.php', 15, 1], ['src/Counter.php', 21, 1]]],
     'rule 2: global, $GLOBALS, writes to $_SERVER and $_ENV, and putenv(), never a read' => ['src/Globals.php', [['src/Globals.php', 14, 2], ['src/Globals.php', 15, 2], ['src/Globals.php', 16, 2], ['src/Globals.php', 17, 2], ['src/Globals.php', 18, 2]]],
     'rule 3: the plugin’s own class writing a property after its constructor, never in it, nor another class' => ['src/Careless.php', [['src/Careless.php', 30, 3]]],
     'rule 5: Laravel’s shared state changed, never read' => ['src/Framework.php', [['src/Framework.php', 20, 5], ['src/Framework.php', 21, 5], ['src/Framework.php', 22, 5], ['src/Framework.php', 23, 5], ['src/Framework.php', 24, 5], ['src/Framework.php', 25, 5], ['src/Framework.php', 26, 5]]],
@@ -53,7 +54,7 @@ it('checks rule 3 only in the class the manifest names', function (): void {
     $findings = app(CodeScan::class)->read(PluginFixtures::path('careless'), PluginFixtures::composer('careless'), 'Tests\\Fixtures\\Plugins\\Careless\\Counter')['worker']->findings;
     $ownClass = array_values(array_filter($findings, fn (WorkerFinding $finding): bool => $finding->rule === WorkerFinding::CONSTRUCTOR_ONLY));
 
-    expect(array_map(fn (WorkerFinding $finding): array => [$finding->file, $finding->line], $ownClass))->toBe([['src/Counter.php', 23]]);
+    expect(array_map(fn (WorkerFinding $finding): array => [$finding->file, $finding->line], $ownClass))->toBe([['src/Counter.php', 24]]);
 });
 
 it('lists the direct dependencies core’s own vendor folder doesn’t hold as not checked', function (): void {
@@ -79,5 +80,18 @@ it('keeps today’s bounds, reading each file once in one pass', function (): vo
     expect($read['problems'])->toBe(['src/Large.php is larger than 1 MB, so Teme can’t check it.'])
         ->and($read['worker']->findings)->toBe([]);
 });
+
+it('finds no static variable where static names the class, a type or a closure', function (string $code): void {
+    $tokens = array_values(array_filter(PhpToken::tokenize("<?php\nclass Idiom extends Base\n{\n    public function make(object \$o): static\n    {\n        {$code}\n    }\n}\n"), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+
+    expect((new WorkerRules)->findIn($tokens, 'src/Idiom.php', null, WorkerRules::PLUGIN))->toBe([]);
+})->with([
+    'instanceof static, then new static' => ['return $o instanceof static ? $o : new static();'],
+    'new static' => ['return new static;'],
+    'static::' => ['return static::$made ?? static::make($o);'],
+    'a static return type' => ['return (fn (): static => $this)();'],
+    'static fn' => ['$make = static fn ($a) => $a; return $make($o);'],
+    'static function' => ['$make = static function ($a) { return $a; }; return $make($o);'],
+]);
 
 afterEach(fn () => PluginFixtures::forget());

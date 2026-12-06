@@ -147,8 +147,9 @@ final readonly class WorkerRules
     }
 
     /**
-     * Rule 1: `static` before a property's or a variable's name, never
-     * before a method, a closure, `::` or a type.
+     * Rule 1: `static` before a property's name in a class's body, or a
+     * `static $name` statement elsewhere; never `static` before a method, a
+     * closure, `::`, `new`, `instanceof` or as a type.
      *
      * @param  list<PhpToken>  $tokens
      *
@@ -156,13 +157,22 @@ final readonly class WorkerRules
      */
     private function statics(array $tokens, int $at, bool $inClassBody): ?array
     {
+        if (! $inClassBody) {
+            $before = $tokens[$at - 1] ?? null;
+            $startsStatement = $before === null || in_array($before->text, [';', '{', '}', ':'], true) || $before->is([T_OPEN_TAG, T_CLOSE_TAG, T_INLINE_HTML]);
+
+            return $startsStatement && ($tokens[$at + 1] ?? null)?->is(T_VARIABLE) === true
+                ? [WorkerFinding::STATICS, __('It keeps a value in a static variable.')]
+                : null;
+        }
+
         $count = count($tokens);
 
         for ($next = $at + 1; $next < $count; $next++) {
             $token = $tokens[$next];
 
             if ($token->is(T_VARIABLE)) {
-                return [WorkerFinding::STATICS, $inClassBody ? __('It keeps a value in a static property.') : __('It keeps a value in a static variable.')];
+                return [WorkerFinding::STATICS, __('It keeps a value in a static property.')];
             }
 
             if (! $token->is(self::BEFORE_NAME) && ! in_array($token->text, ['?', '|', '&'], true)) {
