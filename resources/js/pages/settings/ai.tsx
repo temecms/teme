@@ -1,6 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import AiSettingsController from '@/actions/App/Http/Admin/Settings/AiSettingsController';
+import { MeaningPanel } from '@/components/ai-settings/meaning-panel';
 import { MonthFigures } from '@/components/ai-settings/month-figures';
 import { ServiceTabs } from '@/components/ai-settings/service-panel';
 import { TaskRow } from '@/components/ai-settings/task-row';
@@ -216,6 +217,8 @@ export default function AiSettings(props: AiSettingsPage) {
                 ) : (
                     <AiForm {...props} />
                 )}
+                {/* After Limits, outside the form: its buttons change it, never Save (issue 948). */}
+                {props.enabled && <MeaningPanel meaning={props.meaning} />}
             </SettingsPage>
         </>
     );

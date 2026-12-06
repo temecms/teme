@@ -95,6 +95,40 @@ export type AiSettingsBlock =
     | AiFieldsBlock
     | AiPluginsBlock;
 
+/** One embedding model the Meaning section offers, and what the first run would cost with it. */
+export type AiMeaningModel = {
+    value: string;
+    label: string;
+    dimensions: number;
+    /** Micro-dollars, or null when the model has no price. */
+    costMicrounits: number | null;
+    tokens: number;
+};
+
+/** Settings › AI's Meaning section (issue 948). */
+export type AiMeaningSection = {
+    state: 'no-extension' | 'no-provider' | 'off' | 'running' | 'on';
+    guideUrl: string;
+    models: AiMeaningModel[];
+    model: string | null;
+    items: number;
+    budgetMicrounits: number | null;
+    progress: {
+        done: number;
+        wanted: number;
+        secondsLeft: number | null;
+        spendMicrounits: number;
+        waiting: 'budget' | 'rate-limited' | null;
+    } | null;
+    paused: boolean;
+    ready: {
+        items: number;
+        model: string;
+        monthSpendMicrounits: number;
+    } | null;
+    kept: number;
+};
+
 export type AiSettingsPage =
     | { enabled: false }
     | {
@@ -109,4 +143,5 @@ export type AiSettingsPage =
           secrets: Record<string, SecretStatus>;
           media: Record<string, CardMedia | null>;
           version: number;
+          meaning: AiMeaningSection;
       };
