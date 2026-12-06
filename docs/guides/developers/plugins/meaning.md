@@ -40,7 +40,10 @@ $near = $this->meaning->nearItem($itemId, new NearRequest(limit: 5, types: ['pos
 - `minSimilarity` leaves out hits below it.
 - `stale` says the hit's vector was made from an older revision than the one published now. Teme makes a new one after each publish.
 
-A draft's ID is refused with `MeaningRefused`. To compare a draft, send its text with `nearText()`.
+- `excludeIds` holds at most 500 IDs; `NearRequest` refuses more.
+- Any failure other than a refusal, such as the database's, is recorded as a fault and answers no hits, so a page never fails because of it.
+
+A draft's ID is refused with `MeaningRefused`, and so is the ID of an item that is private or protected by a password: Teme keeps vectors only of items anyone can read. To compare a draft, send its text with `nearText()`.
 
 ## Score a pool
 
@@ -61,6 +64,7 @@ $scored = $this->meaning->scoreText($draftText, 'similar', $candidateIds, $perso
 
 - `language` null means the site's default language.
 - Only about the first 2,000 tokens of the text are sent.
+- The text is sent as a query, so a provider whose models embed questions and articles differently, such as Cohere or Voyage AI, uses its query form.
 
 Before anything is sent, `MeaningRefused` is thrown when the call is inside a database transaction, the text is empty, the plugin has no embeddings task or doesn't declare this one, the person isn't the one the work acts for or may not use AI, or the task's model isn't the one the items were learned with. Nothing is recorded and nothing is spent.
 

@@ -13,8 +13,8 @@ It needs the `vector` extension in the database. Adding it is one command, run o
 
 ## What is sent
 
-- **Published items only.** For each published item of a type the site searches, Teme sends its title, its SEO description or else its excerpt, the names of its categories and tags, and its published body's plain text, cut at about 2,000 tokens.
-- **Never a draft in the background.** A draft's text is sent only when a person uses a plugin that sends it, and that request is recorded under the plugin.
+- **Only items anyone can read.** For each item that is published, public and not protected by a password, of a type the site searches, Teme sends its title, its SEO description or else its excerpt, the names of its categories and tags, and its published body's plain text, cut at about 2,000 tokens.
+- **Never a draft, a private item or a password-protected one in the background.** A draft's text is sent only when a person uses a plugin that sends it, and that request is recorded under the plugin. Making an item private, or giving it a password, deletes its numbers at once; making it public again sends it again.
 - **After each publish.** Teme sends the item again only when that text changed. Unpublishing or trashing an item deletes its numbers at once, with nothing sent.
 
 ## What it costs
@@ -38,4 +38,8 @@ Switch it off in the Meaning section. Teme asks each time:
 - **Keep what Teme has learned.** Switching back on is instant and free, apart from the items published while it was off.
 - **Remove it.** The numbers are deleted, and starting again costs the first run again.
 
-A model change builds a new set beside the old one, and the old one is deleted seven days after the new one is complete.
+A model change builds a new set beside the old one, and a daily clean-up deletes the old one seven days after the new one is complete. A set still being built when the model changes again is deleted at once.
+
+## When it stops
+
+If the AI provider can't be reached with the chosen model, or answers with an error, the first run stops instead of waiting forever. What is done is kept, and the Meaning section says why, with Try again.
