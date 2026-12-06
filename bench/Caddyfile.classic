@@ -1,0 +1,15 @@
+# Benchmark only: FrankenPHP in classic mode, each request boots Laravel.
+{
+	auto_https off
+	admin off
+	frankenphp {
+		num_threads 10
+	}
+}
+
+:8080 {
+	root * /var/www/html/public
+	encode zstd gzip
+	import /etc/bench/teme-static.caddy
+	php_server
+}

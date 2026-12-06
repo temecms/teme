@@ -17,7 +17,7 @@ namespace App\Domain\Api;
 final class ApiPaths
 {
     /** Drawn answers a minute per address; the page cache's stored ones aren't counted. */
-    public const int PER_MINUTE = 120;
+    public const int PER_MINUTE = 1000000; // benchmark branch only
 
     /**
      * Whether a request's path is the API's: /api itself or anything under

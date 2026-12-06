@@ -1,0 +1,26 @@
+# Benchmark only: FrankenPHP worker mode through Laravel Octane's worker
+# script: Laravel boots once per worker and stays in memory.
+{
+	auto_https off
+	admin off
+	frankenphp {
+		num_threads 10
+		worker {
+			file /var/www/html/public/frankenphp-worker.php
+			num 10
+			env APP_BASE_PATH /var/www/html
+			env MAX_REQUESTS 500
+		}
+	}
+}
+
+:8080 {
+	root * /var/www/html/public
+	encode zstd gzip
+	import /etc/bench/teme-static.caddy
+	php_server {
+		index frankenphp-worker.php
+		try_files {path} frankenphp-worker.php
+		resolve_root_symlink
+	}
+}

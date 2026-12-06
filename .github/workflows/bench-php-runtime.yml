@@ -1,0 +1,44 @@
+# Benchmark only (branch bench/php-runtime, never merged to main): Teme served
+# by nginx + PHP-FPM, FrankenPHP classic, and FrankenPHP + Octane worker mode,
+# each with 2 CPUs and 1 GB against the same seeded PostgreSQL.
+name: bench php runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [bench/php-runtime]
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the three images
+        run: |
+          docker build --pull --platform linux/amd64 --tag teme:fpm .
+          docker build --platform linux/amd64 -f bench/frankenphp.Dockerfile --build-arg APP_IMAGE=teme:fpm --tag teme:franken .
+          docker build --platform linux/amd64 -f bench/frankenphp.Dockerfile --build-arg APP_IMAGE=teme:fpm --build-arg OCTANE=1 --tag teme:octane .
+          docker images | grep teme
+
+      - name: Run the benchmark
+        env:
+          OUT: ${{ github.workspace }}/bench-out
+        run: bash bench/run.sh
+
+      - name: Write the summary
+        if: always()
+        run: |
+          [ -f bench-out/results.md ] && cat bench-out/results.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: bench-php-runtime
+          path: bench-out/
+          if-no-files-found: ignore
