@@ -33,6 +33,7 @@ use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\RequestMemos;
 use App\Domain\Plugins\Seams\ContributionsCheck;
 use App\Domain\Plugins\Seams\DispatcherSubscriptions;
 use App\Domain\Plugins\Seams\HookSubscriptions;
@@ -54,6 +55,10 @@ use App\Domain\Status\Checks\PluginsRunning;
 use App\Domain\Status\Checks\ProviderChoiceGone;
 use App\Domain\Status\StatusChecks;
 use Illuminate\Console\Application as Console;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 final class PluginServiceProvider extends ServiceProvider
@@ -82,6 +87,8 @@ final class PluginServiceProvider extends ServiceProvider
         // Scoped: finds the image service's driver once a request or job.
         $this->app->scoped(ImageServices::class);
         $this->app->scoped(PluginStyleUsage::class);
+        // Scoped: what each plugin's RequestMemo keeps, emptied in boot() too (issue 946).
+        $this->app->scoped(RequestMemos::class);
 
         $this->app->singleton(HookSubscriptions::class, DispatcherSubscriptions::class);
 
@@ -109,6 +116,14 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->make(StatusChecks::class)->register(GatesUnseenPages::class);
         // Speed limits with no fast counter, mistyped allowed addresses, and rules that can't be read (issue 357).
         $this->app->make(StatusChecks::class)->register(GatesHealth::class);
+
+        // A plugin's RequestMemo lasts one request or one job, even where the
+        // process forgets no scoped instance between them, as a sync job
+        // inside a request or a test's second request (issue 946).
+        $forget = fn () => $this->app->forgetInstance(RequestMemos::class);
+        Event::listen(RequestHandled::class, $forget);
+        Event::listen(JobProcessing::class, $forget);
+        Event::listen(JobProcessed::class, $forget);
 
         // The console is built after every provider has booted, so by then each plugin that started has kept its commands.
         if ($this->app->runningInConsole()) {

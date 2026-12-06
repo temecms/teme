@@ -91,6 +91,7 @@ use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Sitemaps\SitemapPartsReader;
+use Teme\Contracts\Support\RequestMemo;
 use Teme\Contracts\Taxonomy\TermWriter;
 
 final readonly class PluginDoors implements PluginServices
@@ -185,6 +186,8 @@ final readonly class PluginDoors implements PluginServices
         $offered[SiteInfo::class] = $this->site;
         // Reads nothing and writes nothing, so every plugin is given it.
         $offered[HtmlToDocument::class] = $this->html;
+        // Its own values until the request or job ends, so it keeps none in a property (issue 946).
+        $offered[RequestMemo::class] = new PluginRequestMemo($code);
 
         // Its own settings group only, for the person its work runs for (docs/proposals/plugin-sockets-1.md).
         $settings = $this->registry->find($name)?->manifest?->contributes()['settings'] ?? null;
