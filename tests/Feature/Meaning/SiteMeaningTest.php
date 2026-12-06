@@ -19,6 +19,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Teme\Contracts\Meaning\MeaningRefused;
 use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearRequest;
@@ -169,4 +170,26 @@ it('gives the door only to a plugin granted meaning.read, and refuses a plugin t
 
     expect(app(ManifestValidator::class)->errors($manifest, PluginFixtures::path('nearby'), PluginFixtures::composer('nearby')))
         ->toContain('Tests\Fixtures\Plugins\Nearby\NearbyPlugin asks for SiteMeaning, but the plugin doesn’t ask for meaning.read.');
+});
+
+it('takes 500 excluded IDs, leaving the item itself out too, and refuses 501 with a plain sentence (issue 948)', function (): void {
+    $many = array_map(fn (int $number): string => sprintf('00000000-0000-0000-0000-%012d', $number), range(1, 499));
+
+    $near = $this->door->nearItem($this->tomatoes->id, new NearRequest(limit: 3, excludeIds: [...$many, $this->peppers->id]));
+
+    expect(array_map(fn (NearHit $hit): string => $hit->contentId, $near->hits))->not->toContain($this->tomatoes->id)
+        ->and(array_map(fn (NearHit $hit): string => $hit->contentId, $near->hits))->not->toContain($this->peppers->id)
+        ->and($near->hits)->toHaveCount(2)
+        ->and(max(array_map(count(...), $this->store->excludedAsked)))->toBeLessThanOrEqual(NearRequest::MOST_EXCLUDED)
+        ->and(fn () => new NearRequest(excludeIds: [...$many, 'one', 'two']))->toThrow(InvalidArgumentException::class, 'A request for nearby items leaves out at most 500 items.');
+});
+
+it('gives no hits, never an error, when the store fails on a page, and records the fault (issue 948)', function (): void {
+    $this->store->readsFail = true;
+    Exceptions::fake();
+
+    expect($this->door->nearItem($this->tomatoes->id, new NearRequest)->hits)->toBe([])
+        ->and($this->door->scoreItems($this->tomatoes->id, [$this->peppers->id])->hits)->toBe([]);
+
+    Exceptions::assertReported(RuntimeException::class);
 });

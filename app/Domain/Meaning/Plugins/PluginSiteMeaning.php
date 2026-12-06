@@ -24,16 +24,20 @@ use App\Domain\Meaning\EmbeddingSpace;
 use App\Domain\Meaning\MeaningReader;
 use App\Domain\Plugins\Doors\ActingPerson;
 use App\Domain\Users\Actors;
+use Closure;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Teme\Contracts\Ai\AiEmbed;
 use Teme\Contracts\Ai\AiRefused;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Meaning\MeaningRefused;
 use Teme\Contracts\Meaning\MeaningStatus;
+use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearHits;
 use Teme\Contracts\Meaning\NearRequest;
 use Teme\Contracts\Meaning\SiteMeaning;
+use Throwable;
 
 /**
  * SiteMeaning for one plugin, with its embeddings door when it has one.
@@ -58,37 +62,73 @@ final readonly class PluginSiteMeaning implements SiteMeaning
 
     public function nearItem(string $contentId, NearRequest $request): NearHits
     {
-        $space = $this->reader()->readable();
+        return $this->onPage(function () use ($contentId, $request): NearHits {
+            $space = $this->reader()->readable();
 
-        if ($space === null) {
-            return new NearHits([], '');
-        }
+            if ($space === null) {
+                return new NearHits([], '');
+            }
 
-        $content = $this->reader()->published($contentId);
-        $vector = $this->reader()->vectorOf($space, $contentId);
+            $content = $this->reader()->published($contentId);
+            $vector = $this->reader()->vectorOf($space, $contentId);
 
-        if ($vector === null) {
-            return new NearHits([], $space->name());
-        }
+            if ($vector === null) {
+                return new NearHits([], $space->name());
+            }
 
-        $leaveOut = new NearRequest($request->limit, $request->types, $request->language, [...$request->excludeIds, $contentId], $request->minSimilarity);
+            $language = $request->language ?? $this->reader()->languageOf($content);
 
-        return $this->reader()->nearVector($space, $vector, $request->language ?? $this->reader()->languageOf($content), $leaveOut);
+            // The item itself is left out: in the request while it has room, else from one more hit asked for.
+            if (in_array($contentId, $request->excludeIds, true) || count($request->excludeIds) < NearRequest::MOST_EXCLUDED) {
+                $leaveOut = new NearRequest($request->limit, $request->types, $request->language, array_values(array_unique([...$request->excludeIds, $contentId])), $request->minSimilarity);
+
+                return $this->reader()->nearVector($space, $vector, $language, $leaveOut);
+            }
+
+            $oneMore = new NearRequest(min($request->limit + 1, NearRequest::MOST), $request->types, $request->language, $request->excludeIds, $request->minSimilarity);
+            $near = $this->reader()->nearVector($space, $vector, $language, $oneMore);
+            $hits = array_values(array_filter($near->hits, fn (NearHit $hit): bool => $hit->contentId !== $contentId));
+
+            return new NearHits(array_slice($hits, 0, $request->limit), $near->space);
+        });
     }
 
     public function scoreItems(string $contentId, array $candidateIds): NearHits
     {
         self::checkCandidates($candidateIds);
-        $space = $this->reader()->readable();
 
-        if ($space === null) {
+        return $this->onPage(function () use ($contentId, $candidateIds): NearHits {
+            $space = $this->reader()->readable();
+
+            if ($space === null) {
+                return new NearHits([], '');
+            }
+
+            $this->reader()->published($contentId);
+            $vector = $this->reader()->vectorOf($space, $contentId);
+
+            return $vector === null ? new NearHits([], $space->name()) : $this->reader()->scoreVector($space, $vector, $candidateIds);
+        });
+    }
+
+    /**
+     * Runs a read a page may make: a refusal of what the plugin asked
+     * still throws, but any other failure, such as the store's, is
+     * recorded as a fault and answers no hits, so it never fails the page.
+     *
+     * @param  Closure(): NearHits  $read
+     */
+    private function onPage(Closure $read): NearHits
+    {
+        try {
+            return $read();
+        } catch (MeaningRefused $refused) {
+            throw $refused;
+        } catch (Throwable $failure) {
+            Context::scope(fn () => report($failure), ['plugin' => $this->code, 'socket' => SiteMeaning::class]);
+
             return new NearHits([], '');
         }
-
-        $this->reader()->published($contentId);
-        $vector = $this->reader()->vectorOf($space, $contentId);
-
-        return $vector === null ? new NearHits([], $space->name()) : $this->reader()->scoreVector($space, $vector, $candidateIds);
     }
 
     public function nearText(string $text, string $task, NearRequest $request, string $actingPersonId): NearHits
