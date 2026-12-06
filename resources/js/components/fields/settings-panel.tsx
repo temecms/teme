@@ -7,6 +7,8 @@ type Props = {
     title?: string;
     /** The heading's one muted line. */
     description?: string;
+    /** Drawn beside the heading, such as a status badge. */
+    aside?: ReactNode;
     /** A form's fields are a fieldset; a panel with none is a section. */
     as?: 'fieldset' | 'section';
     /** A Save of the panel's own, in its footer. */
@@ -57,6 +59,7 @@ export function SettingsPanelFooter({ children }: { children: ReactNode }) {
 export function SettingsPanel({
     title,
     description,
+    aside,
     as = 'fieldset',
     footer,
     label,
@@ -69,12 +72,24 @@ export function SettingsPanel({
     const lineId = useId();
     const heading = title !== undefined && (
         <>
-            <h2
-                id={headingId}
-                className="text-lead text-ink font-semibold text-balance"
-            >
-                {title}
-            </h2>
+            {aside === undefined ? (
+                <h2
+                    id={headingId}
+                    className="text-lead text-ink font-semibold text-balance"
+                >
+                    {title}
+                </h2>
+            ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                    <h2
+                        id={headingId}
+                        className="text-lead text-ink font-semibold text-balance"
+                    >
+                        {title}
+                    </h2>
+                    {aside}
+                </div>
+            )}
             {description !== undefined && (
                 <p
                     id={lineId}

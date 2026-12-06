@@ -82,6 +82,7 @@ use App\Http\Admin\Settings\DiscussionSettingsController;
 use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
+use App\Http\Admin\Settings\MeaningController;
 use App\Http\Admin\Settings\PluginWebsitesController;
 use App\Http\Admin\Settings\SearchAndSocialController;
 use App\Http\Admin\Settings\SettingsController;
@@ -393,6 +394,10 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:settings.ai.manage')->group(function (): void {
             Route::get('settings/ai', [AiSettingsController::class, 'show'])->name('settings.ai');
             Route::put('settings/ai', [AiSettingsController::class, 'update'])->name('settings.ai.update');
+            // The Meaning section's buttons, each its own Operation (issue 948).
+            Route::post('settings/ai/meaning/start', [MeaningController::class, 'start'])->name('settings.ai.meaning.start');
+            Route::post('settings/ai/meaning/pause', [MeaningController::class, 'pause'])->name('settings.ai.meaning.pause');
+            Route::post('settings/ai/meaning/off', [MeaningController::class, 'off'])->name('settings.ai.meaning.off');
         });
 
         // Before settings/{group} too: Settings › Fediverse (I-058), each

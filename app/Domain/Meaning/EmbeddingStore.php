@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Meaning;
 
+use DateTimeInterface;
 use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearRequest;
 
@@ -125,4 +126,12 @@ interface EmbeddingStore
      * Returns how many published items have a vector in a space.
      */
     public function countIn(int $spaceId): int;
+
+    /**
+     * Returns the IDs of the spaces retired before a time, for the daily
+     * sweep that drops them (issue 948).
+     *
+     * @return list<int>
+     */
+    public function retiredBefore(DateTimeInterface $before): array;
 }

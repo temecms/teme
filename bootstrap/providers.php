@@ -27,6 +27,7 @@ use App\Providers\JsonLdServiceProvider;
 use App\Providers\LanguageServiceProvider;
 use App\Providers\ManageApiServiceProvider;
 use App\Providers\MeaningServiceProvider;
+use App\Providers\MeaningIndexServiceProvider;
 use App\Providers\MediaServiceProvider;
 use App\Providers\MetadataSuggestionsServiceProvider;
 use App\Providers\NavigationServiceProvider;
@@ -107,4 +108,6 @@ return [
     ManageApiServiceProvider::class,
     FediverseServiceProvider::class,
     FediversePublishingServiceProvider::class,
+
+    MeaningIndexServiceProvider::class,
 ];
