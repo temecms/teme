@@ -137,11 +137,19 @@ When it fails, the message names the check, the address and what it saw:
 | The people check | an answer shows A's or B's name or email, or A's marker, to someone else | Your plugin kept a person, or something about them, from one request and used it in the next. Ask for the person each time. |
 | The plugin check | a property of your plugin object differs at the end from what it was after the warm-up | Your plugin writes a property after its constructor. Keep only what Teme handed the constructor. |
 | The statics check | a static property of a class your plugin loaded differs at the end from what it was after the warm-up | A static kept something between requests. Use no static properties or static variables. |
+| The shared-state check | a configuration value, the names the container binds, or the number of listeners an event has differs at the end from what it was after the warm-up | Your plugin changes Laravel's state, which every request shares, while answering a request: `Config::set()`, `Event::listen()`, a container binding. Do that once, when your plugin starts, or not at all. |
 | The memory check | memory in use grew by 1 MB or more over the run | Something keeps growing from request to request. Close what you open, and move large work to a job. |
 
 A server error on any address fails it too, since nothing there was checked.
 
-What it proves is limited to what the run did. The people are handed to Teme for each request as signed in, rather than read from a session cookie, so it says nothing about sessions. Your plugin's properties are compared deeply for your own classes and plain data, and by identity for other objects. And it only sees the code your addresses reached: an address you leave out is not checked.
+The memory in use is read after a garbage collection, twice, and the lower reading counts, so one late free doesn't fail a run.
+
+What the kit can't see:
+
+- anything on an address you didn't give it: only the code your addresses reached is run;
+- state a closure holds by reference (`use (&$seen)`), which no property or static shows;
+- what lives inside objects that aren't your plugin's own: those are compared by identity, not by what they hold;
+- sessions: the people are handed to Teme for each request as signed in, rather than read from a session cookie.
 
 ## What the kit promises
 

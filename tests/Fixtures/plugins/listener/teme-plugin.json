@@ -1,0 +1,11 @@
+{
+    "manifest": 1,
+    "name": "tests/listener",
+    "code": "listener",
+    "label": "Listener",
+    "description": "A plugin the worker-safety tests enable, which adds an event listener each time it is asked about a page.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Listener\\Listener",
+    "capabilities": ["pages.head"]
+}

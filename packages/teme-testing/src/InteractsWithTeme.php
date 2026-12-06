@@ -116,8 +116,9 @@ trait InteractsWithTeme
      * $requests more. Fails the test, naming the check and the address,
      * when an answer shows one person another's name, email or a marker in
      * A's data, or when, after the run, a running plugin's properties, a
-     * static of a class a plugin loaded, or the memory in use (by $memory
-     * bytes or more) isn't what it was after the warm-up.
+     * static of a class a plugin loaded, Laravel's shared configuration,
+     * bindings or listeners, or the memory in use (by $memory bytes or
+     * more) isn't what it was after the warm-up.
      *
      * @param  list<string>  $paths
      *

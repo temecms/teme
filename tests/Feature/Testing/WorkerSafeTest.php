@@ -74,6 +74,25 @@ it('fails the plugin check for a plugin that writes a property after its constru
         ->not->toContain('the memory check');
 });
 
+it('fails the shared-state check for a plugin that changes the configuration while answering a request', function (): void {
+    $this->plugin(PluginFixtures::path('configurer'))->enable();
+
+    $failure = workerSafeFailure(fn () => $this->assertWorkerSafe(['/', $this->article], requests: 30));
+
+    expect($failure)->toContain("the shared-state check: the configuration's configurer.asked was ")
+        ->toContain('It first changed on a request for /')
+        ->not->toContain('the plugin check');
+});
+
+it('fails the shared-state check for a plugin that adds an event listener while answering a request', function (): void {
+    $this->plugin(PluginFixtures::path('listener'))->enable();
+
+    $failure = workerSafeFailure(fn () => $this->assertWorkerSafe(['/', $this->article], requests: 30));
+
+    expect($failure)->toContain('the shared-state check: the listeners to listener.page-drawn was ')
+        ->toContain(' of them at the end. It first changed on a request for /');
+});
+
 it('passes a clean plugin', function (): void {
     $this->plugin(PluginFixtures::path('tidy'))->enable();
 

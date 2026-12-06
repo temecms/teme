@@ -22,9 +22,11 @@ use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Log\LogManager;
 use Illuminate\Session\SessionManager;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -71,8 +73,8 @@ final class WorkerRun
      * Runs $warmUp requests, then $requests more, A, B and an anonymous
      * reader taking turns on each address; fails the test at the first
      * answer that shows one person another's data, and at the end when a
-     * running plugin's object, a static of a plugin's class or the memory
-     * in use isn't what it was after the warm-up.
+     * running plugin's object, a static of a plugin's class, Laravel's
+     * shared state or the memory in use isn't what it was after the warm-up.
      *
      * @param  list<string>  $paths
      */
@@ -91,8 +93,8 @@ final class WorkerRun
 
         $this->forgetBetweenRequests();
 
-        $objects = $statics = [];
-        $objectsChangedAt = $staticsChangedAt = null;
+        $objects = $statics = $shared = [];
+        $objectsChangedAt = $staticsChangedAt = $sharedChangedAt = null;
         $memoryAtStart = 0;
         /** @var array<string, int> $growthByPath */
         $growthByPath = [];
@@ -107,10 +109,12 @@ final class WorkerRun
             if ($number + 1 === $warmUp || ($warmUp === 0 && $number === 0)) {
                 $objects = $this->objects();
                 $statics = $this->statics();
+                $shared = $this->shared();
                 $memoryAtStart = $this->memory();
             } elseif ($number + 1 > $warmUp) {
                 $objectsChangedAt ??= $this->changed($objects, $this->objects()) === [] ? null : $path;
                 $staticsChangedAt ??= $this->changed($statics, $this->statics()) === [] ? null : $path;
+                $sharedChangedAt ??= $this->changed($shared, $this->shared()) === [] ? null : $path;
                 $before = $memoryAtStart + array_sum($growthByPath);
                 $growthByPath[$path] = ($growthByPath[$path] ?? 0) + $this->memory() - $before;
             }
@@ -125,6 +129,10 @@ final class WorkerRun
 
         foreach ($this->changed($statics, $this->statics()) as $property => [$was, $is]) {
             $broken[] = "the statics check: {$property} was {$was} after the warm-up and {$is} at the end. It first changed on a request for {$staticsChangedAt}.";
+        }
+
+        foreach ($this->changed($shared, $this->shared()) as $what => [$was, $is]) {
+            $broken[] = "the shared-state check: {$what} was {$was} after the warm-up and {$is} at the end. It first changed on a request for {$sharedChangedAt}.";
         }
 
         if ($grown >= $memory) {
@@ -227,6 +235,32 @@ final class WorkerRun
             $this->second => $a,
             default => [...$a, ...$b],
         };
+    }
+
+    /**
+     * Laravel's state every request shares: each configuration value, the
+     * names the container binds, and how many listeners each event has.
+     *
+     * @return array<string, string>
+     */
+    private function shared(): array
+    {
+        $found = [];
+
+        foreach (Arr::dot(config()->all()) as $key => $value) {
+            $seen = [];
+            $found["the configuration's {$key}"] = $this->fingerprint($value, 0, $seen);
+        }
+
+        foreach (array_keys(app()->getBindings()) as $abstract) {
+            $found["the container's binding for {$abstract}"] = 'bound';
+        }
+
+        foreach (app(Dispatcher::class)->getRawListeners() as $event => $listeners) {
+            $found["the listeners to {$event}"] = count($listeners).' of them';
+        }
+
+        return $found;
     }
 
     /**
@@ -453,13 +487,16 @@ final class WorkerRun
     }
 
     /**
-     * The memory in use once every cycle PHP can free is freed.
+     * The memory in use once every cycle PHP can free is freed: the lower
+     * of two readings, each after a collection, so one late free doesn't count.
      */
     private function memory(): int
     {
         gc_collect_cycles();
+        $first = memory_get_usage();
+        gc_collect_cycles();
 
-        return memory_get_usage();
+        return min($first, memory_get_usage());
     }
 
     private static function who(?Person $viewer): string
