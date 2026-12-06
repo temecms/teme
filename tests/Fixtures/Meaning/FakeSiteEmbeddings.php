@@ -14,7 +14,7 @@ use Teme\Contracts\Ai\SiteEmbeddings;
  */
 final class FakeSiteEmbeddings implements SiteEmbeddings
 {
-    /** @var list<array{task: string, texts: list<string>, person: string}> */
+    /** @var list<array{task: string, texts: list<string>, person: string, inputType: string}> */
     public array $sent = [];
 
     public function __construct(
@@ -25,7 +25,7 @@ final class FakeSiteEmbeddings implements SiteEmbeddings
 
     public function embed(AiEmbed $embed, string $actingPersonId): AiEmbeddings
     {
-        $this->sent[] = ['task' => $embed->task, 'texts' => $embed->texts, 'person' => $actingPersonId];
+        $this->sent[] = ['task' => $embed->task, 'texts' => $embed->texts, 'person' => $actingPersonId, 'inputType' => $embed->inputType];
 
         return new AiEmbeddings(
             array_map(fn (string $text): array => FakeEmbeddings::vector($text, $this->dimensions), $embed->texts),

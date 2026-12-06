@@ -20,6 +20,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Teme\Contracts\Ai\AiEmbed;
 use Teme\Contracts\Meaning\MeaningRefused;
 use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearRequest;
@@ -100,7 +101,9 @@ it('finds the items nearest a text through the plugin’s embeddings task, keepi
     expect($near->hits[0]->contentId)->toBe($this->tomatoes->id)
         ->and($again->hits[0]->contentId)->toBe($this->tomatoes->id)
         ->and($this->embeddings->sent)->toHaveCount(1)
-        ->and($this->embeddings->sent[0]['task'])->toBe('similar');
+        ->and($this->embeddings->sent[0]['task'])->toBe('similar')
+        // A text compared is a query, where the provider embeds the two differently (issue 948).
+        ->and($this->embeddings->sent[0]['inputType'])->toBe(AiEmbed::QUERY);
 });
 
 it('refuses a text before anything is sent or written, and says why', function (Closure $arrange, string $task, string $why): void {

@@ -216,7 +216,7 @@ final readonly class PluginSiteMeaning implements SiteMeaning
         }
 
         try {
-            $made = $this->embeddings->embed(new AiEmbed($task, [$text]), $actingPersonId);
+            $made = $this->embeddings->embed(new AiEmbed($task, [$text], AiEmbed::QUERY), $actingPersonId);
         } catch (AiRefused $refused) {
             throw new MeaningRefused($refused->getMessage());
         }
