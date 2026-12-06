@@ -26,6 +26,7 @@ use App\Providers\InsertionsServiceProvider;
 use App\Providers\JsonLdServiceProvider;
 use App\Providers\LanguageServiceProvider;
 use App\Providers\ManageApiServiceProvider;
+use App\Providers\MeaningServiceProvider;
 use App\Providers\MediaServiceProvider;
 use App\Providers\MetadataSuggestionsServiceProvider;
 use App\Providers\NavigationServiceProvider;
@@ -66,6 +67,8 @@ return [
     ToolsServiceProvider::class,
 
     BackupServiceProvider::class,
+
+    MeaningServiceProvider::class,
 
     FeedsServiceProvider::class,
 
