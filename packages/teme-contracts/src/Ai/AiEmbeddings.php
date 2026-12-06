@@ -5,7 +5,7 @@
  * dimensions; the tokens; the cost when known; and the request's record.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Ai;
  * dimensions that made them; the tokens; the cost when known; and the ID of
  * the request's record in AI activity.
  *
- * @since next
+ * @since 1.19.0
  */
 final readonly class AiEmbeddings
 {
@@ -26,7 +26,7 @@ final readonly class AiEmbeddings
      * @param  list<list<float>>  $vectors  one for each text sent, in the same order
      * @param  int|null  $costMicrounits  in whole micro-dollars; null when the model has no price
      *
-     * @since next
+     * @since 1.19.0
      */
     public function __construct(
         public array $vectors,

@@ -6,7 +6,7 @@
  * one named. The run goes on in the queue.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

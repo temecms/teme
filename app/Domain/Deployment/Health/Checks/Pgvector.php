@@ -7,7 +7,7 @@
  * pgvector is optional, so its absence is only noted. It reads the catalog only.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

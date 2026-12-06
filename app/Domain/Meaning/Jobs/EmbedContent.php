@@ -8,7 +8,7 @@
  * or a budget reached, puts it back on the queue for later.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

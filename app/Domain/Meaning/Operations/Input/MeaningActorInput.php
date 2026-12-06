@@ -4,7 +4,7 @@
  * Who pauses the run that learns the published items (issue 948).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

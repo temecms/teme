@@ -4,7 +4,7 @@
  * The model to learn the published items with, and who starts it (issue 948).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

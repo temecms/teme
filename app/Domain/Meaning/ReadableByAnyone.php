@@ -8,7 +8,7 @@
  * and a test holds them to it on a table of cases.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

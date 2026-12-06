@@ -6,7 +6,7 @@
  * and the doctor's word on whether pgvector is there.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * site's monthly AI budget is reached.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

@@ -4,7 +4,7 @@
  * One published item and how close it is in meaning.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -15,7 +15,7 @@ namespace Teme\Contracts\Meaning;
 /**
  * One published item and how close it is in meaning.
  *
- * @since next
+ * @since 1.19.0
  */
 final readonly class NearHit
 {
@@ -23,7 +23,7 @@ final readonly class NearHit
      * @param  float  $similarity  cosine similarity, -1 to 1, higher is closer
      * @param  bool  $stale  whether its vector was made from an older revision than the one published now
      *
-     * @since next
+     * @since 1.19.0
      */
     public function __construct(
         public string $contentId,

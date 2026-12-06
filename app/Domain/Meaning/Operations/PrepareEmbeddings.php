@@ -7,7 +7,7 @@
  * changes nothing. php artisan teme:embeddings:prepare runs it.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

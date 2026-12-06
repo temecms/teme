@@ -6,7 +6,7 @@
  * and tags, then the published body's plain text, cut at about 2,000 tokens.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

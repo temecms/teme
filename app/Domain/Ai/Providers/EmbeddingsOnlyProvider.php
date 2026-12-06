@@ -6,7 +6,7 @@
  * other model, and never a chat request.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

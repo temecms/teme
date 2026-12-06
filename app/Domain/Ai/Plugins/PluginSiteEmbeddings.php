@@ -11,7 +11,7 @@
  * a request refused before sending costs nothing and is not recorded.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

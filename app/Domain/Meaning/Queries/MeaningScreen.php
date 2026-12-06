@@ -6,7 +6,7 @@
  * how a running one is going, and what is learned when it is on.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

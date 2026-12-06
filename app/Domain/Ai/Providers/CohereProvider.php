@@ -6,7 +6,7 @@
  * its embeddings request holds, and the dimensions it is told to make.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

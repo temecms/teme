@@ -5,7 +5,7 @@
  * is kept, the run stops before its next batch, and Start carries it on.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

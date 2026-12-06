@@ -5,7 +5,7 @@
  * language, which to leave out, and how close they must be.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -19,21 +19,21 @@ use InvalidArgumentException;
  * What a plugin asks for nearby items: how many, of which types, in which
  * language, which to leave out, and how close they must be.
  *
- * @since next
+ * @since 1.19.0
  */
 final readonly class NearRequest
 {
     /**
      * The most hits one request may ask for.
      *
-     * @since next
+     * @since 1.19.0
      */
     public const int MOST = 50;
 
     /**
      * The most items one request may leave out.
      *
-     * @since next
+     * @since 1.19.0
      */
     public const int MOST_EXCLUDED = 500;
 
@@ -46,7 +46,7 @@ final readonly class NearRequest
      *
      * @throws InvalidArgumentException for a value outside these bounds
      *
-     * @since next
+     * @since 1.19.0
      */
     public function __construct(
         public int $limit = 10,

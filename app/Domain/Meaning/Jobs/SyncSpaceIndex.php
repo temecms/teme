@@ -9,7 +9,7 @@
  * time, and one runs at a time, so a second never drops a build in progress.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

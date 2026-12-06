@@ -7,7 +7,7 @@
  * the run has been through to the end, becomes the active one, and the one it replaces is deleted by the daily sweep seven days later.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

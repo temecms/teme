@@ -6,7 +6,7 @@
  * from different models can't be compared (issue 948).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

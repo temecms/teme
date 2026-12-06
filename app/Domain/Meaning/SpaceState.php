@@ -5,7 +5,7 @@
  * one reads use, or kept for a while after a newer one took over.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

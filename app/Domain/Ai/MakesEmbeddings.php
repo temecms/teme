@@ -7,7 +7,7 @@
  * that makes none needs nothing new.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

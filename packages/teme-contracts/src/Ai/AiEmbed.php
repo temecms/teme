@@ -4,7 +4,7 @@
  * One request for vectors: the plugin's declared task, and up to 100 texts.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
@@ -17,21 +17,21 @@ use InvalidArgumentException;
 /**
  * One request for vectors: the plugin's declared task, and up to 100 texts.
  *
- * @since next
+ * @since 1.19.0
  */
 final readonly class AiEmbed
 {
     /**
      * The most texts one request may hold.
      *
-     * @since next
+     * @since 1.19.0
      */
     public const int MOST_TEXTS = 100;
 
     /**
      * The texts are things to be found: articles, pages, passages.
      *
-     * @since next
+     * @since 1.19.0
      */
     public const string DOCUMENT = 'document';
 
@@ -40,7 +40,7 @@ final readonly class AiEmbed
      * A provider that has a query form uses it; one that hasn't treats it
      * as a document.
      *
-     * @since next
+     * @since 1.19.0
      */
     public const string QUERY = 'query';
 
@@ -51,7 +51,7 @@ final readonly class AiEmbed
      *
      * @throws InvalidArgumentException for a value outside these bounds
      *
-     * @since next
+     * @since 1.19.0
      */
     public function __construct(
         public string $task,

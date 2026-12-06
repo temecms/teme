@@ -7,7 +7,7 @@
  * Teme when that moment comes.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 

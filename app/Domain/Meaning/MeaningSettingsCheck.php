@@ -6,7 +6,7 @@
  * generic settings Operation, may send them only as they are.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.0
  * @license MIT
  */
 
