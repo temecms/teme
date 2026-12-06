@@ -41,8 +41,8 @@ CONTENT_ID="$(psql -c "SELECT id FROM contents WHERE type = 'post' AND status = 
 echo "article path: $ARTICLE_PATH, content: $CONTENT_ID" >&2
 endlog
 
-stats_sample() { # name label: one docker stats line, appended
-    docker stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}}' app 2>/dev/null | sed "s#^#$2 #" >> "$OUT/$1-stats.txt" || true
+stats_sample() { # name label: one docker stats line per container, appended
+    docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' 2>/dev/null | sed "s#^#$2 #" >> "$OUT/$1-stats.txt" || true
 }
 stats_loop() { while :; do stats_sample "$1" load; done; }
 
@@ -153,12 +153,39 @@ measure_image fpm teme:fpm -e PHP_FPM_PM_MAX_CHILDREN=10
 measure_image franken teme:franken -e FRANKEN_MODE=classic
 measure_image octane teme:octane -e FRANKEN_MODE=worker
 
+# Valkey for the cache, sessions and the queue; the page cache stays on files.
+VALKEY=valkey/valkey:9.2.1
+docker rm -f valkey >/dev/null 2>&1 || true
+docker run -d --name valkey --network bench --cpus 1 --memory 256m "$VALKEY" >/dev/null
+sleep 3
+VK=(-e CACHE_STORE=redis -e SESSION_DRIVER=redis -e QUEUE_CONNECTION=redis -e REDIS_HOST=valkey)
+measure_image fpm_valkey teme:fpm -e PHP_FPM_PM_MAX_CHILDREN=10 "${VK[@]}"
+measure_image octane_valkey teme:octane -e FRANKEN_MODE=worker "${VK[@]}"
+
+log "Page cache in Valkey: a hit through PHP"
+start_app teme:fpm true -e PHP_FPM_PM_MAX_CHILDREN=10 "${VK[@]}" -e PAGE_CACHE_DRIVER=redis
+article="$(curl -s -o /dev/null -w '%{url_effective}' -L "http://localhost:8080/$ARTICLE_PATH")"
+curl -s -o /dev/null "$article"; curl -s -o /dev/null "$article"
+echo "fpm_pagecache_valkey cache header: $(curl -s -D - -o /dev/null "$article" | tr -d '\r' | grep -i '^x-teme-cache' || echo none)" | tee -a "$OUT/urls.txt" >&2
+for vus in $LEVELS; do k6run "fpm_pagecache_valkey-article_hit-$vus" "$article" "$vus"; done
+stats_sample fpm_pagecache_valkey idle-after
+docker rm -f app >/dev/null
+endlog
+
+log "Queue: 2,000 small jobs, one worker"
+docker run --rm --network bench --cpus 2 --memory 1g "${ENVS[@]}" teme:fpm php artisan teme:bench:jobs 2000 | tail -1 | tee -a "$OUT/queue.txt" >&2
+docker run --rm --network bench --cpus 2 --memory 1g "${ENVS[@]}" "${VK[@]}" teme:fpm php artisan teme:bench:jobs 2000 | tail -1 | tee -a "$OUT/queue.txt" >&2
+docker exec valkey valkey-cli info memory | grep -E "used_memory_human|used_memory_peak_human" | tr -d '\r' >> "$OUT/queue.txt" || true
+endlog
+
 {
     docker run --rm --entrypoint /usr/local/bin/php teme:franken -r 'echo "PHP ".PHP_VERSION."
 ";' || true
     docker run --rm --entrypoint frankenphp teme:franken version || true
     docker run --rm --entrypoint sh teme:octane -c 'grep -A3 "\"name\": \"laravel/octane\"" /var/www/html/composer.lock | grep version' || true
     docker run --rm --entrypoint nginx teme:fpm -v 2>&1 || true
+    docker exec valkey valkey-server --version || true
+    docker exec pg postgres --version || true
     grep -m1 "model name" /proc/cpuinfo || true
     nproc; free -h | head -2; uname -r
 } > "$OUT/versions.txt" 2>&1
