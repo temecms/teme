@@ -6,6 +6,7 @@ namespace Tests\Fixtures\Meaning;
 
 use App\Domain\Meaning\EmbeddingSpace;
 use App\Domain\Meaning\EmbeddingStore;
+use App\Domain\Meaning\ReadableByAnyone;
 use App\Domain\Meaning\SpaceState;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -207,8 +208,8 @@ final class FakeEmbeddingStore implements EmbeddingStore
     }
 
     /**
-     * The space's rows whose item is live, published and public, as the real
-     * store's reads ask, each marked stale
+     * The space's rows whose item anyone can read now, as the real store's
+     * reads ask, each marked stale
      * when made from another revision than the one published now.
      *
      * @return array<string, array{language: string, type: string, stale: bool, vector: list<float>}>
@@ -221,8 +222,7 @@ final class FakeEmbeddingStore implements EmbeddingStore
             return [];
         }
 
-        $live = DB::table('contents')->whereIn('id', array_keys($rows))->where('status', 'published')->whereNull('deleted_at')
-            ->where('visibility', 'public')
+        $live = ReadableByAnyone::narrow(DB::table('contents'))->whereIn('id', array_keys($rows))
             ->pluck('published_revision_id', 'id')->all();
         $kept = [];
 

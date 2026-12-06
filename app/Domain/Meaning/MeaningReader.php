@@ -17,6 +17,7 @@ namespace App\Domain\Meaning;
 
 use App\Domain\Ai\Queries\AiSpend;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Visibility;
 use Teme\Contracts\Meaning\MeaningRefused;
 use Teme\Contracts\Meaning\MeaningStatus;
 use Teme\Contracts\Meaning\NearHits;
@@ -94,7 +95,7 @@ final readonly class MeaningReader
     {
         $content = Content::query()->find($contentId);
 
-        if ($content !== null && $content->status === 'published' && ! $content->trashed() && ! MeaningIndex::readableByAnyone($content)) {
+        if ($content !== null && $content->status === 'published' && ! $content->trashed() && $content->visibility !== Visibility::Public) {
             throw new MeaningRefused(__('That item is private or protected by a password, so Teme keeps no meaning for it.'));
         }
 

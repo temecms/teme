@@ -2,19 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\ReindexSearchInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\ReindexSearch;
 use App\Domain\Meaning\Jobs\EmbedContent;
+use App\Domain\Meaning\Jobs\EmbedDueContent;
 use App\Domain\Meaning\MeaningProgress;
 use App\Domain\Meaning\Operations\Input\StartMeaningInput;
 use App\Domain\Meaning\Operations\StartMeaning;
 use App\Domain\Meaning\Plugins\PluginSiteMeaning;
+use App\Domain\Meaning\ReadableByAnyone;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Teme\Contracts\Meaning\MeaningRefused;
 use Teme\Contracts\Meaning\NearRequest;
 use Tests\Fixtures\Meaning\MeaningFixtures;
@@ -116,4 +121,89 @@ it('queues nothing when a published item’s draft is saved, or search is rebuil
     app(ReindexSearch::class)->execute(new ReindexSearchInput((string) $this->admin->id));
 
     Queue::assertNotPushed(EmbedContent::class);
+});
+
+it('says the same in PHP and in SQL on a table of cases (issue 948)', function (): void {
+    $cases = [
+        'readable' => [],
+        'a draft' => ['status' => 'draft'],
+        'trashed' => ['deleted_at' => now()],
+        'private' => ['visibility' => 'private'],
+        'no published revision' => ['published_revision_id' => null],
+        'dated in the future' => ['published_at' => now()->addHour()],
+        'dated now' => ['published_at' => now()],
+    ];
+    $item = MeaningFixtures::publish($this->admin, 'Base', 'Words.');
+    $row = (array) DB::table('contents')->where('id', $item->id)->first();
+    $ids = [];
+
+    foreach ($cases as $name => $change) {
+        $id = strtolower((string) Str::ulid());
+        DB::table('contents')->insert([...$row, 'id' => $id, 'slug' => Str::slug($name), 'guid' => null, ...$change]);
+        $ids[$name] = $id;
+    }
+
+    $at = now();
+    $bySql = ReadableByAnyone::narrow(DB::table('contents'), at: $at)->whereIn('id', $ids)->pluck('id')->map(fn (mixed $id): string => (string) $id)->all();
+
+    foreach ($ids as $name => $id) {
+        $content = Content::withTrashed()->findOrFail($id);
+
+        expect(ReadableByAnyone::item($content, $at))->toBe(in_array($id, $bySql, true), $name);
+    }
+
+    expect(array_keys(array_filter($ids, fn (string $id): bool => in_array($id, $bySql, true))))->toBe(['readable', 'dated now']);
+});
+
+it('sends nothing for a published item dated in the future, and learns it when its date arrives (issue 948)', function (): void {
+    MeaningFixtures::switchOn();
+    $item = MeaningFixtures::publish($this->admin, 'Tomorrow', 'Words for tomorrow.');
+    $space = $this->store->activeSpace();
+    cacheDateAhead($item, $this->admin, 3_600);
+    $sent = count($this->texts->sent);
+
+    expect($this->store->rows[$space->id])->not->toHaveKey($item->id);
+
+    app()->call([new EmbedDueContent, 'handle']);
+
+    expect($this->store->rows[$space->id])->not->toHaveKey($item->id)
+        ->and($this->texts->sent)->toHaveCount($sent);
+
+    $this->travel(2)->hours();
+    app()->call([new EmbedDueContent, 'handle']);
+
+    expect($this->store->rows[$space->id])->toHaveKey($item->id)
+        ->and($this->texts->sent)->toHaveCount($sent + 1);
+
+    // A second pass finds nothing new to send.
+    app()->call([new EmbedDueContent, 'handle']);
+    expect($this->texts->sent)->toHaveCount($sent + 1);
+});
+
+it('removes a readable item’s row when its date moves into the future, and learns it again when it moves back (issue 948)', function (): void {
+    MeaningFixtures::switchOn();
+    $item = MeaningFixtures::publish($this->admin, 'Tomatoes', 'Growing tomatoes in pots.');
+    $space = $this->store->activeSpace();
+
+    cacheDateAhead($item, $this->admin, 86_400);
+    expect($this->store->rows[$space->id])->not->toHaveKey($item->id);
+
+    cacheDateAhead($item, $this->admin, -60);
+    expect($this->store->rows[$space->id])->toHaveKey($item->id);
+});
+
+it('reaches its total with an item dated in the future present (issue 948)', function (): void {
+    MeaningFixtures::publish($this->admin, 'Tomatoes', 'Growing tomatoes in pots.');
+    MeaningFixtures::publish($this->admin, 'Roses', 'Pruning roses.');
+    cacheDateAhead(MeaningFixtures::publish($this->admin, 'Later', 'Words for later.'), $this->admin, 86_400);
+    MeaningFixtures::operator();
+    MeaningFixtures::holdBuilds();
+
+    app(StartMeaning::class)->execute(new StartMeaningInput('openai:text-embedding-3-small', null));
+    $space = $this->store->buildingSpace();
+    MeaningFixtures::runBuilds();
+
+    expect($this->store->activeSpace()?->id)->toBe($space->id)
+        ->and($this->store->space($space->id)->itemsWanted)->toBe(2)
+        ->and($this->store->space($space->id)->itemsDone)->toBe(2);
 });

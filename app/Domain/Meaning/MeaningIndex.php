@@ -2,11 +2,12 @@
 
 /**
  * What Teme keeps a vector for, and when (issue 948): only items a visitor
- * who isn't signed in can read (published, public, no password) of
- * searchable types, from their published revision. SearchText::sync() and
- * ChangeVisibility tell it of every change, so an item that stops being
- * readable by anyone loses its vectors in the same Operation, and one whose
- * published text changed queues its embedding after commit.
+ * who isn't signed in can read (ReadableByAnyone) of searchable types, from
+ * their published revision. SearchText::sync() and ChangeVisibility tell it
+ * of every change, so an item that stops being readable by anyone loses its
+ * vectors in the same Operation, and one whose published text changed queues
+ * its embedding after commit; EmbedDueContent catches an item whose date
+ * arrives.
  *
  * @package Teme
  * @since   next
@@ -18,7 +19,6 @@ declare(strict_types=1);
 namespace App\Domain\Meaning;
 
 use App\Domain\Contents\Models\Content;
-use App\Domain\Contents\Visibility;
 use App\Domain\Meaning\Jobs\EmbedContent;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Types\ContentType;
@@ -75,23 +75,20 @@ final readonly class MeaningIndex
     }
 
     /**
-     * Returns whether a visitor who isn't signed in can read an item: live,
-     * published, with a published revision, public and with no password. The
-     * one rule for what is sent in the background, as the store's reads ask.
+     * Returns whether a visitor who isn't signed in can read an item now,
+     * by the one rule in ReadableByAnyone.
      */
     public static function readableByAnyone(Content $content): bool
     {
-        return ! $content->trashed()
-            && $content->status === 'published'
-            && $content->published_revision_id !== null
-            && $content->visibility === Visibility::Public;
+        return ReadableByAnyone::item($content);
     }
 
     /**
      * Returns whether a space new publishes go to lacks the item's current
      * text, so a draft save or a reindex of an unchanged item queues nothing.
+     * Asks nothing of the AI provider.
      */
-    private function stale(Content $content): bool
+    public function stale(Content $content): bool
     {
         $spaces = $this->store->writableSpaces();
 
@@ -132,11 +129,7 @@ final readonly class MeaningIndex
      */
     public function wantedQuery(): Builder
     {
-        return DB::table('contents')
-            ->where('status', 'published')
-            ->whereNull('deleted_at')
-            ->whereNotNull('published_revision_id')
-            ->where('visibility', Visibility::Public->value)
+        return ReadableByAnyone::narrow(DB::table('contents'))
             ->whereIn('type', $this->searchableTypes());
     }
 
