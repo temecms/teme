@@ -284,7 +284,7 @@ it('reads past a long exclusion list without asking pgvector for more than it al
     $space = $this->store->openSpace('openai', 'text-embedding-3-small', 3, 1);
     $post = searchPublished($this->author, 'Harbour', 'The lifeboat.');
     ($this->put)($space->id, $post, Pgvector::along(0));
-    $excluded = array_map(fn (int $n): string => sprintf('01KEXCLUDED%015d', $n), range(1, 600));
+    $excluded = array_map(fn (int $n): string => sprintf('01KEXCLUDED%015d', $n), range(1, NearRequest::MOST_EXCLUDED));
 
     $hits = $this->store->nearestToVector($space->id, Pgvector::along(0), 'en', new NearRequest(limit: 50, excludeIds: $excluded));
 

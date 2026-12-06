@@ -126,13 +126,19 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
             htmlFor={`${id}-model`}
             label={__('Model to use')}
             help={
-                meaning.state === 'running'
-                    ? __(
-                          'The model cannot be changed while articles are being learned.',
-                      )
-                    : __(
-                          'The models your AI provider offers for this. Changing the model later means learning every article again.',
-                      )
+                meaning.state === 'no-extension'
+                    ? __('Models appear here once the database is ready.')
+                    : meaning.state === 'no-provider'
+                      ? __(
+                            'Teme offers a model once a key for a provider that makes embeddings is saved.',
+                        )
+                      : meaning.state === 'running'
+                        ? __(
+                              'The model cannot be changed while articles are being learned.',
+                          )
+                        : __(
+                              'The models your AI provider offers for this. Changing the model later means learning every article again.',
+                          )
             }
         >
             <SelectField
@@ -198,11 +204,43 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
             >
                 {meaning.stopped === null ? __('Start') : __('Try again')}
             </Button>
-            <span className="text-small text-ink-3">
-                {__('You can leave this page once it has started.')}
+            <span
+                className="text-small text-ink-3"
+                data-test="meaning-start-help"
+            >
+                {meaning.state === 'no-extension'
+                    ? __('Start works once the extension is there.')
+                    : meaning.state === 'no-provider'
+                      ? __('Start works once a key that can do this is saved.')
+                      : __('You can leave this page once it has started.')}
             </span>
         </div>
     );
+
+    // What turning it on again would cost, with the model in use: a figure
+    // where its price is known, its tokens where it isn't.
+    const again =
+        chosen !== undefined && chosen.costMicrounits !== null
+            ? __(
+                  'Frees about :size in your database. Turning it on again later learns all :count articles again, around :cost (estimate).',
+                  {
+                      size: sizeWords(meaning.freedBytes),
+                      count: meaning.kept.toLocaleString(),
+                      cost: formatCost(chosen.costMicrounits),
+                  },
+              )
+            : __(
+                  'Frees about :size in your database. Turning it on again later learns all :count articles again, around :tokens tokens (estimate).',
+                  {
+                      size: sizeWords(meaning.freedBytes),
+                      count: meaning.kept.toLocaleString(),
+                      tokens: (
+                          chosen?.tokens ?? meaning.tokens
+                      ).toLocaleString(),
+                  },
+              );
+    const turnOff = () =>
+        send(MeaningController.off.url(), { keep: keep === 'keep' });
 
     const counted = progress !== null && (
         <p className="text-small text-ink-2" data-test="meaning-done">
@@ -214,7 +252,7 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
     );
 
     const offSwitch = switchedOn && (
-        <div className="grid gap-3" data-test="meaning-off-choice">
+        <div className="grid gap-4" data-test="meaning-off-choice">
             <div className="flex items-center gap-2">
                 <Switch
                     id={`${id}-on`}
@@ -222,46 +260,56 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                     data-test="meaning-switch"
                     disabled={busy}
                     aria-describedby={`${id}-when-off`}
-                    onCheckedChange={() =>
-                        send(MeaningController.off.url(), {
-                            keep: keep === 'keep',
-                        })
-                    }
+                    onCheckedChange={turnOff}
                 />
                 <label htmlFor={`${id}-on`} className="text-body text-ink">
-                    {__('On')}
+                    {__('Learn what published articles are about')}
                 </label>
             </div>
-            <p id={`${id}-when-off`} className="text-small text-ink-3">
-                {__('When you switch it off:')}
-            </p>
-            <RadioGroup
-                value={keep}
-                onValueChange={setKeep}
-                aria-label={__('When you switch it off')}
-            >
-                <RadioGroupChoice
-                    id={`${id}-keep`}
-                    value="keep"
-                    data-test="meaning-keep"
-                    label={__('Keep what Teme has learned')}
-                    description={__('Switching back on is instant and free.')}
-                />
-                <RadioGroupChoice
-                    id={`${id}-remove`}
-                    value="remove"
-                    data-test="meaning-remove"
-                    label={__('Remove it')}
-                    description={__n(
-                        'Frees about :size; starting again costs the first run again. :count article is affected.|Frees about :size; starting again costs the first run again. :count articles are affected.',
-                        meaning.kept,
-                        {
-                            size: sizeWords(meaning.freedBytes),
-                            count: meaning.kept.toLocaleString(),
-                        },
+            <fieldset className="border-line grid min-w-0 gap-3 rounded-md border p-4">
+                <legend className="text-small text-ink px-1 font-medium">
+                    {__('If you turn it off')}
+                </legend>
+                <p id={`${id}-when-off`} className="text-small text-ink-2">
+                    {__(
+                        'Nothing new is sent to your AI provider either way. Choose what happens to the numbers Teme has kept.',
                     )}
-                />
-            </RadioGroup>
+                </p>
+                <RadioGroup
+                    value={keep}
+                    onValueChange={setKeep}
+                    aria-label={__('If you turn it off')}
+                >
+                    <RadioGroupChoice
+                        id={`${id}-keep`}
+                        value="keep"
+                        data-test="meaning-keep"
+                        label={__('Keep them')}
+                        description={__(
+                            'Plugins stop finding articles by meaning. Turn it on again later and Teme only learns what changed, at a cost of a few cents.',
+                        )}
+                    />
+                    <RadioGroupChoice
+                        id={`${id}-remove`}
+                        value="remove"
+                        data-test="meaning-remove"
+                        label={__('Remove them')}
+                        description={again}
+                    />
+                </RadioGroup>
+                <div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        data-test="meaning-turn-off"
+                        disabled={busy}
+                        aria-busy={busy || undefined}
+                        onClick={turnOff}
+                    >
+                        {__('Turn off')}
+                    </Button>
+                </div>
+            </fieldset>
         </div>
     );
 
@@ -288,7 +336,7 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                                 )}
                             </strong>{' '}
                             {__(
-                                'Whoever runs your server adds it with one command, once.',
+                                'Ask whoever looks after your database to add it. It is one command.',
                             )}{' '}
                             <a
                                 href={meaning.guideUrl}
@@ -296,7 +344,7 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                                 rel="noreferrer noopener"
                                 className="text-ink decoration-ink-3 underline underline-offset-4 hover:decoration-current"
                             >
-                                {__('Read the operators’ guide')}
+                                {__('Read the guide: adding pgvector')}
                             </a>
                         </p>
                     </Notice>
@@ -305,8 +353,13 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                 {meaning.state === 'no-provider' && (
                     <Notice tone="warn">
                         <p>
+                            <strong className="font-medium">
+                                {__(
+                                    'Your AI provider doesn’t make embeddings.',
+                                )}
+                            </strong>{' '}
                             {__(
-                                'Your AI provider doesn’t make embeddings. Add a key for OpenAI, OpenRouter, Voyage AI or Cohere to use this.',
+                                'Add a key for OpenAI, OpenRouter, Voyage AI or Cohere to use this.',
                             )}{' '}
                             <a
                                 href="#section-ai-services"

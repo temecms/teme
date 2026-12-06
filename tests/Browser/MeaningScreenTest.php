@@ -84,13 +84,20 @@ it('switches off and keeps what was learned, or removes it, as chosen (issue 948
     $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-on"]')
-        // On the page, under the switch, before it is touched: two plain choices.
-        ->assertSeeIn('[data-test="meaning-off-choice"]', 'Keep what Teme has learned')
-        ->assertSee('Switching back on is instant and free.')
-        ->assertSee('starting again costs the first run again. 2 articles are affected.')
+        // On the page, under the switch, before it is touched: the approved
+        // "If you turn it off" box, its two choices and Turn off.
+        ->assertSeeIn('[data-test="meaning-off-choice"]', 'Learn what published articles are about')
+        ->assertSeeIn('[data-test="meaning-off-choice"]', 'If you turn it off')
+        ->assertSee('Nothing new is sent to your AI provider either way. Choose what happens to the numbers Teme has kept.')
+        ->assertSeeIn('[data-test="meaning-off-choice"]', 'Keep them')
+        ->assertSee('Plugins stop finding articles by meaning. Turn it on again later and Teme only learns what changed, at a cost of a few cents.')
+        ->assertSeeIn('[data-test="meaning-off-choice"]', 'Remove them')
+        ->assertSee('Turning it on again later learns all 2 articles again, around')
+        ->assertSee('(estimate).')
+        ->assertPresent('[data-test="meaning-turn-off"]')
         ->assertSeeIn('[data-test="meaning-month-spend"]', 'Estimate')
         ->click("[data-test=\"meaning-{$choice}\"]")
-        ->click('[data-test="meaning-switch"]');
+        ->click('[data-test="meaning-turn-off"]');
     shellSettled($page, '[data-slot="dialog-content"]');
 
     $page->type('[data-test="fresh-password-input"]', 'password')
@@ -132,9 +139,28 @@ it('says it can’t start yet where no AI service makes embeddings, with the hel
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-no-provider"]')
         ->assertSeeIn('[data-test="meaning-status"]', 'Can’t start yet')
-        ->assertSee('The models your AI provider offers for this. Changing the model later means learning every article again.')
-        ->assertSee('You can leave this page once it has started.')
+        ->assertSee('Your AI provider doesn’t make embeddings.')
+        ->assertSee('Teme offers a model once a key for a provider that makes embeddings is saved.')
+        ->assertSeeIn('[data-test="meaning-start-help"]', 'Start works once a key that can do this is saved.')
+        ->assertDontSee('You can leave this page once it has started.')
         ->assertPresent('[data-test="meaning-go-to-services"][href="#section-ai-services"]')
         ->assertPresent('#section-ai-services')
         ->assertNoAccessibilityIssues(3);
 });
+
+it('says it can’t start yet where the database has no pgvector, with the approved helper lines and the guide (issue 948)', function (string $scheme): void {
+    $this->store->isAvailable = false;
+    lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
+
+    cmSignIn($this->admin)
+        ->navigate('/admin/settings/ai')
+        ->assertPresent('[data-test="meaning-no-extension"]')
+        ->assertSeeIn('[data-test="meaning-status"]', 'Can’t start yet')
+        ->assertSee('Your database doesn’t have the pgvector extension, so this can’t be switched on yet.')
+        ->assertSee('Ask whoever looks after your database to add it. It is one command.')
+        ->assertSee('Read the guide: adding pgvector')
+        ->assertSee('Models appear here once the database is ready.')
+        ->assertSeeIn('[data-test="meaning-start-help"]', 'Start works once the extension is there.')
+        ->assertDontSee('You can leave this page once it has started.')
+        ->assertNoAccessibilityIssues(3);
+})->with(['light', 'dark']);

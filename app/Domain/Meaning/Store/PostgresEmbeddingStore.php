@@ -19,6 +19,7 @@ namespace App\Domain\Meaning\Store;
 use App\Domain\Meaning\EmbeddingSpace;
 use App\Domain\Meaning\EmbeddingStore;
 use App\Domain\Meaning\Jobs\SyncSpaceIndex;
+use App\Domain\Meaning\ReadableByAnyone;
 use App\Domain\Meaning\SpaceState;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +38,6 @@ final class PostgresEmbeddingStore implements EmbeddingStore
 
     /** The largest candidate list pgvector takes for hnsw.ef_search, from its README. */
     public const int MOST_EF_SEARCH = 1000;
-
-    /** What the site shows now, as public search has it: published, its time come, not trashed, public. */
-    private const string LIVE = "c.status = 'published' AND c.published_at <= ? AND c.deleted_at IS NULL AND c.visibility = 'public' AND c.published_revision_id IS NOT NULL";
 
     /** Whether the extension and the tables were found, once found; never kept while missing. */
     private bool $found = false;
@@ -291,7 +289,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
         $dimensions = $space->dimensions;
         $literal = self::literal($vector, $dimensions);
         $filters = '';
-        $bindings = [$literal, $language, self::now()];
+        $bindings = [$literal, $language, ReadableByAnyone::bindings()[0]];
 
         if ($request->types !== null) {
             if ($request->types === []) {
@@ -319,7 +317,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
         // Written out, never bound: the planner matches the index's expression and predicate only to constants.
         $cast = "CAST(e.embedding AS halfvec({$dimensions}))";
         $query = "CAST(? AS halfvec({$dimensions}))";
-        $live = self::LIVE;
+        $live = ReadableByAnyone::sql('c');
 
         // pgvector's README: filters inside a materialized CTE, the distance's outside, then strict order.
         $sql = <<<SQL
@@ -367,7 +365,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
 
         $candidates = array_values(array_unique($candidateIds));
         $marks = self::marks($candidates);
-        $live = self::LIVE;
+        $live = ReadableByAnyone::sql('c');
 
         $rows = DB::select(<<<SQL
             SELECT e.content_id, e.embedding <=> CAST(? AS halfvec) AS distance, e.revision_id <> c.published_revision_id AS stale
@@ -377,7 +375,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
                AND e.content_id IN ({$marks})
                AND {$live}
              ORDER BY distance, e.content_id
-            SQL, [self::literal($vector, $space->dimensions), $spaceId, ...$candidates, self::now()]);
+            SQL, [self::literal($vector, $space->dimensions), $spaceId, ...$candidates, ReadableByAnyone::bindings()[0]]);
 
         return array_map(self::hitFrom(...), $rows);
     }
@@ -388,7 +386,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
             return 0;
         }
 
-        $live = self::LIVE;
+        $live = ReadableByAnyone::sql('c');
 
         return (int) DB::selectOne(<<<SQL
             SELECT count(*) AS n
@@ -396,7 +394,7 @@ final class PostgresEmbeddingStore implements EmbeddingStore
               JOIN contents AS c ON c.id = e.content_id
              WHERE e.space_id = ?
                AND {$live}
-            SQL, [$spaceId, self::now()])->n;
+            SQL, [$spaceId, ReadableByAnyone::bindings()[0]])->n;
     }
 
     /**
@@ -456,14 +454,6 @@ final class PostgresEmbeddingStore implements EmbeddingStore
         $numbers = json_decode($text, true, flags: JSON_THROW_ON_ERROR);
 
         return is_array($numbers) ? array_values(array_map(floatval(...), $numbers)) : [];
-    }
-
-    /**
-     * The moment an item's time must have come by, as PHP's clock has it, as public search binds it.
-     */
-    private static function now(): string
-    {
-        return now()->toIso8601String();
     }
 
     /**
