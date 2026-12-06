@@ -15,7 +15,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -163,7 +163,7 @@
 | `contributes.aiTasks[].id` | string | yes | The task's id, as SiteAi::ask() names it. | ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$ |
 | `contributes.aiTasks[].label` | string | yes | The task's name in the consent and on Settings › AI. |  |
 | `contributes.aiTasks[].description` | string | no | What the task does. |  |
-| `contributes.aiTasks[].needs` | array | yes | What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. | "text", "images-in", "structured-output", "web-search" |
+| `contributes.aiTasks[].needs` | array | yes | What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. embeddings (since next) lets the plugin turn texts into vectors through SiteEmbeddings, or find items near a text through SiteMeaning. | "text", "images-in", "structured-output", "web-search", "embeddings" |
 | `contributes.aiTasks[].sends` | enum | yes | What it sends: only what the plugin writes itself, published text, or an item's unpublished text. | "brief", "published", "draft" |
 | `contributes.aiTasks[].maxOutputTokens` | integer | yes | The most tokens one answer may hold. |  |
 | `contributes.aiTasks[].maxSearches` | integer | no | The most web searches one request may run, only for a task that needs web-search. 5 when left out. |  |
