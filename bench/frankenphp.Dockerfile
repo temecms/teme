@@ -37,7 +37,7 @@ COPY --chmod=755 bench/franken-start.sh /usr/local/bin/franken-start
 ARG OCTANE=0
 RUN if [ "$OCTANE" = 1 ]; then \
         cd /var/www/html \
-        && composer require "laravel/octane:^2.26" --no-interaction --no-progress --no-scripts --update-no-dev --optimize-autoloader \
+        && composer require "laravel/octane:^2.26" --no-interaction --no-progress --no-scripts --update-no-dev --optimize-autoloader --ignore-platform-req=ext-sockets --ignore-platform-req=ext-bcmath \
         && php artisan package:discover --no-interaction \
         && printf '%s\n' '<?php' "require __DIR__.'/../vendor/laravel/octane/bin/frankenphp-worker.php';" > public/frankenphp-worker.php \
         && chown -R www-data:www-data /var/www/html; \
