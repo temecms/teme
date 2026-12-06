@@ -51,7 +51,7 @@ apt-get update -qq
 apt-get install -y -qq unzip git \
     php8.4-cli php8.4-pgsql php8.4-intl php8.4-gd php8.4-zip php8.4-bcmath \
     php8.4-mbstring php8.4-xml php8.4-curl php8.4-redis php8.4-sqlite3 \
-    postgresql-18 valkey-server
+    postgresql-18 postgresql-18-pgvector valkey-server
 update-alternatives --set php /usr/bin/php8.4 >/dev/null 2>&1 || true
 
 # --- 1b. restic, pinned by the SHA-256 its release publishes (I-2400), for
