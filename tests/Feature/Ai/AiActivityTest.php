@@ -146,6 +146,25 @@ it('writes nothing for a request no person made: nobody, the operator, or someon
         ->and(DB::table('ai_monthly_spend')->count())->toBe(0);
 })->with(['nobody', 'the operator', 'someone unknown']);
 
+it('records core’s own background request for nobody, about nothing, counting only against the site’s month (issue 948)', function (): void {
+    $id = ($this->record)(['actorId' => null, 'background' => true, 'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered, 'variant' => null, 'task' => 'meaning']);
+
+    expect(AiActivity::query()->sole()->only(['id', 'user_id', 'plugin', 'task', 'outcome', 'subject_type']))->toEqual([
+        'id' => $id, 'user_id' => null, 'plugin' => null, 'task' => 'meaning', 'outcome' => AiOutcome::Answered, 'subject_type' => AiSubjectType::None,
+    ])
+        ->and(app(AiSpend::class)->month()->costMicrounits)->toBe(1_400);
+});
+
+it('writes nothing for a background request that names a person, a plugin or an item (issue 948)', function (array $changes, string $exception): void {
+    expect(fn () => ($this->record)([...['actorId' => null, 'background' => true, 'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered], ...$changes]))->toThrow($exception)
+        ->and(AiActivity::query()->count())->toBe(0)
+        ->and(DB::table('ai_monthly_spend')->count())->toBe(0);
+})->with([
+    'a person' => [fn (): array => ['actorId' => (string) $this->author->id], InvalidArgumentException::class],
+    'a plugin' => [['plugin' => 'scribe'], AuthorizationException::class],
+    'an item' => [fn (): array => ['subjectType' => AiSubjectType::Content, 'subjectId' => $this->item->id], InvalidArgumentException::class],
+]);
+
 it('lets the person who asked use their suggestion once, naming the revision it made (I-317)', function (): void {
     $id = ($this->record)();
 

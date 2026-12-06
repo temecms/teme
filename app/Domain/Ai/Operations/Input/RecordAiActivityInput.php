@@ -6,7 +6,8 @@
  * how it ended and why, who answered, the tokens, the cost (null only when
  * tokens were spent at a model with no price, I-1302) and the time taken; and
  * the person who asked. A plugin's request through SiteAi names the plugin,
- * and may be about no item: its subject is then none, with no ID.
+ * and may be about no item: its subject is then none, with no ID. Core's
+ * own background work (issue 948) is marked so, and names no person.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -42,6 +43,7 @@ final readonly class RecordAiActivityInput implements OperationInput
         public ?string $variant = null,
         public ?string $actorId = null,
         public ?string $plugin = null,
+        public bool $background = false,
     ) {}
 
     public function actorId(): ?string

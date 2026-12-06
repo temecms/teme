@@ -161,7 +161,8 @@ final readonly class AiSettingsScreen
 
     /**
      * A service: its words, its key's state and never its key, and its other
-     * settings, the other model's name with this screen's hint.
+     * settings, the other model's name with this screen's hint, and what
+     * Teme uses it for when that is only some things (issue 948).
      *
      * @param  array<array-key, mixed>  $fields
      *
@@ -188,6 +189,7 @@ final readonly class AiSettingsScreen
             'variable' => $provider->environmentVariable(),
             'keyField' => $provider->keySetting(),
             'fields' => $own,
+            'usedFor' => $provider->usedFor(),
         ];
     }
 

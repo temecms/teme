@@ -33,7 +33,7 @@ it('draws the services, the models and the limits in the group’s own order (I-
     $data = ($this->data)();
 
     expect(array_map(fn (array $section): string => $section['kind'].':'.$section['key'], $data['sections']))->toBe([
-        'service:anthropic', 'service:openai', 'service:deepseek', 'service:openrouter', 'models:models', 'limits:limits',
+        'service:anthropic', 'service:openai', 'service:deepseek', 'service:openrouter', 'service:voyageai', 'service:cohere', 'models:models', 'limits:limits',
     ])
         ->and($data['enabled'])->toBeTrue()
         ->and($data['description'])->toBe('The AI services Teme may use, the model each task uses, and how much people may ask.')
@@ -67,6 +67,8 @@ it('says whether each service’s key is set and by whom, and never sends a key 
         'openai' => ['set', 'Set'],
         'deepseek' => ['set-by-server', 'Set by the server'],
         'openrouter' => ['not-set', 'Not set'],
+        'voyageai' => ['not-set', 'Not set'],
+        'cohere' => ['not-set', 'Not set'],
     ])
         ->and($sent)->not->toContain('sk-openai-never-shown')
         ->and($sent)->not->toContain('sk-deepseek-never-shown')
@@ -260,7 +262,7 @@ it('draws a section another part registers on the generic controls, in its own p
 
     $data = ($this->data)();
 
-    expect(array_column($data['sections'], 'key'))->toBe(['anthropic', 'openai', 'deepseek', 'openrouter', 'models', 'glossary', 'limits'])
+    expect(array_column($data['sections'], 'key'))->toBe(['anthropic', 'openai', 'deepseek', 'openrouter', 'voyageai', 'cohere', 'models', 'glossary', 'limits'])
         ->and(aisSection($data, 'other', 'glossary')['label'])->toBe('Glossary')
         ->and(array_column(aisSection($data, 'other', 'glossary')['fields'], 'key'))->toBe(['glossary_terms']);
 });

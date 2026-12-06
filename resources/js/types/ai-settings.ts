@@ -17,6 +17,8 @@ export type AiServiceBlock = {
     variable: string;
     keyField: string;
     fields: FieldDefinition[];
+    /** What Teme uses the service for, when it is only some things (issue 948). */
+    usedFor: string | null;
 };
 
 /** A model a task may use; prices in micro-dollars per million tokens, or null when unknown. */

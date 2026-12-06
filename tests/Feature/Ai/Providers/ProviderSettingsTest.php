@@ -53,6 +53,8 @@ it('keeps each provider\'s key as a secret the server may set instead, saying wh
     'OpenAI' => ['openai', 'OpenAI', 'TEME_AI_OPENAI_KEY'],
     'DeepSeek' => ['deepseek', 'DeepSeek', 'TEME_AI_DEEPSEEK_KEY'],
     'OpenRouter' => ['openrouter', 'OpenRouter', 'TEME_AI_OPENROUTER_KEY'],
+    'Voyage AI' => ['voyageai', 'Voyage AI', 'TEME_AI_VOYAGEAI_KEY'],
+    'Cohere' => ['cohere', 'Cohere', 'TEME_AI_COHERE_KEY'],
 ]);
 
 it('says whether a key is set, and by whom, and is ready to answer only with one (I-1308)', function (string $case, string $state, string $label, bool $ready): void {

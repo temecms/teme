@@ -66,6 +66,8 @@ A secret can come from a file instead of a variable. Name the file in the variab
 | The OpenAI key | `TEME_AI_OPENAI_KEY_FILE` |
 | The DeepSeek key | `TEME_AI_DEEPSEEK_KEY_FILE` |
 | The OpenRouter key | `TEME_AI_OPENROUTER_KEY_FILE` |
+| The Voyage AI key | `TEME_AI_VOYAGEAI_KEY_FILE` |
+| The Cohere key | `TEME_AI_COHERE_KEY_FILE` |
 | The backup machine key | `TEME_BACKUP_MACHINE_KEY_FILE` |
 | The spare database's password | `TEME_VERIFY_DB_PASSWORD_FILE` |
 | The GitHub token | `TEME_GITHUB_TOKEN_FILE` |
@@ -210,6 +212,8 @@ Its Email line reads `Email goes through smtp.` when the mailer is a real one. T
 | `TEME_AI_OPENAI_KEY` | none | The same, for OpenAI. |
 | `TEME_AI_DEEPSEEK_KEY` | none | The same, for DeepSeek. |
 | `TEME_AI_OPENROUTER_KEY` | none | The same, for OpenRouter. |
+| `TEME_AI_VOYAGEAI_KEY` | none | The same, for Voyage AI, which Teme uses for Meaning only. |
+| `TEME_AI_COHERE_KEY` | none | The same, for Cohere, which Teme uses for Meaning only. |
 
 A key set here replaces the stored one, and nobody can change it in the admin.
 
