@@ -304,7 +304,7 @@ final readonly class TrackedJobList
                 'plugin' => $kind === PluginJobKind::KEY ? ($labels[$owner] ?? $owner) : null,
                 'state' => $state->value,
                 'stateLabel' => $state->label(),
-                'message' => $row->message === null ? null : (string) $row->message,
+                'message' => self::saysMore($row->message, $state->label()),
                 'total' => $total,
                 'done' => $done,
                 // Rounded down, so a job never shows 100% before it has ended (I-104).
@@ -323,6 +323,22 @@ final readonly class TrackedJobList
         }
 
         return $rows;
+    }
+
+    /**
+     * Returns the job's message, or null when it has none or only repeats the
+     * state (issue 637), so "Finished" never reads "Finished · Finished.".
+     */
+    private static function saysMore(mixed $message, string $stateLabel): ?string
+    {
+        if ($message === null) {
+            return null;
+        }
+
+        $words = (string) $message;
+        $bare = mb_strtolower((string) preg_replace('/[\s.!…]+$/u', '', $words));
+
+        return $bare === mb_strtolower($stateLabel) ? null : $words;
     }
 
     /**
