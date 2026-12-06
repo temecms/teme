@@ -40,6 +40,7 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Content\QueueCounter` | granted `content.read` | 1.11.0 |
 | `Teme\Contracts\Content\ItemBodyReader` | granted `content.read` | 1.11.0 |
 | `Teme\Contracts\Sitemaps\SitemapPartsReader` | granted `sitemaps` | 1.16.0 |
+| `Teme\Contracts\Support\RequestMemo` | always | next |
 
 ## Teme\Contracts\Admin
 
@@ -2422,6 +2423,16 @@ One step of a Steps card: its title, its words as plain text and as the page dra
 One Steps card in an article, for how-to content: its summary, how long it takes, what it needs, and its numbered steps. Core adds no HowTo markup of its own; a plugin may build one from it.
 
 - `__construct(string $id, string $nodeId, string $summary, ?string $totalTime, array $materials, array $tools, array $steps)`. Since 1.1.0.
+
+## Teme\Contracts\Support
+
+### RequestMemo
+
+`Teme\Contracts\Support\RequestMemo`, interface. Since next.
+
+Remembers a value until the request or queued job ends, for the plugin that asked for it. Offered to every plugin with no capability. Teme empties it after each request and each queued job, and one plugin never sees another's keys. Ask for it in the constructor, like any other door.
+
+- `remember(string $key, Closure $make): mixed` — The value for this key in this request or job: $make's answer, called the first time the key is asked for and kept until the request or job ends. Since next.
 
 ## Teme\Contracts\Taxonomy
 

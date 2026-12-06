@@ -308,4 +308,5 @@
 | `screenshots[].path` | string | yes | A path inside the plugin, with no .., to a .png, .jpg, .jpeg or .webp picture, in any case. | ^(?!/)(?!(?:.*/)?\.\.(?:/\|$))[^\\\s:]+\.(?:[pP][nN][gG]\|[jJ][pP][eE]?[gG]\|[wW][eE][bB][pP])$ |
 | `screenshots[].caption` | string | no | What the picture shows, in at most 140 characters. |  |
 | `license` | string | no | The license it is released under. |  |
+| `workerSafe` | boolean | no | The plugin keeps nothing from one request to the next, so a long-running worker can serve it. It grants nothing; enabling it refuses a plugin whose own code breaks a worker-safety rule. |  |
 
