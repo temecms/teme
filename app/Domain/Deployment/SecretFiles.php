@@ -37,6 +37,8 @@ final class SecretFiles
         'TEME_AI_OPENAI_KEY',
         'TEME_AI_DEEPSEEK_KEY',
         'TEME_AI_OPENROUTER_KEY',
+        'TEME_AI_VOYAGEAI_KEY',
+        'TEME_AI_COHERE_KEY',
         'TEME_BACKUP_MACHINE_KEY',
         'TEME_VERIFY_DB_PASSWORD',
         'TEME_RESTORE_DB_PASSWORD',

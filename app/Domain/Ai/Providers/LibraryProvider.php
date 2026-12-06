@@ -5,8 +5,9 @@
  * its key from Settings › AI or the server, its shipped models and the one an
  * administrator adds, its section of Settings › AI and that section's check.
  * The service's errors become Teme's five failure types and are let go, so
- * its words never leave this class (I-314). Each service's class says only
- * what differs.
+ * its words never leave this class. It turns texts into vectors
+ * the same way, for the embedding models Teme's list knows the dimensions
+ * of (issue 948). Each service's class says only what differs.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -28,6 +29,8 @@ use App\Domain\Ai\AiResult;
 use App\Domain\Ai\AiSettings;
 use App\Domain\Ai\AiSettingsSection;
 use App\Domain\Ai\AiUsage;
+use App\Domain\Ai\AiVectors;
+use App\Domain\Ai\MakesEmbeddings;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsCheck;
 use Illuminate\Http\Client\ConnectionException;
@@ -38,6 +41,7 @@ use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Support\Facades\Http;
 use JsonException;
 use Laravel\Ai\Ai;
+use Laravel\Ai\Contracts\Providers\EmbeddingProvider;
 use Laravel\Ai\Exceptions\AiException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\RateLimitedException;
@@ -53,7 +57,7 @@ use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
 use Throwable;
 
-abstract class LibraryProvider implements AiProvider, AiSettingsSection, SettingsCheck
+abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEmbeddings, SettingsCheck
 {
     /** Room for a reasoning model to think within the answer's limit (I-1360). */
     public const int REASONING_ALLOWANCE = 4_096;
@@ -143,6 +147,45 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
     protected function searchSwitchedOff(RequestException $exception): bool
     {
         return false;
+    }
+
+    /**
+     * What Teme uses the service for, in a sentence, when that is only some
+     * things; null when it is used for everything its models can do.
+     */
+    public function usedFor(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Returns the dimensions Teme's list gives the model; another model an
+     * administrator adds has none, so it isn't offered for embeddings.
+     */
+    public function dimensionsOf(string $model): ?int
+    {
+        return ShippedModels::dimensions($this->key(), $model);
+    }
+
+    public function mostTextsToEmbed(string $model): int
+    {
+        return 100;
+    }
+
+    public function mostTokensToEmbed(string $model): ?int
+    {
+        return null;
+    }
+
+    /**
+     * What else the service is sent with an embeddings request, so it makes
+     * vectors of exactly these dimensions, for documents or for queries.
+     *
+     * @return array<string, mixed>
+     */
+    protected function embeddingOptions(string $model, int $dimensions, string $inputType): array
+    {
+        return [];
     }
 
     public function keySetting(): string
@@ -247,6 +290,44 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
         }
 
         return $this->result($request, $response, intdiv(hrtime(true) - $started, 1_000_000));
+    }
+
+    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors
+    {
+        $key = $this->secrets->secret(AiSettings::KEY, $this->keySetting());
+
+        if ($key === null) {
+            throw AiFailure::unavailable();
+        }
+
+        $started = hrtime(true);
+
+        try {
+            $provider = Ai::build(['name' => 'teme-'.$this->key(), 'driver' => $this->driver(), 'key' => $key]);
+
+            if (! $provider instanceof EmbeddingProvider) {
+                throw AiFailure::refused();
+            }
+
+            // Straight to the service: laravel/ai's embeddings cache and failover sit in front of this, unused.
+            $response = $provider->embeddings($texts, $dimensions, $model, $timeoutSeconds, $this->embeddingOptions($model, $dimensions, $inputType));
+        } catch (AiException|HttpClientException|JsonException $exception) {
+            // A new failure, never the original: its message can quote the texts.
+            throw $this->failure($exception, false);
+        }
+
+        $usage = new AiUsage(input: max(0, $response->usage->inputTokens));
+        $vectors = [];
+
+        foreach ($response->embeddings as $vector) {
+            $vectors[] = self::vector($vector, $dimensions) ?? throw AiFailure::invalidOutput($usage);
+        }
+
+        if (count($vectors) !== count($texts)) {
+            throw AiFailure::invalidOutput($usage);
+        }
+
+        return new AiVectors($vectors, $usage->input, intdiv(hrtime(true) - $started, 1_000_000));
     }
 
     /**
@@ -516,6 +597,21 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, Setting
         $cited = is_string($citation['cited']) ? mb_substr(trim($citation['cited']), 0, self::MOST_CITED) : '';
 
         return new AiSource($url, $title, $cited);
+    }
+
+    /**
+     * One vector as the service's answer decoded it: a list of exactly this
+     * many numbers, as floats; null for anything else.
+     *
+     * @return list<float>|null
+     */
+    private static function vector(mixed $vector, int $dimensions): ?array
+    {
+        if (! is_array($vector) || ! array_is_list($vector) || count($vector) !== $dimensions || array_any($vector, fn (mixed $number): bool => ! is_int($number) && ! is_float($number))) {
+            return null;
+        }
+
+        return array_map(floatval(...), $vector);
     }
 
     private function failure(Throwable $exception, bool $searching): AiFailure

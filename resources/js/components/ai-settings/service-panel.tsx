@@ -255,6 +255,14 @@ function ServicePanel({ service, values, secrets, media, errors }: Props) {
                         { service: label },
                     )}
                 </p>
+                {service.usedFor !== null && (
+                    <p
+                        className="text-caption text-ink-3"
+                        data-test={`ai-used-for-${key}`}
+                    >
+                        {service.usedFor}
+                    </p>
+                )}
                 {state === 'set-by-server' && (
                     <p className="text-caption text-ink-3">
                         {__(
@@ -277,34 +285,36 @@ function ServicePanel({ service, values, secrets, media, errors }: Props) {
                 </p>
             </div>
 
-            <Collapsible
-                defaultOpen={named}
-                data-test={`ai-other-model-${key}`}
-                className="border-line rounded-md border"
-            >
-                <CollapsibleTrigger className="text-small group focus-visible:outline-ring flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2">
-                    <ChevronDown
-                        aria-hidden="true"
-                        className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
-                    />
-                    {__('A model Teme’s list doesn’t have yet')}
-                </CollapsibleTrigger>
-                {/* Kept mounted, so what is typed in a closed section still goes with Save. */}
-                <CollapsibleContent forceMount>
-                    <div className="border-line grid gap-4 border-t p-3 in-data-[state=closed]:hidden">
-                        {service.fields.map((item) => (
-                            <SettingsField
-                                key={item.key}
-                                field={item}
-                                value={values[item.key]}
-                                secret={secrets[item.key]}
-                                media={media[item.key] ?? null}
-                                error={errors[`values.${item.key}`]}
-                            />
-                        ))}
-                    </div>
-                </CollapsibleContent>
-            </Collapsible>
+            {service.fields.length > 0 && (
+                <Collapsible
+                    defaultOpen={named}
+                    data-test={`ai-other-model-${key}`}
+                    className="border-line rounded-md border"
+                >
+                    <CollapsibleTrigger className="text-small group focus-visible:outline-ring flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2">
+                        <ChevronDown
+                            aria-hidden="true"
+                            className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+                        />
+                        {__('A model Teme’s list doesn’t have yet')}
+                    </CollapsibleTrigger>
+                    {/* Kept mounted, so what is typed in a closed section still goes with Save. */}
+                    <CollapsibleContent forceMount>
+                        <div className="border-line grid gap-4 border-t p-3 in-data-[state=closed]:hidden">
+                            {service.fields.map((item) => (
+                                <SettingsField
+                                    key={item.key}
+                                    field={item}
+                                    value={values[item.key]}
+                                    secret={secrets[item.key]}
+                                    media={media[item.key] ?? null}
+                                    error={errors[`values.${item.key}`]}
+                                />
+                            ))}
+                        </div>
+                    </CollapsibleContent>
+                </Collapsible>
+            )}
         </div>
     );
 }

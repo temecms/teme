@@ -10,7 +10,7 @@
  * content reader when it was granted content.read, Submissions when it was
  * granted content.submissions, the people reader
  * when it was granted people.read, SiteAi when it was granted ai and
- * declares AI tasks, HookSender when it declares hooks of its own, and
+ * declares AI tasks, and SiteEmbeddings beside it (issue 948), HookSender when it declares hooks of its own, and
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
  * granted terms.write, and GateRules when it was granted requests.gate,
@@ -28,6 +28,7 @@ namespace App\Domain\Plugins\Doors;
 
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Ai\Plugins\PluginSiteAi;
+use App\Domain\Ai\Plugins\PluginSiteEmbeddings;
 use App\Domain\Cards\Plugin\CoreCardsChanged;
 use App\Domain\Contents\Queries\ItemCards;
 use App\Domain\Contents\Queries\ItemSnapshots;
@@ -60,6 +61,7 @@ use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Sitemaps\SitemapPartsOnSite;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
@@ -252,6 +254,7 @@ final readonly class PluginDoors implements PluginServices
         // Only a plugin that declares a task it may ask for (I-3434).
         if ($manifest !== null && in_array(Capability::Ai->value, $capabilities, true) && PluginAiTasks::of($manifest) !== []) {
             $offered[SiteAi::class] = new PluginSiteAi($code, $long || $httpSeconds !== null);
+            $offered[SiteEmbeddings::class] = new PluginSiteEmbeddings($code);
         }
 
         if (in_array(Capability::NoticesSend->value, $capabilities, true)) {

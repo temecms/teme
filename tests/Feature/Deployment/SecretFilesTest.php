@@ -113,7 +113,7 @@ it('reads only the secrets it names, never another _FILE variable', function ():
 it('names every secret the image may take from a file', function (): void {
     expect(SecretFiles::NAMES)->toBe([
         'APP_KEY', 'APP_PREVIOUS_KEYS', 'DB_PASSWORD', 'REDIS_PASSWORD', 'MAIL_PASSWORD', 'CLOUDFLARE_API_TOKEN',
-        'TEME_AI_ANTHROPIC_KEY', 'TEME_AI_OPENAI_KEY', 'TEME_AI_DEEPSEEK_KEY', 'TEME_AI_OPENROUTER_KEY',
+        'TEME_AI_ANTHROPIC_KEY', 'TEME_AI_OPENAI_KEY', 'TEME_AI_DEEPSEEK_KEY', 'TEME_AI_OPENROUTER_KEY', 'TEME_AI_VOYAGEAI_KEY', 'TEME_AI_COHERE_KEY',
         'TEME_BACKUP_MACHINE_KEY', 'TEME_VERIFY_DB_PASSWORD', 'TEME_RESTORE_DB_PASSWORD', 'TEME_GITHUB_TOKEN', 'TEME_DOKPLOY_TOKEN',
         'TEME_STACKSTEAD_TOKEN', 'MEDIA_BUCKET_SECRET_ACCESS_KEY',
     ]);

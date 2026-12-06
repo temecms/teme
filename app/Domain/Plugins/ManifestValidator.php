@@ -32,6 +32,7 @@ use Composer\Semver\Semver;
 use Composer\Semver\VersionParser;
 use ReflectionClass;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\HookContract;
@@ -470,6 +471,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for WebsiteSuggestions, but the plugin doesn’t ask for content.insert or pages.insert.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteAi::class) && ! in_array(Capability::Ai->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for SiteAi, but the plugin doesn’t ask for ai.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(SiteEmbeddings::class) && ! in_array(Capability::Ai->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for SiteEmbeddings, but the plugin doesn’t ask for ai.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(Notices::class) && ! in_array(Capability::NoticesSend->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for Notices, but the plugin doesn’t ask for notices.send.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(RedirectWriter::class) && ! in_array(Capability::Redirects->value, $read->capabilities(), true)) {
