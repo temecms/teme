@@ -39,6 +39,14 @@ You build a plugin or theme in its own folder or repository, and test it against
    If ports 5432, 5433 or 6380 are already in use, set `TEME_DB_PORT`, `TEME_TEST_DB_PORT` and `TEME_VALKEY_TEST_PORT` before that command.
    The test suite reads the same `TEME_TEST_DB_PORT` and `TEME_VALKEY_TEST_PORT` for `postgres_test` and `valkey_test`.
 
+   The databases run on the `pgvector/pgvector` image, which is Debian. Before, they ran on an Alpine image, and the two sort text differently, so an index on text that the old image built can give wrong answers under the new one. If your copy's database was made before the change, make it again, which loses what is in it:
+
+   ```bash
+   docker compose down --volumes && docker compose up -d
+   ```
+
+   Then run `php artisan migrate` again in step 3. To keep what is in it instead, rebuild its indexes once: `docker compose exec postgres psql --username teme --dbname teme --command 'REINDEX DATABASE teme;'`, using your own names if you changed them.
+
 3. Make the settings file and its key, then the database:
 
    ```bash

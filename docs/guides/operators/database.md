@@ -52,6 +52,8 @@ Search by meaning keeps a list of numbers for each published item, called an emb
 
 The recipe's database image, `pgvector/pgvector`, is PostgreSQL 18 with pgvector added. A new site gets pgvector in both of its databases when the recipe first makes them.
 
+The recipe's image before it, `postgres:18.6-trixie`, was Debian too, and so is this one, so the move changes nothing in how the site's database sorts text. Nothing needs rebuilding.
+
 A site that was installed before has the extension's files once its image is updated, but not the extension itself. Only a superuser can install it: Teme's own role can't, on purpose. Run this once, as the superuser, in the site's database and again in the spare one:
 
 ```sql
