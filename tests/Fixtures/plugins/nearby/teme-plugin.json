@@ -1,0 +1,16 @@
+{
+    "manifest": 1,
+    "name": "tests/nearby",
+    "code": "nearby",
+    "label": "Nearby",
+    "description": "A plugin the tests enable, which asks which published items are closest in meaning.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Nearby\\NearbyPlugin",
+    "capabilities": ["ai", "meaning.read"],
+    "contributes": {
+        "aiTasks": [
+            { "id": "similar", "label": "Find similar items", "needs": ["embeddings"], "sends": "draft", "maxOutputTokens": 1 }
+        ]
+    }
+}

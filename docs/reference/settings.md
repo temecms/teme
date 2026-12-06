@@ -250,6 +250,8 @@ Changing these requires `settings.ai.manage`. Since 0.1.0.
 | `ai.openrouter_other_reasons` | boolean | `false` | Teme then asks it to reason as little as it can. Reasoning models are slower and cost more. | 0.1.0 |
 | `ai.openrouter_other_input_price` | text | `""` | US dollars per million tokens sent to it, such as 3 or 0.25. Leave both prices empty if you don’t know them: its cost then shows as unknown, and the budget can’t count it. | 0.1.0 |
 | `ai.openrouter_other_output_price` | text | `""` | US dollars per million tokens it writes, such as 15. | 0.1.0 |
+| `ai.voyageai_key` | secret | — | Text you ask AI about is sent to Voyage AI. The key is kept encrypted and never shown again. The server can set it instead, as TEME_AI_VOYAGEAI_KEY. | 0.1.0 |
+| `ai.cohere_key` | secret | — | Text you ask AI about is sent to Cohere. The key is kept encrypted and never shown again. The server can set it instead, as TEME_AI_COHERE_KEY. | 0.1.0 |
 | `ai.rewrite_model` | text | `""` | The provider and model that answer, written provider:model. Empty switches Rewrite off. | 0.1.0 |
 | `ai.rewrite_fallback` | text | `""` | Asked once when the first model can’t be reached or is busy, written provider:model. Optional. | 0.1.0 |
 | `ai.alt_text_model` | text | `""` | The provider and model that answer, written provider:model. Empty switches Alt text off. | 0.1.0 |
@@ -258,6 +260,9 @@ Changing these requires `settings.ai.manage`. Since 0.1.0.
 | `ai.metadata_fallback` | text | `""` | Asked once when the first model can’t be reached or is busy, written provider:model. Optional. | 0.1.0 |
 | `ai.hourly_limit` | number, required | `60` | How many times one person may ask AI for a suggestion in an hour. | 0.1.0 |
 | `ai.monthly_budget` | number | `0` | When this month’s recorded cost reaches it, AI is unavailable to everyone until the month ends. Requests already running may pass it a little. 0 means no budget. | 0.1.0 |
+| `ai.meaning_on` | boolean | `false` | Keeps a vector for each published item, so plugins can find items close in meaning. | 1.19.0 |
+| `ai.meaning_model` | text | `""` | The provider and model that make the vectors, written provider:model. | 1.19.0 |
+| `ai.meaning_paused` | boolean | `false` | Whether a person paused learning the published items. | 1.19.0 |
 
 ## Design
 

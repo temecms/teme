@@ -76,6 +76,8 @@
         <env name="TEME_AI_OPENAI_KEY" value=""/>
         <env name="TEME_AI_DEEPSEEK_KEY" value=""/>
         <env name="TEME_AI_OPENROUTER_KEY" value=""/>
+        <env name="TEME_AI_VOYAGEAI_KEY" value=""/>
+        <env name="TEME_AI_COHERE_KEY" value=""/>
         <!-- A backup machine key a developer's .env may hold never reaches a test (I-359). -->
         <env name="TEME_BACKUP_MACHINE_KEY" value=""/>
         <env name="TEME_VERIFY_DATABASE" value=""/>

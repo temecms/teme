@@ -185,7 +185,10 @@ final class SpareDatabase
      * Empties the spare database (I-2406): every extension but plpgsql, then
      * the public schema and all it holds, made again empty. Its owner may do
      * this without being a superuser; anything it can't remove is refused
-     * in words, PostgreSQL's own going to the log.
+     * in words, PostgreSQL's own going to the log. An extension a superuser
+     * installed, such as pgvector, is kept, with everything Teme's role made
+     * dropped around it, since that role couldn't install it again for the
+     * restore.
      *
      * @throws BackupRefused
      */
@@ -200,12 +203,31 @@ final class SpareDatabase
     private function emptyOn(ConnectionInterface $session): void
     {
         try {
-            foreach ($session->select("SELECT extname FROM pg_catalog.pg_extension WHERE extname <> 'plpgsql' ORDER BY extname") as $row) {
+            $kept = 0;
+
+            foreach ($session->select("SELECT extname, CAST(pg_has_role(current_user, extowner, 'USAGE') AS integer) AS ours FROM pg_catalog.pg_extension WHERE extname <> 'plpgsql' ORDER BY extname") as $row) {
+                if ((int) $row->ours !== 1) {
+                    $kept++;
+
+                    continue;
+                }
+
                 $session->statement('DROP EXTENSION IF EXISTS '.self::identifier((string) $row->extname).' CASCADE');
             }
 
-            $session->statement('DROP SCHEMA IF EXISTS public CASCADE');
-            $session->statement('CREATE SCHEMA public');
+            if ($kept === 0) {
+                $session->statement('DROP SCHEMA IF EXISTS public CASCADE');
+                $session->statement('CREATE SCHEMA public');
+            } else {
+                // Dropping the schema would take a kept extension with it, and so would dropping what the role owns
+                // while that is the schema: an earlier test made it again as the role's own. So the database's owner has it back first.
+                if ((bool) $session->selectOne("SELECT nspowner = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user) AS ours FROM pg_catalog.pg_namespace WHERE nspname = 'public'")?->ours) {
+                    $session->statement('ALTER SCHEMA public OWNER TO pg_database_owner');
+                }
+
+                $session->statement('DROP OWNED BY CURRENT_USER CASCADE');
+                $session->statement('CREATE SCHEMA IF NOT EXISTS public');
+            }
         } catch (QueryException $failed) {
             Log::warning('Backups: emptying the spare database: '.self::hidden($failed->getMessage(), $this->config));
 

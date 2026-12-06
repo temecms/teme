@@ -144,6 +144,12 @@ Each check has a heading here, named as the doctor names it.
 
 *How to fix.* Make a database of its own whose name ends in `_verify`, owned by Teme's role, and name it in `TEME_VERIFY_DATABASE`. See [The database](database.md).
 
+### pgvector
+
+*What it means.* Whether PostgreSQL has pgvector, which search by meaning needs. Without it the check only notes that search by meaning stays off. With it, the check warns while the tables search by meaning keeps are not made yet, and when the spare database lacks pgvector, so the weekly test restore would fail.
+
+*How to fix.* As a superuser, install it in the site's database and in the spare one, then run `teme:embeddings:prepare`. See [The database](database.md#pgvector-for-search-by-meaning).
+
 ### Public site's security policy
 
 *What it means.* One of these. Browsers reported things the policy would block, in the last day, while `TEME_PUBLIC_CSP` is `report-only`: nothing was blocked, and the check warns so you look before you enforce it. Or browsers reported things the policy blocked, or would block. Or `TEME_PUBLIC_CSP` holds a value Teme doesn't know, so the policy only reports. Or `TEME_PUBLIC_CSP` is `off`, so the public site sends no policy at all; that is a warning on a production site. Or a `.bad` file exists in the `csp` folder of the page cache folder: a file of reports could not be recorded, and Teme set it aside.

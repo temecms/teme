@@ -181,7 +181,7 @@ services:
                 limits: { cpus: '0.5', memory: 1g }
 
     postgres:
-        image: postgres:18.6-trixie@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+        image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
         environment:
             <<: *database
             POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password

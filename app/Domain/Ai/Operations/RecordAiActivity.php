@@ -7,7 +7,10 @@
  * transaction, so the budget never sums the record. It acts for the person
  * who asked, never for nobody or the operator; ai.use isn't asked again,
  * because the spend happened whatever changed since. A plugin's request is
- * also added to the plugin's month, in the same transaction.
+ * also added to the plugin's month, in the same transaction. Core's own
+ * background work, such as Meaning's embeddings (issue 948), is the one
+ * request recorded for nobody: about no item, for no plugin, so it counts
+ * against the site's month and never against a person.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -47,6 +50,10 @@ final class RecordAiActivity extends BaseOperation
     protected function authorize(OperationInput $input): void
     {
         /** @var RecordAiActivityInput $input */
+        if ($input->background && $input->actorId() === null && $input->plugin === null) {
+            return;
+        }
+
         if ($this->actors->find($input->actorId()) === null) {
             throw new AuthorizationException('Only a request a person made is recorded.');
         }
@@ -56,11 +63,12 @@ final class RecordAiActivity extends BaseOperation
     {
         /** @var RecordAiActivityInput $input */
         $problem = match (true) {
+            $input->background && ($input->actorId() !== null || $input->plugin !== null || $input->subjectType !== AiSubjectType::None) => 'Core’s background request is recorded for no person, no plugin and no subject.',
             preg_match('/^[0-9a-hjkmnp-tv-z]{26}$/', $input->id) !== 1 => 'An AI activity id is a lower-case ULID.',
             ! in_array($input->outcome, self::RECORDED, true) => 'A request is recorded as suggested, discarded, failed or refused; it is used or found out of date later.',
             $input->plugin !== null && preg_match(self::PLUGIN, $input->plugin) !== 1 => 'An AI activity’s plugin is a plugin code.',
-            $input->outcome === AiOutcome::Answered && $input->plugin === null => 'Only a plugin’s request is recorded as answered.',
-            ($input->subjectType === AiSubjectType::None) !== ($input->subjectId === null) || ($input->subjectId === null && $input->plugin === null) => 'A request with no subject is a plugin’s, with the subject none.',
+            $input->outcome === AiOutcome::Answered && $input->plugin === null && ! $input->background => 'Only a plugin’s request is recorded as answered.',
+            ($input->subjectType === AiSubjectType::None) !== ($input->subjectId === null) || ($input->subjectId === null && $input->plugin === null && ! $input->background) => 'A request with no subject is a plugin’s, with the subject none.',
             in_array($input->outcome, [AiOutcome::Failed, AiOutcome::Refused], true) !== ($input->failure !== null) => 'A failed or refused request needs its failure\'s type, and only then.',
             $input->failure !== null && ($input->outcome === AiOutcome::Refused) !== ($input->failure === AiFailureType::Refused) => 'A refused request\'s type is refused; a failed one\'s is any other.',
             ($input->costMicrounits ?? 0) < 0 || $input->latencyMs < 0 => 'An AI activity\'s cost and latency can\'t be negative.',
@@ -87,7 +95,7 @@ final class RecordAiActivity extends BaseOperation
 
         AiActivity::query()->create([
             'id' => $input->id,
-            'user_id' => (int) $input->actorId(),
+            'user_id' => $input->background ? null : (int) $input->actorId(),
             'task' => $input->task,
             'variant' => $input->variant,
             'provider' => $input->provider,

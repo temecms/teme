@@ -10,7 +10,7 @@
  * content reader when it was granted content.read, Submissions when it was
  * granted content.submissions, the people reader
  * when it was granted people.read, SiteAi when it was granted ai and
- * declares AI tasks, HookSender when it declares hooks of its own, and
+ * declares AI tasks, and SiteEmbeddings beside it (issue 948), HookSender when it declares hooks of its own, and
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
  * granted terms.write, and GateRules when it was granted requests.gate,
@@ -28,6 +28,7 @@ namespace App\Domain\Plugins\Doors;
 
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Ai\Plugins\PluginSiteAi;
+use App\Domain\Ai\Plugins\PluginSiteEmbeddings;
 use App\Domain\Cards\Plugin\CoreCardsChanged;
 use App\Domain\Contents\Queries\ItemCards;
 use App\Domain\Contents\Queries\ItemSnapshots;
@@ -37,6 +38,7 @@ use App\Domain\Fediverse\Sockets\PluginFollowers;
 use App\Domain\Fediverse\Sockets\PluginSender;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Jobs\Operations\StartJob;
+use App\Domain\Meaning\Plugins\PluginSiteMeaning;
 use App\Domain\Notices\NoticeSender;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
@@ -60,6 +62,7 @@ use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Sitemaps\SitemapPartsOnSite;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ContentWriter;
@@ -78,6 +81,7 @@ use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
 use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
+use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
@@ -252,6 +256,7 @@ final readonly class PluginDoors implements PluginServices
         // Only a plugin that declares a task it may ask for (I-3434).
         if ($manifest !== null && in_array(Capability::Ai->value, $capabilities, true) && PluginAiTasks::of($manifest) !== []) {
             $offered[SiteAi::class] = new PluginSiteAi($code, $long || $httpSeconds !== null);
+            $offered[SiteEmbeddings::class] = new PluginSiteEmbeddings($code);
         }
 
         if (in_array(Capability::NoticesSend->value, $capabilities, true)) {
@@ -261,6 +266,11 @@ final readonly class PluginDoors implements PluginServices
 
         if ($declaredHooks !== []) {
             $offered[HookSender::class] = new PluginHookSender($manifest->label(), array_column($declaredHooks, 'class'), $this->dispatcher);
+        }
+
+        // Nearest in meaning; a text goes through its own embeddings door, when it has one (issue 948).
+        if (in_array(Capability::MeaningRead->value, $capabilities, true)) {
+            $offered[SiteMeaning::class] = new PluginSiteMeaning($code, self::embeddingsIn($offered));
         }
 
         return $offered;
@@ -281,5 +291,17 @@ final readonly class PluginDoors implements PluginServices
         $record = collect(app(PluginRecords::class)->enabled())->first(fn ($row): bool => $row->name === $name);
 
         return $record !== null && Consent::coversWiderPeopleRead((array) $record->consent);
+    }
+
+    /**
+     * Returns the plugin's own embeddings door among those offered, or null when it has none.
+     *
+     * @param  array<class-string, object>  $offered
+     */
+    private static function embeddingsIn(array $offered): ?SiteEmbeddings
+    {
+        $door = $offered[SiteEmbeddings::class] ?? null;
+
+        return $door instanceof SiteEmbeddings ? $door : null;
     }
 }

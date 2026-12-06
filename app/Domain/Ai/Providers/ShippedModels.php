@@ -37,6 +37,15 @@ final class ShippedModels
     // The library's own defaults for OpenRouter, not priced by OpenRouter's list.
     private const string OPENROUTER_DEFAULTS = 'https://github.com/laravel/ai/blob/v1.2.0/src/Providers/OpenRouterProvider.php';
 
+    // Voyage AI and Cohere are used for embeddings only (issue 948).
+    private const string VOYAGEAI = 'https://docs.voyageai.com/docs/pricing';
+
+    // The pricing page's Advanced retrieval models tab prices Embed 5 only.
+    private const string COHERE = 'https://cohere.com/pricing';
+
+    // Embed 4 has no price on Cohere's pricing page any more, so it records its tokens only.
+    private const string COHERE_MODELS = 'https://docs.cohere.com/docs/cohere-embed';
+
     private const array WRITES = ['text', 'images-in', 'structured-output'];
 
     // A writing model whose service can search the web for it (issue 862): $10 a thousand searches at
@@ -44,7 +53,7 @@ final class ShippedModels
     private const array SEARCHES = [...self::WRITES, 'web-search'];
 
     /**
-     * @var list<array{provider: string, id: string, label: string, can: list<string>, input: ?string, output: ?string, cacheRead: ?string, cacheWrite: ?string, search?: string, reasoning: string, source: string, checked: string}>
+     * @var list<array{provider: string, id: string, label: string, can: list<string>, input: ?string, output: ?string, cacheRead: ?string, cacheWrite: ?string, search?: string, dimensions?: int, reasoning: string, source: string, checked: string}>
      */
     public const array LIST = [
         ['provider' => 'anthropic', 'id' => 'claude-opus-5-5', 'label' => 'Claude Opus 5.5', 'can' => self::SEARCHES, 'input' => '4', 'output' => '20', 'cacheRead' => '0.20', 'cacheWrite' => '5', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::ANTHROPIC, 'checked' => '2026-10-08'],
@@ -56,8 +65,8 @@ final class ShippedModels
         ['provider' => 'openai', 'id' => 'gpt-6.1-sol', 'label' => 'GPT-6.1 Sol', 'can' => self::SEARCHES, 'input' => '2', 'output' => '10', 'cacheRead' => '0.10', 'cacheWrite' => '2.50', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
         // Also answers decisions, through OpenAI's Decisions API (I-1319).
         ['provider' => 'openai', 'id' => 'gpt-6-luna', 'label' => 'GPT-6 Luna', 'can' => [...self::SEARCHES, 'decide'], 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'search' => '0.01', 'reasoning' => 'lowest', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
-        ['provider' => 'openai', 'id' => 'text-embedding-3-small', 'label' => 'Text embedding 3 small', 'can' => ['embeddings'], 'input' => '0.02', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
-        ['provider' => 'openai', 'id' => 'text-embedding-3-large', 'label' => 'Text embedding 3 large', 'can' => ['embeddings'], 'input' => '0.13', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
+        ['provider' => 'openai', 'id' => 'text-embedding-3-small', 'label' => 'Text embedding 3 small', 'can' => ['embeddings'], 'input' => '0.02', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1536, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
+        ['provider' => 'openai', 'id' => 'text-embedding-3-large', 'label' => 'Text embedding 3 large', 'can' => ['embeddings'], 'input' => '0.13', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 3072, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
         // Image tokens are priced apart from text tokens, which AiPrice can't tell apart.
         ['provider' => 'openai', 'id' => 'gpt-image-2', 'label' => 'GPT Image 2', 'can' => ['images-in', 'images-out'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENAI, 'checked' => '2026-10-08'],
 
@@ -68,11 +77,19 @@ final class ShippedModels
         ['provider' => 'openrouter', 'id' => 'anthropic/claude-haiku-5.5', 'label' => 'Claude Haiku 5.5', 'can' => self::SEARCHES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'openai/gpt-6-luna', 'label' => 'GPT-6 Luna', 'can' => self::SEARCHES, 'input' => '0.10', 'output' => '0.50', 'cacheRead' => '0.01', 'cacheWrite' => '0.125', 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'deepseek/deepseek-v4.1-flash', 'label' => 'DeepSeek V4.1 Flash', 'can' => self::WRITES, 'input' => '0.30', 'output' => '1.20', 'cacheRead' => '0.006', 'cacheWrite' => null, 'reasoning' => 'lowest', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
-        ['provider' => 'openrouter', 'id' => 'google/gemini-embedding-001', 'label' => 'Gemini embedding 001', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENROUTER_DEFAULTS, 'checked' => '2026-10-08'],
+        ['provider' => 'openrouter', 'id' => 'google/gemini-embedding-001', 'label' => 'Gemini embedding 001', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 3072, 'reasoning' => 'none', 'source' => self::OPENROUTER_DEFAULTS, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'cohere/rerank-4-pro', 'label' => 'Cohere Rerank 4 Pro', 'can' => ['rerank'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENROUTER_DEFAULTS, 'checked' => '2026-10-08'],
         ['provider' => 'openrouter', 'id' => 'google/gemini-3.1-flash-image', 'label' => 'Gemini 3.1 Flash Image', 'can' => ['images-in', 'images-out'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENROUTER, 'checked' => '2026-10-08'],
         // TypeSafe's Jev, through OpenRouter's Decisions API (I-1319).
         ['provider' => 'openrouter', 'id' => '~typesafe/jev-latest', 'label' => 'Jev (TypeSafe)', 'can' => ['decide'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => 'none', 'source' => self::OPENROUTER_DEFAULTS, 'checked' => '2026-10-08'],
+
+        ['provider' => 'voyageai', 'id' => 'voyage-4-large', 'label' => 'Voyage 4 large', 'can' => ['embeddings'], 'input' => '0.12', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1024, 'reasoning' => 'none', 'source' => self::VOYAGEAI, 'checked' => '2026-12-06'],
+        ['provider' => 'voyageai', 'id' => 'voyage-4', 'label' => 'Voyage 4', 'can' => ['embeddings'], 'input' => '0.06', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1024, 'reasoning' => 'none', 'source' => self::VOYAGEAI, 'checked' => '2026-12-06'],
+        ['provider' => 'voyageai', 'id' => 'voyage-4-lite', 'label' => 'Voyage 4 lite', 'can' => ['embeddings'], 'input' => '0.02', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1024, 'reasoning' => 'none', 'source' => self::VOYAGEAI, 'checked' => '2026-12-06'],
+
+        ['provider' => 'cohere', 'id' => 'embed-v4.0', 'label' => 'Embed 4', 'can' => ['embeddings'], 'input' => null, 'output' => null, 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 1536, 'reasoning' => 'none', 'source' => self::COHERE_MODELS, 'checked' => '2026-12-06'],
+        ['provider' => 'cohere', 'id' => 'embed-v5.0-pro', 'label' => 'Embed 5 Pro', 'can' => ['embeddings'], 'input' => '0.12', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 2048, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
+        ['provider' => 'cohere', 'id' => 'embed-v5.0-fast', 'label' => 'Embed 5 Fast', 'can' => ['embeddings'], 'input' => '0.08', 'output' => '0', 'cacheRead' => null, 'cacheWrite' => null, 'dimensions' => 2048, 'reasoning' => 'none', 'source' => self::COHERE, 'checked' => '2026-12-06'],
     ];
 
     /**
@@ -109,6 +126,21 @@ final class ShippedModels
         foreach (self::LIST as $row) {
             if ($row['provider'] === $provider && $row['id'] === $id) {
                 return Reasoning::from($row['reasoning']);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns how many dimensions a listed embedding model's vectors have,
+     * or null when the list hasn't the model or it makes no embeddings.
+     */
+    public static function dimensions(string $provider, string $id): ?int
+    {
+        foreach (self::LIST as $row) {
+            if ($row['provider'] === $provider && $row['id'] === $id) {
+                return $row['dimensions'] ?? null;
             }
         }
 

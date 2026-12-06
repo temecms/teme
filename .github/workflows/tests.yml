@@ -69,7 +69,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine
+        image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
         env:
           POSTGRES_DB: teme_test
           POSTGRES_USER: teme
@@ -106,6 +106,8 @@ jobs:
         env:
           # The Redis page store's tests fail here rather than skip (1.7d).
           TEME_REQUIRE_VALKEY: '1'
+          # Search by meaning's tests fail here rather than skip: this PostgreSQL has pgvector (issue 948).
+          TEME_REQUIRE_PGVECTOR: '1'
           TEME_POSTGRES_BINDIR: /usr/lib/postgresql/18/bin
         run: |
           npm run build:themes
@@ -131,7 +133,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine
+        image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
         env:
           POSTGRES_DB: teme_test
           POSTGRES_USER: teme
@@ -181,3 +183,46 @@ jobs:
           npm run build:themes
           php artisan teme:themes:link
           vendor/bin/pest --testsuite=Browser --shard=${{ matrix.shard }}/4
+
+  # Search by meaning is optional (issue 948): on PostgreSQL 18 with no pgvector
+  # at all, a new site deploys, publishes and shows its pages as before, and
+  # the feature says it is off. The other jobs run with pgvector.
+  without-pgvector:
+    name: without pgvector
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: teme_test
+          POSTGRES_USER: teme
+          POSTGRES_PASSWORD: teme
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U teme -d teme_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+        with:
+          tools: 'true'
+
+      - name: Run what search by meaning touches, with no pgvector
+        env:
+          # The tests that need pgvector fail here if the server has it after all.
+          TEME_FORBID_PGVECTOR: '1'
+          TEME_POSTGRES_BINDIR: /usr/lib/postgresql/18/bin
+        run: |
+          npm run build:themes
+          vendor/bin/pest tests/Feature/Meaning
+          vendor/bin/pest tests/Feature/Deployment/DeployNewSiteTest.php
+          vendor/bin/pest tests/Feature/Backups/SpareDatabaseTest.php

@@ -115,7 +115,8 @@
                     "terms.write",
                     "site.scripts",
                     "requests.gate",
-                    "tools"
+                    "tools",
+                    "meaning.read"
                 ]
             }
         },
@@ -1142,10 +1143,11 @@
                                         "text",
                                         "images-in",
                                         "structured-output",
-                                        "web-search"
+                                        "web-search",
+                                        "embeddings"
                                     ]
                                 },
-                                "description": "What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it."
+                                "description": "What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. embeddings (since next) lets the plugin turn texts into vectors through SiteEmbeddings, or find items near a text through SiteMeaning."
                             },
                             "sends": {
                                 "enum": ["brief", "published", "draft"],

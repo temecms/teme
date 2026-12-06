@@ -32,6 +32,7 @@ use Composer\Semver\Semver;
 use Composer\Semver\VersionParser;
 use ReflectionClass;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\HookContract;
@@ -41,6 +42,7 @@ use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
 use Teme\Contracts\Insertions\WebsiteSuggestions;
 use Teme\Contracts\Jobs\Jobs;
+use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\Plugins\Capability;
@@ -470,6 +472,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for WebsiteSuggestions, but the plugin doesn’t ask for content.insert or pages.insert.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteAi::class) && ! in_array(Capability::Ai->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for SiteAi, but the plugin doesn’t ask for ai.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(SiteEmbeddings::class) && ! in_array(Capability::Ai->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for SiteEmbeddings, but the plugin doesn’t ask for ai.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(Notices::class) && ! in_array(Capability::NoticesSend->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for Notices, but the plugin doesn’t ask for notices.send.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(RedirectWriter::class) && ! in_array(Capability::Redirects->value, $read->capabilities(), true)) {
@@ -478,6 +482,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for TermWriter, but the plugin doesn’t ask for terms.write.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(HookSender::class) && DeclaredHooks::of($read) === []) {
                 $errors[] = __(':class asks for HookSender, but the plugin declares no hooks under contributes.hooks.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(SiteMeaning::class) && ! in_array(Capability::MeaningRead->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for SiteMeaning, but the plugin doesn’t ask for meaning.read.', ['class' => $class]);
             }
         }
 

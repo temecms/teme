@@ -49,6 +49,8 @@ namespace Teme\Contracts\Plugins;
  * by address, country, browser, path and rate (@since 1.11.0).
  * Tools lets the plugin offer the tools its manifest declares under
  * contributes.tools, run from the management API with a preview first (@since 1.17.0).
+ * MeaningRead opens SiteMeaning, to find which published items are closest in
+ * meaning to one of them, or to a text it sends (@since next).
  *
  * @since 0.5.0
  */
@@ -143,4 +145,7 @@ enum Capability: string
 
     /** @since 1.17.0 */
     case Tools = 'tools';
+
+    /** @since next */
+    case MeaningRead = 'meaning.read';
 }

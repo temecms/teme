@@ -76,3 +76,23 @@ it('reads the password from its file as Teme does, and never puts it on a comman
         ->and(DatabaseInit::sql())->toContain("PASSWORD :'teme_password';")
         ->and($script)->not->toMatch('/--set[= ]teme_password/');
 });
+
+it('installs pgvector in both databases where the server has it, which the role may use but not remove (issue 948)', function (): void {
+    $this->names = DatabaseInit::names();
+    DatabaseInit::run($this->names);
+    $offered = (bool) DatabaseInit::admin()->scalar("SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')");
+
+    DatabaseInit::runVector($this->names);
+
+    foreach ([$this->names['database'], $this->names['verify']] as $database) {
+        $session = DatabaseInit::connectAs($this->names, $database);
+
+        expect((bool) $session->scalar("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')"))->toBe($offered);
+
+        if ($offered) {
+            $session->statement('CREATE TABLE teme_initdb_vectors (embedding halfvec)');
+
+            expect(fn () => $session->statement('DROP EXTENSION vector'))->toThrow(QueryException::class, 'must be owner');
+        }
+    }
+});

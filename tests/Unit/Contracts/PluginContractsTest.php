@@ -24,10 +24,13 @@ use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Admin\TableQuery;
 use Teme\Contracts\Ai\AiAnswer;
 use Teme\Contracts\Ai\AiAsk;
+use Teme\Contracts\Ai\AiEmbed;
+use Teme\Contracts\Ai\AiEmbeddings;
 use Teme\Contracts\Ai\AiRefused;
 use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Ai\AiStanding;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Content\ArticleLinks;
 use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentReader;
@@ -95,6 +98,12 @@ use Teme\Contracts\Lists\ListColumn;
 use Teme\Contracts\Lists\ListRow;
 use Teme\Contracts\Lists\ListRows;
 use Teme\Contracts\Lists\PluginList;
+use Teme\Contracts\Meaning\MeaningRefused;
+use Teme\Contracts\Meaning\MeaningStatus;
+use Teme\Contracts\Meaning\NearHit;
+use Teme\Contracts\Meaning\NearHits;
+use Teme\Contracts\Meaning\NearRequest;
+use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\People\PersonInvited;
@@ -309,6 +318,15 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ToolChange::class, '1.17.0'],
     [ToolResult::class, '1.17.0'],
     [ToolRefused::class, '1.17.0'],
+    [SiteMeaning::class, 'next'],
+    [NearRequest::class, 'next'],
+    [NearHit::class, 'next'],
+    [NearHits::class, 'next'],
+    [MeaningStatus::class, 'next'],
+    [MeaningRefused::class, 'next'],
+    [SiteEmbeddings::class, 'next'],
+    [AiEmbed::class, 'next'],
+    [AiEmbeddings::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -347,6 +365,7 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'security.log', 'terms.write', 'site.scripts',
         'requests.gate',
         'tools',
+        'meaning.read',
     ]);
 });
 

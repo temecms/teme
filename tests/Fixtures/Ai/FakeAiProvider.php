@@ -11,15 +11,33 @@ use App\Domain\Ai\AiPrice;
 use App\Domain\Ai\AiProvider;
 use App\Domain\Ai\AiRequest;
 use App\Domain\Ai\AiResult;
+use App\Domain\Ai\AiVectors;
+use App\Domain\Ai\MakesEmbeddings;
 use LogicException;
 
 /**
  * A provider for tests that never leaves the process: it answers each request
  * with the next scripted result or failure, and keeps every request it was
- * sent. Registered by aiFake() in tests/Pest.php.
+ * sent. Registered by aiFake() in tests/Pest.php. Its fake-embed model makes
+ * vectors of three dimensions, each the next scripted one (issue 948).
  */
-final class FakeAiProvider implements AiProvider
+final class FakeAiProvider implements AiProvider, MakesEmbeddings
 {
+    /** The most texts one of its embeddings requests holds. */
+    public int $mostTexts = 100;
+
+    /** The most tokens one of its embeddings requests holds, or none. */
+    public ?int $mostTokens = null;
+
+    /** @var list<list<string>> the texts of each embeddings request, in order */
+    public array $embedded = [];
+
+    /** @var list<string> each embeddings request's input type, in order */
+    public array $inputTypes = [];
+
+    /** @var list<AiVectors|AiFailure> */
+    private array $vectors = [];
+
     public bool $ready = true;
 
     /** @var list<AiRequest> */
@@ -80,6 +98,46 @@ final class FakeAiProvider implements AiProvider
     {
         $this->requests[] = $request;
         $next = array_shift($this->script) ?? throw new LogicException('The fake AI provider has no answer left.');
+
+        if ($next instanceof AiFailure) {
+            throw $next;
+        }
+
+        return $next;
+    }
+
+    /**
+     * Scripts the next embeddings answers or failures.
+     */
+    public function vectors(AiVectors|AiFailure ...$answers): self
+    {
+        foreach ($answers as $answer) {
+            $this->vectors[] = $answer;
+        }
+
+        return $this;
+    }
+
+    public function dimensionsOf(string $model): ?int
+    {
+        return $model === 'fake-embed' ? 3 : null;
+    }
+
+    public function mostTextsToEmbed(string $model): int
+    {
+        return $this->mostTexts;
+    }
+
+    public function mostTokensToEmbed(string $model): ?int
+    {
+        return $this->mostTokens;
+    }
+
+    public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors
+    {
+        $this->embedded[] = $texts;
+        $this->inputTypes[] = $inputType;
+        $next = array_shift($this->vectors) ?? throw new LogicException('The fake AI provider has no vectors left.');
 
         if ($next instanceof AiFailure) {
             throw $next;

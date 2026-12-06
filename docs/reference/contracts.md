@@ -41,6 +41,8 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Content\ItemBodyReader` | granted `content.read` | 1.11.0 |
 | `Teme\Contracts\Sitemaps\SitemapPartsReader` | granted `sitemaps` | 1.16.0 |
 | `Teme\Contracts\Support\RequestMemo` | always | 1.18.0 |
+| `Teme\Contracts\Ai\SiteEmbeddings` | granted `ai` and its manifest declares `contributes.aiTasks` | next |
+| `Teme\Contracts\Meaning\SiteMeaning` | granted `meaning.read` | next |
 
 ## Teme\Contracts\Admin
 
@@ -240,6 +242,25 @@ One request: the plugin's instructions, its named inputs (each fenced by core), 
 - `MOST_SEARCHES` — The most web searches one request may ask for. Since 1.11.0.
 - `__construct(string $task, string $instructions, array $inputs, ?array $schema = null, int $maxOutputTokens = 4096, int $timeoutSeconds = 55, ?string $itemId = null, ?int $maxSearches = null)`. Since 1.0.0.
 
+### AiEmbed
+
+`Teme\Contracts\Ai\AiEmbed`, class. Since next.
+
+One request for vectors: the plugin's declared task, and up to 100 texts.
+
+- `MOST_TEXTS` — The most texts one request may hold. Since next.
+- `DOCUMENT` — The texts are things to be found: articles, pages, passages. Since next.
+- `QUERY` — The texts are what someone looks for: a question, a draft to compare. Since next.
+- `__construct(string $task, array $texts, string $inputType = self::DOCUMENT)`. Since next.
+
+### AiEmbeddings
+
+`Teme\Contracts\Ai\AiEmbeddings`, class. Since next.
+
+The vectors, one for each text in the order sent; the provider, model and dimensions that made them; the tokens; the cost when known; and the ID of the request's record in AI activity.
+
+- `__construct(array $vectors, string $provider, string $model, int $dimensions, int $inputTokens, ?int $costMicrounits, string $activityId)`. Since next.
+
 ### AiRefused
 
 `Teme\Contracts\Ai\AiRefused`, class. Since 1.0.0.
@@ -272,6 +293,14 @@ Asks the site's AI connection for one of the calling plugin's declared tasks, fo
 
 - `standing(string $task): AiStanding` — Whether this task can be asked now, and this plugin's AI spending this month. Since 1.0.0.
 - `ask(AiAsk $ask, string $actingPersonId): AiAnswer` — Sends one request through the model chosen for this task in Settings › AI, its fallback once if the first can't be reached, and records it under this plugin for $actingPersonId. Since 1.0.0.
+
+### SiteEmbeddings
+
+`Teme\Contracts\Ai\SiteEmbeddings`, interface. Since next.
+
+Turns up to 100 texts into vectors through the site's AI connection, for one of the calling plugin's declared tasks whose needs include embeddings, for a named person. It uses only the model chosen for the task, never a fallback, since vectors from different models can't be compared, and records the request's figures under the plugin, never its words.
+
+- `embed(AiEmbed $embed, string $actingPersonId): AiEmbeddings` — Sends the texts in one request through the model chosen for the task, and records it under this plugin for $actingPersonId. Since next.
 
 ## Teme\Contracts\Cache
 
@@ -1636,6 +1665,61 @@ One list's rows on a plugin's settings page, newest or most useful first.
 
 - `rows(int $limit): array` — At most $limit rows; each row its cells by declared column id. Since 1.0.0.
 
+## Teme\Contracts\Meaning
+
+### MeaningRefused
+
+`Teme\Contracts\Meaning\MeaningRefused`, class. Since next.
+
+Refused before anything was sent or written: a draft's ID, too many candidates, or a text the plugin may not have turned into a vector. Its message is one plain sentence in core's words, never the AI service's.
+
+### MeaningStatus
+
+`Teme\Contracts\Meaning\MeaningStatus`, class. Since next.
+
+Whether the site can find items by meaning now, why not, and how far its items have been learned.
+
+- `__construct(bool $available, string $reason, ?string $space, int $itemsWithVectors, int $itemsWanted)`. Since next.
+
+### NearHit
+
+`Teme\Contracts\Meaning\NearHit`, class. Since next.
+
+One published item and how close it is in meaning.
+
+- `__construct(string $contentId, float $similarity, bool $stale = false)`. Since next.
+
+### NearHits
+
+`Teme\Contracts\Meaning\NearHits`, class. Since next.
+
+The hits of one call, closest first, and the space they were read from.
+
+- `__construct(array $hits, string $space)`. Since next.
+
+### NearRequest
+
+`Teme\Contracts\Meaning\NearRequest`, class. Since next.
+
+What a plugin asks for nearby items: how many, of which types, in which language, which to leave out, and how close they must be.
+
+- `MOST` — The most hits one request may ask for. Since next.
+- `MOST_EXCLUDED` — The most items one request may leave out. Since next.
+- `__construct(int $limit = 10, ?array $types = null, ?string $language = null, array $excludeIds = [], ?float $minSimilarity = null)`. Since next.
+
+### SiteMeaning
+
+`Teme\Contracts\Meaning\SiteMeaning`, interface. Since next.
+
+Finds which of the site's published items are closest in meaning to one of them, or to a text, for a plugin granted meaning.read. Core keeps one vector per published item for the model the site chose; every answer names the space it was read from, and no call ever mixes spaces or falls back to another model.
+
+- `MOST_CANDIDATES` — The most candidates one scoring call may name. Since next.
+- `status(): MeaningStatus` — Whether the site can answer now, and why not when it can't. Since next.
+- `nearItem(string $contentId, NearRequest $request): NearHits` — The published items nearest in meaning to a published item, read from stored vectors with no AI call. Since next.
+- `scoreItems(string $contentId, array $candidateIds): NearHits` — How close each of up to 500 candidates is to a published item, read from stored vectors with no AI call. Since next.
+- `nearText(string $text, string $task, NearRequest $request, string $actingPersonId): NearHits` — The published items nearest in meaning to a text, which core turns into a vector through the model chosen for the plugin's declared task, for $actingPersonId, spending the site's AI budget. Since next.
+- `scoreText(string $text, string $task, array $candidateIds, string $actingPersonId): NearHits` — How close each of up to 500 candidates is to a text, turned into a vector as nearText() does. Since next.
+
 ## Teme\Contracts\Media
 
 ### HasImageService
@@ -1822,7 +1906,7 @@ One person as a plugin may know them: their account ID and display name.
 
 `Teme\Contracts\Plugins\Capability`, enum. Since 1.0.0`)..
 
-What a plugin can ask an administrator to let it do in the first release. ContentRead unlocks the content-reading hooks, ContentWrite the content door, MediaRead the media-reading hooks, MediaWrite the media door, ContentInsert the article insertion points, Http the outbound door to the hosts the plugin names, Jobs the door that queues the plugin's declared background work, RoutesPublic the door that answers the plugin's declared public addresses, and ImportWordPress hands an import the data the plugin declares under its manifest's `imports`, read from the WordPress site Teme imports. FediverseRead unlocks the fediverse hooks and who follows the site's accounts, and FediverseSend the door that sends activities to those followers. FeedsLinks lets the plugin add the links its manifest declares under `contributes.feedLinks`, such as a WebSub hub, to every feed (`@since 1.0.0`). PagesInsert unlocks the places to add content on every public page: the head, the top and bottom of the body, between the items of a list, beside a theme's regions, and fixed to the screen's edge. Ai opens SiteAi, the site's own AI connection, for the tasks the plugin declares (1.0.0). PeopleRead opens the door that names the site's people: who writes, who is invited, who joins; never an email or a role. NoticesSend opens the Notices door, for the kinds of notice the plugin declares, and ContentLinks the hook that sets attributes on the links an article draws. PagesHead lets the plugin add `<meta>` tags and structured data to public pages' heads, and Sitemaps its own sitemaps to the site's sitemap index, those its manifest declares (1.1.0). DirectoryRead opens VerifiedDirectory, Teme's plugin and theme directory as Teme verified it, and ContentSubmissions the Submissions door, which keeps what a visitor sends from a public form as an item waiting for review (1.3.0). SecurityLog opens the SecurityLines door, which writes lines of the kinds the plugin declares under `contributes.securityLog` into core's security log (next). Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects. TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns. SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts, run in visitors' browsers on the public pages that draw its output (@since 1.9.0). RequestsGate opens GateRules, to publish the rules Teme refuses visitors with: by address, country, browser, path and rate (@since 1.11.0). Tools lets the plugin offer the tools its manifest declares under contributes.tools, run from the management API with a preview first (@since 1.17.0).
+What a plugin can ask an administrator to let it do in the first release. ContentRead unlocks the content-reading hooks, ContentWrite the content door, MediaRead the media-reading hooks, MediaWrite the media door, ContentInsert the article insertion points, Http the outbound door to the hosts the plugin names, Jobs the door that queues the plugin's declared background work, RoutesPublic the door that answers the plugin's declared public addresses, and ImportWordPress hands an import the data the plugin declares under its manifest's `imports`, read from the WordPress site Teme imports. FediverseRead unlocks the fediverse hooks and who follows the site's accounts, and FediverseSend the door that sends activities to those followers. FeedsLinks lets the plugin add the links its manifest declares under `contributes.feedLinks`, such as a WebSub hub, to every feed (`@since 1.0.0`). PagesInsert unlocks the places to add content on every public page: the head, the top and bottom of the body, between the items of a list, beside a theme's regions, and fixed to the screen's edge. Ai opens SiteAi, the site's own AI connection, for the tasks the plugin declares (1.0.0). PeopleRead opens the door that names the site's people: who writes, who is invited, who joins; never an email or a role. NoticesSend opens the Notices door, for the kinds of notice the plugin declares, and ContentLinks the hook that sets attributes on the links an article draws. PagesHead lets the plugin add `<meta>` tags and structured data to public pages' heads, and Sitemaps its own sitemaps to the site's sitemap index, those its manifest declares (1.1.0). DirectoryRead opens VerifiedDirectory, Teme's plugin and theme directory as Teme verified it, and ContentSubmissions the Submissions door, which keeps what a visitor sends from a public form as an item waiting for review (1.3.0). SecurityLog opens the SecurityLines door, which writes lines of the kinds the plugin declares under `contributes.securityLog` into core's security log (next). Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects. TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns. SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts, run in visitors' browsers on the public pages that draw its output (@since 1.9.0). RequestsGate opens GateRules, to publish the rules Teme refuses visitors with: by address, country, browser, path and rate (@since 1.11.0). Tools lets the plugin offer the tools its manifest declares under contributes.tools, run from the management API with a preview first (@since 1.17.0). MeaningRead opens SiteMeaning, to find which published items are closest in meaning to one of them, or to a text it sends (@since next).
 
 - case `ContentRead`. Since 0.5.0.
 - case `ContentWrite`. Since 1.0.0.
@@ -1854,6 +1938,7 @@ What a plugin can ask an administrator to let it do in the first release. Conten
 - case `SiteScripts`. Since 1.9.0.
 - case `RequestsGate`. Since 1.11.0.
 - case `Tools`. Since 1.17.0.
+- case `MeaningRead`. Since next.
 
 ### Plugin
 

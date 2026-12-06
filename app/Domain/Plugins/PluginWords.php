@@ -91,6 +91,7 @@ final readonly class PluginWords
             Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
             Capability::SiteScripts->value => __('Run its own code in visitors’ browsers on the pages that show its output'),
             Capability::Tools->value => trans_choice('Offer :count tool that can be run from the management API|Offer :count tools that can be run from the management API', $tools, ['count' => $tools]),
+            Capability::MeaningRead->value => __('Find which of your published items are closest in meaning to one of them, or to text it sends. Text it sends is turned into numbers by your site’s AI connection and spends its AI budget.'),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             default => $capability,
         });

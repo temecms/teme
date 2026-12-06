@@ -32,6 +32,7 @@ use App\Domain\Contents\Tree\SubtreeAddresses;
 use App\Domain\Contents\Visibility;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Hooks\Payloads;
+use App\Domain\Meaning\MeaningIndex;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Taxonomy\TermProjection;
 use App\Domain\Types\ContentTypeRegistry;
@@ -152,6 +153,9 @@ final class ChangeVisibility extends BaseOperation
         $content->refresh();
 
         ContentCounts::apply($before, ContentState::of($content));
+
+        // Only what anyone can read is sent to the AI provider: its vectors go now, or come after commit (issue 948).
+        app(MeaningIndex::class)->changed($content);
 
         if ($addressMoves) {
             // Terms first: an address with {category} reads the published terms.

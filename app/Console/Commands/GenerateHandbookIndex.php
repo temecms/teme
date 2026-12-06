@@ -82,6 +82,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/search-engine.md',
         'plugins/exports.md',
         'plugins/content-types.md',
+        'plugins/meaning.md',
         'themes/languages.md',
         'themes/template-data.md',
         'themes/scripts.md',

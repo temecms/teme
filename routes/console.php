@@ -11,6 +11,8 @@
 declare(strict_types=1);
 
 use App\Domain\Deployment\Health\Heartbeats;
+use App\Domain\Meaning\Jobs\DropRetiredSpaces;
+use App\Domain\Meaning\Jobs\EmbedDueContent;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -44,6 +46,10 @@ Schedule::command('teme:inbox:prune')->daily();
 Schedule::command('teme:privacy:prune')->daily();
 Schedule::command('teme:jobs:prune')->daily();
 Schedule::command('teme:plugin-downloads:prune')->daily();
+// Spaces a model change retired a week ago go (issue 948).
+Schedule::job(new DropRetiredSpaces)->daily()->onOneServer();
+// A published item whose date arrives is learned then, never before (issue 948).
+Schedule::job(new EmbedDueContent)->everyFiveMinutes()->onOneServer();
 Schedule::command('teme:plugins:run-due-schedules')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('teme:fediverse:prune')->daily();
 

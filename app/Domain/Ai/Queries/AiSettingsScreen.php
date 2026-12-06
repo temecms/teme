@@ -33,6 +33,8 @@ use App\Domain\Ai\Plugins\PluginAiStanding;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Ai\Providers\LibraryProvider;
 use App\Domain\Ai\UsageLimits;
+use App\Domain\Meaning\MeaningSection;
+use App\Domain\Meaning\Queries\MeaningScreen;
 use App\Domain\Plugins\PluginWords;
 use App\Domain\Settings\Queries\SettingsForm;
 use App\Models\User;
@@ -97,6 +99,8 @@ final readonly class AiSettingsScreen
 
         foreach ($this->settings->ordered() as $section) {
             $drawn = match (true) {
+                // Drawn on its own, after the form: its buttons change it, never Save (issue 948).
+                $section instanceof MeaningSection => null,
                 $section instanceof LibraryProvider => $this->service($section, $fields),
                 $section instanceof PluginAiSection => $this->plugins($section, $fields, $catalogue),
                 $section instanceof ModelChoices => [
@@ -130,6 +134,7 @@ final readonly class AiSettingsScreen
             'secrets' => $form['secrets'],
             'media' => $form['media'],
             'version' => $form['version'],
+            'meaning' => app(MeaningScreen::class)->data(),
         ];
     }
 
@@ -161,7 +166,8 @@ final readonly class AiSettingsScreen
 
     /**
      * A service: its words, its key's state and never its key, and its other
-     * settings, the other model's name with this screen's hint.
+     * settings, the other model's name with this screen's hint, and what
+     * Teme uses it for when that is only some things (issue 948).
      *
      * @param  array<array-key, mixed>  $fields
      *
@@ -188,6 +194,7 @@ final readonly class AiSettingsScreen
             'variable' => $provider->environmentVariable(),
             'keyField' => $provider->keySetting(),
             'fields' => $own,
+            'usedFor' => $provider->usedFor(),
         ];
     }
 

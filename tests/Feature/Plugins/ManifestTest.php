@@ -102,6 +102,34 @@ it('refuses a plugin that asks for the outbound door without http', function ():
         ->and(($this->errors)($granted, 'greedy'))->toBe([]);
 });
 
+it('refuses a plugin that asks for SiteEmbeddings without ai (issue 948)', function (): void {
+    $folder = PluginFixtures::copy('greedy', files: ['src/Vectors.php' => <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace Tests\Fixtures\Plugins\Greedy;
+
+        use Teme\Contracts\Ai\SiteEmbeddings;
+        use Teme\Contracts\Hooks\Hooks;
+        use Teme\Contracts\Plugins\Plugin;
+
+        final class Vectors implements Plugin
+        {
+            public function __construct(public readonly SiteEmbeddings $embeddings) {}
+
+            public function register(Hooks $hooks): void {}
+        }
+        PHP]);
+    $vectors = [...PluginFixtures::manifest('greedy'), 'plugin' => 'Tests\\Fixtures\\Plugins\\Greedy\\Vectors'];
+
+    try {
+        expect(app(ManifestValidator::class)->errors($vectors, $folder, null))->toBe(['Tests\\Fixtures\\Plugins\\Greedy\\Vectors asks for SiteEmbeddings, but the plugin doesn’t ask for ai.']);
+    } finally {
+        PluginFixtures::forget();
+    }
+});
+
 it('checks requires.teme against the Teme running now', function (): void {
     config(['teme.version' => '0.4.0']);
 

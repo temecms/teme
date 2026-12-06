@@ -17,6 +17,8 @@ export type AiServiceBlock = {
     variable: string;
     keyField: string;
     fields: FieldDefinition[];
+    /** What Teme uses the service for, when it is only some things (issue 948). */
+    usedFor: string | null;
 };
 
 /** A model a task may use; prices in micro-dollars per million tokens, or null when unknown. */
@@ -95,6 +97,46 @@ export type AiSettingsBlock =
     | AiFieldsBlock
     | AiPluginsBlock;
 
+/** One embedding model the Meaning section offers, and what the first run would cost with it. */
+export type AiMeaningModel = {
+    value: string;
+    label: string;
+    dimensions: number;
+    /** Micro-dollars, or null when the model has no price. */
+    costMicrounits: number | null;
+    tokens: number;
+};
+
+/** Settings › AI's Meaning section (issue 948). */
+export type AiMeaningSection = {
+    state: 'no-extension' | 'no-provider' | 'off' | 'running' | 'on';
+    guideUrl: string;
+    models: AiMeaningModel[];
+    model: string | null;
+    items: number;
+    /** About how many tokens every article holds, for the estimate where no model is offered. */
+    tokens: number;
+    budgetMicrounits: number | null;
+    progress: {
+        done: number;
+        wanted: number;
+        secondsLeft: number | null;
+        spendMicrounits: number;
+        waiting: 'budget' | 'rate-limited' | null;
+    } | null;
+    paused: boolean;
+    /** Why the run stopped on its own; null when it didn't. */
+    stopped: 'unavailable' | 'failed' | null;
+    ready: {
+        items: number;
+        model: string;
+        monthSpendMicrounits: number;
+    } | null;
+    kept: number;
+    /** About how many bytes removing what was learned frees. */
+    freedBytes: number;
+};
+
 export type AiSettingsPage =
     | { enabled: false }
     | {
@@ -109,4 +151,5 @@ export type AiSettingsPage =
           secrets: Record<string, SecretStatus>;
           media: Record<string, CardMedia | null>;
           version: number;
+          meaning: AiMeaningSection;
       };

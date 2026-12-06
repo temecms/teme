@@ -61,6 +61,8 @@ it('asks each provider at a free address, with the key as that provider takes it
     'OpenAI' => ['openai', 'https://api.openai.com/v1/models', 'Authorization', 'Bearer sk-test'],
     'DeepSeek' => ['deepseek', 'https://api.deepseek.com/models', 'Authorization', 'Bearer sk-test'],
     'OpenRouter' => ['openrouter', 'https://openrouter.ai/api/v1/key', 'Authorization', 'Bearer sk-test'],
+    'Voyage AI' => ['voyageai', 'https://api.voyageai.com/v1/files?limit=1', 'Authorization', 'Bearer sk-test'],
+    'Cohere' => ['cohere', 'https://api.cohere.com/v1/models?page_size=1', 'Authorization', 'Bearer sk-test'],
 ]);
 
 it('lets only those who manage AI check a key, asking no one for anyone else (I-312)', function (): void {

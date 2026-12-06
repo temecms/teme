@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Domain\Ai\AiCapability;
 use App\Domain\Ai\AiModel;
 use App\Domain\Ai\Providers\AnthropicProvider;
+use App\Domain\Ai\Providers\CohereProvider;
 use App\Domain\Ai\Providers\DeepSeekProvider;
 use App\Domain\Ai\Providers\Dollars;
 use App\Domain\Ai\Providers\OpenAiProvider;
 use App\Domain\Ai\Providers\OpenRouterProvider;
 use App\Domain\Ai\Providers\Reasoning;
 use App\Domain\Ai\Providers\ShippedModels;
+use App\Domain\Ai\Providers\VoyageAiProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -21,7 +23,7 @@ it('lists each model once, with what it can do, prices that read, its reasoning,
     foreach (ShippedModels::LIST as $row) {
         $name = "{$row['provider']}:{$row['id']}";
 
-        expect(in_array($row['provider'], ['anthropic', 'openai', 'deepseek', 'openrouter'], true))->toBeTrue($name)
+        expect(in_array($row['provider'], ['anthropic', 'openai', 'deepseek', 'openrouter', 'voyageai', 'cohere'], true))->toBeTrue($name)
             ->and(isset($seen[$name]))->toBeFalse("{$name} is listed twice")
             ->and(trim($row['label']))->not->toBe('')
             ->and($row['can'])->not->toBe([])
@@ -46,7 +48,7 @@ it('prices every model that writes text, so only another model can cost an unkno
 });
 
 it('offers each provider its own rows of the list, in the list\'s order', function (): void {
-    foreach (['anthropic' => AnthropicProvider::class, 'openai' => OpenAiProvider::class, 'deepseek' => DeepSeekProvider::class, 'openrouter' => OpenRouterProvider::class] as $key => $class) {
+    foreach (['anthropic' => AnthropicProvider::class, 'openai' => OpenAiProvider::class, 'deepseek' => DeepSeekProvider::class, 'openrouter' => OpenRouterProvider::class, 'voyageai' => VoyageAiProvider::class, 'cohere' => CohereProvider::class] as $key => $class) {
         $listed = array_values(array_map(fn (array $row): string => $row['id'], array_filter(ShippedModels::LIST, fn (array $row): bool => $row['provider'] === $key)));
 
         expect(array_map(fn (AiModel $model): string => $model->id, app($class)->models()))->toBe($listed);
@@ -57,7 +59,7 @@ it('says where each provider stands on the capabilities no task uses yet (I-887)
     $later = [AiCapability::Embeddings, AiCapability::Rerank, AiCapability::ImagesOut, AiCapability::Decide];
     $stands = [];
 
-    foreach (['anthropic', 'openai', 'deepseek', 'openrouter'] as $provider) {
+    foreach (['anthropic', 'openai', 'deepseek', 'openrouter', 'voyageai', 'cohere'] as $provider) {
         $stands[$provider] = array_values(array_map(
             fn (AiCapability $capability): string => $capability->value,
             array_filter($later, fn (AiCapability $capability): bool => array_filter(ShippedModels::for($provider), fn (AiModel $model): bool => $model->can($capability)) !== []),
@@ -69,6 +71,8 @@ it('says where each provider stands on the capabilities no task uses yet (I-887)
         'openai' => ['embeddings', 'images-out', 'decide'],
         'deepseek' => [],
         'openrouter' => ['embeddings', 'rerank', 'images-out', 'decide'],
+        'voyageai' => ['embeddings'],
+        'cohere' => ['embeddings'],
     ]);
 });
 
