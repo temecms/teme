@@ -1,9 +1,9 @@
 # Teme's image: one image for every role, on serversideup/php's
-# fpm-nginx variant at v5.2.0. Built in CI from a checkout of tracked files
+# fpm-nginx variant at v5.2.4. Built in CI from a checkout of tracked files
 # (.dockerignore); a build on a person's machine uses git archive HEAD as
 # its context. amd64 only: restic is pinned for it.
 
-ARG SERVERSIDEUP_IMAGE=serversideup/php:8.4-fpm-nginx-trixie-v5.2.0@sha256:a9152816e2a652b75bd68c3ed3621d2b6188d82d4d7ecae93660a3057136ba24
+ARG SERVERSIDEUP_IMAGE=serversideup/php:8.4-fpm-nginx-trixie-v5.2.4@sha256:16cdaa48597fbf4d43955737670ae30cd976000ab61a6c73536e0767aec0cf99
 ARG NODE_IMAGE=node:24.21.0-trixie-slim@sha256:173f125896c3b47ddf056734c7ea789d04595a6a08769a8f78e0df642781fb66
 ARG RESTIC_VERSION=0.19.1
 
