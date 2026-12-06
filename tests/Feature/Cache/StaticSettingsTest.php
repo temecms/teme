@@ -49,3 +49,27 @@ it('uses in nginx\'s template only the variables the image sets', function (): v
     expect(array_values(array_unique($found[1])))
         ->toEqualCanonicalizing(['NGINX_HTTP_PORT', 'NGINX_WEBROOT', 'NGINX_FASTCGI_BUFFERS', 'NGINX_FASTCGI_BUFFER_SIZE', 'PHP_MAX_EXECUTION_TIME']);
 });
+
+it('redirects /index.php/… only to a path on the same site, and only for GET and HEAD', function (): void {
+    $site = (string) file_get_contents(base_path('docker/nginx/site-opts.d/http.conf.template'));
+
+    // nginx matches the decoded path, so %5C arrives as a backslash. A path
+    // starting with "/" or "\" after /index.php would make the relative
+    // Location another host; the pattern must refuse it, as upstream's fix
+    // for its open redirect does.
+    expect(preg_match('/^location ~ (\^\/index\\\.php\S+\$) \{$/m', $site, $found))->toBe(1);
+
+    $pattern = '#'.str_replace('#', '\#', $found[1]).'#';
+    $redirects = fn (string $path): ?string => preg_match($pattern, $path, $match) === 1 ? $match['clean_path'] : null;
+
+    expect($redirects('/index.php/about'))->toBe('/about')
+        ->and($redirects('/index.php/news/2026/a-story'))->toBe('/news/2026/a-story')
+        ->and($redirects('/index.php/\evil.example'))->toBeNull()
+        ->and($redirects('/index.php//evil.example'))->toBeNull()
+        ->and($redirects("/index.php/\tevil.example"))->toBeNull()
+        ->and($redirects('/index.php/ evil.example'))->toBeNull()
+        ->and($redirects("/index.php/a\x00b"))->toBeNull()
+        ->and($site)->toContain('if ($request_method !~ ^(?:GET|HEAD)$) {')
+        ->and($site)->toContain('return 301 $clean_path$is_args$args;')
+        ->and($site)->not->toContain('return 301 $1$is_args$args;');
+});

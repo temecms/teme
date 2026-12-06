@@ -35,7 +35,7 @@ final class ImageFiles
     /** Variables libpq, under pdo_pgsql, reads as a connection's defaults. */
     public const array LIBPQ_VARIABLES = ['PGCONNECT_TIMEOUT'];
 
-    /** serversideup/php v5.2.0's own variables that the image or the recipe sets. */
+    /** serversideup/php v5.2.4's own variables that the image or the recipe sets. */
     public const array IMAGE_VARIABLES = [
         'AUTORUN_ENABLED',
         'AUTORUN_LARAVEL_MIGRATION',
