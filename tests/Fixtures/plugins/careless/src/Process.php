@@ -18,6 +18,9 @@ final class Process
         set_exception_handler(fn () => null);
         register_shutdown_function(fn () => null);
         mt_srand(42);
+        srand(42);
+        error_reporting(0);
+        $level = error_reporting();
 
         if ($stop) {
             exit(1);

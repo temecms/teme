@@ -25,9 +25,12 @@ it('finds each worker-safety rule broken, by file, line and rule', function (str
 })->with([
     'rule 1: a static property and a static variable, never a static method, a static closure, static::, new static or instanceof static' => ['src/Counter.php', [['src/Counter.php', 15, 1], ['src/Counter.php', 21, 1]]],
     'rule 2: global, $GLOBALS, writes to $_SERVER and $_ENV, and putenv(), never a read' => ['src/Globals.php', [['src/Globals.php', 14, 2], ['src/Globals.php', 15, 2], ['src/Globals.php', 16, 2], ['src/Globals.php', 17, 2], ['src/Globals.php', 18, 2]]],
-    'rule 3: the plugin’s own class writing a property after its constructor, never in it, nor another class' => ['src/Careless.php', [['src/Careless.php', 30, 3]]],
-    'rule 5: Laravel’s shared state changed, never read' => ['src/Framework.php', [['src/Framework.php', 20, 5], ['src/Framework.php', 21, 5], ['src/Framework.php', 22, 5], ['src/Framework.php', 23, 5], ['src/Framework.php', 24, 5], ['src/Framework.php', 25, 5], ['src/Framework.php', 26, 5]]],
-    'rule 6: PHP’s process settings changed, and exit' => ['src/Process.php', [['src/Process.php', 14, 6], ['src/Process.php', 15, 6], ['src/Process.php', 16, 6], ['src/Process.php', 17, 6], ['src/Process.php', 18, 6], ['src/Process.php', 19, 6], ['src/Process.php', 20, 6], ['src/Process.php', 23, 6], ['src/Process.php', 26, 6]]],
+    'rule 3: the plugin’s own class writing a property after its constructor, by name, through a variable, by reference or in a closure the constructor makes, never in the constructor itself, nor another class' => ['src/Careless.php', [['src/Careless.php', 35, 3], ['src/Careless.php', 37, 3], ['src/Careless.php', 44, 3], ['src/Careless.php', 56, 3], ['src/Careless.php', 57, 3], ['src/Careless.php', 58, 3], ['src/Careless.php', 59, 3], ['src/Careless.php', 60, 3]]],
+    'rule 3: a trait the plugin’s class uses' => ['src/Remembers.php', [['src/Remembers.php', 18, 3]]],
+    'rule 3: a trait it uses through another trait' => ['src/Forgets.php', [['src/Forgets.php', 16, 3]]],
+    'rule 5: Laravel’s shared state changed, through a facade by its full name, a helper or the container, never read' => ['src/Framework.php', [['src/Framework.php', 26, 5], ['src/Framework.php', 27, 5], ['src/Framework.php', 28, 5], ['src/Framework.php', 29, 5], ['src/Framework.php', 30, 5], ['src/Framework.php', 31, 5], ['src/Framework.php', 32, 5], ['src/Framework.php', 33, 5], ['src/Framework.php', 34, 5], ['src/Framework.php', 35, 5], ['src/Framework.php', 36, 5], ['src/Framework.php', 37, 5], ['src/Framework.php', 38, 5], ['src/Framework.php', 39, 5]]],
+    'rule 5: never a class of the plugin’s own named like a facade' => ['src/Local/Config.php', []],
+    'rule 6: PHP’s process settings changed, and exit, never error_reporting() read' => ['src/Process.php', [['src/Process.php', 14, 6], ['src/Process.php', 15, 6], ['src/Process.php', 16, 6], ['src/Process.php', 17, 6], ['src/Process.php', 18, 6], ['src/Process.php', 19, 6], ['src/Process.php', 20, 6], ['src/Process.php', 21, 6], ['src/Process.php', 22, 6], ['src/Process.php', 26, 6], ['src/Process.php', 29, 6]]],
 ]);
 
 it('says in one plain sentence what each finding is', function (): void {
@@ -39,7 +42,10 @@ it('says in one plain sentence what each finding is', function (): void {
         ->toContain('It keeps a value in a static variable.')
         ->toContain('It changes Laravel’s shared state with Config::set().')
         ->toContain('It changes PHP’s settings for the whole process with ini_set().')
-        ->toContain('It stops the whole process with exit.');
+        ->toContain('It stops the whole process with exit.')
+        ->toContain('It changes Laravel’s shared state with app(\'config\')->set().')
+        ->toContain('It changes Laravel’s shared state with $this->app->bind().')
+        ->toContain('It changes $this->{$name} after the constructor.');
 });
 
 it('finds nothing in a readonly plugin that keeps only its doors', function (): void {
@@ -84,7 +90,7 @@ it('keeps today’s bounds, reading each file once in one pass', function (): vo
 it('finds no static variable where static names the class, a type or a closure', function (string $code): void {
     $tokens = array_values(array_filter(PhpToken::tokenize("<?php\nclass Idiom extends Base\n{\n    public function make(object \$o): static\n    {\n        {$code}\n    }\n}\n"), fn (PhpToken $token): bool => ! $token->isIgnorable()));
 
-    expect((new WorkerRules)->findIn($tokens, 'src/Idiom.php', null, WorkerRules::PLUGIN))->toBe([]);
+    expect((new WorkerRules)->findIn($tokens, 'src/Idiom.php', WorkerRules::PLUGIN))->toBe([]);
 })->with([
     'instanceof static, then new static' => ['return $o instanceof static ? $o : new static();'],
     'new static' => ['return new static;'],
@@ -93,5 +99,25 @@ it('finds no static variable where static names the class, a type or a closure',
     'static fn' => ['$make = static fn ($a) => $a; return $make($o);'],
     'static function' => ['$make = static function ($a) { return $a; }; return $make($o);'],
 ]);
+
+it('matches a facade by its full name, as the file’s use statements and namespace resolve it', function (string $source, array $expected): void {
+    $tokens = array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+    $found = (new WorkerRules)->findIn($tokens, 'src/Names.php', WorkerRules::PLUGIN);
+
+    expect(array_map(fn (WorkerFinding $finding): string => $finding->sentence, $found))->toBe($expected);
+})->with([
+    'a group use, with an alias' => ["<?php\nnamespace Acme;\nuse Illuminate\\Support\\Facades\\{Config, Lang as Words};\nConfig::set('a', 1);\nWords::setLocale('fr');\n", ['It changes Laravel’s shared state with Config::set().', 'It changes Laravel’s shared state with Words::setLocale().']],
+    'Laravel’s alias, in the global namespace' => ["<?php\nConfig::set('a', 1);\n", ['It changes Laravel’s shared state with Config::set().']],
+    'a class of its own, in its namespace' => ["<?php\nnamespace Acme;\nConfig::set('a', 1);\nLang::setLocale('fr');\n", []],
+    'a function import, which names no class' => ["<?php\nnamespace Acme;\nuse function Illuminate\\Support\\Facades\\Config;\nConfig::set('a', 1);\n", []],
+    'after a trait’s own block' => ["<?php\nnamespace Acme;\nuse Illuminate\\Support\\Facades\\Config;\nfinal class Plugin\n{\n    use Kept { keep as hold; }\n    public function go(): void { Config::set('a', 1); }\n}\n", ['It changes Laravel’s shared state with Config::set().']],
+]);
+
+it('finds no write in a read of a property, a bitwise and, or the constructor’s own body', function (): void {
+    $source = "<?php\nfinal class Plugin\n{\n    public function __construct() { \$this->a = [1]; \$this->b = fn () => 1; }\n    public function go(int \$c): int { \$d = \$c & \$this->mask; \$this->counter->add(1); return count(\$this->a) + \$this->{'b'}(); }\n}\n";
+    $tokens = array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+
+    expect((new WorkerRules)->findIn($tokens, 'src/Plugin.php', WorkerRules::PLUGIN))->toBe([]);
+});
 
 afterEach(fn () => PluginFixtures::forget());

@@ -2,9 +2,10 @@
 
 /**
  * Where WorkerRules stands in one file while it reads its tokens (issue 946):
- * the class it is in and the method, by lower-case name, with the brace
- * depth each opened at, and a class or method named but not yet opened.
- * One is made for each file and dropped when the file is read.
+ * the class or trait it is in and the method, by lower-case name, with the
+ * brace depth each opened at, a class or method named but not yet opened,
+ * and a closure the constructor makes, which runs after it. One is made for
+ * each file and dropped when the file is read.
  *
  * @package Teme
  * @since   next
@@ -29,6 +30,15 @@ final class WorkerScope
 
     public int $methodDepth = 0;
 
+    /** A closure the constructor makes, named but not yet opened. */
+    public bool $pendingClosure = false;
+
+    /** The brace depth that closure's body opened at, 0 outside one. */
+    public int $closureDepth = 0;
+
+    /** The token an arrow function the constructor makes ends before, -1 outside one. */
+    public int $arrowEnd = -1;
+
     /**
      * Whether the token at this depth is directly in the class's body.
      */
@@ -38,10 +48,23 @@ final class WorkerScope
     }
 
     /**
-     * Whether the token stands in a method of $own, the plugin's own class, other than its constructor.
+     * Whether the token at $at stands in a class's or trait's method other
+     * than its constructor, or in a closure its constructor makes.
      */
-    public function outsideConstructorOf(?string $own): bool
+    public function outsideConstructor(int $at): bool
     {
-        return $own !== null && $this->class === $own && $this->method !== null && $this->method !== '__construct';
+        if ($this->class === null || $this->method === null) {
+            return false;
+        }
+
+        return $this->method !== '__construct' || $this->closureDepth > 0 || $at < $this->arrowEnd;
+    }
+
+    /**
+     * Whether the token stands in a class's or trait's constructor.
+     */
+    public function inConstructor(): bool
+    {
+        return $this->class !== null && $this->method === '__construct';
     }
 }

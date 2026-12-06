@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins;
 
+use App\Domain\Plugins\Workers\WorkerFinding;
 use App\Domain\Plugins\Workers\WorkerRules;
 use App\Domain\Plugins\Workers\WorkerScan;
 use FilesystemIterator;
@@ -283,11 +284,13 @@ final readonly class CodeScan
         $first = null;
         $count = 0;
         $findings = [];
+        $declared = [];
         $rules = new WorkerRules;
 
         foreach ($walked['files'] as $file) {
             $tokens = $this->tokens(PluginFileUnreadable::read($path, $file));
             $names = $this->namesInTokens($tokens);
+            $declared += $this->declaredIn($tokens);
             $relative = substr(str_replace('\\', '/', realpath($file) ?: $file), strlen($root));
 
             if ($names !== [] && $first === null) {
@@ -295,14 +298,43 @@ final readonly class CodeScan
             }
 
             $count += count($names);
-            array_push($findings, ...$rules->findIn($tokens, $relative, $pluginClass, WorkerRules::PLUGIN));
+            array_push($findings, ...$rules->findIn($tokens, $relative, WorkerRules::PLUGIN));
         }
 
         if ($first !== null) {
             $problems[] = $count > 1 ? $first.' (and '.($count - 1).' more)' : $first;
         }
 
+        // Rule 3 holds in the plugin's own class and the traits it uses, never in its other classes.
+        $own = $pluginClass === null ? [] : $this->withTraits(strtolower(ltrim($pluginClass, '\\')), $declared);
+        $findings = array_values(array_filter($findings, fn (WorkerFinding $finding): bool => $finding->rule !== WorkerFinding::CONSTRUCTOR_ONLY || in_array($finding->owner, $own, true)));
+
         return ['problems' => $problems, 'worker' => new WorkerScan($findings, $this->unchecked($composer))];
+    }
+
+    /**
+     * A class by lower-case full name, with every trait it uses, and the
+     * traits those use, as far as these declarations say.
+     *
+     * @param  array<string, array{traits: list<string>, ...}>  $declared
+     *
+     * @return list<string>
+     */
+    private function withTraits(string $class, array $declared): array
+    {
+        $found = [$class];
+
+        for ($next = 0; $next < count($found); $next++) {
+            foreach ($declared[$found[$next]]['traits'] ?? [] as $trait) {
+                $trait = strtolower(ltrim($trait, '\\'));
+
+                if (! in_array($trait, $found, true)) {
+                    $found[] = $trait;
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -330,7 +362,7 @@ final readonly class CodeScan
                 $source = $this->bladeAsPhp($source);
             }
 
-            array_push($findings, ...$rules->findIn($this->tokens($source), $relative, null, WorkerRules::THEME));
+            array_push($findings, ...$rules->findIn($this->tokens($source), $relative, WorkerRules::THEME));
         }
 
         return new WorkerScan($findings);
@@ -560,7 +592,18 @@ final readonly class CodeScan
      */
     private function declarationsIn(string $source): array
     {
-        $tokens = array_values(array_filter(PhpToken::tokenize($source), fn (PhpToken $token): bool => ! $token->isIgnorable()));
+        return $this->declaredIn($this->tokens($source));
+    }
+
+    /**
+     * What declarationsIn() says, from a source's tokens.
+     *
+     * @param  list<PhpToken>  $tokens
+     *
+     * @return array<string, array{kind: string, parents: list<string>, interfaces: list<string>, traits: list<string>, conditional: bool, parameters: list<array{name: string, type: string|null, named: bool}>|null}>
+     */
+    private function declaredIn(array $tokens): array
+    {
         $namespace = '';
         $uses = [];
         $declared = [];

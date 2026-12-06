@@ -40,7 +40,7 @@ it('refuses a plugin that declares workerSafe while its code breaks a rule, nami
     PluginFixtures::use(PluginFixtures::copy('careless', ['workerSafe' => true]));
 
     expect(fn () => app(EnablePlugin::class)->execute(($this->input)('careless')))
-        ->toThrow(ValidationException::class, 'It declares workerSafe, but src/Careless.php, line 30, breaks a worker-safety rule. It changes $this->title after the constructor. (and 23 more)');
+        ->toThrow(ValidationException::class, 'It declares workerSafe, but src/Careless.php, line 35, breaks a worker-safety rule. It changes $this->seen after the constructor. (and 41 more)');
     expect(($this->written)())->toBe(0);
 });
 

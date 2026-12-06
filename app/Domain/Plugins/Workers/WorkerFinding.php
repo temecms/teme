@@ -37,11 +37,13 @@ final readonly class WorkerFinding
      * @param  int  $line  the line it was found on
      * @param  int  $rule  the rule's number in the guide, one of the constants above
      * @param  string  $sentence  what was found, in one plain sentence
+     * @param  string|null  $owner  for rule 3, the class or trait whose property is written, by lower-case full name
      */
     public function __construct(
         public string $file,
         public int $line,
         public int $rule,
         public string $sentence,
+        public ?string $owner = null,
     ) {}
 }
