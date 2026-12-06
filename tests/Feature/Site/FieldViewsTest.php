@@ -174,3 +174,12 @@ it('reads no field registry when a template asks for a field', function (): void
 
     expect($movie->field('runtime')->value)->toBe(116);
 });
+
+it('prints a ticked Yes or no field in the item’s language, not the language the app is in (issue 138)', function (): void {
+    siteSetLanguage($this->admin, 'es');
+
+    $movie = app(ArticleViews::class)->published(fvArrival());
+
+    expect(app()->getLocale())->toBe('en')
+        ->and($movie->field('in_cinemas')->text)->toBe('Sí');
+});
