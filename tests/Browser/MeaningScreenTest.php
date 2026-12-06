@@ -29,7 +29,7 @@ beforeEach(function (): void {
     });
 
     Http::preventStrayRequests();
-    [$this->store] = MeaningFixtures::fakes();
+    [$this->store, $this->texts] = MeaningFixtures::fakes();
     MeaningFixtures::holdBuilds();
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
     MeaningFixtures::publish($this->admin, 'Tomatoes', 'Growing tomatoes in pots.');
@@ -84,13 +84,13 @@ it('switches off and keeps what was learned, or removes it, as chosen (issue 948
     $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-on"]')
-        ->click('[data-test="meaning-switch"]')
-        // On the page, under the switch: two plain choices.
+        // On the page, under the switch, before it is touched: two plain choices.
         ->assertSeeIn('[data-test="meaning-off-choice"]', 'Keep what Teme has learned')
         ->assertSee('Switching back on is instant and free.')
-        ->assertSee('2 articles are affected.')
+        ->assertSee('starting again costs the first run again. 2 articles are affected.')
+        ->assertSeeIn('[data-test="meaning-month-spend"]', 'Estimate')
         ->click("[data-test=\"meaning-{$choice}\"]")
-        ->click('[data-test="meaning-off-confirm"]');
+        ->click('[data-test="meaning-switch"]');
     shellSettled($page, '[data-slot="dialog-content"]');
 
     $page->type('[data-test="fresh-password-input"]', 'password')
@@ -124,3 +124,17 @@ it('passes axe on the Meaning section off, running and on, in the light and dark
         ->assertPresent('[data-test="meaning-on"]')
         ->assertNoAccessibilityIssues(3);
 })->with(['light', 'dark']);
+
+it('says it can’t start yet where no AI service makes embeddings, with the helper lines and a way to AI services (issue 948)', function (): void {
+    $this->texts->offered = [];
+
+    cmSignIn($this->admin)
+        ->navigate('/admin/settings/ai')
+        ->assertPresent('[data-test="meaning-no-provider"]')
+        ->assertSeeIn('[data-test="meaning-status"]', 'Can’t start yet')
+        ->assertSee('The models your AI provider offers for this. Changing the model later means learning every article again.')
+        ->assertSee('You can leave this page once it has started.')
+        ->assertPresent('[data-test="meaning-go-to-services"][href="#section-ai-services"]')
+        ->assertPresent('#section-ai-services')
+        ->assertNoAccessibilityIssues(3);
+});

@@ -14,6 +14,7 @@ use App\Domain\Meaning\Operations\Input\StoreEmbeddingsInput;
 use App\Domain\Meaning\Operations\PauseMeaning;
 use App\Domain\Meaning\Operations\StartMeaning;
 use App\Domain\Meaning\Operations\StoreEmbeddings;
+use App\Domain\Meaning\Queries\MeaningScreen;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -197,5 +198,16 @@ it('says why a run stopped on its own, for Try again, and keeps the estimate whe
         ->where('meaning.state', 'no-extension')
         ->where('meaning.items', 2)
         ->where('meaning.tokens', fn (int $tokens): bool => $tokens > 0)
+        ->etc());
+});
+
+it('says about how much space removing frees (issue 948)', function (): void {
+    MeaningFixtures::operator();
+    MeaningFixtures::switchOn();
+
+    ($this->screen)()->assertInertia(fn (Assert $page) => $page
+        ->where('meaning.state', 'on')
+        ->where('meaning.kept', 2)
+        ->where('meaning.freedBytes', 2 * (4 * 2 * 64 + MeaningScreen::ROW_BYTES))
         ->etc());
 });

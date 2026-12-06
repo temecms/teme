@@ -34,6 +34,9 @@ final readonly class MeaningScreen
     /** Where an operator reads how to add the extension. */
     public const string GUIDE = 'https://github.com/temecms/teme/blob/main/docs/guides/operators/database.md#pgvector-for-search-by-meaning';
 
+    /** About what one stored vector's row holds beside its floats. */
+    public const int ROW_BYTES = 120;
+
     /** The task core's own embeddings are recorded under in AI activity. */
     public const string TASK = 'meaning';
 
@@ -102,6 +105,8 @@ final readonly class MeaningScreen
                 'monthSpendMicrounits' => $this->monthSpend(),
             ] : null,
             'kept' => $kept,
+            // About what removing frees: each vector's floats, again for its index, and the row around them.
+            'freedBytes' => $kept * (4 * 2 * max($active?->dimensions ?? 0, $building?->dimensions ?? 0) + self::ROW_BYTES),
         ];
     }
 

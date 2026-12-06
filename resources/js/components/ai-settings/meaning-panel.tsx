@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
 import { SelectField } from '@/components/ui/select-field';
 import { Switch } from '@/components/ui/switch';
 import { formatCost } from '@/lib/ai-cost';
+import { sizeWords } from '@/lib/backup-words';
 import { __, __n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { AiMeaningSection } from '@/types/ai-settings';
@@ -102,7 +103,6 @@ function useSend() {
 export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
     const id = useId();
     const [model, setModel] = useState(meaning.model ?? '');
-    const [leaving, setLeaving] = useState(false);
     const [keep, setKeep] = useState('keep');
     const { send, busy, password } = useSend();
     const blocked =
@@ -113,12 +113,13 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
     const switchedOn =
         meaning.state === 'on' || meaning.state === 'running' || meaning.paused;
 
-    const status =
-        meaning.state === 'running'
-            ? { label: __('Running'), variant: 'default' as const }
-            : meaning.state === 'on'
-              ? { label: __('On'), variant: 'success' as const }
-              : { label: __('Off'), variant: 'secondary' as const };
+    const status = blocked
+        ? { label: __('Can’t start yet'), variant: 'outline' as const }
+        : meaning.state === 'running'
+          ? { label: __('Running'), variant: 'default' as const }
+          : meaning.state === 'on'
+            ? { label: __('On'), variant: 'success' as const }
+            : { label: __('Off'), variant: 'secondary' as const };
 
     const select = (
         <Field
@@ -217,70 +218,50 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
             <div className="flex items-center gap-2">
                 <Switch
                     id={`${id}-on`}
-                    checked={!leaving}
+                    checked
                     data-test="meaning-switch"
                     disabled={busy}
-                    onCheckedChange={(checked) => setLeaving(!checked)}
+                    aria-describedby={`${id}-when-off`}
+                    onCheckedChange={() =>
+                        send(MeaningController.off.url(), {
+                            keep: keep === 'keep',
+                        })
+                    }
                 />
                 <label htmlFor={`${id}-on`} className="text-body text-ink">
                     {__('On')}
                 </label>
             </div>
-            {leaving && (
-                <div className="grid gap-3">
-                    <RadioGroup
-                        value={keep}
-                        onValueChange={setKeep}
-                        aria-label={__('When it is switched off')}
-                    >
-                        <RadioGroupChoice
-                            id={`${id}-keep`}
-                            value="keep"
-                            data-test="meaning-keep"
-                            label={__('Keep what Teme has learned')}
-                            description={__(
-                                'Switching back on is instant and free.',
-                            )}
-                        />
-                        <RadioGroupChoice
-                            id={`${id}-remove`}
-                            value="remove"
-                            data-test="meaning-remove"
-                            label={__('Remove it')}
-                            description={__n(
-                                'Frees the space; starting again costs the first run again. :count article is affected.|Frees the space; starting again costs the first run again. :count articles are affected.',
-                                meaning.kept,
-                                { count: meaning.kept.toLocaleString() },
-                            )}
-                        />
-                    </RadioGroup>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Button
-                            type="button"
-                            data-test="meaning-off-confirm"
-                            variant={
-                                keep === 'remove' ? 'destructive' : 'default'
-                            }
-                            disabled={busy}
-                            aria-busy={busy || undefined}
-                            onClick={() =>
-                                send(MeaningController.off.url(), {
-                                    keep: keep === 'keep',
-                                })
-                            }
-                        >
-                            {__('Switch off')}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setLeaving(false)}
-                        >
-                            {__('Cancel')}
-                        </Button>
-                    </div>
-                </div>
-            )}
+            <p id={`${id}-when-off`} className="text-small text-ink-3">
+                {__('When you switch it off:')}
+            </p>
+            <RadioGroup
+                value={keep}
+                onValueChange={setKeep}
+                aria-label={__('When you switch it off')}
+            >
+                <RadioGroupChoice
+                    id={`${id}-keep`}
+                    value="keep"
+                    data-test="meaning-keep"
+                    label={__('Keep what Teme has learned')}
+                    description={__('Switching back on is instant and free.')}
+                />
+                <RadioGroupChoice
+                    id={`${id}-remove`}
+                    value="remove"
+                    data-test="meaning-remove"
+                    label={__('Remove it')}
+                    description={__n(
+                        'Frees about :size; starting again costs the first run again. :count article is affected.|Frees about :size; starting again costs the first run again. :count articles are affected.',
+                        meaning.kept,
+                        {
+                            size: sizeWords(meaning.freedBytes),
+                            count: meaning.kept.toLocaleString(),
+                        },
+                    )}
+                />
+            </RadioGroup>
         </div>
     );
 
@@ -326,7 +307,14 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                         <p>
                             {__(
                                 'Your AI provider doesn’t make embeddings. Add a key for OpenAI, OpenRouter, Voyage AI or Cohere to use this.',
-                            )}
+                            )}{' '}
+                            <a
+                                href="#section-ai-services"
+                                data-test="meaning-go-to-services"
+                                className="text-ink decoration-ink-3 underline underline-offset-4 hover:decoration-current"
+                            >
+                                {__('Go to AI services')}
+                            </a>
                         </p>
                     </Notice>
                 )}
@@ -450,14 +438,18 @@ export function MeaningPanel({ meaning }: { meaning: AiMeaningSection }) {
                             )}
                         </p>
                         <dl className="text-small text-ink-2 flex flex-wrap gap-x-6 gap-y-1">
-                            <div>
-                                <dt className="sr-only">{__('This month')}</dt>
-                                <dd>
-                                    {__(':cost this month', {
-                                        cost: formatCost(
-                                            meaning.ready.monthSpendMicrounits,
-                                        ),
-                                    })}
+                            <div className="flex items-center gap-2">
+                                <dt>{__('Spent this month')}</dt>
+                                <dd
+                                    className="flex items-center gap-2"
+                                    data-test="meaning-month-spend"
+                                >
+                                    {formatCost(
+                                        meaning.ready.monthSpendMicrounits,
+                                    )}
+                                    <Badge variant="outline">
+                                        {__('Estimate')}
+                                    </Badge>
                                 </dd>
                             </div>
                             <div>

@@ -131,6 +131,8 @@ export type AiMeaningSection = {
         monthSpendMicrounits: number;
     } | null;
     kept: number;
+    /** About how many bytes removing what was learned frees. */
+    freedBytes: number;
 };
 
 export type AiSettingsPage =
