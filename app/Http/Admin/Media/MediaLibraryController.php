@@ -40,6 +40,8 @@ final class MediaLibraryController extends Controller
             // The Date select's months, on the site's clock: the trash's on Trash, the live library's otherwise.
             'months' => $months->list(($filters['tab'] ?? 'all') === 'trash', $zone, $filters['month'] ?? null),
             'siteTimezone' => $zone,
+            // How many days a trashed file waits before it is deleted for good.
+            'trashDays' => $settings->int('content', 'trash_days'),
             // The item the list is narrowed to, for the chip that names it.
             'uploadedFor' => $item === null ? null : ['id' => $item['id'], 'title' => $item['title']],
             // Each filter chip's count, in the live library.

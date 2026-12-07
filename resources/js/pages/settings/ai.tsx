@@ -278,7 +278,7 @@ function AiForm(props: Extract<AiSettingsPage, { enabled: true }>) {
                                     as="section"
                                     title={__('AI services')}
                                     description={__(
-                                        'Each service needs a key from your account with that company. A task’s text goes only to the service whose model the task uses.',
+                                        'Each service needs a key from your account with that company. A task’s text goes to the service whose model the task uses, or its fallback’s, which may be another company’s.',
                                     )}
                                 >
                                     <ServiceTabs

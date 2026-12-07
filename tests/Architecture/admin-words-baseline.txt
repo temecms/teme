@@ -96,7 +96,6 @@ components/header/inbox-bell.tsx	Inbox
 components/header/inbox-bell.tsx	Inbox
 components/header/inbox-bell.tsx	Inbox, {} unread
 components/header/inbox-bell.tsx	Mark all as read
-components/header/inbox-bell.tsx	Open your inbox
 components/header/inbox-bell.tsx	Your inbox couldn’t be loaded. Try again in a moment.
 components/header/jobs-button.tsx	Cancel
 components/header/jobs-button.tsx	Cancel {}

@@ -146,7 +146,7 @@ export default function ThemeSettingsPage(page: DesignSettingsPage) {
                 {design.saveState === 'saved' && __('Saved as a draft.')}
                 {design.saveState === 'failed' &&
                     __(
-                        'The last change was not saved. Check the fields marked below.',
+                        'Something didn’t go through. Fix any field marked below, then try again.',
                     )}
             </p>
 

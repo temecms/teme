@@ -87,10 +87,31 @@ final readonly class FieldsScreen
             'unreadable' => array_map(fn (array $row): array => [
                 'key' => $row['key'],
                 'handle' => $row['handle'],
-                'sentence' => __('The saved field “:handle” can’t be used: :reason', ['handle' => $row['handle'], 'reason' => $row['reason']]),
+                'sentence' => __('The saved field “:handle” can’t be used: :reason', ['handle' => $row['handle'], 'reason' => $this->plainReason($row['reason'])]),
             ], $registry->unreadable($type)),
             'catalogue' => FieldCatalogue::forBuilder(),
         ];
+    }
+
+    /**
+     * The parser's problem sentences for a saved field in plain words: each
+     * "[label] is missing." becomes "It has no label." Anything else is kept as written.
+     */
+    private function plainReason(string $reason): string
+    {
+        $names = ['fieldType' => __('field type')];
+
+        return (string) preg_replace_callback('/\[(\w+)\] (is missing|must be text|must be true or false|must be an object of named values|isn’t part of a version 1 field)\./u', function (array $found) use ($names): string {
+            $name = $names[$found[1]] ?? $found[1];
+
+            return match ($found[2]) {
+                'is missing' => __('It has no :name.', ['name' => $name]),
+                'must be text' => __('Its :name isn’t text.', ['name' => $name]),
+                'must be true or false' => __('Its :name isn’t yes or no.', ['name' => $name]),
+                'must be an object of named values' => __('Its :name isn’t a set of named values.', ['name' => $name]),
+                default => __('It has a part Teme doesn’t know: :name.', ['name' => $name]),
+            };
+        }, $reason);
     }
 
     /**

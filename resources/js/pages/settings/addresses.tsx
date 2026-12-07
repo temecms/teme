@@ -313,7 +313,7 @@ export default function Addresses(page: AddressesPage) {
                                   done: progress.done.toLocaleString(),
                                   total: progress.total.toLocaleString(),
                               })
-                            : __('Every address is up to date.')}
+                            : __('No address update is running.')}
                     </p>
                 )}
 

@@ -97,7 +97,7 @@ it('lists a stored field that can’t be read in its own group, saying why (#324
     $this->actingAs($this->admin)->get('/admin/types/movie/fields')
         ->assertInertia(fn (Assert $page) => $page
             ->where('unreadable.0.handle', 'mood')
-            ->where('unreadable.0.sentence', 'The saved field “mood” can’t be used: [label] is missing.')
+            ->where('unreadable.0.sentence', 'The saved field “mood” can’t be used: It has no label.')
             ->has('fields', 2)
             ->where('fields.1.handle', 'runtime'));
 });

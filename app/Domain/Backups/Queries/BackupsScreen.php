@@ -64,7 +64,7 @@ final readonly class BackupsScreen
     private const array PASSED_SENTENCES = [
         'check' => 'The backup is all there, reads back as written, and has no damage.',
         'read-back' => 'A seventh of the backups was read back, and every part matched.',
-        'test-restore' => 'The newest backup was restored into a spare database, and its rows and 50 media files matched.',
+        'test-restore' => 'The newest backup was restored into a spare database, and its rows and up to 50 media files matched.',
     ];
 
     public function __construct(

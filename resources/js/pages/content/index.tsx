@@ -170,7 +170,7 @@ function QuickEdit({
                         {row.status === 'published' && (
                             <p className="text-ink-2 text-caption">
                                 {__(
-                                    'Changing a published address takes effect at once, and the old one stops working.',
+                                    'Changing a published address takes effect at once. The old one sends readers to the new one.',
                                 )}
                             </p>
                         )}

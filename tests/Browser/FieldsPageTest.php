@@ -285,7 +285,7 @@ it('saves the pictures the owner looks at', function (): void {
     DB::table(StoredFields::TABLE)->insert(['key' => FBB_MOOD, 'content_type' => 'movie', 'handle' => 'mood', 'position' => 9, 'definition' => '{"fieldType":"text"}', 'created_at' => now(), 'updated_at' => now()]);
     app(StoredFields::class)->remember();
     cmNavigate($page, '/admin/types/movie/fields');
-    ($this->seen)($page, 'The saved field “mood” can’t be used: [label] is missing.');
+    ($this->seen)($page, 'The saved field “mood” can’t be used: It has no label.');
     $page->screenshot(true, 'fields-removed-unreadable');
 
     cmNavigate($page->resize(375, 812), '/admin/types/movie/fields');

@@ -18,7 +18,7 @@ export function ChecksList({ checks }: { checks: BackupCheck[] }) {
             <PanelBody className="text-body">
                 <p className="text-small text-ink-2">
                     {__(
-                        'Every backup is checked where it lands. A seventh of every place is read back each night, and once a week a backup is restored into a spare database to prove it works.',
+                        'Every backup is checked where it lands. A seventh of every place is read back each night, and once a week, if a spare database is named, a backup is restored into it to prove it works.',
                     )}
                 </p>
 
