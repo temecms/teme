@@ -92,14 +92,20 @@ final class JobsController extends Controller
         $retried = 0;
         $refused = 0;
 
-        // One Operation a job, each authorized on its own (I-143); at most 100 a press.
-        foreach ($list->failedIds(100) as $id) {
-            try {
-                $retry->execute(new RetryJobInput($id, self::actor($request)));
-                $retried++;
-            } catch (AuthorizationException|ValidationException|ModelNotFoundException) {
-                $refused++;
+        $after = null;
+
+        // One Operation a job, each authorized on its own (I-143), a hundred at a time until none is left.
+        while (($ids = $list->failedIds(100, $after)) !== []) {
+            foreach ($ids as $id) {
+                try {
+                    $retry->execute(new RetryJobInput($id, self::actor($request)));
+                    $retried++;
+                } catch (AuthorizationException|ValidationException|ModelNotFoundException) {
+                    $refused++;
+                }
             }
+
+            $after = $ids[array_key_last($ids)];
         }
 
         if ($retried === 0) {

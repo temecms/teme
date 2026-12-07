@@ -204,7 +204,7 @@ it('runs the comment scenarios, and puts back every comment, address and Discuss
 
     expect($results->keys()->all())->toContain(
         'public: article, long thread', 'public: link to its last comment', 'public: comments, page 2', 'public: comments, page 5',
-        'comments: pending, page one', 'comments: pending, deep page', 'comments: view counts',
+        'comments: pending, page one', 'comments: pending, deep page', 'comments: search for a rare word', 'comments: view counts',
         'comments: menu badge, an editor', 'comments: menu badge, an author', 'comments: what Empty spam covers',
         'comments: trash purge, one chunk of 1,000', 'comments: delete permanently, per comment (Empty spam, 25 a run)',
         'comments: erase addresses, the daily run', 'bulk.edit, discussion, per item (batch of 25)',

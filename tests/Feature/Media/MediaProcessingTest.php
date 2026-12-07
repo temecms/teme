@@ -171,3 +171,23 @@ it('queues an image\'s variants on the long connection and queue, which only the
     expect(DB::table('jobs')->count())->toBe(0)
         ->and($media->refresh()->processing)->toBe('ready');
 });
+
+it('writes each picture size to a temporary file and renames it, so a reader never meets a half-written size (issue 814)', function (): void {
+    $real = Storage::disk('media');
+    $written = [];
+    $disk = Mockery::mock($real)->makePartial();
+    $disk->shouldReceive('put')->andReturnUsing(function (string $path, mixed $contents, mixed $options = []) use ($real, &$written): bool {
+        $written[] = $path;
+
+        return $real->put($path, $contents, $options);
+    });
+    Storage::set('media', $disk);
+
+    $media = mediaUpload($this->author, mediaJpeg(1000, 500))->refresh();
+
+    expect($media->processing)->toBe('ready')
+        ->and($written)->not->toBeEmpty()
+        ->and(collect($written)->every(fn (string $path): bool => str_ends_with($path, '.tmp')))->toBeTrue()
+        ->and($real->exists($media->variants['w640']['path']))->toBeTrue()
+        ->and($real->allFiles())->each->not->toEndWith('.tmp');
+});
