@@ -46,6 +46,28 @@ final class JobsFixtures
     }
 
     /**
+     * Writes $count failed jobs of the kind "fixture" in a few inserts, each a
+     * minute older than the last.
+     */
+    public static function failedMany(int $count): void
+    {
+        $rows = [];
+
+        foreach (range(1, $count) as $minutes) {
+            $rows[] = [
+                'id' => strtolower((string) Str::ulid()), 'kind' => 'fixture', 'owner' => 'core', 'label' => 'Import from WordPress',
+                'starter' => 'operator', 'started_by' => null, 'run_type' => null, 'run_id' => null, 'state' => 'failed',
+                'total' => 400, 'done' => 188, 'message' => 'Importing posts',
+                'created_at' => now()->subMinutes($minutes), 'updated_at' => now(), 'ended_at' => now(),
+            ];
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('tracked_jobs')->insert($chunk);
+        }
+    }
+
+    /**
      * Writes an item in this person's inbox and returns its ID: by default
      * an unread "Finished: Import from WordPress" with no link, arrived now;
      * $changes by column, `body` as an array or as JSON text.

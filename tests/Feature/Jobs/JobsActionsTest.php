@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Domain\Jobs\Jobs\RetryFailedJobsBatch;
+use App\Domain\Jobs\Operations\Input\RetryFailedJobsInput;
+use App\Domain\Jobs\Operations\RetryFailedJobs;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\Fixtures\Jobs\JobsFixtures;
 use Tests\Fixtures\Jobs\RecordingJobKind;
 
@@ -57,24 +62,49 @@ it('retries every failed job it can, and says how many', function (): void {
 
     $gone = JobsFixtures::job(['kind' => 'gone', 'state' => 'failed', 'ended_at' => now()]);
 
+    // Issue 161: the retry now runs in the background, and the message says so.
     ($this->post)('/admin/tools/jobs/retry-failed')
         ->assertRedirect('/admin/tools/jobs')
-        ->assertInertiaFlash('toast.message', 'Retrying 3 failed jobs.');
+        ->assertInertiaFlash('toast.message', 'Retrying 3 failed jobs in the background.');
 
     expect($this->kind->retried)->toHaveCount(3)
         ->and(DB::table('tracked_jobs')->where('id', $gone)->value('state'))->toBe('failed');
 });
 
-it('retries every failed job, not only the first hundred (issue 161)', function (): void {
-    foreach (range(1, 230) as $minutes) {
+it('retries every failed job, not only the first hundred, a batch at a time (issue 161)', function (): void {
+    foreach (range(1, 450) as $minutes) {
         JobsFixtures::job(['state' => 'failed', 'ended_at' => now(), 'created_at' => now()->subMinutes($minutes)]);
     }
 
     ($this->post)('/admin/tools/jobs/retry-failed')
-        ->assertInertiaFlash('toast.message', 'Retrying 230 failed jobs.');
+        ->assertInertiaFlash('toast.message', 'Retrying 450 failed jobs in the background.');
 
-    expect($this->kind->retried)->toHaveCount(230)
+    expect($this->kind->retried)->toHaveCount(450)
         ->and(DB::table('tracked_jobs')->where('state', 'failed')->count())->toBe(0);
+});
+
+it('answers at once however many jobs failed, and leaves the retrying to the queue (issue 161)', function (): void {
+    Queue::fake();
+    JobsFixtures::failedMany(2500);
+
+    ($this->post)('/admin/tools/jobs/retry-failed')
+        ->assertInertiaFlash('toast.message', 'Retrying 2500 failed jobs in the background.');
+
+    Queue::assertPushed(RetryFailedJobsBatch::class, 1);
+    expect($this->kind->retried)->toBe([])
+        ->and(DB::table('tracked_jobs')->where('state', 'failed')->count())->toBe(2500);
+});
+
+it('retries nothing and queues nothing when the person may not look after jobs (issue 161)', function (): void {
+    Queue::fake();
+    JobsFixtures::job(['state' => 'failed', 'ended_at' => now()]);
+    $editor = User::factory()->create()->assignRole('editor');
+
+    expect(fn () => app(RetryFailedJobs::class)->execute(new RetryFailedJobsInput((string) $editor->id)))
+        ->toThrow(AuthorizationException::class);
+
+    Queue::assertNothingPushed();
+    expect(DB::table('tracked_jobs')->where('state', 'failed')->count())->toBe(1);
 });
 
 it('says so when there’s no failed job to retry', function (): void {
