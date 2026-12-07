@@ -24,12 +24,12 @@ use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\Search\RoutedSiteSearch;
 use App\Domain\Search\SearchFeed;
 use App\Domain\Status\StatusChecks;
+use App\Domain\Support\LazyLoadingGuard;
 use App\Domain\Users\Actors;
 use App\Http\Standalone\ErrorReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
@@ -68,9 +68,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureDefaults();
 
-        // A relation read in a loop adds a query a row without anyone noticing, so outside production a missing
-        // eager load throws, in a test or on a developer's machine, and never reaches a site (issue 940).
-        Model::preventLazyLoading(! $this->app->isProduction());
+        // A missing eager load fails Teme's own tests, and is logged on any other site that isn't in production.
+        LazyLoadingGuard::configure($this->app->isProduction(), $this->app->runningUnitTests());
 
         // A preview link is the one door into unpublished content, so its
         // token cannot be guessed at speed.
