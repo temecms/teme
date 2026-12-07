@@ -159,7 +159,7 @@ final class PluginLeftovers
 
         if ($other > 0) {
             $rows[] = [
-                'key' => 'tables.other',
+                'key' => 'other-tables',
                 'title' => trans_choice('{1} :total other database table|[2,*] :total other database tables', $other, ['total' => number_format($other)]),
                 'line' => __('No plugin matched them.'),
             ];
@@ -209,7 +209,7 @@ final class PluginLeftovers
             $line .= ' '.__('Its Teme version can bring them across later.');
         }
 
-        return ['key' => 'plugin.'.$code, 'title' => $title, 'line' => $line];
+        return ['key' => 'plugin-'.$code, 'title' => $title, 'line' => $line];
     }
 
     /**

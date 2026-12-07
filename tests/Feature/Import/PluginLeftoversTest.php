@@ -69,7 +69,7 @@ it('names Rank Math data on posts as a guess, with its count and that the plugin
     ]));
 
     // rank_math_title is read into Teme's SEO fields, so it is no leftover.
-    expect($rows)->toBe(['plugin.rank-math' => ['Probably Rank Math data on posts', '12,400 settings. Rank Math is no longer active.']]);
+    expect($rows)->toBe(['plugin-rank-math' => ['Probably Rank Math data on posts', '12,400 settings. Rank Math is no longer active.']]);
 });
 
 it('names a plugin without a guess when the site report says it is active', function (): void {
@@ -78,7 +78,7 @@ it('names a plugin without a guess when the site report says it is active', func
         'post_meta' => ['keys' => ['rank_math_seo_score' => 1]],
     ]));
 
-    expect($rows)->toBe(['plugin.rank-math' => ['Rank Math data on posts', '1 setting.']]);
+    expect($rows)->toBe(['plugin-rank-math' => ['Rank Math data on posts', '1 setting.']]);
 });
 
 it('groups a plugin’s types, items and tables into one bullet without listing its types twice', function (): void {
@@ -93,7 +93,7 @@ it('groups a plugin’s types, items and tables into one bullet without listing 
     ], $types);
     $analysis = SiteAnalysis::fromReport($report, live: true);
 
-    expect(leftoversOf($report))->toBe(['plugin.idb' => ['Probably IDB', '6 item types, 36,700 items and 4 tables. Its Teme version can bring them across later.']])
+    expect(leftoversOf($report))->toBe(['plugin-idb' => ['Probably IDB', '6 item types, 36,700 items and 4 tables. Its Teme version can bring them across later.']])
         // The custom types keep their own bullets in the list; the plugin's bullet only counts them.
         ->and(array_column($analysis->toArray()['stays'], 'key'))->toBe(['type.idb_kind_1', 'type.idb_kind_2', 'type.idb_kind_3', 'type.idb_kind_4', 'type.idb_kind_5', 'type.idb_kind_6']);
 });
@@ -103,7 +103,7 @@ it('counts the tables no plugin matched, never WordPress’s own', function (): 
         'wp_posts', 'wp_options', 'wp_termmeta', 'wp_mystery', 'wp_other_thing', 'wp_third', 'elsewhere_table',
     ]]]));
 
-    expect($rows)->toBe(['tables.other' => ['3 other database tables', 'No plugin matched them.']]);
+    expect($rows)->toBe(['other-tables' => ['3 other database tables', 'No plugin matched them.']]);
 });
 
 it('does not count WordPress’s own bookkeeping keys or meta no plugin is known by', function (): void {
@@ -125,7 +125,7 @@ it('leaves out the post meta a Teme plugin declares it takes', function (): void
 
     $rows = SiteAnalysis::fromReport($report, live: true, claimedMeta: ['idb_rating'])->leftovers();
 
-    expect($rows)->toBe([['key' => 'plugin.idb', 'title' => 'Probably IDB data on posts', 'line' => '2 settings. Its Teme version can bring them across later.']]);
+    expect($rows)->toBe([['key' => 'plugin-idb', 'title' => 'Probably IDB data on posts', 'line' => '2 settings. Its Teme version can bring them across later.']]);
 });
 
 it('counts post meta from an export file, and no tables', function (): void {
@@ -151,9 +151,9 @@ it('counts post meta from an export file, and no tables', function (): void {
     $analysis = SiteAnalysis::fromReport($file->refresh()->report ?? []);
 
     expect($analysis->leftovers())->toBe([
-        ['key' => 'plugin.idb', 'title' => 'Probably IDB data on posts', 'line' => '3 settings. Its Teme version can bring them across later.'],
-        ['key' => 'plugin.rank-math', 'title' => 'Probably Rank Math data on posts', 'line' => '3 settings.'],
-        ['key' => 'plugin.yoast', 'title' => 'Probably Yoast SEO data on posts', 'line' => '1 setting.'],
+        ['key' => 'plugin-idb', 'title' => 'Probably IDB data on posts', 'line' => '3 settings. Its Teme version can bring them across later.'],
+        ['key' => 'plugin-rank-math', 'title' => 'Probably Rank Math data on posts', 'line' => '3 settings.'],
+        ['key' => 'plugin-yoast', 'title' => 'Probably Yoast SEO data on posts', 'line' => '1 setting.'],
     ]);
 });
 
