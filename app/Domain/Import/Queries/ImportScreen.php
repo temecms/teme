@@ -346,11 +346,12 @@ final readonly class ImportScreen
             $types[] = [...$plugin, 'warnings' => null];
         }
 
-        // Posts and pages that came across as drafts for a status Teme lacks, by that status (issue 967).
+        // Posts and pages that came across as drafts in this run for a status Teme lacks, by that status (issue 967).
+        // Counted from the run's own notes: an item the run left alone as changed here has none, so it isn't counted again.
         $drafts = [];
 
-        foreach (DB::table('import_map')->where('run_id', $runId)->whereNotNull('source_status')->whereNotNull('teme_id')->selectRaw('source_status, count(*) AS total')->groupBy('source_status')->orderByRaw('count(*) DESC, source_status')->get() as $row) {
-            $drafts[] = ['status' => (string) $row->source_status, 'name' => OtherStatuses::name((string) $row->source_status), 'count' => (int) $row->total];
+        foreach (DB::table('import_messages')->where('run_id', $runId)->where('code', 'post.other-status-draft')->selectRaw("context->>'status' AS status, count(*) AS total")->groupByRaw("context->>'status'")->orderByRaw("count(*) DESC, context->>'status'")->get() as $row) {
+            $drafts[] = ['status' => (string) $row->status, 'name' => OtherStatuses::name((string) $row->status), 'count' => (int) $row->total];
         }
 
         $levels = DB::table('import_messages')->where('run_id', $runId)->selectRaw('level, count(*) AS total')->groupBy('level')->pluck('total', 'level');

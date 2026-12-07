@@ -48,6 +48,9 @@ final class FakeCompanion
 
     private bool $prettyPermalinks = true;
 
+    /** The plugin version this site reports and answers as, or null for the fixture's own. */
+    private ?string $version = null;
+
     /** @var array{options: array<string, string>, posts: list<array<string, mixed>>, users: array<int, array<string, list<string>>>, terms: list<array<string, mixed>>}|null */
     private ?array $wordpress = null;
 
@@ -62,6 +65,19 @@ final class FakeCompanion
     public function items(string $route, array $items): self
     {
         $this->items[$route] = $items;
+
+        return $this;
+    }
+
+    /**
+     * Makes the site answer as this version of the plugin does: its probe and
+     * its site report say so, and the content route sends the statuses that
+     * version sends (0.4.0 added the other statuses an editorial plugin
+     * registers; before it, only the five WordPress has, and never trash).
+     */
+    public function version(string $version): self
+    {
+        $this->version = $version;
 
         return $this;
     }
@@ -235,8 +251,19 @@ final class FakeCompanion
         }
 
         $path = __DIR__.'/Companion/'.$route.'.json';
+        $fixture = is_file($path) ? (array) json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR) : null;
 
-        return is_file($path) ? (array) json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR) : null;
+        if ($fixture !== null && $this->version !== null) {
+            if ($route === 'probe') {
+                $fixture['version'] = $this->version;
+            }
+
+            if ($route === 'analyze' && is_array($fixture['report'] ?? null)) {
+                $fixture['report']['plugin_version'] = $this->version;
+            }
+        }
+
+        return $fixture;
     }
 
     /**
@@ -260,6 +287,7 @@ final class FakeCompanion
             (array) ($fixture['items'] ?? []),
             fn (array $item): bool => (int) $item['id'] > $after && ($modifiedAfter === null || (string) ($item['modified_gmt'] ?? '') > $modifiedAfter),
         ));
+        $items = $route === 'content' ? $this->sentStatuses($items, (string) ($query['statuses'] ?? '')) : $items;
         usort($items, fn (array $a, array $b): int => (int) $a['id'] <=> (int) $b['id']);
         $items = array_slice($items, 0, $limit);
 
@@ -269,6 +297,45 @@ final class FakeCompanion
             'next' => count($items) >= $limit ? ['after_id' => (int) $items[count($items) - 1]['id']] : null,
             'limit' => $limit,
         ];
+    }
+
+    /**
+     * The content items the plugin sends for the statuses asked for, as its
+     * Api\Statuses::allowed() decides: with none asked, the five WordPress
+     * has; with some, those five when named and, from 0.4.0, any status
+     * registered on the site (here, any an item holds) except auto-draft,
+     * inherit, trash and WooCommerce's order statuses. Before 0.4.0 every
+     * other status named is dropped. Trash is not sent by either version, but
+     * it is sent here: the trash tests of earlier parts read items the real
+     * plugin never answers.
+     *
+     * @param  list<array<string, mixed>>  $items
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sentStatuses(array $items, string $asked): array
+    {
+        $five = ['publish', 'future', 'draft', 'pending', 'private'];
+        $named = array_values(array_filter(array_map('trim', explode(',', $asked))));
+        $others = $this->version !== null && version_compare($this->version, '0.4.0', '>=');
+
+        return array_values(array_filter($items, function (array $item) use ($five, $named, $others): bool {
+            $status = (string) ($item['status'] ?? 'publish');
+
+            if ($named === []) {
+                return in_array($status, $five, true);
+            }
+
+            if (! in_array($status, $named, true)) {
+                return false;
+            }
+
+            if (in_array($status, [...$five, 'trash'], true)) {
+                return true;
+            }
+
+            return $others && ! in_array($status, ['auto-draft', 'inherit'], true) && ! str_starts_with($status, 'wc-');
+        }));
     }
 
     /**

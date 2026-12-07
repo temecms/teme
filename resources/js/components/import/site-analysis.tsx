@@ -75,12 +75,15 @@ export function SiteAnalysis({
     plan,
     siteTimezone,
     kinds,
+    draftsLeft = false,
 }: {
     siteId: string;
     plan: ImportPlan;
     siteTimezone: string;
     /** On Choose: the list with its ticks, in place of the plain list. */
     kinds?: ReactNode;
+    /** On Choose: drafts are unticked, or posts and pages are left behind. */
+    draftsLeft?: boolean;
 }) {
     const { analysis, problem } = plan;
 
@@ -122,7 +125,10 @@ export function SiteAnalysis({
 
                     <Section id="import-comes" title={__('What comes across')}>
                         {kinds ?? <KindList kinds={analysis.comes} />}
-                        <OtherStatusesLine statuses={analysis.otherStatuses} />
+                        <OtherStatusesLine
+                            statuses={analysis.otherStatuses}
+                            hidden={draftsLeft}
+                        />
                         <p>
                             {kinds === undefined
                                 ? __(

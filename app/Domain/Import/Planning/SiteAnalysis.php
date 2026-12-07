@@ -46,7 +46,7 @@ final readonly class SiteAnalysis
      * @param  array{custom: int, total: int}|null  $warning
      * @param  array<string, list<string>>  $customRoles
      * @param  array<string, int>  $outsideHosts
-     * @param  array{count: int, names: list<string>, more: bool, keys: list<string>}|null  $otherStatuses  the posts and pages that come across as drafts (issue 967)
+     * @param  array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null  $otherStatuses  the posts and pages that come across as drafts (issue 967)
      */
     private function __construct(
         public bool $reported,
@@ -179,7 +179,7 @@ final readonly class SiteAnalysis
             self::seo(self::map(self::map($sections['seo'] ?? null)['plugins'] ?? null)),
             self::roles(self::map($users['custom_roles'] ?? null)),
             self::hosts(self::map($images['external_hosts'] ?? null)),
-            self::otherStatusesLine(self::otherStatuses([$post, $page])),
+            self::otherStatusesLine(self::otherStatuses([$post, $page], $registered = self::map($contentTypes['post_statuses'] ?? null)), $registered, ! $live || version_compare((string) ($report['plugin_version'] ?? ''), CompanionPlugin::STATUSES_VERSION, '>=')),
         );
     }
 
@@ -189,16 +189,20 @@ final readonly class SiteAnalysis
      * most first.
      *
      * @param  list<array<mixed>>  $types
+     * @param  array<mixed>  $registered  the report's post_statuses, each registered status with its label
      *
      * @return array<string, int>
      */
-    private static function otherStatuses(array $types): array
+    private static function otherStatuses(array $types, array $registered): array
     {
         $found = [];
 
         foreach ($types as $type) {
             foreach (self::map($type['counts'] ?? null) as $status => $count) {
-                if (OtherStatuses::comes((string) $status) && self::count($count) > 0) {
+                // A status the site registers as internal is WordPress's own bookkeeping, never sent.
+                $internal = self::map($registered[$status] ?? null)['internal'] ?? false;
+
+                if (OtherStatuses::comes((string) $status) && $internal !== true && self::count($count) > 0) {
                     $found[(string) $status] = ($found[(string) $status] ?? 0) + self::count($count);
                 }
             }
@@ -232,7 +236,7 @@ final readonly class SiteAnalysis
     public static function fromArray(array $stored): self
     {
         // Only toArray() writes what is kept, so its shape holds; an earlier release's menu places and page templates are left.
-        /** @var array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses?: array{count: int, names: list<string>, more: bool, keys: list<string>}|null} $kept */
+        /** @var array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses?: array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null} $kept */
         $kept = $stored;
 
         return new self(
@@ -259,7 +263,7 @@ final readonly class SiteAnalysis
     /**
      * Returns the analysis as the page draws it, with what the choices need.
      *
-     * @return array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses: array{count: int, names: list<string>, more: bool, keys: list<string>}|null}
+     * @return array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses: array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null}
      */
     public function toArray(): array
     {
@@ -282,18 +286,24 @@ final readonly class SiteAnalysis
      * more exist; null when there are none.
      *
      * @param  array<string, int>  $found
+     * @param  array<mixed>  $registered  the report's post_statuses, each with its label
+     * @param  bool  $comes  whether the companion can send them (0.4.0 or later), else they stay on the old site
      *
-     * @return array{count: int, names: list<string>, more: bool, keys: list<string>}|null
+     * @return array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null
      */
-    private static function otherStatusesLine(array $found): ?array
+    private static function otherStatusesLine(array $found, array $registered, bool $comes): ?array
     {
         if ($found === []) {
             return null;
         }
 
-        $names = array_map(fn (string $status): string => OtherStatuses::name($status), array_keys($found));
+        $names = array_map(function (string $status) use ($registered): string {
+            $label = self::map($registered[$status] ?? null)['label'] ?? null;
 
-        return ['count' => array_sum($found), 'names' => array_slice($names, 0, OtherStatuses::NAMED), 'more' => count($names) > OtherStatuses::NAMED, 'keys' => array_keys($found)];
+            return is_string($label) && trim($label) !== '' ? trim($label) : OtherStatuses::name($status);
+        }, array_keys($found));
+
+        return ['count' => array_sum($found), 'names' => array_slice($names, 0, OtherStatuses::NAMED), 'more' => count($names) > OtherStatuses::NAMED, 'keys' => $comes ? array_keys($found) : [], 'comes' => $comes];
     }
 
     /**

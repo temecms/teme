@@ -134,7 +134,13 @@ export type SiteAnalysisView = {
     warning: { custom: number; total: number } | null;
     seo: string | null;
     /** Posts and pages in statuses Teme lacks, which come across as drafts; null when none. */
-    otherStatuses: { count: number; names: string[]; more: boolean } | null;
+    otherStatuses: {
+        count: number;
+        names: string[];
+        more: boolean;
+        /** Whether the site's companion can send them (0.4.0 or later); else they stay on the old site. */
+        comes: boolean;
+    } | null;
 };
 
 export type ChoicesForm = {

@@ -7,16 +7,36 @@ import type { SiteAnalysisView } from '@/types/import';
  */
 export function OtherStatusesLine({
     statuses,
+    hidden = false,
 }: {
     statuses: SiteAnalysisView['otherStatuses'];
+    /** Drafts, or posts and pages, are left behind on Choose: nothing comes across, so nothing is promised. */
+    hidden?: boolean;
 }) {
-    if (statuses === null || statuses === undefined) {
+    if (statuses === null || statuses === undefined || hidden) {
         return null;
     }
 
     const names = statuses.more
         ? __(':names and others', { names: statuses.names.join(', ') })
         : statuses.names.join(', ');
+
+    if (!statuses.comes) {
+        return (
+            <p data-test="import-other-statuses">
+                <strong>
+                    {__n(
+                        ':count post in another status (:names) stays on the old site.|:count posts in other statuses (:names) stay on the old site.',
+                        statuses.count,
+                        { count: statuses.count.toLocaleString(), names },
+                    )}
+                </strong>{' '}
+                {__(
+                    'Update Teme Companion to 0.4.0 or later to bring them across as drafts.',
+                )}
+            </p>
+        );
+    }
 
     return (
         <p data-test="import-other-statuses">

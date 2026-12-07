@@ -189,6 +189,16 @@ export function RunReport({
                         )}
                     </p>
                 )}
+                {report.types.length === 0 ? (
+                    <p>{__('Nothing came across in this import.')}</p>
+                ) : (
+                    <DataTable
+                        caption={__('What came across')}
+                        columns={typeColumns}
+                        rows={report.types}
+                        rowKey={(row) => row.type}
+                    />
+                )}
                 {(report.drafts?.length ?? 0) > 0 && (
                     <p data-test="import-report-drafts">
                         {__n(
@@ -215,16 +225,6 @@ export function RunReport({
                             },
                         )}
                     </p>
-                )}
-                {report.types.length === 0 ? (
-                    <p>{__('Nothing came across in this import.')}</p>
-                ) : (
-                    <DataTable
-                        caption={__('What came across')}
-                        columns={typeColumns}
-                        rows={report.types}
-                        rowKey={(row) => row.type}
-                    />
                 )}
             </section>
 
