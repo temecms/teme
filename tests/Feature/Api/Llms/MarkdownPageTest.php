@@ -211,6 +211,15 @@ it('sends an address typed with a slash before .md to the copy’s own address (
     }
 
     addrGet('/never-was/.md')->assertNotFound();
+
+    // Never another host: a path that starts with "/" or "\" doesn't redirect.
+    foreach (['//evil.example/.md', "//{$path}/.md", '/%5Cevil/.md'] as $crafted) {
+        $location = (string) addrGet($crafted)->headers->get('Location');
+
+        expect($location)->not->toStartWith('//')
+            ->and($location)->not->toStartWith('/\\')
+            ->and($location)->not->toContain('evil');
+    }
 });
 
 it('links a page to its .md copy in its head, only while the switch is on (issue 953)', function (): void {

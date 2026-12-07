@@ -36,9 +36,11 @@ final class MarkdownController extends Controller
 
         if ($page === null) {
             // The address people copy ends in a slash, so `.md` lands after it (issue 953).
-            $bare = preg_replace('~/(?:index)?$~', '', $path);
+            // The page's path starts with a letter, digit, "_" or "-", so the
+            // relative Location can never name another host.
+            $bare = (string) preg_replace('~/(?:index)?$~', '', $path);
 
-            if ($bare !== $path && $bare !== '' && DeliverySwitches::llmsOn() && ! WholeSite::discouraged() && MarkdownPages::find($bare) !== null) {
+            if ($bare !== $path && preg_match('~^[A-Za-z0-9_-]~', $bare) === 1 && DeliverySwitches::llmsOn() && ! WholeSite::discouraged() && MarkdownPages::find($bare) !== null) {
                 return redirect('/'.$bare.'.md', 301);
             }
 
