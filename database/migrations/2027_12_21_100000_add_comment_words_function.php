@@ -4,7 +4,7 @@
  * Migration: adds the function that reads a comment's words.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.1
  * @license MIT
  */
 

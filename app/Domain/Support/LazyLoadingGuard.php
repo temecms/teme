@@ -8,7 +8,7 @@
  * a staging or local site. Production does nothing (issue 940).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.1
  * @license MIT
  */
 

@@ -4,7 +4,7 @@
  * Migration: indexes the admin comment search on author_url.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.1
  * @license MIT
  */
 

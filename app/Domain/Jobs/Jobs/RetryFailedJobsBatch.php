@@ -7,7 +7,7 @@
  * retried stays failed and is passed over, so the batches always end.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.1
  * @license MIT
  */
 
