@@ -136,8 +136,10 @@ it('does nothing when the person comes back without the password', function (): 
     $page->navigate('/admin/tools/updates');
     ($this->seen)($page, 'Update to 0.1.0-rc.15');
     cmWaitUntil($page, 'sessionStorage.getItem("teme.updates.pending") === null');
-    // Time for the one request the page sends on its own to be answered with 423.
-    $page->wait(2);
+    // The one request the page sends on its own has been answered (with 423),
+    // and the page has had the chance to react to it.
+    cmWaitUntil($page, "performance.getEntriesByType('resource').some((entry) => entry.initiatorType === 'xmlhttprequest' && entry.responseEnd > 0)");
+    cmSettled($page);
 
     $page->assertScript('location.pathname', '/admin/tools/updates')
         ->assertScript('document.querySelector(\'[data-test="update-now"]\').disabled', false);
@@ -249,8 +251,8 @@ it('keeps its last block and goes on polling when one poll gets a 404 or loses i
     ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
     $page->script(($this->failNextPoll)($how));
     cmWaitUntil($page, 'window.__failed === 1');
-    // Time for Inertia to show the answer, if it were going to.
-    $page->wait(1);
+    // Inertia has had the chance to show the answer, if it were going to.
+    cmSettled($page);
 
     // No box over the admin, and the block as it was.
     $page->assertScript('document.querySelector("iframe") === null', true)
