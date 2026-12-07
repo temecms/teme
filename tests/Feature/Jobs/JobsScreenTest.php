@@ -223,3 +223,15 @@ it('says what an import, a backup and a bulk change worked on, under the job’s
             ->where('rows.2.context', ['label' => 'Backups', 'href' => '/admin/tools/backups'])
             ->where('rows.3.context', ['label' => 'Import', 'href' => '/admin/tools/import']));
 });
+
+it('leaves out a message that only repeats the job’s state (issue 637)', function (): void {
+    $repeats = JobsFixtures::job(['state' => 'finished', 'message' => 'Finished.', 'ended_at' => now()]);
+    $adds = JobsFixtures::job(['state' => 'finished', 'message' => 'Synced 12 listings.', 'ended_at' => now()]);
+    $running = JobsFixtures::job(['state' => 'running', 'message' => 'Fetching page 3…']);
+
+    $rows = collect(app(TrackedJobList::class)->page(null, null, 50)['rows'])->keyBy('id');
+
+    expect($rows[$repeats]['message'])->toBeNull()
+        ->and($rows[$adds]['message'])->toBe('Synced 12 listings.')
+        ->and($rows[$running]['message'])->toBe('Fetching page 3…');
+});

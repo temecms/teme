@@ -148,7 +148,7 @@ final class FieldRules
             $holding = FieldValues::counts($next->type, [$other['key']])[$other['key']] ?? 0;
 
             if ($holding > 0) {
-                return __('A removed field called :handle still holds values on :n :plural. Delete them, or choose another handle.', ['handle' => $next->handle, 'n' => (string) $holding, 'plural' => mb_strtolower($plural)]);
+                return self::holdingValues($next->handle, $holding, $next->type);
             }
         }
 
@@ -189,7 +189,7 @@ final class FieldRules
                 $holding = FieldValues::counts($entry->type, [$other['key']])[$other['key']] ?? 0;
 
                 if ($holding > 0) {
-                    $problems[$i] = __('A removed field called :handle still holds values on :n :plural. Delete them, or choose another handle.', ['handle' => $entry->handle, 'n' => (string) $holding, 'plural' => mb_strtolower($plural)]);
+                    $problems[$i] = self::holdingValues($entry->handle, $holding, $entry->type);
 
                     break;
                 }
@@ -305,6 +305,17 @@ final class FieldRules
             'handle' => $current->handle,
             'plural' => mb_strtolower(self::names($current->type)[0]),
         ]);
+    }
+
+    /**
+     * The refusal for a handle a removed field still holds values under, with
+     * the type's singular name when it holds one value and its plural otherwise.
+     */
+    private static function holdingValues(string $handle, int $holding, string $type): string
+    {
+        [$plural, $singular] = self::names($type);
+
+        return trans_choice('A removed field called :handle still holds values on :n :singular. Delete them, or choose another handle.|A removed field called :handle still holds values on :n :plural. Delete them, or choose another handle.', $holding, ['handle' => $handle, 'n' => (string) $holding, 'singular' => $singular, 'plural' => mb_strtolower($plural)]);
     }
 
     /**

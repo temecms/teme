@@ -103,7 +103,7 @@ it('keeps each imported comment\'s WordPress number once, and refuses a reply to
 it('reads a thread in display order from one index range, tombstones in their places (D2)', function (): void {
     $indexes = DB::table('pg_indexes')->where('tablename', 'comments')->pluck('indexdef', 'indexname')->all();
 
-    expect(array_keys($indexes))->toEqualCanonicalizing(['comments_pkey', 'comments_thread', 'comments_item_status', 'comments_parent', 'comments_email', 'comments_user', 'comments_legacy', 'comments_conversations', 'comments_token', 'comments_waiting', 'comments_inbox', 'comments_parked', 'comments_addresses'])
+    expect(array_keys($indexes))->toEqualCanonicalizing(['comments_pkey', 'comments_thread', 'comments_item_status', 'comments_parent', 'comments_email', 'comments_user', 'comments_legacy', 'comments_conversations', 'comments_token', 'comments_waiting', 'comments_inbox', 'comments_parked', 'comments_addresses', 'comments_author_name_trgm', 'comments_author_email_trgm', 'comments_author_url_trgm', 'comments_words_trgm', 'comments_ip_trgm'])
         ->and($indexes['comments_thread'])->toContain('(content_id, path)')->toContain("'approved'")->toContain("'removed'")
         ->and($indexes['comments_legacy'])->toContain('UNIQUE')
         ->and($indexes['comments_addresses'])->toContain('(created_at) WHERE')->toContain('ip IS NOT NULL')->toContain('user_agent IS NOT NULL');

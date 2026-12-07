@@ -6,7 +6,8 @@
  * as its canonical address. Anything else ending `.md`, and every address
  * while the switch is off or the site discourages search engines (as for
  * llms.txt), goes back to PublicController unchanged, so redirects and the
- * 404 log still see it. Marked cacheable by its route.
+ * 404 log still see it. Marked cacheable by its route. A copy asked for at
+ * `/a-post/.md` or `/a-post/index.md` moves to `/a-post.md` (issue 953).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -34,6 +35,15 @@ final class MarkdownController extends Controller
         $page = DeliverySwitches::llmsOn() && ! WholeSite::discouraged() ? MarkdownPages::find($path) : null;
 
         if ($page === null) {
+            // The address people copy ends in a slash, so `.md` lands after it (issue 953).
+            // The page's path starts with a letter, digit, "_" or "-", so the
+            // relative Location can never name another host.
+            $bare = (string) preg_replace('~/(?:index)?$~', '', $path);
+
+            if ($bare !== $path && preg_match('~^[A-Za-z0-9_-]~', $bare) === 1 && DeliverySwitches::llmsOn() && ! WholeSite::discouraged() && MarkdownPages::find($bare) !== null) {
+                return redirect('/'.$bare.'.md', 301);
+            }
+
             return $this->public->handle($request);
         }
 

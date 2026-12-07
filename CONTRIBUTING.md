@@ -34,7 +34,7 @@ Every PHP file in `app/`, `config/`, `database/`, `routes/` and the packages' `s
 ## Maintainers' notes: preparing a release
 
 1. Write the version's section of `CHANGELOG.md`.
-2. Run `php scripts/file-headers.php release <version>`, such as `php scripts/file-headers.php release 1.2.0`. It replaces every `@since next` in Teme's own files with the version. For a plugin or theme in this repository, add `--path=plugins/<name>` and give its own version.
+2. Run `php scripts/file-headers.php release <version>`, such as `php scripts/file-headers.php release 1.2.0`. It replaces every `@since next`, and every "since next" written in plain text, in Teme's own files with the version. For a plugin or theme in this repository, add `--path=plugins/<name>` and give its own version.
 3. Refresh the list of public domain endings that ad websites are checked against: copy the current list from <https://publicsuffix.org/list/public_suffix_list.dat> into `resources/data/public_suffix_list.dat`. Teme reads only this copy and never fetches the list while a site runs.
 4. Run `composer check`, and commit the changes together.
 5. Tag the commit `v<version>`. The image workflow's `since` job stops the release if any `@since next` is left.

@@ -46,7 +46,7 @@ it('asks from Search and social and puts each proposal under its field, the exce
     lscrPrefer($this->author, ['appearance.mode' => $scheme]);
     $this->fake->answer(mdAnswer());
 
-    cmOpenSearch(cmEditorSettled(cmSignIn($this->author)->navigate($this->edit)))
+    cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->author), $this->edit)))
         ->assertSee('AI proposes an SEO title')
         ->click('[data-test="metadata-suggest"]')
         ->waitForText(mdValues()['seo_title'])
@@ -67,7 +67,7 @@ it('asks from Search and social and puts each proposal under its field, the exce
 it('uses one proposal as the assistant\'s revision, which Undo puts back as an ordinary edit, then all the rest as one change (I-1313, I-317)', function (): void {
     $this->fake->answer(mdAnswer());
 
-    $page = cmOpenSearch(cmEditorSettled(cmSignIn($this->author)->navigate($this->edit)))
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->author), $this->edit)))
         ->click('[data-test="metadata-suggest"]')
         ->waitForText(mdValues()['seo_title'])
         ->click('[data-ai-proposal="seo_title"] [data-test="metadata-use"]')
@@ -105,7 +105,7 @@ it('uses one proposal as the assistant\'s revision, which Undo puts back as an o
 it('asks from the assistant pane, whose card says where the proposals are, opens Search and social to show them, and Discard puts them all aside (I-1313, I-321, I-3124)', function (): void {
     $this->fake->answer(mdAnswer());
 
-    $page = cmEditorSettled(cmSignIn($this->author)->navigate($this->edit))
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->author), $this->edit))
         ->click('[aria-label="Assistant"]')
         ->assertSeeIn('[aria-labelledby="assistant-metadata"]', 'Search and social')
         ->click('[data-test="metadata-suggest-pane"]')

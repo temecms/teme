@@ -212,7 +212,7 @@ final readonly class FieldViews
                 $empty = $plain === null || $plain === '';
                 break;
             case 'boolean':
-                $text = $rendered === true ? 'Yes' : '';
+                $text = $rendered === true ? __('Yes', [], str_replace('-', '_', $language)) : '';
                 $empty = $rendered !== true;
                 break;
             case 'url':

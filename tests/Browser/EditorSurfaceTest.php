@@ -155,7 +155,7 @@ it('does not open the selection bubble on touch', function (): void {
 
     $page->assertScript("window.matchMedia('(pointer: coarse)').matches");
     $page->script(($this->esfSelect)(2, 0, 5));
-    $page->wait(0.5);
+    cmSettled($page);
     $page->assertScript($this->esfBubble, false);
 });
 
@@ -310,7 +310,7 @@ it('opens the rail over the writing from the top bar on a tablet, and selecting 
     // A card selected: the rail stays closed, the writing in view.
     $page->click('.teme-prose > *:nth-child(2) img');
     cmWaitUntil($page, "{$this->esfCard}.classList.contains('ProseMirror-selectednode')");
-    $page->wait(0.5);
+    cmSettled($page);
     $page->assertScript("document.querySelector('[data-slot=\"sheet-content\"]') === null");
 
     // From the top bar, the rail is a sheet over the writing.

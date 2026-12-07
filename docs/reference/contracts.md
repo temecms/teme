@@ -226,7 +226,7 @@ What a table asks of a record's rows: its page, how many a page, the search, the
 
 `Teme\Contracts\Ai\AiAnswer`, class. Since 1.0.0.
 
-The answer: text, or data when a schema was sent; the model; the tokens; the cost when known; and the ID of the request's record. For a task that needs web-search, also how many searches ran and the pages it drew on (since next).
+The answer: text, or data when a schema was sent; the model; the tokens; the cost when known; and the ID of the request's record. For a task that needs web-search, also how many searches ran and the pages it drew on (since 1.11.0).
 
 - `__construct(string $model, ?string $text, ?array $data, int $inputTokens, int $outputTokens, ?int $costMicrodollars, string $requestId, int $searches = 0, array $sources = [])`. Since 1.0.0.
 
@@ -2053,7 +2053,7 @@ What a declared public route's handler sees of one request: plain values, no fra
 
 `Teme\Contracts\Routes\PublicResponse`, class. Since 1.0.0.
 
-What a declared public route's handler answers: status, type, body, and extra headers from Teme's allow-lists; since next, also cookies under the plugin's own name and a pass through its gate rules. Cache-Control is always Teme's.
+What a declared public route's handler answers: status, type, body, and extra headers from Teme's allow-lists; since 1.11.0, also cookies under the plugin's own name and a pass through its gate rules. Cache-Control is always Teme's.
 
 - `HEADER_ALLOW_LIST` — Headers a handler may set; anything else is dropped. Since 1.0.0.
 - `MORE_HEADERS` — More headers a handler may set, besides HEADER_ALLOW_LIST. Since 1.11.0.

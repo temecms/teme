@@ -23,16 +23,23 @@ declare(strict_types=1);
  *   php scripts/file-headers.php check
  *       Lists covered files whose header is missing or out of order.
  *   php scripts/file-headers.php release <version> [--path=plugins/name]
- *       Replaces `@since next` with the version being released, including
- *       `"$comment": "@since next"` in packages/teme-contracts/schema/*.json
- *       (issue 619), and reminds to regenerate the generated references.
+ *       Replaces `@since next`, and "since next" written in plain text, with
+ *       the version being released, in PHP files and in
+ *       packages/teme-contracts/schema/*.json (issues 619, 925), and reminds to regenerate the generated references.
  *   php scripts/file-headers.php check-release [--path=plugins/name]
- *       Fails when `@since next` is left, as a release tag must never hold it.
+ *       Fails when "since next" is left in any form, as a release tag must
+ *       never hold it.
  */
 
 const CORE_DIRECTORIES = ['app', 'config', 'database', 'packages/teme-contracts/src', 'packages/teme-testing/src', 'routes'];
 
 const EXTENSION_GLOBS = ['plugins/*/src', 'themes/*/src'];
+
+/**
+ * "since next", as a tag (`@since next`) or in plain text (`(since next)`),
+ * but not "since next release", which is ordinary prose (issue 925).
+ */
+const SINCE_NEXT_PATTERN = '/\b(since)(\s+)next\b(?!\s+(?:release|version|time))/i';
 
 const SINCE_PATTERN = '(?:next|\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)';
 
@@ -251,7 +258,7 @@ function filesWithNext(?string $extension): array
         foreach ($iterator as $file) {
             $path = str_replace('\\', '/', $file->getPathname());
 
-            if (str_ends_with($path, '.php') && preg_match('/@since\s+next\b/', (string) file_get_contents($path)) === 1) {
+            if (str_ends_with($path, '.php') && preg_match(SINCE_NEXT_PATTERN, (string) file_get_contents($path)) === 1) {
                 $found[] = $path;
             }
         }
@@ -263,7 +270,7 @@ function filesWithNext(?string $extension): array
 }
 
 /**
- * Schema JSON files under the release paths that still say `"$comment": "@since next"`.
+ * Schema JSON files under the release paths that still say "since next".
  *
  * @return list<string>
  */
@@ -285,7 +292,7 @@ function schemasWithNext(?string $extension): array
         foreach ($iterator as $file) {
             $path = str_replace('\\', '/', $file->getPathname());
 
-            if (str_ends_with($path, '.json') && preg_match('/"\$comment"\s*:\s*"@since\s+next"/', (string) file_get_contents($path)) === 1) {
+            if (str_ends_with($path, '.json') && preg_match(SINCE_NEXT_PATTERN, (string) file_get_contents($path)) === 1) {
                 $found[] = $path;
             }
         }
@@ -308,14 +315,14 @@ function release(string $version, ?string $extension): int
 
     foreach ($files as $path) {
         $source = (string) file_get_contents($path);
-        file_put_contents($path, (string) preg_replace('/@since(\s+)next\b/', '@since${1}'.$version, $source));
+        file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$version, $source));
     }
 
     $schemas = schemasWithNext($extension);
 
     foreach ($schemas as $path) {
         $source = (string) file_get_contents($path);
-        file_put_contents($path, (string) preg_replace('/("\$comment"\s*:\s*"@since\s+)next(")/', '${1}'.$version.'${2}', $source));
+        file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$version, $source));
     }
 
     fwrite(STDOUT, count($files)." files now say @since {$version}.\n");
@@ -331,10 +338,10 @@ function release(string $version, ?string $extension): int
 
 function checkRelease(?string $extension): int
 {
-    $files = filesWithNext($extension);
+    $files = array_merge(filesWithNext($extension), schemasWithNext($extension));
 
     foreach ($files as $path) {
-        fwrite(STDERR, "{$path} still says @since next. Run `php scripts/file-headers.php release <version>` before tagging.\n");
+        fwrite(STDERR, "{$path} still says \"since next\". Run `php scripts/file-headers.php release <version>` before tagging.\n");
     }
 
     return $files === [] ? 0 : 1;

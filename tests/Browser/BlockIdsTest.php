@@ -97,7 +97,10 @@ it('gives every block an id when an old article opens, and saves nothing until s
     ($this->wait)($page, 3000);
     $after = ($this->savedAt)($page);
     cmNavigate($page, '/admin');
-    ($this->wait)($page, 1000);
+    // A save on leaving is sent before the next page is asked for, so once the
+    // admin has loaded and settled, any such save has already been answered.
+    cmWaitUntil($page, "location.pathname === '/admin' && document.readyState === 'complete'");
+    cmSettled($page);
 
     expect($ids)->toHaveCount(3)
         ->and(bieBrowserMalformed($ids))->toBe([])

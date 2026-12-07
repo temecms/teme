@@ -6,6 +6,7 @@ import { HeaderPanel } from '@/components/header/header-panel';
 import { InboxList } from '@/components/inbox/inbox-list';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { __ } from '@/lib/i18n';
 import type { HeaderCounts, InboxLatestAnswer } from '@/types/jobs';
 
 /**
@@ -84,7 +85,7 @@ export function InboxBell({ counts }: { counts: HeaderCounts | null }) {
                     href={latest?.inboxHref ?? '/admin/inbox'}
                     className="underline-offset-4 hover:underline"
                 >
-                    Open your inbox
+                    {__('Open inbox')}
                 </Link>
             }
         >

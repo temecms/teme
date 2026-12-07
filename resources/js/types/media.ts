@@ -83,6 +83,7 @@ export type MediaIndexPage = {
     older: string | null;
     tabs: { key: string; label: string; count: number }[];
     filtered: boolean;
+    trashDays: number;
     filters: Record<string, string | undefined>;
     months: MediaMonth[];
     siteTimezone: string;

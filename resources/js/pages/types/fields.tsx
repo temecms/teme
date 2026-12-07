@@ -233,7 +233,7 @@ export default function TypeFields(page: FieldsPage) {
                                                 </StatusPill>
                                             )}
                                         </div>
-                                        <div className="text-caption text-ink-2 font-mono break-all">
+                                        <div className="text-caption text-ink-2 font-mono break-words">
                                             {row.handle}
                                         </div>
                                         <div className="text-caption text-ink-2 sm:hidden">
@@ -362,7 +362,7 @@ export default function TypeFields(page: FieldsPage) {
                                         <div className="font-medium">
                                             {row.label}
                                         </div>
-                                        <div className="text-caption text-ink-2 font-mono break-all">
+                                        <div className="text-caption text-ink-2 font-mono break-words">
                                             {row.handle} ·{' '}
                                             {catalogueLabel(
                                                 page,
@@ -611,7 +611,7 @@ function FromTeme({ page }: { page: FieldsPage }) {
                                             {__('Code')}
                                         </span>
                                     </div>
-                                    <div className="text-caption text-ink-2 font-mono break-all">
+                                    <div className="text-caption text-ink-2 font-mono break-words">
                                         {row.handles}
                                     </div>
                                     <div className="text-caption text-ink-2 sm:hidden">

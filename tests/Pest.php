@@ -2859,6 +2859,19 @@ function cmWaitUntil(mixed $page, string $condition): mixed
 }
 
 /**
+ * Waits until the page has had the chance to react to what just happened:
+ * pending tasks run, then two animation frames, so a render React would
+ * commit for it has been painted. For tests that prove something does NOT
+ * appear, in place of a fixed wait (issue 932).
+ */
+function cmSettled(mixed $page): mixed
+{
+    cmAnswer($page, 'async () => { await new Promise((resolve) => setTimeout(resolve, 0)); await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))); return true; }', 'cmSettled');
+
+    return $page;
+}
+
+/**
  * Goes to $url and returns once the page has loaded, allowing the plugin's
  * whole timeout for it. The plugin's navigate() tries in one-second attempts;
  * when a page takes longer, a later attempt can stop at the earlier one's load

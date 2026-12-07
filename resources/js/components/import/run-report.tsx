@@ -458,7 +458,12 @@ function MessageGroup({
     /** The attention download, when the report offers one. */
     seeItemsHref: string | null;
 }) {
-    const sentence = row.sentence ?? row.words;
+    // A group with no sentence of its own shows one item's words, so with many items they read as an example.
+    const sentence =
+        row.sentence ??
+        (row.count > 1
+            ? __('For example: :words', { words: row.words })
+            : row.words);
 
     return (
         <li>

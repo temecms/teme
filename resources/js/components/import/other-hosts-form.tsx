@@ -208,7 +208,9 @@ export function OtherHostsForm({
                                     {__('Save')}
                                 </Button>
                                 <p className="text-small text-ink-2">
-                                    {__('Teme asks for your password first.')}
+                                    {__(
+                                        'Teme asks for your password first, unless you confirmed it recently.',
+                                    )}
                                 </p>
                             </div>
                         </>

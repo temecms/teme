@@ -3,7 +3,7 @@
 /**
  * Tools › Jobs (I-104): the person's own jobs or everyone's, in one state or
  * all, a keyset page at a time, polled while one is under way; retrying and cancelling through RetryJob and
- * CancelJob. It changes nothing itself.
+ * CancelJob, and retrying every failed job in the background through RetryFailedJobs. It changes nothing itself.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -21,13 +21,13 @@ use App\Domain\Import\Tracking\PageParentsJobKind;
 use App\Domain\Jobs\JobState;
 use App\Domain\Jobs\Operations\CancelJob;
 use App\Domain\Jobs\Operations\Input\CancelJobInput;
+use App\Domain\Jobs\Operations\Input\RetryFailedJobsInput;
 use App\Domain\Jobs\Operations\Input\RetryJobInput;
+use App\Domain\Jobs\Operations\RetryFailedJobs;
 use App\Domain\Jobs\Operations\RetryJob;
 use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Http\Controllers\Controller;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -87,30 +87,16 @@ final class JobsController extends Controller
         return self::told(__('Cancelled :label. What it did stays done.', ['label' => $record->label]));
     }
 
-    public function retryFailed(Request $request, TrackedJobList $list, RetryJob $retry): RedirectResponse
+    public function retryFailed(Request $request, RetryFailedJobs $retryAll): RedirectResponse
     {
-        $retried = 0;
-        $refused = 0;
+        // In the background, a batch at a time, so a press returns at once however many failed (issue 161).
+        $count = $retryAll->execute(new RetryFailedJobsInput(self::actor($request)));
 
-        // One Operation a job, each authorized on its own (I-143); at most 100 a press.
-        foreach ($list->failedIds(100) as $id) {
-            try {
-                $retry->execute(new RetryJobInput($id, self::actor($request)));
-                $retried++;
-            } catch (AuthorizationException|ValidationException|ModelNotFoundException) {
-                $refused++;
-            }
+        if ($count === 0) {
+            return self::told(__('No failed jobs to retry.'), 'info');
         }
 
-        if ($retried === 0) {
-            return $refused === 0
-                ? self::told(__('No failed jobs to retry.'), 'info')
-                : self::told(__('No failed job could be retried.'), 'error');
-        }
-
-        $told = trans_choice('Retrying :count failed job.|Retrying :count failed jobs.', $retried);
-
-        return self::told($refused === 0 ? $told : $told.' '.__(':count couldn’t be retried.', ['count' => $refused]));
+        return self::told(trans_choice('Retrying :count failed job in the background.|Retrying :count failed jobs in the background.', $count));
     }
 
     /**

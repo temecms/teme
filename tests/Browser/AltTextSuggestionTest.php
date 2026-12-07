@@ -54,7 +54,7 @@ it('suggests alt text in the library’s drawer, shows it beside what the field 
     lscrPrefer($this->author, ['appearance.mode' => $scheme]);
     $this->fake->answer(altAnswer('Fishing boats moored at dawn.'));
 
-    $page = ($this->open)(cmSignIn($this->author)->navigate('/admin/media'))
+    $page = ($this->open)(cmNavigate(cmSignIn($this->author), '/admin/media'))
         ->assertSee('The image is sent to Fake AI.')
         ->type(($this->field)('caption'), 'Saved on leaving')
         ->click('[data-test="alt-text-suggest"]')
@@ -80,7 +80,7 @@ it('suggests alt text in the library’s drawer, shows it beside what the field 
 it('asks from the palette’s AI section for the image whose details are open, and offers nothing with none open (I-1318)', function (): void {
     $this->fake->answer(altAnswer('Fishing boats moored at dawn.'));
 
-    $page = cmSignIn($this->author)->navigate('/admin/media')->keys('[aria-label="Search media"]', 'Control+k');
+    $page = cmNavigate(cmSignIn($this->author), '/admin/media')->keys('[aria-label="Search media"]', 'Control+k');
     shellSettled($page, '[data-slot="dialog-content"]')
         ->assertSee('Go to')
         ->assertDontSee('Suggest alt text for this image')
@@ -97,7 +97,7 @@ it('asks from the palette’s AI section for the image whose details are open, a
 it('says plainly when AI fails, and Discard leaves the alt text and the form as they were', function (): void {
     $this->fake->fail(AiFailure::refused())->answer(altAnswer('Fishing boats moored at dawn.'));
 
-    ($this->open)(cmSignIn($this->author)->navigate('/admin/media'))
+    ($this->open)(cmNavigate(cmSignIn($this->author), '/admin/media'))
         ->type(($this->field)('caption'), 'Saved on leaving')
         ->click('[data-test="alt-text-suggest"]')
         ->waitForText('The AI service declined to answer.')
@@ -121,7 +121,7 @@ it('suggests alt text in the editor’s media window too, and a field saved afte
     $edit = '/admin/content/'.lifecycleDraft($this->author, 'Harbour news')->id.'/edit';
     $this->actingAs($this->author)->get($edit)->assertOk();
 
-    $page = cmSignIn($this->author)->navigate($edit)->click('#editor-featured-choose');
+    $page = cmNavigate(cmSignIn($this->author), $edit)->click('#editor-featured-choose');
     shellSettled($page, '[data-slot="dialog-content"]')
         ->click('[data-slot="dialog-content"] [role="option"]')
         ->waitForText('Suggest alt text')
@@ -132,8 +132,8 @@ it('suggests alt text in the editor’s media window too, and a field saved afte
         ->assertValue(($this->field)('alt'), 'Fishing boats moored at dawn.')
         // The window saves a field when it's left, from its own copy of the image's details.
         ->type(($this->field)('caption'), 'Boats at dawn')
-        ->click(($this->field)('title'))
-        ->wait(2);
+        ->click(($this->field)('title'));
 
-    expect($this->media->refresh()->only(['alt', 'caption']))->toBe(['alt' => 'Fishing boats moored at dawn.', 'caption' => 'Boats at dawn']);
+    // The save runs as the field is left: wait for it to land, never a fixed pause.
+    retry(20, fn () => expect($this->media->refresh()->only(['alt', 'caption']))->toBe(['alt' => 'Fishing boats moored at dawn.', 'caption' => 'Boats at dawn']), 250);
 });

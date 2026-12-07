@@ -3,7 +3,8 @@
 /**
  * The comment scenarios at the scale docs/studies/comments.md §3.11 sets:
  * the long thread's pages and a link to its last comment; the Comments
- * screen's Pending view, counts and badge; what Empty spam covers and one
+ * screen's Pending view, a search for a rare word (issue 941), counts and
+ * badge; what Empty spam covers and one
  * permanent deletion inside it; the trash purge's chunk; and the daily
  * erasure of commenters' addresses. Each puts back what it changes, and
  * none runs on a data set seeded without comments.
@@ -42,7 +43,7 @@ use RuntimeException;
 use Teme\Contracts\Settings\SettingsReader;
 
 /**
- * @phpstan-type Scenario array{name: string, group: string, indexOrder: bool, run: Closure(int): mixed, queriesLike?: string, items?: int, within?: list<array{items: int, seconds: int, what: string}>, planWrites?: bool, prepare?: Closure(): void, finish?: Closure(): void, before?: Closure(int): void}
+ * @phpstan-type Scenario array{name: string, group: string, indexOrder: bool, run: Closure(int): mixed, queriesLike?: string, items?: int, within?: list<array{items: int, seconds: int, what: string}>, planWrites?: bool, reads?: list<string>, prepare?: Closure(): void, finish?: Closure(): void, before?: Closure(int): void}
  */
 final class CommentScenarios
 {
@@ -151,10 +152,13 @@ final class CommentScenarios
         $middle = (string) DB::table('comments')->where('status', CommentStatus::PENDING)->orderByDesc('id')->offset(intdiv($pending, 2))->limit(1)->value('id');
         $page = fn (?string $after): Closure => fn (int $i): array => $this->list->page(new CommentListRequest(viewerId: $admin, view: CommentStatus::PENDING, after: $after));
         $trashDays = $this->settings->int('content', 'trash_days');
+        // A word only one comment has: the seeder's "comment N." for the comment halfway down, which no other number contains.
+        $rare = 'comment '.ltrim((string) DB::table('comments')->orderBy('id')->offset(intdiv((int) DB::table('comments')->count(), 2))->limit(1)->value('id'), '0').'.';
 
         return [
             ['name' => 'comments: pending, page one', 'group' => 'list', 'indexOrder' => true, 'run' => $page(null)],
             ['name' => 'comments: pending, deep page', 'group' => 'list', 'indexOrder' => true, 'queriesLike' => 'comments: pending, page one', 'run' => $page(Cursor::encode([$middle]))],
+            ['name' => 'comments: search for a rare word', 'group' => 'filtered', 'indexOrder' => false, 'reads' => ['comments_words_trgm'], 'run' => fn (int $i): array => $this->list->page(new CommentListRequest(viewerId: $admin, view: CommentList::ALL, search: $rare))],
             ['name' => 'comments: view counts', 'group' => 'list', 'indexOrder' => false, 'run' => fn (int $i): array => $this->list->counts($admin)],
             ['name' => 'comments: menu badge, an editor', 'group' => 'list', 'indexOrder' => false, 'run' => fn (int $i): int => $this->waiting->countFor($editor)],
             ['name' => 'comments: menu badge, an author', 'group' => 'list', 'indexOrder' => false, 'run' => fn (int $i): int => $this->waiting->countFor($author)],

@@ -73,3 +73,22 @@ it('redirects /index.php/… only to a path on the same site, and only for GET a
         ->and($site)->toContain('return 301 $clean_path$is_args$args;')
         ->and($site)->not->toContain('return 301 $1$is_args$args;');
 });
+
+it('moves /a-post/.md only to a path on the same site (issue 953)', function (): void {
+    $security = (string) file_get_contents(base_path('docker/nginx/server-opts.d/security.conf'));
+
+    // As for /index.php/ above: the page's path must not start with "/" or
+    // "\", or the relative Location would name another host.
+    expect(preg_match('/^location ~ (\^\/\(\?<markdown_page>\S+\$) \{$/m', $security, $found))->toBe(1);
+
+    $pattern = '#'.str_replace('#', '\#', $found[1]).'#';
+    $moves = fn (string $path): ?string => preg_match($pattern, $path, $match) === 1 ? '/'.$match['markdown_page'].'.md' : null;
+
+    expect($moves('/a-post/.md'))->toBe('/a-post.md')
+        ->and($moves('/news/2026/a-story/.md'))->toBe('/news/2026/a-story.md')
+        ->and($moves('//evil.example/.md'))->toBeNull()
+        ->and($moves('//evil/.md'))->toBeNull()
+        ->and($moves('/\evil/.md'))->toBeNull()
+        ->and($moves('/evil.example/.md'))->toBeNull()
+        ->and($security)->toContain('absolute_redirect off;');
+});

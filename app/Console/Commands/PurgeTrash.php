@@ -43,7 +43,7 @@ final class PurgeTrash extends Command
     protected $signature = 'teme:trash:purge {--chunk=1000 : Items per chunk}';
 
     /** @var string */
-    protected $description = 'Delete for good the content trashed longer ago than the retention period';
+    protected $description = 'Delete permanently the content trashed longer ago than the retention period';
 
     public function handle(
         TrashedContent $trash,
