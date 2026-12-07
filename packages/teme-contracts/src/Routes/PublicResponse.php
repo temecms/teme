@@ -15,7 +15,7 @@ namespace Teme\Contracts\Routes;
 
 /**
  * What a declared public route's handler answers: status, type, body, and
- * extra headers from Teme's allow-lists; since next, also cookies under the
+ * extra headers from Teme's allow-lists; since 1.11.0, also cookies under the
  * plugin's own name and a pass through its gate rules. Cache-Control is
  * always Teme's.
  *

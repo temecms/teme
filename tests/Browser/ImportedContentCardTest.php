@@ -40,7 +40,7 @@ beforeEach(function (): void {
         // Warm the screen before the browser's first visit (I-638).
         $this->actingAs($this->editor)->get("/admin/content/{$draft->id}/edit")->assertOk();
 
-        return [$draft, cmSignIn($this->editor)->navigate("/admin/content/{$draft->id}/edit")];
+        return [$draft, cmEditorSettled(cmNavigate(cmSignIn($this->editor), "/admin/content/{$draft->id}/edit"))];
     };
     // A menu in the header's and the footer's slots: the shell's empty slots fail axe's landmark-unique.
     $this->bindMenus = function (): void {

@@ -33,3 +33,35 @@ JSON);
 
     File::deleteDirectory($folder);
 });
+
+it('stamps "since next" written in plain text, in PHP docblocks and schema descriptions, and check-release refuses it (issue 925)', function (): void {
+    $folder = storage_path('framework/testing/file-headers-plain-'.bin2hex(random_bytes(4)));
+    File::ensureDirectoryExists($folder);
+
+    $source = $folder.'/Plain.php';
+    file_put_contents($source, <<<'PHP'
+<?php
+
+/**
+ * @param  int  $searches  how many searches ran (since next)
+ * @param  int  $costs  what they cost; since next, also tax
+ * @param  int  $later  left alone: since next release it moves
+ */
+PHP);
+    $schema = $folder.'/fixture.schema.json';
+    file_put_contents($schema, '{"description": "Turns texts into vectors (since next)."}');
+
+    $check = fn () => Process::path(base_path())->run([PHP_BINARY, 'scripts/file-headers.php', 'check-release', '--path='.$folder]);
+
+    expect($check()->failed())->toBeTrue()
+        ->and($check()->errorOutput())->toContain('Plain.php');
+
+    $run = Process::path(base_path())->run([PHP_BINARY, 'scripts/file-headers.php', 'release', '9.9.9', '--path='.$folder]);
+
+    expect($run->successful())->toBeTrue()
+        ->and((string) file_get_contents($source))->toContain('(since 9.9.9)')->toContain('since 9.9.9, also tax')->toContain('since next release it moves')
+        ->and((string) file_get_contents($schema))->toContain('(since 9.9.9)')
+        ->and($check()->successful())->toBeTrue();
+
+    File::deleteDirectory($folder);
+});

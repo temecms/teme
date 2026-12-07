@@ -286,13 +286,14 @@ it('pictures every screen the guides point at', function (): void {
 
         // A new setup key and code are made on every visit; the picture shows fixed ones, the code a pattern that is not a real one, kept as the page redraws.
         if ($name === 'two-factor.edit') {
-            cmWaitUntil($page, '/[A-Z2-7]{16,}/.test(document.body.innerText)');
+            // The key is drawn in groups of four letters, so wait for the setup key's own element to hold them.
+            cmWaitUntil($page, '/^(?:[A-Z2-7]{4} ){3,}[A-Z2-7]{1,4}$/.test(document.querySelector(\'[data-test="two-factor-key"]\')?.innerText.trim() ?? \'\')');
             cmAnswer($page, <<<'JS'
                 () => {
                     const patch = () => {
                         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-                            const fixed = node.nodeValue.replace(/^(\s*)[A-Z2-7]{16,}(\s*)$/, '$1NORTHWIND7DEMOKEY$2');
+                            const fixed = node.nodeValue.replace(/^(\s*)(?:[A-Z2-7]{4} ){3,}[A-Z2-7]{1,4}(\s*)$/, '$1NORT HWIN D7DE MOKY$2');
                             if (fixed !== node.nodeValue) { node.nodeValue = fixed; }
                         }
                         const code = [...document.querySelectorAll('main svg')].find((svg) => svg.getBoundingClientRect().width >= 140 && svg.dataset.demo !== 'yes');

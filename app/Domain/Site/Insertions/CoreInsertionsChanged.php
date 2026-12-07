@@ -29,7 +29,7 @@ final readonly class CoreInsertionsChanged implements InsertionsChanged
     public function __construct(private ?string $plugin = null) {}
 
     /**
-     * @param  list<string>|null  $contentIds  the content items whose pages changed, from a job (since next); null for the whole site
+     * @param  list<string>|null  $contentIds  the content items whose pages changed, from a job (since 1.9.0); null for the whole site
      */
     public function notify(?array $contentIds = null): void
     {

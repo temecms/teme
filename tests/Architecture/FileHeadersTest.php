@@ -120,7 +120,7 @@ it('reads a header the way the rule describes it', function (): void {
         ->and(fileHeaderProblem(str_replace(" * @license MIT\n", " * @license MIT\n * @author Someone\n", $valid)))->not->toBeNull();
 });
 
-it('leaves no @since next in a commit that is a release tag', function (): void {
+it('leaves no "since next", in a tag or in plain text, in a commit that is a release tag', function (): void {
     $root = dirname(__DIR__, 2);
     $tag = trim((string) shell_exec('git -C '.escapeshellarg($root).' describe --tags --exact-match --match "v*" HEAD 2>/dev/null'));
 
@@ -131,7 +131,7 @@ it('leaves no @since next in a commit that is a release tag', function (): void 
     $left = array_values(array_filter(
         fileHeaderCoveredFiles($root),
         fn (string $path): bool => ! str_starts_with($path, 'plugins/') && ! str_starts_with($path, 'themes/')
-            && preg_match('/@since\s+next\b/', (string) file_get_contents($root.'/'.$path)) === 1,
+            && preg_match('/\bsince\s+next\b(?!\s+(?:release|version|time))/i', (string) file_get_contents($root.'/'.$path)) === 1,
     ));
 
     expect($left)->toBe([]);
