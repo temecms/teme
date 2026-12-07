@@ -8,7 +8,7 @@
  * jobs.manage may ask. Returns how many failed jobs it set out to retry.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.1
  * @license MIT
  */
 

@@ -4,7 +4,7 @@
  * What RetryFailedJobs needs: who is asking.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.1
  * @license MIT
  */
 

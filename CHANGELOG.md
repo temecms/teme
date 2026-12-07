@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.1] — 2026-12-07
+
+### Changed
+
+- **Retry all failed** on Tools › Jobs retries every failed job, not only the first hundred, in the background a batch at a time, so the page answers at once however many failed: "Retrying N failed jobs in the background." (#161)
+- **Admin messages say what actually happens:**
+  - changing a published address says the old one sends readers to the new one;
+  - Compare says Restore brings back an old version;
+  - the Media trash says how many days files wait before they are deleted;
+  - Backups says a test restore reads up to 50 media files;
+  - the AI settings say a fallback model's service may be another company's;
+  - the Fields page reads "1 movie", wraps its handle list between words and describes an unreadable field in plain words (#160, #152, #177).
+
+### Fixed
+
+- **Markdown copies:**
+  - a page's Markdown copy is linked from its head;
+  - `/a-post/.md`, as people type it after an address that ends in a slash, now moves to `/a-post.md` instead of answering 403. It only ever moves to a page on the same site (#953).
+- **Comments search:** searching Comments for a rare word is much faster on sites with many comments (#941).
+- **Yes or no fields:** a ticked one prints "Yes" in the item's own language (#138).
+- **Picture sizes** are written whole before they are served, so two workers never serve a half-written one (#814).
+- **The Jobs menu** no longer says "Finished · Finished." (#637).
+- **Lazy loading:** a relation loaded lazily is logged on a site that isn't in production, and fails Teme's own tests, so a query per row is caught early (#940).
+- **The release step** stamps "since next" written in plain text too, so released files carry the version that shipped them (#925).
+
 ## [1.19.0] — 2026-12-06
 
 ### Added
