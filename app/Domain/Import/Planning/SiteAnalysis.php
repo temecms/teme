@@ -122,7 +122,6 @@ final readonly class SiteAnalysis
 
         $stays = [];
         $customPublished = 0;
-        $customItems = [];
 
         foreach ($types as $key => $type) {
             $type = self::map($type);
@@ -139,7 +138,6 @@ final readonly class SiteAnalysis
             $count = self::items($type);
 
             if ($count > 0) {
-                $customItems[(string) $key] = $count;
                 $stays[] = ['key' => 'type.'.$key, 'wordpressKey' => (string) $key, 'label' => self::label($type, (string) $key), 'count' => $count, 'why' => 'A custom type. Teme can’t import these yet.'];
             }
         }
@@ -181,7 +179,7 @@ final readonly class SiteAnalysis
             self::seo(self::map(self::map($sections['seo'] ?? null)['plugins'] ?? null)),
             self::roles(self::map($users['custom_roles'] ?? null)),
             self::hosts(self::map($images['external_hosts'] ?? null)),
-            PluginLeftovers::of($report, $customItems, $claimedMeta),
+            PluginLeftovers::of($report, $claimedMeta),
         );
     }
 

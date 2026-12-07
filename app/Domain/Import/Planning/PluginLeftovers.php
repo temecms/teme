@@ -3,7 +3,8 @@
 /**
  * The plugins' own data a WordPress import leaves behind, named by the plugin
  * it most likely belongs to: post meta no Teme plugin or core mapping takes,
- * plugins' own database tables and their custom types. WordPress doesn't
+ * plugins' own database tables; a custom type has its own entry in the
+ * Not imported list, so is never counted here. WordPress doesn't
  * record which plugin wrote a meta key or a table, so the plugin comes from
  * known prefixes and the site report's active plugins. Only counts are ever
  * read or kept, never values, and never shown by key name (issue 968).
@@ -18,6 +19,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\Planning;
 
 use App\Domain\Import\PluginData\PluginImports;
+use App\Domain\Types\CoreTypes;
 use Illuminate\Support\Arr;
 
 final class PluginLeftovers
@@ -25,25 +27,25 @@ final class PluginLeftovers
     /**
      * The plugins the import knows by their prefixes: the name people know
      * each by, the prefixes of its post meta, tables (after the site's own
-     * table prefix) and custom types, the folder names it installs under,
+     * table prefix), the folder names it installs under,
      * and whether a Teme version of it is known to be coming.
      *
-     * @var array<string, array{name: string, meta: list<string>, tables: list<string>, types: list<string>, slugs: list<string>, teme: bool}>
+     * @var array<string, array{name: string, meta: list<string>, tables: list<string>, slugs: list<string>, teme: bool}>
      */
     private const array PLUGINS = [
-        'aioseo' => ['name' => 'All in One SEO', 'meta' => ['_aioseo_'], 'tables' => ['aioseo_'], 'types' => [], 'slugs' => ['all-in-one-seo-pack', 'all-in-one-seo-pack-pro'], 'teme' => false],
-        'elementor' => ['name' => 'Elementor', 'meta' => ['_elementor_'], 'tables' => [], 'types' => ['elementor_'], 'slugs' => ['elementor', 'elementor-pro'], 'teme' => false],
-        'gravityforms' => ['name' => 'Gravity Forms', 'meta' => [], 'tables' => ['gf_', 'rg_'], 'types' => [], 'slugs' => ['gravityforms'], 'teme' => false],
-        'idb' => ['name' => 'IDB', 'meta' => ['idb_'], 'tables' => ['idb_'], 'types' => ['idb_'], 'slugs' => ['idb'], 'teme' => true],
-        'jetpack' => ['name' => 'Jetpack', 'meta' => ['_jetpack_', 'jetpack_'], 'tables' => ['jetpack_'], 'types' => [], 'slugs' => ['jetpack'], 'teme' => false],
-        'monsterinsights' => ['name' => 'MonsterInsights', 'meta' => ['_monsterinsights_'], 'tables' => ['monsterinsights_'], 'types' => [], 'slugs' => ['google-analytics-for-wordpress'], 'teme' => false],
-        'ninjaforms' => ['name' => 'Ninja Forms', 'meta' => [], 'tables' => ['nf3_'], 'types' => [], 'slugs' => ['ninja-forms'], 'teme' => false],
-        'rank-math' => ['name' => 'Rank Math', 'meta' => ['rank_math_'], 'tables' => ['rank_math_'], 'types' => [], 'slugs' => ['seo-by-rank-math', 'seo-by-rank-math-pro', 'rank-math'], 'teme' => false],
-        'redirection' => ['name' => 'Redirection', 'meta' => [], 'tables' => ['redirection_'], 'types' => [], 'slugs' => ['redirection'], 'teme' => false],
-        'seopress' => ['name' => 'SEOPress', 'meta' => ['_seopress_'], 'tables' => ['seopress_'], 'types' => [], 'slugs' => ['wp-seopress', 'wp-seopress-pro'], 'teme' => false],
-        'wpforms' => ['name' => 'WPForms', 'meta' => ['_wpforms_'], 'tables' => ['wpforms_'], 'types' => ['wpforms'], 'slugs' => ['wpforms', 'wpforms-lite'], 'teme' => false],
-        'woocommerce' => ['name' => 'WooCommerce', 'meta' => ['_wc_', '_product_', '_sku', '_price', '_stock'], 'tables' => ['woocommerce_', 'wc_'], 'types' => ['product', 'shop_'], 'slugs' => ['woocommerce'], 'teme' => false],
-        'yoast' => ['name' => 'Yoast SEO', 'meta' => ['_yoast_'], 'tables' => ['yoast_'], 'types' => [], 'slugs' => ['wordpress-seo', 'wordpress-seo-premium'], 'teme' => false],
+        'aioseo' => ['name' => 'All in One SEO', 'meta' => ['_aioseo_'], 'tables' => ['aioseo_'], 'slugs' => ['all-in-one-seo-pack', 'all-in-one-seo-pack-pro'], 'teme' => false],
+        'elementor' => ['name' => 'Elementor', 'meta' => ['_elementor_'], 'tables' => [], 'slugs' => ['elementor', 'elementor-pro'], 'teme' => false],
+        'gravityforms' => ['name' => 'Gravity Forms', 'meta' => [], 'tables' => ['gf_', 'rg_'], 'slugs' => ['gravityforms'], 'teme' => false],
+        'idb' => ['name' => 'IDB', 'meta' => ['idb_'], 'tables' => ['idb_'], 'slugs' => ['idb'], 'teme' => true],
+        'jetpack' => ['name' => 'Jetpack', 'meta' => ['_jetpack_', 'jetpack_'], 'tables' => ['jetpack_'], 'slugs' => ['jetpack'], 'teme' => false],
+        'monsterinsights' => ['name' => 'MonsterInsights', 'meta' => ['_monsterinsights_'], 'tables' => ['monsterinsights_'], 'slugs' => ['google-analytics-for-wordpress'], 'teme' => false],
+        'ninjaforms' => ['name' => 'Ninja Forms', 'meta' => [], 'tables' => ['nf3_'], 'slugs' => ['ninja-forms'], 'teme' => false],
+        'rank-math' => ['name' => 'Rank Math', 'meta' => ['rank_math_'], 'tables' => ['rank_math_'], 'slugs' => ['seo-by-rank-math', 'seo-by-rank-math-pro', 'rank-math'], 'teme' => false],
+        'redirection' => ['name' => 'Redirection', 'meta' => [], 'tables' => ['redirection_'], 'slugs' => ['redirection'], 'teme' => false],
+        'seopress' => ['name' => 'SEOPress', 'meta' => ['_seopress_'], 'tables' => ['seopress_'], 'slugs' => ['wp-seopress', 'wp-seopress-pro'], 'teme' => false],
+        'wpforms' => ['name' => 'WPForms', 'meta' => ['_wpforms_'], 'tables' => ['wpforms_'], 'slugs' => ['wpforms', 'wpforms-lite'], 'teme' => false],
+        'woocommerce' => ['name' => 'WooCommerce', 'meta' => ['_wc_', '_product_', '_sku', '_price', '_stock'], 'tables' => ['woocommerce_', 'wc_'], 'slugs' => ['woocommerce'], 'teme' => false],
+        'yoast' => ['name' => 'Yoast SEO', 'meta' => ['_yoast_'], 'tables' => ['yoast_'], 'slugs' => ['wordpress-seo', 'wordpress-seo-premium'], 'teme' => false],
     ];
 
     /**
@@ -94,46 +96,48 @@ final class PluginLeftovers
 
     /**
      * Whether a post meta key is one a file's report should count: not
-     * WordPress's own bookkeeping, and a known plugin's by its prefix.
+     * WordPress's own bookkeeping, and not read into Teme's own fields.
      *
      * @since next
      */
     public static function countable(string $key): bool
     {
-        return ! self::bookkeeping($key) && self::owner($key, 'meta') !== null;
+        return ! self::bookkeeping($key) && ! self::mapped($key, []);
     }
 
     /**
-     * Returns the leftovers a site report names, one per plugin and one for the tables nothing matched.
+     * Returns the leftovers a site report names, one per plugin, one for post
+     * meta no plugin matched and one for the tables nothing matched. It reads
+     * the Teme Companion's `meta_keys.post` (each key with its `rows`),
+     * `tables.tables` (each name behind `{prefix}`, with whether it is
+     * `core`) and `plugins.installed` (each plugin's `file` and `active`).
      *
-     * @param  array<mixed>  $report  the site report, whose `post_meta.keys`, `database` and `plugins.active` it reads where there
-     * @param  array<string, int>  $customTypes  each custom type's items that come across, by its key
+     * @param  array<mixed>  $report  the site report
      * @param  list<string>  $claimed  post meta keys a Teme plugin takes
      *
      * @return list<array{key: string, title: string, line: string}>
      */
-    public static function of(array $report, array $customTypes, array $claimed = []): array
+    public static function of(array $report, array $claimed = []): array
     {
         $sections = self::map($report['sections'] ?? null);
         $groups = [];
         $claims = array_map(strtolower(...), $claimed);
+        $otherSettings = 0;
 
-        foreach (self::map(self::map($sections['post_meta'] ?? null)['keys'] ?? null) as $key => $count) {
-            $key = (string) $key;
-            $count = is_numeric($count) ? (int) $count : 0;
-            $plugin = $count > 0 && ! self::bookkeeping($key) && ! self::mapped($key, $claims) ? self::owner($key, 'meta') : null;
+        foreach (self::map(self::map($sections['meta_keys'] ?? null)[CoreTypes::POST] ?? null) as $key => $entry) {
+            $key = self::unprefixed((string) $key);
+            $count = self::rows($entry);
 
-            if ($plugin !== null) {
-                $groups[$plugin]['settings'] = ($groups[$plugin]['settings'] ?? 0) + $count;
+            if ($count <= 0 || self::bookkeeping($key) || self::mapped($key, $claims)) {
+                continue;
             }
-        }
 
-        foreach ($customTypes as $key => $items) {
-            $plugin = $items > 0 ? self::owner((string) $key, 'types') : null;
+            $plugin = self::owner($key, 'meta');
 
-            if ($plugin !== null) {
-                $groups[$plugin]['types'] = ($groups[$plugin]['types'] ?? 0) + 1;
-                $groups[$plugin]['items'] = ($groups[$plugin]['items'] ?? 0) + $items;
+            if ($plugin === null) {
+                $otherSettings += $count;
+            } else {
+                $groups[$plugin]['settings'] = ($groups[$plugin]['settings'] ?? 0) + $count;
             }
         }
 
@@ -144,7 +148,7 @@ final class PluginLeftovers
 
             if ($plugin !== null) {
                 $groups[$plugin]['tables'] = ($groups[$plugin]['tables'] ?? 0) + 1;
-            } elseif (! in_array($table, self::CORE_TABLES, true)) {
+            } else {
                 $other++;
             }
         }
@@ -155,6 +159,14 @@ final class PluginLeftovers
 
         foreach ($groups as $code => $counts) {
             $rows[] = self::row($code, $counts, $active);
+        }
+
+        if ($otherSettings > 0) {
+            $rows[] = [
+                'key' => 'other-settings',
+                'title' => __('Other settings on posts'),
+                'line' => trans_choice('{1} :total setting|[2,*] :total settings', $otherSettings, ['total' => number_format($otherSettings)]).'. '.__('No plugin matched them.'),
+            ];
         }
 
         if ($other > 0) {
@@ -171,7 +183,7 @@ final class PluginLeftovers
     /**
      * One plugin's bullet: "Probably" in the title only where the report doesn't confirm the plugin is active.
      *
-     * @param  array{settings?: int, types?: int, items?: int, tables?: int}  $counts
+     * @param  array{settings?: int, tables?: int}  $counts
      * @param  list<string>|null  $active  the active plugins' folder names, or null when the report doesn't list them
      *
      * @return array{key: string, title: string, line: string}
@@ -180,7 +192,7 @@ final class PluginLeftovers
     {
         $plugin = self::PLUGINS[$code];
         $known = $active !== null && array_intersect($plugin['slugs'], $active) !== [];
-        $onlySettings = ! isset($counts['types']) && ! isset($counts['tables']);
+        $onlySettings = ! isset($counts['tables']);
         $name = $plugin['name'];
         $title = $onlySettings
             ? ($known ? __(':plugin data on posts', ['plugin' => $name]) : __('Probably :plugin data on posts', ['plugin' => $name]))
@@ -190,8 +202,6 @@ final class PluginLeftovers
 
         foreach ([
             'settings' => '{1} :total setting|[2,*] :total settings',
-            'types' => '{1} :total item type|[2,*] :total item types',
-            'items' => '{1} :total item|[2,*] :total items',
             'tables' => '{1} :total table|[2,*] :total tables',
         ] as $kind => $words) {
             if (($counts[$kind] ?? 0) > 0) {
@@ -240,7 +250,7 @@ final class PluginLeftovers
     /**
      * The code of the plugin whose prefix this name starts with, in the kind of name given, or null.
      *
-     * @param  'meta'|'tables'|'types'  $kind
+     * @param  'meta'|'tables'  $kind
      */
     private static function owner(string $name, string $kind): ?string
     {
@@ -270,7 +280,9 @@ final class PluginLeftovers
     }
 
     /**
-     * The site's tables without its table prefix; none for a report that lists none.
+     * The plugins' tables, without the site's table prefix: the report names
+     * each behind `{prefix}`, and marks WordPress's own `core`. None for a
+     * report that lists none.
      *
      * @param  array<mixed>  $sections
      *
@@ -278,16 +290,18 @@ final class PluginLeftovers
      */
     private static function tables(array $sections): array
     {
-        $database = self::map($sections['database'] ?? null);
-        $prefix = is_string($database['prefix'] ?? null) && $database['prefix'] !== '' ? strtolower($database['prefix']) : 'wp_';
+        $prefix = self::map($sections['environment'] ?? null)['table_prefix'] ?? '';
         $tables = [];
 
-        foreach (self::map($database['tables'] ?? null) as $key => $table) {
-            $name = strtolower(is_string($table) ? $table : (string) $key);
+        foreach (self::map(self::map($sections['tables'] ?? null)['tables'] ?? null) as $name => $table) {
+            $name = strtolower(self::unprefixed((string) $name, is_string($prefix) ? strtolower($prefix) : ''));
 
-            // A table outside the site's own prefix isn't this site's.
-            if (str_starts_with($name, $prefix)) {
-                $tables[] = substr($name, strlen($prefix));
+            if (self::map($table)['core'] ?? false) {
+                continue;
+            }
+
+            if (! in_array($name, self::CORE_TABLES, true)) {
+                $tables[] = $name;
             }
         }
 
@@ -295,7 +309,29 @@ final class PluginLeftovers
     }
 
     /**
-     * The folder names of the active plugins, or null when the report doesn't list them.
+     * A name without the report's `{prefix}` placeholder, or the site's own prefix.
+     */
+    private static function unprefixed(string $name, string $prefix = ''): string
+    {
+        if (str_starts_with($name, '{prefix}')) {
+            return substr($name, 8);
+        }
+
+        return $prefix !== '' && str_starts_with(strtolower($name), $prefix) ? substr($name, strlen($prefix)) : $name;
+    }
+
+    /**
+     * How many rows a meta key has in the report: `{rows: n}`, or a plain count.
+     */
+    private static function rows(mixed $entry): int
+    {
+        $count = is_array($entry) ? ($entry['rows'] ?? 0) : $entry;
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * The folder names of the active plugins, or null when the report doesn't list the installed ones.
      *
      * @param  array<mixed>  $sections
      *
@@ -303,7 +339,7 @@ final class PluginLeftovers
      */
     private static function active(array $sections): ?array
     {
-        $list = self::map($sections['plugins'] ?? null)['active'] ?? null;
+        $list = self::map($sections['plugins'] ?? null)['installed'] ?? null;
 
         if (! is_array($list)) {
             return null;
@@ -312,10 +348,10 @@ final class PluginLeftovers
         $folders = [];
 
         foreach ($list as $entry) {
-            $text = is_array($entry) ? ($entry['slug'] ?? $entry['file'] ?? '') : $entry;
+            $file = is_array($entry) && ($entry['active'] ?? false) === true ? ($entry['file'] ?? '') : '';
 
-            if (is_string($text) && $text !== '') {
-                $folders[] = strtolower(explode('/', $text)[0]);
+            if (is_string($file) && $file !== '') {
+                $folders[] = strtolower(explode('/', $file)[0]);
             }
         }
 
