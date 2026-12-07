@@ -47,7 +47,7 @@ Teme keeps the application password encrypted, and never shows it again. The sit
 Teme reads the site report and shows the plan.
 
 - **What comes across** counts the posts, pages, media files, categories, tags, people, comments, menus, redirects and site settings, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from. On **Your choices**, each of those kinds has a tick so you can leave some behind.
-- **Not imported** lists what stays behind for other reasons, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes.
+- **Not imported** lists what stays behind for other reasons, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes. It ends with the data plugins keep that Teme doesn't have a place for yet: settings stored on posts, the plugins' own database tables and their item types, each named by the plugin it most likely belongs to (**Probably** means Teme guessed from names), with counts only. Nothing in them is deleted: it stays on the old site. The finished import's report lists the same.
 - When custom types hold most of the site's published items, the plan warns you first: those addresses would answer "not found" after the switch.
 
 The counts are as of the site report. If the site has changed since, run Tools › Teme site report in WordPress again, then choose **Analyze again**.

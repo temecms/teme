@@ -161,6 +161,31 @@ export function RunReport({
                 </section>
             )}
 
+            {(report.notImported?.length ?? 0) > 0 && (
+                <section
+                    aria-labelledby="import-not-imported"
+                    className="grid gap-3"
+                    data-test="import-not-imported"
+                >
+                    <h3
+                        id="import-not-imported"
+                        className="text-body font-semibold"
+                    >
+                        {__('Not imported')}
+                    </h3>
+                    <ul className="grid gap-2">
+                        {report.notImported.map((row) => (
+                            <li key={row.key}>
+                                <span className="font-medium">{row.title}</span>
+                                <span className="text-ink-2 block">
+                                    {row.line}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
             <section aria-labelledby="import-came" className="grid gap-3">
                 <h3 id="import-came" className="text-body font-semibold">
                     {__('What came across')}

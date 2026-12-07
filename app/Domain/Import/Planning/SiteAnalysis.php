@@ -45,6 +45,7 @@ final readonly class SiteAnalysis
      * @param  array{custom: int, total: int}|null  $warning
      * @param  array<string, list<string>>  $customRoles
      * @param  array<string, int>  $outsideHosts
+     * @param  list<array{key: string, title: string, line: string}>  $leftovers
      */
     private function __construct(
         public bool $reported,
@@ -55,6 +56,7 @@ final readonly class SiteAnalysis
         private ?string $seo,
         private array $customRoles,
         private array $outsideHosts,
+        private array $leftovers = [],
     ) {}
 
     /**
@@ -71,8 +73,9 @@ final readonly class SiteAnalysis
      * among what comes across (issue 656); an export file does not.
      *
      * @param  array<mixed>  $report
+     * @param  list<string>  $claimedMeta  post meta names a Teme plugin takes, so none of them is left behind
      */
-    public static function fromReport(array $report, bool $live = false): self
+    public static function fromReport(array $report, bool $live = false, array $claimedMeta = []): self
     {
         $sections = self::map($report['sections'] ?? null);
         $contentTypes = self::map($sections['content_types'] ?? null);
@@ -119,6 +122,7 @@ final readonly class SiteAnalysis
 
         $stays = [];
         $customPublished = 0;
+        $customItems = [];
 
         foreach ($types as $key => $type) {
             $type = self::map($type);
@@ -135,6 +139,7 @@ final readonly class SiteAnalysis
             $count = self::items($type);
 
             if ($count > 0) {
+                $customItems[(string) $key] = $count;
                 $stays[] = ['key' => 'type.'.$key, 'wordpressKey' => (string) $key, 'label' => self::label($type, (string) $key), 'count' => $count, 'why' => 'A custom type. Teme can’t import these yet.'];
             }
         }
@@ -176,6 +181,7 @@ final readonly class SiteAnalysis
             self::seo(self::map(self::map($sections['seo'] ?? null)['plugins'] ?? null)),
             self::roles(self::map($users['custom_roles'] ?? null)),
             self::hosts(self::map($images['external_hosts'] ?? null)),
+            PluginLeftovers::of($report, $customItems, $claimedMeta),
         );
     }
 
@@ -202,12 +208,12 @@ final readonly class SiteAnalysis
     public static function fromArray(array $stored): self
     {
         // Only toArray() writes what is kept, so its shape holds; an earlier release's menu places and page templates are left.
-        /** @var array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>} $kept */
+        /** @var array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, leftovers?: list<array{key: string, title: string, line: string}>} $kept */
         $kept = $stored;
 
         return new self(
             $kept['reported'], $kept['reportedAt'], $kept['comes'], $kept['stays'], $kept['warning'], $kept['seo'],
-            $kept['customRoles'], $kept['outsideHosts'],
+            $kept['customRoles'], $kept['outsideHosts'], $kept['leftovers'] ?? [],
         );
     }
 
@@ -222,14 +228,14 @@ final readonly class SiteAnalysis
     {
         return new self(
             $this->reported, $this->reportedAt, $this->comes, [...$this->stays, ...$stays], $this->warning, $this->seo,
-            $this->customRoles, $this->outsideHosts,
+            $this->customRoles, $this->outsideHosts, $this->leftovers,
         );
     }
 
     /**
      * Returns the analysis as the page draws it, with what the choices need.
      *
-     * @return array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>}
+     * @return array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, leftovers: list<array{key: string, title: string, line: string}>}
      */
     public function toArray(): array
     {
@@ -242,6 +248,7 @@ final readonly class SiteAnalysis
             'seo' => $this->seo,
             'customRoles' => $this->customRoles,
             'outsideHosts' => $this->outsideHosts,
+            'leftovers' => $this->leftovers,
         ];
     }
 
@@ -272,6 +279,18 @@ final readonly class SiteAnalysis
         }
 
         return null;
+    }
+
+    /**
+     * Returns the plugins' data the import leaves behind, each as a title and the grey line under it.
+     *
+     * @since next
+     *
+     * @return list<array{key: string, title: string, line: string}>
+     */
+    public function leftovers(): array
+    {
+        return $this->leftovers;
     }
 
     /**

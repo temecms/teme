@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\File;
 
+use App\Domain\Import\Planning\PluginLeftovers;
 use App\Domain\Import\WordPressRecords;
 
 final readonly class ItemRows
@@ -54,11 +55,11 @@ final readonly class ItemRows
      *
      * @param  array{fields: array<string, string>, taxonomies: list<array{domain: string, nicename: string, name: string}>, meta: list<array{key: string, value: string}>, comments: list<array{fields: array<string, string>, meta: list<array{key: string, value: string}>}>}  $item
      *
-     * @return array{rows: list<array{list: string, id: int, payload: array<string, mixed>}>, facts: array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>}}
+     * @return array{rows: list<array{list: string, id: int, payload: array<string, mixed>}>, facts: array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>, meta?: array<string, int>}}
      */
     public function read(array $item): array
     {
-        $facts = ['seo' => [], 'images' => ['total' => 0, 'own' => 0, 'hosts' => []], 'dropped' => []];
+        $facts = ['seo' => [], 'images' => ['total' => 0, 'own' => 0, 'hosts' => []], 'dropped' => [], 'meta' => []];
         $id = (int) ($item['fields']['wp:post_id'] ?? 0);
         $type = trim($item['fields']['wp:post_type'] ?? 'post');
 
@@ -71,6 +72,11 @@ final readonly class ItemRows
         $serialized = [];
 
         foreach ($item['meta'] as $pair) {
+            // Counted by key for the report's leftovers, never by value.
+            if (PluginLeftovers::countable($pair['key'])) {
+                $facts['meta'][$pair['key']] = ($facts['meta'][$pair['key']] ?? 0) + 1;
+            }
+
             if (in_array($pair['key'], SerializedMeta::KEYS, true)) {
                 $read = SerializedMeta::read($pair['key'], $pair['value']);
                 $serialized[$pair['key']] = $read['value'];

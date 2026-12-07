@@ -764,14 +764,14 @@ final class ReadImportFile implements ShouldQueue
      */
     private static function noFacts(): array
     {
-        return ['seo' => [], 'images' => ['total' => 0, 'own' => 0, 'hosts' => []], 'dropped' => [], 'notes' => []];
+        return ['seo' => [], 'images' => ['total' => 0, 'own' => 0, 'hosts' => []], 'dropped' => [], 'notes' => [], 'meta' => []];
     }
 
     /**
-     * @param  array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>}  $counted
-     * @param  array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>}  $more
+     * @param  array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>, meta?: array<string, int>}  $counted
+     * @param  array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>, meta?: array<string, int>}  $more
      *
-     * @return array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>}
+     * @return array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>, meta?: array<string, int>}
      */
     private static function added(array $counted, array $more): array
     {
@@ -783,7 +783,25 @@ final class ReadImportFile implements ShouldQueue
             'seo' => [...$counted['seo'], ...$more['seo']],
             'images' => ['total' => $counted['images']['total'] + $more['images']['total'], 'own' => $counted['images']['own'] + $more['images']['own'], 'hosts' => $counted['images']['hosts']],
             'dropped' => [...$counted['dropped'], ...$more['dropped']],
+            'meta' => self::sumKeys($counted['meta'] ?? [], $more['meta'] ?? []),
         ];
+    }
+
+    /**
+     * Adds one count of meta keys to another.
+     *
+     * @param  array<string, int>  $kept
+     * @param  array<string, int>  $more
+     *
+     * @return array<string, int>
+     */
+    private static function sumKeys(array $kept, array $more): array
+    {
+        foreach ($more as $key => $count) {
+            $kept[$key] = ($kept[$key] ?? 0) + $count;
+        }
+
+        return $kept;
     }
 
     /**

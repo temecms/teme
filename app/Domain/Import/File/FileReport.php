@@ -97,6 +97,8 @@ final class FileReport
             'post_states' => ['page_templates' => $templates, 'revisions' => 0],
             // A file can't tell which plugin wrote its SEO meta's version, only that the meta is there.
             'seo' => ['plugins' => ['yoast' => isset($seo['yoast']) ? true : null, 'rank_math' => isset($seo['rank_math']) ? true : null]],
+            // The post meta of known plugins, counted by key; a file lists no tables or plugins.
+            'post_meta' => ['keys' => is_array($facts['meta'] ?? null) ? $facts['meta'] : []],
             'content' => ['html' => ['images' => [
                 'total' => (int) ($images['total'] ?? 0),
                 'own_uploads' => (int) ($images['own'] ?? 0),
