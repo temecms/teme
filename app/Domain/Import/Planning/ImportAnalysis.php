@@ -105,6 +105,19 @@ final readonly class ImportAnalysis
     }
 
     /**
+     * Returns the statuses a source's posts and pages come across from beyond
+     * WordPress's own five, as ",pitch,assigned" to follow a list of statuses,
+     * or an empty string; read from the kept analysis, never asking the site
+     * (issue 967).
+     */
+    public function otherStatuses(string $sourceId): string
+    {
+        $keys = $this->kept($sourceId)?->otherStatusKeys() ?? [];
+
+        return $keys === [] ? '' : ','.implode(',', $keys);
+    }
+
+    /**
      * The analysis of an export file's report. Its languages only warn: the
      * file's items come across in this site's own language.
      */

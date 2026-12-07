@@ -25,6 +25,7 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\Menus\MenusPhase;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Types\ContentTypeRegistry;
@@ -213,7 +214,8 @@ final readonly class DeletedStep implements StepPhase
         }
 
         ksort($waiting);
-        $query = ['types' => implode(',', $this->wordpressTypes()), 'statuses' => self::STATUSES];
+        $statuses = self::STATUSES.app(ImportAnalysis::class)->otherStatuses($context->sourceId);
+        $query = ['types' => implode(',', $this->wordpressTypes()), 'statuses' => $statuses];
         $gone = [];
         $through = $after;
 
@@ -231,7 +233,7 @@ final readonly class DeletedStep implements StepPhase
             $seen = [];
 
             foreach ($page->items as $item) {
-                if (in_array($item['status'] ?? '', explode(',', self::STATUSES), true)) {
+                if (in_array($item['status'] ?? '', explode(',', $statuses), true)) {
                     $seen[(int) ($item['id'] ?? 0)] = true;
                 }
             }

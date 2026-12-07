@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { KindList } from '@/components/import/kind-list';
+import { OtherStatusesLine } from '@/components/import/other-statuses-line';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -115,6 +116,7 @@ export function FilePlan({
                                 { plugin: analysis.seo },
                             )}
                 </p>
+                <OtherStatusesLine statuses={analysis.otherStatuses} />
             </Section>
 
             {form.notes.length > 0 && (

@@ -112,3 +112,16 @@ it('lists names as people read them', function (): void {
         ->and(WordPressPost::listed(['title', 'excerpt']))->toBe('title and excerpt')
         ->and(WordPressPost::listed(['title', 'excerpt', 'SEO title']))->toBe('title, excerpt and SEO title');
 });
+
+it('takes a status Teme lacks as a draft, and keeps its name (issue 967)', function (): void {
+    expect(WordPressPost::status(['status' => 'pitch']))->toBe(['status' => 'draft', 'visibility' => null, 'trashed' => false, 'dropped' => false])
+        ->and(WordPressPost::otherStatus(['status' => 'pitch']))->toBe('pitch')
+        ->and(WordPressPost::status(['status' => 'assigned', 'password' => 'harbour'])['visibility'])->toBe('protected')
+        ->and(WordPressPost::otherStatus(['status' => 'publish']))->toBeNull()
+        ->and(WordPressPost::otherStatus(['status' => 'trash', 'status_before_trash' => 'pitch']))->toBeNull();
+});
+
+it('leaves out auto-drafts, revisions and attachments, and WooCommerce order statuses (issue 967)', function (string $status): void {
+    expect(WordPressPost::status(['status' => $status]))->toBeNull()
+        ->and(WordPressPost::otherStatus(['status' => $status]))->toBeNull();
+})->with(['auto-draft', 'inherit', 'wc-completed', 'wc-processing', '']);

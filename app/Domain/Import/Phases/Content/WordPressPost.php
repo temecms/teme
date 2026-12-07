@@ -18,6 +18,7 @@ namespace App\Domain\Import\Phases\Content;
 use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Comments\Discussion;
 use App\Domain\Contents\Slugs;
+use App\Domain\Import\OtherStatuses;
 use App\Domain\Import\Phases\Terms\WordPressSlugs;
 use App\Domain\Import\Phases\Terms\WordPressText;
 use Carbon\CarbonImmutable;
@@ -37,8 +38,9 @@ final class WordPressPost
      * The status the item takes here (WordPress's private item is a
      * published one only its editors read, I-1700); who may read it, private
      * or behind its password; whether it was in the trash; and whether a
-     * private item's password is left behind. Null for a status Teme
-     * doesn't import.
+     * private item's password is left behind. A status Teme has no word for
+     * is a draft (issue 967); null for an auto-draft, a revision or
+     * attachment, or a WooCommerce order.
      *
      * @param  array<string, mixed>  $item
      *
@@ -61,6 +63,11 @@ final class WordPressPost
             }
         }
 
+        // A status Teme lacks, as an editorial plugin adds, comes across as a draft; an item in the trash keeps trash's handling.
+        if ($status === null && ! $trashed && OtherStatuses::comes($wordpress)) {
+            $status = 'draft';
+        }
+
         if ($status === null) {
             return $trashed ? ['status' => 'draft', 'visibility' => null, 'trashed' => true, 'dropped' => false] : null;
         }
@@ -78,6 +85,20 @@ final class WordPressPost
         }
 
         return ['status' => $status, 'visibility' => $visibility, 'trashed' => $trashed, 'dropped' => $visibility === 'private' && $hasPassword];
+    }
+
+    /**
+     * The item's own WordPress status when Teme has no word for it and the
+     * item comes across as a draft (issue 967), as WordPress named it; null
+     * for any other item.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    public static function otherStatus(array $item): ?string
+    {
+        $status = (string) ($item['status'] ?? '');
+
+        return OtherStatuses::comes($status) ? mb_substr($status, 0, 100) : null;
     }
 
     /**

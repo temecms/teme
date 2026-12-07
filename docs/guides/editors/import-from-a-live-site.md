@@ -46,7 +46,7 @@ Teme keeps the application password encrypted, and never shows it again. The sit
 
 Teme reads the site report and shows the plan.
 
-- **What comes across** counts the posts, pages, media files, categories, tags, people, comments, menus, redirects and site settings, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from. On **Your choices**, each of those kinds has a tick so you can leave some behind.
+- **What comes across** counts the posts, pages, media files, categories, tags, people, comments, menus, redirects and site settings, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from. On **Your choices**, each of those kinds has a tick so you can leave some behind. Posts in statuses Teme doesn't have, such as the *Pitch* or *Assigned* of an editorial plugin, are named in a line under the counts: they come across as drafts, and Teme never publishes them for you. The report says how many came across that way.
 - **Not imported** lists what stays behind for other reasons, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes.
 - When custom types hold most of the site's published items, the plan warns you first: those addresses would answer "not found" after the switch.
 

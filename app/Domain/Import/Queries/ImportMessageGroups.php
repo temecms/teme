@@ -193,6 +193,7 @@ final class ImportMessageGroups
         'post.not-an-image' => ['group' => 'Images that aren’t images', 'sentence' => null],
         'post.old-addresses-many' => ['group' => 'Items with too many old addresses', 'sentence' => null],
         'post.old-addresses-taken' => ['group' => 'Addresses taken here', 'sentence' => 'An old address already leads somewhere else on this site, so it doesn’t lead to this item.'],
+        'post.other-status-draft' => ['group' => 'Items that came across as drafts', 'sentence' => 'Teme has no word for its status on WordPress. Its words, author and dates were kept, and Teme never publishes it for you.'],
         'post.other-type' => ['group' => 'Items of a type Teme doesn’t import', 'sentence' => null],
         'post.password-dropped' => ['group' => 'Passwords dropped from private items', 'sentence' => null],
         'post.reusable-block' => ['group' => 'Reusable blocks folded into their posts', 'sentence' => null],
