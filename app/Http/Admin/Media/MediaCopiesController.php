@@ -16,11 +16,11 @@ namespace App\Http\Admin\Media;
 
 use App\Domain\Jobs\Operations\CancelJob;
 use App\Domain\Jobs\Operations\Input\CancelJobInput;
-use App\Domain\Media\Models\MediaRegeneration;
 use App\Domain\Media\Operations\Input\RegenerateMediaCopiesInput;
 use App\Domain\Media\Operations\Input\ResumeMediaRegenerationInput;
 use App\Domain\Media\Operations\RegenerateMediaCopies;
 use App\Domain\Media\Operations\ResumeMediaRegeneration;
+use App\Domain\Media\Queries\MediaRegenerationCard;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +42,7 @@ final class MediaCopiesController extends Controller
 
     public function stop(Request $request, CancelJob $cancel): RedirectResponse
     {
-        $jobId = MediaRegeneration::query()->orderByDesc('id')->value('tracked_job_id');
+        $jobId = MediaRegenerationCard::latest()['job'];
 
         if ($jobId === null) {
             return self::told(__('There is no run to stop.'), 'error');
@@ -59,7 +59,7 @@ final class MediaCopiesController extends Controller
 
     public function resume(Request $request, ResumeMediaRegeneration $resume): RedirectResponse
     {
-        $runId = MediaRegeneration::query()->orderByDesc('id')->value('id');
+        $runId = MediaRegenerationCard::latest()['run'];
 
         try {
             $resume->execute(new ResumeMediaRegenerationInput((string) $runId, self::actor($request)));

@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 final class MediaRegenerationCard
 {
     /**
+     * Returns the latest run and whether this person may start, stop or carry one on.
+     *
      * @return array{run: array{id: string, state: string, done: int, total: int}|null, canChange: bool}
      */
     public static function for(User $viewer): array
@@ -40,5 +42,17 @@ final class MediaRegenerationCard
             'run' => $run === null ? null : ['id' => $run->id, 'state' => (string) $state, 'done' => $run->done, 'total' => $run->total],
             'canChange' => $viewer->can(RegenerateMediaCopies::ABILITY),
         ];
+    }
+
+    /**
+     * Returns the latest run's ID and its tracked job's, or nulls when there has been none.
+     *
+     * @return array{run: string|null, job: string|null}
+     */
+    public static function latest(): array
+    {
+        $run = MediaRegeneration::query()->orderByDesc('id')->first();
+
+        return ['run' => $run?->id, 'job' => $run?->tracked_job_id];
     }
 }
