@@ -126,6 +126,8 @@ final class SchedulePublication extends BaseOperation
         $content->update([
             'scheduled_for' => $runAt,
             'status' => $content->status === 'published' ? 'published' : 'scheduled',
+            // Scheduling ends a stage (issue 972).
+            'stage' => null,
         ]);
 
         ContentCounts::apply($before, ContentState::of($content));

@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Cards;
 
+use App\Domain\Cards\Attributes\CardAttributeDeclarations;
+use App\Domain\Cards\Attributes\PluginCardAttributes;
 use App\Domain\Cards\Exceptions\InvalidDocumentException;
 use App\Domain\Regions\RegionRules;
 use Illuminate\Support\Facades\Validator;
@@ -168,6 +170,17 @@ final readonly class DocumentValidator
         // A Custom HTML card once had an `on`: older revisions and open editors still send it, and it is dropped on saving.
         if ($card->name() === 'site-code') {
             unset($attrs['on']);
+        }
+
+        // What plugins keep on the card: checked against what each declared, then set aside from the card's own rules (issue 472).
+        if (array_key_exists('plugins', $attrs) && in_array($card->name(), CardAttributeDeclarations::CARDS, true)) {
+            $problem = app(PluginCardAttributes::class)->problem($card->name(), $attrs['plugins']);
+
+            if ($problem !== null) {
+                throw InvalidDocumentException::at("{$path}.attrs.plugins", $problem);
+            }
+
+            unset($attrs['plugins']);
         }
 
         $rules = [];

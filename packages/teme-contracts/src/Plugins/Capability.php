@@ -54,6 +54,10 @@ namespace Teme\Contracts\Plugins;
  * PluginsAsk opens PluginActions, to ask another plugin to act, for the actions its
  * manifest lists under `asks`, and HooksListenPlugins lets it hear the notifications
  * every plugin declares, with PluginHookEvent (@since next).
+ * CardsAttributes lets the plugin add the settings its manifest declares under
+ * contributes.cardAttributes to the image, gallery, video and embed cards, and
+ * ContentStatuses the editorial stages its manifest declares under
+ * contributes.statuses, kinds of draft (@since next).
  *
  * @since 0.5.0
  */
@@ -160,4 +164,10 @@ enum Capability: string
 
     /** @since next */
     case MediaSources = 'media.sources';
+
+    /** @since next */
+    case CardsAttributes = 'cards.attributes';
+
+    /** @since next */
+    case ContentStatuses = 'content.statuses';
 }

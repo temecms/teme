@@ -29,6 +29,7 @@ final readonly class PluginWords
         'ContentTrashed' => 'an item moved to the trash',
         'ContentRestored' => 'an item taken out of the trash',
         'ContentVisibilityChanged' => 'an item made private or public',
+        'ContentStageChanged' => 'a draft moved to another stage',
         'ContentDeleted' => 'an item deleted for good',
         'MediaStored' => 'a file uploaded or replaced',
         'MediaUpdated' => 'a file’s details changed',
@@ -95,6 +96,8 @@ final readonly class PluginWords
             Capability::MeaningRead->value => __('Find which of your published items are closest in meaning to one of them, or to text it sends. Text it sends is turned into numbers by your site’s AI connection and spends its AI budget.'),
             Capability::PluginsAsk->value => __('Ask the other plugins it names to do things for you, such as share an item now. Each action is named below and each plugin still checks the person is allowed'),
             Capability::HooksListenPlugins->value => __('Hear every other plugin’s announcements, such as that an article was written. It hears only what each plugin chooses to announce'),
+            Capability::CardsAttributes->value => __('Add settings of its own to the image, gallery, video and embed cards in your articles, and read them when a page is shown'),
+            Capability::ContentStatuses->value => __('Add stages of its own to your drafts, such as “Pitch” or “Assigned”, and let the people it names move drafts between them'),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             default => $capability,
         });

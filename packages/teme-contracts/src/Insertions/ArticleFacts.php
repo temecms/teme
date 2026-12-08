@@ -32,9 +32,11 @@ final readonly class ArticleFacts
      * @param  string|null  $socialTitle  the social title when set; null when empty (core falls back for sharing)
      * @param  string|null  $socialDescription  the social description when set; null when empty
      * @param  string|null  $excerpt  the excerpt when set; null when empty
+     * @param  list<array{card: string, plugins: array<string, array<string, bool|string>>}>  $cards  the image, gallery, video and embed cards that hold plugin settings, in document order; each lists the settings by plugin code
      *
      * @since 1.0.0
      * @since 1.9.0 Takes $title, $socialTitle, $socialDescription and $excerpt.
+     * @since next Takes $cards.
      */
     public function __construct(
         public string $contentId,
@@ -49,5 +51,6 @@ final readonly class ArticleFacts
         public ?string $socialTitle = null,
         public ?string $socialDescription = null,
         public ?string $excerpt = null,
+        public array $cards = [],
     ) {}
 }

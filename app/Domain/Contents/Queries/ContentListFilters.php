@@ -49,7 +49,7 @@ final readonly class ContentListFilters
 
         // One filter per taxonomy the type uses, under the taxonomy's key, so
         // ?category=…&tag=… keeps working on Posts.
-        $keys = ['tab', 'sort', 'direction', 'search', 'in', 'author', 'review', 'language', ...$taxonomyKeys];
+        $keys = ['tab', 'sort', 'direction', 'search', 'in', 'author', 'review', 'language', 'stage', ...$taxonomyKeys];
         $values = [];
 
         foreach ($keys as $key) {
@@ -137,6 +137,8 @@ final readonly class ContentListFilters
             withComments: $withComments,
             language: $this->values['language'] ?? null,
             page: $page,
+            // A stage is a kind of draft: only the Drafts tab narrows by one (issue 972).
+            stage: $this->tab() === 'drafts' ? ($this->values['stage'] ?? null) : null,
         );
     }
 
@@ -147,7 +149,7 @@ final readonly class ContentListFilters
      */
     public function narrowsBesideDate(): bool
     {
-        return array_intersect_key($this->values, array_flip(['search', 'author', 'review', 'language', ...$this->taxonomyKeys])) !== []
+        return array_intersect_key($this->values, array_flip(['search', 'author', 'review', 'language', 'stage', ...$this->taxonomyKeys])) !== []
             || $this->pluginFilters !== [];
     }
 

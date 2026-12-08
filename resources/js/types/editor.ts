@@ -38,6 +38,22 @@ export type CardManifest = {
     pluginCards: PluginCardEntry[];
     /** Every installed theme's own cards, each stored as a theme-card node and offered only in its theme's regions. */
     themeCards: ThemeCardEntry[];
+    /** The settings enabled plugins add to the image, gallery, video and embed cards (contributes.cardAttributes). */
+    cardAttributes: PluginCardAttribute[];
+};
+
+/** One setting a plugin adds to a core card; its value is kept in the card's `plugins` attribute under the plugin's code. */
+export type PluginCardAttribute = {
+    card: string;
+    /** The plugin's code. */
+    code: string;
+    /** The plugin's name, which heads its settings in the card's panel. */
+    plugin: string;
+    key: string;
+    type: 'boolean' | 'text' | 'select';
+    label: string;
+    default: boolean | string | null;
+    options: { value: string; label: string }[];
 };
 
 /** One card a theme brings for its regions (CardManifest::forBrowser, docs/guides/developers/themes/regions.md). */
@@ -338,6 +354,8 @@ export type ContentEditPage = {
     ai: EditorAi | null;
     /** The plugins' panels this person sees on this item, as tools in the bar. */
     panels: EditorPluginPanel[];
+    /** A draft's editorial stage and the stages this person may move it to; null when there is none to show. */
+    stages: EditorStages | null;
     /** The plugins' tabs in Search and social for this type (PluginSearchFields::tabsFor). */
     searchTabs: PluginSearchTab[];
     /** Only on a presence poll: who else has unsaved work in the article. */
@@ -654,4 +672,22 @@ export type PanelAnswer = {
     >;
     /** The titles of the saved items of each items field, by field key: only items the person may open. */
     itemChips: Record<string, { value: string; label: string }[]>;
+};
+
+/** One editorial stage a plugin declares, as the screens draw it (contributes.statuses). */
+export type StageChoice = {
+    /** `{plugin code}:{key}`, as the item keeps it. */
+    value: string;
+    label: string;
+    tone: 'neutral' | 'info' | 'warn';
+    /** The plugin's name. */
+    plugin: string;
+    /** Whether the plugin that declared it is on. */
+    on: boolean;
+};
+
+/** A draft's stage and the stages this person may move it to. */
+export type EditorStages = {
+    current: StageChoice | null;
+    choices: StageChoice[];
 };

@@ -24,6 +24,7 @@ namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cache\PageTags;
+use App\Domain\Cards\Attributes\CardAttributeDeclarations;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\PluginPermissions;
@@ -45,6 +46,7 @@ use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
 use App\Domain\Plugins\Tables\PluginTablesRefused;
 use App\Domain\Plugins\Tools\DeclaredTool;
@@ -240,6 +242,10 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
                 ...(PluginAiTasks::consentOf($manifest) === [] ? [] : ['aiTasks' => PluginAiTasks::consentOf($manifest)]),
                 // So an update that adds a kind of notice or a required plugin waits for a new yes (docs/plans/plugin-sockets-3.md).
                 ...($declaredFilters === [] ? [] : ['listFilters' => $declaredFilters]),
+                // What it adds to core cards and drafts, as checked now: what is offered is this snapshot (issues 472, 972).
+                ...(CardAttributeDeclarations::declared($manifest) === [] ? [] : ['cardAttributes' => CardAttributeDeclarations::declared($manifest)]),
+                ...(StageDeclarations::declared($manifest) === [] ? [] : ['stages' => StageDeclarations::declared($manifest)]),
+                ...(StageDeclarations::importMap($manifest) === [] ? [] : ['importStatuses' => StageDeclarations::importMap($manifest)]),
                 ...(Consent::declaredNotices($manifest) === [] ? [] : ['notices' => Consent::declaredNotices($manifest)]),
                 ...(Consent::declaredRequires($manifest) === [] ? [] : ['requires' => Consent::declaredRequires($manifest)]),
                 // So an action it asks another plugin to do, added in an update, waits for a new yes.

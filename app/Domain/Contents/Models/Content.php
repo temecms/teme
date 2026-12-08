@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $reader_password
  * @property string|null $parent_id
  * @property int $position
+ * @property string|null $stage the editorial stage of a draft, as `{plugin code}:{key}`, or null for a plain draft (issue 972)
  * @property string|null $language the stored language: null for the site's default (I-3360)
  * @property string|null $translation_group
  * @property string|null $submitted_via the code of the plugin a visitor sent it through, or null when it isn't a submission

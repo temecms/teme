@@ -86,7 +86,7 @@ final class SubmitForReview extends BaseOperation
 
         if ($content->status === 'draft') {
             $before = ContentState::of($content);
-            $content->update(['status' => 'review']);
+            $content->update(['status' => 'review', 'stage' => null]);
             ContentCounts::apply($before, ContentState::of($content));
         }
 

@@ -1,0 +1,25 @@
+{
+    "manifest": 1,
+    "name": "tests/pitchdesk",
+    "code": "pitchdesk",
+    "label": "Pitch desk",
+    "description": "A plugin the tests enable, which adds editorial stages to drafts.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\PitchDesk\\PitchDesk",
+    "capabilities": ["content.statuses", "import.wordpress"],
+    "imports": {
+        "importer": "Tests\\Fixtures\\Plugins\\PitchDesk\\Importer",
+        "statuses": { "pitch": "pitch", "later": "later" }
+    },
+    "contributes": {
+        "permissions": [
+            { "id": "move", "label": "Move drafts between stages", "roles": ["editor"] }
+        ],
+        "statuses": [
+            { "key": "later", "label": "Later", "tone": "neutral", "order": 30 },
+            { "key": "pitch", "label": "Pitch", "tone": "info", "order": 10, "permission": "move" },
+            { "key": "assigned", "label": "Assigned", "tone": "warn", "order": 20, "permission": "move" }
+        ]
+    }
+}

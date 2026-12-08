@@ -87,6 +87,11 @@ final class TrashContent extends BaseOperation
         ScheduledPublication::cancelPendingFor($content->id, 'trashed');
         ContentReview::closePendingFor($content->id, 'withdrawn', $input->actorId());
 
+        // Trashing ends a stage (issue 972).
+        if ($content->stage !== null) {
+            $content->update(['stage' => null]);
+        }
+
         $waiting = in_array($content->status, ['scheduled', 'review'], true);
 
         if ($waiting || $content->scheduled_for !== null) {

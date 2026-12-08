@@ -62,6 +62,7 @@ use App\Domain\Import\Source\SourceRefused;
 use App\Domain\Import\Translations\ImportedLanguages;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\OutsideImage;
+use App\Domain\Plugins\Stages\PluginStages;
 use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Taxonomy\TermRules;
 use App\Domain\Types\ContentType;
@@ -528,6 +529,8 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             language: $language,
             // Categories or tags left behind: an item keeps those an earlier import gave it (issue 656).
             keptTaxonomies: array_values(array_filter($type->taxonomies, fn (string $key): bool => LeftBehind::of($context->choices)->hasTaxonomy($key))),
+            // A draft whose WordPress status a plugin maps to one of its stages comes in that stage (issue 972).
+            stage: $state['status'] === 'draft' && ($other = WordPressPost::otherStatus($item)) !== null ? app(PluginStages::class)->importedStage($other) : null,
         );
 
         return [$decided, $notes, ['pending_canonical' => $seo['pendingCanonical'], 'missing' => $missing, 'waiting' => $waiting, 'featured' => $waitingFeatured]];

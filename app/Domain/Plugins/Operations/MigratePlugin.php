@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Cache\PageTags;
+use App\Domain\Cards\Attributes\CardAttributeDeclarations;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\ListFilters\ListFilterIndexes;
@@ -26,6 +27,7 @@ use App\Domain\Plugins\Operations\Input\ApplyPluginTypesInput;
 use App\Domain\Plugins\Operations\Input\MigratePluginInput;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\Plugins\Tables\PluginMigrations;
 use App\Domain\Plugins\Tables\PluginTablesRefused;
 use App\Domain\Plugins\Types\PluginTypesFile;
@@ -134,6 +136,15 @@ final class MigratePlugin extends BaseOperation implements RequiresElevation
             unset($consent['listFilters']);
         } else {
             $consent['listFilters'] = $declaredFilters;
+        }
+
+        // What it adds to core cards and drafts is re-read the same way (issues 472, 972).
+        foreach (['cardAttributes' => CardAttributeDeclarations::declared($manifest), 'stages' => StageDeclarations::declared($manifest), 'importStatuses' => StageDeclarations::importMap($manifest)] as $key => $declared) {
+            if ($declared === []) {
+                unset($consent[$key]);
+            } else {
+                $consent[$key] = $declared;
+            }
         }
 
         $ran = array_values(array_diff(array_keys($migrations), $before));

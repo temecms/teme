@@ -61,5 +61,7 @@ final readonly class ContentListRequest
          * @var list<array{table: string, column: string, item: string, value: string}>
          */
         public array $pluginFilters = [],
+        /** On the Drafts tab, one editorial stage by its stored value, `{plugin code}:{key}` (issue 972). */
+        public ?string $stage = null,
     ) {}
 }

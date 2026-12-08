@@ -75,6 +75,8 @@ final class ImageCard implements CardType
             'href' => new CardAttribute('href', ['nullable', 'string', 'max:2048', 'regex:'.self::WEB_LINK]),
             'newTab' => new CardAttribute('newTab', ['boolean'], false),
             'sponsored' => new CardAttribute('sponsored', ['boolean'], false),
+            // What plugins keep on the card, by plugin code (issue 472); checked by DocumentValidator against what each declared.
+            'plugins' => new CardAttribute('plugins', ['nullable', 'array']),
         ];
     }
 
