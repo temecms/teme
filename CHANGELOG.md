@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.3] — 2026-12-08
+
+### Fixed
+
+- **Lists nested up to nine levels deep now save.** Before, a deeply nested list could be refused as too deep, though other content keeps its own limit (#45).
+- **Readers waiting for a page the cache won't keep get it at once.** When several readers ask for the same new page and it turns out the cache can't keep it, the others no longer wait five seconds first. Waiting still asks nothing of the database, and the older copies the cache serves meanwhile are kept (#23).
+- **`php artisan teme:themes:link` on Windows** recognises a theme's existing link and replaces only the link, instead of reporting it as a real folder (#18).
+
 ## [1.19.2] — 2026-12-08
 
 ### Changed
