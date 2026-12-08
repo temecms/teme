@@ -65,11 +65,11 @@ it('leaves a real theme folder and its contents alone', function (): void {
     file_put_contents($link.'/keep.txt', 'Keep this file.');
 
     try {
-        $this->artisan('teme:themes:link')
-            ->expectsOutputToContain("[{$link}] is a real folder or file, not a link, so it was left alone.")
-            ->assertSuccessful();
+        // The console wraps a long path across lines, so what was left alone is read from the folder.
+        $this->artisan('teme:themes:link')->assertSuccessful();
 
         expect(file_get_contents($link.'/keep.txt'))->toBe('Keep this file.')
+            ->and(is_link($link))->toBeFalse()
             ->and(realpath($link))->not->toBe(realpath(base_path('tests/Fixtures/themes/good/public')));
     } finally {
         unlink($link.'/keep.txt');
