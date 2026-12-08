@@ -7,7 +7,7 @@
  * by the body's own rules. Photo credits keep their links this way.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.5
  * @license MIT
  */
 
