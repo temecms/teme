@@ -197,7 +197,7 @@ it('shows the picture pass under the import, and brings the pictures again from 
 
     expect(app(ImportScreen::class)->run((string) $run->id)['picturePass'])->toBe([
         'id' => (string) $first->id, 'state' => 'finished', 'stateLabel' => 'Finished',
-        'href' => "/admin/tools/import/{$run->source_id}?run={$first->id}", 'files' => 0, 'waiting' => 1, 'again' => true,
+        'href' => "/admin/tools/import/{$run->source_id}?run={$first->id}", 'files' => 0, 'total' => 2, 'waiting' => 1, 'again' => true,
     ]);
 
     $this->oldFilesGone = false;

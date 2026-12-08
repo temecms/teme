@@ -25,6 +25,7 @@ use App\Domain\Import\OtherStatuses;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
+use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\PluginData\PluginDataLists;
 use App\Domain\Import\PluginData\PluginDataReport;
@@ -97,7 +98,9 @@ final readonly class ImportScreen
 
         foreach (ImportSource::query()->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get() as $source) {
             $latest = $this->runs->latest((string) $source->id);
-            $state = $latest === null ? 'none' : $latest->state->value;
+            $pass = $latest === null ? null : $this->runs->passOf((string) $latest->id);
+            $passActive = $pass !== null && $pass->state !== ImportRunState::Finished;
+            $state = $passActive ? $pass->state->value : ($latest === null ? 'none' : $latest->state->value);
             $export = $files->forSource((string) $source->id);
 
             $sites[] = [
@@ -105,7 +108,7 @@ final readonly class ImportScreen
                 'address' => $source->address,
                 'host' => self::host($source->address),
                 'state' => $state,
-                'stateLabel' => __(self::STATES[$state]),
+                'stateLabel' => $passActive ? ($state === 'running' ? __('Pictures running') : __('Pictures stopped')) : __(self::STATES[$state]),
                 'pluginVersion' => $source->plugin_version,
                 'forgotten' => $source->forgotten_at !== null,
                 'lastImportAt' => $latest?->started_at->utc()->toIso8601String(),
@@ -195,7 +198,7 @@ final readonly class ImportScreen
      * how it stands, the files it brought, the posts still showing pictures
      * from the old site, and whether a pass may start again (#716).
      *
-     * @return array{id: string, kind: string, kindLabel: string, state: string, stateLabel: string, startedAt: string, endedAt: string|null, stopMessage: string|null, counts: array{created: int, updated: int, skipped: int, failed: int, warnings: int}, steps: list<array{key: string, label: string, state: string}>, file: array{id: string, name: string, sizeBytes: int, uploadedAt: string, deletesOn: string|null, deleted: bool}|null, picturePass: array{id: string|null, state: string|null, stateLabel: string|null, href: string|null, files: int, waiting: int, again: bool}|null}|null
+     * @return array{id: string, kind: string, kindLabel: string, state: string, stateLabel: string, startedAt: string, endedAt: string|null, stopMessage: string|null, counts: array{created: int, updated: int, skipped: int, failed: int, warnings: int}, steps: list<array{key: string, label: string, state: string}>, file: array{id: string, name: string, sizeBytes: int, uploadedAt: string, deletesOn: string|null, deleted: bool}|null, picturePass: array{id: string|null, state: string|null, stateLabel: string|null, href: string|null, files: int, total: int|null, waiting: int, again: bool}|null}|null
      */
     public function run(string $runId): ?array
     {
@@ -225,7 +228,7 @@ final readonly class ImportScreen
      * The picture pass that follows an import that brought the articles
      * first, as its page shows it under the import; null for any other run.
      *
-     * @return array{id: string|null, state: string|null, stateLabel: string|null, href: string|null, files: int, waiting: int, again: bool}|null
+     * @return array{id: string|null, state: string|null, stateLabel: string|null, href: string|null, files: int, total: int|null, waiting: int, again: bool}|null
      */
     private function picturePass(ImportRun $run): ?array
     {
@@ -239,13 +242,21 @@ final readonly class ImportScreen
             ->whereRaw("(facts -> 'waiting_media') <> '[]'::jsonb")
             ->count();
         $again = $run->state === ImportRunState::Finished && $waiting > 0 && $this->runs->running((string) $run->source_id) === null;
+        $analysis = $run->file_id === null ? app(ImportAnalysis::class)->kept((string) $run->source_id)?->toArray() : null;
+        $media = $analysis === null ? null : collect($analysis['comes'])->firstWhere('key', 'media');
+        $total = $run->file_id === null ? ($media['count'] ?? null) : app(ImportFiles::class)->counts((string) $run->file_id)['mediaCount'];
+        $files = $pass === null ? 0 : DB::table('import_map')->where('run_id', $pass->id)
+            ->where('object_type', 'attachment')
+            ->whereIn('outcome', [ImportOutcome::Created->value, ImportOutcome::Updated->value])
+            ->count();
 
         return [
             'id' => $pass === null ? null : (string) $pass->id,
             'state' => $pass?->state->value,
             'stateLabel' => $pass?->state->label(),
             'href' => $pass === null ? null : route('tools.importer.show', ['source' => (string) $run->source_id, 'run' => (string) $pass->id], false),
-            'files' => $pass === null ? 0 : $this->counts($pass)['created'],
+            'files' => $files,
+            'total' => $total,
             'waiting' => $waiting,
             'again' => $again,
         ];

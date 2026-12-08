@@ -31,7 +31,8 @@ beforeEach(function (): void {
     $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
 });
 
-it('shows a scheduled row’s day above Scheduled in the Date column', function (): void {
+it('shows a scheduled row’s site-clock time beside Scheduled in the Date column', function (): void {
+    cmSettings(['timezone' => 'Africa/Lagos'], 'general');
     $when = now()->addDays(5)->startOfHour();
     $post = typesDraft($this->editor, 'post', 'Ferry timetable');
     docSave($post, $this->editor, docWith(docText('Ready.')));
@@ -40,7 +41,8 @@ it('shows a scheduled row’s day above Scheduled in the Date column', function 
     $this->actingAs($this->editor)->get('/admin/posts?tab=scheduled')->assertOk();
 
     $page = cmSignIn($this->editor)->navigate('/admin/posts?tab=scheduled');
-    $day = $when->timezone(config('app.timezone'))->format('j M Y');
+    $day = $when->copy()->timezone('Africa/Lagos')->format('j M Y');
+    $time = $when->copy()->timezone('Africa/Lagos')->format('H:i');
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"row-title\"]') !== null")
         ->assertScript(<<<JS
@@ -48,7 +50,7 @@ it('shows a scheduled row’s day above Scheduled in the Date column', function 
                 const cell = [...document.querySelectorAll('td')].find((td) => td.textContent.includes('Scheduled') && td.querySelector('[title]'));
                 if (!cell) return 'no-cell';
                 const text = cell.querySelector('[title]')?.closest('span')?.innerText ?? cell.innerText;
-                if (!text.includes('Scheduled')) return 'no-scheduled:' + text;
+                if (!text.includes('{$time} · Scheduled')) return 'no-time:' + text;
                 if (text.indexOf('Scheduled') < 3) return 'order:' + text;
                 return text.includes('{$day}') || /\\d{1,2} \\w{3} \\d{4}/.test(text) ? 'ok' : 'day:' + text;
             })()

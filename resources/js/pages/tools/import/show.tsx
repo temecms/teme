@@ -14,6 +14,7 @@ import { FilePlan } from '@/components/import/file-plan';
 import { ImportSteps } from '@/components/import/import-steps';
 import { KindList } from '@/components/import/kind-list';
 import { OtherHostsForm } from '@/components/import/other-hosts-form';
+import { PicturePass, PictureProgress } from '@/components/import/picture-pass';
 import {
     RunProgress,
     RunProgressSteps,
@@ -276,6 +277,24 @@ function runPill(
     run: NonNullable<ImportShowPage['run']>,
     job: ImportShowPage['job'],
 ) {
+    const pictures = run.picturePass;
+
+    if (pictures?.state === 'running') {
+        return <StatusPill tone="info">{__('Running')}</StatusPill>;
+    }
+
+    if (pictures?.state === 'stopped') {
+        return <StatusPill tone="warn">{__('Stopped')}</StatusPill>;
+    }
+
+    if (pictures?.state === null) {
+        return <StatusPill tone="neutral">{__('Pictures pending')}</StatusPill>;
+    }
+
+    if (pictures !== null && pictures.waiting > 0 && run.state === 'finished') {
+        return <StatusPill tone="warn">{__('Pictures left')}</StatusPill>;
+    }
+
     const waiting =
         run.state === 'running' && job !== null && job.state === 'waiting';
 
@@ -329,8 +348,15 @@ export default function ImportShow({
         },
         { autoStart: false },
     );
-    const running = run?.state === 'running';
-    const finished = run?.state === 'finished' || step === 'report';
+    const pictures = run?.picturePass ?? null;
+    const activePictures =
+        pictures?.state === 'running' || pictures?.state === 'stopped';
+    const running = run?.state === 'running' || pictures?.state === 'running';
+    const finished =
+        (run?.state === 'finished' &&
+            (pictures === null ||
+                (pictures.state === 'finished' && pictures.waiting === 0))) ||
+        (run === null && step === 'report');
     const [tab, setTab] = useState<ImportTab>(() =>
         finished ? 'report' : 'progress',
     );
@@ -383,7 +409,7 @@ export default function ImportShow({
             <ListPage title={site.host} description={description}>
                 <ResumeAction siteId={site.id} resume={resume} />
                 <ImportSteps
-                    step={step}
+                    step={activePictures ? 'import' : step}
                     choosing={
                         plan != null &&
                         (plan.form !== null || plan.fileForm !== null)
@@ -439,7 +465,23 @@ export default function ImportShow({
 
                 {step !== 'plan' && run !== null && (
                     <>
+                        {activePictures && pictures !== null && (
+                            <PictureProgress pass={pictures} />
+                        )}
                         {latest &&
+                            run.state === 'finished' &&
+                            !finished &&
+                            !activePictures &&
+                            pictures !== null && (
+                                <PicturePass
+                                    run={run}
+                                    pass={pictures}
+                                    headingId="import-picture-summary-heading"
+                                />
+                            )}
+                        {latest &&
+                            !activePictures &&
+                            (run.state !== 'finished' || finished) &&
                             (step === 'import' || run.state === 'finished') && (
                                 <RunProgress
                                     run={run}

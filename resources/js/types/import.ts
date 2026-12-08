@@ -107,6 +107,8 @@ export type ImportRunView = {
         stateLabel: string | null;
         href: string | null;
         files: number;
+        /** Media files the source reported, or null when its count is no longer known. */
+        total: number | null;
         waiting: number;
         again: boolean;
     } | null;
