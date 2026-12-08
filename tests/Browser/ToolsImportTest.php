@@ -10,6 +10,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Pest\Browser\Playwright\Playwright;
@@ -517,6 +518,8 @@ it('ends a file’s list of what doesn’t come across with the plugins’ data 
 it('asks a site with an older companion to update it, and links to its download page (issue 967)', function (): void {
     $this->fake->items('analyze', tiOtherStatusesReport('0.3.0'));
     $source = importSource($this->admin);
+    // The plan reads the companion the site is connected with (issue 982).
+    DB::table('import_sources')->where('id', $source->id)->update(['plugin_version' => '0.3.0']);
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
     tiWaitUntil($page, tiPresent('[data-test="import-other-statuses"]'));
@@ -530,6 +533,8 @@ it('asks a site with an older companion to update it, and links to its download 
 it('hides the line about posts that come across as drafts once drafts are unticked (issue 967)', function (): void {
     $this->fake->items('analyze', tiOtherStatusesReport('0.4.0'));
     $source = importSource($this->admin);
+    // The plan reads the companion the site is connected with (issue 982).
+    DB::table('import_sources')->where('id', $source->id)->update(['plugin_version' => '0.4.0']);
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
     tiWaitUntil($page, tiPresent('[data-test="import-other-statuses"]'));
