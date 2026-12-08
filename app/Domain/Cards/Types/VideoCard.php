@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Cards\Types;
 
 use App\Domain\Cards\CardAttribute;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\CardMedia;
 use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardReference;
@@ -70,7 +71,7 @@ final class VideoCard implements CardType, StructuredDataCard
             'id' => new CardAttribute('id', ['required', 'string', 'regex:'.DocumentSchema::NODE_ID]),
             'mediaId' => new CardAttribute('mediaId', ['required', 'string', 'size:26']),
             'posterMediaId' => new CardAttribute('posterMediaId', ['nullable', 'string', 'size:26']),
-            'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
+            'caption' => new CardAttribute('caption', ['nullable']),
             'videoWidth' => new CardAttribute('videoWidth', ['nullable', 'integer', 'min:1', 'max:'.self::LARGEST_SIDE]),
             'videoHeight' => new CardAttribute('videoHeight', ['nullable', 'integer', 'min:1', 'max:'.self::LARGEST_SIDE]),
             'loop' => new CardAttribute('loop', ['boolean'], false),
@@ -95,7 +96,7 @@ final class VideoCard implements CardType, StructuredDataCard
         $poster = self::posterUrl($context->media[(string) ($attrs['posterMediaId'] ?? '')] ?? null);
         $width = self::side($attrs['videoWidth'] ?? null);
         $height = self::side($attrs['videoHeight'] ?? null);
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
         $tracks = '';
 
         foreach (self::tracksOf($attrs['tracks'] ?? null) as $track) {
@@ -129,13 +130,13 @@ final class VideoCard implements CardType, StructuredDataCard
             '<figure class="%s">%s%s</figure>',
             $loop ? 'card-video card-video--loop' : 'card-video',
             $video,
-            $caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>',
+            $caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>',
         );
     }
 
     public function plainText(array $attrs): string
     {
-        return trim((string) ($attrs['caption'] ?? ''));
+        return CardCaption::text($attrs['caption'] ?? null);
     }
 
     /**
@@ -151,7 +152,7 @@ final class VideoCard implements CardType, StructuredDataCard
             }
         }
 
-        return array_values($references);
+        return [...array_values($references), ...CardCaption::references($attrs['caption'] ?? null)];
     }
 
     /**
@@ -173,7 +174,7 @@ final class VideoCard implements CardType, StructuredDataCard
             return [];
         }
 
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::text($attrs['caption'] ?? null);
 
         return [new JsonLdNode([
             '@id' => $page.NodeIds::card($this->name(), $id),
@@ -208,6 +209,8 @@ final class VideoCard implements CardType, StructuredDataCard
         if (count($defaults) > 1) {
             throw ValidationException::withMessages(['tracks' => __('Only one caption track can be on by default.')]);
         }
+
+        CardCaption::check($attrs['caption'] ?? null);
     }
 
     /**

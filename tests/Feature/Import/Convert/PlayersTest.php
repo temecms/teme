@@ -27,15 +27,13 @@ beforeEach(function (): void {
     ]];
 });
 
-it('converts an audio block to an Audio card with its caption', function (): void {
+it('converts an audio block to an Audio card with its caption, its link kept (issue 986)', function (): void {
     $conversion = WordPressContent::convert([wpBlock('core/audio', '<figure class="wp-block-audio"><audio controls src="https://old.example/wp-content/uploads/2024/05/tide.mp3"></audio><figcaption class="wp-element-caption">The <a href="https://e.example/">tide</a> report</figcaption></figure>', ['id' => 50])], attachments: [50 => $this->tide]);
     wpAccepted($conversion->document);
 
     expect(wpWithoutIds($conversion->document)['content'])->toBe([
-        ['type' => 'audio', 'attrs' => ['mediaId' => $this->tide, 'caption' => 'The tide report', 'transcript' => null]],
-    ])->and(WordPressContent::said($conversion))->toBe([
-        ['caption.links', 'Kept the words of 1 link in a caption, without the link: Teme’s captions are plain text.', ['count' => 1]],
-    ]);
+        ['type' => 'audio', 'attrs' => ['mediaId' => $this->tide, 'caption' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'The '], ['type' => 'text', 'text' => 'tide', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://e.example/']]]], ['type' => 'text', 'text' => ' report']]]]], 'transcript' => null]],
+    ])->and(WordPressContent::said($conversion))->toBe([]);
 });
 
 it('converts a video block with its poster, its size, loop mode and its caption tracks', function (): void {

@@ -316,3 +316,17 @@ it('keeps the link around an image as a text link’s: by ID when its target cam
     ])->and($conversion->pendingLinks)->toBe(['/later-story/'])
         ->and(json_encode($conversion->document))->not->toContain('old.example/ferries');
 });
+
+it('keeps a caption’s links, one to the old site’s article by ID and one to a page not reached yet for the second pass (issue 986)', function (): void {
+    $conversion = WordPressContent::convert([WordPressContent::classic(
+        '<figure><img class="wp-image-30" src="https://old.example/wp-content/uploads/harbour.jpg" alt=""><figcaption>See <a href="https://old.example/ferries/">the ferries</a> and <a href="/later-story/">later</a>, photo by <a href="https://pixabay.com">Pixabay</a></figcaption></figure>',
+    )], $this->targets, attachments: [30 => $this->harbour]);
+    wpAccepted($conversion->document);
+
+    $caption = $conversion->document['content'][0]['attrs']['caption'];
+    $links = array_values(array_filter(array_map(fn (array $node): ?string => $node['marks'][0]['attrs']['href'] ?? null, $caption['content'][0]['content'])));
+
+    expect($links)->toBe([DocumentSchema::linkTo('content', $this->article), '/later-story/', 'https://pixabay.com'])
+        ->and($conversion->pendingLinks)->toBe(['/later-story/'])
+        ->and(WordPressContent::said($conversion))->toBe([]);
+});

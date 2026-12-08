@@ -230,3 +230,13 @@ it('puts blocks in up to the nodes a document may hold, and stops at one more (I
         ->and(fn (): array => SecondPassDocument::inline($content, [spdRef('b', [9999]), spdRef('b', [9999])], spdFind($blocks), 'item'))
         ->toThrow(InvalidDocumentException::class, 'The document has more than 20,000 nodes.');
 });
+
+it('finishes the links inside a card’s caption (issue 986)', function (): void {
+    $image = ['type' => 'image', 'attrs' => ['id' => '01K5Z0F1ED00000000000IMAGE', 'mediaId' => '01K5Z0F1ED00000000000MEDIA', 'caption' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+        ['type' => 'text', 'text' => 'later', 'marks' => [['type' => 'link', 'attrs' => ['href' => '/later-story/']]]],
+    ]]]]]];
+
+    $done = SecondPassDocument::relink([$image], ['/later-story/' => 'teme:content/01k5z0f1ed0000000000000abc']);
+
+    expect($done[0]['attrs']['caption']['content'][0]['content'][0]['marks'][0]['attrs']['href'])->toBe('teme:content/01k5z0f1ed0000000000000abc');
+});

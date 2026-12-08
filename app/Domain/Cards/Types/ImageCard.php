@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace App\Domain\Cards\Types;
 
 use App\Domain\Cards\CardAttribute;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
@@ -67,7 +68,7 @@ final class ImageCard implements CardType
             'sourceHeight' => new CardAttribute('sourceHeight', ['nullable', 'integer', 'min:1', 'max:100000']),
             'alt' => new CardAttribute('alt', ['nullable', 'string', 'max:1000']),
             'decorative' => new CardAttribute('decorative', ['boolean'], false),
-            'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
+            'caption' => new CardAttribute('caption', ['nullable']),
             'credit' => new CardAttribute('credit', ['nullable', 'string', 'max:255']),
             'width' => new CardAttribute('width', ['in:column,wide,full'], 'column'),
             // Where the image links: as a text link stores it, but only on the web.
@@ -105,11 +106,11 @@ final class ImageCard implements CardType
         $image = self::linked($image, $attrs, $context);
         $classes = 'card-image card-image--'.($attrs['width'] ?? 'column');
 
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
         $credit = trim((string) ($attrs['credit'] ?? ''));
         $figcaption = $caption === '' && $credit === '' ? '' : sprintf(
             '<figcaption>%s%s</figcaption>',
-            $caption === '' ? '' : e($caption),
+            $caption,
             $credit === '' ? '' : '<span class="credit">'.e($credit).'</span>',
         );
 
@@ -118,7 +119,7 @@ final class ImageCard implements CardType
 
     public function plainText(array $attrs): string
     {
-        return trim(implode(' ', array_filter([$attrs['caption'] ?? '', $attrs['alt'] ?? ''])));
+        return trim(implode(' ', array_filter([CardCaption::text($attrs['caption'] ?? null), $attrs['alt'] ?? ''])));
     }
 
     public function references(array $attrs): array
@@ -129,6 +130,7 @@ final class ImageCard implements CardType
         return [
             ...(isset($attrs['mediaId']) ? [CardReference::media((string) $attrs['mediaId'])] : []),
             ...($linked === null ? [] : [$linked]),
+            ...CardCaption::references($attrs['caption'] ?? null),
         ];
     }
 
@@ -138,6 +140,8 @@ final class ImageCard implements CardType
      */
     public function validate(array $attrs): void
     {
+        CardCaption::check($attrs['caption'] ?? null);
+
         $href = $attrs['href'] ?? null;
 
         if (is_string($href) && $href !== '' && self::href($attrs) === null) {

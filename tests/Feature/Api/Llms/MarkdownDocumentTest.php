@@ -126,6 +126,14 @@ it('writes an image card as an image at its widest size with its alt text', func
         ->not->toContain('teme:');
 });
 
+it('writes an image card’s caption and credit under it, its links kept (issue 986)', function (): void {
+    $site = DeliverySite::build();
+    $caption = ['type' => 'doc', 'content' => [mdParagraph(['Photo by ', ['type' => 'text', 'text' => 'Ada', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://pixabay.com/users/ada/']]]], ' on Pixabay'])]];
+    $card = ['type' => 'image', 'attrs' => ['id' => '01KA0DE1S1TE0000000000IM02', 'mediaId' => $site->shell->id, 'alt' => 'A shell', 'decorative' => false, 'caption' => $caption, 'credit' => 'Agency']];
+
+    expect(MarkdownDocument::of(mdDoc([$card])))->toEndWith(")\n\nPhoto by [Ada](https://pixabay.com/users/ada/) on Pixabay Agency");
+});
+
 it('writes any other card as its plain text, and nothing for an empty one', function (): void {
     $cards = app(CardRegistry::class)->all();
 

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds\Cards;
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Feeds\FeedCardRenderer;
 use App\Domain\Feeds\FeedImages;
@@ -40,12 +41,12 @@ final readonly class PlainVideo implements FeedCardRenderer
         $height = $attrs['videoHeight'] ?? null;
         $sized = is_int($width) && is_int($height) && $width >= 1 && $height >= 1;
         $url = e($this->urls->absolute($file['fileUrl']));
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
 
         return '<figure><video src="'.$url.'" controls preload="none"'
             .($poster === null ? '' : ' poster="'.e($poster['url']).'"')
             .($sized ? ' width="'.$width.'" height="'.$height.'"' : '')
             .'><a href="'.$url.'">'.e($file['title']).'</a></video>'
-            .($caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>').'</figure>';
+            .($caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>').'</figure>';
     }
 }

@@ -2,9 +2,10 @@ import type { ReactNodeViewProps } from '@tiptap/react';
 import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { __ } from '@/lib/i18n';
-import { CardField, CardFrame, TextSetting } from './card-frame';
+import { CardField, CardFrame } from './card-frame';
 import { optionsFor, useCardEnvironment } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
+import { CaptionSetting, captionText } from './card-caption';
 
 /**
  * A code card (stored as `snippet`, B-137): the code, written in place in a
@@ -18,7 +19,7 @@ export function CodeCard({
     deleteNode,
 }: ReactNodeViewProps) {
     const code = (node.attrs.code as string | null) ?? '';
-    const caption = node.attrs.caption as string | null;
+    const caption = captionText(node.attrs.caption);
 
     return (
         <CardFrame
@@ -40,7 +41,9 @@ export function CodeCard({
                 }
                 className="bg-surface-2 text-small field-sizing-content resize-none rounded-sm border-0 px-3 py-2 font-mono"
             />
-            {caption && <p className="text-ink-2 text-small mt-2">{caption}</p>}
+            {caption !== '' && (
+                <p className="text-ink-2 text-small mt-2">{caption}</p>
+            )}
         </CardFrame>
     );
 }
@@ -52,7 +55,7 @@ export function CodeSettings({
 }: CardSettingsProps) {
     const { manifest } = useCardEnvironment();
     const node = { attrs: raw };
-    const caption = raw.caption as string | null;
+    const caption: unknown = raw.caption;
 
     return (
         <>
@@ -71,7 +74,7 @@ export function CodeSettings({
                     />
                 )}
             </CardField>
-            <TextSetting
+            <CaptionSetting
                 label={__('Caption')}
                 value={caption}
                 onChange={(next) => updateAttributes({ caption: next })}

@@ -19,7 +19,7 @@ Since 0.1.0. Registered by `core`.
 | `sourceHeight` | nullable, integer, min:1, max:100000 | — |
 | `alt` | nullable, string, max:1000 | — |
 | `decorative` | boolean | `false` |
-| `caption` | nullable, string, max:2000 | — |
+| `caption` | nullable | — |
 | `credit` | nullable, string, max:255 | — |
 | `width` | in:column,wide,full | `"column"` |
 | `href` | nullable, string, max:2048, regex:/^(?:teme:\|\/\|#\|https?:)/i | — |
@@ -38,7 +38,7 @@ Since 0.1.0. Registered by `core`.
 |---|---|---|
 | `id` | required, string, regex:/^[0-9A-HJKMNP-TV-Z]{26}$/ | — |
 | `mediaIds` | required, array, min:2, max:24 | — |
-| `caption` | nullable, string, max:2000 | — |
+| `caption` | nullable | — |
 | `layout` | in:grid,row | `"grid"` |
 
 Refers to: media, by `mediaIds`.
@@ -58,7 +58,7 @@ Since 0.1.0. Registered by `core`.
 | `title` | nullable, string, max:255 | — |
 | `html` | nullable, string, max:20000 | — |
 | `thumbnailMediaId` | nullable, string, size:26 | — |
-| `caption` | nullable, string, max:2000 | — |
+| `caption` | nullable | — |
 
 Refers to: media, by `thumbnailMediaId`.
 
@@ -87,7 +87,7 @@ Since 0.1.0. Registered by `core`.
 | `id` | required, string, regex:/^[0-9A-HJKMNP-TV-Z]{26}$/ | — |
 | `language` | in:plain,bash,cpp,cs,css,diff,go,xml,ini,java,javascript,json,kotlin,markdown,php,python,ruby,rust,scss,shell,sql,swift,typescript,yaml | `"plain"` |
 | `code` | required, string, max:100000 | — |
-| `caption` | nullable, string, max:2000 | — |
+| `caption` | nullable | — |
 
 Refers to: nothing.
 
@@ -117,7 +117,7 @@ Since 0.1.0. Registered by `core`.
 |---|---|---|
 | `id` | required, string, regex:/^[0-9A-HJKMNP-TV-Z]{26}$/ | — |
 | `mediaId` | required, string, size:26 | — |
-| `caption` | nullable, string, max:2000 | — |
+| `caption` | nullable | — |
 | `transcript` | nullable, string, max:100000 | — |
 
 Refers to: media, by `mediaId`.
@@ -133,7 +133,7 @@ Since 0.1.0. Registered by `core`.
 | `id` | required, string, regex:/^[0-9A-HJKMNP-TV-Z]{26}$/ | — |
 | `mediaId` | required, string, size:26 | — |
 | `posterMediaId` | nullable, string, size:26 | — |
-| `caption` | nullable, string, max:2000 | — |
+| `caption` | nullable | — |
 | `videoWidth` | nullable, integer, min:1, max:16384 | — |
 | `videoHeight` | nullable, integer, min:1, max:16384 | — |
 | `loop` | boolean | `false` |

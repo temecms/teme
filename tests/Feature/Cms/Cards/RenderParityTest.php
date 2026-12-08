@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 dataset('edFixtures', [
     'prose', 'callout', 'snippet', 'button', 'image', 'gallery', 'embed',
     'aligned', 'code-language', 'ordered-start', 'table-align', 'links',
-    'outside-image', 'image-link',
+    'outside-image', 'image-link', 'caption-links',
 ]);
 
 beforeEach(function (): void {

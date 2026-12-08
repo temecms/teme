@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds\Cards;
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Feeds\FeedCardRenderer;
 
@@ -34,12 +35,12 @@ final readonly class PlainEmbed implements FeedCardRenderer
 
         $kind = (string) ($attrs['kind'] ?? 'link');
         $title = trim((string) ($attrs['title'] ?? ''));
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
         $text = $kind === 'link'
             ? ($title === '' ? $url : $title)
             : $this->verb($kind).' '.$this->provider((string) ($attrs['provider'] ?? ''), $url).($title === '' ? '' : ': '.$title);
 
-        return '<figure><p><a href="'.e($url).'">'.e($text).'</a></p>'.($caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>').'</figure>';
+        return '<figure><p><a href="'.e($url).'">'.e($text).'</a></p>'.($caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>').'</figure>';
     }
 
     private function verb(string $kind): string

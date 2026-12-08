@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Cards\Types;
 
 use App\Domain\Cards\CardAttribute;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardType;
 use App\Domain\Cards\ChangeList;
@@ -53,7 +54,7 @@ final class SnippetCard implements CardType
             'id' => new CardAttribute('id', ['required', 'string', 'regex:'.DocumentSchema::NODE_ID]),
             'language' => new CardAttribute('language', ['in:'.implode(',', $languages)], 'plain'),
             'code' => new CardAttribute('code', ['required', 'string', 'max:100000']),
-            'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
+            'caption' => new CardAttribute('caption', ['nullable']),
         ];
     }
 
@@ -66,13 +67,13 @@ final class SnippetCard implements CardType
     {
         $language = (string) ($attrs['language'] ?? 'plain');
         $code = (string) ($attrs['code'] ?? '');
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
 
         return sprintf(
             '<figure class="card-snippet"><pre><code class="%s">%s</code></pre>%s</figure>',
             e('language-'.$language),
             $this->highlight($language, $code),
-            $caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>',
+            $caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>',
         );
     }
 
@@ -82,15 +83,18 @@ final class SnippetCard implements CardType
      */
     public function plainText(array $attrs): string
     {
-        return trim((string) ($attrs['caption'] ?? ''));
+        return CardCaption::text($attrs['caption'] ?? null);
     }
 
     public function references(array $attrs): array
     {
-        return [];
+        return CardCaption::references($attrs['caption'] ?? null);
     }
 
-    public function validate(array $attrs): void {}
+    public function validate(array $attrs): void
+    {
+        CardCaption::check($attrs['caption'] ?? null);
+    }
 
     /**
      * The code as escaped HTML, with highlight.php's spans for a known

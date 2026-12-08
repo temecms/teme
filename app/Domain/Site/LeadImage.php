@@ -17,6 +17,7 @@ namespace App\Domain\Site;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\Types\MediaField;
@@ -70,7 +71,7 @@ final class LeadImage
 
                 return self::live($id) === null
                     ? ['ref' => null, 'nodeId' => null]
-                    : ['ref' => new ImageRef($id, self::text($attrs['alt'] ?? null), (bool) ($attrs['decorative'] ?? false), self::text($attrs['caption'] ?? null), self::text($attrs['credit'] ?? null)), 'nodeId' => (string) ($attrs['id'] ?? '')];
+                    : ['ref' => new ImageRef($id, self::text($attrs['alt'] ?? null), (bool) ($attrs['decorative'] ?? false), self::text(CardCaption::text($attrs['caption'] ?? null)), self::text($attrs['credit'] ?? null)), 'nodeId' => (string) ($attrs['id'] ?? '')];
             }
 
             if (in_array($node['type'] ?? null, self::TEXT_NODES, true) && self::hasText($node)) {

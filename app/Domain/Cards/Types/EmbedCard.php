@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Cards\Types;
 
 use App\Domain\Cards\CardAttribute;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
@@ -59,7 +60,7 @@ final class EmbedCard implements CardType
             'title' => new CardAttribute('title', ['nullable', 'string', 'max:255']),
             'html' => new CardAttribute('html', ['nullable', 'string', 'max:20000']),
             'thumbnailMediaId' => new CardAttribute('thumbnailMediaId', ['nullable', 'string', 'size:26']),
-            'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
+            'caption' => new CardAttribute('caption', ['nullable']),
         ];
     }
 
@@ -72,8 +73,8 @@ final class EmbedCard implements CardType
     {
         $url = (string) ($attrs['url'] ?? '');
         $title = trim((string) ($attrs['title'] ?? ''));
-        $caption = trim((string) ($attrs['caption'] ?? ''));
-        $figcaption = $caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>';
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
+        $figcaption = $caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>';
         $kind = (string) ($attrs['kind'] ?? 'link');
         $frame = $kind === 'link' ? null : $this->frameFor($url);
 
@@ -100,17 +101,20 @@ final class EmbedCard implements CardType
 
     public function plainText(array $attrs): string
     {
-        return trim(implode(' ', array_filter([$attrs['title'] ?? '', $attrs['caption'] ?? ''])));
+        return trim(implode(' ', array_filter([$attrs['title'] ?? '', CardCaption::text($attrs['caption'] ?? null)])));
     }
 
     public function references(array $attrs): array
     {
         $thumbnail = $attrs['thumbnailMediaId'] ?? null;
 
-        return is_string($thumbnail) && $thumbnail !== '' ? [CardReference::media($thumbnail)] : [];
+        return [...(is_string($thumbnail) && $thumbnail !== '' ? [CardReference::media($thumbnail)] : []), ...CardCaption::references($attrs['caption'] ?? null)];
     }
 
-    public function validate(array $attrs): void {}
+    public function validate(array $attrs): void
+    {
+        CardCaption::check($attrs['caption'] ?? null);
+    }
 
     /**
      * The frame address for a URL whose provider is on the allow-list, or

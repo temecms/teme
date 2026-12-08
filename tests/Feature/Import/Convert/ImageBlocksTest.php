@@ -34,14 +34,16 @@ beforeEach(function (): void {
     ]];
 });
 
-it('converts an image block to a card, its alt for this use, its width and its caption', function (): void {
+it('converts an image block to a card, its alt for this use, its width and its caption, its italic kept (issue 986)', function (): void {
     [$content, $said] = ($this->convert)([wpBlock(
         'core/image',
         '<figure class="wp-block-image alignwide size-large"><img src="https://old.example/wp-content/uploads/2024/05/cat-1024x768.jpg" alt="A  cat" class="wp-image-12"/><figcaption class="wp-element-caption">Our <em>cat</em></figcaption></figure>',
         ['id' => 12, 'sizeSlug' => 'large', 'align' => 'wide'],
     )]);
 
-    expect($content)->toBe([($this->card)(12, ['alt' => 'A cat', 'caption' => 'Our cat', 'width' => 'wide'])])
+    $caption = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Our '], ['type' => 'text', 'text' => 'cat', 'marks' => [['type' => 'italic']]]]]]];
+
+    expect($content)->toBe([($this->card)(12, ['alt' => 'A cat', 'caption' => $caption, 'width' => 'wide'])])
         ->and($said)->toBe([]);
 });
 

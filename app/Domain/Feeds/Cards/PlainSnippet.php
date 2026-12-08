@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds\Cards;
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Feeds\FeedCardRenderer;
 
@@ -30,8 +31,8 @@ final readonly class PlainSnippet implements FeedCardRenderer
             return '';
         }
 
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
 
-        return '<figure><pre><code>'.e($code).'</code></pre>'.($caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>').'</figure>';
+        return '<figure><pre><code>'.e($code).'</code></pre>'.($caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>').'</figure>';
     }
 }

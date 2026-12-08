@@ -32,9 +32,11 @@ final class PlayerCards
     /**
      * An Audio card, or what stands for a file that isn't in the library.
      *
+     * @param  string|array<string, mixed>|null  $caption
+     *
      * @return list<array<string, mixed>>
      */
-    public static function audio(BlockContext $context, ?int $attachmentId, string $src, ?string $caption = null): array
+    public static function audio(BlockContext $context, ?int $attachmentId, string $src, string|array|null $caption = null): array
     {
         $mediaId = self::find($context, $attachmentId, $src);
 
@@ -53,6 +55,7 @@ final class PlayerCards
     /**
      * A Video card, or what stands for a file that isn't in the library.
      *
+     * @param  string|array<string, mixed>|null  $caption
      * @param  list<array{src: string, kind: string, language: string, label: string, default: bool}>  $tracks
      *
      * @return list<array<string, mixed>>
@@ -61,7 +64,7 @@ final class PlayerCards
         BlockContext $context,
         ?int $attachmentId,
         string $src,
-        ?string $caption = null,
+        string|array|null $caption = null,
         string $poster = '',
         ?int $width = null,
         ?int $height = null,
