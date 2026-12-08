@@ -378,6 +378,7 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'meaning.read',
         'plugins.ask',
         'hooks.listen-plugins',
+        'media.sources',
     ]);
 });
 

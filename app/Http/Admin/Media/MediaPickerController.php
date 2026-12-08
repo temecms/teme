@@ -16,6 +16,7 @@ namespace App\Http\Admin\Media;
 use App\Domain\Media\Queries\MediaLibraryRequest;
 use App\Domain\Media\Queries\MediaMonths;
 use App\Domain\Media\Queries\MediaPicker;
+use App\Domain\Media\Sources\MediaSources;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class MediaPickerController extends Controller
 {
-    public function __invoke(Request $request, MediaPicker $picker, MediaMonths $months, SettingsReader $settings): JsonResponse
+    public function __invoke(Request $request, MediaPicker $picker, MediaMonths $months, SettingsReader $settings, MediaSources $sources): JsonResponse
     {
         /** @var list<string> $kinds */
         $kinds = array_values(array_filter((array) $request->input('kinds', []), 'is_string'));
@@ -45,6 +46,18 @@ final class MediaPickerController extends Controller
             // The live library's months on the site's clock, for the modal's Date select, and the zone its dates are shown in.
             'months' => $months->list(false, $zone, $month),
             'siteTimezone' => $zone,
+            // The tabs plugins add beside Library and Upload: an image's source, never a file's (docs/guides/developers/plugins/media-sources.md).
+            'sources' => array_map(fn ($offer): array => ['plugin' => $offer->plugin->code, 'id' => $offer->id, 'label' => $offer->label, 'icon' => $offer->icon], $this->imagesAllowed($kinds) ? $sources->all() : []),
         ]);
+    }
+
+    /**
+     * Whether images are among the kinds the picker offers, which is what a source gives.
+     *
+     * @param  list<string>  $kinds
+     */
+    private function imagesAllowed(array $kinds): bool
+    {
+        return $kinds === [] || in_array('image', $kinds, true);
     }
 }

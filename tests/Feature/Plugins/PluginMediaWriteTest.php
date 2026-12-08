@@ -270,3 +270,38 @@ it('removes the temporary file after success and after refusal', function (): vo
     expect(fn () => ($this->door)()->fromAddress('https://cdn.example.com/bad.gif', (string) $editor->id))->toThrow(WriteRefused::class);
     expect(glob($dir.'/teme-plugin-media-*') ?: [])->toBe([]);
 });
+
+it('writes the caption, credit and licence the plugin gives', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    Http::fake(['https://cdn.example.com/harbour.jpg' => Http::response(($this->jpeg)(), 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $media = ($this->door)()->fromAddress('https://cdn.example.com/harbour.jpg', (string) $editor->id, caption: 'Harbour at dawn', credit: 'Ana Silva', licence: 'CC BY 4.0');
+
+    $item = Media::query()->findOrFail($media->id);
+
+    expect($item->caption)->toBe('Harbour at dawn')
+        ->and($item->credit)->toBe('Ana Silva')
+        ->and($item->licence)->toBe('CC BY 4.0');
+});
+
+it('refuses an overlong caption, credit or licence, naming the field, before fetching and writing nothing', function (string $field, int $length, string $named): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    Http::fake(['https://cdn.example.com/harbour.jpg' => Http::response(($this->jpeg)(), 200)]);
+    $before = Media::query()->count();
+
+    try {
+        ($this->door)()->fromAddress('https://cdn.example.com/harbour.jpg', (string) $editor->id, ...[$field => str_repeat('a', $length)]);
+        $this->fail('Expected WriteRefused.');
+    } catch (WriteRefused $refused) {
+        expect($refused->getMessage())->toContain($named);
+    }
+
+    expect(Media::query()->count())->toBe($before);
+    Http::assertNothingSent();
+})->with([
+    'caption' => ['caption', 2001, 'caption'],
+    'credit' => ['credit', 256, 'credit'],
+    'licence' => ['licence', 256, 'licence'],
+]);

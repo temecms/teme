@@ -40,6 +40,27 @@ export type MediaRow = {
     uploaderName: string | null;
     /** The site an imported file came from; the library alone sends it. */
     importedFrom?: string | null;
+    /** Words for the tile's facts line in place of its use count: a source's item says who made it. */
+    fact?: string | null;
+};
+
+/** A tab a plugin adds to the media picker. */
+export type MediaSourceTab = {
+    plugin: string;
+    id: string;
+    label: string;
+    icon: string;
+};
+
+/** One item in a plugin source's search; its picture comes through Teme. */
+export type MediaSourceItem = {
+    id: string;
+    title: string;
+    width: number;
+    height: number;
+    credit: string;
+    licence: string;
+    thumbUrl: string | null;
 };
 
 /** What Suggest alt text offers this viewer for this image (I-321): where it would be sent, and their hourly limit. */

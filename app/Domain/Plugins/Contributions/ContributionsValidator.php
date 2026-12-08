@@ -18,6 +18,7 @@ namespace App\Domain\Plugins\Contributions;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Comments\Checks\CommentFields;
+use App\Domain\Media\Sources\MediaSourceDeclaration;
 use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Console\DeclaredCommands;
@@ -273,7 +274,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...$this->cardErrors($contributes['cards'], $version));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }
@@ -385,6 +386,9 @@ final class ContributionsValidator implements ContributionsCheck
 
         // Its import readers (docs/guides/developers/plugins/import-readers.md).
         $errors = [...$errors, ...ImportReaderDeclaration::errors($contributes, $capabilities)];
+
+        // Its media sources, tabs in the media picker (docs/guides/developers/plugins/media-sources.md).
+        $errors = [...$errors, ...MediaSourceDeclaration::errors($contributes, $capabilities)];
 
         // Its stylesheets, one per output (docs/guides/developers/plugins/styles.md).
         $errors = [...$errors, ...DeclaredStyles::errors($contributes)];

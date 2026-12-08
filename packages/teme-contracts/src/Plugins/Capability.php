@@ -157,4 +157,7 @@ enum Capability: string
 
     /** @since next */
     case HooksListenPlugins = 'hooks.listen-plugins';
+
+    /** @since next */
+    case MediaSources = 'media.sources';
 }

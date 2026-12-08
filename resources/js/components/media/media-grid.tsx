@@ -202,11 +202,13 @@ export function MediaTile({
             </span>
             <span className="text-caption text-ink-3 flex flex-wrap items-center gap-x-2">
                 <span>
-                    {row.importedFrom
-                        ? __('Imported · :site', { site: row.importedFrom })
-                        : row.uses > 0
-                          ? __n('Used :count×|Used :count×', row.uses)
-                          : __('Unused')}
+                    {row.fact
+                        ? row.fact
+                        : row.importedFrom
+                          ? __('Imported · :site', { site: row.importedFrom })
+                          : row.uses > 0
+                            ? __n('Used :count×|Used :count×', row.uses)
+                            : __('Unused')}
                 </span>
                 {missingAlt && (
                     <span className="text-warn-ink inline-flex items-center gap-1">

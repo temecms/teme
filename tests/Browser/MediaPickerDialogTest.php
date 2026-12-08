@@ -2,15 +2,30 @@
 
 declare(strict_types=1);
 
+use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Media\Models\Media;
+use App\Domain\Plugins\Doors\HostResolver;
+use App\Domain\Plugins\LoadedPlugins;
+use App\Domain\Plugins\Operations\EnablePlugin;
+use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
+use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Tests\Fixtures\Plugins\Lists\FakeResolver;
+use Tests\Fixtures\Plugins\PluginFixtures;
+use Tests\Fixtures\Plugins\Stockroom\Stockroom;
+
+require_once dirname(__DIR__).'/Fixtures/plugins/stockroom/src/Stockroom.php';
 
 uses(RefreshDatabase::class);
 
@@ -312,3 +327,37 @@ it('passes axe on both tabs, every target 24 pixels or more, and fills the scree
         ->and($uploadTargets['checked'])->toBeGreaterThan(0)
         ->and($box)->toBe([0, 0, true, true]);
 })->with(['light', 'dark']);
+
+it('adds a tab for a plugin’s source, searches it, and brings the chosen picture into the library with its credit', function (): void {
+    Stockroom::reset();
+    app()->instance(Elevation::class, new OperatorElevation);
+    app()->instance(LoadedPlugins::class, new LoadedPlugins);
+    app()->instance(ListenerFaults::class, new class implements ListenerFaults
+    {
+        public function record(string $owner, string $id, string $hook, Throwable $failure): void {}
+    });
+    app()->instance(HostResolver::class, FakeResolver::answering(['stock.example.com' => ['93.184.215.14']]));
+    PluginFixtures::use('stockroom');
+    $manifest = app(PluginRegistry::class)->find('tests/stockroom')?->manifest;
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/stockroom', '1.0.0', $manifest?->capabilities() ?? [], $manifest?->hosts() ?? [], [], null));
+    app(PluginLoader::class)->load();
+    app()->forgetInstance(Elevation::class);
+    Http::fake([
+        'https://stock.example.com/t/*' => Http::response(file_get_contents(mediaJpeg(200, 150)), 200, ['Content-Type' => 'image/jpeg']),
+        'https://stock.example.com/f/*' => Http::response(file_get_contents(mediaJpeg(800, 600)), 200, ['Content-Type' => 'image/jpeg']),
+    ]);
+
+    $page = mpOpen(mpCatalogue($this->editor), 'featured');
+    $page->click('[role="dialog"] [role="tab"]:text-is("Openstock")');
+    cmWaitUntil($page, "document.querySelector('[role=\"dialog\"] [role=\"option\"][data-media-id=\"a1\"]') !== null")
+        ->click('[role="dialog"] [role="option"][data-media-id="a1"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-source-details\"]')?.textContent.includes('Ana Silva') && document.querySelector('[data-test=\"media-source-details\"]').textContent.includes('CC BY 4.0')")
+        ->click('[data-test="media-source-use"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-status\"]').textContent === 'Added to the library from Openstock.'");
+
+    $added = Media::query()->where('credit', 'Ana Silva')->firstOrFail();
+
+    expect($added->licence)->toBe('CC BY 4.0')
+        ->and($added->caption)->toBe('Dawn over the harbour');
+    cmWaitUntil($page, mpTray()." === '{$added->id}'");
+});

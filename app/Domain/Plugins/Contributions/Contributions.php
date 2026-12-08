@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Contributions;
 
+use App\Domain\Media\Sources\MediaSourceDeclaration;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Console\PluginCommands;
 use App\Domain\Plugins\Editor\PanelValidator;
@@ -83,6 +84,7 @@ final readonly class Contributions implements PluginContributions
         array_push($errors, ...ImageServiceDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...PluginSlotDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...ImportReaderDeclaration::startErrors($contributes, $plugin));
+        array_push($errors, ...MediaSourceDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...DeclaredCommands::prefixErrors($code, $contributes));
         array_push($errors, ...DeclaredCommands::startErrors($contributes, $plugin));
 

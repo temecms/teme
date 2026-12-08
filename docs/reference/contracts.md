@@ -1730,6 +1730,14 @@ A plugin granted media.read whose manifest declares an image service: hands over
 
 - `imageService(): ImageService` — The plugin's image service driver. Since 1.7.0.
 
+### HasMediaSources
+
+`Teme\Contracts\Media\HasMediaSources`, interface. Since next.
+
+A plugin granted media.sources whose manifest declares media sources (contributes.mediaSources). Each source is declared by ID, and this method hands over the source for an ID.
+
+- `mediaSource(string $sourceId): MediaSource` — The source for one of the IDs the manifest declares. Since next.
+
 ### ImageService
 
 `Teme\Contracts\Media\ImageService`, interface. Since 1.7.0.
@@ -1762,6 +1770,39 @@ A file was taken out of the trash and is live again. Sent after the change is sa
 
 A hook: its parameters are in the [hooks reference](hooks.md#mediarestored).
 
+### MediaSource
+
+`Teme\Contracts\Media\MediaSource`, interface. Since next.
+
+A source of media a plugin offers as a tab in the media picker, such as a stock library. Teme draws the tab, fetches the thumbnails itself and brings the chosen file into the library: the editor's browser never contacts the outside service. Search has 3 seconds and pick has 10.
+
+- `search(string $query, int $page): MediaSourcePage` — One page of what matches the words, counting pages from 1. Since next.
+- `pick(string $id): MediaSourcePick` — The file behind one of the items search gave, and the details to keep with it. Since next.
+
+### MediaSourceItem
+
+`Teme\Contracts\Media\MediaSourceItem`, class. Since next.
+
+One item in a media source's search results. Its thumbnail is fetched by Teme, from a host the plugin's consent covers.
+
+- `__construct(string $id, string $thumbUrl, string $title, int $width, int $height, string $credit = '', string $licence = '')`. Since next.
+
+### MediaSourcePage
+
+`Teme\Contracts\Media\MediaSourcePage`, class. Since next.
+
+One page of a media source's search.
+
+- `__construct(array $items, bool $more)`. Since next.
+
+### MediaSourcePick
+
+`Teme\Contracts\Media\MediaSourcePick`, class. Since next.
+
+The file a media source gives for one chosen item, with the details Teme keeps with it in the library.
+
+- `__construct(string $url, string $title, string $alt = '', string $caption = '', string $credit = '', string $licence = '', ?string $fileName = null)`. Since next.
+
 ### MediaStored
 
 `Teme\Contracts\Media\MediaStored`, class. Since 0.5.0.
@@ -1792,7 +1833,7 @@ A hook: its parameters are in the [hooks reference](hooks.md#mediaupdated).
 
 How a plugin granted media.write adds media, including from an outside address on a host the administrator agreed to.
 
-- `fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null): MediaRef` — Stores a file fetched from an agreed host. Since 1.0.0.
+- `fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null, ?string $caption = null, ?string $credit = null, ?string $licence = null): MediaRef` — Stores a file fetched from an agreed host. Since 1.0.0.
 
 ## Teme\Contracts\Notices
 
@@ -1939,6 +1980,7 @@ What a plugin can ask an administrator to let it do in the first release. Conten
 - case `RequestsGate`. Since 1.11.0.
 - case `Tools`. Since 1.17.0.
 - case `MeaningRead`. Since 1.19.0.
+- case `MediaSources`. Since next.
 
 ### Plugin
 
