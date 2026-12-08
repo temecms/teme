@@ -26,7 +26,7 @@ it('gives the editor both cards after core\'s six, with their attributes and def
 
     expect($cards->keys()->slice(6, 2)->values()->all())->toBe(['audio', 'video'])
         ->and($defaults('audio'))->toBe(['id' => null, 'mediaId' => null, 'caption' => null, 'transcript' => null])
-        ->and($defaults('video'))->toBe(['id' => null, 'mediaId' => null, 'posterMediaId' => null, 'caption' => null, 'videoWidth' => null, 'videoHeight' => null, 'loop' => false, 'tracks' => null])
+        ->and($defaults('video'))->toBe(['id' => null, 'mediaId' => null, 'posterMediaId' => null, 'caption' => null, 'videoWidth' => null, 'videoHeight' => null, 'loop' => false, 'tracks' => null, 'plugins' => null])
         ->and($cards['audio']['keywords'])->toContain('podcast')
         ->and($cards['video']['menuLabel'])->toBe('Video');
 });
