@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.4] — 2026-12-08
+
+### Changed
+
+- **An update asked for from the admin sends two emails, not three:** that it was requested, then how it ended. The "has begun" email is still sent for any update the admin didn't record, the case it is there to catch. A request recorded from the admin now carries the site key's signature, so a row written into the database by hand can't skip that email (#981).
+
+### Fixed
+
+- **The import plan names posts in other statuses correctly.** A site connected with Teme Companion 0.4.0 no longer sees "update Teme Companion" when its site report was made by an older companion (#982).
+
 ## [1.19.3] — 2026-12-08
 
 ### Fixed

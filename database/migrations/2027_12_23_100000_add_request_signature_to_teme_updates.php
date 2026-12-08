@@ -4,7 +4,7 @@
  * Migration: keeps the app key's signature on each update request the admin recorded.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.4
  * @license MIT
  */
 
