@@ -117,7 +117,7 @@ it('lists each old address that doesn’t answer, as an error that holds up the 
         ['check.other-host', ImportMessageLevel::Warning, 'Addresses on cdn.example, such as https://cdn.example/wp-content/uploads/a.jpg, belong to another site, so Teme didn’t check them.'],
     ])
         ->and($said[0]->context)->toBe(['address' => '/never-came/', 'kind' => 'post', 'id' => 1])
-        ->and(DB::table('import_messages')->where('run_id', $this->run)->where('level', 'error')->count())->toBe(6);
+        ->and(DB::table('import_messages')->where('run_id', $this->run)->where('level', 'error')->count())->toBe(7);
 });
 
 it('starts again with its earlier messages cleared, and names another host once in a run', function (): void {
