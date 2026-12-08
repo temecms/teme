@@ -107,6 +107,9 @@ it('draws the post picker of a panel action as a list in the flow of the rail, n
     // The picker has its field's label, linked to the list's own input.
     $page->assertScript('Array.from(document.querySelectorAll(\'[data-test="panel-action-pick"] label\')).some((label) => label.textContent.trim() === "Post" && label.htmlFor !== "" && document.getElementById(label.htmlFor)?.closest(\'[data-test="items-picker-post"]\') !== null)', true);
 
+    // The field's hint stays under the picker.
+    $page->assertSeeIn('[data-test="items-picker-post"]', 'Only posts and pages you can open are listed.');
+
     $page->type('[data-test="items-picker-post"] input', 'Pruning');
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="items-picker-post"] [role="option"]\').length > 0');
     $page->assertScript('document.querySelector(\'[data-radix-popper-content-wrapper]\') === null', true);

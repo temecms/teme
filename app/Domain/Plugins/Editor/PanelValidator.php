@@ -44,6 +44,9 @@ final class PanelValidator
     public const array MORE_ICONS = ['sparkles', 'pen-line', 'list-checks', 'mail', 'inbox', 'layout', 'list', 'user', 'globe', 'code', 'grid'];
 
     /** The kinds of field an action's form may hold, and the longest text each takes. */
+    /** The longest hint a panel field may carry, in characters. */
+    public const int MOST_HINT = 160;
+
     public const array FIELD_TYPES = ['text' => 500, 'textarea' => 2_000, 'select' => null, 'boolean' => null, 'number' => null, 'items' => null];
 
     /** The capabilities a panel needs: it reads the item, and its actions queue jobs. */
@@ -330,7 +333,7 @@ final class PanelValidator
         $type = is_string($field['type'] ?? null) ? $field['type'] : '';
 
         foreach (array_keys($field) as $key) {
-            if (! in_array($key, ['key', 'type', 'label', 'required', 'default', 'maxLength', 'options', 'choices', 'min', 'max'], true)) {
+            if (! in_array($key, ['key', 'type', 'label', 'required', 'default', 'maxLength', 'options', 'choices', 'min', 'max', 'hint'], true)) {
                 $errors[] = __('A panel field can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -347,6 +350,11 @@ final class PanelValidator
 
         if (array_key_exists('required', $field) && ! is_bool($field['required'])) {
             $errors[] = __('A panel field’s required must be true or false.');
+        }
+
+        // A line under the field, such as what a picker lists (issue 845).
+        if (array_key_exists('hint', $field) && (! is_string($field['hint']) || mb_strlen($field['hint']) > self::MOST_HINT)) {
+            $errors[] = __('A panel field’s hint must be text of at most :most characters.', ['most' => self::MOST_HINT]);
         }
 
         $most = self::FIELD_TYPES[$type];

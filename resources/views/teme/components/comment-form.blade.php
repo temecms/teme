@@ -23,7 +23,6 @@
             @unless ($form->standalone)
                 <p class="teme-replying" data-teme-replying hidden>{{ __('Replying to') }} <a href="#respond"></a></p>
             @endunless
-            <x-teme::comment-form-fields :form="$form" />
             @include('teme::components.comment-field', ['id' => 'c-text', 'name' => 'text', 'label' => $reply ? __('Your reply') : __('Comment'), 'hint' => __('Plain text. A blank line starts a new paragraph, and web addresses become links.'), 'textarea' => true])
             <div class="teme-guest" data-teme-guest>
                 @include('teme::components.comment-field', ['id' => 'c-name', 'name' => 'name', 'label' => __('Name'), 'hint' => __('Shown with your comment.'), 'type' => 'text', 'autocomplete' => 'name', 'width' => 'name'])
@@ -37,6 +36,8 @@
                 </div>
             </div>
             <p class="teme-as" data-teme-as hidden>{{ __('You’re signed in, so you’ll comment as') }} <strong></strong>.</p>
+            {{-- Core's hidden fields and the plugin's visible ones; the visible ones come after core's own, ahead of the privacy line. --}}
+            <x-teme::comment-form-fields :form="$form" />
             <p class="teme-privacy">{{ $form->askWebsite ? __('Your name and website are shown with your comment; your email address never is.') : __('Your name is shown with your comment; your email address never is.') }} {{ __('To fight spam, we keep your IP address and browser details for :days days, then delete them.', ['days' => $form->keepIpDays]) }}</p>
             <div class="teme-submit">
                 <button class="button" type="submit">{{ $reply ? __('Post reply') : __('Post comment') }}</button>

@@ -71,7 +71,7 @@ final class CommentField
             return false;
         }
 
-        return array_key_exists('commentField', $manifest->contributes()) || in_array(PluginSlots::COMMENT_CHECK, (array) ($manifest->contributes()['provides'] ?? []), true);
+        return array_key_exists('commentField', $manifest->contributes()) || array_key_exists('commentFields', $manifest->contributes()) || in_array(PluginSlots::COMMENT_CHECK, (array) ($manifest->contributes()['provides'] ?? []), true);
     }
 
     /**

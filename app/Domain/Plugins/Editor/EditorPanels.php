@@ -93,6 +93,7 @@ final readonly class EditorPanels
                     'options' => is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => (string) $label], array_keys($field['options']), $field['options']) : [],
                     'min' => $field['min'] ?? null,
                     'max' => $field['max'] ?? null,
+                    'hint' => is_string($field['hint'] ?? null) ? $field['hint'] : '',
                 ], $action['fields']),
             ], $panel->panel->actions),
         ], $this->on($content, $personId));

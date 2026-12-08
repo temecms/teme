@@ -15,6 +15,7 @@ use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -108,8 +109,8 @@ it('refuses a switch or a timing setting it can’t use', function (array $sched
 })->with([
     'a switch that isn’t declared' => [['enabledBy' => 'missing'], [], 'schedules enabledBy names "missing", which isn’t one of the plugin’s boolean settings.'],
     'a switch that isn’t a boolean' => [['enabledBy' => 'note'], [['key' => 'note', 'type' => 'text', 'label' => 'Note', 'description' => 'A note.']], 'schedules enabledBy names "note", which isn’t one of the plugin’s boolean settings.'],
-    'a timing setting that isn’t a select' => [['everyFrom' => 'note'], [['key' => 'note', 'type' => 'text', 'label' => 'Note', 'description' => 'A note.']], 'schedules everyFrom names "note", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, day or week.'],
-    'a timing option outside the intervals' => [['everyFrom' => 'often'], [['key' => 'often', 'type' => 'select', 'label' => 'Often', 'description' => 'How often.', 'options' => ['hour' => 'Hourly', 'second' => 'Every second']]], 'schedules everyFrom names "often", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, day or week.'],
+    'a timing setting that isn’t a select' => [['everyFrom' => 'note'], [['key' => 'note', 'type' => 'text', 'label' => 'Note', 'description' => 'A note.']], 'schedules everyFrom names "note", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day or week.'],
+    'a timing option outside the intervals' => [['everyFrom' => 'often'], [['key' => 'often', 'type' => 'select', 'label' => 'Often', 'description' => 'How often.', 'options' => ['hour' => 'Hourly', 'second' => 'Every second']]], 'schedules everyFrom names "often", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day or week.'],
 ]);
 
 it('lists no next-due time for a schedule its setting switches off, and says why', function (): void {
@@ -119,4 +120,25 @@ it('lists no next-due time for a schedule its setting switches off, and says why
             [['tests/scheduler', 'publish-queue', 'hour', 'never', '', 'Its setting switches this schedule off.']],
         )
         ->assertSuccessful();
+});
+
+it('runs a schedule every two, three, six or twelve hours', function (string $every, int $hours, int $perDay): void {
+    ($this->set)(['active' => true, 'frequency' => $every]);
+
+    $count = 0;
+
+    for ($minute = 0; $minute < 48 * 60; $minute += 10) {
+        $count = ($this->runs)(CarbonImmutable::parse('2026-11-15 00:00:00')->addMinutes($minute)->toDateTimeString());
+    }
+
+    expect($count)->toBe($perDay * 2);
+})->with([
+    'two hours' => ['two-hours', 2, 12],
+    'three hours' => ['three-hours', 3, 8],
+    'six hours' => ['six-hours', 6, 4],
+    'twelve hours' => ['twelve-hours', 12, 2],
+]);
+
+it('accepts the longer intervals in a manifest', function (): void {
+    expect(ssErrors(['every' => 'six-hours'], []))->not->toContain('schedules every must be one of minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day, week.');
 });

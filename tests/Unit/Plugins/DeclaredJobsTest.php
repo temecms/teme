@@ -81,7 +81,7 @@ it('refuses each broken jobs or schedules declaration with its sentence', functi
     ],
     'schedules every unknown' => [
         fn (array $m): array => [...$m, 'schedules' => [['job' => 'sync', 'every' => 'cron']]],
-        'schedules every must be one of minute, five-minutes, fifteen-minutes, hour, day, week.',
+        'schedules every must be one of minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day, week.',
     ],
     'jobs without capability' => [
         fn (array $m): array => [...$m, 'capabilities' => ['content.read']],

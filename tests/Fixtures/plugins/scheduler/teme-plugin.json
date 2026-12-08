@@ -74,6 +74,10 @@
                 "description": "How often it publishes the next item.",
                 "options": {
                     "hour": "Every hour",
+                    "two-hours": "Every two hours",
+                    "three-hours": "Every three hours",
+                    "six-hours": "Every six hours",
+                    "twelve-hours": "Every twelve hours",
                     "day": "Every day"
                 }
             }

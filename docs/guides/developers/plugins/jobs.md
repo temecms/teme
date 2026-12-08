@@ -64,7 +64,7 @@ A job a person started from an admin action (list actions, Run now, editor-panel
 
 ## Schedules
 
-To run a job on its own, list it under `schedules` with the key of a job you declared as `job` and how often as `every`: `minute`, `five-minutes`, `fifteen-minutes`, `hour`, `day` or `week`, that is 60, 300, 900, 3,600, 86,400 or 604,800 seconds.
+To run a job on its own, list it under `schedules` with the key of a job you declared as `job` and how often as `every`: `minute`, `five-minutes`, `fifteen-minutes`, `hour`, `two-hours`, `three-hours`, `six-hours`, `twelve-hours`, `day` or `week`, that is 60, 300, 900, 3,600, 7,200, 10,800, 21,600, 43,200, 86,400 or 604,800 seconds.
 
 A schedule is due at the scheduler's first pass after the plugin is enabled. After that, it is due each time its interval has passed since its last run was queued, which Teme records on the plugin's row. It isn't aligned to the clock or the calendar: an `hour` schedule first queued at 10:17 is next due at 11:17, and a `day` schedule runs at the time of day it first ran. A pass that was missed, because the scheduler or the site was down, catches up once, never several times: three missed hours queue one run, and the next is due an hour after it.
 

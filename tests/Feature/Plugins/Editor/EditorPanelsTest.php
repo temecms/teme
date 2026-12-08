@@ -58,8 +58,9 @@ it('gives the editor the panel on a listed type, for a person who may update the
         ->where('panels.0.actions.1.confirm', 'This reads every published article again, which takes a minute.')
         ->where('panels.0.actions.1.fields.1', [
             'key' => 'reach', 'type' => 'select', 'label' => 'How far back', 'required' => true, 'default' => 'year', 'maxLength' => null, 'choices' => null,
-            'options' => [['value' => 'year', 'label' => 'The last year'], ['value' => 'all', 'label' => 'Everything']], 'min' => null, 'max' => null,
-        ]));
+            'options' => [['value' => 'year', 'label' => 'The last year'], ['value' => 'all', 'label' => 'Everything']], 'min' => null, 'max' => null, 'hint' => '',
+        ])
+        ->where('panels.0.actions.2.fields.1.hint', 'Only posts and pages you can open are listed.'));
 
     expect(Linkfinder::$asked)->toBe([]);
 });
