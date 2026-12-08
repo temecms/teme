@@ -177,11 +177,9 @@ it('looks again inside the lock, and answers from a page stored between the firs
 
         public function __construct(private readonly PageStore $files) {}
 
-        public function get(PageKey $key, bool &$refused = false): ?PageEntry
+        public function get(PageKey $key): ?PageEntry
         {
-            $refused = false;
-
-            return ++$this->looks === 1 ? null : $this->files->get($key, $refused);
+            return ++$this->looks === 1 ? null : $this->files->get($key);
         }
 
         public function stale(PageKey $key): ?PageEntry
@@ -224,6 +222,16 @@ it('looks again inside the lock, and answers from a page stored between the firs
             return $this->files->lock($key, $seconds);
         }
 
+        public function refuse(PageKey $key, int $seconds): void
+        {
+            $this->files->refuse($key, $seconds);
+        }
+
+        public function refused(PageKey $key): bool
+        {
+            return $this->files->refused($key);
+        }
+
         public function keys(array $tags, int $limit): array
         {
             return [];
@@ -249,9 +257,8 @@ it('gives a HEAD neither a lock nor a wait: its page is never stored', function 
 
     Sleep::assertNeverSlept();
     $key = PageKey::of(Request::create('/big-story/')) ?? throw new LogicException('No key.');
-    $refused = false;
-    expect(app(PageStore::class)->get($key, $refused))->toBeNull()
-        ->and($refused)->toBeFalse();
+    expect(app(PageStore::class)->get($key))->toBeNull()
+        ->and(app(PageStore::class)->refused($key))->toBeFalse();
 });
 
 it('never looks up, locks or waits for an address the router answers itself (D4)', function (): void {
@@ -285,14 +292,24 @@ it('takes each page\'s lock from the store that keeps its pages, so servers that
             return $this->files->lock($key, $seconds);
         }
 
+        public function refuse(PageKey $key, int $seconds): void
+        {
+            $this->files->refuse($key, $seconds);
+        }
+
+        public function refused(PageKey $key): bool
+        {
+            return $this->files->refused($key);
+        }
+
         public function keys(array $tags, int $limit): array
         {
             return [];
         }
 
-        public function get(PageKey $key, bool &$refused = false): ?PageEntry
+        public function get(PageKey $key): ?PageEntry
         {
-            return $this->files->get($key, $refused);
+            return $this->files->get($key);
         }
 
         public function stale(PageKey $key): ?PageEntry

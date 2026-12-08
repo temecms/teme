@@ -49,6 +49,9 @@ final readonly class FilePageStore implements PageStore
 
     private const string SET_ASIDE = '.stale';
 
+    /** The suffix of the note that a page won't be stored (refuse()). */
+    private const string REFUSED = '.refused';
+
     /** The file in the store's folder that holds its name. */
     private const string MARKER = '.teme-folder';
 
@@ -64,19 +67,44 @@ final readonly class FilePageStore implements PageStore
         private ?StaticPages $staticPages = null,
     ) {}
 
-    public function get(PageKey $key, bool &$refused = false): ?PageEntry
+    public function get(PageKey $key): ?PageEntry
     {
-        $entry = $this->read($this->pathOf($key->url), $key->url);
-        $refused = $entry?->isRefusal() === true && ! $entry->expired(now()->getTimestamp());
-
-        return $entry?->isRefusal() === true ? null : $entry;
+        return $this->read($this->pathOf($key->url), $key->url);
     }
 
     public function stale(PageKey $key): ?PageEntry
     {
-        $entry = $this->read($this->pathFor(self::hashOf($key->url), self::SET_ASIDE), $key->url);
+        return $this->read($this->pathFor(self::hashOf($key->url), self::SET_ASIDE), $key->url);
+    }
 
-        return $entry?->isRefusal() === true ? null : $entry;
+    public function refuse(PageKey $key, int $seconds): void
+    {
+        $path = $this->pathFor(self::hashOf($key->url), self::REFUSED);
+
+        $this->files->ensureDirectoryExists(dirname($path));
+        $this->files->replace($path, (string) (now()->getTimestamp() + $seconds));
+    }
+
+    /**
+     * Whether a live note from refuse() sits beside the page. A note whose
+     * time has passed is removed here, the one place that reads it.
+     */
+    public function refused(PageKey $key): bool
+    {
+        $path = $this->pathFor(self::hashOf($key->url), self::REFUSED);
+        $until = @file_get_contents($path);
+
+        if ($until === false) {
+            return false;
+        }
+
+        if ((int) $until > now()->getTimestamp()) {
+            return true;
+        }
+
+        $this->files->delete($path);
+
+        return false;
     }
 
     /**
@@ -121,8 +149,9 @@ final readonly class FilePageStore implements PageStore
         $this->files->ensureDirectoryExists(dirname($path));
         $this->files->replace($path, $entry->storedLine()."\n".$entry->body);
 
-        // The page stored again replaces the copy a change set aside.
-        $this->files->delete($this->pathFor($hash, self::SET_ASIDE));
+        // The page stored again replaces the copy a change set aside, and
+        // any note that it wouldn't be stored.
+        $this->files->delete([$this->pathFor($hash, self::SET_ASIDE), $this->pathFor($hash, self::REFUSED)]);
 
         try {
             $expiresAt = self::at($entry->expiresAt);
@@ -277,7 +306,7 @@ final readonly class FilePageStore implements PageStore
         $hash = self::hashOf($key);
 
         DB::table('page_cache_tags')->where('entry', $hash)->delete();
-        $this->files->delete([$this->pathFor($hash), $this->pathFor($hash, self::SET_ASIDE)]);
+        $this->files->delete([$this->pathFor($hash), $this->pathFor($hash, self::SET_ASIDE), $this->pathFor($hash, self::REFUSED)]);
         $this->staticPages?->forget($key);
     }
 

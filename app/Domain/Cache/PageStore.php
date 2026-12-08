@@ -20,10 +20,9 @@ interface PageStore
 {
     /**
      * The page stored under this key, expired or not, or null when there is
-     * none or it can't be read. A refusal marker returns null and sets
-     * $refused while it lives; it is never returned as a page.
+     * none or it can't be read.
      */
-    public function get(PageKey $key, bool &$refused = false): ?PageEntry;
+    public function get(PageKey $key): ?PageEntry;
 
     /**
      * The copy of the page set aside under this key, or null: a page one of
@@ -35,7 +34,6 @@ interface PageStore
     /**
      * Stores the page under its key, replacing any page there, and records
      * its tags, of which it needs at least one: they are how it is found again.
-     * A refusal marker uses the same key and expiry; a later page replaces it.
      */
     public function put(PageEntry $entry): void;
 
@@ -93,4 +91,17 @@ interface PageStore
      * pages: every server that shares the pages shares their locks.
      */
     public function lock(PageKey $key, int $seconds): Lock;
+
+    /**
+     * Notes for this many seconds that the page at this key won't be
+     * stored, so readers waiting for it stop at once. The note lives apart
+     * from the page and its copy set aside, and never touches either.
+     */
+    public function refuse(PageKey $key, int $seconds): void;
+
+    /**
+     * Whether a note from refuse() is still live for this key. Asked while
+     * waiting, so it reads where the pages are, never the database.
+     */
+    public function refused(PageKey $key): bool;
 }

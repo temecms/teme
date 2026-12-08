@@ -285,32 +285,30 @@ final readonly class PageCache
     /**
      * Waits up to LOCK_WAIT seconds for the page another request is drawing,
      * looking in the store every WAIT_STEP milliseconds, and returns it once
-     * stored, or null when a refusal marker arrives or the wait expires.
-     * It looks at the store, never at the lock, so waiting reads nothing
-     * from the database. It counts its looks rather than the clock, so a
-     * frozen clock can't keep it waiting.
+     * stored, or null when it never comes or the drawing request noted that
+     * it won't be stored. It looks at the store, never at the lock, so
+     * waiting reads nothing from the database. It counts its looks rather
+     * than the clock, so a frozen clock can't keep it waiting.
      */
     public function waitFor(PageKey $key): ?PageEntry
     {
         for ($looks = intdiv(self::LOCK_WAIT * 1000, self::WAIT_STEP); $looks > 0; $looks--) {
             Sleep::for(self::WAIT_STEP)->milliseconds();
 
-            $refused = false;
+            $entry = $this->find($key, now()->getTimestamp());
+
+            if ($entry !== null) {
+                return $entry;
+            }
 
             try {
-                $entry = $this->store->get($key, $refused);
+                if ($this->store->refused($key)) {
+                    return null;
+                }
             } catch (Throwable $failure) {
                 report($failure);
 
                 return null;
-            }
-
-            if ($refused) {
-                return null;
-            }
-
-            if ($entry !== null && ! $entry->expired(now()->getTimestamp())) {
-                return $entry;
             }
         }
 
@@ -412,11 +410,15 @@ final readonly class PageCache
         return $this->described($response, 'MISS', $entry, $now, $entry->remaining($now));
     }
 
-    /** Tells waiters no page is coming, without keeping any of the refused response. */
+    /**
+     * Tells the readers waiting for this page that it won't come, so they
+     * draw it themselves at once. The note lives apart from the page, so a
+     * copy set aside or a page just expired is still there to serve.
+     */
     private function refused(PageKey $key, Response $response, string $reason): Response
     {
         try {
-            $this->store->put(PageEntry::refusal($key, now()->getTimestamp(), self::LOCK_WAIT));
+            $this->store->refuse($key, self::LOCK_WAIT);
         } catch (Throwable $failure) {
             report($failure);
         }

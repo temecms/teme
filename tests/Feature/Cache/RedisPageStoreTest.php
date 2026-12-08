@@ -31,45 +31,36 @@ beforeEach(function (): void {
 
 afterEach(fn () => cacheOffValkey($this->prefix ?? null));
 
-it('keeps a refusal marker out of pages and replaces it when a page is stored', function (): void {
-    $request = Request::create('/uncacheable/');
+it('notes a refused page apart from it, so its copy set aside survives and waiters stop at once', function (): void {
+    cachePage('/front/', '<p>The front page as it was</p>', tags: [PageTags::url('/front/'), 'list:post']);
+    app(PageStore::class)->markStale(['list:post'], now()->getTimestamp() + 300);
+    $request = Request::create('/front/');
     $key = PageKey::of($request) ?? throw new LogicException('No key.');
     $cache = app(PageCache::class);
-    $store = app(PageStore::class);
     $cache->beginDrawing();
-    $cache->keep($key, $request, new Response('Private content', 200, ['Cache-Control' => 'private']), now()->getTimestamp());
-    $refused = false;
-    Sleep::fake(syncWithCarbon: true);
+    $cache->keep($key, $request, new Response('<p>Down for a moment</p>', 200, ['Content-Type' => 'text/html', 'Cache-Control' => 'private']), now()->getTimestamp());
+    Sleep::fake();
 
-    expect($store->get($key, $refused))->toBeNull()
-        ->and($refused)->toBeTrue()
-        ->and($cache->find($key, now()->getTimestamp()))->toBeNull()
-        ->and($cache->staleCopy($key, now()->getTimestamp()))->toBeNull()
+    expect(app(PageStore::class)->refused($key))->toBeTrue()
+        ->and(app(PageStore::class)->get($key))->toBeNull()
+        ->and(cacheSetAside('/front/')?->body)->toBe('<p>The front page as it was</p>')
+        ->and($cache->staleCopy($key, now()->getTimestamp())?->body)->toBe('<p>The front page as it was</p>')
         ->and($cache->waitFor($key))->toBeNull();
     Sleep::assertSleptTimes(1);
 
-    cachePage('/uncacheable/', '<p>Public content</p>');
+    cachePage('/front/', '<p>The front page now</p>');
 
-    expect($store->get($key, $refused)?->body)->toBe('<p>Public content</p>')
-        ->and($refused)->toBeFalse();
+    expect(app(PageStore::class)->refused($key))->toBeFalse()
+        ->and(app(PageStore::class)->get($key)?->body)->toBe('<p>The front page now</p>');
 });
 
-it('expires a refusal marker after the lock wait without a stale grace period', function (): void {
-    $request = Request::create('/uncacheable/');
-    $key = PageKey::of($request) ?? throw new LogicException('No key.');
-    $cache = app(PageCache::class);
-    $cache->beginDrawing();
-    $cache->keep($key, $request, new Response('Private content', 200, ['Cache-Control' => 'private']), now()->getTimestamp());
-    $page = $this->prefix.'0:page:'.hash('sha256', $key->url);
+it('lets a refusal note lapse after the lock wait', function (): void {
+    $key = PageKey::of(Request::create('/uncacheable/')) ?? throw new LogicException('No key.');
+    app(PageStore::class)->refuse($key, PageCache::LOCK_WAIT);
+    $note = $this->prefix.'0:refused:'.hash('sha256', $key->url);
 
-    expect($this->valkey->ttl($page))->toBeGreaterThan(0)->toBeLessThanOrEqual(PageCache::LOCK_WAIT);
-
-    $this->travel(PageCache::LOCK_WAIT)->seconds();
-    $refused = true;
-
-    expect(app(PageStore::class)->get($key, $refused))->toBeNull()
-        ->and($refused)->toBeFalse()
-        ->and($cache->staleCopy($key, now()->getTimestamp()))->toBeNull();
+    expect(app(PageStore::class)->refused($key))->toBeTrue()
+        ->and($this->valkey->ttl($note))->toBeGreaterThan(0)->toBeLessThanOrEqual(PageCache::LOCK_WAIT);
 });
 
 it('keeps a page as its JSON line and its HTML, strings no client serializes (rule 4)', function (): void {

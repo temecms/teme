@@ -83,10 +83,8 @@ beforeEach(function (): void {
     {
         public function __construct(private ArrayObject $purged) {}
 
-        public function get(PageKey $key, bool &$refused = false): ?PageEntry
+        public function get(PageKey $key): ?PageEntry
         {
-            $refused = false;
-
             return null;
         }
 
@@ -130,6 +128,13 @@ beforeEach(function (): void {
         public function lock(PageKey $key, int $seconds): Lock
         {
             return new NoLock($key->lockName(), $seconds);
+        }
+
+        public function refuse(PageKey $key, int $seconds): void {}
+
+        public function refused(PageKey $key): bool
+        {
+            return false;
         }
 
         public function keys(array $tags, int $limit): array
