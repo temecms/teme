@@ -4,7 +4,7 @@
  * What MoveToStage needs: the draft, the stage to move it to, and who moves it.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

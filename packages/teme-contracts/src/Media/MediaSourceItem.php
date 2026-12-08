@@ -4,7 +4,7 @@
  * One item in a media source's search results.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -16,7 +16,7 @@ namespace Teme\Contracts\Media;
  * One item in a media source's search results. Its thumbnail is fetched by
  * Teme, from a host the plugin's consent covers.
  *
- * @since next
+ * @since 1.20.0
  */
 final readonly class MediaSourceItem
 {
@@ -29,7 +29,7 @@ final readonly class MediaSourceItem
      * @param  string  $credit  who made it, if the source says
      * @param  string  $licence  the licence it is under, if the source says
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         public string $id,

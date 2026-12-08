@@ -4,7 +4,7 @@
  * One plugin's settings, handed over in a run, and what became of them.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

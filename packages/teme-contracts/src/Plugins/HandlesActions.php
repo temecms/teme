@@ -4,7 +4,7 @@
  * Implemented by a plugin's own class when other plugins may ask it to act.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -18,14 +18,14 @@ namespace Teme\Contracts\Plugins;
  * one of the declared actions, only after every check has passed. It answers
  * within two seconds; longer work is queued by the plugin itself as a job.
  *
- * @since next
+ * @since 1.20.0
  */
 interface HandlesActions
 {
     /**
      * Acts, or refuses with a reason.
      *
-     * @since next
+     * @since 1.20.0
      */
     public function handle(ActionRequest $request): ActionAnswer;
 }

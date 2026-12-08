@@ -5,7 +5,7 @@
  * that holds hooks.listen-plugins, for every plugin at once.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ namespace Teme\Contracts\Hooks;
  * a collect, and only the plain values the hook declares. Sent after the
  * change is saved.
  *
- * @since next
+ * @since 1.20.0
  */
 #[HookContract(capability: 'hooks.listen-plugins')]
 final readonly class PluginHookEvent implements Notification
@@ -29,7 +29,7 @@ final readonly class PluginHookEvent implements Notification
     /**
      * The name a plugin gives `Hooks::on()` to hear every plugin's announcements.
      *
-     * @since next
+     * @since 1.20.0
      */
     public const string ALL = 'plugin:*';
 
@@ -38,7 +38,7 @@ final readonly class PluginHookEvent implements Notification
      * @param  string  $hook  the hook's short name, as the plugin declares it
      * @param  array<string, mixed>  $payload  the hook's public values, as plain values
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         public string $plugin,

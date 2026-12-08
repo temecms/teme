@@ -219,7 +219,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ContentWriter::class, '1.0.0', ['unpublish' => '1.3.0']],
     [NewItem::class, '1.0.0'],
     [ItemChanges::class, '1.0.0'],
-    [WriteRefused::class, '1.0.0', ['__construct' => 'next']],
+    [WriteRefused::class, '1.0.0', ['__construct' => '1.20.0']],
     [MediaWriter::class, '1.0.0'],
     [HasListColumns::class, '1.0.0'],
     [ListColumn::class, '1.0.0'],
@@ -333,12 +333,12 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SiteEmbeddings::class, '1.19.0'],
     [AiEmbed::class, '1.19.0'],
     [AiEmbeddings::class, '1.19.0'],
-    [PluginActions::class, 'next'],
-    [HandlesActions::class, 'next'],
-    [ActionRequest::class, 'next'],
-    [ActionAnswer::class, 'next'],
-    [PluginHookEvent::class, 'next'],
-    [ReportsOptions::class, 'next'],
+    [PluginActions::class, '1.20.0'],
+    [HandlesActions::class, '1.20.0'],
+    [ActionRequest::class, '1.20.0'],
+    [ActionAnswer::class, '1.20.0'],
+    [PluginHookEvent::class, '1.20.0'],
+    [ReportsOptions::class, '1.20.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

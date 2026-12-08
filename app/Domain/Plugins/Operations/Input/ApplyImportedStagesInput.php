@@ -4,7 +4,7 @@
  * What ApplyImportedStages needs: the plugin whose `imports.statuses` to apply, and who asks.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

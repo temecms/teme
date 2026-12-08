@@ -355,7 +355,7 @@ final readonly class Consent
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.20.0
      */
     public static function asksAdded(array $consent, Manifest $manifest): array
     {
