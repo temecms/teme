@@ -28,6 +28,7 @@ use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\Taxonomy;
 use App\Domain\Types\TaxonomyRegistry;
+use App\Domain\Updates\Queries\UpdateState;
 use App\Domain\Users\Queries\CurrentUserData;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -110,6 +111,8 @@ final class HandleInertiaRequests extends Middleware
 
                 return [...app(TrackedJobList::class)->countsFor((int) $user->getAuthIdentifier()), 'unread' => app(InboxFor::class)->unread($user)];
             },
+            // How many releases wait for this site, for the count on Tools › Updates; only for someone who may update (issue 1002).
+            'updatesWaiting' => fn (): int => $request->user()?->can('updates.manage') === true ? count(app(UpdateState::class)->newerSummaries()) : 0,
             'contentTypes' => $userId === null ? [] : $this->contentTypes($request),
             'taxonomies' => $userId === null ? [] : $this->taxonomies(),
             // The signed-in person's own preferences, defaults applied: every
