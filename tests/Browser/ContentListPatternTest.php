@@ -433,7 +433,25 @@ it('reads Page 1 of 2 on a phone', function (): void {
     $page = cmSignIn($this->editor)->resize(375, 812)->navigate('/admin/posts');
 
     cmWaitUntil($page, "document.querySelector('[aria-label=\"Pages\"]') !== null")
-        ->assertScript("document.querySelector('[aria-label=\"Pages\"]').innerText.includes('Page 1 of 2')", true);
+        ->assertScript("document.querySelector('[data-test=\"pager-phone\"]').innerText.includes('of 2') && document.querySelector('[data-test=\"pager-phone\"] input').value === '1'", true);
+});
+
+it('goes to a typed page on Enter, and takes a number past the last to the last page', function (): void {
+    $page = cmSignIn($this->editor)->navigate('/admin/posts');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"pager-go-to\"] input') !== null");
+    $page->click('[data-test="pager-go-to"] input');
+    $page->keys('[data-test="pager-go-to"] input', '2');
+    $page->keys('[data-test="pager-go-to"] input', 'Enter');
+    cmWaitUntil($page, "new URLSearchParams(location.search).get('page') === '2'");
+    $page->assertSee('26 to 30 of 30');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"pager-go-to\"] input') !== null");
+    $page->click('[data-test="pager-go-to"] input');
+    $page->keys('[data-test="pager-go-to"] input', '9');
+    $page->keys('[data-test="pager-go-to"] input', '9');
+    $page->keys('[data-test="pager-go-to"] input', 'Enter');
+    cmWaitUntil($page, "new URLSearchParams(location.search).get('page') === '2' && document.querySelector('[aria-label=\"Pages\"] [aria-current=\"page\"]')?.textContent.trim() === '2'");
 });
 
 it('reaches everything at 320 pixels with nothing clipped and no sideways page scroll', function (): void {

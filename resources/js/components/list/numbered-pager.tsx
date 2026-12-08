@@ -1,9 +1,14 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
 import type { ListPages } from '@/types/list-pages';
+
+/** The most rows a numbered page may skip, as the server holds it (ListPages::ROW_CAP). */
+const ROW_CAP = 100_000;
 
 /** How many steps past the cap the address says this page is, from the pager's own `past`; 0 on a numbered page. */
 function stepsPastCap(url: string): number {
@@ -39,19 +44,18 @@ export function numbersFor(current: number, last: number): (number | null)[] {
 
 /**
  * A list's numbered pager (I-3421; docs/architecture/design-system.md,
- * section 4.26): where the rows sit, then Previous, the page numbers and
- * Next. The count stops at the cap, so the last number reads "50+" when more
- * lie beyond; past it, Previous and Next page by keyset. On a phone, Previous,
- * "Page 3 of 50+" and Next. Every link keeps the list's other query values.
+ * section 4.26): where the rows sit, then Previous, the page numbers, Next
+ * and a "Go to" box. Every page is numbered to the last; the count stops at
+ * the row cap, so the total and the last number read "100,000+" and "5,000+"
+ * when more lie beyond, and past it Previous and Next page by keyset. On a
+ * phone, Previous, "Page [3] of 736" with an editable box, and Next. Every
+ * link keeps the list's other query values.
  */
 export function NumberedPager({
     pages,
-    perPage,
     href,
 }: {
     pages: ListPages;
-    /** Rows per page, for "of more than 2,500". */
-    perPage: number;
     /** The list's address with these values added to the ones it keeps. */
     href: (query: Record<string, string>) => string;
 }) {
@@ -90,10 +94,10 @@ export function NumberedPager({
                     to: pages.to.toLocaleString(),
                     total: pages.total.toLocaleString(),
                 })
-              : __(':from to :to of more than :most', {
+              : __(':from to :to of :total+', {
                     from: pages.from.toLocaleString(),
                     to: pages.to.toLocaleString(),
-                    most: (last * perPage).toLocaleString(),
+                    total: ROW_CAP.toLocaleString(),
                 });
 
     if (page === 1 && last === 1 && !more && pages.from === null) {
@@ -125,12 +129,17 @@ export function NumberedPager({
                     <>
                         <span
                             data-test="pager-phone"
-                            className="text-small text-ink-2 px-2 tabular-nums sm:hidden"
+                            className="text-small text-ink-2 flex items-center gap-2 px-2 tabular-nums sm:hidden"
                         >
-                            {__('Page :page of :last', {
-                                page: page.toLocaleString(),
-                                last: lastLabel,
-                            })}
+                            {__('Page')}
+                            <PageBox
+                                key={page}
+                                page={page}
+                                last={last}
+                                href={href}
+                                label={__('Page number')}
+                            />
+                            {__('of :last', { last: lastLabel })}
                         </span>
                         <ol className="hidden items-center gap-1 sm:flex">
                             {numbersFor(page, last).map((number, at) =>
@@ -191,6 +200,21 @@ export function NumberedPager({
                     label={__('Next page')}
                     icon={<ChevronRight aria-hidden="true" />}
                 />
+                {page !== null && (
+                    <label
+                        data-test="pager-go-to"
+                        className="text-small text-ink-3 ms-3 hidden items-center gap-2 sm:flex"
+                    >
+                        {__('Go to')}
+                        <PageBox
+                            key={page}
+                            page={null}
+                            last={last}
+                            href={href}
+                            label={__('Go to page')}
+                        />
+                    </label>
+                )}
             </nav>
         </div>
     );
@@ -222,5 +246,56 @@ function Step({
                 {icon}
             </Link>
         </Button>
+    );
+}
+
+/**
+ * A small numeric box for a page number: Enter goes to that page, and a
+ * number past the last goes to the last. On a phone it holds the current
+ * page; beside the numbers it starts empty.
+ */
+function PageBox({
+    page,
+    last,
+    href,
+    label,
+}: {
+    page: number | null;
+    last: number;
+    href: (query: Record<string, string>) => string;
+    label: string;
+}) {
+    const [value, setValue] = useState(page === null ? '' : String(page));
+
+    const go = () => {
+        const number = Number.parseInt(value, 10);
+
+        if (!Number.isFinite(number) || number < 1 || number === page) {
+            setValue(page === null ? '' : String(page));
+
+            return;
+        }
+
+        router.visit(href({ page: String(Math.min(number, last)) }));
+    };
+
+    return (
+        <Input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            aria-label={label}
+            value={value}
+            onChange={(event) =>
+                setValue(event.target.value.replace(/\D/g, '').slice(0, 6))
+            }
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    go();
+                }
+            }}
+            className="h-8 w-14 px-2 text-center tabular-nums"
+        />
     );
 }

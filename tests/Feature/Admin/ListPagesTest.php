@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -39,6 +40,27 @@ function clPosts(User $author, int $count, string $prefix = 'Post'): void
         ->create(['author_id' => $author->id, 'author_sort' => mb_strtolower((string) $author->name)]);
 }
 
+/**
+ * Many posts in one statement: each copies a template post and takes its own
+ * id, slug, title and update time, the higher numbers newer. For lists past
+ * the row cap, where the factory would take minutes.
+ */
+function clBulkPosts(User $author, int $count, string $prefix = 'Match'): void
+{
+    $template = Content::factory()->create(['author_id' => $author->id, 'author_sort' => mb_strtolower((string) $author->name), 'title' => 'Template', 'slug' => 'template']);
+    $columns = Schema::getColumnListing('contents');
+    $own = [
+        'id' => "lpad((900000000 + g)::text, 26, '0')",
+        'slug' => "lower('{$prefix}') || '-' || lpad(g::text, 6, '0')",
+        'title' => "'{$prefix} ' || lpad(g::text, 6, '0')",
+        'updated_at' => "now() - ((? - g) || ' seconds')::interval",
+    ];
+    $select = implode(', ', array_map(fn (string $column): string => $own[$column] ?? "t.{$column}", $columns));
+
+    DB::statement('INSERT INTO contents ('.implode(', ', $columns).") SELECT {$select} FROM contents t, generate_series(1, ?) g WHERE t.id = ?", [$count + 1, $count, $template->id]);
+    Content::query()->whereKey($template->id)->forceDelete();
+}
+
 it('numbers the pages of an unfiltered list and gives its exact total from the view count', function (): void {
     foreach (range(1, 60) as $n) {
         $this->travel(1)->minutes();
@@ -57,17 +79,17 @@ it('numbers the pages of an unfiltered list and gives its exact total from the v
         ->and($third['paging'])->toMatchArray(['number' => 3, 'from' => 51, 'to' => 60, 'total' => 60]);
 });
 
-it('caps the count of a filtered list at fifty pages', function (): void {
-    clPosts($this->editor, 1300, 'Match');
+it('caps the count of a filtered list at the row cap', function (): void {
+    clBulkPosts($this->editor, 100_050);
 
     DB::flushQueryLog();
     DB::enableQueryLog();
     $props = ($this->props)('/admin/posts?search=match');
     $counts = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'as "capped"'));
 
-    expect($props['paging'])->toMatchArray(['number' => 1, 'last' => 50, 'more' => true, 'total' => null])
+    expect($props['paging'])->toMatchArray(['number' => 1, 'last' => 4000, 'more' => true, 'total' => null])
         ->and($counts)->toHaveCount(1)
-        ->and(array_values($counts)[0])->toContain('limit 1251');
+        ->and(array_values($counts)[0])->toContain('limit 100001');
 });
 
 it('gives a filtered list under the cap its exact total', function (): void {
@@ -78,7 +100,7 @@ it('gives a filtered list under the cap its exact total', function (): void {
 });
 
 it('goes past the cap by keyset, with the same number of queries on every page', function (): void {
-    clPosts($this->editor, 1300, 'Match');
+    clBulkPosts($this->editor, 100_050);
 
     $page = fn (array $arguments): array => app(ContentList::class)->page(new ContentListRequest(...array_merge(
         ['type' => 'post', 'search' => 'match', 'perPage' => 25, 'viewerId' => $this->editor->id],
@@ -92,31 +114,31 @@ it('goes past the cap by keyset, with the same number of queries on every page',
         return count(DB::getQueryLog());
     };
 
-    $fiftieth = $page(['page' => 50]);
+    $lastNumbered = $page(['page' => 4000]);
 
-    expect($fiftieth['paging']['number'])->toBe(50)
-        ->and($fiftieth['paging']['more'])->toBeTrue()
-        ->and($fiftieth['paging']['older'])->not->toBeNull();
+    expect($lastNumbered['paging']['number'])->toBe(4000)
+        ->and($lastNumbered['paging']['more'])->toBeTrue()
+        ->and($lastNumbered['paging']['older'])->not->toBeNull();
 
-    $past = $page(['after' => $fiftieth['paging']['older']]);
+    $past = $page(['after' => $lastNumbered['paging']['older']]);
 
     expect($past['rows'])->toHaveCount(25)
-        ->and($past['rows'][0]['title'])->toBe('Match 0050')
+        ->and($past['rows'][0]['title'])->toBe('Match 000050')
         ->and($past['paging']['number'])->toBeNull()
         ->and($past['paging']['from'])->toBeNull();
 
-    expect($queries(['page' => 50]))->toBe($queries([]))
-        ->and($queries(['after' => $fiftieth['paging']['older']]))->toBe($queries([]));
+    expect($queries(['page' => 4000]))->toBe($queries([]))
+        ->and($queries(['after' => $lastNumbered['paging']['older']]))->toBe($queries([]));
 });
 
-it('reads anything but 1 to 50 as page 1', function (string $page): void {
+it('reads anything but a whole number of up to six digits as page 1', function (string $page): void {
     clPosts($this->editor, 30);
 
     $props = ($this->props)("/admin/posts?page={$page}");
 
     expect($props['paging']['number'])->toBe(1)
         ->and($props['rows'][0]['title'])->toBe('Post 0030');
-})->with(['0', '51', 'x']);
+})->with(['0', '1234567', 'x']);
 
 it('numbers comments the same way', function (): void {
     $item = lifecycleDraft($this->editor, 'Commented');
@@ -159,4 +181,24 @@ it('lists nothing it should not on a deep page', function (): void {
             ->has('rows', 5)
             ->where('rows', fn ($rows): bool => collect($rows)->every(fn (array $row): bool => $row['authorId'] === $author->id))
             ->where('paging.number', 2));
+});
+
+it('reads page 300 of a 14,700-row list by offset, and takes a page past the last to the last', function (): void {
+    clBulkPosts($this->editor, 14_700);
+
+    $page = fn (array $arguments): array => app(ContentList::class)->page(new ContentListRequest(...array_merge(
+        ['type' => 'post', 'search' => 'match', 'perPage' => 25, 'viewerId' => $this->editor->id],
+        $arguments,
+    )));
+
+    $middle = $page(['page' => 300]);
+
+    expect($middle['paging'])->toMatchArray(['number' => 300, 'last' => 588, 'from' => 7476, 'to' => 7500, 'total' => 14_700])
+        ->and($middle['rows'][0]['title'])->toBe('Match 007225')
+        ->and($middle['rows'][24]['title'])->toBe('Match 007201');
+
+    $beyond = $page(['page' => 99_999]);
+
+    expect($beyond['paging'])->toMatchArray(['number' => 588, 'from' => 14_676, 'to' => 14_700])
+        ->and($beyond['rows'])->toHaveCount(25);
 });
