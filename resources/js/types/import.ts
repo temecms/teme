@@ -305,6 +305,61 @@ export type ImportResume = {
     run: string | null;
 };
 
+/** One step of a run on the import timeline, with what its phase log says of it. */
+export type TimelineStep = {
+    key: string;
+    label: string;
+    state: 'done' | 'now' | 'next' | 'stopped';
+    /** Seconds the step took, or has taken so far; null when it has not started or was not timed. */
+    seconds: number | null;
+    done: number | null;
+    total: number | null;
+    /** Seconds left, once enough is done to work it out. */
+    secondsLeft: number | null;
+    /** The step has a total but too little done to tell the time left. */
+    estimating: boolean;
+};
+
+/** One run's block on the import timeline. */
+export type TimelineBlock = {
+    id: string;
+    title: string;
+    runLabel: string;
+    state: 'running' | 'stopped' | 'finished';
+    stateLabel: string;
+    seconds: number;
+    stopMessage: string | null;
+    /** For a picture pass: the posts that still show pictures from the old site. */
+    waiting: number | null;
+    steps: TimelineStep[];
+};
+
+/** The import page's timeline: four figures, a block per run, and the whole import's table. */
+export type ImportTimeline = {
+    figures: {
+        imported: number;
+        warnings: number;
+        failed: number;
+        left: {
+            state: 'none' | 'working-out' | 'time';
+            seconds: number | null;
+        };
+    };
+    blocks: TimelineBlock[];
+    whole: {
+        runs: {
+            id: string;
+            label: string;
+            state: 'running' | 'stopped' | 'finished';
+            stateLabel: string;
+            counts: ImportCounts;
+            href: string;
+        }[];
+        everything: string;
+        attention: string;
+    };
+};
+
 export type ImportShowPage = {
     site: ImportSite;
     step: ImportStep;
@@ -316,6 +371,7 @@ export type ImportShowPage = {
     latest: boolean;
     runs: ImportRunRow[];
     report: RunReport | null;
+    timeline: ImportTimeline | null;
     downloads: { everything: string; attention: string } | null;
     /** Carry on or catch-up after the password: POST once; null when none. */
     resume: ImportResume | null;
