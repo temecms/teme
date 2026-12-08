@@ -20,6 +20,7 @@ import {
     savedSentence,
     useMediaSaver,
 } from '@/components/media/attachment-fields';
+import { FileAddress } from '@/components/media/file-address';
 import { FocalPoint } from '@/components/media/focal-point';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -565,11 +566,11 @@ function DetailBody({
                     onLeave={saver.saveNow}
                 />
             ) : item.kind === 'image' ? (
-                <p className="text-small text-ink-2">
-                    {item.processing === 'failed'
-                        ? __('Teme couldn’t make this image’s sizes.')
-                        : __('Preparing the preview…')}
-                </p>
+                item.processing === 'failed' && (
+                    <p className="text-small text-ink-2">
+                        {__('Teme couldn’t make this image’s sizes.')}
+                    </p>
+                )
             ) : (
                 item.fileUrl && (
                     <Button asChild variant="neutral" size="sm">
@@ -604,6 +605,14 @@ function DetailBody({
                 </dd>
                 <dt className="text-ink-3">{__('Size')}</dt>
                 <dd>{size}</dd>
+                {item.fileAddress && (
+                    <>
+                        <dt className="text-ink-3">{__('File address')}</dt>
+                        <dd>
+                            <FileAddress address={item.fileAddress} />
+                        </dd>
+                    </>
+                )}
                 <dt className="text-ink-3">{__('Uploaded')}</dt>
                 <dd>
                     {item.uploaderName

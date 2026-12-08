@@ -24,7 +24,7 @@ use App\Domain\Themes\ActiveTheme;
 final readonly class ImageMarkup
 {
     /** The width the plain `src` aims for. */
-    private const int SRC_WIDTH = 1000;
+    private const int SRC_WIDTH = MediaVariants::SRC_WIDTH;
 
     public function __construct(
         private CardMedia $media,

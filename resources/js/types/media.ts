@@ -73,6 +73,8 @@ export type MediaDetailsData = MediaRow & {
     focalY: number;
     previewUrl: string | null;
     fileUrl: string | null;
+    /** The file's public address, for Copy: an image's widest copy (originals are private), else the file itself. */
+    fileAddress: string | null;
     processingError: string | null;
     workingUses: number;
     publishedUses: number;

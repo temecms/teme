@@ -22,6 +22,7 @@ use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Languages\SiteLanguages;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
 use App\Domain\Plugins\Area\AreaContexts;
@@ -231,7 +232,7 @@ final readonly class PanelReads
         return [
             'title' => (string) CellText::clean($preview->title, PanelPreview::MOST_TITLE),
             'description' => (string) CellText::clean($preview->description, PanelPreview::MOST_DESCRIPTION),
-            'picture' => $media === null ? null : MediaUrls::largest($media->variants, (string) $media->id),
+            'picture' => $media === null ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id),
             // The picture's own alt text, or empty: the title is already shown beside it.
             'alt' => $media === null ? '' : (string) CellText::clean((string) $media->alt, 200),
             'host' => is_string($host) ? $host : null,

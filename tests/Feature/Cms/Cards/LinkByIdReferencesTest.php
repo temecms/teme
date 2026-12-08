@@ -90,7 +90,7 @@ it('leaves a linked image out of the article’s image sitemap, which names the 
     ]);
 
     expect(refsUses($linked))->toBe([1, 1])
-        ->and(app(SitemapImages::class)->of([$article->id]))->toBe([$article->id => [url(MediaDisks::public()->url("{$shown->id}/v1/harbour-w1280.webp"))]]);
+        ->and(app(SitemapImages::class)->of([$article->id]))->toBe([$article->id => [url(MediaDisks::public()->url("{$shown->id}/v1/quay-w1600.webp"))]]);
 });
 
 it('records a file an Imported content card links to as a link, not as a picture the card shows, and leaves it out of the image sitemap', function (): void {
@@ -108,5 +108,5 @@ it('records a file an Imported content card links to as a link, not as a picture
         ->toBe(["media:{$shown->id}", "media:{$linked->id}", 'term:01k5z9p2qh7n3x4c8v6b0m1t2s'])
         ->and(DB::table('media_usages')->where('content_id', $article->id)->where('scope', 'published')->orderBy('ref')->pluck('ref')->all())
         ->toBe(["link:{$linked->id}", "node:{$card['attrs']['id']}:{$shown->id}"])
-        ->and(app(SitemapImages::class)->of([$article->id]))->toBe([$article->id => [url(MediaDisks::public()->url("{$shown->id}/v1/harbour-w1280.webp"))]]);
+        ->and(app(SitemapImages::class)->of([$article->id]))->toBe([$article->id => [url(MediaDisks::public()->url("{$shown->id}/v1/quay-w1600.webp"))]]);
 });

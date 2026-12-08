@@ -21,6 +21,7 @@ use App\Domain\Cache\PageTags;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Media\Exceptions\StaleMediaException;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
 use App\Domain\Media\Queries\ShareImageUse;
@@ -83,12 +84,14 @@ final class RecordMediaVariants extends BaseOperation
             return new RecordedVariants([]);
         }
 
-        $kept = array_column($input->variants, 'path');
-        $obsolete = array_values(array_diff(array_column($media->variants, 'path'), $kept));
+        // A copy made on request adds itself to the map; a full remake replaces it,
+        // and the paths it no longer names are returned for deletion.
+        $map = $input->merge ? [...(array) $media->variants, ...$input->variants] : $input->variants;
+        $obsolete = $input->merge ? [] : array_values(array_diff(array_column($media->variants, 'path'), array_column($map, 'path')));
 
         $media->forceFill([
-            'variants' => $input->variants,
-            'variant_set' => $input->variantSet,
+            'variants' => $map,
+            'variant_set' => $input->merge ? $media->variant_set : $input->variantSet,
             'processing' => 'ready',
             'processing_error' => null,
         ])->save();
@@ -96,15 +99,21 @@ final class RecordMediaVariants extends BaseOperation
         // A remake that began before the image was first used so lands
         // without its share images: make them now. Same for the
         // site icon's favicon sizes (issue 388).
-        $needsShare = ! isset($input->variants['social']) && ShareImageUse::wanted((string) $media->id);
-        $needsIcon = ! isset($input->variants['icon-32']) && SiteIconUse::wanted((string) $media->id);
+        $needsShare = ! isset($map['social']) && ShareImageUse::wanted((string) $media->id);
+        $needsIcon = ! isset($map['icon-32']) && SiteIconUse::wanted((string) $media->id);
 
         if ($needsShare || $needsIcon) {
-            GenerateMediaVariants::dispatch((string) $media->id, (int) $media->file_version, JobActor::of($input->actorId()), $input->usedBy)->afterCommit();
+            // On a site that makes copies on request, only the missing extras: the widths are made when asked for.
+            GenerateMediaVariants::dispatch((string) $media->id, (int) $media->file_version, JobActor::of($input->actorId()), $input->usedBy, MediaCopies::extraKeys($needsShare, $needsIcon))->afterCommit();
         }
 
-        // Each size is in the srcset of every page that draws it (I-263).
-        $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::MEDIA, (string) $media->id, [PageTags::media((string) $media->id)]));
+        // Each size is in the srcset of every page that draws it (I-263). A width or thumbnail made on
+        // request was already named by those pages, at the same address, so nothing changes for them.
+        $namedAlready = $input->merge && MediaCopies::onDemand() && array_filter(array_keys($input->variants), fn (string|int $key): bool => preg_match('/^(w\d+|thumb)$/', (string) $key) !== 1) === [];
+
+        if (! $namedAlready) {
+            $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::MEDIA, (string) $media->id, [PageTags::media((string) $media->id)]));
+        }
 
         return new RecordedVariants($obsolete);
     }

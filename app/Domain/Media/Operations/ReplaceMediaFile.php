@@ -20,7 +20,7 @@ use App\Domain\Hooks\Payloads;
 use App\Domain\Media\FileInspector;
 use App\Domain\Media\InspectedFile;
 use App\Domain\Media\Jobs\DeleteMediaFiles;
-use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\ReplaceMediaFileInput;
@@ -78,6 +78,7 @@ final class ReplaceMediaFile extends BaseOperation
         $path = StorageKeys::original($media->id, $version, $name, $file->extension);
         $disk = MediaDisks::forOriginal($file->kind);
         $old = $media->original_path;
+        $oldCopies = MediaCopies::onDemand() && $media->isImage() ? MediaCopies::pathsOf($media) : [];
 
         $stream = fopen($input->path, 'rb');
         $disk->writeStream($path, $stream);
@@ -99,7 +100,8 @@ final class ReplaceMediaFile extends BaseOperation
                 'width' => $file->width,
                 'height' => $file->height,
                 'animated' => $file->animated,
-                'processing' => $media->isImage() ? 'pending' : 'ready',
+                'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
+                ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
                 'processing_error' => null,
             ])->save();
         } catch (Throwable $exception) {
@@ -113,8 +115,12 @@ final class ReplaceMediaFile extends BaseOperation
 
         DeleteMediaFiles::dispatch([$media->isImage() ? 'originals' : 'public' => [$old]])->afterCommit();
 
+        if ($oldCopies !== []) {
+            DeleteMediaFiles::dispatch(['public' => $oldCopies])->afterCommit();
+        }
+
         if ($media->isImage()) {
-            GenerateMediaVariants::dispatch($media->id, $version, JobActor::of($input->actorId()))->afterCommit();
+            MediaCopies::queueWarmUp($media->id, $version, (int) $media->width, JobActor::of($input->actorId()));
         }
 
         $media->refresh();

@@ -265,7 +265,7 @@ export default function MediaImage({ item, place }: ImagePage) {
                         />
                     ) : (
                         <p className="text-small text-ink-2">
-                            {__('Preparing the preview…')}
+                            {__('Teme couldn’t make this image’s sizes.')}
                         </p>
                     )}
                     <div className="flex flex-wrap items-center gap-2">

@@ -46,21 +46,21 @@ it('keeps a long Chinese file name and title whole, cut only between characters'
         ->and(mb_check_encoding($media->original_filename, 'UTF-8'))->toBeTrue();
 });
 
-it('stores an image original privately and queues its variants', function (): void {
+it('stores an image original privately and warms up its thumbnail and most-used width', function (): void {
     $media = mediaUpload($this->author, mediaJpeg(1200, 800));
 
     expect($media->kind)->toBe('image')
         ->and($media->extension)->toBe('jpg')
         ->and($media->title)->toBe('Holiday')
         ->and([$media->width, $media->height])->toBe([1200, 800])
-        ->and($media->processing)->toBe('pending')
+        ->and($media->processing)->toBe('ready')
         ->and($media->original_path)->toBe("{$media->id}/v1/holiday.jpg")
         ->and($media->uploaded_by)->toBe($this->author->id)
         ->and(MediaCounts::all())->toBe(['image' => ['live' => 1]]);
 
     Storage::disk('media-originals')->assertExists($media->original_path);
     Storage::disk('media')->assertMissing($media->original_path);
-    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->mediaId === $media->id && $job->fileVersion === 1);
+    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->mediaId === $media->id && $job->fileVersion === 1 && $job->keys === ['w960', 'thumb']);
 });
 
 it('stores a document publicly, ready, with nothing queued', function (): void {

@@ -697,7 +697,7 @@ final class ContentList
             return [];
         }
 
-        $items = DB::table('media')->whereIn('id', $uses->pluck('id')->unique()->values()->all())->get(['id', 'title', 'variants'])->keyBy('id');
+        $items = DB::table('media')->whereIn('id', $uses->pluck('id')->unique()->values()->all())->get(['id', 'kind', 'title', 'variants', 'processing', 'file_version', 'name', 'extension', 'width', 'height'])->keyBy('id');
         $images = [];
 
         foreach ($uses as $contentId => $use) {
@@ -707,7 +707,7 @@ final class ContentList
                 $images[(string) $contentId] = [
                     'id' => (string) $item->id,
                     'title' => (string) $item->title,
-                    'thumbUrl' => MediaUrls::variant((array) json_decode((string) $item->variants, true), mediaId: (string) $item->id),
+                    'thumbUrl' => MediaUrls::thumbOf($item),
                     'alt' => $use['alt'] ?? null,
                     'decorative' => (bool) ($use['decorative'] ?? false),
                 ];

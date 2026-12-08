@@ -127,7 +127,7 @@ The public addresses of every public kind of item, category, tag and author, and
 
 ### Media
 
-Limits on the files people can upload, and the image widths Teme makes. Administrators change it.
+Limits on the files people can upload, the image widths Teme makes, and the format the copies are made in (**Copies in**). Administrators change it.
 
 ### People
 

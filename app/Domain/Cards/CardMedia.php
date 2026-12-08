@@ -20,6 +20,7 @@ namespace App\Domain\Cards;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Plugins\Images\ImageServices;
 use Carbon\CarbonImmutable;
@@ -115,17 +116,18 @@ final class CardMedia
         $images = app(ImageServices::class);
 
         foreach (DB::table('media')->whereIn('id', $ids)->whereNull('deleted_at')
-            ->get(['id', 'kind', 'mime_type', 'original_path', 'title', 'alt', 'width', 'height', 'variants', 'focal_x', 'focal_y', 'created_at']) as $item) {
+            ->get(['id', 'kind', 'mime_type', 'original_path', 'title', 'alt', 'width', 'height', 'variants', 'focal_x', 'focal_y', 'created_at', 'file_version', 'name', 'extension']) as $item) {
             $variants = [];
 
-            foreach ((array) json_decode((string) $item->variants, true) as $key => $variant) {
+            // Every width and the thumbnail are named before the copy exists: it is made when first asked for (issue 1012).
+            foreach (MediaCopies::forRow($item) as $key => $variant) {
                 $variants[(string) $key] = [
                     'path' => (string) $variant['path'],
                     // A plugin's image service may give the address (docs/guides/developers/plugins/image-service.md).
                     'url' => $images->address((string) $item->id, (string) $key, (string) $variant['path']),
                     'width' => (int) $variant['width'],
                     'height' => (int) $variant['height'],
-                    'bytes' => (int) ($variant['bytes'] ?? 0),
+                    'bytes' => (int) $variant['bytes'],
                 ];
             }
 

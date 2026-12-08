@@ -110,7 +110,7 @@ final class ImportMedia extends BaseOperation
             return ['mediaId' => (string) $existing, 'created' => false, 'written' => null];
         }
 
-        $media = $this->upload->execute(new UploadMediaInput($input->path, $input->filename, $input->actorId(), true, $input->sourceUrl));
+        $media = $this->upload->execute(new UploadMediaInput($input->path, $input->filename, $input->actorId(), true, $input->sourceUrl, null, false));
         $disk = MediaDisks::forOriginal($media->kind);
         $stored = $media->original_path;
 

@@ -47,6 +47,7 @@ final class SettingsPanels
         ],
         'media' => [
             ['title' => 'Uploads', 'description' => 'What people may add to the library.', 'keys' => ['max_upload_mb', 'max_megapixels']],
+            ['title' => 'Copies', 'description' => 'The smaller copies of each image, made the first time a page asks for them.', 'keys' => ['copy_format']],
             ['title' => 'Imports', 'description' => 'How an import from another site brings its media files.', 'keys' => ['import_downloads']],
         ],
         'people' => [

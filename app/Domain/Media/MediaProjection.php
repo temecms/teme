@@ -88,7 +88,7 @@ final class MediaProjection
             $lacking = DB::table('media')->whereIn('id', array_keys($shared))->where('kind', 'image')->whereNull('variants->social')->get(['id', 'file_version']);
 
             foreach ($lacking as $row) {
-                GenerateMediaVariants::dispatch((string) $row->id, (int) $row->file_version, JobActor::of($actorId), (string) $content->id)->afterCommit();
+                GenerateMediaVariants::dispatch((string) $row->id, (int) $row->file_version, JobActor::of($actorId), (string) $content->id, MediaCopies::extraKeys(true, false))->afterCommit();
             }
         }
     }

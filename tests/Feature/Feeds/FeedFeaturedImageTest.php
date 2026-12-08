@@ -8,6 +8,8 @@ use App\Domain\Feeds\FeedImage;
 use App\Domain\Feeds\FeedItem;
 use App\Domain\Feeds\FeedSubject;
 use App\Domain\Feeds\Rss2;
+use App\Domain\Media\Models\Media;
+use App\Domain\Media\StorageKeys;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
@@ -16,6 +18,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
+
+/** Makes the width a feed's lead picture uses, as the first reader's request for it does (issue 1012). */
+function feedMakeLeadCopy(Media $media): void
+{
+    test()->get('/storage/media/'.StorageKeys::variant($media->id, 1, $media->name, 'w1280'))->assertOk();
+}
 
 beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
@@ -28,6 +36,7 @@ beforeEach(function (): void {
 it('gives an item with a featured image an enclosure of its address, length in bytes and type, beside its media:content', function (): void {
     $media = pageImage($this->author, 1600, 900);
     pageArticle($this->author, 'With a picture', featured: $media);
+    feedMakeLeadCopy($media);
 
     $feed = ($this->site)();
     $image = $feed->items[0]->image;
@@ -77,7 +86,9 @@ it('does not repeat the featured image when the body already starts with it', fu
 
 it('puts no picture in the body of an excerpt feed, but still gives the enclosure', function (): void {
     cmSettings(['feed_content' => 'excerpt'], 'reading');
-    pageArticle($this->author, 'With a picture', featured: pageImage($this->author, 1600, 900));
+    $media = pageImage($this->author, 1600, 900);
+    pageArticle($this->author, 'With a picture', featured: $media);
+    feedMakeLeadCopy($media);
 
     $feed = ($this->site)();
     $xml = feedParse((new Rss2)->render($feed));

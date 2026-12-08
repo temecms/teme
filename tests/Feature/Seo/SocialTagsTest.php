@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Models\Media;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -37,7 +38,7 @@ beforeEach(function (): void {
     };
     // The file the card shows: the 1200×630 card once made, else the widest size (I-855).
     $this->served = function (Media $media): array {
-        $variants = $media->refresh()->variants;
+        $variants = MediaCopies::forModel($media->refresh());
         $widths = array_filter($variants, fn (string $key): bool => preg_match('/^w\d+$/', $key) === 1, ARRAY_FILTER_USE_KEY);
         uasort($widths, fn (array $a, array $b): int => $b['width'] <=> $a['width']);
 

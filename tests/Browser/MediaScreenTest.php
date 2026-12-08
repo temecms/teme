@@ -371,3 +371,26 @@ it('passes axe on the grid, the list, the details panel and sheet with the confi
         ->and($sheet['checked'])->toBeGreaterThan(0)
         ->and(($this->axeIn)($page, '[data-slot="dialog-content"]'))->toBe([]);
 })->with(['light', 'dark']);
+
+it('shows a file\'s address under its type and size, and Copy puts it on the clipboard for two seconds (issue 1007)', function (): void {
+    $page = cmSignIn($this->editor)->navigate('/admin/media');
+
+    // The page's clipboard is a stand-in that records what it was given.
+    $page->script("(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { window.__copied.push(text); return Promise.resolve(); } }, configurable: true }); })()");
+
+    cmWaitUntil($page->click('[role="option"]:has-text("fares")'), "document.querySelector('[data-test=\"media-file-address-field\"]') !== null");
+
+    $address = $page->script("document.querySelector('[data-test=\"media-file-address-field\"]').value");
+    $page->assertScript("document.querySelector('[data-test=\"media-file-address\"]').closest('dl') !== null")
+        ->assertScript("document.querySelector('[data-test=\"media-file-address-field\"]').readOnly === true")
+        ->click('[data-test="media-file-address-copy"]');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-file-address-copy\"]').innerText === 'Copied'")
+        ->assertScript('window.__copied.length === 1');
+
+    expect($page->script('window.__copied[0]'))->toBe($address)
+        ->and($address)->toContain('fares');
+
+    // Two seconds on, the button reads Copy again.
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-file-address-copy\"]').innerText === 'Copy'");
+});

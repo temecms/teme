@@ -57,7 +57,7 @@ final class MediaLibrary
             ->leftJoin('users', 'users.id', '=', 'media.uploaded_by')
             ->select([
                 'media.id', 'media.kind', 'media.title', 'media.original_filename', 'media.extension', 'media.width', 'media.height',
-                'media.size_bytes', 'media.variants', 'media.processing', 'media.working_uses', 'media.published_uses', 'media.alt', 'media.credit', 'media.licence', 'media.source_url',
+                'media.size_bytes', 'media.variants', 'media.processing', 'media.file_version', 'media.name', 'media.working_uses', 'media.published_uses', 'media.alt', 'media.credit', 'media.licence', 'media.source_url',
                 'media.created_at', 'media.deleted_at', 'users.name as uploader_name',
             ]);
 
@@ -94,7 +94,7 @@ final class MediaLibrary
                 'width' => $row->width === null ? null : (int) $row->width,
                 'height' => $row->height === null ? null : (int) $row->height,
                 'sizeBytes' => (int) $row->size_bytes,
-                'thumbUrl' => MediaUrls::variant((array) json_decode((string) $row->variants, true), mediaId: (string) $row->id),
+                'thumbUrl' => MediaUrls::thumbOf($row),
                 'processing' => (string) $row->processing,
                 'uses' => (int) $row->working_uses + (int) $row->published_uses,
                 'hasAlt' => trim((string) $row->alt) !== '',
