@@ -5,7 +5,7 @@
  * request, whose administrators were already emailed, from a row written into the database by hand.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.4
  * @license MIT
  */
 
