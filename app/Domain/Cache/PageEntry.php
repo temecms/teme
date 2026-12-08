@@ -1,9 +1,8 @@
 <?php
 
 /**
- * One stored page: the key it answers, its status, headers and HTML, when
- * it was stored and when it expires, and the tags that find it again
- * (docs/studies/page-cache.md §3.8).
+ * One stored page or a short-lived refusal marker: its key, status, headers,
+ * body, times and the tags that find it again (docs/studies/page-cache.md §3.8).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -16,6 +15,9 @@ namespace App\Domain\Cache;
 
 final readonly class PageEntry
 {
+    /** A refusal marker has no HTTP response status. */
+    private const int REFUSAL = 0;
+
     /**
      * @param  array<string, list<string>>  $headers
      * @param  list<string>  $tags
@@ -29,6 +31,18 @@ final readonly class PageEntry
         public int $expiresAt,
         public array $tags,
     ) {}
+
+    /** A short-lived marker with no response headers or private body to serve. */
+    public static function refusal(PageKey $key, int $now, int $seconds): self
+    {
+        return new self($key->url, self::REFUSAL, [], '', $now, $now + $seconds, [$key->urlTag()]);
+    }
+
+    /** Whether this entry signals that the drawing request could not store its page. */
+    public function isRefusal(): bool
+    {
+        return $this->status === self::REFUSAL;
+    }
 
     /**
      * The page a stored JSON line and its HTML describe, as either store

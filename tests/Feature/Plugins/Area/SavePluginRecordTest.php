@@ -83,8 +83,10 @@ beforeEach(function (): void {
     {
         public function __construct(private ArrayObject $purged) {}
 
-        public function get(PageKey $key): ?PageEntry
+        public function get(PageKey $key, bool &$refused = false): ?PageEntry
         {
+            $refused = false;
+
             return null;
         }
 

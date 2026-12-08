@@ -205,14 +205,19 @@ final readonly class RedisPageStore implements PageStore
         private RedisOutage $outage = new RedisOutage,
     ) {}
 
-    public function get(PageKey $key): ?PageEntry
+    public function get(PageKey $key, bool &$refused = false): ?PageEntry
     {
-        return $this->read(self::FRESH, $key);
+        $entry = $this->read(self::FRESH, $key);
+        $refused = $entry?->isRefusal() === true && ! $entry->expired(now()->getTimestamp());
+
+        return $entry?->isRefusal() === true ? null : $entry;
     }
 
     public function stale(PageKey $key): ?PageEntry
     {
-        return $this->read(self::SET_ASIDE, $key);
+        $entry = $this->read(self::SET_ASIDE, $key);
+
+        return $entry?->isRefusal() === true ? null : $entry;
     }
 
     /**
@@ -238,7 +243,7 @@ final readonly class RedisPageStore implements PageStore
             self::hashOf($entry->key),
             $entry->storedLine(),
             $entry->body,
-            max(1, $entry->expiresAt - now()->getTimestamp()) + self::GRACE,
+            max(1, $entry->expiresAt - now()->getTimestamp()) + ($entry->isRefusal() ? 0 : self::GRACE),
             $entry->expiresAt,
             self::TAGS_KEPT,
             ...$entry->tags,

@@ -64,14 +64,19 @@ final readonly class FilePageStore implements PageStore
         private ?StaticPages $staticPages = null,
     ) {}
 
-    public function get(PageKey $key): ?PageEntry
+    public function get(PageKey $key, bool &$refused = false): ?PageEntry
     {
-        return $this->read($this->pathOf($key->url), $key->url);
+        $entry = $this->read($this->pathOf($key->url), $key->url);
+        $refused = $entry?->isRefusal() === true && ! $entry->expired(now()->getTimestamp());
+
+        return $entry?->isRefusal() === true ? null : $entry;
     }
 
     public function stale(PageKey $key): ?PageEntry
     {
-        return $this->read($this->pathFor(self::hashOf($key->url), self::SET_ASIDE), $key->url);
+        $entry = $this->read($this->pathFor(self::hashOf($key->url), self::SET_ASIDE), $key->url);
+
+        return $entry?->isRefusal() === true ? null : $entry;
     }
 
     /**

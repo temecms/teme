@@ -20,9 +20,10 @@ interface PageStore
 {
     /**
      * The page stored under this key, expired or not, or null when there is
-     * none or it can't be read.
+     * none or it can't be read. A refusal marker returns null and sets
+     * $refused while it lives; it is never returned as a page.
      */
-    public function get(PageKey $key): ?PageEntry;
+    public function get(PageKey $key, bool &$refused = false): ?PageEntry;
 
     /**
      * The copy of the page set aside under this key, or null: a page one of
@@ -34,6 +35,7 @@ interface PageStore
     /**
      * Stores the page under its key, replacing any page there, and records
      * its tags, of which it needs at least one: they are how it is found again.
+     * A refusal marker uses the same key and expiry; a later page replaces it.
      */
     public function put(PageEntry $entry): void;
 

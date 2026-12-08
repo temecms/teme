@@ -15,6 +15,8 @@ use Illuminate\Redis\Events\CommandExecuted;
 use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\Response;
 
 // The store keeps nothing in PostgreSQL, but PageKey consults
 // PublicRouteRegistry (plugins table), so RefreshDatabase is required (#14).
@@ -28,6 +30,47 @@ beforeEach(function (): void {
 });
 
 afterEach(fn () => cacheOffValkey($this->prefix ?? null));
+
+it('keeps a refusal marker out of pages and replaces it when a page is stored', function (): void {
+    $request = Request::create('/uncacheable/');
+    $key = PageKey::of($request) ?? throw new LogicException('No key.');
+    $cache = app(PageCache::class);
+    $store = app(PageStore::class);
+    $cache->beginDrawing();
+    $cache->keep($key, $request, new Response('Private content', 200, ['Cache-Control' => 'private']), now()->getTimestamp());
+    $refused = false;
+    Sleep::fake(syncWithCarbon: true);
+
+    expect($store->get($key, $refused))->toBeNull()
+        ->and($refused)->toBeTrue()
+        ->and($cache->find($key, now()->getTimestamp()))->toBeNull()
+        ->and($cache->staleCopy($key, now()->getTimestamp()))->toBeNull()
+        ->and($cache->waitFor($key))->toBeNull();
+    Sleep::assertSleptTimes(1);
+
+    cachePage('/uncacheable/', '<p>Public content</p>');
+
+    expect($store->get($key, $refused)?->body)->toBe('<p>Public content</p>')
+        ->and($refused)->toBeFalse();
+});
+
+it('expires a refusal marker after the lock wait without a stale grace period', function (): void {
+    $request = Request::create('/uncacheable/');
+    $key = PageKey::of($request) ?? throw new LogicException('No key.');
+    $cache = app(PageCache::class);
+    $cache->beginDrawing();
+    $cache->keep($key, $request, new Response('Private content', 200, ['Cache-Control' => 'private']), now()->getTimestamp());
+    $page = $this->prefix.'0:page:'.hash('sha256', $key->url);
+
+    expect($this->valkey->ttl($page))->toBeGreaterThan(0)->toBeLessThanOrEqual(PageCache::LOCK_WAIT);
+
+    $this->travel(PageCache::LOCK_WAIT)->seconds();
+    $refused = true;
+
+    expect(app(PageStore::class)->get($key, $refused))->toBeNull()
+        ->and($refused)->toBeFalse()
+        ->and($cache->staleCopy($key, now()->getTimestamp()))->toBeNull();
+});
 
 it('keeps a page as its JSON line and its HTML, strings no client serializes (rule 4)', function (): void {
     $entry = cachePage('/harbour/', '<p>The lifeboat crew</p>');

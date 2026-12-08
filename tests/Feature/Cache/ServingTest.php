@@ -209,7 +209,7 @@ it('never lets a failing store break a page', function (): void {
     Exceptions::fake();
     $this->app->bind(PageStore::class, fn (): PageStore => new class implements PageStore
     {
-        public function get(PageKey $key): ?PageEntry
+        public function get(PageKey $key, bool &$refused = false): ?PageEntry
         {
             throw new RuntimeException('The page cache folder is gone.');
         }

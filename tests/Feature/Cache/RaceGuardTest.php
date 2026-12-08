@@ -70,9 +70,9 @@ it('forgets a page it wrote as a purge of one of its tags landed', function (): 
     {
         public function __construct(private readonly PageStore $files) {}
 
-        public function get(PageKey $key): ?PageEntry
+        public function get(PageKey $key, bool &$refused = false): ?PageEntry
         {
-            return $this->files->get($key);
+            return $this->files->get($key, $refused);
         }
 
         public function put(PageEntry $entry): void

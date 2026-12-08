@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\PageCache;
 use App\Domain\Cache\PageEntry;
 use App\Domain\Cache\PageKey;
 use App\Domain\Cache\PageStore;
@@ -11,6 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\Response;
 
 uses(RefreshDatabase::class);
 
@@ -20,6 +23,43 @@ beforeEach(function (): void {
 });
 
 afterEach(fn () => cacheOff($this->folder));
+
+it('keeps a refusal marker out of pages and replaces it when a page is stored', function (): void {
+    $request = Request::create('/uncacheable/');
+    $key = PageKey::of($request) ?? throw new LogicException('No key.');
+    $cache = app(PageCache::class);
+    $store = app(PageStore::class);
+    $cache->beginDrawing();
+    $cache->keep($key, $request, new Response('Private content', 200, ['Cache-Control' => 'private']), now()->getTimestamp());
+    $refused = false;
+    Sleep::fake(syncWithCarbon: true);
+
+    expect($store->get($key, $refused))->toBeNull()
+        ->and($refused)->toBeTrue()
+        ->and($cache->find($key, now()->getTimestamp()))->toBeNull()
+        ->and($cache->staleCopy($key, now()->getTimestamp()))->toBeNull()
+        ->and($cache->waitFor($key))->toBeNull();
+    Sleep::assertSleptTimes(1);
+
+    cachePage('/uncacheable/', '<p>Public content</p>');
+
+    expect($store->get($key, $refused)?->body)->toBe('<p>Public content</p>')
+        ->and($refused)->toBeFalse();
+});
+
+it('expires a refusal marker after the lock wait', function (): void {
+    $request = Request::create('/uncacheable/');
+    $key = PageKey::of($request) ?? throw new LogicException('No key.');
+    $cache = app(PageCache::class);
+    $cache->beginDrawing();
+    $cache->keep($key, $request, new Response('Private content', 200, ['Cache-Control' => 'private']), now()->getTimestamp());
+    $this->travel(PageCache::LOCK_WAIT)->seconds();
+    $refused = true;
+
+    expect(app(PageStore::class)->get($key, $refused))->toBeNull()
+        ->and($refused)->toBeFalse()
+        ->and($cache->staleCopy($key, now()->getTimestamp()))->toBeNull();
+});
 
 it('keeps a page as one line of JSON and then its HTML, never serialized (rule 4)', function (): void {
     $entry = cachePage('/harbour/', '<p>The lifeboat crew</p>');

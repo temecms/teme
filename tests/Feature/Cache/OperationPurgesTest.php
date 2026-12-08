@@ -80,8 +80,10 @@ it('never lets a purge that fails break the Operation that asked for it', functi
     Exceptions::fake();
     $this->app->bind(PageStore::class, fn (): PageStore => new class implements PageStore
     {
-        public function get(PageKey $key): ?PageEntry
+        public function get(PageKey $key, bool &$refused = false): ?PageEntry
         {
+            $refused = false;
+
             return null;
         }
 
