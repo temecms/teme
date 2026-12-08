@@ -20,11 +20,13 @@ use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaForms;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
+use App\Domain\Plugins\Area\AreaSecrets;
 use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Plugins\Area\CodeScripts;
 use App\Domain\Plugins\Operations\Concerns\WritesPluginArea;
 use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
 use App\Domain\Support\Operations\BaseOperation;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Operations\OperationInput;
@@ -57,11 +59,18 @@ final class SavePluginRecord extends BaseOperation
         $offered = $this->offered($plugin, $input->record);
         $this->answered = ['input' => $input, 'stored' => $stored, 'offered' => $offered];
 
-        AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $stored, $offered);
+        $values = AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $stored, $offered);
+
+        // A new secret needs room among the plugin's area secrets.
+        foreach (AreaSecrets::fieldKeys($plugin->area->fields($input->record)) as $field) {
+            if (in_array($values[$field]['action'] ?? 'keep', ['set', 'generate'], true) && AreaSecrets::full($plugin->code, $input->id === null ? '' : AreaSecrets::key($input->record, $field, $input->id))) {
+                throw ValidationException::withMessages(["values.{$field}" => __('A plugin keeps at most 2,000 secrets in its area.')]);
+            }
+        }
     }
 
     /**
-     * @return array{id: string, changed: bool}
+     * @return array{id: string, changed: bool, generated: array<string, string>}
      */
     protected function perform(OperationInput $input): array
     {
@@ -71,7 +80,31 @@ final class SavePluginRecord extends BaseOperation
         $stored = $answered['stored'] ?? $this->stored($plugin, $input);
         $offered = $answered['offered'] ?? $this->offered($plugin, $input->record);
         $this->answered = null;
-        $values = AreaForms::validated($plugin->area->fields($input->record), $input->values, $input->actorId, $plugin->label, $stored, $offered);
+        $fields = $plugin->area->fields($input->record);
+        $values = AreaForms::validated($fields, $input->values, $input->actorId, $plugin->label, $stored, $offered);
+
+        // The plugin is told only whether a secret is set; core keeps the value, once the record has its id.
+        $secrets = AreaSecrets::fieldKeys($fields);
+        $actions = [];
+        $current = $input->id === null || $secrets === [] ? [] : AreaSecrets::status($plugin->code, $input->record, $input->id, $fields);
+
+        foreach ($secrets as $field) {
+            if (! array_key_exists($field, $values)) {
+                continue;
+            }
+
+            $action = $values[$field];
+            $values[$field] = ['set' => match ($action['action']) {
+                'set', 'generate' => true,
+                'remove' => false,
+                default => $current[$field]['set'] ?? false,
+            }];
+
+            if ($action['action'] !== 'keep') {
+                $actions[$field] = $action;
+            }
+        }
+
         $context = AreaContexts::for($input->code, $input->actorId);
         $record = AreaWords::text($plugin->code, (string) ($plugin->area->record($input->record)['label'] ?? ''));
 
@@ -80,7 +113,17 @@ final class SavePluginRecord extends BaseOperation
 
         $saved = $this->write($plugin, fn (PluginArea $data): Saved => $data->save($input->record, $input->id, $values, $context));
 
-        return ['id' => $saved->id, 'changed' => $saved->changed];
+        $lengths = [];
+
+        foreach ($fields as $field) {
+            if (is_int($field['generate'] ?? null)) {
+                $lengths[(string) $field['key']] = $field['generate'];
+            }
+        }
+
+        $generated = AreaSecrets::apply($plugin->code, $input->record, $saved->id, $actions, $lengths, $input->actorId);
+
+        return ['id' => $saved->id, 'changed' => $saved->changed || $actions !== [], 'generated' => $generated];
     }
 
     /**

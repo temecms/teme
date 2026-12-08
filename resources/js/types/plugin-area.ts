@@ -219,6 +219,7 @@ export type AreaField = {
         | 'code'
         | 'datetime'
         | 'time'
+        | 'secret'
         | 'types'
         | 'terms'
         | 'items'
@@ -259,6 +260,8 @@ export type AreaField = {
     plugin?: string;
     /** A person field: whether several accounts may be chosen (issue 894). */
     multiple?: boolean;
+    /** A secret field: whether a key can be generated for it. */
+    generate?: boolean;
     /** A person field's choices: who may write, by name. */
     people?: AreaChoice[];
     /** A several-person field's: how many of its accounts are gone, dropped from the list. */
