@@ -326,7 +326,7 @@ final readonly class SiteAnalysis
      * Returns each status whose posts come across as drafts with the label
      * the site gives it, for the run's report: "pitch" as "Pitch idea".
      *
-     * @since next
+     * @since 1.19.2
      *
      * @return array<string, string>
      */
@@ -367,7 +367,7 @@ final readonly class SiteAnalysis
     /**
      * Returns the plugins' data the import leaves behind, each as a title and the grey line under it.
      *
-     * @since next
+     * @since 1.19.2
      *
      * @return list<array{key: string, title: string, line: string}>
      */
