@@ -7,7 +7,7 @@
  * WooCommerce order statuses are never content.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.2
  * @license MIT
  */
 

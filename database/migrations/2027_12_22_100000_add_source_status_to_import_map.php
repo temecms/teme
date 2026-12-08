@@ -4,7 +4,7 @@
  * Migration: keeps a post's own WordPress status on its import map row.
  *
  * @package Teme
- * @since   next
+ * @since   1.19.2
  * @license MIT
  */
 

@@ -28,14 +28,14 @@ final class CompanionPlugin
      * The first version that sends posts in the other statuses an editorial
      * plugin registers, and names every registered status in its site report.
      *
-     * @since next
+     * @since 1.19.2
      */
     public const string STATUSES_VERSION = '0.4.0';
 
     /**
      * The companion's download page: every release, with its zip to install.
      *
-     * @since next
+     * @since 1.19.2
      */
     public const string RELEASES = 'https://github.com/temecms/teme-companion/releases';
 }

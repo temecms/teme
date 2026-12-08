@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.2] — 2026-12-08
+
+### Changed
+
+- **The import names the plugin data it leaves behind.** The plan's list of what isn't imported ends with:
+  - one line per plugin, such as "Probably Rank Math data on posts: 12,400 settings. Rank Math is no longer active.";
+  - one line for settings no plugin matched;
+  - a count of the database tables no plugin matched.
+
+  The finished import's report shows the same lines. An export file counts settings on posts only. Only counts are shown, never values (#968).
+
+### Fixed
+
+- **Posts in other statuses come across as drafts.** This covers posts and pages in a status an editorial plugin adds, such as *Pitch* or *Assigned*. Their words, author, terms and dates are kept, and Teme never publishes them for you. The plan names the statuses by their labels and says how many posts are in them. The report says how many came across in each status.
+
+  A live site needs [Teme Companion 0.4.0](https://github.com/temecms/teme-companion/releases) or later for these posts. With an older companion, the plan says they stay on the old site and links to the companion's download page (#967).
+
 ## [1.19.1] — 2026-12-07
 
 ### Changed

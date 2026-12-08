@@ -10,7 +10,7 @@
  * read or kept, never values, and never shown by key name (issue 968).
  *
  * @package Teme
- * @since   next
+ * @since   1.19.2
  * @license MIT
  */
 
@@ -98,7 +98,7 @@ final class PluginLeftovers
      * Whether a post meta key is one a file's report should count: not
      * WordPress's own bookkeeping, and not read into Teme's own fields.
      *
-     * @since next
+     * @since 1.19.2
      */
     public static function countable(string $key): bool
     {
