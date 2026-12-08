@@ -37,8 +37,12 @@ final readonly class PluginSettingsWrites implements PluginSettingsWriter
             throw new WriteRefused($refused->getMessage() !== '' ? $refused->getMessage() : __('Not permitted.'), previous: $refused);
         } catch (ValidationException $refused) {
             $first = collect($refused->errors())->flatten()->first();
+            $sentence = is_string($first) && $first !== '' ? $first : __('The change was refused.');
+            $field = array_key_first($refused->errors());
+            // The value the refusal is about, by its key, and why (issue 463).
+            $key = is_string($field) && str_starts_with($field, 'values.') ? explode('.', $field)[1] : null;
 
-            throw new WriteRefused(is_string($first) && $first !== '' ? $first : __('The change was refused.'), previous: $refused);
+            throw new WriteRefused($sentence, previous: $refused, key: $key, reason: $sentence);
         }
     }
 }

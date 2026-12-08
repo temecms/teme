@@ -19,11 +19,13 @@ namespace App\Domain\Plugins;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Hooks\Reference\HookCatalogue;
 use App\Domain\Import\PluginData\WordPressNames;
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Jobs\DeclaredJobs;
 use App\Domain\Plugins\Seams\ContributionsCheck;
 use App\Domain\Plugins\Seams\PluginServices;
+use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\PublicRoutes\RouteCollisions;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
@@ -46,6 +48,7 @@ use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
 use Teme\Contracts\Taxonomy\TermWriter;
 use UnexpectedValueException;
@@ -184,6 +187,7 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->hostsFrom($manifest, $read));
         array_push($errors, ...$this->hooks($manifest, $read));
         array_push($errors, ...$this->contributions->errors($read->contributes(), $read->version(), $read->capabilities()));
+        array_push($errors, ...StageDeclarations::lengthErrors($read));
         array_push($errors, ...$this->feedLinks($read));
         array_push($errors, ...$this->columns($read));
         array_push($errors, ...$this->listFilterTables($read));
@@ -197,6 +201,7 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->rootFiles($manifest, $read));
         array_push($errors, ...$this->handlers($read, $reading));
         array_push($errors, ...$this->imports($manifest, $read));
+        array_push($errors, ...$this->asksOthers($manifest, $read));
         array_push($errors, ...$this->httpsAddress($manifest, 'author_url'));
         array_push($errors, ...$this->httpsAddress($manifest, 'homepage'));
         array_push($errors, ...PackagePictures::errors($manifest, 'plugin'));
@@ -482,6 +487,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for TermWriter, but the plugin doesn’t ask for terms.write.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(HookSender::class) && DeclaredHooks::of($read) === []) {
                 $errors[] = __(':class asks for HookSender, but the plugin declares no hooks under contributes.hooks.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(PluginActions::class) && ! in_array(Capability::PluginsAsk->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for PluginActions, but the plugin doesn’t ask for plugins.ask.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteMeaning::class) && ! in_array(Capability::MeaningRead->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for SiteMeaning, but the plugin doesn’t ask for meaning.read.', ['class' => $class]);
             }
@@ -666,6 +673,31 @@ final readonly class ManifestValidator
 
         if ($keys !== [] && ! in_array(Capability::Http->value, $read->capabilities(), true)) {
             $errors[] = __('It takes hosts from its settings, but the plugin doesn’t ask for http.');
+        }
+
+        return $errors;
+    }
+
+    /**
+     * asks: the actions of other plugins this plugin asks to do, which needs
+     * plugins.ask, and the other way round.
+     *
+     * @param  array<string, mixed>  $manifest
+     *
+     * @return list<string>
+     */
+    private function asksOthers(array $manifest, Manifest $read): array
+    {
+        $holds = in_array(Capability::PluginsAsk->value, $read->capabilities(), true);
+
+        if (! array_key_exists('asks', $manifest)) {
+            return $holds ? ['It asks for plugins.ask but lists no actions under asks.'] : [];
+        }
+
+        $errors = DeclaredActions::asksErrors($manifest['asks']);
+
+        if (! $holds) {
+            $errors[] = 'It lists asks but doesn’t ask for plugins.ask.';
         }
 
         return $errors;
@@ -918,7 +950,7 @@ final readonly class ManifestValidator
             $every = $entry['every'] ?? null;
 
             if (! is_string($every) || ! in_array($every, DeclaredJobs::EVERY, true)) {
-                $errors[] = 'schedules every must be one of minute, five-minutes, fifteen-minutes, hour, day, week.';
+                $errors[] = 'schedules every must be one of minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day, week.';
             }
 
             $errors = [...$errors, ...$this->scheduleSettings($entry, $settings ??= self::declaredSettings($manifest))];
@@ -956,7 +988,7 @@ final readonly class ManifestValidator
 
             if (! is_string($key) || ($settings[$key]['type'] ?? null) !== 'select' || ! is_array($options) || $options === []
                 || array_diff(array_map(strval(...), array_keys($options)), DeclaredJobs::EVERY) !== []) {
-                $errors[] = __('schedules everyFrom names ":key", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, day or week.', ['key' => $this->show($key)]);
+                $errors[] = __('schedules everyFrom names ":key", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day or week.', ['key' => $this->show($key)]);
             }
         }
 
@@ -1154,11 +1186,16 @@ final readonly class ManifestValidator
         $errors = $asks ? [] : ['It declares imports but doesn’t ask for import.wordpress.'];
 
         foreach (array_diff(array_keys($imports), WordPressNames::KEYS) as $key) {
-            $errors[] = 'imports may hold only importer, options, postTypes, userMeta and termMeta: "'.$key.'" isn’t one of them.';
+            $errors[] = 'imports may hold only importer, options, postTypes, userMeta, termMeta and statuses: "'.$key.'" isn’t one of them.';
         }
 
         if (! is_string($imports['importer'] ?? null) || preg_match('/^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $imports['importer']) !== 1) {
             $errors[] = 'imports.importer must name the plugin’s importer class.';
+        }
+
+        // A WordPress status to the key of one of the plugin's own stages (issue 972).
+        if (array_key_exists('statuses', $imports)) {
+            array_push($errors, ...$this->importStatusErrors($imports['statuses'], $read));
         }
 
         $count = 0;
@@ -1188,6 +1225,32 @@ final readonly class ManifestValidator
 
         if ($count > WordPressNames::MOST) {
             $errors[] = "imports declares {$count} names; declare only what the plugin needs, at most ".WordPressNames::MOST.'.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * imports.statuses: an object of WordPress post statuses, each naming one
+     * of the plugin's own stages, which needs content.statuses.
+     *
+     * @return list<string>
+     */
+    private function importStatusErrors(mixed $statuses, Manifest $read): array
+    {
+        if (! is_array($statuses) || $statuses === [] || array_is_list($statuses)) {
+            return ['imports.statuses must be an object of WordPress statuses, each naming one of the plugin’s stages.'];
+        }
+
+        $errors = [];
+        $keys = array_column(StageDeclarations::declared($read), 'key');
+
+        foreach ($statuses as $status => $key) {
+            if (preg_match('/^[a-z][a-z0-9_-]{0,19}$/D', (string) $status) !== 1) {
+                $errors[] = "imports.statuses \"{$status}\" isn’t the shape of a WordPress post status.";
+            } elseif (! is_string($key) || ! in_array($key, $keys, true)) {
+                $errors[] = "imports.statuses \"{$status}\" must name a stage the plugin declares under contributes.statuses.";
+            }
         }
 
         return $errors;

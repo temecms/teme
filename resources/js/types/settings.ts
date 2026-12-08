@@ -147,6 +147,14 @@ export type BrandColourSection = {
     canChange: boolean;
 };
 
+/** Where a plugin's settings file is exported, previewed and applied. */
+export type PluginTransfer = {
+    export: string;
+    preview: string;
+    apply: string;
+    onPage: boolean;
+};
+
 export type SettingsGroupPage = {
     /** The page's own heading: a renamed group's (Writing, People), else the group's. */
     heading: { key: string; label: string; description: string };
@@ -178,6 +186,8 @@ export type SettingsGroupPage = {
     panels: { title: string; description: string; keys: string[] }[] | null;
     /** A plugin's settings page: its declared actions (round 1, A5). */
     pluginActions?: PluginActionOffer[];
+    /** A plugin's settings to and from a file: where it goes, and whether this page shows its two actions. */
+    pluginTransfer?: PluginTransfer | null;
     /** A plugin's settings page: its declared lists (round 1, A6). */
     pluginLists?: PluginListShown[];
     /** The group's words in other languages (docs/proposals/multilingual-screens.md, 6): null on a site with one language or a group with no words. */

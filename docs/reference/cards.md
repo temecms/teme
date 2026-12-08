@@ -25,6 +25,7 @@ Since 0.1.0. Registered by `core`.
 | `href` | nullable, string, max:2048, regex:/^(?:teme:\|\/\|#\|https?:)/i | — |
 | `newTab` | boolean | `false` |
 | `sponsored` | boolean | `false` |
+| `plugins` | nullable, array | — |
 
 Refers to: media, by `mediaId`.
 
@@ -40,6 +41,7 @@ Since 0.1.0. Registered by `core`.
 | `mediaIds` | required, array, min:2, max:24 | — |
 | `caption` | nullable | — |
 | `layout` | in:grid,row | `"grid"` |
+| `plugins` | nullable, array | — |
 
 Refers to: media, by `mediaIds`.
 
@@ -59,6 +61,7 @@ Since 0.1.0. Registered by `core`.
 | `html` | nullable, string, max:20000 | — |
 | `thumbnailMediaId` | nullable, string, size:26 | — |
 | `caption` | nullable | — |
+| `plugins` | nullable, array | — |
 
 Refers to: media, by `thumbnailMediaId`.
 
@@ -138,6 +141,7 @@ Since 0.1.0. Registered by `core`.
 | `videoHeight` | nullable, integer, min:1, max:16384 | — |
 | `loop` | boolean | `false` |
 | `tracks` | nullable, array, list, max:8 | — |
+| `plugins` | nullable, array | — |
 
 Refers to: media, by `mediaId`; media, by `posterMediaId`.
 

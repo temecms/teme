@@ -51,6 +51,10 @@ final readonly class DueSchedules
         'five-minutes' => 300,
         'fifteen-minutes' => 900,
         'hour' => 3600,
+        'two-hours' => 7200,
+        'three-hours' => 10_800,
+        'six-hours' => 21_600,
+        'twelve-hours' => 43_200,
         'day' => 86_400,
         'week' => 604_800,
     ];

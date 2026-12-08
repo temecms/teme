@@ -47,7 +47,7 @@ Settings you declare under `contributes.settings` form one group, keyed `plugin.
 Declare background work under `jobs`, and how often it runs under `schedules`. Both need the `"jobs"` capability.
 
 - Each entry in `jobs` has a `key` (lower-case letters, digits and hyphens, starting with a letter, at most 48 characters) and a `label` people see, up to 80 characters. Optionally `long` marks work that may run long, `tries` sets how many times it is tried (1 to 5, 3 by default), and `backoff` lists the seconds to wait between tries. A job with one try that an update cuts off is still taken up again once: the cut-off isn't counted as its try, and a real failure still ends it.
-- Each entry in `schedules` names a declared `job` and how often it runs, in `every`: `"minute"`, `"five-minutes"`, `"fifteen-minutes"`, `"hour"`, `"day"` or `"week"`.
+- Each entry in `schedules` names a declared `job` and how often it runs, in `every`: `"minute"`, `"five-minutes"`, `"fifteen-minutes"`, `"hour"`, `"two-hours"`, `"three-hours"`, `"six-hours"`, `"twelve-hours"`, `"day"` or `"week"`.
 
 Your plugin class implements `PluginHasJobs` and answers a `JobHandler` for each declared key. See [Jobs and schedules](../plugins/jobs.md).
 

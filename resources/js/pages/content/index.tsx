@@ -57,6 +57,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
+import { stageWords } from '@/components/editor/stage-chip';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { SelectField } from '@/components/ui/select-field';
 import {
@@ -499,6 +500,23 @@ function StatusCell({ row, inTrash }: { row: ContentRow; inTrash: boolean }) {
     // Amber, with its triangle: someone has to act on it.
     if (row.status === 'review') {
         return <StatusPill tone="warn">{__('In review')}</StatusPill>;
+    }
+
+    // A stage is a kind of draft: the pill says it, with its plugin's mark; a stage whose plugin is off stays, grey and unmarked (issue 972).
+    if (row.stage !== null) {
+        return (
+            <span className="inline-flex items-center gap-1">
+                <StatusPill
+                    tone={row.stage.on ? row.stage.tone : 'neutral'}
+                    data-test="stage-pill"
+                >
+                    {stageWords(row.stage)}
+                </StatusPill>
+                {row.stage.on && (
+                    <PluginMark name={row.stage.plugin} iconOnly />
+                )}
+            </span>
+        );
     }
 
     return <StatusPill tone="neutral">{__('Draft')}</StatusPill>;
@@ -1002,6 +1020,7 @@ export default function ContentIndex(page: ContentIndexPage) {
         'search',
         'author',
         'review',
+        'stage',
         ...page.typeTaxonomies.map((taxonomy) => taxonomy.key),
     ].some((key) => page.filters[key] !== undefined);
     const narrowed =
@@ -1009,7 +1028,11 @@ export default function ContentIndex(page: ContentIndexPage) {
         ['month', 'from', 'to'].some((key) => page.filters[key] !== undefined);
     // How many filters are on, for Filters (n) on a phone: the search is beside them.
     const activeFilters =
-        ['author', ...page.typeTaxonomies.map((taxonomy) => taxonomy.key)]
+        [
+            'author',
+            'stage',
+            ...page.typeTaxonomies.map((taxonomy) => taxonomy.key),
+        ]
             .map((key) => page.filters[key])
             .filter((value) => value !== undefined).length +
         (['month', 'from', 'to'].some((key) => page.filters[key] !== undefined)
@@ -1561,6 +1584,29 @@ export default function ContentIndex(page: ContentIndexPage) {
                             onChange={(value) => filterTo({ author: value })}
                         />
                     );
+                    // The Drafts tab's stages, each with its count, beside the author (issue 972).
+                    const stage =
+                        activeTab === 'drafts' && page.stages.length > 0 ? (
+                            <ChoiceFilter
+                                key="stage"
+                                testId="filter-stage"
+                                label={__('Stage')}
+                                allLabel={__('All stages (:count)', {
+                                    count: String(
+                                        page.stages.reduce(
+                                            (sum, choice) => sum + choice.count,
+                                            0,
+                                        ),
+                                    ),
+                                })}
+                                options={page.stages.map((choice) => ({
+                                    value: choice.value,
+                                    label: `${stageWords(choice)} (${choice.count})`,
+                                }))}
+                                value={page.filters.stage}
+                                onChange={(value) => filterTo({ stage: value })}
+                            />
+                        ) : null;
                     const categories = nesting.map((taxonomy) => (
                         <ChoiceFilter
                             key={taxonomy.key}
@@ -1691,6 +1737,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                     return (
                         <>
                             {author}
+                            {stage}
                             {categories}
                             {date}
                             {promoted}

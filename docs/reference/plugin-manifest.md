@@ -15,7 +15,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read", "plugins.ask", "hooks.listen-plugins", "media.sources", "cards.attributes", "content.statuses" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -24,7 +24,7 @@
 | `jobs[].backoff` | array | no | The seconds to wait before each new try, 1 to 3,600 each; 30, 120 and 600 by default. |  |
 | `schedules` | array | no | How often a declared job runs, counted from its last queued run. |  |
 | `schedules[].job` | string | yes | The key of a job the plugin declares under jobs. | ^[a-z][a-z0-9-]{0,47}$ |
-| `schedules[].every` | string | yes | How often it runs. | "minute", "five-minutes", "fifteen-minutes", "hour", "day", "week" |
+| `schedules[].every` | string | yes | How often it runs. | "minute", "five-minutes", "fifteen-minutes", "hour", "two-hours", "three-hours", "six-hours", "twelve-hours", "day", "week" |
 | `schedules[].enabledBy` | string | no | One of the plugin's boolean settings, which switches the schedule on and off. |  |
 | `schedules[].everyFrom` | string | no | One of the plugin's select settings whose options are all intervals above; how often the schedule runs, every when unset. |  |
 | `routes` | array | no | Public addresses the plugin answers when granted routes.public. |  |
@@ -58,9 +58,11 @@
 | `imports.postTypes` | object | no |  |  |
 | `imports.userMeta` | array | no |  |  |
 | `imports.termMeta` | array | no |  |  |
+| `imports.statuses` | object | no | A WordPress post status to the key of one of the plugin's stages under contributes.statuses: an item that came in as a draft with that status gets the stage. |  |
 | `hosts` | array | no | The hosts the plugin asks to reach, when it asks for http. |  |
 | `hostsFrom` | array | no | Up to 3 of the plugin's own url or urls settings whose hosts it may reach once a person agrees, at enable or when saving the setting. Needs http. |  |
 | `hooks` | array | no | The hooks the plugin listens to, by name: a Teme hook's, or another plugin's as code:Name. |  |
+| `asks` | object | no | The actions of other plugins this plugin asks to do, by the other plugin's code, each with the action names. Needs plugins.ask, and each plugin listed under requires.plugins. A person agrees to each name. |  |
 | `contributes` | object | no | What the plugin adds to the admin. |  |
 | `contributes.fixedLabel` | string | no | The label core draws on the plugin's fixed insertions; Advertisement when absent. |  |
 | `contributes.types` | string | no | The path, inside the plugin, of a teme-types file, version 1, as Settings › Types exports: the content types, taxonomies and fields the plugin brings. They work while the plugin is enabled. | ^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*\.json$ |
@@ -106,7 +108,7 @@
 | `contributes.admin[].label` | string | yes | The name people see. |  |
 | `contributes.admin[].description` | string | no | What the entry opens. |  |
 | `contributes.admin[].icon` | enum | no |  | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line" |
-| `contributes.admin[].to` | string | yes | Where it leads: the plugin's settings, or an https address. | ^(settings\|https://.+)$ |
+| `contributes.admin[].to` | string | yes | Where it leads: the plugin's settings, its settings file download (settings-export), its settings page with the import sheet open (settings-import), or an https address. | ^(settings\|settings-export\|settings-import\|https://.+)$ |
 | `contributes.listFilters` | array | no | Filters the plugin adds to the content lists: a select of declared options, matched exactly against a column the plugin keeps in its own table, keyed by content id. |  |
 | `contributes.listFilters[].id` | string | yes | The filter's id, unique within the plugin. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.listFilters[].label` | string | yes | The filter's name on the list. |  |
@@ -184,6 +186,7 @@
 | `contributes.editorPanels[].actions[].fields[].type` | enum | yes | The kind of field. | "text", "textarea", "select", "boolean", "number", "items" |
 | `contributes.editorPanels[].actions[].fields[].label` | string | yes | The field's label. |  |
 | `contributes.editorPanels[].actions[].fields[].required` | boolean | no | Whether the person must fill it. |  |
+| `contributes.editorPanels[].actions[].fields[].hint` | string | no | A line of help under the field, such as what a picker lists. |  |
 | `contributes.editorPanels[].actions[].fields[].default` |  | no | The value it starts with. |  |
 | `contributes.editorPanels[].actions[].fields[].maxLength` | integer | no | For text, up to 500; for textarea, up to 2,000. |  |
 | `contributes.editorPanels[].actions[].fields[].choices` | enum | no | A select whose options the plugin lists each time the panel opens. Takes no options. | "plugin" |
@@ -226,6 +229,11 @@
 | `contributes.commentField.name` | string | yes | The field's name, which the check's signals are keyed by. Not a name core's comment form uses. | ^[a-z][a-z0-9-]{2,39}$ |
 | `contributes.commentField.make` | string | yes | static: a fixed value; time: the browser's time, filled in when the form is first touched; trap: an off-screen field no person sees. | "static", "time", "trap" |
 | `contributes.commentField.value` | string | no | The fixed value of a static field. Only a static field takes one. |  |
+| `contributes.commentFields` | array | no | Up to two visible fields the comment form carries for the comment-check plugin, after core's own fields: a checkbox or a short text. Core draws them in its own styles and refuses a comment that leaves a required one empty; the check is given their values as signals. Needs comments.check and the comment-check slot in provides (docs/guides/developers/plugins/comment-check.md). |  |
+| `contributes.commentFields[].name` | string | yes | The field's name, which the check's signals are keyed by. Not a name core's comment form uses, and not the commentField's name. | ^[a-z][a-z0-9-]{2,39}$ |
+| `contributes.commentFields[].kind` | string | yes | checkbox: ticked gives the signal "1", unticked ""; text: up to 200 characters. | "checkbox", "text" |
+| `contributes.commentFields[].label` | string | yes | What the reader reads beside the field. Plain text. |  |
+| `contributes.commentFields[].required` | boolean | no | Whether a comment can be posted with the field empty or unticked. |  |
 | `contributes.styles` | array | no | Built stylesheets, one per card or page insertion. Linked only on a page that draws that output, in the plugins cascade layer. |  |
 | `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions)$ |
 | `contributes.styles[].file` | string | yes | A .css file inside the plugin's package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |
@@ -239,6 +247,10 @@
 | `contributes.importReaders[].id` | string | yes | The reader's ID, which HasImportReader::importReader() receives. | ^[a-z][a-z0-9-]{0,39}$ |
 | `contributes.importReaders[].label` | string | yes | The reader's name, as the import screen names it. |  |
 | `contributes.importReaders[].fileTypes` | array | yes | The file extensions it reads, without the dot, such as json. |  |
+| `contributes.mediaSources` | array | no | Sources of media drawn as tabs in the media picker: Teme draws the search box, the grid and the Use button, fetches the thumbnails itself, and brings the chosen file into the library with its credit and licence. Needs media.sources; the plugin implements HasMediaSources. |  |
+| `contributes.mediaSources[].id` | string | yes | The source's ID, which HasMediaSources::mediaSource() receives. | ^[a-z][a-z0-9-]{0,39}$ |
+| `contributes.mediaSources[].label` | string | yes | The tab's name in the media picker. |  |
+| `contributes.mediaSources[].icon` | string | no | A lower-case icon name for the tab, such as photo. | ^[a-z][a-z0-9-]{0,29}$ |
 | `contributes.commands` | array | no | Console commands the plugin adds to php artisan while it is enabled; the plugin implements HasCommands. Each name starts with the plugin's code and a colon. |  |
 | `contributes.commands[].name` | string | yes | The command's name, starting with the plugin's code and a colon, such as sharely:resend. | ^[a-z0-9][a-z0-9-]{1,39}:[a-z][a-z0-9-]{0,31}(?::[a-z][a-z0-9-]{0,31}){0,2}$ |
 | `contributes.commands[].description` | string | yes | One line saying what the command does, as php artisan list shows it. |  |
@@ -289,6 +301,13 @@
 | `contributes.homePanels[].size` | string | no | How wide the panel is drawn until a person changes it. Small when none is named. | "small", "medium", "large", "full" |
 | `contributes.homePanels[].page` | string | yes | The id of a page of the area that holds the blocks. |  |
 | `contributes.homePanels[].blocks` | array | yes | The ids of blocks on that page: figures, chart, table or notice. |  |
+| `contributes.pluginActions` | array | no | Actions other plugins may ask this one to do, at once, for a person. The plugin's own class implements HandlesActions and answers within two seconds. Core checks the asking plugin's agreement, the person's permission and the payload before the plugin runs. |  |
+| `contributes.pluginActions[].name` | string | yes | The action's name, unique within the plugin. | ^[a-z][a-z0-9-]{1,39}$ |
+| `contributes.pluginActions[].label` | string | yes | What the action does, in a few words. |  |
+| `contributes.pluginActions[].payload` | object | no | The values the action takes: each name with one of string, int, bool, string[] or int[]. Every one is required, and none other is accepted. |  |
+| `contributes.pluginActions[].permission` | string | no | One of the plugin's own permissions, by id, or a core permission, that the person must hold. Without one, only administrators may ask. | ^[a-z][a-z0-9.-]{1,63}$ |
+| `contributes.settingsTransfer` | object | no | Where Export settings and Import settings sit. Teme does the work, the file, the checks and the preview, and shows both actions on the plugin's settings page unless the plugin turns that off here and places them itself with admin links that go to settings-export and settings-import. |  |
+| `contributes.settingsTransfer.onSettingsPage` | boolean | no | Whether the settings page shows the two actions. True when left out. |  |
 | `contributes.tools` | array | no | Tools a caller of the management API may run, with a preview first when they change things; with tools. The plugin implements Teme\Contracts\Tools\HasTools. |  |
 | `contributes.tools[].id` | string | yes | Its id within the plugin, in the tool's address. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.tools[].label` | string | yes | Its name in the consent dialog and the list of tools. |  |
@@ -298,6 +317,21 @@
 | `contributes.tools[].permission` | string | no | One of the plugin's own permissions, by id, or a core permission. Without one, only administrators may run it. | ^[a-z][a-z0-9.-]{1,63}$ |
 | `contributes.tools[].input` | object | yes | A JSON Schema of type object for its input, in the subset Teme checks itself: string, integer, number, boolean, enum, and arrays of those; required, minLength, maxLength, minimum, maximum and maxItems. Extra properties are always refused. |  |
 | `contributes.tools[].output` | object | yes | A JSON Schema of type object for its output, in the same subset. An output that doesn't match undoes the run. |  |
+| `contributes.cardAttributes` | array | no | Settings the plugin adds to the image, gallery, video and embed cards; with cards.attributes. A value is kept in the card's plugins attribute under the plugin's code, drawn in the card's settings under the plugin's name, and written on the page as data-{code}-{key} on the card's outer element. |  |
+| `contributes.cardAttributes[].card` | enum | yes | The card the setting is on. | "image", "gallery", "video", "embed" |
+| `contributes.cardAttributes[].key` | string | yes | The setting's key, unique within the plugin and the card. | ^[a-z][a-z0-9_-]{1,31}$ |
+| `contributes.cardAttributes[].type` | enum | yes | A switch, a line of text of at most 200 characters, or a choice. | "boolean", "text", "select" |
+| `contributes.cardAttributes[].label` | string | yes | What the setting is called in the card's settings. |  |
+| `contributes.cardAttributes[].default` | boolean\|string\|null | no | The value a card has until someone changes it. Nothing is written on the page for a default of false or none. |  |
+| `contributes.cardAttributes[].options` | array | no | The choices of a select setting. |  |
+| `contributes.cardAttributes[].options[].value` | string | yes |  | ^[a-z0-9][a-z0-9_-]{0,39}$ |
+| `contributes.cardAttributes[].options[].label` | string | yes |  |  |
+| `contributes.statuses` | array | no | Editorial stages the plugin adds: kinds of draft, kept as code:key on the item. Publishing, scheduling, sending to review and trashing end a stage. With content.statuses. |  |
+| `contributes.statuses[].key` | string | yes | The stage's key, unique within the plugin. | ^[a-z][a-z0-9-]{1,31}$ |
+| `contributes.statuses[].label` | string | yes | What the stage is called on lists and in the editor. |  |
+| `contributes.statuses[].tone` | enum | no | The colour of the stage's pill. Neutral without it. | "neutral", "info", "warn" |
+| `contributes.statuses[].order` | integer | no | Where the stage sorts among the plugin's stages, lowest first. |  |
+| `contributes.statuses[].permission` | string | no | The id of one of the plugin's own permissions, which a person needs to move an item into this stage. Without one, whoever may edit the item may. | ^[a-z][a-z0-9-]{1,23}$ |
 | `owns` | object | no | Tables this plugin creates. Each name starts with the plugin’s code as a prefix (hyphens become underscores). |  |
 | `owns.tables` | array | yes | Table names the plugin’s migrations create: lower-case letters, digits and underscores, starting with the prefix, at most 63 characters. |  |
 | `author` | string | no | Who wrote the plugin. |  |

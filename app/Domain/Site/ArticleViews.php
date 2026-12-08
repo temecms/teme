@@ -18,6 +18,7 @@ namespace App\Domain\Site;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Cards\Attributes\PluginCardAttributes;
 use App\Domain\Cards\CardUsage;
 use App\Domain\Cards\DocumentRenderer;
 use App\Domain\Cards\HeadingIds;
@@ -215,6 +216,7 @@ final readonly class ArticleViews
             socialTitle: self::text($fields[BuiltInFields::SOCIAL_TITLE] ?? null),
             socialDescription: self::text($fields[BuiltInFields::SOCIAL_DESCRIPTION] ?? null),
             excerpt: self::text($fields[BuiltInFields::EXCERPT] ?? null),
+            cards: self::cardSettings($document),
         );
 
         // The page's own contributors are asked with this article's facts (docs/plans/plugin-sockets-2.md).
@@ -358,5 +360,40 @@ final readonly class ArticleViews
     private static function text(mixed $value): ?string
     {
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * The cards of a document that hold a plugin's settings, in document order.
+     *
+     * @param  array<string, mixed>  $document
+     *
+     * @return list<array{card: string, plugins: array<string, array<string, bool|string>>}>
+     */
+    private static function cardSettings(array $document): array
+    {
+        $found = [];
+        $walk = function (mixed $node) use (&$walk, &$found): void {
+            if (! is_array($node)) {
+                return;
+            }
+
+            $type = $node['type'] ?? null;
+            $attrs = $node['attrs'] ?? null;
+
+            if (is_string($type) && is_array($attrs) && isset($attrs['plugins'])) {
+                $plugins = app(PluginCardAttributes::class)->valuesOf($type, $attrs);
+
+                if ($plugins !== []) {
+                    $found[] = ['card' => $type, 'plugins' => $plugins];
+                }
+            }
+
+            foreach ((array) ($node['content'] ?? []) as $child) {
+                $walk($child);
+            }
+        };
+        $walk($document);
+
+        return $found;
     }
 }

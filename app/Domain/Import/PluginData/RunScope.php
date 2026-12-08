@@ -20,7 +20,9 @@ use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Queries\ImportMap;
+use App\Domain\Taxonomy\Models\Term;
 use Teme\Contracts\Content\ItemRef;
+use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Import\ImportScope;
 
 final readonly class RunScope implements ImportScope
@@ -38,6 +40,18 @@ final readonly class RunScope implements ImportScope
     public function personFor(int $sourceUserId): ?string
     {
         return $this->map->temeId($this->context->sourceId, SourceRef::of('user', $sourceUserId));
+    }
+
+    public function termFor(string $taxonomy, int $sourceTermId): ?string
+    {
+        $id = $this->map->temeId($this->context->sourceId, SourceRef::of('term', $sourceTermId));
+
+        return $id !== null && Term::query()->whereKey($id)->where('taxonomy', $taxonomy)->exists() ? $id : null;
+    }
+
+    public function personId(): string
+    {
+        return $this->context->actorId() ?? throw new WriteRefused('This import runs as the server’s operator, who is not a person a plugin can write for. Start it from the admin.');
     }
 
     public function isCatchUp(): bool

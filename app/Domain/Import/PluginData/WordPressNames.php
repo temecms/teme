@@ -33,7 +33,7 @@ final readonly class WordPressNames
     public const array NEVER_SENT_AFTER_PREFIX = ['user_roles', 'capabilities'];
 
     /** The keys `imports` may hold. */
-    public const array KEYS = ['importer', 'options', 'postTypes', 'userMeta', 'termMeta'];
+    public const array KEYS = ['importer', 'options', 'postTypes', 'userMeta', 'termMeta', 'statuses'];
 
     /**
      * Whether Teme never brings this name across, whatever its case: a

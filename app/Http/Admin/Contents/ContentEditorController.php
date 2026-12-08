@@ -27,12 +27,15 @@ use App\Domain\Contents\Operations\CreateDraft;
 use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Domain\Contents\Operations\Input\CheckpointDraftInput;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
+use App\Domain\Contents\Operations\Input\MoveToStageInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
+use App\Domain\Contents\Operations\MoveToStage;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Contents\Queries\EditorPresence;
 use App\Domain\Contents\Queries\EditorSession;
+use App\Domain\Contents\Queries\EditorStages;
 use App\Domain\Contents\Queries\RevisionAuthor;
 use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\Slugs;
@@ -89,6 +92,8 @@ final class ContentEditorController extends Controller
             'seo' => $seo->for($session),
             // The assistant pane's offer, or null for none (I-321).
             'ai' => $assistant->for($request->user()),
+            // A draft's editorial stage and the stages this person may move it to; null when there is none to show (issue 972).
+            'stages' => $region === null ? app(EditorStages::class)->for($content, $request->user()) : null,
             // The plugins' panels this person sees on this item, as tools in the bar (docs/proposals/plugin-sockets-3.md).
             'panels' => $panels->toolsOn($content, $userId),
             // The plugins' tabs in Search and social for this type (docs/guides/developers/plugins/seo.md).
@@ -264,6 +269,25 @@ final class ContentEditorController extends Controller
             'passwordUnreadable' => $session->passwordUnreadable,
             'url' => $session->url,
         ]);
+    }
+
+    /**
+     * Moves the draft to the editorial stage the request names, or to a plain
+     * draft when it names none, at once and outside any revision, as the
+     * address is. Refusals answer as Laravel answers them: 403, or 422 with
+     * the field (issue 972).
+     */
+    public function stage(Request $request, string $content, MoveToStage $move): JsonResponse
+    {
+        $actorId = (string) $request->user()?->getAuthIdentifier();
+
+        abort_if(EditorSession::for($content, $actorId) === null, 404);
+
+        $stage = $request->string('stage')->toString();
+
+        $move->execute(new MoveToStageInput($content, $stage === '' ? null : $stage, $actorId));
+
+        return response()->json(['stages' => app(EditorStages::class)->for($content, $request->user())]);
     }
 
     /**

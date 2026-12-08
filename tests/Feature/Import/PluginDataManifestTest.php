@@ -33,7 +33,7 @@ it('accepts the importer fixture, whose imports block declares what it brings', 
 it('refuses each broken imports block with its sentence', function (Closure $break, string $sentence): void {
     expect(($this->errors)($break($this)))->toContain($sentence);
 })->with([
-    'an unknown key' => [fn ($test): array => ($test->imports)(['tables' => ['wp_x']]), 'imports may hold only importer, options, postTypes, userMeta and termMeta: "tables" isn’t one of them.'],
+    'an unknown key' => [fn ($test): array => ($test->imports)(['tables' => ['wp_x']]), 'imports may hold only importer, options, postTypes, userMeta, termMeta and statuses: "tables" isn’t one of them.'],
     'not an object' => [fn ($test): array => [...PluginFixtures::manifest('importer'), 'imports' => ['importer_mode']], 'imports must be an object: what the plugin brings across from WordPress.'],
     'no importer' => [fn ($test): array => ($test->imports)(['importer' => '']), 'imports.importer must name the plugin’s importer class.'],
     'a name of the wrong shape' => [fn ($test): array => ($test->imports)(['options' => ['importer mode']]), 'imports.options "importer mode" isn’t the shape of a WordPress option or meta key.'],

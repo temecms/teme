@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Import\ImportOutcome;
 use Teme\Contracts\Import\ImportScope;
+use Teme\Contracts\Import\ReportsOptions;
 use Teme\Contracts\Import\WordPressImporter;
 use Teme\Contracts\Import\WordPressRecord;
 
@@ -18,7 +20,10 @@ it('publishes each import contract with its @since and nothing from a framework'
             continue;
         }
 
-        expect($method->getDocComment())->toContain('@since 1.0.0');
+        // A method added later carries the release it arrived in (.ai/rules/contracts.md).
+        $later = [ImportScope::class => ['personId' => 'next', 'termFor' => 'next']];
+
+        expect($method->getDocComment())->toContain('@since '.($later[$class][$method->getName()] ?? '1.0.0'));
         $types[] = $method->getReturnType();
 
         foreach ($method->getParameters() as $parameter) {
@@ -49,4 +54,21 @@ it('says an outcome as imported, skipped with why, or failed with a sentence, an
         ->and(ImportOutcome::skipped('A test account.'))->status->toBe(ImportOutcome::SKIPPED)->words->toBe('A test account.')
         ->and(ImportOutcome::failed('No inbox.'))->status->toBe(ImportOutcome::FAILED)->words->toBe('No inbox.')
         ->and(fn () => ImportOutcome::failed(' '))->toThrow(InvalidArgumentException::class);
+});
+
+it('lets an importer say how it took its options, so the report has a row', function (): void {
+    $reflection = new ReflectionClass(ReportsOptions::class);
+
+    expect($reflection->isInterface())->toBeTrue()
+        ->and($reflection->getDocComment())->toContain('@since next')
+        ->and((new ReflectionMethod(ReportsOptions::class, 'optionsOutcome'))->getReturnType()?->getName())->toBe(ImportOutcome::class);
+});
+
+it('names the key and the reason of a refused write, and still takes the old ways of throwing it', function (): void {
+    $plain = new WriteRefused('Not now.');
+    $named = new WriteRefused('The count is too high.', key: 'count', reason: 'At most 10.');
+
+    expect($plain->key)->toBeNull()->and($plain->reason)->toBe('')->and($plain->getMessage())->toBe('Not now.')
+        ->and($named->key)->toBe('count')->and($named->reason)->toBe('At most 10.')
+        ->and((new WriteRefused('x', 3, new RuntimeException('y')))->getCode())->toBe(3);
 });

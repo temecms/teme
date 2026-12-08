@@ -116,7 +116,12 @@
                     "site.scripts",
                     "requests.gate",
                     "tools",
-                    "meaning.read"
+                    "meaning.read",
+                    "plugins.ask",
+                    "hooks.listen-plugins",
+                    "media.sources",
+                    "cards.attributes",
+                    "content.statuses"
                 ]
             }
         },
@@ -186,6 +191,10 @@
                             "five-minutes",
                             "fifteen-minutes",
                             "hour",
+                            "two-hours",
+                            "three-hours",
+                            "six-hours",
+                            "twelve-hours",
                             "day",
                             "week"
                         ]
@@ -390,6 +399,19 @@
                         "type": "string",
                         "minLength": 1
                     }
+                },
+                "statuses": {
+                    "$comment": "@since next",
+                    "type": "object",
+                    "minProperties": 1,
+                    "description": "A WordPress post status to the key of one of the plugin's stages under contributes.statuses: an item that came in as a draft with that status gets the stage.",
+                    "propertyNames": {
+                        "pattern": "^[a-z][a-z0-9_-]{0,19}$"
+                    },
+                    "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,31}$"
+                    }
                 }
             }
         },
@@ -417,6 +439,25 @@
             "items": {
                 "type": "string",
                 "pattern": "^([a-z0-9][a-z0-9-]{1,39}:)?[A-Z][A-Za-z]+$"
+            }
+        },
+        "asks": {
+            "type": "object",
+            "$comment": "@since next",
+            "maxProperties": 5,
+            "description": "The actions of other plugins this plugin asks to do, by the other plugin's code, each with the action names. Needs plugins.ask, and each plugin listed under requires.plugins. A person agrees to each name.",
+            "propertyNames": {
+                "pattern": "^[a-z0-9][a-z0-9-]{1,39}$"
+            },
+            "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,39}$"
+                }
             }
         },
         "contributes": {
@@ -690,8 +731,8 @@
                             },
                             "to": {
                                 "type": "string",
-                                "pattern": "^(settings|https://.+)$",
-                                "description": "Where it leads: the plugin's settings, or an https address."
+                                "pattern": "^(settings|settings-export|settings-import|https://.+)$",
+                                "description": "Where it leads: the plugin's settings, its settings file download (settings-export), its settings page with the import sheet open (settings-import), or an https address."
                             }
                         }
                     }
@@ -1300,6 +1341,11 @@
                                                         "type": "boolean",
                                                         "description": "Whether the person must fill it."
                                                     },
+                                                    "hint": {
+                                                        "type": "string",
+                                                        "maxLength": 160,
+                                                        "description": "A line of help under the field, such as what a picker lists."
+                                                    },
                                                     "default": {
                                                         "description": "The value it starts with."
                                                     },
@@ -1604,6 +1650,40 @@
                         }
                     }
                 },
+                "commentFields": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "description": "Up to two visible fields the comment form carries for the comment-check plugin, after core's own fields: a checkbox or a short text. Core draws them in its own styles and refuses a comment that leaves a required one empty; the check is given their values as signals. Needs comments.check and the comment-check slot in provides (docs/guides/developers/plugins/comment-check.md).",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["name", "kind", "label"],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{2,39}$",
+                                "description": "The field's name, which the check's signals are keyed by. Not a name core's comment form uses, and not the commentField's name."
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["checkbox", "text"],
+                                "description": "checkbox: ticked gives the signal \"1\", unticked \"\"; text: up to 200 characters."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100,
+                                "description": "What the reader reads beside the field. Plain text."
+                            },
+                            "required": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Whether a comment can be posted with the field empty or unticked."
+                            }
+                        }
+                    }
+                },
                 "styles": {
                     "type": "array",
                     "maxItems": 40,
@@ -1698,6 +1778,35 @@
                                     "type": "string",
                                     "pattern": "^[a-z0-9]{1,8}$"
                                 }
+                            }
+                        }
+                    }
+                },
+                "mediaSources": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "description": "Sources of media drawn as tabs in the media picker: Teme draws the search box, the grid and the Use button, fetches the thumbnails itself, and brings the chosen file into the library with its credit and licence. Needs media.sources; the plugin implements HasMediaSources.",
+                    "items": {
+                        "type": "object",
+                        "required": ["id", "label"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,39}$",
+                                "description": "The source's ID, which HasMediaSources::mediaSource() receives."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "The tab's name in the media picker."
+                            },
+                            "icon": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,29}$",
+                                "description": "A lower-case icon name for the tab, such as photo."
                             }
                         }
                     }
@@ -2063,6 +2172,64 @@
                         }
                     }
                 },
+                "pluginActions": {
+                    "type": "array",
+                    "$comment": "@since next",
+                    "maxItems": 20,
+                    "description": "Actions other plugins may ask this one to do, at once, for a person. The plugin's own class implements HandlesActions and answers within two seconds. Core checks the asking plugin's agreement, the person's permission and the payload before the plugin runs.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["name", "label"],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,39}$",
+                                "description": "The action's name, unique within the plugin."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "description": "What the action does, in a few words."
+                            },
+                            "payload": {
+                                "type": "object",
+                                "maxProperties": 12,
+                                "description": "The values the action takes: each name with one of string, int, bool, string[] or int[]. Every one is required, and none other is accepted.",
+                                "propertyNames": {
+                                    "pattern": "^[a-z][A-Za-z0-9_]{0,31}$"
+                                },
+                                "additionalProperties": {
+                                    "enum": [
+                                        "string",
+                                        "int",
+                                        "bool",
+                                        "string[]",
+                                        "int[]"
+                                    ]
+                                }
+                            },
+                            "permission": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9.-]{1,63}$",
+                                "description": "One of the plugin's own permissions, by id, or a core permission, that the person must hold. Without one, only administrators may ask."
+                            }
+                        }
+                    }
+                },
+                "settingsTransfer": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "$comment": "@since next",
+                    "description": "Where Export settings and Import settings sit. Teme does the work, the file, the checks and the preview, and shows both actions on the plugin's settings page unless the plugin turns that off here and places them itself with admin links that go to settings-export and settings-import.",
+                    "properties": {
+                        "onSettingsPage": {
+                            "type": "boolean",
+                            "description": "Whether the settings page shows the two actions. True when left out."
+                        }
+                    }
+                },
                 "tools": {
                     "$comment": "@since 1.17.0",
                     "type": "array",
@@ -2118,6 +2285,105 @@
                             "output": {
                                 "type": "object",
                                 "description": "A JSON Schema of type object for its output, in the same subset. An output that doesn't match undoes the run."
+                            }
+                        }
+                    }
+                },
+                "cardAttributes": {
+                    "$comment": "@since next",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "description": "Settings the plugin adds to the image, gallery, video and embed cards; with cards.attributes. A value is kept in the card's plugins attribute under the plugin's code, drawn in the card's settings under the plugin's name, and written on the page as data-{code}-{key} on the card's outer element.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["card", "key", "type", "label"],
+                        "properties": {
+                            "card": {
+                                "enum": ["image", "gallery", "video", "embed"],
+                                "description": "The card the setting is on."
+                            },
+                            "key": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_-]{1,31}$",
+                                "description": "The setting's key, unique within the plugin and the card."
+                            },
+                            "type": {
+                                "enum": ["boolean", "text", "select"],
+                                "description": "A switch, a line of text of at most 200 characters, or a choice."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "description": "What the setting is called in the card's settings."
+                            },
+                            "default": {
+                                "type": ["boolean", "string", "null"],
+                                "description": "The value a card has until someone changes it. Nothing is written on the page for a default of false or none."
+                            },
+                            "options": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 20,
+                                "description": "The choices of a select setting.",
+                                "items": {
+                                    "type": "object",
+                                    "required": ["value", "label"],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+                                        },
+                                        "label": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 40
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "statuses": {
+                    "$comment": "@since next",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "description": "Editorial stages the plugin adds: kinds of draft, kept as code:key on the item. Publishing, scheduling, sending to review and trashing end a stage. With content.statuses.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["key", "label"],
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                                "description": "The stage's key, unique within the plugin."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "What the stage is called on lists and in the editor."
+                            },
+                            "tone": {
+                                "enum": ["neutral", "info", "warn"],
+                                "description": "The colour of the stage's pill. Neutral without it."
+                            },
+                            "order": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000,
+                                "description": "Where the stage sorts among the plugin's stages, lowest first."
+                            },
+                            "permission": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,23}$",
+                                "description": "The id of one of the plugin's own permissions, which a person needs to move an item into this stage. Without one, whoever may edit the item may."
                             }
                         }
                     }

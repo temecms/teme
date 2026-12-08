@@ -32,11 +32,19 @@ final class CommentFormFields extends Component
     public ?array $field;
 
     /**
+     * The visible fields the plugin declares, drawn after the hidden ones.
+     *
+     * @var list<array{name: string, kind: string, label: string, required: bool}>
+     */
+    public array $fields;
+
+    /**
      * @param  CommentFormView  $form  the form the fields belong to: where it posts, the item's address and the reply's parent
      */
     public function __construct(public CommentFormView $form, CommentChecks $checks)
     {
         $this->field = $checks->field();
+        $this->fields = $checks->fields();
     }
 
     public function render(): View

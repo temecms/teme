@@ -164,6 +164,22 @@ A revision of an item was scheduled to be published at a later time. When that t
 | `publishAt` | when it will be published, in UTC |
 | `actorId` | the account ID of the person who scheduled it, or null when no signed-in person did |
 
+## ContentStageChanged
+
+A draft moved into an editorial stage, between stages, or back to a plain draft. A stage is a kind of draft a plugin declares under contributes.statuses; publishing, scheduling, sending to review and trashing end it, and those changes are heard as the hooks of their own. Sent after the change is saved, never during an import run.
+
+- **Class:** `Teme\Contracts\Content\ContentStageChanged`
+- **Verb:** Notification
+- **Capability:** `content.read`
+- **Since:** next
+
+| Parameter | Description |
+|---|---|
+| `item` | the item, as it is after the change |
+| `from` | the stage it had, as `{plugin code}:{key}`, or null for a plain draft |
+| `to` | the stage it has now, as `{plugin code}:{key}`, or null for a plain draft |
+| `actorId` | the account ID of the person who moved it, or null when no signed-in person did |
+
 ## ContentTrashed
 
 An item was moved to the trash, and so left the site if it was public. Not sent for an item already in the trash. Sent after the change is saved, never during an import run.
@@ -300,6 +316,21 @@ Feeds a change touched: the main feeds, a type's, a term's or an author's, as th
 |---|---|
 | `urls` | the feeds' absolute addresses, each once, at most 200 |
 | `all` | true when the change may touch every feed, such as the site's name |
+
+## PluginHookEvent
+
+Another plugin announced one of the notification hooks it declares under `contributes.hooks`. A plugin that holds hooks.listen-plugins hears every one with `Hooks::on('plugin:*', …)` (or by this class), so it needs no subscription per plugin. Only notifications reach it, never a transform or a collect, and only the plain values the hook declares. Sent after the change is saved.
+
+- **Class:** `Teme\Contracts\Hooks\PluginHookEvent`
+- **Verb:** Notification
+- **Capability:** `hooks.listen-plugins`
+- **Since:** next
+
+| Parameter | Description |
+|---|---|
+| `plugin` | the announcing plugin's code |
+| `hook` | the hook's short name, as the plugin declares it |
+| `payload` |  |
 
 ## MediaDeleted
 

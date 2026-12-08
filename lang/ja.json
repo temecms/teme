@@ -222,5 +222,8 @@
     "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "判断を待っているウェブサイトが多すぎます。管理者に「設定 › サイトコード」を確認するよう依頼してください。",
     "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "「:value」は誰でも登録できるウェブサイトを含みます。ウェブサイトを1つ、または *.example.com のように、知っているドメインの下のワイルドカードを指定してください。",
     "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "「:value」は誰でもスクリプトを公開できる共有ホストのため、広告やプラグインには許可できません。",
-    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "「:value」はウェブサイトの名前ではありません。ads.example.com のように、またはその下のすべてのウェブサイトなら *.example.com のように、パスやポートを付けずに書いてください。"
+    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "「:value」はウェブサイトの名前ではありません。ads.example.com のように、またはその下のすべてのウェブサイトなら *.example.com のように、パスやポートを付けずに書いてください。",
+    "Fill in “:label” to post your comment.": "コメントを投稿するには「:label」を入力してください。",
+    "Tick “:label” to post your comment.": "コメントを投稿するには「:label」にチェックを入れてください。",
+    "“:label” can be at most :most characters.": "「:label」は:most文字以内で入力してください。"
 }

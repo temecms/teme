@@ -146,6 +146,8 @@ trait WritesImportedContent
         $content->forceFill([
             'slug' => $item->slug,
             'status' => $item->status,
+            // Only a draft has a stage, and a person's own choice is never replaced by an import (issue 972).
+            'stage' => $item->status === 'draft' ? ($content->stage ?? $item->stage) : null,
             'title' => $item->title,
             'author_id' => (int) $item->authorId,
             'author_sort' => AuthorSort::of(User::query()->whereKey($item->authorId)->value('name')),

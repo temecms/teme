@@ -818,12 +818,79 @@ export function renderCard(
         }
     }
 
-    return render(withDefaults, {
-        media,
+    return withPluginAttributes(
+        render(withDefaults, {
+            media,
+            manifest,
+            links,
+            headings: newHeadingIds(),
+        }),
+        name,
+        withDefaults,
         manifest,
-        links,
-        headings: newHeadingIds(),
-    });
+    );
+}
+
+/**
+ * The card's HTML with each plugin setting that has a value written as
+ * `data-{code}-{key}` on its outer element, as PluginCardAttributes::mark()
+ * does for the site: a boolean as "1" only when true, text and a choice as
+ * they are, escaped.
+ */
+function withPluginAttributes(
+    html: string,
+    name: string,
+    attrs: Attrs,
+    manifest: CardManifest,
+): string {
+    const plugins = attrs.plugins;
+
+    if (
+        html === '' ||
+        plugins === null ||
+        typeof plugins !== 'object' ||
+        Array.isArray(plugins)
+    ) {
+        return html;
+    }
+
+    let written = '';
+
+    for (const setting of manifest.cardAttributes ?? []) {
+        if (setting.card !== name) {
+            continue;
+        }
+
+        const values = (plugins as Record<string, unknown>)[setting.code];
+        const value =
+            values !== null &&
+            typeof values === 'object' &&
+            !Array.isArray(values)
+                ? (values as Record<string, unknown>)[setting.key]
+                : null;
+        let shown: string | null = null;
+
+        if (setting.type === 'boolean') {
+            shown = value === true ? '1' : null;
+        } else if (typeof value === 'string' && value !== '') {
+            shown =
+                setting.type === 'select' &&
+                !setting.options.some((option) => option.value === value)
+                    ? null
+                    : value;
+        }
+
+        if (shown !== null) {
+            written += ` data-${setting.code}-${setting.key}="${escape(shown)}"`;
+        }
+    }
+
+    return written === ''
+        ? html
+        : html.replace(
+              /^(\s*<[a-zA-Z][a-zA-Z0-9-]*)/,
+              (open) => `${open}${written}`,
+          );
 }
 
 /**

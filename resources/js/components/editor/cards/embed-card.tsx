@@ -4,6 +4,7 @@ import { variant } from '@/lib/media-urls';
 import type { CardManifest } from '@/types';
 import { __ } from '@/lib/i18n';
 import { CardField, CardFrame, TextSetting } from './card-frame';
+import { CardPluginSettings } from './core-card-plugin-settings';
 import { optionsFor, useCardEnvironment } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
 import { CaptionSetting, captionText } from './card-caption';
@@ -148,6 +149,11 @@ export function EmbedSettings({
                 label={__('Caption')}
                 value={attrs.caption}
                 onChange={(caption) => updateAttributes({ caption })}
+            />
+            <CardPluginSettings
+                card="embed"
+                attrs={raw}
+                update={updateAttributes}
             />
         </>
     );

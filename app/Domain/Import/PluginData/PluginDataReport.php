@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\PluginData;
 
 use App\Domain\Import\ImportOutcome;
+use App\Domain\Import\Operations\RecordPluginOptions;
 use App\Domain\Plugins\PluginRegistry;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +33,7 @@ final readonly class PluginDataReport
     {
         $counted = [];
 
-        foreach (DB::table('import_map')->where('run_id', $runId)->where('object_type', PluginDataLists::TYPE)
+        foreach (DB::table('import_map')->where('run_id', $runId)->whereIn('object_type', [PluginDataLists::TYPE, RecordPluginOptions::TYPE])
             ->selectRaw("split_part(object_id, ':', 1) AS code, outcome, count(*) AS total")->groupBy('code', 'outcome')->get() as $row) {
             $counted[(string) $row->code][(string) $row->outcome] = (int) $row->total;
         }

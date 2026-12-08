@@ -4,6 +4,7 @@ import { __ } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
 import { cn } from '@/lib/utils';
 import { CardField, CardFrame } from './card-frame';
+import { CardPluginSettings } from './core-card-plugin-settings';
 import {
     optionsFor,
     useCardEnvironment,
@@ -163,6 +164,11 @@ export function GallerySettings({
                     />
                 )}
             </CardField>
+            <CardPluginSettings
+                card="gallery"
+                attrs={raw}
+                update={updateAttributes}
+            />
         </>
     );
 }

@@ -222,5 +222,8 @@
     "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "बहुत सारी वेबसाइटें फ़ैसले की प्रतीक्षा में हैं। किसी व्यवस्थापक से सेटिंग्स › साइट कोड देखने को कहें।",
     "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "“:value” में वे वेबसाइटें आती हैं जिन्हें कोई भी पंजीकृत कर सकता है। एक वेबसाइट बताएँ, या अपने जाने-पहचाने डोमेन के नीचे एक वाइल्डकार्ड, जैसे *.example.com।",
     "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "“:value” एक साझा होस्ट है जहाँ कोई भी स्क्रिप्ट प्रकाशित कर सकता है, इसलिए विज्ञापनों या प्लगइनों के लिए इसकी अनुमति नहीं दी जा सकती।",
-    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "“:value” किसी वेबसाइट का नाम नहीं है। इसे ads.example.com के रूप में लिखें, या उसके नीचे की हर वेबसाइट के लिए *.example.com, बिना पाथ या पोर्ट के।"
+    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "“:value” किसी वेबसाइट का नाम नहीं है। इसे ads.example.com के रूप में लिखें, या उसके नीचे की हर वेबसाइट के लिए *.example.com, बिना पाथ या पोर्ट के।",
+    "Fill in “:label” to post your comment.": "अपनी टिप्पणी भेजने के लिए “:label” भरें।",
+    "Tick “:label” to post your comment.": "अपनी टिप्पणी भेजने के लिए “:label” पर निशान लगाएँ।",
+    "“:label” can be at most :most characters.": "“:label” में अधिकतम :most अक्षर हो सकते हैं।"
 }

@@ -65,6 +65,7 @@ use App\Http\Admin\Media\MediaImageController;
 use App\Http\Admin\Media\MediaItemController;
 use App\Http\Admin\Media\MediaLibraryController;
 use App\Http\Admin\Media\MediaPickerController;
+use App\Http\Admin\Media\MediaSourcesController;
 use App\Http\Admin\MyJobsController;
 use App\Http\Admin\NavigationController;
 use App\Http\Admin\PluginActionController;
@@ -83,6 +84,7 @@ use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
 use App\Http\Admin\Settings\MeaningController;
+use App\Http\Admin\Settings\PluginSettingsTransferController;
 use App\Http\Admin\Settings\PluginWebsitesController;
 use App\Http\Admin\Settings\SearchAndSocialController;
 use App\Http\Admin\Settings\SettingsController;
@@ -240,6 +242,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('{code}/saved-values', [PluginsController::class, 'savedValues'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('saved-values');
+                Route::post('{code}/apply-imported-stages', [PluginsController::class, 'applyImportedStages'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('apply-imported-stages');
                 Route::post('{code}/remove-data', [PluginsController::class, 'removeData'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('remove-data');
@@ -440,6 +445,16 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::put('settings/{group}/words', [SettingsController::class, 'words'])
             ->where('group', '[a-z0-9_.-]+')
             ->name('settings.words');
+        // A plugin's settings to and from a file (issue 966).
+        Route::get('settings/plugin/{code}/export', [PluginSettingsTransferController::class, 'export'])
+            ->where('code', '[a-z][a-z0-9-]*')
+            ->name('settings.transfer.export');
+        Route::post('settings/plugin/{code}/import/preview', [PluginSettingsTransferController::class, 'preview'])
+            ->where('code', '[a-z][a-z0-9-]*')
+            ->name('settings.transfer.preview');
+        Route::post('settings/plugin/{code}/import/apply', [PluginSettingsTransferController::class, 'apply'])
+            ->where('code', '[a-z][a-z0-9-]*')
+            ->name('settings.transfer.apply');
         Route::get('settings/{group}', [SettingsController::class, 'show'])
             ->where('group', '[a-z0-9_.-]+')
             ->name('settings.show');
@@ -519,6 +534,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::post('content/{content}/address', [ContentEditorController::class, 'address'])->name('content.address');
         Route::post('content/{content}/discussion', [ContentEditorController::class, 'discussion'])->name('content.discussion');
         Route::post('content/{content}/visibility', [ContentEditorController::class, 'visibility'])->name('content.visibility');
+        Route::post('content/{content}/stage', [ContentEditorController::class, 'stage'])->name('content.stage');
         Route::post('content/{content}/author', [ContentEditorController::class, 'author'])->name('content.author');
         Route::get('content/{content}/structured-data', StructuredDataController::class)->name('content.structured-data');
         // The plugins' checks on one revision, beside core's (docs/guides/developers/plugins/seo.md).
@@ -537,6 +553,17 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('media/picker', MediaPickerController::class)
             ->middleware('can:content.create')
             ->name('media.picker');
+
+        // The picker's tabs from plugins: a search, the thumbnails Teme fetches itself, and the choice that brings a file in.
+        Route::prefix('media/sources/{plugin}/{source}')
+            ->middleware('can:content.create')
+            ->where(['plugin' => '[a-z0-9-]+', 'source' => '[a-z][a-z0-9-]*'])
+            ->name('media.sources.')
+            ->group(function (): void {
+                Route::get('search', [MediaSourcesController::class, 'search'])->middleware('throttle:60,1')->name('search');
+                Route::get('thumb', [MediaSourcesController::class, 'thumb'])->middleware(['signed', 'throttle:600,1'])->name('thumb');
+                Route::post('pick', [MediaSourcesController::class, 'pick'])->middleware('throttle:30,1')->name('pick');
+            });
 
         Route::middleware('can:media.upload')
             ->prefix('media')

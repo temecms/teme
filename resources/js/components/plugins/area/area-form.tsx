@@ -9,6 +9,7 @@ import { CodeField } from '@/components/fields/code-field';
 import { RepeaterField } from '@/components/fields/repeater-field';
 import type { WaitingScript } from '@/components/fields/code-field';
 import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
+import { AreaSecretControl } from './area-secret-control';
 import { ItemsPicker, TermsPicker } from './record-pickers';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -587,6 +588,16 @@ export function AreaFieldInput({
                     />
                 );
             }
+            case 'secret':
+                return (
+                    <AreaSecretControl
+                        id={id}
+                        fieldKey={field.key}
+                        value={value}
+                        canGenerate={field.generate === true}
+                        onChange={onChange}
+                    />
+                );
             default:
                 return (
                     <Input

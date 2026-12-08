@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Cards;
 
+use App\Domain\Cards\Attributes\PluginCardAttributes;
 use App\Domain\Cards\Plugin\PluginCards;
 use App\Domain\Cards\Theme\ThemeCards;
 use App\Domain\Plugins\ManifestText;
@@ -31,6 +32,7 @@ final class CardManifest
      *     imageSizes: array<string, string>,
      *     pluginCards: list<array{key: string, code: string, plugin: string, label: string, description: string, icon: string, keywords: list<string>, fields: list<array<string, mixed>>}>,
      *     themeCards: list<array{key: string, theme: string, themeName: string, label: string, description: string, icon: string, keywords: list<string>, fields: list<array<string, mixed>>}>,
+     *     cardAttributes: list<array{card: string, code: string, plugin: string, key: string, type: string, label: string, default: mixed, options: list<array{value: string, label: string}>}>,
      * }
      */
     public static function forBrowser(CardRegistry $registry): array
@@ -76,7 +78,7 @@ final class CardManifest
         // the sizes the site's do (I-245).
         $imageSizes = app(ActiveTheme::class)->get()?->manifest?->images() ?? [];
 
-        return ['cards' => $cards, 'embedProviders' => $providers, 'imageSizes' => $imageSizes, 'pluginCards' => self::pluginCards(), 'themeCards' => self::themeCards()];
+        return ['cards' => $cards, 'embedProviders' => $providers, 'imageSizes' => $imageSizes, 'pluginCards' => self::pluginCards(), 'themeCards' => self::themeCards(), 'cardAttributes' => app(PluginCardAttributes::class)->forBrowser()];
     }
 
     /**

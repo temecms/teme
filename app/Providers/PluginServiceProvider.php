@@ -26,6 +26,7 @@ use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Contributions\RecordedStatusFaults;
 use App\Domain\Plugins\Contributions\StatusFaults;
 use App\Domain\Plugins\Doors\CurrentJobActor;
+use App\Domain\Plugins\Doors\ImportWindow;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Images\ImageServices;
@@ -72,6 +73,7 @@ final class PluginServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentJobActor::class);
         // Open while core only reads a plugin, so its write doors refuse (issue 442).
         $this->app->scoped(ReadingWindow::class);
+        $this->app->scoped(ImportWindow::class);
         // Open while a plugin's tool previews, so every write door refuses (issue 785).
         $this->app->scoped(ToolPreviewing::class);
         // Asks each plugin for its tools once a request (issue 785).

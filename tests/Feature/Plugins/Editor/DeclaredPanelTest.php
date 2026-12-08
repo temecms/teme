@@ -82,6 +82,7 @@ it('refuses a panel out of bounds, in one plain sentence each', function (array 
     'a field of an unknown key' => [[['editorPanels.0.actions.1.fields.0.scripts', true]], 'A panel field can’t have scripts.'],
     'a field of an unknown type' => [[['editorPanels.0.actions.1.fields.0.type', 'url']], 'A panel field’s type must be text, textarea, select, boolean, number or items.'],
     'a field of no label' => [[['editorPanels.0.actions.1.fields.0.label', '']], 'A panel field’s label must be 1 to 40 characters.'],
+    'a long hint' => [[['editorPanels.0.actions.1.fields.0.hint', str_repeat('a', 161)]], 'A panel field’s hint must be text of at most 160 characters.'],
     'required as a word' => [[['editorPanels.0.actions.1.fields.0.required', 'yes']], 'A panel field’s required must be true or false.'],
     'text over 500' => [[['editorPanels.0.actions.1.fields.0.maxLength', 501]], 'A text field’s maxLength must be from 1 to 500.'],
     'a maxLength on a number' => [[['editorPanels.0.actions.1.fields.2.maxLength', 3]], 'Only a text or textarea field takes a maxLength.'],
@@ -148,6 +149,7 @@ it('states in the schema the validator’s bounds, icons and patterns', function
         ->and($action['fields']['maxItems'])->toBe(PanelValidator::MOST_FIELDS)
         ->and($field['key']['pattern'])->toBe($between(PanelValidator::FIELD_KEY))
         ->and($field['type']['enum'])->toBe(array_keys(PanelValidator::FIELD_TYPES))
+        ->and($field['hint']['maxLength'])->toBe(PanelValidator::MOST_HINT)
         ->and(array_diff(array_keys($this->contributes['editorPanels'][0]), array_keys($panel)))->toBe([])
         ->and(array_diff(array_keys($this->contributes['editorPanels'][0]['actions'][1]), array_keys($action)))->toBe([]);
 });

@@ -33,6 +33,7 @@ import type { MediaPickerOptions } from '../pick-media';
 import { CaptionEditor, CaptionSetting, captionText } from './card-caption';
 import type { CardCaptionValue } from './card-caption';
 import { CardField, CardFrame, TextSetting } from './card-frame';
+import { CardPluginSettings } from './core-card-plugin-settings';
 import { isMissingAlt } from '../rail/checks';
 import {
     optionsFor,
@@ -532,6 +533,11 @@ export function ImageSettings({
                     />
                 )}
             </CardField>
+            <CardPluginSettings
+                card="image"
+                attrs={raw}
+                update={updateAttributes}
+            />
         </>
     );
 }

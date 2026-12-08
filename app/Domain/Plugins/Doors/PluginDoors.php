@@ -40,6 +40,7 @@ use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Jobs\Operations\StartJob;
 use App\Domain\Meaning\Plugins\PluginSiteMeaning;
 use App\Domain\Notices\NoticeSender;
+use App\Domain\Plugins\Actions\PluginActionDoor;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
 use App\Domain\Plugins\Downloads\DownloadFolders;
@@ -86,6 +87,7 @@ use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
 use Teme\Contracts\Security\GateRules;
 use Teme\Contracts\Security\SecurityLines;
@@ -265,7 +267,12 @@ final readonly class PluginDoors implements PluginServices
         }
 
         if ($declaredHooks !== []) {
-            $offered[HookSender::class] = new PluginHookSender($manifest->label(), array_column($declaredHooks, 'class'), $this->dispatcher);
+            $offered[HookSender::class] = new PluginHookSender($manifest->label(), array_column($declaredHooks, 'class'), $this->dispatcher, $code, array_column($declaredHooks, 'name', 'class'));
+        }
+
+        // It asks other plugins to act, only for the actions its manifest lists and a person agreed to (docs/guides/developers/plugins/plugin-actions.md).
+        if (in_array(Capability::PluginsAsk->value, $capabilities, true)) {
+            $offered[PluginActions::class] = new PluginActionDoor($name, $code);
         }
 
         // Nearest in meaning; a text goes through its own embeddings door, when it has one (issue 948).

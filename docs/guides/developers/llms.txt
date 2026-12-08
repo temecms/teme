@@ -35,6 +35,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Scripts for a plugin's output](plugins/scripts.md): How a plugin ships a built script for its cards and its page insertions, so Teme serves it and links it only on a public page that shows that output, and only when the site allows the plugin to run code in visitors' browsers.
 - [The plugin import socket](plugins/import.md): How a plugin brings its own data across when a site moves from WordPress, declaring exactly what it reads and receiving it from Teme's import.
 - [Import readers](plugins/import-readers.md): How a plugin teaches Teme's import engine to read another system's export file, so that the engine's plan, runs, map, report and redirects serve that system as they serve WordPress.
+- [Media sources](plugins/media-sources.md): How a plugin adds its own source of pictures, such as a stock library, as a tab in the media picker, and how a chosen picture is brought into the library with its credit and licence.
 - [Content inside articles](plugins/insertions.md): How a plugin with content.insert places markup between an article's blocks, such as ads, and what core cleans, caps and leaves out.
 - [Content on every page](plugins/page-insertions.md): How a plugin with pages.insert places markup in the head, at the top and bottom of every page, between list items, around a theme's regions and fixed to the screen's edge, and what core cleans, caps and leaves out.
 - [Cards for a theme's regions](plugins/cards.md): How a plugin with pages.insert offers cards that editors place in a theme's regions, with fields core draws, options it gives while a card is filled in, and markup it draws on the public page.
@@ -42,6 +43,8 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [The fediverse](plugins/fediverse.md): What core does on the fediverse by itself, and the sockets a plugin can use to hear activities, handle them, change what is sent, and send its own.
 - [List columns](plugins/list-columns.md): How a plugin adds a column to the admin's content lists.
 - [List filters](plugins/list-filters.md): How a plugin adds a filter to the admin's content lists, a select of options it declares.
+- [Card attributes](plugins/card-attributes.md): How a plugin adds its own switch, note or choice to the image, gallery, video and embed cards.
+- [Editorial stages](plugins/editorial-stages.md): How a plugin adds stages such as Pitch or Assigned to drafts, and maps imported statuses onto them.
 - [List actions](plugins/list-actions.md): How a plugin adds row and bulk actions to the admin's content lists.
 - [Feeds and the site](plugins/feeds-and-site.md): How a plugin adds links to the site's feeds, reads the site's address, name, language, feeds and time zone, hears which feeds a change touched, and posts a form to a service outside the site.
 - [The site's AI connection](plugins/ai.md): How a plugin asks the site's own AI connection for the tasks it declares, and what Teme records and limits for it.
@@ -59,6 +62,8 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Your plugin's data in the site export](plugins/exports.md): How a plugin adds a file of its own to the site's export, so what it keeps leaves with the site's content, and what happens when it fails.
 - [Content types from your plugin](plugins/content-types.md): How a plugin brings its own content types, taxonomies and fields in a teme-types file, what happens on enable, update, disable and removal, and how it takes over types a site already has.
 - [Nearest in meaning](plugins/meaning.md): How a plugin asks which of the site's published items are closest in meaning to one of them, or to a text it sends, without keeping vectors of its own.
+- [Asking another plugin to act](plugins/plugin-actions.md): How one plugin offers actions another may ask it to do, and how that other plugin asks, at once and for a person, with core checking every step.
+- [Hearing every plugin's announcements](plugins/hearing-plugins.md): How a plugin listens to the notifications every other plugin declares, with one subscription, for forwarding or logging them.
 - [Languages in a theme](themes/languages.md): What a multilingual site gives a theme, from the page's language and direction, its other language versions, the language switcher, and the theme's own words.
 - [Addresses, listings and bodies in a template](themes/template-data.md): The values and tags a template can read for the site's logo and its own addresses, breadcrumbs, a page's siblings, a type's items, a listing's totals, reading time, search sections, heading ids and a contents list, the body's blocks, and for knowing which region a card is drawn in.
 - [Scripts in a theme under the page policy](themes/scripts.md): What a theme's JavaScript may do under Teme's content security policy, the compressed script budget, and how the default theme stays small.

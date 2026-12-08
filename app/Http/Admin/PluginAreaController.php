@@ -170,6 +170,11 @@ final class PluginAreaController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved.')]);
 
+        // A key the save generated is shown once, on the form it leads to.
+        if ($saved['generated'] !== []) {
+            Inertia::flash('generatedSecrets', $saved['generated']);
+        }
+
         return to_route('plugins.area.edit', ['code' => $code, 'record' => $record, 'id' => $saved['id']]);
     }
 

@@ -19,9 +19,13 @@ final class Fielded implements HasCommentCheck, Plugin
     /** @var list<array<string, string>> */
     public static array $signals = [];
 
+    /** The verdict the next checks return, or null for no opinion. */
+    public static ?ModerationVerdict $verdict = null;
+
     public static function reset(): void
     {
         self::$signals = [];
+        self::$verdict = null;
     }
 
     public function register(Hooks $hooks): void {}
@@ -30,6 +34,6 @@ final class Fielded implements HasCommentCheck, Plugin
     {
         self::$signals[] = $comment->signals;
 
-        return null;
+        return self::$verdict;
     }
 }

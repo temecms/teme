@@ -66,7 +66,7 @@ $this->content->create(new NewItem(type: 'post', title: $title, body: $body), $p
 
 ## Add media from an address
 
-`MediaWriter::fromAddress($url, $personId, $alt, $title, $fileName)`, granted `media.write`, fetches a file from a host the administrator agreed to and stores it in the library, credited to the person. The optional `$fileName` names the file: folder parts and characters other than letters, digits, dots, dashes and underscores are replaced, the name keeps its extension (taken from the address when the name has none), and it is kept to 120 characters before the extension. Without a name, the file is named from the address. Each file is stored as its own library item, so two downloads with the same name are two items.
+`MediaWriter::fromAddress($url, $personId, $alt, $title, $fileName, $caption, $credit, $licence)`, granted `media.write`, fetches a file from a host the administrator agreed to and stores it in the library, credited to the person. The optional `$fileName` names the file: folder parts and characters other than letters, digits, dots, dashes and underscores are replaced, the name keeps its extension (taken from the address when the name has none), and it is kept to 120 characters before the extension. Without a name, the file is named from the address. The optional `$caption` (up to 2,000 characters), `$credit` and `$licence` (up to 255 each) are written to the item, so a picture keeps who made it and under what terms; one too long is refused, naming the field, before anything is fetched. Each file is stored as its own library item, so two downloads with the same name are two items.
 
 ## Test it
 

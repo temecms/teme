@@ -19,7 +19,7 @@ use Teme\Contracts\Content\ItemRef;
 /**
  * What a plugin's importer may ask of the run it is part of: what the
  * WordPress posts and people core imported became in Teme, and whether
- * the run is a catch-up.
+ * the run is a catch-up. Only core implements it, so it may gain methods.
  *
  * @since 1.0.0
  */
@@ -48,4 +48,21 @@ interface ImportScope
      * @since 1.0.0
      */
     public function isCatchUp(): bool;
+
+    /**
+     * Returns the ID of the person the run runs as: the one a plugin's
+     * importer writes as, through its doors that ask for a person.
+     *
+     * @since next
+     */
+    public function personId(): string;
+
+    /**
+     * Returns the ID of the Teme term a WordPress term of that taxonomy
+     * became, or null when the import didn't bring it, it is gone, or it
+     * isn't a term of that taxonomy.
+     *
+     * @since next
+     */
+    public function termFor(string $taxonomy, int $sourceTermId): ?string;
 }

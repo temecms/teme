@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Operations;
 
+use App\Domain\Plugins\Area\AreaSecrets;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\Input\ChangePluginSecretInput;
 use App\Domain\Plugins\PluginAccess;
@@ -77,7 +78,7 @@ final class ChangePluginSecret extends BaseOperation
         if ($problems === [] && $input->value !== null) {
             $record = SettingsGroupRecord::query()->whereKey("plugin.{$input->code}")->first();
             $kept = $record === null ? [] : ($record->secrets ?? []);
-            $free = count(array_filter(array_keys($kept), fn (string $name): bool => str_starts_with($name, self::PREFIX)));
+            $free = count(array_filter(array_keys($kept), fn (string $name): bool => str_starts_with($name, self::PREFIX) && ! AreaSecrets::isAreaKey($name)));
 
             if (! array_key_exists(self::PREFIX.$input->key, $kept) && $free >= self::MOST_KEYS) {
                 $problems['key'] = __('A plugin keeps at most 100 secrets.');

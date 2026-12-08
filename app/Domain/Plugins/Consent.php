@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins;
 
 use App\Domain\Ai\Plugins\PluginAiTasks;
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\PluginPermissions;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
 use App\Domain\Plugins\Notices\DeclaredNotices;
@@ -86,6 +87,11 @@ final readonly class Consent
         $wanted = DeclaredDownloads::declared($manifest);
 
         if ($wanted !== null && $wanted > (int) ($consent['downloads']['maxBytes'] ?? DeclaredDownloads::DEFAULT_BYTES)) {
+            return false;
+        }
+
+        // A new action it asks another plugin to do needs a new yes, name by name.
+        if (self::asksAdded($consent, $manifest) !== []) {
             return false;
         }
 
@@ -252,7 +258,7 @@ final readonly class Consent
      *
      * @param  array{capabilities?: list<string>, hosts?: list<string>, routes?: list<string>, imports?: array<string, mixed>, csp?: array<string, list<string>>, aiTasks?: array<string, mixed>, downloads?: array{maxBytes: int}, peopleRead?: bool}  $consent
      *
-     * @return array{capabilities: list<string>, hosts: list<string>, routes: list<string>, insertionHosts?: list<string>, imports?: array{options: list<string>, postTypes: array<string, list<string>>, userMeta: list<string>, termMeta: list<string>}, aiTasks?: list<string>, notices?: list<string>, requires?: list<string>}
+     * @return array{capabilities: list<string>, hosts: list<string>, routes: list<string>, insertionHosts?: list<string>, imports?: array{options: list<string>, postTypes: array<string, list<string>>, userMeta: list<string>, termMeta: list<string>}, aiTasks?: list<string>, notices?: list<string>, requires?: list<string>, asks?: list<string>}
      */
     public static function added(array $consent, Manifest $manifest): array
     {
@@ -262,6 +268,7 @@ final readonly class Consent
         $permissions = self::permissionsAdded($consent, $manifest);
         $notices = self::noticesAdded($consent, $manifest);
         $requires = self::requiresAdded($consent, $manifest);
+        $asks = self::asksAdded($consent, $manifest);
 
         $capabilities = array_values(array_diff($manifest->capabilities(), $consent['capabilities'] ?? []));
 
@@ -285,6 +292,7 @@ final readonly class Consent
             ...($aiTasks === [] ? [] : ['aiTasks' => $aiTasks]),
             ...($notices === [] ? [] : ['notices' => $notices]),
             ...($requires === [] ? [] : ['requires' => $requires]),
+            ...($asks === [] ? [] : ['asks' => $asks]),
         ];
     }
 
@@ -337,6 +345,21 @@ final readonly class Consent
     private static function noticesAdded(array $consent, Manifest $manifest): array
     {
         return array_values(array_diff(self::declaredNotices($manifest), (array) ($consent['notices'] ?? [])));
+    }
+
+    /**
+     * The actions the manifest asks other plugins to do, as `code:action`,
+     * that were never agreed to.
+     *
+     * @param  array<string, mixed>  $consent
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public static function asksAdded(array $consent, Manifest $manifest): array
+    {
+        return array_values(array_diff(DeclaredActions::consentLines($manifest), (array) ($consent['asks'] ?? [])));
     }
 
     /**

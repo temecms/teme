@@ -1,0 +1,12 @@
+{
+    "manifest": 1,
+    "name": "tests/asker",
+    "code": "asker",
+    "label": "Asker",
+    "description": "A fixture that asks Sharer to act, for the plugin-actions tests.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5", "plugins": { "tests/sharer": "^1.0" } },
+    "plugin": "Tests\\Fixtures\\Plugins\\Asker\\AskerPlugin",
+    "capabilities": ["plugins.ask"],
+    "asks": { "sharer": ["share-item", "admin-only", "slow", "explode", "big"] }
+}

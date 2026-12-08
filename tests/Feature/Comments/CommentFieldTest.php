@@ -25,6 +25,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Teme\Contracts\Comments\ModerationVerdict;
 use Tests\Fixtures\Plugins\Fielded\Fielded;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -231,4 +232,133 @@ it('draws the declared field inside a theme’s own comment form, which includes
 
     expect($html)->toContain('data-override="comment-form"')
         ->toContain('name="hp-stamp" value="lively"');
+});
+
+/**
+ * A consent checkbox and a note, as a comment-check plugin declares them.
+ *
+ * @return array<string, mixed>
+ */
+function visibleFields(bool $required = true): array
+{
+    return ['provides' => ['comment-check'], 'commentFields' => [
+        ['name' => 'consent', 'kind' => 'checkbox', 'label' => 'I agree to the privacy policy', 'required' => $required],
+        ['name' => 'where-from', 'kind' => 'text', 'label' => 'Where do you read us?', 'required' => false],
+    ]];
+}
+
+it('draws the visible fields a plugin declares in the comment form, with the form’s own styles', function (): void {
+    fieldedEnabled(visibleFields());
+
+    addrGet(itemPathOf($this->item))->assertOk()
+        ->assertSee('class="teme-remember teme-extra-field"', false)
+        ->assertSee('class="teme-field teme-extra-field"', false)
+        ->assertSee('name="consent"', false)
+        ->assertSee('I agree to the privacy policy')
+        ->assertSee('name="where-from"', false);
+});
+
+it('draws no visible field when no plugin fills the comment-check slot', function (): void {
+    addrGet(itemPathOf($this->item))->assertOk()->assertDontSee('name="consent"', false);
+});
+
+it('refuses a comment that leaves a required checkbox empty, in core’s sentence, and keeps the words', function (): void {
+    fieldedEnabled(visibleFields());
+
+    $this->post('/_teme/comments', fieldedPost(), ['Accept' => 'application/json'])
+        ->assertStatus(422)
+        ->assertJsonPath('outcome', 'invalid');
+
+    expect(Comment::query()->count())->toBe(0)->and(Fielded::$signals)->toBe([]);
+
+    $this->post('/_teme/comments', fieldedPost())->assertStatus(422)->assertSee('Tick “I agree to the privacy policy” to post your comment.');
+});
+
+it('hands the visible fields’ values to the check as signals', function (): void {
+    fieldedEnabled(visibleFields());
+
+    $this->post('/_teme/comments', fieldedPost(['consent' => '1', 'where-from' => 'On the ferry']));
+
+    expect(Fielded::$signals)->toBe([['consent' => '1', 'where-from' => 'On the ferry']])
+        ->and(Comment::query()->count())->toBe(1);
+});
+
+it('hands an unticked optional checkbox to the check as empty', function (): void {
+    fieldedEnabled(visibleFields(required: false));
+
+    $this->post('/_teme/comments', fieldedPost());
+
+    expect(Fielded::$signals)->toBe([['consent' => '', 'where-from' => '']]);
+});
+
+it('refuses a text field longer than it allows', function (): void {
+    fieldedEnabled(visibleFields());
+
+    $this->post('/_teme/comments', fieldedPost(['consent' => '1', 'where-from' => str_repeat('x', 201)]))->assertStatus(422);
+
+    expect(Comment::query()->count())->toBe(0);
+});
+
+it('draws the visible fields inside a theme’s own comment form, which includes the fields', function (): void {
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/overrides-form')]]);
+    themeActivate('overrides-form');
+    fieldedEnabled(visibleFields());
+    $form = new CommentFormView(action: '/_teme/comments', path: itemPathOf($this->item), parentId: null, parentName: null, askWebsite: false, signedInOnly: false, keepIpDays: 30);
+
+    $html = Blade::render('<x-teme::comment-form :form="$form" />', ['form' => $form]);
+
+    expect($html)->toContain('data-override="comment-form"')->toContain('name="consent"');
+});
+
+it('refuses visible fields that are not well formed', function (array $fields, string $why): void {
+    $errors = app(ContributionsValidator::class)->errors(['provides' => ['comment-check'], 'commentFields' => $fields], '1.0.0', ['comments.check']);
+
+    expect($errors)->not->toBe([], $why);
+})->with([
+    'three fields' => [[
+        ['name' => 'one-field', 'kind' => 'text', 'label' => 'One'],
+        ['name' => 'two-field', 'kind' => 'text', 'label' => 'Two'],
+        ['name' => 'three-field', 'kind' => 'text', 'label' => 'Three'],
+    ], 'at most two'],
+    'a name core uses' => [[['name' => 'email', 'kind' => 'text', 'label' => 'Email']], 'reserved'],
+    'an unknown kind' => [[['name' => 'a-field', 'kind' => 'radio', 'label' => 'A']], 'kind'],
+    'no label' => [[['name' => 'a-field', 'kind' => 'text']], 'label'],
+    'the same name twice' => [[['name' => 'a-field', 'kind' => 'text', 'label' => 'A'], ['name' => 'a-field', 'kind' => 'text', 'label' => 'B']], 'duplicate'],
+]);
+
+it('refuses a visible field that takes the hidden field’s name', function (): void {
+    $errors = app(ContributionsValidator::class)->errors([
+        'provides' => ['comment-check'],
+        'commentField' => ['name' => 'hp-stamp', 'make' => 'trap'],
+        'commentFields' => [['name' => 'hp-stamp', 'kind' => 'text', 'label' => 'A']],
+    ], '1.0.0', ['comments.check']);
+
+    expect($errors)->not->toBe([]);
+});
+
+it('refuses visible fields without the comment-check slot or the capability', function (): void {
+    $fields = [['name' => 'consent', 'kind' => 'checkbox', 'label' => 'Agree']];
+    $validator = app(ContributionsValidator::class);
+
+    expect($validator->errors(['commentFields' => $fields], '1.0.0', ['comments.check']))->not->toBe([])
+        ->and($validator->errors(['provides' => ['comment-check'], 'commentFields' => $fields], '1.0.0', []))->not->toBe([])
+        ->and($validator->errors(['provides' => ['comment-check'], 'commentFields' => $fields], '1.0.0', ['comments.check']))->toBe([]);
+});
+
+it('shows the reader the message a spam or pending verdict carries', function (string $status): void {
+    fieldedEnabled();
+    Fielded::$verdict = new ModerationVerdict($status, 'Looks off.', readerMessage: 'Please write to us if this is a mistake.');
+
+    $this->post('/_teme/comments', fieldedPost(['hp-stamp' => 'lively']))->assertOk()->assertSee('Please write to us if this is a mistake.');
+    $this->post('/_teme/comments', fieldedPost(['hp-stamp' => 'lively', 'text' => 'A second, different note.']), ['Accept' => 'application/json'])->assertOk()
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'Please write to us if this is a mistake.'));
+})->with([ModerationVerdict::SPAM, ModerationVerdict::PENDING]);
+
+it('shows no reader message for an approved verdict, and cuts a long one', function (): void {
+    fieldedEnabled();
+    Fielded::$verdict = new ModerationVerdict(ModerationVerdict::APPROVED, 'Fine.', readerMessage: 'Never shown.');
+
+    $this->post('/_teme/comments', fieldedPost(['hp-stamp' => 'lively']))->assertOk()->assertDontSee('Never shown.');
+
+    expect((new ModerationVerdict(ModerationVerdict::PENDING, 'Held.', readerMessage: str_repeat('x', 300)))->readerMessage)->toHaveLength(200);
 });

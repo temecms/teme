@@ -22,6 +22,7 @@ use Teme\Contracts\Hooks\Hook;
 use Teme\Contracts\Hooks\HookRefused;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Hooks\Order;
+use Teme\Contracts\Hooks\PluginHookEvent;
 use Teme\Contracts\Hooks\Subscription;
 use Teme\Contracts\People\PersonInvited;
 use Teme\Contracts\People\PersonJoined;
@@ -48,6 +49,11 @@ final class OwnedHooks implements Hooks
 
     public function on(string $hook, callable $listener, ?Order $order = null): Subscription
     {
+        // Every plugin's announcements: the one hook that carries them (docs/guides/developers/plugins/hearing-plugins.md).
+        if ($hook === PluginHookEvent::ALL) {
+            $hook = PluginHookEvent::class;
+        }
+
         $name = $this->declared === null ? HookDispatcher::shortName($hook) : $this->dispatcher->nameOf($hook);
 
         if ($this->closed) {
