@@ -30,14 +30,16 @@ final class OneAddressNote
      */
     public static function for(string $runId): ?ImportMessage
     {
-        $rows = DB::table('import_map as m')
-            ->join('comments as c', 'c.id', '=', 'm.teme_id')
-            ->where('m.run_id', $runId)
-            ->where('m.object_type', 'comment')
-            ->whereIn('m.outcome', [ImportOutcome::Created->value, ImportOutcome::Updated->value])
-            ->whereNotNull('c.ip')
-            ->selectRaw('c.ip AS address, count(*) AS total')
-            ->groupBy('c.ip')
+        $imported = DB::table('import_map')
+            ->where('run_id', $runId)
+            ->where('object_type', 'comment')
+            ->whereIn('outcome', [ImportOutcome::Created->value, ImportOutcome::Updated->value])
+            ->select('teme_id');
+        $rows = DB::table('comments')
+            ->whereIn('id', $imported)
+            ->whereNotNull('ip')
+            ->selectRaw('ip AS address, count(*) AS total')
+            ->groupBy('ip')
             ->orderByDesc('total')
             ->get();
 
