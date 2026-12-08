@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * Why the updater can't carry out an update on this server now, in words people read: an updater driver the
+ * server names but doesn't have, or the sentence the updater recorded the last time it tried its host (no
+ * Dokploy API key, no updater image…). Null when nothing is known against it. It reads only.
+ *
+ * @package Teme
+ * @since   next
+ * @license MIT
+ */
+
+declare(strict_types=1);
+
+namespace App\Domain\Updates\Queries;
+
+use App\Domain\Updates\Updater\PlatformCheck;
+use App\Domain\Updates\Updater\UpdaterPlatforms;
+
+final readonly class UpdaterRefusal
+{
+    public function __construct(private UpdaterPlatforms $platforms, private PlatformCheck $check) {}
+
+    /**
+     * The sentence, in the viewer's language, or null.
+     */
+    public function sentence(): ?string
+    {
+        if ($this->platforms->unknown()) {
+            $names = $this->platforms->names();
+
+            return $names === []
+                ? __('TEME_UPDATER_PLATFORM names “:name”, and this site has no updater driver installed.', ['name' => (string) $this->platforms->shown()])
+                : __('TEME_UPDATER_PLATFORM names “:name”, but no installed driver has that name. The installed drivers are :names.', ['name' => (string) $this->platforms->shown(), 'names' => implode(', ', $names)]);
+        }
+
+        $sentence = $this->check->sentence();
+
+        // The driver's sentence is in English; each viewer reads it in their own language.
+        return $sentence === null ? null : __($sentence);
+    }
+}

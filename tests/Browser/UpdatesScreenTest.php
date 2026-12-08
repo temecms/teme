@@ -142,7 +142,7 @@ it('says when the list is old, labels the folded releases, and draws the deploys
     cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
         ->assertSee('the last time Teme could read it.')
-        ->assertSee('Also after yours')
+        ->assertSee('What’s new')
         ->assertSee('Updated to Teme 0.1.0-rc.13. 3 migrations ran, after a backup.')
         ->assertSee('took 3 min 40 s')
         ->assertSee('Another deploy was running, so this one changed nothing.')
