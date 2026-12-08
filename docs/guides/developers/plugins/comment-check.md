@@ -47,6 +47,24 @@ The field is drawn only for the plugin the administrator chose for the comment-c
 
 Its value reaches the check in `signals`, keyed by the field's name. A form that arrives without the field, such as one a bot stripped, gives the check a signal `missing-field` with the field's name instead. A value longer than the field's limit, 200 characters, is not sent: the check gets a signal `too-long` with the field's name instead. A check should treat both as signals of their own, not as values.
 
+## Visible fields
+
+A check may also ask the reader something, such as consent to a privacy policy. Declare up to two visible fields under `commentFields`:
+
+```json
+"contributes": {
+  "commentFields": [
+    { "name": "consent", "kind": "checkbox", "label": "I agree to the privacy policy", "required": true }
+  ]
+}
+```
+
+`name` follows the same rules as a hidden field's, and may not repeat it. `kind` is `checkbox` or `text` (up to 200 characters). `label` is plain text of up to 100 characters. Core draws the fields in its own styles inside the comment form's fields, so a theme that includes them gets them without change. A `required` field left empty or unticked sends the reader back to the form with core's sentence, and the check is not asked. The check is given the values in `signals`, keyed by name: a ticked checkbox is `"1"`, an unticked one `""`. Visible fields need the `comment-check` slot in `provides` and `comments.check`, as a hidden field does.
+
+## A message for the reader
+
+A verdict may carry `readerMessage`, one plain-text sentence of up to 200 characters. When the verdict is spam or pending, the reader is shown it beneath core's own words about their comment waiting, so a person wrongly held learns what to do. It is never shown for an approved verdict.
+
 ## What the plugin may keep
 
 A check is given the commenter's words, name, email address, website, IP address and browser so it can judge spam, and nothing else. Keep nothing it sends you beyond the answer. If your check keeps a copy, a spam model's training set or a log, your site's privacy policy must say so, and the copy must be deleted when you delete the site's record of the comment.

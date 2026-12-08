@@ -46,7 +46,7 @@
                         "job": "find-links",
                         "fields": [
                             { "key": "choice", "type": "select", "label": "Which link", "choices": "plugin", "default": "a" },
-                            { "key": "post", "type": "items", "label": "Post" },
+                            { "key": "post", "type": "items", "label": "Post", "hint": "Only posts and pages you can open are listed." },
                             { "key": "note", "type": "textarea", "label": "Note" }
                         ]
                     }

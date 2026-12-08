@@ -31,12 +31,17 @@ final readonly class CommentPost
         public string $honeypot,
         /** @var array<string, string> the plugin's hidden field as posted, or a missing-field signal when the form didn't carry it (issue 805) */
         public array $signals = [],
+        /** @var array<string, string> the plugin's visible fields as posted, a ticked checkbox as "1" and an unticked one as "" */
+        public array $extras = [],
     ) {}
 
     /**
-     * The form as posted; $field is the name of the comment-check plugin's declared hidden field, or null when none is declared.
+     * The form as posted; $field is the name of the comment-check plugin's declared hidden field, or null when none is declared,
+     * and $visible its declared visible fields, whose values reach the check as signals too.
+     *
+     * @param  list<array{name: string, kind: string, label: string, required: bool}>  $visible
      */
-    public static function from(Request $request, ?string $field = null): self
+    public static function from(Request $request, ?string $field = null, array $visible = []): self
     {
         $value = fn (string $key): string => is_string($input = $request->input($key)) ? $input : '';
         $signals = [];
@@ -52,7 +57,14 @@ final readonly class CommentPost
             };
         }
 
-        return new self($value('path'), $value('parent'), $value('text'), $value('name'), $value('email'), $value('url'), $value('token'), $value('subject'), $signals);
+        $extras = [];
+
+        foreach ($visible as $declared) {
+            $posted = $value($declared['name']);
+            $extras[$declared['name']] = $declared['kind'] === 'checkbox' ? ($posted === '' || $posted === '0' ? '' : '1') : trim($posted);
+        }
+
+        return new self($value('path'), $value('parent'), $value('text'), $value('name'), $value('email'), $value('url'), $value('token'), $value('subject'), [...$signals, ...$extras], $extras);
     }
 
     /**
@@ -62,6 +74,6 @@ final readonly class CommentPost
      */
     public function values(): array
     {
-        return ['text' => $this->text, 'name' => $this->name, 'email' => $this->email, 'url' => $this->url];
+        return ['text' => $this->text, 'name' => $this->name, 'email' => $this->email, 'url' => $this->url, ...$this->extras];
     }
 }

@@ -434,7 +434,7 @@ function PanelFieldControl({
                         {
                             key: field.key,
                             label: field.label,
-                            description: '',
+                            description: field.hint,
                             chips,
                             stale: [],
                         } as unknown as AreaField
@@ -481,6 +481,7 @@ function PanelFieldControl({
             label={field.label}
             required={field.required}
             error={error}
+            help={field.hint === '' ? undefined : field.hint}
         >
             {field.type === 'select' && field.choices === 'plugin' ? (
                 <PluginChoiceSelect

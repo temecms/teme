@@ -918,7 +918,7 @@ final readonly class ManifestValidator
             $every = $entry['every'] ?? null;
 
             if (! is_string($every) || ! in_array($every, DeclaredJobs::EVERY, true)) {
-                $errors[] = 'schedules every must be one of minute, five-minutes, fifteen-minutes, hour, day, week.';
+                $errors[] = 'schedules every must be one of minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day, week.';
             }
 
             $errors = [...$errors, ...$this->scheduleSettings($entry, $settings ??= self::declaredSettings($manifest))];
@@ -956,7 +956,7 @@ final readonly class ManifestValidator
 
             if (! is_string($key) || ($settings[$key]['type'] ?? null) !== 'select' || ! is_array($options) || $options === []
                 || array_diff(array_map(strval(...), array_keys($options)), DeclaredJobs::EVERY) !== []) {
-                $errors[] = __('schedules everyFrom names ":key", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, day or week.', ['key' => $this->show($key)]);
+                $errors[] = __('schedules everyFrom names ":key", which isn’t a select setting whose options are all minute, five-minutes, fifteen-minutes, hour, two-hours, three-hours, six-hours, twelve-hours, day or week.', ['key' => $this->show($key)]);
             }
         }
 

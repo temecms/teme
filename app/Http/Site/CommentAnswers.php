@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Http\Site;
 
+use App\Domain\Comments\Checks\CommentChecks;
 use App\Domain\Site\CommentViews;
 use App\Domain\Site\RespondViews;
 use App\Domain\Site\ViewModels\CommentTarget;
@@ -34,7 +35,7 @@ final readonly class CommentAnswers
 
     public static function for(Request $request): self
     {
-        return new self($request, CommentPost::from($request), app(RespondViews::class), app(CommentViews::class));
+        return new self($request, CommentPost::from($request, null, app(CommentChecks::class)->fields()), app(RespondViews::class), app(CommentViews::class));
     }
 
     /**
@@ -49,13 +50,14 @@ final readonly class CommentAnswers
 
     /**
      * A comment that waits for a moderator: held, judged spam, or caught by
-     * the honeypot, which keeps nothing ($commentId null).
+     * the honeypot, which keeps nothing ($commentId null). $readerMessage is
+     * the comment check's own sentence for the writer, when it gave one.
      */
-    public function waiting(CommentTarget $target, ?string $commentId): Response
+    public function waiting(CommentTarget $target, ?string $commentId, ?string $readerMessage = null): Response
     {
         return $this->request->wantsJson()
-            ? self::json('waiting', $this->said(false), $commentId === null ? null : $this->place($target, $commentId), null, 200)
-            : PublicPage::respond($this->request, $this->answers->waiting($target, $commentId, $this->post->name, $this->post->text), 200);
+            ? self::json('waiting', trim($this->said(false).' '.$readerMessage), $commentId === null ? null : $this->place($target, $commentId), null, 200)
+            : PublicPage::respond($this->request, $this->answers->waiting($target, $commentId, $this->post->name, $this->post->text, $readerMessage), 200);
     }
 
     /**

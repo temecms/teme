@@ -537,6 +537,8 @@ export type PanelField = {
     choices: 'plugin' | null;
     min: number | null;
     max: number | null;
+    /** A line of help under the field; empty when the manifest gives none. */
+    hint: string;
 };
 
 /** One of a plugin panel's actions: its button, its confirmation and its form. */

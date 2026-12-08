@@ -68,14 +68,14 @@ final readonly class RespondViews
      * The answer to a comment that waits for a moderator: held, judged spam,
      * or caught by the honeypot, which keeps nothing ($commentId null).
      */
-    public function waiting(CommentTarget $target, ?string $commentId, string $name, string $text): RespondView
+    public function waiting(CommentTarget $target, ?string $commentId, string $name, string $text, ?string $readerMessage = null): RespondView
     {
         $heading = __('Your comment is awaiting moderation');
 
         return new RespondView(
             title: $heading,
             heading: $heading,
-            lead: [self::thanks($commentId === null ? $name : $this->writer($commentId, $name)).' '.__('It will appear under :story once a moderator approves it. Until then it won’t show there, even to you.', ['story' => self::story($target)])],
+            lead: [self::thanks($commentId === null ? $name : $this->writer($commentId, $name)).' '.__('It will appear under :story once a moderator approves it. Until then it won’t show there, even to you.', ['story' => self::story($target)]), ...($readerMessage === null ? [] : [e($readerMessage)])],
             context: null,
             hint: null,
             echoHtml: self::echo($text),
@@ -298,7 +298,8 @@ final readonly class RespondViews
 
         foreach ($errors as $field => $messages) {
             if ($messages !== []) {
-                $list[] = ['field' => $field, 'target' => $targets[$field] ?? 'c-text', 'message' => (string) reset($messages)];
+                // A comment-check plugin's own field is keyed extra.{name}, and sits at c-{name}.
+                $list[] = ['field' => $field, 'target' => $targets[$field] ?? (str_starts_with($field, 'extra.') ? 'c-'.substr($field, 6) : 'c-text'), 'message' => (string) reset($messages)];
             }
         }
 

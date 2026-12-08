@@ -24,7 +24,7 @@
 | `jobs[].backoff` | array | no | The seconds to wait before each new try, 1 to 3,600 each; 30, 120 and 600 by default. |  |
 | `schedules` | array | no | How often a declared job runs, counted from its last queued run. |  |
 | `schedules[].job` | string | yes | The key of a job the plugin declares under jobs. | ^[a-z][a-z0-9-]{0,47}$ |
-| `schedules[].every` | string | yes | How often it runs. | "minute", "five-minutes", "fifteen-minutes", "hour", "day", "week" |
+| `schedules[].every` | string | yes | How often it runs. | "minute", "five-minutes", "fifteen-minutes", "hour", "two-hours", "three-hours", "six-hours", "twelve-hours", "day", "week" |
 | `schedules[].enabledBy` | string | no | One of the plugin's boolean settings, which switches the schedule on and off. |  |
 | `schedules[].everyFrom` | string | no | One of the plugin's select settings whose options are all intervals above; how often the schedule runs, every when unset. |  |
 | `routes` | array | no | Public addresses the plugin answers when granted routes.public. |  |

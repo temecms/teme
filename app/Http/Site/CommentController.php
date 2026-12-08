@@ -17,6 +17,7 @@ namespace App\Http\Site;
 
 use App\Domain\Cache\SignedInMarker;
 use App\Domain\Comments\Checks\CommentChecks;
+use App\Domain\Comments\Checks\CommentFields;
 use App\Domain\Comments\CommenterToken;
 use App\Domain\Comments\CommentText;
 use App\Domain\Comments\Operations\Input\SubmitCommentInput;
@@ -47,7 +48,8 @@ final class CommentController extends Controller
     {
         // The comment-check plugin's declared field, whose value is read from the form (issue 805).
         $declared = $checks->field();
-        $post = CommentPost::from($request, $declared['name'] ?? null);
+        $visible = $checks->fields();
+        $post = CommentPost::from($request, $declared['name'] ?? null, $visible);
         $answer = CommentAnswers::for($request);
         $target = $views->target($post->path);
 
@@ -61,6 +63,13 @@ final class CommentController extends Controller
         // A bot's: answered as held, and nothing reaches SubmitComment or its rate limit (D8, I-578).
         if ($post->honeypot !== '') {
             return $answer->waiting($target, null);
+        }
+
+        // A field the plugin marks required, left empty or over its length: the form back, the reader's words kept.
+        $missing = self::visibleErrors($visible, $post);
+
+        if ($missing !== []) {
+            return $answer->invalid($target, $post->parent === '' ? null : $post->parent, $missing, 422);
         }
 
         // Signed in only while the browser carries the marker, whose session the guard read.
@@ -127,9 +136,38 @@ final class CommentController extends Controller
             return $answer->invalid($target, $parentId, $errors, $invalid->status === 429 ? 429 : 422);
         }
 
+        // The check's own sentence for the writer, shown only when its verdict keeps the comment from showing.
+        $readerMessage = $checked !== null && in_array($checked->status, [ModerationVerdict::SPAM, ModerationVerdict::PENDING], true) ? $checked->readerMessage : null;
+
         return $submitted->published()
             ? $answer->posted($target, $submitted->commentId)
-            : $answer->waiting($target, $submitted->commentId);
+            : $answer->waiting($target, $submitted->commentId, $readerMessage);
+    }
+
+    /**
+     * What is wrong with the comment-check plugin's visible fields as posted, by field, in core's words: a required one left empty, or a text longer than it takes.
+     *
+     * @param  list<array{name: string, kind: string, label: string, required: bool}>  $visible
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function visibleErrors(array $visible, CommentPost $post): array
+    {
+        $errors = [];
+
+        foreach ($visible as $field) {
+            $value = $post->extras[$field['name']] ?? '';
+
+            if ($field['required'] && $value === '') {
+                $errors['extra.'.$field['name']] = [$field['kind'] === 'checkbox'
+                    ? __('Tick “:label” to post your comment.', ['label' => $field['label']])
+                    : __('Fill in “:label” to post your comment.', ['label' => $field['label']])];
+            } elseif (mb_strlen($value) > CommentFields::MOST_TEXT) {
+                $errors['extra.'.$field['name']] = [__('“:label” can be at most :most characters.', ['label' => $field['label'], 'most' => CommentFields::MOST_TEXT])];
+            }
+        }
+
+        return $errors;
     }
 
     /**

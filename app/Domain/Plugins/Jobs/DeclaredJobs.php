@@ -23,7 +23,7 @@ use App\Domain\Plugins\Manifest;
 final readonly class DeclaredJobs
 {
     /** @var list<string> */
-    public const array EVERY = ['minute', 'five-minutes', 'fifteen-minutes', 'hour', 'day', 'week'];
+    public const array EVERY = ['minute', 'five-minutes', 'fifteen-minutes', 'hour', 'two-hours', 'three-hours', 'six-hours', 'twelve-hours', 'day', 'week'];
 
     public const string KEY = '/^[a-z][a-z0-9-]{0,47}$/';
 

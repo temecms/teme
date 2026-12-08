@@ -15,4 +15,7 @@
 <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
 @endif
 @endif
+@foreach ($fields as $extra)
+@include('teme::components.comment-extra-field', ['field' => $extra, 'form' => $form])
+@endforeach
 <x-teme::thread-script />

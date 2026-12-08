@@ -60,6 +60,18 @@ final class CommentChecks
     }
 
     /**
+     * The visible fields the chosen plugin declares for the comment form, or none; the form draws them and the check is given their values.
+     *
+     * @return list<array{name: string, kind: string, label: string, required: bool}>
+     */
+    public function fields(): array
+    {
+        $plugin = $this->chosen();
+
+        return $plugin === null ? [] : CommentFields::of($plugin->manifest);
+    }
+
+    /**
      * The chosen plugin's verdict on the comment, or null for no opinion. The
      * verdict names the plugin in its signals, as checkedBy.
      */
@@ -84,7 +96,7 @@ final class CommentChecks
             return $answer instanceof ModerationVerdict ? self::known($answer) : null;
         });
 
-        return $answered === null ? null : new ModerationVerdict($answered->status, $answered->reason, [...$answered->signals, 'checkedBy' => $plugin->name]);
+        return $answered === null ? null : new ModerationVerdict($answered->status, $answered->reason, [...$answered->signals, 'checkedBy' => $plugin->name], $answered->readerMessage);
     }
 
     /**
@@ -136,7 +148,7 @@ final class CommentChecks
             return $verdict;
         }
 
-        return new ModerationVerdict(ModerationVerdict::PENDING, $verdict->reason, [...$verdict->signals, 'answered' => $verdict->status]);
+        return new ModerationVerdict(ModerationVerdict::PENDING, $verdict->reason, [...$verdict->signals, 'answered' => $verdict->status], $verdict->readerMessage);
     }
 
     private static function rank(string $status): int
