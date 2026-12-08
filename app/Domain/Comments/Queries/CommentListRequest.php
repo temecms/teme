@@ -26,7 +26,7 @@ final readonly class CommentListRequest
         public ?string $after = null,
         public ?string $before = null,
         public int $perPage = 50,
-        /** The page asked for by number, 1 to ListPages::CAP; a cursor wins over it (I-3421). */
+        /** The page asked for by number, 1 to the last numbered page (ListPages::lastPage); a cursor wins over it (I-3421). */
         public int $page = 1,
     ) {}
 }

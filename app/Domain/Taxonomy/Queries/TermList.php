@@ -54,8 +54,8 @@ final class TermList
             ->where('taxonomy', $taxonomy)
             ->when($search !== null && $search !== '', fn ($query) => $query->whereRaw('lower(name) LIKE ?', [addcslashes(mb_strtolower((string) $search), '%_\\').'%']));
         // Counted up to the cap on every page, so every page costs the same.
-        $cappedCount = ListPages::count($query, self::PAGE);
-        $pageNumber = $cursor === null ? ListPages::requested($page) : null;
+        $cappedCount = ListPages::count($query);
+        $pageNumber = $cursor === null ? ListPages::within(ListPages::requested($page, self::PAGE), $cappedCount, self::PAGE) : null;
 
         $rows = $query
             ->when($cursor !== null, fn ($query) => $query->whereRaw($backwards ? '(name, id) < (?, ?)' : '(name, id) > (?, ?)', $cursor))

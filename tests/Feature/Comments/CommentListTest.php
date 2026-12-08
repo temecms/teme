@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Comments\Queries\CommentList;
+use App\Domain\Support\Queries\ListPages;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -221,4 +222,43 @@ it('finds a rare word in the search through trigram indexes, not by reading ever
         ->toContain('comments_author_url_trgm')
         ->toContain('comments_ip_trgm')
         ->not->toContain('Seq Scan on comments');
+});
+
+it('numbers every page up to the row cap, and takes a page past the last to the last (issue 1000)', function (): void {
+    DB::statement(<<<'SQL'
+        INSERT INTO comments (id, content_id, path, depth, kind, status, author_name, author_email, body, created_at, updated_at, status_changed_at)
+        SELECT lpad((800000000 + g)::text, 26, '0'), ?, lpad((800000000 + g)::text, 26, '0') || '/', 1, 'comment', 'approved', 'Reader ' || g, 'reader' || g || '@example.test',
+            jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Comment number ' || g))))),
+            now(), now(), now()
+        FROM generate_series(1, 14700) g
+        SQL, [$this->his->id]);
+    DB::table('comment_stats')->updateOrInsert(['content_id' => $this->his->id], ['approved_count' => 14700]);
+
+    // Newest first, so row 7,476 is the 7,225th inserted: page 300 of 588 at 25 a page.
+    $page = cmList($this->editor, ['view' => 'approved', 'perPage' => 25, 'page' => 300]);
+
+    expect(array_column($page['rows'], 'id'))->toBe(array_map(fn (int $g): string => str_pad((string) (800000000 + $g), 26, '0', STR_PAD_LEFT), range(7225, 7201)))
+        ->and($page['paging'])->toMatchArray(['number' => 300, 'last' => 588, 'more' => false, 'from' => 7476, 'to' => 7500, 'total' => 14700]);
+
+    $beyond = cmList($this->editor, ['view' => 'approved', 'perPage' => 25, 'page' => 99999]);
+
+    expect($beyond['paging'])->toMatchArray(['number' => 588, 'from' => 14676, 'to' => 14700])
+        ->and($beyond['rows'])->toHaveCount(25);
+
+    // Narrowed by a search, the total is counted rather than read from the counter.
+    $searched = cmList($this->editor, ['view' => 'approved', 'perPage' => 25, 'search' => 'Comment number 14']);
+
+    expect($searched['paging']['total'])->toBe(DB::table('comments')->whereRaw("comment_words(body) ILIKE '%Comment number 14%'")->count());
+});
+
+it('caps the count at the row cap and keeps paging by keyset past it', function (): void {
+    expect(ListPages::lastPage(20))->toBe(5000)
+        ->and(ListPages::requested('123456', 20))->toBe(5000)
+        ->and(ListPages::requested('1234567', 20))->toBe(1)
+        ->and(ListPages::requested('0'))->toBe(1)
+        ->and(ListPages::within(40, 130, 50))->toBe(3);
+
+    $paging = ListPages::describe(5000, 20, 20, null, ListPages::ROW_CAP + 1, 'a', 'b');
+
+    expect($paging)->toMatchArray(['last' => 5000, 'more' => true, 'total' => null, 'older' => 'b']);
 });

@@ -90,9 +90,12 @@ final class CommentList
             // An address leaves the database only for those who see it (I-270 B, D14).
             ->selectRaw($scope->everyItem ? 'host(comments.ip) AS ip' : 'NULL AS ip');
 
-        // Counted up to the cap on every page, so every page costs the same.
-        $cappedCount = ListPages::count($query, $perPage);
-        $pageNumber = $cursor === null ? ListPages::requested($request->page) : null;
+        // A view narrowed by nothing has its exact total in the view's count
+        // (comment_stats); a narrowed one is counted up to the cap.
+        $narrowed = $request->itemId !== null || trim((string) $request->search) !== '';
+        $exactTotal = $narrowed ? null : (int) collect($this->counts($request->viewerId))->firstWhere('key', $view)['count'];
+        $cappedCount = $narrowed ? ListPages::count($query) : 0;
+        $pageNumber = $cursor === null ? ListPages::within(ListPages::requested($request->page, $perPage), ($exactTotal ?? 0) > 0 ? $exactTotal : ($narrowed ? $cappedCount : null), $perPage) : null;
 
         if ($cursor !== null) {
             $query->where('comments.id', $backwards ? '>' : '<', (string) $cursor[0]);
@@ -120,7 +123,7 @@ final class CommentList
                 $pageNumber,
                 $perPage,
                 $rows->count(),
-                null,
+                $exactTotal,
                 $cappedCount,
                 $first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([(string) $first->id]) : null,
                 $last !== null && ($backwards || $hasMore) ? Cursor::encode([(string) $last->id]) : null,

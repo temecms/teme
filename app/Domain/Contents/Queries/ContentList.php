@@ -142,8 +142,8 @@ final class ContentList
         // tab's count; a narrowed one is counted up to the cap, on every page.
         $tabs = $this->tabs($request->type, $request->viewerId);
         $exactTotal = $filtered ? null : (int) collect($tabs)->firstWhere('key', $tab)['count'];
-        $cappedCount = $filtered ? ListPages::count($query, $perPage) : 0;
-        $pageNumber = $cursor === null ? ListPages::requested($request->page) : null;
+        $cappedCount = $filtered ? ListPages::count($query) : 0;
+        $pageNumber = $cursor === null ? ListPages::within(ListPages::requested($request->page, $perPage), ($exactTotal ?? 0) > 0 ? $exactTotal : ($filtered ? $cappedCount : null), $perPage) : null;
 
         if ($cursor !== null) {
             $operator = $scanDirection === 'asc' ? '>' : '<';
