@@ -93,10 +93,10 @@ Call `write()` with values by declared key and the ID of the person the work is 
 
 - that person is the one the current work runs for: the signed-in person, or the person a job runs as. A job queued by the command line runs as no one, and can't write;
 - that person may manage plugins, and your plugin is enabled;
-- every key is declared in your own group, and its type is `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `email` or `color`. A plugin never writes a `secret`, `url` or `urls` setting: secrets need the person there, and an address may name a host the person hasn't agreed to;
+- every key is declared in your own group, and its type is `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `email` or `color`. A plugin never writes a `secret`, `url` or `urls` setting: secrets need the person there, and an address may name a host the person hasn't agreed to. The exception is your importer, while an import runs: it may then also write a `secret`, and a repeater whose code fields hold no scripts;
 - every value passes the checks the settings page would make.
 
-A refusal throws `WriteRefused`, with one plain sentence saying why. The settings history records the person and your plugin as the way it was saved, and `SettingsChanged` is sent after the save commits, as for a save from the page.
+A refusal throws `WriteRefused`, with one plain sentence saying why; when it is about one setting, its `key` names it and its `reason` says why. The settings history records the person and your plugin as the way it was saved, and `SettingsChanged` is sent after the save commits, as for a save from the page.
 
 ## Actions
 
@@ -114,9 +114,17 @@ Keep it fast: a list gets 100 ms, and the page 250 ms for all of them. A list th
 
 Teme checks both declarations and answers both on the page's data today; the panels that draw them below the settings form are still to come.
 
+## Settings to and from a file
+
+Teme gives every plugin that declares settings **Export settings** and **Import settings** on its settings page. Export writes a JSON file with the plugin's code, its version and every declared setting except the `secret` ones, which are named under `leftOut` and never travel. A setting that holds a person is written as their email, and is matched by email on import.
+
+Import takes the file, refuses another plugin's file or one from a newer major version of your plugin, checks every value with your declared rules, then shows what is new, changed and unchanged. Nothing is saved until the person presses **Apply**, which is the same save as the settings page's. Values Teme can't match on the site, such as a person's email, are left as they were and listed.
+
+To place the two actions in your own screens instead, set `settingsTransfer` to `{"onSettingsPage": false}` and add `contributes.admin` entries whose `to` is `settings-export` (downloads the file) or `settings-import` (opens the settings page with the import sheet open). You can't change what is exported or skip the preview.
+
 ## A link in Tools
 
-To give people a way in from **Tools**, add an entry under `contributes.admin` with `surface` set to `tools`, an `id`, a `label` and where it goes in `to`: `settings` opens your settings group, or an `https://` address opens that. An `icon` and a `description` are optional.
+To give people a way in from **Tools**, add an entry under `contributes.admin` with `surface` set to `tools`, an `id`, a `label` and where it goes in `to`: `settings` opens your settings group, `settings-export` and `settings-import` lead to its file export and import, or an `https://` address opens that. An `icon` and a `description` are optional.
 
 Next: [Hooks](../concepts/hooks.md), and the generated [Plugin manifest reference](../../../reference/plugin-manifest.md) for every key.
 

@@ -23,10 +23,12 @@ use App\Domain\Plugins\Area\CodeScripts;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\Lists\PluginLists;
+use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginSettingsScreen;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Plugins\Transfer\PluginSettingsFile;
 use App\Domain\Settings\Exceptions\StaleSettingsException;
 use App\Domain\Settings\Operations\GenerateSettingSecret;
 use App\Domain\Settings\Operations\Input\GenerateSettingSecretInput;
@@ -59,7 +61,7 @@ final class SettingsController extends Controller
      */
     public const string VIEW = 'settings.view';
 
-    public function show(Request $request, string $group, SettingsForm $form, SettingsPageSections $sections, SettingHosts $hosts, PluginActions $actions, PluginLists $lists, SettingsRegistry $registry): Response|RedirectResponse
+    public function show(Request $request, string $group, SettingsForm $form, SettingsPageSections $sections, SettingHosts $hosts, PluginActions $actions, PluginLists $lists, SettingsRegistry $registry, PluginSettingsFile $transfer): Response|RedirectResponse
     {
         // A group drawn under another page's name opens on that page, so its
         // own address, such as /admin/settings/content, keeps working.
@@ -123,6 +125,8 @@ final class SettingsController extends Controller
             // A plugin's own actions and lists, drawn below its settings (docs/proposals/plugin-sockets-1.md).
             'pluginActions' => $actions->forGroup(SettingsPlacement::groupShownOn($page)),
             'pluginLists' => $lists->forGroup(SettingsPlacement::groupShownOn($page)),
+            // A plugin's settings to and from a file (issue 966): where the file goes, and whether this page shows the two actions.
+            'pluginTransfer' => $user->can(PluginAccess::MANAGE) ? $transfer->placement(SettingsPlacement::groupShownOn($page)) : null,
             // A plugin's code settings' scripts that wait, and whether this person may approve them here.
             'pluginScripts' => $this->pluginScripts($registry, SettingsPlacement::groupShownOn($page), $data['values'], $request),
             // One sentence above the form when something needs the person: on Updates, that no installed driver has the

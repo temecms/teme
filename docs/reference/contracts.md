@@ -772,7 +772,9 @@ A plugin's door for what visitors send from its public forms, offered when it wa
 
 `Teme\Contracts\Content\WriteRefused`, class. Since 1.0.0.
 
-Thrown when a plugin's content or media write is refused. Its message is one plain sentence; nothing was written.
+Thrown when a plugin's content or media write is refused. Its message is one plain sentence; nothing was written. A refusal that is about one value names its key, and says why in $reason.
+
+- `__construct(string $message = '', int $code = 0, ?Throwable $previous = null, ?string $key = null, string $reason = '')`. Since next.
 
 ## Teme\Contracts\Directory
 
@@ -1354,11 +1356,13 @@ A reader refuses a file it can't read, such as one that isn't its system's expor
 
 `Teme\Contracts\Import\ImportScope`, interface. Since 1.0.0.
 
-What a plugin's importer may ask of the run it is part of: what the WordPress posts and people core imported became in Teme, and whether the run is a catch-up.
+What a plugin's importer may ask of the run it is part of: what the WordPress posts and people core imported became in Teme, and whether the run is a catch-up. Only core implements it, so it may gain methods.
 
 - `itemFor(int $sourcePostId): ?ItemRef` — Returns what an imported WordPress post became in Teme, or null when the import didn't bring it or it is gone. Since 1.0.0.
 - `personFor(int $sourceUserId): ?string` — Returns the ID of the Teme person a WordPress user became, or null when the import didn't bring them. Since 1.0.0.
 - `isCatchUp(): bool` — Returns whether this run catches up on what changed since the last finished import, rather than bringing the whole site. Since 1.0.0.
+- `personId(): string` — Returns the ID of the person the run runs as: the one a plugin's importer writes as, through its doors that ask for a person. Since next.
+- `termFor(string $taxonomy, int $sourceTermId): ?string` — Returns the ID of the Teme term a WordPress term of that taxonomy became, or null when the import didn't bring it, it is gone, or it isn't a term of that taxonomy. Since next.
 
 ### ImportTaxonomy
 
@@ -1369,6 +1373,14 @@ The taxonomy words a reader may give a term.
 - `CATEGORY`. Since 1.8.0.
 - `TAG`. Since 1.8.0.
 - `valid(string $taxonomy): bool` — Whether a word has the shape of a taxonomy word a reader may give: `category`, `tag`, or a key of 1 to 32 characters that starts with a lower-case letter and then has only lower-case letters, digits, hyphens and underscores. Since 1.8.0.
+
+### ReportsOptions
+
+`Teme\Contracts\Import\ReportsOptions`, interface. Since next.
+
+A plugin's importer may also implement this beside WordPressImporter. When it does, Teme calls optionsOutcome() instead of options(), once a run, and the report shows its answer as the plugin's row for its settings: brought, skipped or failed, with the sentence it gave.
+
+- `optionsOutcome(array $options, ImportScope $scope): ImportOutcome` — Called once per run, before any record, in place of WordPressImporter::options(), with the same arguments. Since next.
 
 ### WordPressImporter
 

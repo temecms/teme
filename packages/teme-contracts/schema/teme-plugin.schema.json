@@ -690,8 +690,8 @@
                             },
                             "to": {
                                 "type": "string",
-                                "pattern": "^(settings|https://.+)$",
-                                "description": "Where it leads: the plugin's settings, or an https address."
+                                "pattern": "^(settings|settings-export|settings-import|https://.+)$",
+                                "description": "Where it leads: the plugin's settings, its settings file download (settings-export), its settings page with the import sheet open (settings-import), or an https address."
                             }
                         }
                     }
@@ -2060,6 +2060,18 @@
                                 },
                                 "description": "The ids of blocks on that page: figures, chart, table or notice."
                             }
+                        }
+                    }
+                },
+                "settingsTransfer": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "$comment": "@since next",
+                    "description": "Where Export settings and Import settings sit. Teme does the work, the file, the checks and the preview, and shows both actions on the plugin's settings page unless the plugin turns that off here and places them itself with admin links that go to settings-export and settings-import.",
+                    "properties": {
+                        "onSettingsPage": {
+                            "type": "boolean",
+                            "description": "Whether the settings page shows the two actions. True when left out."
                         }
                     }
                 },

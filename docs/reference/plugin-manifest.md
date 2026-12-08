@@ -106,7 +106,7 @@
 | `contributes.admin[].label` | string | yes | The name people see. |  |
 | `contributes.admin[].description` | string | no | What the entry opens. |  |
 | `contributes.admin[].icon` | enum | no |  | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line" |
-| `contributes.admin[].to` | string | yes | Where it leads: the plugin's settings, or an https address. | ^(settings\|https://.+)$ |
+| `contributes.admin[].to` | string | yes | Where it leads: the plugin's settings, its settings file download (settings-export), its settings page with the import sheet open (settings-import), or an https address. | ^(settings\|settings-export\|settings-import\|https://.+)$ |
 | `contributes.listFilters` | array | no | Filters the plugin adds to the content lists: a select of declared options, matched exactly against a column the plugin keeps in its own table, keyed by content id. |  |
 | `contributes.listFilters[].id` | string | yes | The filter's id, unique within the plugin. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.listFilters[].label` | string | yes | The filter's name on the list. |  |
@@ -289,6 +289,8 @@
 | `contributes.homePanels[].size` | string | no | How wide the panel is drawn until a person changes it. Small when none is named. | "small", "medium", "large", "full" |
 | `contributes.homePanels[].page` | string | yes | The id of a page of the area that holds the blocks. |  |
 | `contributes.homePanels[].blocks` | array | yes | The ids of blocks on that page: figures, chart, table or notice. |  |
+| `contributes.settingsTransfer` | object | no | Where Export settings and Import settings sit. Teme does the work, the file, the checks and the preview, and shows both actions on the plugin's settings page unless the plugin turns that off here and places them itself with admin links that go to settings-export and settings-import. |  |
+| `contributes.settingsTransfer.onSettingsPage` | boolean | no | Whether the settings page shows the two actions. True when left out. |  |
 | `contributes.tools` | array | no | Tools a caller of the management API may run, with a preview first when they change things; with tools. The plugin implements Teme\Contracts\Tools\HasTools. |  |
 | `contributes.tools[].id` | string | yes | Its id within the plugin, in the tool's address. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.tools[].label` | string | yes | Its name in the consent dialog and the list of tools. |  |

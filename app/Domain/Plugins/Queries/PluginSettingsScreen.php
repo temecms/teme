@@ -21,6 +21,7 @@ use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\Lists\PluginLists;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Plugins\Transfer\PluginSettingsFile;
 use App\Domain\Settings\Queries\SettingsForm;
 use App\Domain\Settings\Queries\SettingsPanels;
 use App\Domain\Settings\SettingsRegistry;
@@ -43,6 +44,7 @@ final readonly class PluginSettingsScreen
         private PluginActions $actions,
         private PluginLists $lists,
         private SettingsRegistry $registry,
+        private PluginSettingsFile $transfer,
     ) {}
 
     /**
@@ -89,6 +91,7 @@ final readonly class PluginSettingsScreen
             ],
             'pluginActions' => $this->actions->forGroup($group),
             'pluginLists' => $this->lists->forGroup($group),
+            'pluginTransfer' => $user->can(PluginAccess::MANAGE) ? $this->transfer->placement($group) : null,
             'pluginScripts' => $this->scripts($group, $data['values'], $request),
             'notice' => null,
             'readOnly' => $readOnly ? [
