@@ -78,7 +78,7 @@ it('shows the connect form, and the plugin Teme expects, while no site is connec
         ->assertInertia(fn (Assert $page) => $page
             ->component('tools/import/index')
             ->where('sites', [])
-            ->where('companion', ['version' => '0.2.0', 'releases' => null])
+            ->where('companion', ['version' => '0.2.0', 'releases' => 'https://github.com/temecms/teme-companion/releases'])
             ->where('maxFileMb', 2048)
             ->has('siteTimezone'));
 });

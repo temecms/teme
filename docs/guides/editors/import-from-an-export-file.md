@@ -8,6 +8,7 @@ screens:
 sources:
   - resources/js/pages/tools/import
   - resources/js/components/import
+  - app/Domain/Import/Planning/PluginLeftovers.php
 ---
 
 # Import from an export file
