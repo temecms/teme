@@ -43,6 +43,7 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Support\RequestMemo` | always | 1.18.0 |
 | `Teme\Contracts\Ai\SiteEmbeddings` | granted `ai` and its manifest declares `contributes.aiTasks` | 1.19.0 |
 | `Teme\Contracts\Meaning\SiteMeaning` | granted `meaning.read` | 1.19.0 |
+| `Teme\Contracts\Plugins\PluginActions` | granted `plugins.ask` | next |
 
 ## Teme\Contracts\Admin
 
@@ -430,7 +431,8 @@ A moderator's answer for one comment: approved, held for a person to decide, or 
 - `APPROVED` — Shown to readers at once. Since 0.1.0.
 - `PENDING` — Waits for a moderator. Since 0.1.0.
 - `SPAM` — Kept out of sight, for a moderator to confirm or undo. Since 0.1.0.
-- `__construct(string $status, string $reason, array $signals = [])`. Since 0.1.0.
+- `MOST_READER_MESSAGE` — The longest reader message, in characters. Since next.
+- `__construct(string $status, string $reason, array $signals = [], ?string $readerMessage = null)`. Since next).
 
 ## Teme\Contracts\Console
 
@@ -528,6 +530,14 @@ A hook: its parameters are in the [hooks reference](hooks.md#contentsaved).
 A revision of an item was scheduled to be published at a later time. When that time comes, ContentPublished is sent. Sent after the change is saved, never during an import run.
 
 A hook: its parameters are in the [hooks reference](hooks.md#contentscheduled).
+
+### ContentStageChanged
+
+`Teme\Contracts\Content\ContentStageChanged`, class. Since next.
+
+A draft moved into an editorial stage, between stages, or back to a plain draft. A stage is a kind of draft a plugin declares under contributes.statuses; publishing, scheduling, sending to review and trashing end it, and those changes are heard as the hooks of their own. Sent after the change is saved, never during an import run.
+
+A hook: its parameters are in the [hooks reference](hooks.md#contentstagechanged).
 
 ### ContentTrashed
 
@@ -1153,6 +1163,14 @@ Where a listener runs among a hook's listeners: a stage, and the plugins it runs
 - `after(string ...$plugins): self` — A copy that also runs after these plugins' listeners. Since 0.5.0.
 - `before(string ...$plugins): self` — A copy that also runs before these plugins' listeners. Since 0.5.0.
 
+### PluginHookEvent
+
+`Teme\Contracts\Hooks\PluginHookEvent`, class. Since next.
+
+Another plugin announced one of the notification hooks it declares under `contributes.hooks`. A plugin that holds hooks.listen-plugins hears every one with `Hooks::on('plugin:*', …)` (or by this class), so it needs no subscription per plugin. Only notifications reach it, never a transform or a collect, and only the plain values the hook declares. Sent after the change is saved.
+
+A hook: its parameters are in the [hooks reference](hooks.md#pluginhookevent).
+
 ### Resolve
 
 `Teme\Contracts\Hooks\Resolve`, interface. Since 0.5.0.
@@ -1410,7 +1428,7 @@ One record a plugin receives from the WordPress site an import reads: plain valu
 
 What a contributor learns about the article so it can decide which insertions to give: identity, type, terms, language, authors, size, path, title, social fields and excerpt. Core skips contributors entirely when the item has opted out.
 
-- `__construct(string $contentId, string $type, array $termIdsByTaxonomy, string $language, array $authorIds, int $words, int $paragraphs, string $path = '', string $title = '', ?string $socialTitle = null, ?string $socialDescription = null, ?string $excerpt = null)`. Since 1.0.0.
+- `__construct(string $contentId, string $type, array $termIdsByTaxonomy, string $language, array $authorIds, int $words, int $paragraphs, string $path = '', string $title = '', ?string $socialTitle = null, ?string $socialDescription = null, ?string $excerpt = null, array $cards = [])`. Since 1.0.0.
 
 ### InlineScripts
 
@@ -1955,11 +1973,30 @@ One person as a plugin may know them: their account ID and display name.
 
 ## Teme\Contracts\Plugins
 
+### ActionAnswer
+
+`Teme\Contracts\Plugins\ActionAnswer`, class. Since next.
+
+What a plugin gives back when another plugin asks it to act: accepted, with a little data, or refused with a reason a person can read. Teme also answers refused for the cases the receiver never sees: no such action, a plugin that is off, a person who may not, a payload of the wrong shape, or an answer that took longer than two seconds.
+
+- `MOST_DATA_BYTES` — The most `data` may hold, as JSON, in bytes. Since next.
+- `__construct(bool $accepted, string $reason = '', array $data = [])`. Since next.
+- `accepted(array $data = []): self`. Since next.
+- `refused(string $reason): self`. Since next.
+
+### ActionRequest
+
+`Teme\Contracts\Plugins\ActionRequest`, class. Since next.
+
+What a plugin is asked to do by another plugin. Teme has already checked that the action is declared, that the caller may ask for it, that the person may do it and that the payload has the declared shape.
+
+- `__construct(string $caller, string $action, array $payload, string $personId)`. Since next.
+
 ### Capability
 
 `Teme\Contracts\Plugins\Capability`, enum. Since 1.0.0`)..
 
-What a plugin can ask an administrator to let it do in the first release. ContentRead unlocks the content-reading hooks, ContentWrite the content door, MediaRead the media-reading hooks, MediaWrite the media door, ContentInsert the article insertion points, Http the outbound door to the hosts the plugin names, Jobs the door that queues the plugin's declared background work, RoutesPublic the door that answers the plugin's declared public addresses, and ImportWordPress hands an import the data the plugin declares under its manifest's `imports`, read from the WordPress site Teme imports. FediverseRead unlocks the fediverse hooks and who follows the site's accounts, and FediverseSend the door that sends activities to those followers. FeedsLinks lets the plugin add the links its manifest declares under `contributes.feedLinks`, such as a WebSub hub, to every feed (`@since 1.0.0`). PagesInsert unlocks the places to add content on every public page: the head, the top and bottom of the body, between the items of a list, beside a theme's regions, and fixed to the screen's edge. Ai opens SiteAi, the site's own AI connection, for the tasks the plugin declares (1.0.0). PeopleRead opens the door that names the site's people: who writes, who is invited, who joins; never an email or a role. NoticesSend opens the Notices door, for the kinds of notice the plugin declares, and ContentLinks the hook that sets attributes on the links an article draws. PagesHead lets the plugin add `<meta>` tags and structured data to public pages' heads, and Sitemaps its own sitemaps to the site's sitemap index, those its manifest declares (1.1.0). DirectoryRead opens VerifiedDirectory, Teme's plugin and theme directory as Teme verified it, and ContentSubmissions the Submissions door, which keeps what a visitor sends from a public form as an item waiting for review (1.3.0). SecurityLog opens the SecurityLines door, which writes lines of the kinds the plugin declares under `contributes.securityLog` into core's security log (next). Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects. TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns. SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts, run in visitors' browsers on the public pages that draw its output (@since 1.9.0). RequestsGate opens GateRules, to publish the rules Teme refuses visitors with: by address, country, browser, path and rate (@since 1.11.0). Tools lets the plugin offer the tools its manifest declares under contributes.tools, run from the management API with a preview first (@since 1.17.0). MeaningRead opens SiteMeaning, to find which published items are closest in meaning to one of them, or to a text it sends (@since 1.19.0).
+What a plugin can ask an administrator to let it do in the first release. ContentRead unlocks the content-reading hooks, ContentWrite the content door, MediaRead the media-reading hooks, MediaWrite the media door, ContentInsert the article insertion points, Http the outbound door to the hosts the plugin names, Jobs the door that queues the plugin's declared background work, RoutesPublic the door that answers the plugin's declared public addresses, and ImportWordPress hands an import the data the plugin declares under its manifest's `imports`, read from the WordPress site Teme imports. FediverseRead unlocks the fediverse hooks and who follows the site's accounts, and FediverseSend the door that sends activities to those followers. FeedsLinks lets the plugin add the links its manifest declares under `contributes.feedLinks`, such as a WebSub hub, to every feed (`@since 1.0.0`). PagesInsert unlocks the places to add content on every public page: the head, the top and bottom of the body, between the items of a list, beside a theme's regions, and fixed to the screen's edge. Ai opens SiteAi, the site's own AI connection, for the tasks the plugin declares (1.0.0). PeopleRead opens the door that names the site's people: who writes, who is invited, who joins; never an email or a role. NoticesSend opens the Notices door, for the kinds of notice the plugin declares, and ContentLinks the hook that sets attributes on the links an article draws. PagesHead lets the plugin add `<meta>` tags and structured data to public pages' heads, and Sitemaps its own sitemaps to the site's sitemap index, those its manifest declares (1.1.0). DirectoryRead opens VerifiedDirectory, Teme's plugin and theme directory as Teme verified it, and ContentSubmissions the Submissions door, which keeps what a visitor sends from a public form as an item waiting for review (1.3.0). SecurityLog opens the SecurityLines door, which writes lines of the kinds the plugin declares under `contributes.securityLog` into core's security log (next). Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects. TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns. SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts, run in visitors' browsers on the public pages that draw its output (@since 1.9.0). RequestsGate opens GateRules, to publish the rules Teme refuses visitors with: by address, country, browser, path and rate (@since 1.11.0). Tools lets the plugin offer the tools its manifest declares under contributes.tools, run from the management API with a preview first (@since 1.17.0). MeaningRead opens SiteMeaning, to find which published items are closest in meaning to one of them, or to a text it sends (@since 1.19.0). PluginsAsk opens PluginActions, to ask another plugin to act, for the actions its manifest lists under `asks`, and HooksListenPlugins lets it hear the notifications every plugin declares, with PluginHookEvent (@since next). CardsAttributes lets the plugin add the settings its manifest declares under contributes.cardAttributes to the image, gallery, video and embed cards, and ContentStatuses the editorial stages its manifest declares under contributes.statuses, kinds of draft (@since next).
 
 - case `ContentRead`. Since 0.5.0.
 - case `ContentWrite`. Since 1.0.0.
@@ -1992,7 +2029,19 @@ What a plugin can ask an administrator to let it do in the first release. Conten
 - case `RequestsGate`. Since 1.11.0.
 - case `Tools`. Since 1.17.0.
 - case `MeaningRead`. Since 1.19.0.
+- case `PluginsAsk`. Since next.
+- case `HooksListenPlugins`. Since next.
 - case `MediaSources`. Since next.
+- case `CardsAttributes`. Since next.
+- case `ContentStatuses`. Since next.
+
+### HandlesActions
+
+`Teme\Contracts\Plugins\HandlesActions`, interface. Since next.
+
+Implemented by a plugin's own class (the one its teme-plugin.json names under `plugin`) when it declares `contributes.pluginActions`. Teme calls it, for one of the declared actions, only after every check has passed. It answers within two seconds; longer work is queued by the plugin itself as a job.
+
+- `handle(ActionRequest $request): ActionAnswer` — Acts, or refuses with a reason. Since next.
 
 ### Plugin
 
@@ -2001,6 +2050,14 @@ What a plugin can ask an administrator to let it do in the first release. Conten
 A plugin's own class, the one its teme-plugin.json names under `plugin`. Teme builds it with only what its constructor asks for and Teme offers plugins, never from the container, and only once someone has enabled it.
 
 - `register(Hooks $hooks): void` — Teme calls it once a process, on every page but its safe ones, after building the plugin with what it asked for. Since 0.5.0.
+
+### PluginActions
+
+`Teme\Contracts\Plugins\PluginActions`, interface. Since next.
+
+Given to a plugin that holds plugins.ask: how it asks another plugin to act, at once, for a person. The action must be one the receiver declares under `contributes.pluginActions`, and one the asking plugin lists under its manifest's `asks` and a person agreed to. The call never throws for a refusal: it answers refused, with a sentence.
+
+- `ask(string $plugin, string $action, array $payload, string $actingPersonId): ActionAnswer` — Asks a plugin to act now, within two seconds. Since next.
 
 ## Teme\Contracts\Privacy
 

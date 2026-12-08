@@ -26,7 +26,11 @@ namespace Teme\Contracts\Hooks;
 #[HookContract(capability: 'hooks.listen-plugins')]
 final readonly class PluginHookEvent implements Notification
 {
-    /** The name a plugin gives `Hooks::on()` to hear every plugin's announcements. */
+    /**
+     * The name a plugin gives `Hooks::on()` to hear every plugin's announcements.
+     *
+     * @since next
+     */
     public const string ALL = 'plugin:*';
 
     /**

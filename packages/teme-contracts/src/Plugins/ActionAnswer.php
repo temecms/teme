@@ -24,7 +24,11 @@ namespace Teme\Contracts\Plugins;
  */
 final readonly class ActionAnswer
 {
-    /** The most `data` may hold, as JSON, in bytes. */
+    /**
+     * The most `data` may hold, as JSON, in bytes.
+     *
+     * @since next
+     */
     public const int MOST_DATA_BYTES = 4096;
 
     /**
