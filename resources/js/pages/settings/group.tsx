@@ -15,6 +15,7 @@ import {
     SettingsPanelFooter,
 } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
+import { RegenerateCopies } from '@/components/media/regenerate-copies';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { SettingsTransfer } from '@/components/plugins/settings-transfer';
 import { Button } from '@/components/ui/button';
@@ -467,6 +468,7 @@ export default function SettingsGroup({
     homePage,
     brandColour,
     imageWidths,
+    mediaCopies = null,
     panels,
     words,
     pluginHosts,
@@ -801,6 +803,10 @@ export default function SettingsGroup({
                         </>
                     )}
                 </SettingsForm>
+
+                {mediaCopies != null && (
+                    <RegenerateCopies copies={mediaCopies} />
+                )}
 
                 {pluginCode !== null && (
                     <>

@@ -35,6 +35,8 @@ use App\Domain\Import\Tracking\PageParentsJobKind;
 use App\Domain\Jobs\JobState;
 use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\Jobs\RegenerateMediaCopiesBatch;
+use App\Domain\Media\MediaRegenerationJobKind;
 use App\Domain\Notices\NoticeMail;
 use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Privacy\Notifications\PersonalDataErased;
@@ -58,6 +60,7 @@ final readonly class RunningWork
         SubtreeJobKind::KEY => 'addresses',
         ActivityHandlerJobKind::KEY => 'fediverse',
         PluginJobKind::KEY => 'plugins',
+        MediaRegenerationJobKind::KEY => 'media',
     ];
 
     /** Queued work no tracked job covers, by the job's class: each job waiting or taken counts once. */
@@ -66,6 +69,7 @@ final readonly class RunningWork
         RecomputeAddresses::class => 'addresses',
         ReindexSearchJob::class => 'addresses',
         GenerateMediaVariants::class => 'media',
+        RegenerateMediaCopiesBatch::class => 'media',
         DeleteMediaFiles::class => 'media',
         WarmPages::class => 'cache',
         PurgeCdn::class => 'cache',

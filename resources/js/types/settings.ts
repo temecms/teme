@@ -182,6 +182,16 @@ export type SettingsGroupPage = {
         hint: string;
         uploadLimit: string;
     } | null;
+    /** Media's Regenerate copies: the latest run and whether this person may start one; null on every other page. */
+    mediaCopies?: {
+        run: {
+            id: string;
+            state: 'running' | 'stopped' | 'finished';
+            done: number;
+            total: number;
+        } | null;
+        canChange: boolean;
+    } | null;
     /** The page's sections, each its title, its line and its settings' keys, or null for one panel. */
     panels: { title: string; description: string; keys: string[] }[] | null;
     /** A plugin's settings page: its declared actions (round 1, A5). */

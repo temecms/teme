@@ -26,6 +26,7 @@ use App\Domain\Jobs\Operations\Input\RetryJobInput;
 use App\Domain\Jobs\Operations\RetryFailedJobs;
 use App\Domain\Jobs\Operations\RetryJob;
 use App\Domain\Jobs\Queries\TrackedJobList;
+use App\Domain\Media\MediaRegenerationJobKind;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -140,6 +141,7 @@ final class JobsController extends Controller
             ImportJobKind::KEY, PageParentsJobKind::KEY => ['label' => __('Import'), 'href' => route('tools.importer.index', [], false)],
             BackupJobKind::KEY => ['label' => __('Backups'), 'href' => route('tools.backups.index', [], false)],
             BulkRunJobKind::KEY => ['label' => __('Bulk change'), 'href' => null],
+            MediaRegenerationJobKind::KEY => ['label' => __('Media'), 'href' => route('settings.show', ['group' => 'media'], false)],
             default => null,
         };
     }
