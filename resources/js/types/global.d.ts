@@ -26,6 +26,8 @@ declare module '@inertiajs/core' {
             /** Whether this person may act on any status check (Home's Site status panel). */
             siteStatusCanAct: boolean;
             pageCacheOn: boolean;
+            /** Releases waiting for this site, counted for someone who may update; 0 for anyone else (issue 1002). */
+            updatesWaiting: number;
             /** The header's jobs button and bell (I-104); null for anyone not signed in and verified. */
             headerCounts: HeaderCounts | null;
             contentTypes: ContentTypeInfo[];

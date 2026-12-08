@@ -42,6 +42,9 @@ final class BuiltInPreferences
         // The period menu's Compare switch on a plugin's statistics (issue 891).
         $registry->register(new PreferenceDefinition('plugins.statistics.compare', 'boolean', true, 'Compare with before', 'Statistics in a plugin’s area show each figure’s change and the period before as a dashed line.'));
 
+        // The release whose Home notice this person hid (issue 1002): it stays hidden until a newer release, and never for a security one.
+        $registry->register(new PreferenceDefinition('updates.hidden_version', 'string', '', 'Hidden update notice', 'The release whose notice on Home you hid.'));
+
         // One choice per kind of notice a person may turn off (I-691):
         // Account › Notifications draws them, worded for each person.
         NoticePreferences::declare($registry);

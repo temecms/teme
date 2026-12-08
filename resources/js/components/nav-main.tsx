@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown, Plug } from 'lucide-react';
 import { useState } from 'react';
 import { showToast } from '@/components/flash-toast';
@@ -322,6 +322,8 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
             (currentUrl === href || currentUrl.startsWith(`${href}/`))
         );
     };
+    // Releases waiting for this site, counted on Tools › Updates and, while Tools is folded, on Tools (issue 1002).
+    const { updatesWaiting } = usePage().props;
     const items = all.filter((item) => !item.hidden);
     const sections = SECTIONS.filter((section) =>
         items.some((item) => item.section === section),
@@ -375,7 +377,11 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
         return (
             <SidebarMenuItem key={item.key}>
                 <EntryButton
-                    item={item}
+                    item={
+                        item.key === 'tools' && !listOpen
+                            ? { ...item, badge: item.badge + updatesWaiting }
+                            : item
+                    }
                     isActive={entryCurrent}
                     hubChevron={isHub}
                     hubOpen={listOpen}
@@ -399,7 +405,12 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
                         {hubScreens.map((screen) => (
                             <SubEntry
                                 key={screen.key}
-                                item={screen}
+                                item={
+                                    screen.key === 'updates' &&
+                                    item.key === 'tools'
+                                        ? { ...screen, badge: updatesWaiting }
+                                        : screen
+                                }
                                 isActive={within(screen.href)}
                             />
                         ))}

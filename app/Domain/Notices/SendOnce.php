@@ -29,11 +29,12 @@ final readonly class SendOnce
     public function __construct(private Repository $cache) {}
 
     /**
-     * Sends $notice to $person now, unless this job already did on an earlier run. With no job, it sends.
+     * Sends $notice to $person now, unless this job already did on an earlier run, or, given a $key, unless that key was already sent to them. With no job and no key, it sends.
      */
-    public function to(?Job $job, User $person, Notification $notice): void
+    public function to(?Job $job, User $person, Notification $notice, ?string $key = null): void
     {
-        $run = $job?->uuid();
+        // A key stands for one thing sent once however often it is asked for, such as a release's notice.
+        $run = $key ?? $job?->uuid();
 
         $mark = 'teme.notice-sent.'.$run.'.'.$person->getKey();
 

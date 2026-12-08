@@ -35,6 +35,7 @@ final readonly class UpdatesScreen
         private UpdatePlan $plan,
         private Heartbeats $heartbeats,
         private RunningWork $work,
+        private UpdaterRefusal $refusal,
     ) {}
 
     /**
@@ -78,6 +79,8 @@ final readonly class UpdatesScreen
             'update' => ($shown = $this->updates->latestShown()) === null ? null : $this->update($shown),
             'rollback' => $previous === null ? null : ['version' => $previous, 'refusal' => $this->plan->refusal(UpdateKind::Rollback, $previous)],
             'updaterSeenAt' => $this->heartbeats->lastBeat(Heartbeats::UPDATER)?->toIso8601String(),
+            // Why the updater can't run here, for the banner at the top (issue 1002); the sentence it recorded.
+            'cannotRun' => $this->refusal->sentence(),
             'canUpdate' => $newest === null ? null : $this->plan->refusal(UpdateKind::Update, $newest->version),
             // Under TEME_BACKUPS=host the host keeps the restore point, so no backup runs before a migration.
             'hostKeepsRestorePoint' => BackupMode::isHost(),
