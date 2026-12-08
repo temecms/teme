@@ -6,7 +6,7 @@
  * publishing, scheduling and review as they are (issue 972).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

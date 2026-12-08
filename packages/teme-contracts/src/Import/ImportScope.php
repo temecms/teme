@@ -53,7 +53,7 @@ interface ImportScope
      * Returns the ID of the person the run runs as: the one a plugin's
      * importer writes as, through its doors that ask for a person.
      *
-     * @since next
+     * @since 1.20.0
      */
     public function personId(): string;
 
@@ -62,7 +62,7 @@ interface ImportScope
      * became, or null when the import didn't bring it, it is gone, or it
      * isn't a term of that taxonomy.
      *
-     * @since next
+     * @since 1.20.0
      */
     public function termFor(string $taxonomy, int $sourceTermId): ?string;
 }

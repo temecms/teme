@@ -21,7 +21,7 @@ it('publishes each import contract with its @since and nothing from a framework'
         }
 
         // A method added later carries the release it arrived in (.ai/rules/contracts.md).
-        $later = [ImportScope::class => ['personId' => 'next', 'termFor' => 'next']];
+        $later = [ImportScope::class => ['personId' => '1.20.0', 'termFor' => '1.20.0']];
 
         expect($method->getDocComment())->toContain('@since '.($later[$class][$method->getName()] ?? '1.0.0'));
         $types[] = $method->getReturnType();
@@ -60,7 +60,7 @@ it('lets an importer say how it took its options, so the report has a row', func
     $reflection = new ReflectionClass(ReportsOptions::class);
 
     expect($reflection->isInterface())->toBeTrue()
-        ->and($reflection->getDocComment())->toContain('@since next')
+        ->and($reflection->getDocComment())->toContain('@since 1.20.0')
         ->and((new ReflectionMethod(ReportsOptions::class, 'optionsOutcome'))->getReturnType()?->getName())->toBe(ImportOutcome::class);
 });
 

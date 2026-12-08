@@ -171,7 +171,7 @@ A draft moved into an editorial stage, between stages, or back to a plain draft.
 - **Class:** `Teme\Contracts\Content\ContentStageChanged`
 - **Verb:** Notification
 - **Capability:** `content.read`
-- **Since:** next
+- **Since:** 1.20.0
 
 | Parameter | Description |
 |---|---|
@@ -324,7 +324,7 @@ Another plugin announced one of the notification hooks it declares under `contri
 - **Class:** `Teme\Contracts\Hooks\PluginHookEvent`
 - **Verb:** Notification
 - **Capability:** `hooks.listen-plugins`
-- **Since:** next
+- **Since:** 1.20.0
 
 | Parameter | Description |
 |---|---|

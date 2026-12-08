@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.20.0] — 2026-12-08
+
+Sockets plugins asked for while being built. The contracts are at 1.20.0.
+
+### Added
+
+- **Plugins ask each other to act.** A plugin can offer named actions (`contributes.pluginActions`) and another can ask for them, declared under `asks` and agreed to when it's enabled. The answer comes at once: accepted, or refused with a reason. For example, a scheduler asks a social plugin to share a post (#687).
+- **Plugins hear each other.** With consent, a plugin can listen to every other plugin's declared notifications (`PluginHookEvent`), so a webhook plugin can pass on what a social plugin announces (#468).
+- **Secret fields in plugin areas.** A plugin's record form can hold a write-only secret: it shows "Set · Replace · Generate · Remove" and never the value. Core keeps it encrypted, and the plugin reads it when it needs it (#464).
+- **A plugin's settings to and from a file.** Export settings and Import settings sit in the plugin settings page's actions, or wherever the plugin places them. An import shows what's new, changed and unchanged before it's applied, and secrets never travel in a file (#966, settings only).
+- **Import fit for real plugin data.** A plugin's WordPress importer can report its options, find the person the run acts for, map terms, and write repeater and secret settings. A refused write now says which key and why (#463).
+- **Media sources in the picker.** A plugin can add a tab to the media picker, for example a free image library. Search it, see thumbnails (fetched by Teme from the plugin's agreed hosts), and "Use this picture" brings it into the library with its caption, credit and licence (#116).
+- **Caption, credit and licence** when a plugin brings in a picture (#1004).
+- **Editorial stages.** A plugin can add stages for drafts, such as Pitch, Assigned or Later. The row's pill shows the stage, Drafts gains a stage filter with counts, and the editor's status pill offers "Move to stage". Publishing or scheduling clears the stage. A stage from a plugin that's switched off is kept and shown as "(plugin off)" (#972).
+- **Plugin settings on core cards.** A plugin can add a setting to images, galleries, videos and embeds, such as "Don't offer for pinning". It's shown in the card's settings and written on the page as a data attribute (#472).
+- **More schedules** for plugins' background tasks: every 2, 3, 6 or 12 hours (#859).
+- **Comment-form fields from a plugin.** Up to two visible fields, a checkbox or a text box, drawn in the theme's comment form, plus a short message to the reader when a comment is held (#1006).
+- **A hint under a plugin's item picker** in editor panels (#845).
+
+### Database
+
+- One added column, `stage` on `contents`. It's null except on drafts, and the migration changes no existing data.
+
 ## [1.19.6] — 2026-12-08
 
 ### Changed
