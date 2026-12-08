@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.5] — 2026-12-08
+
+### Fixed
+
+- **Captions keep their links, bold and italic.** A caption on an image, gallery, video, audio, embed or code card can now hold links, bold and italic words, on one line, stored like the body: a link to an article on this site is kept by the article, so it follows it if its address changes. Photo credits such as "Photo by … on Pixabay" now come across from WordPress with their links, where before only their words did. Existing plain captions are unchanged. In the editor, a caption's Bold, Italic and Link buttons show while you're writing it. Image captions and credits now appear on the Markdown copy of a page too (#986).
+
 ## [1.19.4] — 2026-12-08
 
 ### Changed
