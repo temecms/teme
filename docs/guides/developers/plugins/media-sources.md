@@ -17,8 +17,6 @@ Nothing from the outside reaches the editor's browser. Teme fetches each thumbna
 The plugin asks for `media.sources` and `http`, names the hosts it reaches under `hosts`, and declares its sources under `contributes.mediaSources`:
 
 ```json
-"capabilities": ["media.sources", "http"],
-"hosts": ["api.openverse.org", "*.staticflickr.com"],
 "contributes": {
   "mediaSources": [{ "id": "openverse", "label": "Openverse", "icon": "photo" }]
 }
