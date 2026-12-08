@@ -530,6 +530,29 @@ it('asks a site with an older companion to update it, and links to its download 
         ->assertNoJavaScriptErrors();
 });
 
+it('shows a running picture pass at the top after the articles finish', function (): void {
+    $this->fake->items('analyze', tiReport());
+    $source = importSource($this->admin);
+    app(\App\Domain\Import\Planning\ImportAnalysis::class)->read($source->id);
+    $articles = ImportRecords::run($source->id, ['choices' => '{"media":"later"}']);
+    $pictures = ImportRecords::run($source->id, [
+        'kind' => 'media', 'state' => 'running', 'follows_run_id' => $articles,
+        'started_at' => now(), 'ended_at' => null, 'phase' => 'media', 'phase_token' => 'test',
+    ]);
+    ImportRecords::entry($source->id, $pictures, 'attachment', '12', 'created');
+    ImportRecords::entry($source->id, $articles, 'post', '13', 'created', ['facts' => json_encode(['waiting_media' => ['12']])]);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="picture-progress"]'));
+
+    $page->assertSeeIn('[data-test="picture-progress"]', 'Pictures')
+        ->assertSeeIn('[data-test="picture-progress"]', 'files brought')
+        ->assertSeeIn('[data-test="picture-progress"]', '1 post still shows pictures from the old site')
+        ->assertPresent('[data-test="picture-stop"]')
+        ->assertScript("document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Running') && !document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Finished')", true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('hides the line about posts that come across as drafts once drafts are unticked (issue 967)', function (): void {
     $this->fake->items('analyze', tiOtherStatusesReport('0.4.0'));
     $source = importSource($this->admin);
