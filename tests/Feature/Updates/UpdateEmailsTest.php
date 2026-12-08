@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
+use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
 use App\Domain\Updates\Notifications\TemeUpdateNotice;
 use App\Domain\Updates\Operations\BeginTemeUpdate;
 use App\Domain\Updates\Operations\CancelTemeUpdate;
@@ -13,6 +14,7 @@ use App\Domain\Updates\Operations\Input\CancelTemeUpdateInput;
 use App\Domain\Updates\Operations\Input\EndTemeUpdateInput;
 use App\Domain\Updates\Operations\Input\RequestTemeUpdateInput;
 use App\Domain\Updates\Operations\RequestTemeUpdate;
+use App\Domain\Updates\Requests\RequestSignature;
 use App\Domain\Updates\Requests\UpdateKind;
 use App\Domain\Updates\Requests\UpdateStatus;
 use App\Models\User;
@@ -87,22 +89,23 @@ it('emails every administrator when the updater begins an update, and none when 
 });
 
 it('sends requested and result for an admin request, or started and result without one', function (bool $rollback, bool $adminRequested): void {
-    updOperator();
-
-    if ($rollback) {
-        updSite('0.1.0-rc.14', ['0.1.0-rc.15', '0.1.0-rc.14', '0.1.0-rc.13']);
-        updDeployed('0.1.0-rc.13', 600);
-    }
-
-    if ($adminRequested) {
-        $id = $rollback
-            ? (string) app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.13', UpdateKind::Rollback, (string) $this->first->id))
-            : ($this->requestAs)();
+    // An administrator asks first; the updater, as the operator, takes it up after. A
+    // rollback's request is signed as RequestTemeUpdate signs it (its rules are tested apart).
+    if ($adminRequested && ! $rollback) {
+        $id = ($this->requestAs)();
+    } elseif ($adminRequested) {
+        $id = ($this->open)();
+        DB::table('teme_updates')->where('id', $id)->update([
+            'kind' => 'rollback',
+            'request_signature' => RequestSignature::sign($id, 'rollback', '0.1.0-rc.15', (int) $this->first->id),
+        ]);
+        SendTemeUpdateEmails::dispatchSync($id, TemeUpdateNotice::REQUESTED);
     } else {
         $id = ($this->open)();
         DB::table('teme_updates')->where('id', $id)->update(['requested_by' => null, 'kind' => $rollback ? 'rollback' : 'update']);
     }
 
+    updOperator();
     app(BeginTemeUpdate::class)->execute(new BeginTemeUpdateInput($id));
     app(EndTemeUpdate::class)->execute(new EndTemeUpdateInput($id, UpdateStatus::Done, null));
 
@@ -118,6 +121,25 @@ it('sends requested and result for an admin request, or started and result witho
     'admin rollback' => [true, true],
     'unrequested rollback' => [true, false],
 ]);
+
+it('still emails that an update has begun when its row names an administrator but carries no valid signature', function (string $how): void {
+    if ($how === 'unsigned') {
+        // Written into the database by hand, naming an administrator as the one who asked.
+        $id = ($this->open)();
+    } else {
+        // A real request whose version was changed in the database afterwards.
+        $id = ($this->requestAs)();
+        DB::table('teme_updates')->where('id', $id)->update(['to_version' => '0.1.0-rc.99']);
+    }
+
+    Notification::fake();
+    updOperator();
+    app(BeginTemeUpdate::class)->execute(new BeginTemeUpdateInput($id));
+
+    foreach ([$this->first, $this->second] as $person) {
+        Notification::assertSentTo($person, TemeUpdateNotice::class, fn (TemeUpdateNotice $notice): bool => $notice->kind === 'started');
+    }
+})->with(['unsigned', 'changed after signing']);
 
 it('emails every administrator when an update ends done, switched back or failed', function (UpdateStatus $status, string $kind): void {
     updOperator();

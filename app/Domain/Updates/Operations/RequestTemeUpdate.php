@@ -19,6 +19,7 @@ use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
 use App\Domain\Updates\Notifications\TemeUpdateNotice;
 use App\Domain\Updates\Operations\Concerns\AuthorizesUpdateRequests;
 use App\Domain\Updates\Operations\Input\RequestTemeUpdateInput;
+use App\Domain\Updates\Requests\RequestSignature;
 use App\Domain\Updates\Requests\UpdateStatus;
 use App\Domain\Updates\TemeVersion;
 use App\Domain\Updates\UpdatePlan;
@@ -61,6 +62,7 @@ final class RequestTemeUpdate extends BaseOperation implements RequiresElevation
         $this->validate($input);
 
         $id = strtolower((string) Str::ulid());
+        $requestedBy = $input->actorId() === null ? null : (int) $input->actorId();
         DB::table('teme_updates')->insert([
             'id' => $id,
             'kind' => $input->kind->value,
@@ -68,8 +70,10 @@ final class RequestTemeUpdate extends BaseOperation implements RequiresElevation
             'to_version' => $input->version,
             'status' => UpdateStatus::Requested->value,
             'steps' => '[]',
-            'requested_by' => $input->actorId() === null ? null : (int) $input->actorId(),
+            'requested_by' => $requestedBy,
             'requested_at' => CarbonImmutable::now(),
+            // So the updater knows the administrators were emailed about this request (issue 981).
+            'request_signature' => RequestSignature::sign($id, $input->kind->value, $input->version, $requestedBy),
         ]);
 
         DB::afterCommit(fn () => SendTemeUpdateEmails::dispatch($id, TemeUpdateNotice::REQUESTED));
