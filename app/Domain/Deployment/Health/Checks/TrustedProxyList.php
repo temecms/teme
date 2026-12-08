@@ -15,18 +15,38 @@ namespace App\Domain\Deployment\Health\Checks;
 
 use App\Domain\Deployment\Health\DoctorCheck;
 use App\Domain\Deployment\Health\Finding;
+use App\Domain\Deployment\Health\HiddenVisitorAddresses;
 use App\Domain\Deployment\Health\Severity;
 use App\Domain\Support\Security\TrustedProxies;
 use InvalidArgumentException;
 
 final readonly class TrustedProxyList implements DoctorCheck
 {
+    public function __construct(private HiddenVisitorAddresses $hidden) {}
+
     public function title(): string
     {
         return 'Trusted proxies';
     }
 
     public function examine(): array
+    {
+        $findings = $this->listFindings();
+
+        // A proxy was seen sending a forwarded address Teme ignored (issue 994).
+        if ($this->hidden->seen()) {
+            $findings[] = new Finding(Severity::Warning, HiddenVisitorAddresses::message());
+        }
+
+        return $findings;
+    }
+
+    /**
+     * What TRUSTED_PROXIES says by itself.
+     *
+     * @return list<Finding>
+     */
+    private function listFindings(): array
     {
         $configured = config('app.trusted_proxies');
         $production = app()->isProduction();
