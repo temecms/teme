@@ -45,6 +45,24 @@ it('draws a link to an article on this site by its ID, at the article’s addres
     expect($html)->toContain('<figcaption><a href="/ferry-fares/">the fares</a></figcaption>');
 });
 
+it('draws only words, line breaks and the caption marks, whatever a draft stored', function (): void {
+    $stored = ['type' => 'doc', 'content' => [
+        ['type' => 'paragraph', 'content' => [
+            ($this->words)('Kept', [['type' => 'bold'], ['type' => 'code']]),
+            ['type' => 'image', 'attrs' => ['src' => 'https://example.com/x.png']],
+            ($this->words)(' and linked', [($this->link)('javascript:alert(1)')]),
+        ]],
+        ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [($this->words)('Not drawn')]],
+    ]];
+
+    $html = app(DocumentRenderer::class)->html(docWith(($this->snippet)($stored)));
+
+    expect($html)->toContain('<figcaption><strong>Kept</strong> and linked</figcaption>')
+        ->and($html)->not->toContain('img')
+        ->and($html)->not->toContain('javascript')
+        ->and($html)->not->toContain('Not drawn');
+});
+
 it('keeps a plain caption as it was, escaped', function (): void {
     expect(app(DocumentRenderer::class)->html(docWith(($this->snippet)('Tide <tables>'))))->toContain('<figcaption>Tide &lt;tables&gt;</figcaption>')
         ->and(CardCaption::text('  Tide tables '))->toBe('Tide tables');

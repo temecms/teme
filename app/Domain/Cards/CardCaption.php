@@ -96,7 +96,12 @@ final class CardCaption
             return e(trim($value));
         }
 
-        if (self::text($value) === '') {
+        // Drawn from its first paragraph's text and line breaks with the
+        // caption's marks only, whatever was stored, so a draft saved
+        // unfinished can never put another node or mark on the page.
+        $value = is_array($value) ? self::of(array_values(array_filter(self::inline($value), 'is_array'))) : null;
+
+        if ($value === null) {
             return '';
         }
 

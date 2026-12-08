@@ -108,7 +108,7 @@ export function CaptionEditor({
         content: asDocument(value),
         editorProps: {
             attributes: {
-                class: 'outline-none focus-visible:ring-0',
+                class: 'min-h-6 outline-none focus-visible:ring-0',
                 'aria-label': label,
                 role: 'textbox',
             },
@@ -162,7 +162,7 @@ export function CaptionEditor({
         <div
             data-slot="card-caption"
             className={cn(
-                'focus-within:ring-ring flex items-baseline gap-1 rounded-sm focus-within:ring-2',
+                'group focus-within:ring-ring flex items-baseline gap-1 rounded-sm focus-within:ring-2',
                 className,
             )}
         >
@@ -170,7 +170,12 @@ export function CaptionEditor({
             <div
                 role="toolbar"
                 aria-label={__(':label formatting', { label })}
-                className="flex shrink-0 gap-0.5"
+                // Shown while the caption is being written, so the body's own
+                // toolbar stays the only one in view (one set of buttons).
+                className={cn(
+                    'shrink-0 gap-0.5',
+                    linking ? 'flex' : 'hidden group-focus-within:flex',
+                )}
             >
                 {tools.map((tool) => (
                     <Button
@@ -243,7 +248,7 @@ export function CaptionSetting({
                     value={value}
                     onChange={onChange}
                     label={label}
-                    className="bg-surface-2 border-line min-h-(--ctl-h) border px-2 py-1.5"
+                    className="bg-surface-2 border-line min-h-(--ctl-h) border px-2 py-2"
                 />
             )}
         </CardField>
