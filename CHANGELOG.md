@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.19.6] — 2026-12-08
+
+### Changed
+
+- **Lists show the time beside each date,** in the site's time zone: "18 Nov 2026" then "4:15 pm · Scheduled". This applies to posts, pages and every content type (#992).
+- **Columns stays at the right end of the filter row** on a wide screen instead of dropping onto its own line (#1001).
+- **The import page shows the pictures run while it runs.** After an import that brought the articles first, the page says Running, with the files brought and the posts still showing pictures from the old site, until the pictures are done (#996).
+
+### Fixed
+
+- **Field labels can be selected and copied** (#983).
+- **A long commenter website wraps** instead of widening the Comments table and hiding its other columns (#993).
+- **The import no longer counts addresses of things it left out on purpose as failures.** For example, an editorial plugin's status terms (`/?taxonomy=post_status&term=draft`) no longer block "Ready to switch". Addresses that answer "not found" and need a redirect are still listed (#997).
+
 ## [1.19.5] — 2026-12-08
 
 ### Fixed
