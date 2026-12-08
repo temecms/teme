@@ -7,7 +7,7 @@
  * left or from its own key, so an item never loses its stage (issue 972).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

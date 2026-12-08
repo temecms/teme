@@ -7,7 +7,7 @@
  * that asks for scripts is still refused. Bound scoped: one request or job.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

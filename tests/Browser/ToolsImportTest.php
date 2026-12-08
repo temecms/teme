@@ -6,6 +6,8 @@ use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
+use App\Domain\Import\Phases\Content\ContentPhase;
+use App\Domain\Import\Phases\Media\MediaPhase;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -149,8 +151,6 @@ it('marks no step current on a stopped import, the steps it finished still done'
     ImportRecords::run($source, ['state' => 'stopped', 'phase' => 'fixture-notes', 'stop_reason' => 'by-hand', 'stop_message' => 'Stopped on request. Run it again to carry on from where it stopped.', 'started_by' => $this->admin->id, 'ended_at' => now()]);
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source}");
-    tiWaitUntil($page, tiPresent('[data-test="import-progress-steps"]'));
-    $page->click('[data-test="import-progress-steps"] button >> text=/Processed/');
     tiWaitUntil($page, tiPresent('[data-test="import-progress-steps"] [data-state="done"]'));
 
     expect($page->script('() => document.querySelectorAll(\'[data-test="import-progress-steps"] [aria-current]\').length'))->toBe(0)
@@ -163,8 +163,6 @@ it('passes axe on a finished import’s report, every target 24 pixels or more, 
     ['source' => $source] = ImportRecords::finishedImport($this->admin->id);
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source}");
-    tiWaitUntil($page, tiPresent('[data-test="import-tab-report"]'));
-    $page->click('[data-test="import-tab-report"]');
     tiWaitUntil($page, tiPresent('[data-test="import-report"]'));
     // The report folds its three errors (a failed download, a refused post, an address answering "not found")
     // into one Failed group; the two warnings keep a plain-named group of their own.
@@ -336,14 +334,14 @@ it('carries an export file’s start on after the password, and shows the Import
     tiWaitUntil($page, tiPresent('#password'));
     $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
 
-    tiWaitUntil($page, tiPresent('[data-test="import-progress"]'));
+    tiWaitUntil($page, tiPresent('[data-test="import-timeline"]'));
     $page->assertSeeIn('[data-test="import-step"]', 'Import')
         ->assertNoJavaScriptErrors();
 
     expect(ImportRun::query()->count())->toBe(1);
 });
 
-it('switches Progress, Report and History at 1440, names the Failed group, and hides Carry on on an older stopped run', function (): void {
+it('shows the timeline, the whole import and the report together at 1440, names the Failed group, and hides Carry on on an older stopped run', function (): void {
     $source = ImportRecords::source(['created_by' => $this->admin->id]);
     $older = ImportRecords::run($source, [
         'state' => 'stopped',
@@ -373,19 +371,15 @@ it('switches Progress, Report and History at 1440, names the Failed group, and h
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source}?run={$older}");
     $page->resize(1440, 900);
-    tiWaitUntil($page, tiPresent('[data-test="import-tabs"]'));
+    tiWaitUntil($page, tiPresent('[data-test="import-timeline"]'));
 
     expect($page->script('() => document.querySelector(\'[data-test="import-carry-on"]\') !== null'))->toBeFalse();
 
-    $page->click('[data-test="import-tab-progress"]');
     tiWaitUntil($page, tiPresent('[data-test="import-progress-steps"]'));
-    $page->click('[data-test="import-tab-report"]');
     tiWaitUntil($page, tiPresent('[data-test="import-report"]'));
     $page->assertPresent('[data-test="import-message-object.refused"]')
-        ->assertSeeIn('[data-test="import-tab-report"]', '1');
-    $page->click('[data-test="import-tab-history"]');
-    tiWaitUntil($page, tiPresent('[data-test="import-history"]'));
-    $page->assertSee('Report')
+        ->assertPresent('[data-test="import-whole"]')
+        ->assertScript("document.querySelector('[data-test=\"import-tab-report\"]') === null && document.querySelector('[data-test=\"import-tab-history\"]') === null", true)
         ->assertNoJavaScriptErrors();
 });
 
@@ -418,7 +412,7 @@ it('keeps Connect primary on Import and the host in the crumb of a finished site
     expect($crumb)->toContain('old.example');
 });
 
-it('shows See the report on a finished run’s progress card at 1440, and opens the Report tab from it', function (): void {
+it('shows a finished run’s timeline above its report at 1440, the four figures first', function (): void {
     $source = ImportRecords::source(['created_by' => $this->admin->id]);
     $run = ImportRecords::run($source, [
         'state' => 'finished',
@@ -436,16 +430,14 @@ it('shows See the report on a finished run’s progress card at 1440, and opens 
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source}?run={$run}");
     $page->resize(1440, 900);
-    tiWaitUntil($page, tiPresent('[data-test="import-see-report"]'));
-
-    $page->click('[data-test="import-tab-progress"]');
-    tiWaitUntil($page, tiPresent('[data-test="import-progress-steps"]'));
-    $page->assertSeeIn('[data-test="import-review-warnings"]', 'Review warnings')
-        ->assertNoAccessibilityIssues(3);
-
-    $page->click('[data-test="import-see-report"]');
+    tiWaitUntil($page, tiPresent('[data-test="import-counts"]'));
     tiWaitUntil($page, tiPresent('[data-test="import-report"]'));
-    $page->assertNoJavaScriptErrors();
+
+    $page->assertSeeIn('[data-test="import-counts"]', 'Imported')
+        ->assertSeeIn('[data-test="import-counts"]', 'Left')
+        ->assertSeeIn('[data-test="timeline-heading"]', 'finished in')
+        ->assertNoAccessibilityIssues(3)
+        ->assertNoJavaScriptErrors();
 });
 
 it('unticks Tags on Choose and shows the leaving-behind line', function (): void {
@@ -531,27 +523,43 @@ it('asks a site with an older companion to update it, and links to its download 
         ->assertNoJavaScriptErrors();
 });
 
-it('shows a running picture pass at the top after the articles finish', function (): void {
+it('draws the timeline of a finished articles run and a running pictures run, newest first, with the running step open', function (): void {
+    // The page's steps come from the real posts and pictures phases here, not the fixture's two.
+    importPhaseAlone(app(ContentPhase::class), app(MediaPhase::class));
     $this->fake->items('analyze', tiReport());
     $source = importSource($this->admin);
     app(ImportAnalysis::class)->read($source->id);
-    $articles = ImportRecords::run($source->id, ['choices' => '{"media":"later"}']);
+    $articles = ImportRecords::run($source->id, [
+        'choices' => '{"media":"later"}',
+        'started_at' => now()->subHours(3),
+        'ended_at' => now()->subMinutes(25),
+        'phase_log' => json_encode([
+            ['phase' => 'content', 'started_at' => now()->subHours(3)->toIso8601String(), 'ended_at' => now()->subHours(1)->toIso8601String(), 'done' => 4, 'total' => 4],
+        ]),
+    ]);
     $pictures = ImportRecords::run($source->id, [
-        'kind' => 'media', 'state' => 'running', 'follows_run_id' => $articles,
-        'started_at' => now(), 'ended_at' => null, 'phase' => 'media', 'phase_token' => 'test',
+        'kind' => 'media', 'state' => 'running', 'follows_run_id' => $articles, 'choices' => '{"media":"later"}',
+        'started_at' => now()->subMinutes(42), 'ended_at' => null, 'phase' => 'media', 'phase_token' => 'test',
+        'phase_log' => json_encode([
+            ['phase' => 'media', 'started_at' => now()->subMinutes(13)->toIso8601String(), 'ended_at' => null, 'done' => 1250, 'total' => 24172, 'marks' => []],
+        ]),
     ]);
     ImportRecords::entry($source->id, $pictures, 'attachment', '12', 'created');
     ImportRecords::entry($source->id, $articles, 'post', '13', 'created', ['facts' => json_encode(['waiting_media' => ['12']])]);
 
     $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
-    tiWaitUntil($page, tiPresent('[data-test="picture-progress"]'));
+    tiWaitUntil($page, tiPresent('[data-test="timeline-running-step"]'));
 
-    // The card's heading and its counts both say "Pictures", so the words are read from the card as a whole.
-    $page->assertScript("document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Pictures')", true)
-        ->assertSeeIn('[data-test="picture-progress"]', 'files brought')
-        ->assertSeeIn('[data-test="picture-progress"]', '1 post still shows pictures from the old site')
+    expect($page->script("() => [...document.querySelectorAll('[data-test=\"timeline-heading\"]')].map((heading) => heading.textContent.replace(/\\s+/g, ' ').trim().split(' · ')[0])"))->toBe(['Pictures', 'Articles']);
+
+    $page->assertSeeIn('[data-test="timeline-running-step"]', '1,250 of 24,172 pictures')
+        ->assertSeeIn('[data-test="timeline-running-step"]', '22,922 to go')
+        ->assertSeeIn('[data-test="timeline-running-step"]', 'running 13 min')
+        ->assertSeeIn('[data-test="timeline-running-step"]', '1 post still shows pictures from the old site')
+        ->assertSeeIn('[data-test="import-counts"]', 'Left')
         ->assertPresent('[data-test="picture-stop"]')
-        ->assertScript("document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Running') && !document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Finished')", true)
+        ->assertPresent('[data-test="import-download-whole"]')
+        ->assertPresent('[data-test="import-download-attention"]')
         ->assertNoJavaScriptErrors();
 });
 

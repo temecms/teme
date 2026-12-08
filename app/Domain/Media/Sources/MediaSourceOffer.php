@@ -5,7 +5,7 @@
  * for, with the plugin that offers it.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

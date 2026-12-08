@@ -32,7 +32,7 @@ interface MediaWriter
      *
      * @since 1.0.0
      * @since 1.11.0 Takes $fileName.
-     * @since next Takes $caption (up to 2,000 characters), $credit and $licence (up to 255 each), written to the item.
+     * @since 1.20.0 Takes $caption (up to 2,000 characters), $credit and $licence (up to 255 each), written to the item.
      */
     public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null, ?string $caption = null, ?string $credit = null, ?string $licence = null): MediaRef;
 }

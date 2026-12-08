@@ -7,7 +7,7 @@
  * where it is, and only a draft is touched.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

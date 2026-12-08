@@ -5,7 +5,7 @@
  * actions, with what, and for which person.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Plugins;
  * that the action is declared, that the caller may ask for it, that the
  * person may do it and that the payload has the declared shape.
  *
- * @since next
+ * @since 1.20.0
  */
 final readonly class ActionRequest
 {
@@ -28,7 +28,7 @@ final readonly class ActionRequest
      * @param  array<string, string|int|bool|list<string>|list<int>>  $payload  the values, as declared
      * @param  string  $personId  the account ID of the person the work is for
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         public string $caller,

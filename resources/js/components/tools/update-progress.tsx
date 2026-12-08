@@ -100,7 +100,7 @@ export function WithCode({
  * A sentence with "Settings › Updates" in it, as the updater's refusals name
  * the page, made a link to that page (issue 534).
  */
-function WithSettingsLink({ words }: { words: string }) {
+export function WithSettingsLink({ words }: { words: string }) {
     const page = __('Settings › Updates');
 
     return (
@@ -210,6 +210,63 @@ function StateIcon({ state }: { state: string }) {
             </span>
             <span className="sr-only">{`${stateWords(state)}. `}</span>
         </>
+    );
+}
+
+/** The short name of each step on the step bar (issue 1002). */
+function stepLabel(step: string, hostKeepsRestorePoint = false): string {
+    const labels: Record<string, string> = {
+        deploy: hostKeepsRestorePoint ? __('Migrate') : __('Back up & migrate'),
+        web: __('Web service'),
+        worker: __('Worker'),
+        'worker-long': __('Long jobs'),
+        scheduler: __('Scheduler'),
+        check: __('Health checks'),
+        updater: __('Updater'),
+    };
+
+    return labels[step] ?? step;
+}
+
+/** The seven steps as a bar: done with a tick, running with a spinner, the rest waiting. */
+function StepBar({ update }: { update: TemeUpdate }) {
+    return (
+        <ol
+            aria-label={__('Steps of the update')}
+            className="grid gap-2 sm:grid-cols-7"
+            data-test="update-step-bar"
+        >
+            {allSteps(update).map((step) => (
+                <li
+                    key={step.step}
+                    data-test={`update-bar-${step.step}`}
+                    data-state={step.state}
+                    className="border-line text-small flex items-center gap-2 rounded-md border px-2 py-2"
+                >
+                    <StateIcon state={step.state} />
+                    <span className="min-w-0">{stepLabel(step.step)}</span>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+/** The line under the steps while the site restarts: the page reconnects by itself. */
+function RestartingLine({ gaveUp }: { gaveUp: boolean }) {
+    return (
+        <p
+            role="status"
+            data-test="update-restarting"
+            className="text-small text-ink-2"
+        >
+            {gaveUp
+                ? __(
+                      'The site has not come back in ten minutes. Reload this page, or check the server.',
+                  )
+                : __(
+                      'The site is restarting. This page reconnects by itself and carries on from the step it reached.',
+                  )}
+        </p>
     );
 }
 
@@ -453,12 +510,15 @@ export function UpdateProgress({
     updaterSeenAt,
     deploys,
     when,
+    restarting = null,
 }: {
     update: TemeUpdate;
     rollback: UpdatesPage['rollback'];
     updaterSeenAt: string | null;
     deploys: UpdatesPage['deploys'];
     when: (iso: string) => string;
+    /** Set while polls fail during an update: whether the ten minutes of trying are spent. */
+    restarting?: { gaveUp: boolean } | null;
 }) {
     const [shown, setShown] = useState(false);
     const rolling = update.kind === 'rollback';
@@ -490,6 +550,18 @@ export function UpdateProgress({
             data-status={update.status}
         >
             <PanelBody className="text-body pt-5">
+                {(update.status === 'requested' ||
+                    update.status === 'running') && (
+                    <h2
+                        className="text-lead font-semibold"
+                        data-test="update-versions"
+                    >
+                        {__('Teme :from → :to', {
+                            from: update.from,
+                            to: update.to,
+                        })}
+                    </h2>
+                )}
                 {update.status === 'requested' && (
                     <>
                         <p id="update-lead" role="status" className={lead}>
@@ -562,10 +634,7 @@ export function UpdateProgress({
 
                 {update.status === 'running' && (
                     <>
-                        <h2
-                            id="update-lead"
-                            className="text-lead font-semibold"
-                        >
+                        <p id="update-lead" className={lead}>
                             {rolling
                                 ? __('Rolling back to Teme :version', {
                                       version: update.to,
@@ -573,7 +642,7 @@ export function UpdateProgress({
                                 : __('Updating to Teme :version', {
                                       version: update.to,
                                   })}
-                        </h2>
+                        </p>
                         <p role="status">
                             {__(
                                 'Started :time · :took so far. The site is down for a short while as the service deploys, then each part is checked on the new release.',
@@ -613,6 +682,10 @@ export function UpdateProgress({
                                 })}
                             </p>
                         </div>
+                        <StepBar update={update} />
+                        {restarting !== null && (
+                            <RestartingLine gaveUp={restarting.gaveUp} />
+                        )}
                         <Steps update={update} deploy={deploy} when={when} />
                     </>
                 )}
@@ -643,6 +716,19 @@ export function UpdateProgress({
                                             took,
                                         },
                                     )}
+                        </p>
+                        <p
+                            data-test="update-running-now"
+                            className="flex flex-wrap items-center gap-x-3"
+                        >
+                            <span className="font-semibold">
+                                {__('Teme :version is running', {
+                                    version: update.to,
+                                })}
+                            </span>
+                            <a href="#updates-whats-new" className="underline">
+                                {__('See what’s new')}
+                            </a>
                         </p>
                         {!rolling &&
                             rollback !== null &&

@@ -7,7 +7,7 @@
  * UpdateSettings, as the settings page's own save is.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

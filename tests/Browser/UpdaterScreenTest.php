@@ -251,6 +251,8 @@ it('keeps its last block and goes on polling when one poll gets a 404 or loses i
     ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
     $page->script(($this->failNextPoll)($how));
     cmWaitUntil($page, 'window.__failed === 1');
+    // The failed poll says the site is restarting, in place of an error.
+    $page->assertSee('The site is restarting. This page reconnects by itself and carries on from the step it reached.');
     // Inertia has had the chance to show the answer, if it were going to.
     cmSettled($page);
 
@@ -268,6 +270,7 @@ it('keeps its last block and goes on polling when one poll gets a 404 or loses i
         ], ['deploy', 'web', 'worker', 'worker-long', 'scheduler', 'check', 'updater']), JSON_THROW_ON_ERROR),
     ]);
     ($this->seen)($page, 'Updated to Teme 0.1.0-rc.15 at');
+    $page->assertDontSee('The site is restarting.')->assertSee('Teme 0.1.0-rc.15 is running');
 })->with(['a plain-text 404' => 'plain-404', 'a lost connection' => 'network']);
 
 it('links Settings › Updates where a stopped update says to paste the Dokploy key there (#534)', function (): void {

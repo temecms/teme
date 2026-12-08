@@ -5,7 +5,7 @@
  * report has a row for them.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Import;
  * the report shows its answer as the plugin's row for its settings: brought,
  * skipped or failed, with the sentence it gave.
  *
- * @since next
+ * @since 1.20.0
  */
 interface ReportsOptions
 {
@@ -30,7 +30,7 @@ interface ReportsOptions
      *
      * @param  array<string, mixed>  $options
      *
-     * @since next
+     * @since 1.20.0
      */
     public function optionsOutcome(array $options, ImportScope $scope): ImportOutcome;
 }

@@ -4,7 +4,7 @@
  * A draft moved into an editorial stage, between stages, or back to a plain draft.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Hooks\Notification;
  * end it, and those changes are heard as the hooks of their own. Sent after
  * the change is saved, never during an import run.
  *
- * @since next
+ * @since 1.20.0
  */
 #[HookContract(capability: 'content.read')]
 final readonly class ContentStageChanged implements Notification
@@ -33,7 +33,7 @@ final readonly class ContentStageChanged implements Notification
      * @param  string|null  $to  the stage it has now, as `{plugin code}:{key}`, or null for a plain draft
      * @param  string|null  $actorId  the account ID of the person who moved it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         public ItemRef $item,

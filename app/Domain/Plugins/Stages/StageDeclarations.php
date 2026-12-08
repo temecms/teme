@@ -6,7 +6,7 @@
  * records them. A stage is a kind of draft a plugin names (issue 972).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

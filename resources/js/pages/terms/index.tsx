@@ -35,9 +35,6 @@ import type { TermRow, TermsIndexPage } from '@/types';
 type Declared = TermsIndexPage['declared'];
 type CountedType = TermsIndexPage['types'][number];
 
-/** A term list holds 50 rows a page (TermList). */
-const PER_PAGE = 50;
-
 /** Puts the cursor back in the add form's Name, ready for the next term. */
 const focusName = () => document.getElementById('term-add-name')?.focus();
 
@@ -580,7 +577,6 @@ export default function TermsIndex({
                             paging.last > 1 || paging.more ? (
                                 <NumberedPager
                                     pages={paging}
-                                    perPage={PER_PAGE}
                                     href={(query) =>
                                         termsIndex(
                                             { taxonomy },

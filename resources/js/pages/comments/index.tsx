@@ -1,4 +1,4 @@
-import { Head, router, setLayoutProps, usePage } from '@inertiajs/react';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { CommentDetailsDrawer } from '@/components/comments/comment-details';
@@ -66,8 +66,6 @@ export default function CommentsIndex(page: CommentsIndexPage) {
         emptying,
         trashDays,
     } = page;
-    const { preferences } = usePage().props;
-    const perPage = preferences['lists.per_page'];
     const [selected, setSelected] = useState<string[]>([]);
     const [deleting, setDeleting] = useState<string[] | null>(null);
     const [replying, setReplying] = useState<string | null>(null);
@@ -616,7 +614,6 @@ export default function CommentsIndex(page: CommentsIndexPage) {
                 footer={
                     <NumberedPager
                         pages={paging}
-                        perPage={perPage}
                         href={(query) =>
                             index({ query: { ...keep, view, ...query } }).url
                         }

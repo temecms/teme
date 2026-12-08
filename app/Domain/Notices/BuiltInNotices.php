@@ -65,6 +65,14 @@ final class BuiltInNotices
 
         $registry->register(new NoticeKind('backups.alert', 'Backup alerts', audience: 'backups.manage', required: true, reason: 'Every administrator of :site gets this email.'));
         $registry->register(new NoticeKind('updates.update', 'Updates of Teme', audience: 'updates.manage', required: true, reason: 'Every administrator of :site gets this email.'));
+        // One Inbox entry for each release, to those who may update (issue 1002); no email unless a person turns it on.
+        $registry->register(new NoticeKind(
+            'updates.available',
+            'Tell me when a new release of Teme is available',
+            audience: 'updates.manage',
+            channels: [NoticeKind::INBOX, NoticeKind::MAIL],
+            defaults: [NoticeKind::INBOX],
+        ));
         $registry->register(new NoticeKind('users.invitation', 'Invitations', required: true));
         $registry->register(new NoticeKind('users.password_changed', 'Password changed', required: true));
         $registry->register(new NoticeKind('users.password_reset', 'Password reset links', required: true));

@@ -22,6 +22,7 @@ import { DashboardPage } from '@/components/patterns/dashboard-page';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { __ } from '@/lib/i18n';
+import { UpdateNotice } from '@/components/dashboard/update-notice';
 import { savePreferences } from '@/lib/preferences';
 import { dashboard } from '@/routes';
 import { index as mediaIndex } from '@/routes/media';
@@ -50,6 +51,7 @@ export default function Dashboard({
     canQuickDraft,
     canUpload,
     searchEngines,
+    updateNotice,
 }: HomeProps) {
     const { auth, i18n } = usePage().props;
     const [customizing, setCustomizing] = useState(false);
@@ -477,6 +479,13 @@ export default function Dashboard({
                                 customizeButton.current?.focus(),
                             );
                         }}
+                    />
+                )}
+
+                {updateNotice !== null && (
+                    <UpdateNotice
+                        key={updateNotice.version}
+                        notice={updateNotice}
                     />
                 )}
 

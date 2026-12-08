@@ -53,11 +53,11 @@ namespace Teme\Contracts\Plugins;
  * meaning to one of them, or to a text it sends (@since 1.19.0).
  * PluginsAsk opens PluginActions, to ask another plugin to act, for the actions its
  * manifest lists under `asks`, and HooksListenPlugins lets it hear the notifications
- * every plugin declares, with PluginHookEvent (@since next).
+ * every plugin declares, with PluginHookEvent (@since 1.20.0).
  * CardsAttributes lets the plugin add the settings its manifest declares under
  * contributes.cardAttributes to the image, gallery, video and embed cards, and
  * ContentStatuses the editorial stages its manifest declares under
- * contributes.statuses, kinds of draft (@since next).
+ * contributes.statuses, kinds of draft (@since 1.20.0).
  *
  * @since 0.5.0
  */
@@ -156,18 +156,18 @@ enum Capability: string
     /** @since 1.19.0 */
     case MeaningRead = 'meaning.read';
 
-    /** @since next */
+    /** @since 1.20.0 */
     case PluginsAsk = 'plugins.ask';
 
-    /** @since next */
+    /** @since 1.20.0 */
     case HooksListenPlugins = 'hooks.listen-plugins';
 
-    /** @since next */
+    /** @since 1.20.0 */
     case MediaSources = 'media.sources';
 
-    /** @since next */
+    /** @since 1.20.0 */
     case CardsAttributes = 'cards.attributes';
 
-    /** @since next */
+    /** @since 1.20.0 */
     case ContentStatuses = 'content.statuses';
 }

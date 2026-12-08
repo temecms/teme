@@ -99,4 +99,11 @@ export type DashboardPage = {
         actionLabel: string;
         actionUrl: string;
     } | null;
+    /** A release waiting, for someone who may update (issue 1002); a security one can't be hidden. */
+    updateNotice: {
+        version: string;
+        security: boolean;
+        summary: string;
+        url: string;
+    } | null;
 };

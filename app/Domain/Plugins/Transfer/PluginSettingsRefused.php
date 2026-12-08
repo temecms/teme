@@ -4,7 +4,7 @@
  * A settings file Teme won't read for a plugin, with the sentence to show.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

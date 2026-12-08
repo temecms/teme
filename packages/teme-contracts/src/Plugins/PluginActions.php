@@ -5,7 +5,7 @@
  * act.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ namespace Teme\Contracts\Plugins;
  * manifest's `asks` and a person agreed to. The call never throws for a
  * refusal: it answers refused, with a sentence.
  *
- * @since next
+ * @since 1.20.0
  */
 interface PluginActions
 {
@@ -32,7 +32,7 @@ interface PluginActions
      * @param  array<string, string|int|bool|list<string>|list<int>>  $payload
      * @param  string  $actingPersonId  the account ID of the person the work is for
      *
-     * @since next
+     * @since 1.20.0
      */
     public function ask(string $plugin, string $action, array $payload, string $actingPersonId): ActionAnswer;
 }

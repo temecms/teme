@@ -23,6 +23,7 @@ final readonly class CheckForUpdates
         private GitHubReleases $github,
         private RecordReleaseCheck $record,
         private UpdateState $state,
+        private AnnounceNewReleases $announce,
     ) {}
 
     /**
@@ -34,9 +35,17 @@ final readonly class CheckForUpdates
             return null;
         }
 
+        $before = array_column($this->state->newerSummaries(), 'version');
         $check = $this->github->ask($this->state->check()['etag'] ?? null);
         $token = config('teme.updates.token');
         $this->record->execute(new RecordReleaseCheckInput($check, CarbonImmutable::now(), is_string($token) && $token !== ''));
+
+        // A release that wasn't waiting before this check is announced to those who may update.
+        $appeared = array_reverse(array_values(array_filter($this->state->newerSummaries(), fn (array $release): bool => ! in_array($release['version'], $before, true))));
+
+        if ($appeared !== []) {
+            $this->announce->send($appeared);
+        }
 
         return $check;
     }

@@ -6,11 +6,11 @@ use App\Domain\Notices\NoticeRegistry;
 use Teme\Contracts\Notices\NoticeKind;
 use Teme\Contracts\Notices\NoticeRegistrar;
 
-it('declares core’s ten kinds in order with their flags', function (): void {
+it('declares core’s eleven kinds in order with their flags', function (): void {
     $registry = app(NoticeRegistry::class);
 
     expect(array_keys($registry->all()))->toBe([
-        'comments.waiting', 'comments.approved', 'site_code.script_waiting', 'backups.alert', 'updates.update',
+        'comments.waiting', 'comments.approved', 'site_code.script_waiting', 'backups.alert', 'updates.update', 'updates.available',
         'users.invitation', 'users.password_changed', 'users.password_reset',
         'privacy.exported', 'privacy.erased',
     ]);
@@ -27,6 +27,13 @@ it('declares core’s ten kinds in order with their flags', function (): void {
         ->and($approved->audience)->toBe('content.create')
         ->and($approved->reason)->toBe('You get this email because you wrote this :word.');
 
+    // A release waiting is an Inbox entry for those who may update; email is theirs to turn on (issue 1002).
+    $available = $registry->get('updates.available');
+    expect($available->required)->toBeFalse()
+        ->and($available->audience)->toBe('updates.manage')
+        ->and($available->channels)->toBe(['inbox', 'mail'])
+        ->and($available->defaults)->toBe(['inbox']);
+
     foreach (['backups.alert' => 'backups.manage', 'updates.update' => 'updates.manage'] as $key => $audience) {
         $kind = $registry->get($key);
         expect($kind->required)->toBeTrue()
@@ -41,7 +48,7 @@ it('declares core’s ten kinds in order with their flags', function (): void {
             ->and($kind->reason)->toBe('');
     }
 
-    expect(array_map(fn (NoticeKind $kind): string => $kind->key, $registry->listed()))->toBe(['comments.waiting', 'comments.approved', 'site_code.script_waiting']);
+    expect(array_map(fn (NoticeKind $kind): string => $kind->key, $registry->listed()))->toBe(['comments.waiting', 'comments.approved', 'site_code.script_waiting', 'updates.available']);
 });
 
 it('refuses a kind that breaks a rule, naming it', function (NoticeKind $kind, string $message): void {

@@ -4,7 +4,7 @@
  * A plugin whose manifest declares media sources under contributes.mediaSources.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -17,14 +17,14 @@ namespace Teme\Contracts\Media;
  * (contributes.mediaSources). Each source is declared by ID, and this method
  * hands over the source for an ID.
  *
- * @since next
+ * @since 1.20.0
  */
 interface HasMediaSources
 {
     /**
      * The source for one of the IDs the manifest declares.
      *
-     * @since next
+     * @since 1.20.0
      */
     public function mediaSource(string $sourceId): MediaSource;
 }
