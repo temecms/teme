@@ -6,6 +6,7 @@ use App\Domain\Addresses\PathProjection;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\MediaActionInput;
@@ -44,7 +45,7 @@ beforeEach(function (): void {
     app(PathProjection::class)->syncUser($this->author);
     $this->page = 'http://localhost/harbour-news/';
     $this->widest = function (Media $media): array {
-        $widths = array_filter((array) $media->refresh()->variants, fn (string $key): bool => preg_match('/^w\d+$/', $key) === 1, ARRAY_FILTER_USE_KEY);
+        $widths = array_filter(MediaCopies::forModel($media->refresh()), fn (string $key): bool => preg_match('/^w\d+$/', $key) === 1, ARRAY_FILTER_USE_KEY);
         uasort($widths, fn (array $a, array $b): int => $b['width'] <=> $a['width']);
 
         return reset($widths);
@@ -154,16 +155,16 @@ it('lists the three 1,200-pixel crops after the primary image in the article\'s 
     $variants = (array) $picture->refresh()->variants;
 
     foreach (['crop-16x9' => [1200, 675], 'crop-4x3' => [1200, 900], 'crop-1x1' => [900, 900]] as $key => [$width, $height]) {
-        $variants[$key] = ['path' => "crops/{$key}.webp", 'width' => $width, 'height' => $height, 'bytes' => 1];
+        $variants[$key] = ['path' => "{$picture->id}/v1/picture-{$key}.webp", 'width' => $width, 'height' => $height, 'bytes' => 1];
     }
 
     DB::table('media')->where('id', $picture->id)->update(['variants' => json_encode($variants)]);
 
     expect(sdNode(sdGraph('/harbour-news/'), $this->page.'#article')['image'])->toBe([
         ['@id' => $this->page.'#primaryimage'],
-        url(MediaDisks::public()->url('crops/crop-16x9.webp')),
-        url(MediaDisks::public()->url('crops/crop-4x3.webp')),
-        url(MediaDisks::public()->url('crops/crop-1x1.webp')),
+        url(MediaDisks::public()->url("{$picture->id}/v1/picture-crop-16x9.webp")),
+        url(MediaDisks::public()->url("{$picture->id}/v1/picture-crop-4x3.webp")),
+        url(MediaDisks::public()->url("{$picture->id}/v1/picture-crop-1x1.webp")),
     ]);
 });
 

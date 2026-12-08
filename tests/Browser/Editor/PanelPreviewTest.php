@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Teme\Contracts\Editor\EditorPanelContext;
@@ -43,6 +44,15 @@ beforeEach(function (): void {
     // With the queue faked no variants are made, so lkImage() writes the sizes the card needs.
     $picture = lkImage($this->editor, 'harbour.jpg');
     $picture->update(['alt' => 'A harbour at dusk']);
+
+    // The browser's server answers on another host than APP_URL, where copies are not worked out: record the sizes.
+    $sizes = [];
+
+    foreach (['thumb' => 300, 'w640' => 640, 'w1280' => 1280] as $key => $width) {
+        $sizes[$key] = ['path' => "{$picture->id}/v1/harbour-{$key}.webp", 'width' => $width, 'height' => intdiv($width * 5, 8), 'bytes' => 1000];
+    }
+
+    DB::table('media')->where('id', $picture->id)->update(['variants' => json_encode($sizes)]);
 
     Linkfinder::$view = fn (EditorPanelContext $context): PanelView => new PanelView(
         status: '2 links found',
