@@ -15,6 +15,7 @@ namespace App\Domain\Import\Operations;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
+use App\Domain\Import\Operations\Concerns\LogsPhases;
 use App\Domain\Import\Operations\Concerns\TalliesRuns;
 use App\Domain\Import\Operations\Input\StopImportRunInput;
 use App\Domain\Import\Tracking\ImportRunJobs;
@@ -29,6 +30,7 @@ use Teme\Contracts\Operations\OperationInput;
 final class StopImportRun extends BaseOperation
 {
     use AuthorizesImports;
+    use LogsPhases;
     use TalliesRuns;
 
     /** The run this call stopped, for its tracked job after commit (I-1714). */
@@ -69,6 +71,7 @@ final class StopImportRun extends BaseOperation
         $run->state = ImportRunState::Stopped;
         $run->phase_token = null;
         $run->ended_at = now();
+        $this->logPhase($run, null);
         $run->stop_reason = $input->reason;
         $run->stop_message = $input->words ?? 'Stopped on request.';
         $this->tally($run);
