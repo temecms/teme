@@ -2201,7 +2201,13 @@
                                     "pattern": "^[a-z][A-Za-z0-9_]{0,31}$"
                                 },
                                 "additionalProperties": {
-                                    "enum": ["string", "int", "bool", "string[]", "int[]"]
+                                    "enum": [
+                                        "string",
+                                        "int",
+                                        "bool",
+                                        "string[]",
+                                        "int[]"
+                                    ]
                                 }
                             },
                             "permission": {
