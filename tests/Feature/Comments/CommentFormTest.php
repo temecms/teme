@@ -28,7 +28,7 @@ it('draws core\'s fields in the form\'s order, its hidden hooks, the honeypot wi
     $dom = ($this->render)(($this->form)());
     $names = array_map(fn (DOMElement $field): string => $field->getAttribute('name'), iterator_to_array($dom->query('//form//input|//form//textarea') ?: []));
 
-    expect($names)->toBe(['path', 'parent', 'token', '_token', 'subject', 'text', 'name', 'email', 'url', 'remember'])
+    expect($names)->toBe(['text', 'name', 'email', 'url', 'remember', 'path', 'parent', 'token', '_token', 'subject'])
         ->and($dom->query('//form[@method="post"][@action="/_teme/comments"][@novalidate][@data-teme-form]')->length)->toBe(1)
         ->and($dom->query('//input[@name="path"][@value="/harbour-news/"]')->length)->toBe(1)
         ->and($dom->query('//div[@aria-hidden="true"][contains(@class, "teme-hp")]/input[@name="subject"][@tabindex="-1"][@autocomplete="off"]')->length)->toBe(1)

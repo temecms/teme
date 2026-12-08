@@ -15,16 +15,13 @@ A plugin that [declares hooks of its own](your-own-hooks.md) announces them to t
 - `hooks.listen-plugins` in `capabilities`. The consent reads "Hear every other plugin's announcements".
 - `PluginHookEvent` in the manifest's `hooks`.
 
+In the plugin's `register(Hooks $hooks)`:
+
 ```php
-public function register(Hooks $hooks): void
-{
-    $hooks->on('plugin:*', function (PluginHookEvent $event): void {
-        // $event->plugin  the announcing plugin's code
-        // $event->hook    the hook's name, as that plugin declares it
-        // $event->payload the hook's public values, as plain values
-    });
-}
+$hooks->on('plugin:*', function (PluginHookEvent $event): void { /* … */ });
 ```
+
+`$event->plugin` is the announcing plugin's code, `$event->hook` the hook's name as that plugin declares it, and `$event->payload` the hook's public values, as plain values.
 
 `Hooks::on(PluginHookEvent::class, …)` does the same.
 

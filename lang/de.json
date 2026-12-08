@@ -222,5 +222,8 @@
     "Too many websites wait for a decision. Ask an administrator to look at Settings › Site code.": "Zu viele Websites warten auf eine Entscheidung. Bitte eine Administratorin oder einen Administrator, unter Einstellungen › Website-Code nachzusehen.",
     "“:value” covers websites anyone can register. Name one website, or a wildcard under a domain you know, such as *.example.com.": "„:value“ umfasst Websites, die jeder registrieren kann. Nenne eine Website oder einen Platzhalter unter einer Domain, die du kennst, etwa *.example.com.",
     "“:value” is a shared host where anyone can publish a script, so it can’t be allowed for ads or plugins.": "„:value“ ist ein geteilter Host, auf dem jeder ein Skript veröffentlichen kann, daher kann er für Anzeigen oder Plugins nicht erlaubt werden.",
-    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "„:value“ ist kein Name einer Website. Schreibe ihn als ads.example.com oder *.example.com für jede Website darunter, ohne Pfad oder Port."
+    "“:value” isn’t a website’s name. Write it as ads.example.com, or *.example.com for every website under it, without a path or a port.": "„:value“ ist kein Name einer Website. Schreibe ihn als ads.example.com oder *.example.com für jede Website darunter, ohne Pfad oder Port.",
+    "Fill in “:label” to post your comment.": "Füllen Sie „:label“ aus, um Ihren Kommentar zu senden.",
+    "Tick “:label” to post your comment.": "Kreuzen Sie „:label“ an, um Ihren Kommentar zu senden.",
+    "“:label” can be at most :most characters.": "„:label“ darf höchstens :most Zeichen haben."
 }

@@ -53,9 +53,7 @@ A check may also ask the reader something, such as consent to a privacy policy. 
 
 ```json
 "contributes": {
-  "commentFields": [
-    { "name": "consent", "kind": "checkbox", "label": "I agree to the privacy policy", "required": true }
-  ]
+  "commentFields": [{ "name": "consent", "kind": "checkbox", "label": "I agree to the privacy policy", "required": true }]
 }
 ```
 

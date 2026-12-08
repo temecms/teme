@@ -16,9 +16,7 @@ Declare them under `contributes.pluginActions` and implement `HandlesActions` on
 
 ```json
 "contributes": {
-    "pluginActions": [
-        { "name": "share-item", "label": "Share an item now", "payload": { "itemId": "string", "channels": "string[]" }, "permission": "share" }
-    ]
+  "pluginActions": [{ "name": "share-item", "label": "Share an item now", "payload": { "itemId": "string", "channels": "string[]" }, "permission": "share" }]
 }
 ```
 
@@ -26,17 +24,12 @@ Declare them under `contributes.pluginActions` and implement `HandlesActions` on
 - `payload`: a flat map of names to `string`, `int`, `bool`, `string[]` or `int[]`, at most 12. Every value is required and no other is accepted; core refuses a payload of another shape before your code runs.
 - `permission`: one of the plugin's own permission ids, or one of Teme's own permissions. The person the work is for must hold it. Without one, only administrators may ask.
 
+The receiving plugin's class implements `HandlesActions`. Its `handle(ActionRequest $request)` reads `$request->caller` (the asking plugin's code), `->action`, `->payload` and `->personId`, and answers at once:
+
 ```php
-final class Pollen implements Plugin, HandlesActions
-{
-    public function handle(ActionRequest $request): ActionAnswer
-    {
-        // $request->caller (the asking plugin's code), ->action, ->payload, ->personId
-        return $this->queue($request->payload['itemId'])
-            ? ActionAnswer::accepted(['queued' => 1])
-            : ActionAnswer::refused('That item is already shared.');
-    }
-}
+return $this->queue($request->payload['itemId'])
+    ? ActionAnswer::accepted(['queued' => 1])
+    : ActionAnswer::refused('That item is already shared.');
 ```
 
 Answer within two seconds; queue longer work yourself as a job and say it was accepted. `data` is plain values, at most 4 KB as JSON. A throw, a slow answer or a larger `data` is recorded against your plugin as a fault, the asker is told *refused*, and your plugin is stopped by the same rules as a listener that keeps failing.
@@ -57,11 +50,9 @@ Then ask for `PluginActions` in the constructor:
 
 ```php
 $answer = $this->actions->ask('pollen', 'share-item', ['itemId' => $id, 'channels' => ['mastodon']], $personId);
-
-if (! $answer->accepted) {
-    // $answer->reason is a sentence a person can read.
-}
 ```
+
+When `$answer->accepted` is false, `$answer->reason` is a sentence a person can read.
 
 `ask()` never throws for a refusal. It answers *refused*, with a reason, when the action isn't agreed, the receiver is off or missing, the person may not, the payload is the wrong shape, the receiver refuses, throws or takes longer than two seconds, or you ask your own plugin.
 

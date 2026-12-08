@@ -273,7 +273,8 @@ it('never gives an embed card\'s provider markup', function (): void {
         foreach (array_keys($card->attributes()) as $attribute) {
             $read = preg_match("/'".preg_quote($attribute, '/')."'/", bodyDrawingSource($card)) === 1;
 
-            if (! $read && $attribute !== 'id' && ! in_array($attribute, BodyShape::DROPPED[$name] ?? [], true)) {
+            // Plugins' own settings on a card are drawn for every card alike, as data attributes (PluginCardAttributes).
+            if (! $read && $attribute !== 'id' && $attribute !== 'plugins' && ! in_array($attribute, BodyShape::DROPPED[$name] ?? [], true)) {
                 $unprinted[] = "{$name}.{$attribute}";
             }
         }

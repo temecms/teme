@@ -108,7 +108,8 @@ it('draws the post picker of a panel action as a list in the flow of the rail, n
     $page->assertScript('Array.from(document.querySelectorAll(\'[data-test="panel-action-pick"] label\')).some((label) => label.textContent.trim() === "Post" && label.htmlFor !== "" && document.getElementById(label.htmlFor)?.closest(\'[data-test="items-picker-post"]\') !== null)', true);
 
     // The field's hint stays under the picker.
-    $page->assertSeeIn('[data-test="items-picker-post"]', 'Only posts and pages you can open are listed.');
+    // The empty list says the same words inside a longer sentence, so the hint is found as a paragraph of its own.
+    $page->assertScript("[...document.querySelectorAll('[data-test=\"items-picker-post\"] p')].some((p) => p.textContent.trim() === 'Only posts and pages you can open are listed.')", true);
 
     $page->type('[data-test="items-picker-post"] input', 'Pruning');
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="items-picker-post"] [role="option"]\').length > 0');

@@ -153,12 +153,6 @@ final readonly class ActionRunner
             return ActionAnswer::refused(__('It took too long.'));
         }
 
-        if (! $answer instanceof ActionAnswer) {
-            $this->fault($name, $request->action, ActionFailed::badAnswer($request->action, 'not an ActionAnswer'));
-
-            return ActionAnswer::refused(__('It answered in a way Teme couldn’t read.'));
-        }
-
         $json = json_encode($answer->data);
 
         if ($json === false || strlen($json) > ActionAnswer::MOST_DATA_BYTES) {
