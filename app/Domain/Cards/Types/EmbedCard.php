@@ -61,6 +61,8 @@ final class EmbedCard implements CardType
             'html' => new CardAttribute('html', ['nullable', 'string', 'max:20000']),
             'thumbnailMediaId' => new CardAttribute('thumbnailMediaId', ['nullable', 'string', 'size:26']),
             'caption' => new CardAttribute('caption', ['nullable']),
+            // What plugins keep on the card, by plugin code (issue 472); checked by DocumentValidator against what each declared.
+            'plugins' => new CardAttribute('plugins', ['nullable', 'array']),
         ];
     }
 

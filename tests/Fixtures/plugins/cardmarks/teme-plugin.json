@@ -1,0 +1,19 @@
+{
+    "manifest": 1,
+    "name": "tests/cardmarks",
+    "code": "cardmarks",
+    "label": "Card marks",
+    "description": "A plugin the tests enable, which adds settings to the image and gallery cards.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\CardMarks\\CardMarks",
+    "capabilities": ["cards.attributes"],
+    "contributes": {
+        "cardAttributes": [
+            { "card": "image", "key": "nopin", "type": "boolean", "label": "Don't offer for pinning", "default": false },
+            { "card": "image", "key": "note", "type": "text", "label": "Note for the sharing tool" },
+            { "card": "image", "key": "ads", "type": "select", "label": "Ads after it", "options": [{ "value": "auto", "label": "Automatic" }, { "value": "none", "label": "None" }] },
+            { "card": "gallery", "key": "nopin", "type": "boolean", "label": "Don't offer for pinning" }
+        ]
+    }
+}

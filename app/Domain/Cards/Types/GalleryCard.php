@@ -54,6 +54,8 @@ final class GalleryCard implements CardType
             'mediaIds' => new CardAttribute('mediaIds', ['required', 'array', 'min:2', 'max:24']),
             'caption' => new CardAttribute('caption', ['nullable']),
             'layout' => new CardAttribute('layout', ['in:grid,row'], 'grid'),
+            // What plugins keep on the card, by plugin code (issue 472); checked by DocumentValidator against what each declared.
+            'plugins' => new CardAttribute('plugins', ['nullable', 'array']),
         ];
     }
 

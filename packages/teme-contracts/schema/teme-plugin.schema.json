@@ -116,7 +116,9 @@
                     "site.scripts",
                     "requests.gate",
                     "tools",
-                    "meaning.read"
+                    "meaning.read",
+                    "cards.attributes",
+                    "content.statuses"
                 ]
             }
         },
@@ -389,6 +391,19 @@
                     "items": {
                         "type": "string",
                         "minLength": 1
+                    }
+                },
+                "statuses": {
+                    "$comment": "@since next",
+                    "type": "object",
+                    "minProperties": 1,
+                    "description": "A WordPress post status to the key of one of the plugin's stages under contributes.statuses: an item that came in as a draft with that status gets the stage.",
+                    "propertyNames": {
+                        "pattern": "^[a-z][a-z0-9_-]{0,19}$"
+                    },
+                    "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,31}$"
                     }
                 }
             }
@@ -2118,6 +2133,105 @@
                             "output": {
                                 "type": "object",
                                 "description": "A JSON Schema of type object for its output, in the same subset. An output that doesn't match undoes the run."
+                            }
+                        }
+                    }
+                },
+                "cardAttributes": {
+                    "$comment": "@since next",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "description": "Settings the plugin adds to the image, gallery, video and embed cards; with cards.attributes. A value is kept in the card's plugins attribute under the plugin's code, drawn in the card's settings under the plugin's name, and written on the page as data-{code}-{key} on the card's outer element.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["card", "key", "type", "label"],
+                        "properties": {
+                            "card": {
+                                "enum": ["image", "gallery", "video", "embed"],
+                                "description": "The card the setting is on."
+                            },
+                            "key": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_-]{1,31}$",
+                                "description": "The setting's key, unique within the plugin and the card."
+                            },
+                            "type": {
+                                "enum": ["boolean", "text", "select"],
+                                "description": "A switch, a line of text of at most 200 characters, or a choice."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "description": "What the setting is called in the card's settings."
+                            },
+                            "default": {
+                                "type": ["boolean", "string", "null"],
+                                "description": "The value a card has until someone changes it. Nothing is written on the page for a default of false or none."
+                            },
+                            "options": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 20,
+                                "description": "The choices of a select setting.",
+                                "items": {
+                                    "type": "object",
+                                    "required": ["value", "label"],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+                                        },
+                                        "label": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 40
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "statuses": {
+                    "$comment": "@since next",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "description": "Editorial stages the plugin adds: kinds of draft, kept as code:key on the item. Publishing, scheduling, sending to review and trashing end a stage. With content.statuses.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["key", "label"],
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                                "description": "The stage's key, unique within the plugin."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "What the stage is called on lists and in the editor."
+                            },
+                            "tone": {
+                                "enum": ["neutral", "info", "warn"],
+                                "description": "The colour of the stage's pill. Neutral without it."
+                            },
+                            "order": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000,
+                                "description": "Where the stage sorts among the plugin's stages, lowest first."
+                            },
+                            "permission": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,23}$",
+                                "description": "The id of one of the plugin's own permissions, which a person needs to move an item into this stage. Without one, whoever may edit the item may."
                             }
                         }
                     }

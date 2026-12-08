@@ -47,6 +47,8 @@ It does not cover running a server or writing content. Those have their own guid
 - [The fediverse](plugins/fediverse.md)
 - [List columns](plugins/list-columns.md)
 - [List filters](plugins/list-filters.md)
+- [Card attributes](plugins/card-attributes.md)
+- [Editorial stages](plugins/editorial-stages.md)
 - [List actions](plugins/list-actions.md)
 - [Feeds and the site](plugins/feeds-and-site.md)
 - [The site's AI connection](plugins/ai.md)

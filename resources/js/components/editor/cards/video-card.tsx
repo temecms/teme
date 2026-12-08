@@ -7,6 +7,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
 import { CardField, CardFrame, TextSetting } from './card-frame';
+import { CardPluginSettings } from './core-card-plugin-settings';
 import { useCardEnvironment, useUploadTarget } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
 import {
@@ -374,6 +375,7 @@ export function VideoSettings({ attrs: raw, update }: CardSettingsProps) {
                 )}
             </div>
             {picker}
+            <CardPluginSettings card="video" attrs={raw} update={update} />
         </>
     );
 }

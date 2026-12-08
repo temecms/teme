@@ -51,6 +51,10 @@ namespace Teme\Contracts\Plugins;
  * contributes.tools, run from the management API with a preview first (@since 1.17.0).
  * MeaningRead opens SiteMeaning, to find which published items are closest in
  * meaning to one of them, or to a text it sends (@since 1.19.0).
+ * CardsAttributes lets the plugin add the settings its manifest declares under
+ * contributes.cardAttributes to the image, gallery, video and embed cards, and
+ * ContentStatuses the editorial stages its manifest declares under
+ * contributes.statuses, kinds of draft (@since next).
  *
  * @since 0.5.0
  */
@@ -148,4 +152,10 @@ enum Capability: string
 
     /** @since 1.19.0 */
     case MeaningRead = 'meaning.read';
+
+    /** @since next */
+    case CardsAttributes = 'cards.attributes';
+
+    /** @since next */
+    case ContentStatuses = 'content.statuses';
 }

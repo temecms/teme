@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Cards;
 
+use App\Domain\Cards\Attributes\PluginCardAttributes;
 use App\Domain\Cards\Tiptap\HeadingNode;
 use App\Domain\Cards\Tiptap\LinkMark;
 use App\Domain\Cards\Tiptap\TableCellNode;
@@ -80,9 +81,7 @@ final readonly class DocumentRenderer
             // For the document shell, which links only the styles of cards drawn (I-248).
             $context->usage?->record($card->name());
             $attrs = $this->withDefaults($card, (array) ($node['attrs'] ?? []));
-            $html .= $card instanceof OutlinedCard
-                ? $card->renderInOutline($attrs, $context, max(2, min(6, $heading + 1)))
-                : $card->renderHtml($attrs, $context);
+            $html .= $this->drawn($card, $attrs, $context, $heading);
         }
 
         $end = count($content);
@@ -135,12 +134,24 @@ final readonly class DocumentRenderer
 
             $context->usage?->record($card->name());
             $attrs = $this->withDefaults($card, (array) ($node['attrs'] ?? []));
-            $blocks[] = ['type' => $type, 'attrs' => $attrs, 'html' => $card instanceof OutlinedCard
-                ? $card->renderInOutline($attrs, $context, max(2, min(6, $heading + 1)))
-                : $card->renderHtml($attrs, $context)];
+            $blocks[] = ['type' => $type, 'attrs' => $attrs, 'html' => $this->drawn($card, $attrs, $context, $heading)];
         }
 
         return $blocks;
+    }
+
+    /**
+     * One card's HTML, with the data attributes the plugins' settings on it write (issue 472).
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    private function drawn(CardType $card, array $attrs, RenderContext $context, int $heading): string
+    {
+        $html = $card instanceof OutlinedCard
+            ? $card->renderInOutline($attrs, $context, max(2, min(6, $heading + 1)))
+            : $card->renderHtml($attrs, $context);
+
+        return isset($attrs['plugins']) ? app(PluginCardAttributes::class)->mark($html, $card->name(), $attrs) : $html;
     }
 
     /**

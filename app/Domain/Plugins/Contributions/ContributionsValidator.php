@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Contributions;
 
 use App\Domain\Ai\Plugins\PluginAiTasks;
+use App\Domain\Cards\Attributes\CardAttributeDeclarations;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Console\DeclaredCommands;
@@ -31,6 +32,7 @@ use App\Domain\Plugins\Seams\ContributionsCheck;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoValidator;
 use App\Domain\Plugins\Slots\PluginSlotDeclaration;
+use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\Plugins\Styles\DeclaredStyles;
 use App\Domain\Plugins\Tools\DeclaredTools;
 use App\Domain\Plugins\Types\PluginTypesFile;
@@ -268,6 +270,28 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...$this->cardErrors($contributes['cards'], $version));
+            } elseif ($surface === 'cardAttributes') {
+                // Settings on the image, gallery, video and embed cards (docs/guides/developers/plugins/card-attributes.md).
+                if ($capabilities !== null && ! in_array(Capability::CardsAttributes->value, $capabilities, true)) {
+                    $errors[] = __('It declares card settings, but the plugin doesn’t ask for cards.attributes.');
+                }
+
+                array_push($errors, ...CardAttributeDeclarations::errors($contributes['cardAttributes']));
+            } elseif ($surface === 'statuses') {
+                // Editorial stages, kinds of draft (docs/guides/developers/plugins/editorial-stages.md).
+                if ($capabilities !== null && ! in_array(Capability::ContentStatuses->value, $capabilities, true)) {
+                    $errors[] = __('It declares stages, but the plugin doesn’t ask for content.statuses.');
+                }
+
+                $declaredIds = [];
+
+                foreach (is_array($contributes['permissions'] ?? null) ? $contributes['permissions'] : [] as $permission) {
+                    if (is_array($permission) && is_string($permission['id'] ?? null)) {
+                        $declaredIds[] = $permission['id'];
+                    }
+                }
+
+                array_push($errors, ...StageDeclarations::errors($contributes['statuses'], $declaredIds));
             } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'scripts', 'listFilters', 'tools'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }

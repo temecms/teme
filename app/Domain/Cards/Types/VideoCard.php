@@ -76,6 +76,8 @@ final class VideoCard implements CardType, StructuredDataCard
             'videoHeight' => new CardAttribute('videoHeight', ['nullable', 'integer', 'min:1', 'max:'.self::LARGEST_SIDE]),
             'loop' => new CardAttribute('loop', ['boolean'], false),
             'tracks' => new CardAttribute('tracks', ['nullable', 'array', 'list', 'max:8']),
+            // What plugins keep on the card, by plugin code (issue 472); checked by DocumentValidator against what each declared.
+            'plugins' => new CardAttribute('plugins', ['nullable', 'array']),
         ];
     }
 

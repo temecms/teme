@@ -24,6 +24,7 @@ use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Jobs\DeclaredJobs;
 use App\Domain\Plugins\Seams\ContributionsCheck;
 use App\Domain\Plugins\Seams\PluginServices;
+use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\PublicRoutes\RouteCollisions;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
@@ -184,6 +185,7 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->hostsFrom($manifest, $read));
         array_push($errors, ...$this->hooks($manifest, $read));
         array_push($errors, ...$this->contributions->errors($read->contributes(), $read->version(), $read->capabilities()));
+        array_push($errors, ...StageDeclarations::lengthErrors($read));
         array_push($errors, ...$this->feedLinks($read));
         array_push($errors, ...$this->columns($read));
         array_push($errors, ...$this->listFilterTables($read));
@@ -1154,11 +1156,16 @@ final readonly class ManifestValidator
         $errors = $asks ? [] : ['It declares imports but doesn’t ask for import.wordpress.'];
 
         foreach (array_diff(array_keys($imports), WordPressNames::KEYS) as $key) {
-            $errors[] = 'imports may hold only importer, options, postTypes, userMeta and termMeta: "'.$key.'" isn’t one of them.';
+            $errors[] = 'imports may hold only importer, options, postTypes, userMeta, termMeta and statuses: "'.$key.'" isn’t one of them.';
         }
 
         if (! is_string($imports['importer'] ?? null) || preg_match('/^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $imports['importer']) !== 1) {
             $errors[] = 'imports.importer must name the plugin’s importer class.';
+        }
+
+        // A WordPress status to the key of one of the plugin's own stages (issue 972).
+        if (array_key_exists('statuses', $imports)) {
+            array_push($errors, ...$this->importStatusErrors($imports['statuses'], $read));
         }
 
         $count = 0;
@@ -1188,6 +1195,32 @@ final readonly class ManifestValidator
 
         if ($count > WordPressNames::MOST) {
             $errors[] = "imports declares {$count} names; declare only what the plugin needs, at most ".WordPressNames::MOST.'.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * imports.statuses: an object of WordPress post statuses, each naming one
+     * of the plugin's own stages, which needs content.statuses.
+     *
+     * @return list<string>
+     */
+    private function importStatusErrors(mixed $statuses, Manifest $read): array
+    {
+        if (! is_array($statuses) || $statuses === [] || array_is_list($statuses)) {
+            return ['imports.statuses must be an object of WordPress statuses, each naming one of the plugin’s stages.'];
+        }
+
+        $errors = [];
+        $keys = array_column(StageDeclarations::declared($read), 'key');
+
+        foreach ($statuses as $status => $key) {
+            if (preg_match('/^[a-z][a-z0-9_-]{0,19}$/D', (string) $status) !== 1) {
+                $errors[] = "imports.statuses \"{$status}\" isn’t the shape of a WordPress post status.";
+            } elseif (! is_string($key) || ! in_array($key, $keys, true)) {
+                $errors[] = "imports.statuses \"{$status}\" must name a stage the plugin declares under contributes.statuses.";
+            }
         }
 
         return $errors;

@@ -1,0 +1,28 @@
+{
+    "manifest": 1,
+    "name": "example/sharely",
+    "code": "sharely",
+    "label": "Sharely",
+    "description": "Adds a pinning switch and a note to the image card for a sharing tool.",
+    "version": "1.0.0",
+    "requires": { "teme": "^1.20" },
+    "plugin": "Example\\Sharely\\Sharely",
+    "capabilities": ["cards.attributes"],
+    "contributes": {
+        "cardAttributes": [
+            {
+                "card": "image",
+                "key": "nopin",
+                "type": "boolean",
+                "label": "Don't offer for pinning",
+                "default": false
+            },
+            {
+                "card": "image",
+                "key": "note",
+                "type": "text",
+                "label": "Note for the sharing tool"
+            }
+        ]
+    }
+}
