@@ -1495,7 +1495,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                             event.preventDefault();
                             searchTo(searchIn);
                         }}
-                        className="flex w-full items-center gap-2 sm:w-auto"
+                        className="flex w-full min-w-0 items-center gap-2 min-[1100px]:min-w-45 min-[1100px]:flex-1 sm:w-auto"
                     >
                         <SearchField
                             ref={searchRef}
@@ -1512,7 +1512,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                                     ? __('Search text')
                                     : __('Search titles')
                             }
-                            className="min-w-0 flex-1 sm:w-70 sm:flex-none"
+                            className="min-w-0 flex-1 min-[1100px]:w-auto min-[1100px]:flex-1 sm:w-70"
                         />
                         <SelectField
                             name="in"

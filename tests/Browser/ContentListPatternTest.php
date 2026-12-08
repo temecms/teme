@@ -212,6 +212,19 @@ it('pages by number, keeps the filters, and reads 1 to 25 of 30', function (): v
     expect($page->script("new URL(document.querySelector('[aria-label=\"Pages\"] [aria-label=\"Page 2\"]').href).searchParams.get('author')"))->toBe((string) $this->author->id);
 });
 
+it('keeps Columns on the search row at 1440 pixels', function (): void {
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1440, 900)->navigate('/admin/posts'));
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const search = document.querySelector('[data-test="list-search"]').getBoundingClientRect();
+            const columns = document.querySelector('[data-test="columns"]').getBoundingClientRect();
+            return Math.abs(search.top - columns.top) < 8;
+        })()
+    JS, true);
+    cmNoJavaScriptErrors($page);
+});
+
 it('reorders and hides columns in the chooser and keeps the order after a reload', function (): void {
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1280, 900)->navigate('/admin/posts'));
     $headings = fn (): array => cmScriptArray($page, "[...document.querySelectorAll('thead th')].map((cell) => cell.textContent.trim()).filter((text) => text !== '')", 'ContentListPatternTest');
