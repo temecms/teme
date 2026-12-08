@@ -80,6 +80,9 @@ export function CaptionEditor({
 }) {
     const siteUrl = useCardEnvironment().siteUrl ?? '';
     const [linking, setLinking] = useState(false);
+    // The buttons are drawn only while the caption is being written, so the
+    // body's own toolbar stays the only one on the page.
+    const [inside, setInside] = useState(false);
     const written = useRef<string>(JSON.stringify(value ?? null));
     const editor = useEditor({
         extensions: [
@@ -161,72 +164,83 @@ export function CaptionEditor({
     return (
         <div
             data-slot="card-caption"
+            onFocus={() => setInside(true)}
+            onBlur={(event) => {
+                if (
+                    !event.currentTarget.contains(
+                        event.relatedTarget as globalThis.Node | null,
+                    )
+                ) {
+                    setInside(false);
+                }
+            }}
             className={cn(
-                'group focus-within:ring-ring flex items-baseline gap-1 rounded-sm focus-within:ring-2',
+                'focus-within:ring-ring flex items-baseline gap-1 rounded-sm focus-within:ring-2',
                 className,
             )}
         >
             <EditorContent editor={editor} className="min-w-0 flex-1" />
-            <div
-                role="toolbar"
-                aria-label={__(':label formatting', { label })}
-                // Shown while the caption is being written, so the body's own
-                // toolbar stays the only one in view (one set of buttons).
-                className={cn(
-                    'shrink-0 gap-0.5',
-                    linking ? 'flex' : 'hidden group-focus-within:flex',
-                )}
-            >
-                {tools.map((tool) => (
-                    <Button
-                        key={tool.key}
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={tool.label}
-                        aria-pressed={marks?.[tool.key] ?? false}
-                        className={cn(
-                            marks?.[tool.key] && 'bg-surface text-ink',
-                        )}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={tool.run}
-                    >
-                        <tool.icon />
-                    </Button>
-                ))}
-                {editor !== null && (
-                    <Popover open={linking} onOpenChange={setLinking}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label={__('Link')}
-                                aria-pressed={marks?.link ?? false}
-                                data-test="caption-link-button"
-                                className={cn(
-                                    marks?.link && 'bg-surface text-ink',
-                                )}
-                                onMouseDown={(event) => event.preventDefault()}
-                            >
-                                <LinkIcon />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent
-                            align="end"
-                            className="w-auto p-0"
-                            aria-label={__('Link words in the caption')}
-                            onOpenAutoFocus={(event) => event.preventDefault()}
+            {(inside || linking) && (
+                <div
+                    role="toolbar"
+                    aria-label={__(':label formatting', { label })}
+                    className="flex shrink-0 gap-0.5"
+                >
+                    {tools.map((tool) => (
+                        <Button
+                            key={tool.key}
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={tool.label}
+                            aria-pressed={marks?.[tool.key] ?? false}
+                            className={cn(
+                                marks?.[tool.key] && 'bg-surface text-ink',
+                            )}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={tool.run}
                         >
-                            <LinkPanel
-                                editor={editor}
-                                siteUrl={siteUrl}
-                                onDone={() => setLinking(false)}
-                            />
-                        </PopoverContent>
-                    </Popover>
-                )}
-            </div>
+                            <tool.icon />
+                        </Button>
+                    ))}
+                    {editor !== null && (
+                        <Popover open={linking} onOpenChange={setLinking}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    aria-label={__('Link')}
+                                    aria-pressed={marks?.link ?? false}
+                                    data-test="caption-link-button"
+                                    className={cn(
+                                        marks?.link && 'bg-surface text-ink',
+                                    )}
+                                    onMouseDown={(event) =>
+                                        event.preventDefault()
+                                    }
+                                >
+                                    <LinkIcon />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                align="end"
+                                className="w-auto p-0"
+                                aria-label={__('Link words in the caption')}
+                                onOpenAutoFocus={(event) =>
+                                    event.preventDefault()
+                                }
+                            >
+                                <LinkPanel
+                                    editor={editor}
+                                    siteUrl={siteUrl}
+                                    onDone={() => setLinking(false)}
+                                />
+                            </PopoverContent>
+                        </Popover>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
