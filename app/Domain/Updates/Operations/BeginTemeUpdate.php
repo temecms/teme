@@ -56,8 +56,10 @@ final class BeginTemeUpdate extends BaseOperation
             'started_at' => CarbonImmutable::now(),
         ]);
 
-        // A row forged by hand is noticed here, once the updater takes it up.
-        DB::afterCommit(fn () => SendTemeUpdateEmails::dispatch($input->updateId, TemeUpdateNotice::STARTED));
+        // A row without an administrator's request email is noticed when the updater takes it up.
+        if ($row->requested_by === null) {
+            DB::afterCommit(fn () => SendTemeUpdateEmails::dispatch($input->updateId, TemeUpdateNotice::STARTED));
+        }
 
         return true;
     }

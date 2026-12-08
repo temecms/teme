@@ -73,6 +73,7 @@ it('sends nothing when the request is refused', function (): void {
 it('emails every administrator when the updater begins an update, and none when the begin found it cancelled', function (): void {
     updOperator();
     $id = ($this->open)();
+    DB::table('teme_updates')->where('id', $id)->update(['requested_by' => null]);
     $cancelled = ($this->open)('cancelled');
 
     app(BeginTemeUpdate::class)->execute(new BeginTemeUpdateInput($cancelled));
@@ -84,6 +85,39 @@ it('emails every administrator when the updater begins an update, and none when 
     Notification::assertSentTo($this->second, TemeUpdateNotice::class);
     Notification::assertCount(2);
 });
+
+it('sends requested and result for an admin request, or started and result without one', function (bool $rollback, bool $adminRequested): void {
+    updOperator();
+
+    if ($rollback) {
+        updSite('0.1.0-rc.14', ['0.1.0-rc.15', '0.1.0-rc.14', '0.1.0-rc.13']);
+        updDeployed('0.1.0-rc.13', 600);
+    }
+
+    if ($adminRequested) {
+        $id = $rollback
+            ? (string) app(RequestTemeUpdate::class)->execute(new RequestTemeUpdateInput('0.1.0-rc.13', UpdateKind::Rollback, (string) $this->first->id))
+            : ($this->requestAs)();
+    } else {
+        $id = ($this->open)();
+        DB::table('teme_updates')->where('id', $id)->update(['requested_by' => null, 'kind' => $rollback ? 'rollback' : 'update']);
+    }
+
+    app(BeginTemeUpdate::class)->execute(new BeginTemeUpdateInput($id));
+    app(EndTemeUpdate::class)->execute(new EndTemeUpdateInput($id, UpdateStatus::Done, null));
+
+    foreach ([$this->first, $this->second] as $person) {
+        $kinds = Notification::sent($person, TemeUpdateNotice::class)->map(fn (TemeUpdateNotice $notice): string => $notice->kind)->all();
+        expect($kinds)->toBe([$adminRequested ? 'requested' : 'started', 'done']);
+    }
+
+    Notification::assertCount(4);
+})->with([
+    'admin update' => [false, true],
+    'unrequested update' => [false, false],
+    'admin rollback' => [true, true],
+    'unrequested rollback' => [true, false],
+]);
 
 it('emails every administrator when an update ends done, switched back or failed', function (UpdateStatus $status, string $kind): void {
     updOperator();
