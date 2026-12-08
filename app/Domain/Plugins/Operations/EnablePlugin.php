@@ -25,6 +25,7 @@ namespace App\Domain\Plugins\Operations;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cache\PageTags;
 use App\Domain\Comments\Checks\CommentField;
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\PluginPermissions;
 use App\Domain\Plugins\CodeScan;
 use App\Domain\Plugins\Consent;
@@ -241,6 +242,8 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
                 ...($declaredFilters === [] ? [] : ['listFilters' => $declaredFilters]),
                 ...(Consent::declaredNotices($manifest) === [] ? [] : ['notices' => Consent::declaredNotices($manifest)]),
                 ...(Consent::declaredRequires($manifest) === [] ? [] : ['requires' => Consent::declaredRequires($manifest)]),
+                // So an action it asks another plugin to do, added in an update, waits for a new yes.
+                ...(DeclaredActions::consentLines($manifest) === [] ? [] : ['asks' => DeclaredActions::consentLines($manifest)]),
                 // So a larger file limit in an update asks again (docs/guides/developers/plugins/outbound-files.md).
                 ...(DeclaredDownloads::declared($manifest) === null ? [] : ['downloads' => ['maxBytes' => DeclaredDownloads::declared($manifest)]]),
                 // people.read stamp: invites, joins and owner names. Older grants keep running without it.

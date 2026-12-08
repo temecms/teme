@@ -38,6 +38,7 @@ use Teme\Contracts\Fediverse\CollectObjectBuilders;
 use Teme\Contracts\Fediverse\ObjectBuilt;
 use Teme\Contracts\Feeds\FeedsChanged;
 use Teme\Contracts\Hooks\Hook;
+use Teme\Contracts\Hooks\PluginHookEvent;
 use Teme\Contracts\Media\MediaDeleted;
 use Teme\Contracts\Media\MediaRestored;
 use Teme\Contracts\Media\MediaStored;
@@ -89,6 +90,7 @@ final class HookCatalogue
         BeforeSaveChange::class,
         PersonInvited::class,
         PersonJoined::class,
+        PluginHookEvent::class,
     ];
 
     /**

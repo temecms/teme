@@ -64,6 +64,8 @@ It does not cover running a server or writing content. Those have their own guid
 - [Your plugin's data in the site export](plugins/exports.md)
 - [Content types from your plugin](plugins/content-types.md)
 - [Nearest in meaning](plugins/meaning.md)
+- [Asking another plugin to act](plugins/plugin-actions.md)
+- [Hearing every plugin's announcements](plugins/hearing-plugins.md)
 - [Languages in a theme](themes/languages.md)
 - [Addresses, listings and bodies in a template](themes/template-data.md)
 - [Scripts in a theme under the page policy](themes/scripts.md)

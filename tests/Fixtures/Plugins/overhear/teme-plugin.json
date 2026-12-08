@@ -1,0 +1,12 @@
+{
+    "manifest": 1,
+    "name": "tests/overhear",
+    "code": "overhear",
+    "label": "Overhear",
+    "description": "A fixture that hears every plugin's announcements, for the sockets tests.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Overhear\\OverhearPlugin",
+    "capabilities": ["hooks.listen-plugins"],
+    "hooks": ["PluginHookEvent"]
+}

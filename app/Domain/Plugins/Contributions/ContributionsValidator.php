@@ -18,6 +18,7 @@ namespace App\Domain\Plugins\Contributions;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Comments\Checks\CommentFields;
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
@@ -253,6 +254,9 @@ final class ContributionsValidator implements ContributionsCheck
                 array_push($errors, ...DeclaredSecurityKinds::errors($contributes['securityLog']));
             } elseif ($surface === 'commands') {
                 array_push($errors, ...DeclaredCommands::errors($contributes['commands']));
+            } elseif ($surface === 'pluginActions') {
+                // Actions other plugins may ask this one to do (docs/guides/developers/plugins/plugin-actions.md).
+                array_push($errors, ...DeclaredActions::errors($contributes['pluginActions'], $contributes));
             } elseif ($surface === 'hooks') {
                 array_push($errors, ...DeclaredHooks::errors($contributes['hooks']));
             } elseif ($surface === 'types') {
@@ -269,7 +273,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...$this->cardErrors($contributes['cards'], $version));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }

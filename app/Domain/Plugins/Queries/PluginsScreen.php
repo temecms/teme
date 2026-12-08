@@ -169,7 +169,7 @@ final readonly class PluginsScreen
                 'requiredBy' => array_map($this->labelOf(...), $row->requiredBy),
                 'shown' => ['version' => $row->version, ...$row->asks],
                 'agreedBefore' => $row->consent !== [],
-                'asksMore' => $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || $newAiTasks !== [] || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [],
+                'asksMore' => $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || $newAiTasks !== [] || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [] || ($row->added['asks'] ?? []) !== [],
                 'tables' => $tables,
                 // What removing its data also takes: its saved settings, how many secrets, and whether items may hold its own values.
                 'savedData' => $savedData,
@@ -442,7 +442,7 @@ final readonly class PluginsScreen
     {
         if ($row->state === PluginState::Waiting) {
             // Consent first: an update that asks for more access waits for that.
-            return $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [] ? 'review' : 'migrate';
+            return $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [] || ($row->added['asks'] ?? []) !== [] ? 'review' : 'migrate';
         }
 
         if ($enabled) {
@@ -463,7 +463,7 @@ final readonly class PluginsScreen
             return false;
         }
 
-        foreach (['hosts', 'routes', 'insertionHosts', 'permissions', 'notices', 'requires'] as $kind) {
+        foreach (['hosts', 'routes', 'insertionHosts', 'permissions', 'notices', 'requires', 'asks'] as $kind) {
             if (($row->added[$kind] ?? []) !== []) {
                 return false;
             }

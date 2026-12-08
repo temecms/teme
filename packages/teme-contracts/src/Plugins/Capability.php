@@ -51,6 +51,9 @@ namespace Teme\Contracts\Plugins;
  * contributes.tools, run from the management API with a preview first (@since 1.17.0).
  * MeaningRead opens SiteMeaning, to find which published items are closest in
  * meaning to one of them, or to a text it sends (@since 1.19.0).
+ * PluginsAsk opens PluginActions, to ask another plugin to act, for the actions its
+ * manifest lists under `asks`, and HooksListenPlugins lets it hear the notifications
+ * every plugin declares, with PluginHookEvent (@since next).
  *
  * @since 0.5.0
  */
@@ -148,4 +151,10 @@ enum Capability: string
 
     /** @since 1.19.0 */
     case MeaningRead = 'meaning.read';
+
+    /** @since next */
+    case PluginsAsk = 'plugins.ask';
+
+    /** @since next */
+    case HooksListenPlugins = 'hooks.listen-plugins';
 }

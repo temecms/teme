@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Plugins;
 
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\InstalledPackages;
 use App\Domain\Plugins\Manifest;
@@ -72,6 +73,7 @@ final class PluginFixtures
             'hooks' => $read->hooks(),
             ...($notices === [] ? [] : ['notices' => $notices]),
             ...($requires === [] ? [] : ['requires' => $requires]),
+            ...(DeclaredActions::consentLines($read) === [] ? [] : ['asks' => DeclaredActions::consentLines($read)]),
         ];
     }
 
