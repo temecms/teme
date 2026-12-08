@@ -78,7 +78,7 @@ final readonly class SiteAnalysis
      * @param  array<mixed>  $report
      * @param  list<string>  $claimedMeta  post meta names a Teme plugin takes, so none of them is left behind
      */
-    public static function fromReport(array $report, bool $live = false, array $claimedMeta = []): self
+    public static function fromReport(array $report, bool $live = false, array $claimedMeta = [], ?string $companionVersion = null): self
     {
         $sections = self::map($report['sections'] ?? null);
         $contentTypes = self::map($sections['content_types'] ?? null);
@@ -182,7 +182,7 @@ final readonly class SiteAnalysis
             self::seo(self::map(self::map($sections['seo'] ?? null)['plugins'] ?? null)),
             self::roles(self::map($users['custom_roles'] ?? null)),
             self::hosts(self::map($images['external_hosts'] ?? null)),
-            self::otherStatusesLine(self::otherStatuses([$post, $page], $registered = self::map($contentTypes['post_statuses'] ?? null)), $registered, ! $live || version_compare((string) ($report['plugin_version'] ?? ''), CompanionPlugin::STATUSES_VERSION, '>=')),
+            self::otherStatusesLine(self::otherStatuses([$post, $page], $registered = self::map($contentTypes['post_statuses'] ?? null)), $registered, ! $live || version_compare($companionVersion ?? (string) ($report['plugin_version'] ?? ''), CompanionPlugin::STATUSES_VERSION, '>=')),
             PluginLeftovers::of($report, $claimedMeta),
         );
     }
