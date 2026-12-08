@@ -97,7 +97,7 @@ import type {
 } from '@/types';
 import type { CardLayout } from '@/types/list-pages';
 import { useSectionCrumb } from '@/lib/crumbs';
-import { formatDate } from '@/lib/dates';
+import { formatDate, formatTime } from '@/lib/dates';
 
 function QuickEdit({
     row,
@@ -682,10 +682,8 @@ function pluginAction(plugin: ContentListAction, row: ContentRow): RowAction {
 }
 
 /**
- * When the row happened, or will, and a second line saying which date it
- * is. A scheduled item and one in review show the day like every other
- * date cell, with the full time and zone in the title; the second line
- * names the state, or why a schedule cannot run when it cannot.
+ * When the row happened, or will, on the site's clock. The second line
+ * shows its time and state; the title also names the zone.
  */
 function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
     if (row.status === 'scheduled' && row.scheduledFor !== null) {
@@ -703,6 +701,7 @@ function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
                               : 'text-small text-ink-3'
                     }
                 >
+                    {formatTime(row.scheduledFor, page.siteTimezone)} ·{' '}
                     {row.scheduleIssue === null
                         ? __('Scheduled')
                         : scheduleReason(row)}
@@ -723,7 +722,10 @@ function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
                 <span>
                     {formatDate(row.review.submittedAt, page.siteTimezone)}
                 </span>
-                <span className="text-small text-ink-3">{__('In review')}</span>
+                <span className="text-small text-ink-3">
+                    {formatTime(row.review.submittedAt, page.siteTimezone)} ·{' '}
+                    {__('In review')}
+                </span>
             </span>
         );
     }
@@ -732,14 +734,16 @@ function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
     // published date, and an item in the trash keeps its status.
     const live = row.status === 'published' && !row.trashed;
 
+    const at = live ? (row.publishedAt ?? row.updatedAt) : row.updatedAt;
+
     return (
-        <span className="grid">
-            <span>
-                {formatDate(
-                    live ? (row.publishedAt ?? row.updatedAt) : row.updatedAt,
-                )}
-            </span>
+        <span
+            className="grid"
+            title={`${formatInZone(at, page.siteTimezone)} (${page.siteTimezone})`}
+        >
+            <span>{formatDate(at, page.siteTimezone)}</span>
             <span className="text-small text-ink-3">
+                {formatTime(at, page.siteTimezone)} ·{' '}
                 {live ? __('Published') : __('Last edited')}
             </span>
         </span>
@@ -750,7 +754,7 @@ function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
 const WIDTHS: Record<string, number> = {
     author: 128,
     comments: 116,
-    date: 116,
+    date: 172,
 };
 
 export default function ContentIndex(page: ContentIndexPage) {
@@ -1491,7 +1495,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                             event.preventDefault();
                             searchTo(searchIn);
                         }}
-                        className="flex w-full items-center gap-2 sm:w-auto"
+                        className="flex w-full min-w-0 items-center gap-2 min-[1100px]:min-w-45 min-[1100px]:flex-1 sm:w-auto"
                     >
                         <SearchField
                             ref={searchRef}
@@ -1508,7 +1512,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                                     ? __('Search text')
                                     : __('Search titles')
                             }
-                            className="min-w-0 flex-1 sm:w-70 sm:flex-none"
+                            className="min-w-0 flex-1 min-[1100px]:w-auto min-[1100px]:flex-1 sm:w-70"
                         />
                         <SelectField
                             name="in"

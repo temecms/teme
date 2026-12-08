@@ -6,6 +6,7 @@ use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
+use App\Domain\Import\Planning\ImportAnalysis;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -527,6 +528,30 @@ it('asks a site with an older companion to update it, and links to its download 
     $page->assertSeeIn('[data-test="import-other-statuses"]', 'Pitch idea')
         ->assertSeeIn('[data-test="import-other-statuses"]', 'stay on the old site')
         ->assertAttribute('[data-test="import-companion-releases"]', 'href', 'https://github.com/temecms/teme-companion/releases')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a running picture pass at the top after the articles finish', function (): void {
+    $this->fake->items('analyze', tiReport());
+    $source = importSource($this->admin);
+    app(ImportAnalysis::class)->read($source->id);
+    $articles = ImportRecords::run($source->id, ['choices' => '{"media":"later"}']);
+    $pictures = ImportRecords::run($source->id, [
+        'kind' => 'media', 'state' => 'running', 'follows_run_id' => $articles,
+        'started_at' => now(), 'ended_at' => null, 'phase' => 'media', 'phase_token' => 'test',
+    ]);
+    ImportRecords::entry($source->id, $pictures, 'attachment', '12', 'created');
+    ImportRecords::entry($source->id, $articles, 'post', '13', 'created', ['facts' => json_encode(['waiting_media' => ['12']])]);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="picture-progress"]'));
+
+    // The card's heading and its counts both say "Pictures", so the words are read from the card as a whole.
+    $page->assertScript("document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Pictures')", true)
+        ->assertSeeIn('[data-test="picture-progress"]', 'files brought')
+        ->assertSeeIn('[data-test="picture-progress"]', '1 post still shows pictures from the old site')
+        ->assertPresent('[data-test="picture-stop"]')
+        ->assertScript("document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Running') && !document.querySelector('[data-test=\"picture-progress\"]').textContent.includes('Finished')", true)
         ->assertNoJavaScriptErrors();
 });
 

@@ -87,13 +87,18 @@ export function FilterRow({
     return (
         <div
             data-test="list-filters"
-            className="flex min-w-0 flex-wrap items-center gap-2"
+            className="flex min-w-0 flex-wrap items-center gap-2 min-[1100px]:flex-nowrap"
         >
-            {search}
-            {filters}
-            {active > 0 && clear}
-            <span className="flex-1" />
-            {end}
+            <div className="contents min-[1100px]:flex min-[1100px]:min-w-0 min-[1100px]:flex-1 min-[1100px]:flex-wrap min-[1100px]:items-center min-[1100px]:gap-2">
+                {search}
+                {filters}
+                {active > 0 && clear}
+            </div>
+            {end !== undefined && (
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                    {end}
+                </div>
+            )}
         </div>
     );
 }
@@ -129,7 +134,10 @@ export function ChoiceFilter({
             : (options.find((option) => option.value === value) ?? all);
 
     return (
-        <div data-test={testId} className="grid w-full sm:w-48">
+        <div
+            data-test={testId}
+            className="grid w-full min-[1100px]:max-w-40 min-[1100px]:min-w-0 sm:w-48"
+        >
             <Label htmlFor={id} className="sr-only">
                 {label}
             </Label>
@@ -230,7 +238,10 @@ export function TermSearchFilter({
             : { value, label: valueName ?? __('Not found') };
 
     return (
-        <div data-test={testId} className="grid w-full sm:w-48">
+        <div
+            data-test={testId}
+            className="grid w-full min-[1100px]:max-w-40 min-[1100px]:min-w-0 sm:w-48"
+        >
             <Label htmlFor={id} className="sr-only">
                 {label}
             </Label>

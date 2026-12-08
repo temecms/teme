@@ -486,6 +486,12 @@ final readonly class CheckStep implements StepPhase
         $shown = Str::limit($address, 300);
 
         if ($own['query'] !== '') {
+            // An address of something the import left out on purpose, such as a term of a taxonomy Teme doesn't have
+            // (an editorial plugin's statuses): nothing to act on, so not listed as a failure (issue 997).
+            if (! $brought) {
+                return null;
+            }
+
             return ImportMessage::error('check.query', "{$shown}, {$what} on the old site, differs from other addresses only by what follows the ?, which Teme doesn’t tell apart, so readers following it reach the home page.", $context);
         }
 

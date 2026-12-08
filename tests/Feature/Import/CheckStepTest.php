@@ -73,6 +73,18 @@ it('passes every old address that answers: a page, an old address, a redirect, a
         ->and($site->urlRequests())->toBe(['post:0', 'term:0', 'author:0', 'attachment_page:0', 'attachment_file:0', 'archive:whole']);
 });
 
+it('leaves out unsupported taxonomy addresses while reporting a query clash on an imported post', function (): void {
+    $site = (new OldSite)
+        ->urls('post', [['id' => 1, 'type' => 'post', 'url' => OldSite::HOME.'/?p=1']])
+        ->urls('term', [['id' => 2, 'taxonomy' => 'post_status', 'url' => OldSite::HOME.'/?taxonomy=post_status&term=draft']]);
+
+    $messages = ckRun($this->source, $this->run, $this->token, $site);
+
+    expect(array_map(fn (ImportMessage $message): string => $message->code, $messages))->toBe(['check.query'])
+        ->and($messages[0]->context['address'])->toBe('/?p=1')
+        ->and(DB::table('import_messages')->where('run_id', $this->run)->where('level', 'error')->count())->toBe(1);
+});
+
 it('lists each old address that doesn’t answer, as an error that holds up the switch', function (): void {
     $withdrawn = addrPublished($this->admin, 'Withdrawn');
     pageTrash($withdrawn, $this->admin);
