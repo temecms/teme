@@ -126,6 +126,7 @@ function ReadyPlan({
     const [left, setLeft] = useState<string[]>(
         plan.remembered?.left ?? plan.form?.left ?? [],
     );
+    const [draftsLeft, setDraftsLeft] = useState(false);
 
     return (
         <>
@@ -140,6 +141,7 @@ function ReadyPlan({
                 siteId={siteId}
                 plan={plan}
                 siteTimezone={siteTimezone}
+                draftsLeft={draftsLeft}
                 kinds={
                     plan.form === null ? undefined : (
                         <KindList
@@ -171,6 +173,7 @@ function ReadyPlan({
                                 )}
                             </p>
                             <ChoicesForm
+                                onDraftsLeft={setDraftsLeft}
                                 siteId={siteId}
                                 form={plan.form}
                                 remembered={plan.remembered}

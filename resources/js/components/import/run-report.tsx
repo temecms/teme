@@ -199,6 +199,33 @@ export function RunReport({
                         rowKey={(row) => row.type}
                     />
                 )}
+                {(report.drafts?.length ?? 0) > 0 && (
+                    <p data-test="import-report-drafts">
+                        {__n(
+                            ':count post came across as a draft: :split.|:count posts came across as drafts: :split.',
+                            report.drafts.reduce(
+                                (sum, row) => sum + row.count,
+                                0,
+                            ),
+                            {
+                                count: number(
+                                    report.drafts.reduce(
+                                        (sum, row) => sum + row.count,
+                                        0,
+                                    ),
+                                ),
+                                split: report.drafts
+                                    .map((row) =>
+                                        __(':count were :status', {
+                                            count: number(row.count),
+                                            status: row.name,
+                                        }),
+                                    )
+                                    .join(', '),
+                            },
+                        )}
+                    </p>
+                )}
             </section>
 
             <section aria-labelledby="import-messages" className="grid gap-3">

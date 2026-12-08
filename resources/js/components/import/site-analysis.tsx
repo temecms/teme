@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ImportSourceController from '@/actions/App/Http/Admin/Tools/Import/ImportSourceController';
 import { KindList } from '@/components/import/kind-list';
+import { OtherStatusesLine } from '@/components/import/other-statuses-line';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Notice } from '@/components/ui/notice';
@@ -74,12 +75,15 @@ export function SiteAnalysis({
     plan,
     siteTimezone,
     kinds,
+    draftsLeft = false,
 }: {
     siteId: string;
     plan: ImportPlan;
     siteTimezone: string;
     /** On Choose: the list with its ticks, in place of the plain list. */
     kinds?: ReactNode;
+    /** On Choose: drafts are unticked, or posts and pages are left behind. */
+    draftsLeft?: boolean;
 }) {
     const { analysis, problem } = plan;
 
@@ -121,6 +125,10 @@ export function SiteAnalysis({
 
                     <Section id="import-comes" title={__('What comes across')}>
                         {kinds ?? <KindList kinds={analysis.comes} />}
+                        <OtherStatusesLine
+                            statuses={analysis.otherStatuses}
+                            hidden={draftsLeft}
+                        />
                         <p>
                             {kinds === undefined
                                 ? __(

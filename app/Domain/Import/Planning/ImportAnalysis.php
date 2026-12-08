@@ -24,6 +24,7 @@ use App\Domain\Import\Translations\ImportedLanguages;
 use App\Domain\Import\Translations\LanguageNotes;
 use App\Domain\Support\Network\AddressRefused;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 final readonly class ImportAnalysis
@@ -102,6 +103,28 @@ final readonly class ImportAnalysis
         $stored = $this->cache->get(self::key($sourceId));
 
         return is_array($stored) ? SiteAnalysis::fromArray($stored) : null;
+    }
+
+    /**
+     * Returns the statuses a source's posts and pages come across from beyond
+     * WordPress's own five, as ",pitch,assigned" to follow a list of statuses,
+     * or an empty string (issue 967): the ones the site's plan counts, when
+     * its companion can send them, and the ones an earlier run kept on the
+     * map, so a plan gone from the cache never makes an imported item look
+     * deleted. A live site whose plan isn't kept is read afresh.
+     */
+    public function otherStatuses(string $sourceId): string
+    {
+        try {
+            $planned = ($this->kept($sourceId) ?? $this->read($sourceId))->otherStatusKeys();
+        } catch (SourceRefused|AddressRefused) {
+            $planned = [];
+        }
+
+        $kept = DB::table('import_map')->where('source_id', $sourceId)->whereNotNull('source_status')->distinct()->orderBy('source_status')->pluck('source_status')->map(fn (mixed $status): string => (string) $status)->all();
+        $keys = array_values(array_unique([...$planned, ...$kept]));
+
+        return $keys === [] ? '' : ','.implode(',', $keys);
     }
 
     /**

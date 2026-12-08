@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ImportOutcome $outcome
  * @property string|null $source_hash
  * @property array<string, mixed> $facts
+ * @property string|null $source_status
  * @property string|null $run_id
  * @property CarbonImmutable $imported_at
  */

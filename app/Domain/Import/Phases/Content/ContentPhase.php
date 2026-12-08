@@ -41,6 +41,7 @@ use App\Domain\Import\Convert\PendingReference;
 use App\Domain\Import\File\ItemRows;
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\Models\ImportMapEntry;
+use App\Domain\Import\OtherStatuses;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportFailed;
 use App\Domain\Import\Phases\ImportList;
@@ -52,6 +53,7 @@ use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\SourceRef;
+use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportSources;
@@ -146,7 +148,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             }
         }
 
-        $statuses = $context->choice('drafts', true) === false ? self::PUBLISHED_STATUSES : self::STATUSES;
+        $statuses = $context->choice('drafts', true) === false ? self::PUBLISHED_STATUSES : self::STATUSES.app(ImportAnalysis::class)->otherStatuses($context->sourceId);
         $query = ['types' => implode(',', [...$types, self::REUSABLE]), 'statuses' => $statuses];
 
         if ($context->modifiedAfter !== null) {
@@ -558,7 +560,14 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             }
         }
 
-        return $result->withFacts([
+        $other = WordPressPost::otherStatus($item);
+
+        // A status Teme has no word for: the item is a draft here, and says what it was (issue 967).
+        if ($other !== null) {
+            $result = $result->withWarning(new ImportMessage('post.other-status-draft', __('Came across as a draft. Its status on WordPress was :status.', ['status' => OtherStatuses::name($other)]), ['status' => $other]));
+        }
+
+        return $result->withSourceStatus($other)->withFacts([
             'path' => WordPressPost::path($item),
             'parent' => max(0, self::number($item['parent'] ?? null)),
             'menu_order' => self::number($item['menu_order'] ?? null),

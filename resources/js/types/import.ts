@@ -133,6 +133,14 @@ export type SiteAnalysisView = {
     }[];
     warning: { custom: number; total: number } | null;
     seo: string | null;
+    /** Posts and pages in statuses Teme lacks, which come across as drafts; null when none. */
+    otherStatuses: {
+        count: number;
+        names: string[];
+        more: boolean;
+        /** Whether the site's companion can send them (0.4.0 or later); else they stay on the old site. */
+        comes: boolean;
+    } | null;
 };
 
 export type ChoicesForm = {
@@ -253,6 +261,8 @@ export type RunReport = {
     leftOut: LeftOut | null;
     /** Kinds left behind on Choose, with the counts kept at the start. */
     leftBehind: ImportKindRow[];
+    /** Posts and pages that came across as drafts, by their status on WordPress. */
+    drafts: { status: string; name: string; count: number }[];
     types: {
         type: string;
         label: string;
