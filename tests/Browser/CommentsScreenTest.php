@@ -42,6 +42,30 @@ beforeEach(function (): void {
     $this->actingAs($this->editor)->get(route('comments.index'))->assertOk();
 });
 
+it('keeps all comment columns visible beside a long website and wraps it in Details and on a phone', function (): void {
+    $website = 'https://example.org/'.str_repeat('a', 150);
+    $this->ping->forceFill(['author_url' => $website])->save();
+
+    $page = cmSignIn($this->editor)->resize(1440, 900)->navigate('/admin/comments?view=all');
+    cmWaitUntil($page, "document.querySelector('td[data-column=\"author\"]') !== null")
+        ->assertScript(<<<'JS'
+            (() => {
+                const frame = document.querySelector('[data-slot="table-frame"]').getBoundingClientRect();
+                const heads = [...document.querySelectorAll('thead th')];
+                const author = document.querySelector('td[data-column="author"]').getBoundingClientRect();
+                return heads.every((head) => head.getBoundingClientRect().right <= frame.right + 1)
+                    && author.width <= frame.width / 3 + 1;
+            })()
+        JS, true);
+
+    $page->click('[aria-label="Actions for the comment by Harbour Weekly"] [data-action="details"]')
+        ->assertScript("document.querySelector('[role=dialog]').scrollWidth <= document.querySelector('[role=dialog]').clientWidth", true)
+        ->resize(375, 812)
+        ->navigate('/admin/comments?view=all')
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+    cmNoJavaScriptErrors($page);
+});
+
 it('passes axe on the Comments screen and its drawer, every target 24 pixels or more, in the light and dark schemes (D24, D26)', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
 

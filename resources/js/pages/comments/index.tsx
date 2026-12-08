@@ -288,6 +288,8 @@ export default function CommentsIndex(page: CommentsIndexPage) {
             owner: 'core',
             header: __('Author'),
             minWidth: 176,
+            width: 320,
+            className: 'max-w-80 whitespace-normal',
             cell: (row) => (
                 <Commenter
                     row={row}
