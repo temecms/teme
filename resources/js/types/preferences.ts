@@ -15,6 +15,8 @@ export type Preferences = {
     'dashboard.getting_started_hidden': boolean;
     /** The period menu's Compare switch on a plugin's statistics (issue 891). */
     'plugins.statistics.compare': boolean;
+    /** The release whose Home notice this person hid; empty when none (issue 1002). */
+    'updates.hidden_version': string;
     'dashboard.order': string[];
     'dashboard.hidden': string[];
     'dashboard.sizes': string[];
