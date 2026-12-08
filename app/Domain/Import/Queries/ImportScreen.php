@@ -20,6 +20,7 @@ use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
+use App\Domain\Import\Operations\RecordPluginOptions;
 use App\Domain\Import\OtherStatuses;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
@@ -320,8 +321,9 @@ final readonly class ImportScreen
         }
 
         // Each plugin's records get a row of their own (docs/proposals/plugin-import-socket.md).
-        $plugins = isset($counted[PluginDataLists::TYPE]) ? app(PluginDataReport::class)->rows($runId) : [];
-        unset($counted[PluginDataLists::TYPE]);
+        // A plugin's settings, when its importer reports them, count in its row too (issue 463).
+        $plugins = isset($counted[PluginDataLists::TYPE]) || isset($counted[RecordPluginOptions::TYPE]) ? app(PluginDataReport::class)->rows($runId) : [];
+        unset($counted[PluginDataLists::TYPE], $counted[RecordPluginOptions::TYPE]);
         $warned = self::warnedByType($runId);
         $types = [];
         $known = [];

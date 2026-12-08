@@ -1,0 +1,18 @@
+{
+    "manifest": 1,
+    "name": "tests/importer-reporting",
+    "code": "importer",
+    "label": "Importer",
+    "description": "A plugin the tests enable, whose importer says how it took its options.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\ImporterReporting\\ReportingImporterPlugin",
+    "capabilities": ["import.wordpress"],
+    "imports": {
+        "importer": "Tests\\Fixtures\\Plugins\\ImporterReporting\\ReportingImporter",
+        "options": ["importer_mode"],
+        "postTypes": {},
+        "userMeta": [],
+        "termMeta": []
+    }
+}

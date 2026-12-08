@@ -15,7 +15,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\PluginData;
 
+use App\Domain\Import\ImportOutcome;
 use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\Models\ImportMapEntry;
+use App\Domain\Import\Operations\Input\RecordPluginOptionsInput;
+use App\Domain\Import\Operations\RecordPluginOptions;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
@@ -23,6 +27,10 @@ use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Import\Source\SourceRefused;
+use App\Domain\Plugins\Doors\ImportWindow;
+use Teme\Contracts\Content\WriteRefused;
+use Teme\Contracts\Import\ImportOutcome as OptionsOutcome;
+use Teme\Contracts\Import\ReportsOptions;
 use Throwable;
 
 final readonly class PluginOptionsStep implements StepPhase
@@ -109,14 +117,51 @@ final readonly class PluginOptionsStep implements StepPhase
         }
 
         try {
-            $import->importer()->options($options, new RunScope($context, $this->map));
+            $importer = $import->importer();
+            $scope = new RunScope($context, $this->map);
+
+            // An importer that reports its options gets a row in the run's report (issue 463).
+            if ($importer instanceof ReportsOptions) {
+                $outcome = app(ImportWindow::class)->during(fn (): OptionsOutcome => $importer->optionsOutcome($options, $scope));
+                array_push($messages, ...$this->record($import, $outcome, $context));
+            } else {
+                app(ImportWindow::class)->during(fn () => $importer->options($options, $scope));
+            }
         } catch (PluginImportRefused $refused) {
             $messages[] = ImportMessage::error('plugin-data.refused', $refused->getMessage(), ['plugin' => $import->code]);
+        } catch (WriteRefused $refused) {
+            // A refused write of the plugin's own setting says which one, and why (issue 463).
+            $named = $refused->key === null ? $refused->getMessage() : "{$import->label} couldn’t take the setting “{$refused->key}”".($refused->reason !== '' ? ": {$refused->reason}" : '.');
+            $messages[] = ImportMessage::error('plugin-data.options-refused', $named !== '' ? $named : "{$import->label} couldn’t take its settings from WordPress.", ['plugin' => $import->code, 'key' => $refused->key, 'reason' => $refused->reason]);
         } catch (Throwable $failure) {
             report($failure);
             $messages[] = ImportMessage::error('plugin-data.options-failed', "{$import->label} couldn’t take its settings from WordPress because of an unexpected error. The application log has the details.", ['plugin' => $import->code]);
         }
 
         return $messages;
+    }
+
+    /**
+     * Records the importer's answer as the plugin's row for its settings; the messages a skip or a failure adds.
+     *
+     * @return list<ImportMessage>
+     */
+    private function record(PluginImport $import, OptionsOutcome $outcome, ImportContext $context): array
+    {
+        $existed = ImportMapEntry::query()->where('source_id', $context->sourceId)
+            ->where('object_type', RecordPluginOptions::TYPE)->where('object_id', $import->code)->exists();
+        $recorded = match ($outcome->status) {
+            OptionsOutcome::FAILED => ImportOutcome::Failed,
+            OptionsOutcome::SKIPPED => ImportOutcome::Skipped,
+            default => $existed ? ImportOutcome::Updated : ImportOutcome::Created,
+        };
+
+        app(RecordPluginOptions::class)->execute(new RecordPluginOptionsInput($context->sourceId, $context->runId, $import->code, $recorded, $context->actorId()));
+
+        return match ($outcome->status) {
+            OptionsOutcome::FAILED => [ImportMessage::error('plugin-data.options-failed', $outcome->words, ['plugin' => $import->code])],
+            OptionsOutcome::SKIPPED => [new ImportMessage('plugin-data.options-skipped', $outcome->words, ['plugin' => $import->code])],
+            default => [],
+        };
     }
 }
