@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ImportSourceController from '@/actions/App/Http/Admin/Tools/Import/ImportSourceController';
 import { KindList } from '@/components/import/kind-list';
+import { OtherStatusesLine } from '@/components/import/other-statuses-line';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Notice } from '@/components/ui/notice';
@@ -74,12 +75,15 @@ export function SiteAnalysis({
     plan,
     siteTimezone,
     kinds,
+    draftsLeft = false,
 }: {
     siteId: string;
     plan: ImportPlan;
     siteTimezone: string;
     /** On Choose: the list with its ticks, in place of the plain list. */
     kinds?: ReactNode;
+    /** On Choose: drafts are unticked, or posts and pages are left behind. */
+    draftsLeft?: boolean;
 }) {
     const { analysis, problem } = plan;
 
@@ -121,6 +125,10 @@ export function SiteAnalysis({
 
                     <Section id="import-comes" title={__('What comes across')}>
                         {kinds ?? <KindList kinds={analysis.comes} />}
+                        <OtherStatusesLine
+                            statuses={analysis.otherStatuses}
+                            hidden={draftsLeft}
+                        />
                         <p>
                             {kinds === undefined
                                 ? __(
@@ -141,7 +149,8 @@ export function SiteAnalysis({
                     </Section>
 
                     <Section id="import-stays" title={__('Not imported')}>
-                        {analysis.stays.length === 0 ? (
+                        {analysis.stays.length === 0 &&
+                        analysis.leftovers.length === 0 ? (
                             <p>
                                 {__(
                                     'Nothing: everything on this site comes across.',
@@ -166,6 +175,16 @@ export function SiteAnalysis({
                                         , {row.count.toLocaleString()}
                                         <span className="text-ink-2 block">
                                             {row.why}
+                                        </span>
+                                    </li>
+                                ))}
+                                {analysis.leftovers.map((row) => (
+                                    <li key={row.key}>
+                                        <span className="font-medium">
+                                            {row.title}
+                                        </span>
+                                        <span className="text-ink-2 block">
+                                            {row.line}
                                         </span>
                                     </li>
                                 ))}

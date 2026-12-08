@@ -199,7 +199,59 @@ export function RunReport({
                         rowKey={(row) => row.type}
                     />
                 )}
+                {(report.drafts?.length ?? 0) > 0 && (
+                    <p data-test="import-report-drafts">
+                        {__n(
+                            ':count post came across as a draft: :split.|:count posts came across as drafts: :split.',
+                            report.drafts.reduce(
+                                (sum, row) => sum + row.count,
+                                0,
+                            ),
+                            {
+                                count: number(
+                                    report.drafts.reduce(
+                                        (sum, row) => sum + row.count,
+                                        0,
+                                    ),
+                                ),
+                                split: report.drafts
+                                    .map((row) =>
+                                        __(':count were :status', {
+                                            count: number(row.count),
+                                            status: row.name,
+                                        }),
+                                    )
+                                    .join(', '),
+                            },
+                        )}
+                    </p>
+                )}
             </section>
+
+            {(report.notImported?.length ?? 0) > 0 && (
+                <section
+                    aria-labelledby="import-not-imported"
+                    className="grid gap-3"
+                    data-test="import-not-imported"
+                >
+                    <h3
+                        id="import-not-imported"
+                        className="text-body font-semibold"
+                    >
+                        {__('Not imported')}
+                    </h3>
+                    <ul className="grid gap-2">
+                        {report.notImported.map((row) => (
+                            <li key={row.key}>
+                                <span className="font-medium">{row.title}</span>
+                                <span className="text-ink-2 block">
+                                    {row.line}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             <section aria-labelledby="import-messages" className="grid gap-3">
                 <h3 id="import-messages" className="text-body font-semibold">

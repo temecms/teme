@@ -62,8 +62,8 @@ final class ImportRunController extends Controller
         $chosen = $fileId === null ? $choices->validated($request->all(), $kept) : $choices->validatedFile($request->all(), $kept, $fileId);
 
         try {
-            // The site's export file when it reads from one now, else its companion.
-            $start->execute(new StartImportRunInput($source, ImportRunKind::Full, ['pause_ms' => $chosen['pauseMs']], $chosen['choices'], self::actor($request), $fileId));
+            // The site's export file when it reads from one now, else its companion. The plan's plugin leftovers and status labels are kept with the run for its report.
+            $start->execute(new StartImportRunInput($source, ImportRunKind::Full, ['pause_ms' => $chosen['pauseMs']], [...$chosen['choices'], 'not_imported' => $kept->leftovers(), 'status_labels' => $kept->otherStatusLabels()], self::actor($request), $fileId));
         } catch (ElevationRequiredException $ask) {
             // Kept across the password's confirmation, so nothing is chosen twice.
             $request->session()->put(self::REMEMBERED.$source, [...$chosen['choices'], 'pause' => $chosen['pauseMs']]);

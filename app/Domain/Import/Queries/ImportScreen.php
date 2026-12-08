@@ -20,6 +20,7 @@ use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
+use App\Domain\Import\OtherStatuses;
 use App\Domain\Import\Phases\ImportPhase;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
@@ -302,7 +303,7 @@ final readonly class ImportScreen
     /**
      * Returns an import's report: its objects by kind and outcome, its messages grouped by code (errors first) with a plain group name and sentence, whether more codes exist than are listed, how many errors need attention, and whether it is ready to switch (null until it has finished and the address check exists). Null when Teme has no such import.
      *
-     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
+     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, drafts: list<array{status: string, name: string, count: int}>, notImported: list<array{key: string, title: string, line: string}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
      */
     public function report(string $runId): ?array
     {
@@ -343,6 +344,16 @@ final readonly class ImportScreen
         // A plugin's records are counted under one type for every plugin, so their warnings can't be told apart.
         foreach ($plugins as $plugin) {
             $types[] = [...$plugin, 'warnings' => null];
+        }
+
+        // Posts and pages that came across as drafts in this run for a status Teme lacks, by that status (issue 967).
+        // Counted from the run's own notes: an item the run left alone as changed here has none, so it isn't counted again.
+        // Named as the site labels the status, when the plan read its labels; else from the status itself.
+        $labels = is_array($run->choices['status_labels'] ?? null) ? $run->choices['status_labels'] : [];
+        $drafts = [];
+
+        foreach (DB::table('import_messages')->where('run_id', $runId)->where('code', 'post.other-status-draft')->selectRaw("context->>'status' AS status, count(*) AS total")->groupByRaw("context->>'status'")->orderByRaw("count(*) DESC, context->>'status'")->get() as $row) {
+            $drafts[] = ['status' => (string) $row->status, 'name' => is_string($labels[(string) $row->status] ?? null) ? $labels[(string) $row->status] : OtherStatuses::name((string) $row->status), 'count' => (int) $row->total];
         }
 
         $levels = DB::table('import_messages')->where('run_id', $runId)->selectRaw('level, count(*) AS total')->groupBy('level')->pluck('total', 'level');
@@ -412,6 +423,8 @@ final readonly class ImportScreen
             'pictures' => self::pictures($runId),
             'leftOut' => app(ImportUploadCopies::class)->forSource($run->source_id)['leftOut'] ?? null,
             'leftBehind' => LeftBehind::of($run->choices)->report(),
+            'drafts' => $drafts,
+            'notImported' => LeftBehind::notImported($run->choices),
             'messages' => $messages,
             'more' => $codes->count() > self::CODES,
             'levels' => ['error' => (int) ($levels[ImportMessageLevel::Error->value] ?? 0), 'warning' => (int) ($levels[ImportMessageLevel::Warning->value] ?? 0) + $noteWarnings],

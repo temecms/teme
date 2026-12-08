@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
+use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Types\ContentTypeRegistry;
@@ -89,7 +90,7 @@ final readonly class FidelityStep implements StepPhase
         $started = microtime(true);
         $reads = 0;
         $position = $cursor ?? '';
-        $query = ['types' => implode(',', array_values($kept)), 'statuses' => self::STATUSES, 'include' => 'rendered'];
+        $query = ['types' => implode(',', array_values($kept)), 'statuses' => self::STATUSES.app(ImportAnalysis::class)->otherStatuses($context->sourceId), 'include' => 'rendered'];
 
         do {
             $due = self::due($context->sourceId, $position, $left->contentKindsLeft() !== [] ? array_keys($kept) : null);

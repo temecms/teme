@@ -82,7 +82,13 @@ final class ImportObject extends BaseOperation
             'facts' => [...$entry->facts, ...$result->facts],
             'run_id' => $run->id,
             'imported_at' => $now,
-        ])->save();
+        ]);
+
+        if ($result->setsSourceStatus) {
+            $entry->source_status = $result->sourceStatus;
+        }
+
+        $entry->save();
 
         ImportMessageRecord::query()->where('map_id', $entry->id)->delete();
 

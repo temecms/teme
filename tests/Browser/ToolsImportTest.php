@@ -482,3 +482,62 @@ it('asks whose an export file’s items are once People are left behind, under t
         ->assertSeeIn('[data-test="import-kinds-summary"]', 'People')
         ->assertNoJavaScriptErrors();
 });
+
+/**
+ * The fake companion's site report with posts in an editorial plugin's
+ * statuses, as the given version of the plugin reports them (issue 967).
+ *
+ * @return array<string, mixed>
+ */
+function tiOtherStatusesReport(string $version): array
+{
+    $fixture = (array) json_decode((string) file_get_contents(base_path('tests/Fixtures/Import/Companion/analyze.json')), true, flags: JSON_THROW_ON_ERROR);
+    $fixture['report']['plugin_version'] = $version;
+    $fixture['report']['sections']['content_types']['post_types']['post']['counts']['pitch'] = 2;
+    $fixture['report']['sections']['content_types']['post_statuses'] = [
+        'pitch' => ['label' => 'Pitch idea', 'internal' => false, 'public' => false, 'protected' => false, 'private' => false],
+    ];
+
+    return $fixture;
+}
+
+it('ends a file’s list of what doesn’t come across with the plugins’ data it leaves behind (issue 968)', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/import');
+    tiWaitUntil($page, tiPresent('[data-test="import-way-upload"]'));
+    $page->click('[data-test="import-way-upload-button"]');
+    tiWaitUntil($page, tiPresent('[data-test="import-upload"]'));
+    $page->attach('[data-test="import-upload-input"]', base_path('tests/Fixtures/Import/file/plugin-leftovers.xml'));
+    tiWaitUntil($page, tiPresent('[data-test="import-file-notes"]'));
+
+    $page->assertSeeIn('[data-test="import-file-notes"]', 'Probably Rank Math data on posts')
+        ->assertSeeIn('[data-test="import-file-notes"]', 'Other settings on posts')
+        ->assertNoJavaScriptErrors();
+});
+
+it('asks a site with an older companion to update it, and links to its download page (issue 967)', function (): void {
+    $this->fake->items('analyze', tiOtherStatusesReport('0.3.0'));
+    $source = importSource($this->admin);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="import-other-statuses"]'));
+
+    $page->assertSeeIn('[data-test="import-other-statuses"]', 'Pitch idea')
+        ->assertSeeIn('[data-test="import-other-statuses"]', 'stay on the old site')
+        ->assertAttribute('[data-test="import-companion-releases"]', 'href', 'https://github.com/temecms/teme-companion/releases')
+        ->assertNoJavaScriptErrors();
+});
+
+it('hides the line about posts that come across as drafts once drafts are unticked (issue 967)', function (): void {
+    $this->fake->items('analyze', tiOtherStatusesReport('0.4.0'));
+    $source = importSource($this->admin);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="import-other-statuses"]'));
+    $page->assertSeeIn('[data-test="import-other-statuses"]', 'come across as drafts')
+        ->click('#import-drafts');
+    tiWaitUntil($page, '!('.tiPresent('[data-test="import-other-statuses"]').')');
+
+    $page->click('#import-drafts');
+    tiWaitUntil($page, tiPresent('[data-test="import-other-statuses"]'));
+    $page->assertNoJavaScriptErrors();
+});

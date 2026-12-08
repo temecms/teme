@@ -119,6 +119,8 @@ export type ImportKindRow = {
     count: number | null;
 };
 
+export type ImportLeftover = { key: string; title: string; line: string };
+
 export type SiteAnalysisView = {
     reported: boolean;
     reportedAt: string | null;
@@ -133,6 +135,16 @@ export type SiteAnalysisView = {
     }[];
     warning: { custom: number; total: number } | null;
     seo: string | null;
+    /** Posts and pages in statuses Teme lacks, which come across as drafts; null when none. */
+    otherStatuses: {
+        count: number;
+        names: string[];
+        more: boolean;
+        /** Whether the site's companion can send them (0.4.0 or later); else they stay on the old site. */
+        comes: boolean;
+    } | null;
+    /** Plugins' data that stays on the old site: a title and its grey line. */
+    leftovers: ImportLeftover[];
 };
 
 export type ChoicesForm = {
@@ -253,6 +265,10 @@ export type RunReport = {
     leftOut: LeftOut | null;
     /** Kinds left behind on Choose, with the counts kept at the start. */
     leftBehind: ImportKindRow[];
+    /** Posts and pages that came across as drafts, by their status on WordPress. */
+    drafts: { status: string; name: string; count: number }[];
+    /** Plugins' data the plan said stays on the old site. */
+    notImported: ImportLeftover[];
     types: {
         type: string;
         label: string;
@@ -310,6 +326,8 @@ export type ImportShowPage = {
     uploadsCopy: ImportUploadCopy | null;
     /** Largest uploads copy the browser may send, in megabytes. */
     maxUploadsMb: number;
+    /** The companion's newest version, and its download page. */
+    companion: { version: string; releases: string | null };
 };
 
 /** Files an uploads copy leaves out, by the protected plugin folder each is in. */

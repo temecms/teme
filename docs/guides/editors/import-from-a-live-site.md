@@ -8,6 +8,7 @@ screens:
 sources:
   - resources/js/pages/tools/import
   - resources/js/components/import
+  - app/Domain/Import/Planning/PluginLeftovers.php
 ---
 
 # Import from a live site
@@ -20,7 +21,7 @@ Every item keeps its address: each one answers at the same address on Teme, or t
 
 Three things, all done in WordPress:
 
-1. *The Teme Companion plugin*, installed and active. It is how Teme reads the site: it adds a site report under Tools › Teme site report, and lets Teme read the content, people, menus and redirects with an application password. Teme only reads through it. Teme needs version 0.2.0 or later; a site with Polylang needs 0.3.0 or later for its languages to come across.
+1. *The Teme Companion plugin*, installed and active. It is how Teme reads the site: it adds a site report under Tools › Teme site report, and lets Teme read the content, people, menus and redirects with an application password. Teme only reads through it. Teme needs version 0.2.0 or later; a site with Polylang needs 0.3.0 or later for its languages to come across, and 0.4.0 or later brings posts in other statuses, such as an editorial plugin's *Pitch*, across as drafts. Download it from [its releases page](https://github.com/temecms/teme-companion/releases); Tools › Import links there too.
 2. *The site report*, made once: open Tools › Teme site report and run it. Teme reads it to count what comes across before anything is imported.
 3. *An application password*: open Users › Profile for an administrator's account, and add an application password named Teme. Copy it: WordPress shows it once. Teme reads with that account, so it must be an administrator's. WordPress offers application passwords only over HTTPS.
 
@@ -46,8 +47,8 @@ Teme keeps the application password encrypted, and never shows it again. The sit
 
 Teme reads the site report and shows the plan.
 
-- **What comes across** counts the posts, pages, media files, categories, tags, people, comments, menus, redirects and site settings, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from. On **Your choices**, each of those kinds has a tick so you can leave some behind.
-- **Not imported** lists what stays behind for other reasons, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes.
+- **What comes across** counts the posts, pages, media files, categories, tags, people, comments, menus, redirects and site settings, and the languages when the site has Polylang. When posts and pages have their own SEO fields, it names the plugin they come from. On **Your choices**, each of those kinds has a tick so you can leave some behind. Posts in statuses Teme doesn't have, such as the *Pitch* or *Assigned* of an editorial plugin, are named in a line under the counts: they come across as drafts, and Teme never publishes them for you. The report says how many came across that way. They need Teme Companion 0.4.0 or later; with an older one the line says they stay on the old site.
+- **Not imported** lists what stays behind for other reasons, each with why: custom types and custom taxonomies, subscribers, revisions, widgets and theme settings, and comments that plugins kept as likes, mentions or notes. It ends with the data plugins keep that Teme doesn't have a place for yet: settings stored on posts, settings no plugin matched, the plugins' own database tables, each named by the plugin it most likely belongs to (**Probably** means Teme guessed from names), with counts only. Nothing in them is deleted: it stays on the old site. The finished import's report lists the same.
 - When custom types hold most of the site's published items, the plan warns you first: those addresses would answer "not found" after the switch.
 
 The counts are as of the site report. If the site has changed since, run Tools › Teme site report in WordPress again, then choose **Analyze again**.

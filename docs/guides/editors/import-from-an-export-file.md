@@ -8,6 +8,7 @@ screens:
 sources:
   - resources/js/pages/tools/import
   - resources/js/components/import
+  - app/Domain/Import/Planning/PluginLeftovers.php
 ---
 
 # Import from an export file
@@ -42,6 +43,8 @@ The plan lists what isn't in an export file, under **Not in an export file**:
 
 To bring these too, [connect the live site](import-from-a-live-site.md) with Teme Companion instead.
 
+What the file holds but Teme doesn't bring is under **Not brought from this file**. That list ends with the data plugins keep on posts that Teme doesn't have a place for yet: one line per plugin, named by the plugin it most likely belongs to (**Probably** means Teme guessed from names), and one for settings no plugin matched, with counts only. An export file holds no plugin tables, so none are counted. Nothing in them is deleted: it stays on the old site. The finished import's report lists the same.
+
 If the plan has the wrong file, choose **Use another file**.
 
 A very large site takes longer and needs more of the server. Ask the operator to read "Moving a large site" in the operators' guide to sizing a server.
@@ -64,7 +67,7 @@ Under **Your choices**, the plan asks what the file can't say. Teme uses these f
 - **What comes across**: tick each kind to bring, or leave it behind (see [To leave something behind](#to-leave-something-behind)).
 - **Authors**: each author in the file is matched by email to a person on this site. Choose for each one: the person here, adding them with a role, or crediting their posts and pages to someone. The import emails no one. Shown when people are ticked.
 - **Items whose author is gone**: shown when people are left behind. Every item belongs to the person you choose.
-- **Drafts, scheduled and private items too**: whether those statuses come with the posts and pages.
+- **Drafts, scheduled and private items too**: whether those statuses come with the posts and pages. Posts in statuses Teme doesn't have, such as the *Pitch* of an editorial plugin, come across as drafts with them, and Teme never publishes them for you.
 - Each custom type Teme has, when the file holds such items, with its count.
 - **Media files**: the file lists the media, but the files themselves are on the old site. Shown when media is ticked. Download them from it while it answers, bring the articles first and the pictures after, or keep them there as links. Links break when the old site closes. The plan says whether the old site answers now.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives. The import's report shows how far it has got. A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where they're marked *From the old site, being copied*. If some couldn't be copied, *Bring the pictures again* tries them once more.

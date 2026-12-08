@@ -29,6 +29,7 @@ export function ChoicesForm({
     remembered,
     left,
     resume = false,
+    onDraftsLeft,
 }: {
     siteId: string;
     form: ChoicesFormView;
@@ -37,6 +38,8 @@ export function ChoicesForm({
     left: string[];
     /** Send the form once at once: a start the password's confirmation interrupted. */
     resume?: boolean;
+    /** Told whether drafts, or posts and pages, are left behind. */
+    onDraftsLeft?: (left: boolean) => void;
 }) {
     // What starts each choice: the choices kept across the password's
     // confirmation, else the screen's defaults.
@@ -55,6 +58,13 @@ export function ChoicesForm({
     );
     const mediaLeft = left.includes('media');
     const peopleLeft = left.includes('people');
+
+    // Tells the plan above whether drafts, or posts and pages, are left behind, so its line about other statuses stays quiet (issue 967).
+    const draftsLeft =
+        !drafts || (left.includes('posts') && left.includes('pages'));
+    useEffect(() => {
+        onDraftsLeft?.(draftsLeft);
+    }, [draftsLeft, onDraftsLeft]);
 
     const formRef = useRef<FormComponentRef>(null);
 

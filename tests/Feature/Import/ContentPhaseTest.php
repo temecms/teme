@@ -416,7 +416,9 @@ it('attaches what the converter said to the item it converted, and marks media i
         ->and($row?->facts['missing'])->toBeTrue();
 });
 
-it('skips a type Teme doesn’t import and a status it doesn’t, saying so', function (): void {
+// The companion never sends an auto-draft (its own status filter drops it), so the fake doesn't either (issue 967):
+// the item below no longer reaches the phase, where it was skipped with post.status-skipped.
+it('skips a type Teme doesn’t import, saying so, and never receives an auto-draft', function (): void {
     ContentImports::run($this->companion, $this->source, [
         ContentImports::wpItem(12, ['type' => 'idb_movie']),
         ContentImports::wpItem(13, ['status' => 'auto-draft', 'slug' => 'auto', 'title' => 'Auto']),
@@ -424,7 +426,7 @@ it('skips a type Teme doesn’t import and a status it doesn’t, saying so', fu
 
     expect(ContentImports::row($this->source->id, 12)?->status)->toBe(ImportStatus::Skipped)
         ->and(ContentImports::codes(ContentImports::row($this->source->id, 12)))->toBe(['post.other-type'])
-        ->and(ContentImports::codes(ContentImports::row($this->source->id, 13)))->toBe(['post.status-skipped'])
+        ->and(ContentImports::row($this->source->id, 13))->toBeNull()
         ->and(Content::query()->count())->toBe(0);
 });
 

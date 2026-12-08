@@ -29,6 +29,8 @@ final readonly class ImportResult
         public ?string $temeId,
         public array $messages = [],
         public array $facts = [],
+        public ?string $sourceStatus = null,
+        public bool $setsSourceStatus = false,
     ) {}
 
     public static function created(string $temeType, string $temeId): self
@@ -48,7 +50,7 @@ final readonly class ImportResult
 
     public function withWarning(ImportMessage $warning): self
     {
-        return new self($this->outcome, $this->temeType, $this->temeId, [...$this->messages, $warning], $this->facts);
+        return new self($this->outcome, $this->temeType, $this->temeId, [...$this->messages, $warning], $this->facts, $this->sourceStatus, $this->setsSourceStatus);
     }
 
     /**
@@ -56,7 +58,17 @@ final readonly class ImportResult
      */
     public function withFacts(array $facts): self
     {
-        return new self($this->outcome, $this->temeType, $this->temeId, $this->messages, [...$this->facts, ...$facts]);
+        return new self($this->outcome, $this->temeType, $this->temeId, $this->messages, [...$this->facts, ...$facts], $this->sourceStatus, $this->setsSourceStatus);
+    }
+
+    /**
+     * The result with the item's own WordPress status for the map row to
+     * keep, or null to clear one an earlier run kept (issue 967). A result
+     * that never says leaves the row's as it was.
+     */
+    public function withSourceStatus(?string $status): self
+    {
+        return new self($this->outcome, $this->temeType, $this->temeId, $this->messages, $this->facts, $status, true);
     }
 
     private static function imported(ImportOutcome $outcome, string $temeType, string $temeId): self

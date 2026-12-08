@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { KindList } from '@/components/import/kind-list';
+import { OtherStatusesLine } from '@/components/import/other-statuses-line';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -76,6 +77,7 @@ export function FilePlan({
     const { analysis, problem } = plan;
     const form = plan.fileForm;
     const [checking, setChecking] = useState(false);
+    const [draftsLeft, setDraftsLeft] = useState(false);
 
     if (problem !== null || analysis === null || form === null) {
         return (
@@ -115,9 +117,13 @@ export function FilePlan({
                                 { plugin: analysis.seo },
                             )}
                 </p>
+                <OtherStatusesLine
+                    statuses={analysis.otherStatuses}
+                    hidden={draftsLeft}
+                />
             </Section>
 
-            {form.notes.length > 0 && (
+            {(form.notes.length > 0 || analysis.leftovers.length > 0) && (
                 <Section
                     id="import-file-notes"
                     title={__('Not brought from this file')}
@@ -134,6 +140,12 @@ export function FilePlan({
                                         __('For example: :ids.', {
                                             ids: note.examples.join(', '),
                                         })}
+                            </Missing>
+                        ))}
+                        {/* The plugins' post settings the file holds and no plugin here takes (issue 968). */}
+                        {analysis.leftovers.map((row) => (
+                            <Missing key={row.key} title={row.title}>
+                                {row.line}
                             </Missing>
                         ))}
                     </ul>
@@ -204,6 +216,7 @@ export function FilePlan({
                     )}
                 </p>
                 <FileChoices
+                    onDraftsLeft={setDraftsLeft}
                     site={site}
                     form={form}
                     answers={plan.oldSiteAnswers ?? false}
@@ -270,6 +283,7 @@ function FileChoices({
     resume,
     onCheckAgain,
     checking,
+    onDraftsLeft,
 }: {
     site: ImportSite;
     form: FileChoicesForm;
@@ -280,6 +294,8 @@ function FileChoices({
     resume: boolean;
     onCheckAgain: () => void;
     checking: boolean;
+    /** Told whether drafts, or posts and pages, are left behind. */
+    onDraftsLeft: (left: boolean) => void;
 }) {
     const formRef = useRef<FormComponentRef>(null);
 
@@ -308,6 +324,13 @@ function FileChoices({
     const [left, setLeft] = useState<string[]>(form.left ?? []);
     const mediaLeft = left.includes('media');
     const peopleLeft = left.includes('people');
+
+    // Tells the plan above whether drafts, or posts and pages, are left behind, so its line about other statuses stays quiet (issue 967).
+    const draftsLeft =
+        !drafts || (left.includes('posts') && left.includes('pages'));
+    useEffect(() => {
+        onDraftsLeft?.(draftsLeft);
+    }, [draftsLeft, onDraftsLeft]);
     const [types, setTypes] = useState<string[]>(
         form.types
             .filter((type) => type.type !== null && type.value !== '')
