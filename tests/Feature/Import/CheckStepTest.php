@@ -73,6 +73,18 @@ it('passes every old address that answers: a page, an old address, a redirect, a
         ->and($site->urlRequests())->toBe(['post:0', 'term:0', 'author:0', 'attachment_page:0', 'attachment_file:0', 'archive:whole']);
 });
 
+it('leaves out unsupported taxonomy addresses while reporting a query clash on an imported post', function (): void {
+    $site = (new OldSite)
+        ->urls('post', [['id' => 1, 'type' => 'post', 'url' => OldSite::HOME.'/?p=1']])
+        ->urls('term', [['id' => 2, 'taxonomy' => 'post_status', 'url' => OldSite::HOME.'/?taxonomy=post_status&term=draft']]);
+
+    $messages = ckRun($this->source, $this->run, $this->token, $site);
+
+    expect(array_map(fn (ImportMessage $message): string => $message->code, $messages))->toBe(['check.query'])
+        ->and($messages[0]->context['address'])->toBe('/?p=1')
+        ->and(DB::table('import_messages')->where('run_id', $this->run)->where('level', 'error')->count())->toBe(1);
+});
+
 it('lists each old address that doesn’t answer, as an error that holds up the switch', function (): void {
     $withdrawn = addrPublished($this->admin, 'Withdrawn');
     pageTrash($withdrawn, $this->admin);
@@ -105,7 +117,7 @@ it('lists each old address that doesn’t answer, as an error that holds up the 
         ['check.other-host', ImportMessageLevel::Warning, 'Addresses on cdn.example, such as https://cdn.example/wp-content/uploads/a.jpg, belong to another site, so Teme didn’t check them.'],
     ])
         ->and($said[0]->context)->toBe(['address' => '/never-came/', 'kind' => 'post', 'id' => 1])
-        ->and(DB::table('import_messages')->where('run_id', $this->run)->where('level', 'error')->count())->toBe(7);
+        ->and(DB::table('import_messages')->where('run_id', $this->run)->where('level', 'error')->count())->toBe(6);
 });
 
 it('starts again with its earlier messages cleared, and names another host once in a run', function (): void {

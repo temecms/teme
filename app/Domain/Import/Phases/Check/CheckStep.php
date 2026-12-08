@@ -413,6 +413,10 @@ final readonly class CheckStep implements StepPhase
             return [];
         }
 
+        if ($kind === 'term' && WordPressAddresses::temeTaxonomy(is_string($item['taxonomy'] ?? null) ? $item['taxonomy'] : '') === null) {
+            return [];
+        }
+
         // WordPress's own records, such as a theme's custom CSS, are no page of the site's; only an item's address names their type.
         if (WordPressRecords::internal(is_string($item['type'] ?? null) ? $item['type'] : '', is_string($item['status'] ?? null) ? $item['status'] : '')) {
             return [];
