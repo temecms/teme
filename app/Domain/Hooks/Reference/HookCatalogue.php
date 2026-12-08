@@ -27,6 +27,7 @@ use Teme\Contracts\Content\ContentPublished;
 use Teme\Contracts\Content\ContentRestored;
 use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Content\ContentScheduled;
+use Teme\Contracts\Content\ContentStageChanged;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Content\ContentUnpublished;
 use Teme\Contracts\Content\ContentVisibilityChanged;
@@ -63,6 +64,7 @@ final class HookCatalogue
         ContentTrashed::class,
         ContentRestored::class,
         ContentVisibilityChanged::class,
+        ContentStageChanged::class,
         ContentDeleted::class,
         MediaStored::class,
         MediaUpdated::class,

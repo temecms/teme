@@ -65,6 +65,7 @@ import { SaveState } from '@/components/editor/save-state';
 import { SharePane } from '@/components/editor/share-panel';
 import { StaleDialog } from '@/components/editor/stale-dialog';
 import { LanguageChip } from '@/components/editor/language-chip';
+import { StageChip } from '@/components/editor/stage-chip';
 import { StatusChip } from '@/components/editor/status-chip';
 import { useAutosave } from '@/components/editor/use-autosave';
 import { useElevated } from '@/components/editor/use-elevated';
@@ -105,6 +106,7 @@ import type {
     EditorPerson,
     EditorReview,
     EditorSchedule,
+    EditorStages,
     PluginCheckResult,
 } from '@/types';
 
@@ -207,6 +209,7 @@ export default function ContentEdit(page: ContentEditPage) {
     const [slugProblem, setSlugProblem] = useState<string | null>(null);
     const [discussion, setDiscussion] = useState(page.discussion);
     const [visibility, setVisibility] = useState(session.visibility);
+    const [stages, setStages] = useState(page.stages);
     const [readerPassword, setReaderPassword] = useState(
         session.readerPassword,
     );
@@ -919,6 +922,27 @@ export default function ContentEdit(page: ContentEditPage) {
         }
     };
 
+    // A draft moves between a plugin's stages at once, outside the revision;
+    // a refusal is said on the notice line (MoveToStage).
+    const moveToStage = async (stage: string | null) => {
+        try {
+            const answer = await post(
+                ContentEditorController.stage(session.id).url,
+                { stage: stage ?? '' },
+            );
+
+            if (answer.status >= 400) {
+                setNotice(reasonOf(answer.body));
+
+                return;
+            }
+
+            setStages((answer.body.stages as EditorStages | null) ?? null);
+        } catch {
+            setNotice(__('The connection failed. Try again.'));
+        }
+    };
+
     // Saved at once, outside the revision, as the address is; a refusal is
     // said under the row (UpdateContentDetails).
     const changeAuthor = async (next: number): Promise<string | null> => {
@@ -1492,13 +1516,22 @@ export default function ContentEdit(page: ContentEditPage) {
                         railLabel={railTitle}
                         statusChip={
                             <>
-                                <StatusChip
-                                    status={status}
-                                    review={review}
-                                    schedule={schedule}
-                                    unpublishedChanges={unpublished}
-                                    visibility={visibility}
-                                />
+                                {status === 'draft' && stages !== null ? (
+                                    <StageChip
+                                        stages={stages}
+                                        onMove={(stage) =>
+                                            void moveToStage(stage)
+                                        }
+                                    />
+                                ) : (
+                                    <StatusChip
+                                        status={status}
+                                        review={review}
+                                        schedule={schedule}
+                                        unpublishedChanges={unpublished}
+                                        visibility={visibility}
+                                    />
+                                )}
                                 <LanguageChip session={session} />
                             </>
                         }

@@ -1,5 +1,6 @@
 import type { Discussion } from '@/lib/discussion';
 import type { FeaturedImage } from './media';
+import type { StageChoice } from './editor';
 import type { ListPages } from './list-pages';
 import type { PluginCellValue, PluginColumn } from './plugin-columns';
 
@@ -10,6 +11,8 @@ export type ContentRow = {
     title: string;
     slug: string;
     status: 'draft' | 'review' | 'scheduled' | 'published';
+    /** A draft's editorial stage, as its plugin declares it (contributes.statuses), or null. */
+    stage: StageChoice | null;
     /** Who may read it once published (I-1700). */
     visibility: 'public' | 'private' | 'protected';
     trashed: boolean;
@@ -151,6 +154,8 @@ export type ContentIndexPage = {
     chosenTerms: Record<string, string>;
     /** Every plugin column offered for this type. */
     pluginColumns: PluginColumn[];
+    /** The Drafts tab's stage filter: each stage with its count of drafts; none on other tabs. */
+    stages: (StageChoice & { count: number })[];
     /** The plugins' list filters for this type: a select of their declared options (issue 802). */
     listFilters: {
         key: string;

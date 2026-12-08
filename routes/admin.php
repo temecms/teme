@@ -240,6 +240,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('{code}/saved-values', [PluginsController::class, 'savedValues'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('saved-values');
+                Route::post('{code}/apply-imported-stages', [PluginsController::class, 'applyImportedStages'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('apply-imported-stages');
                 Route::post('{code}/remove-data', [PluginsController::class, 'removeData'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('remove-data');
@@ -519,6 +522,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::post('content/{content}/address', [ContentEditorController::class, 'address'])->name('content.address');
         Route::post('content/{content}/discussion', [ContentEditorController::class, 'discussion'])->name('content.discussion');
         Route::post('content/{content}/visibility', [ContentEditorController::class, 'visibility'])->name('content.visibility');
+        Route::post('content/{content}/stage', [ContentEditorController::class, 'stage'])->name('content.stage');
         Route::post('content/{content}/author', [ContentEditorController::class, 'author'])->name('content.author');
         Route::get('content/{content}/structured-data', StructuredDataController::class)->name('content.structured-data');
         // The plugins' checks on one revision, beside core's (docs/guides/developers/plugins/seo.md).

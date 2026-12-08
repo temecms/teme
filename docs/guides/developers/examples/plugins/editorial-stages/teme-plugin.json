@@ -1,0 +1,20 @@
+{
+    "manifest": 1,
+    "name": "example/pitch-desk",
+    "code": "pitch-desk",
+    "label": "Pitch desk",
+    "description": "Adds the editorial stages Pitch and Assigned to drafts.",
+    "version": "1.0.0",
+    "requires": { "teme": "^1.20" },
+    "plugin": "Example\\PitchDesk\\PitchDesk",
+    "capabilities": ["content.statuses"],
+    "contributes": {
+        "statuses": [
+            { "key": "pitch", "label": "Pitch", "tone": "info", "order": 10, "permission": "move" },
+            { "key": "assigned", "label": "Assigned", "tone": "warn", "order": 20 }
+        ],
+        "permissions": [
+            { "id": "move", "label": "Move drafts between stages", "roles": ["editor"] }
+        ]
+    }
+}

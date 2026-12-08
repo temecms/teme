@@ -19,9 +19,11 @@ use App\Domain\Extensions\ExtensionsAccess;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
 use App\Domain\Plugins\FoundPlugin;
+use App\Domain\Plugins\Operations\ApplyImportedStages;
 use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\ForgetPlugin;
+use App\Domain\Plugins\Operations\Input\ApplyImportedStagesInput;
 use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\Operations\Input\ForgetPluginInput;
@@ -201,6 +203,19 @@ final class PluginsController extends Controller
      *
      * @since 1.0.0
      */
+    /**
+     * Gives the drafts an import brought across the stage the plugin maps their
+     * WordPress status to (issue 972), once, and says how many it reached.
+     */
+    public function applyImportedStages(Request $request, string $code, ApplyImportedStages $apply): RedirectResponse
+    {
+        $given = $apply->execute(new ApplyImportedStagesInput($code, (string) $request->user()?->getAuthIdentifier()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('One draft got its stage.|:count drafts got their stages.', (int) $given, ['count' => (int) $given])]);
+
+        return back();
+    }
+
     public function forget(Request $request, string $code, PluginList $list, ForgetPlugin $forget): RedirectResponse
     {
         $name = $request->string('name')->toString();

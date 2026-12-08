@@ -59,6 +59,8 @@ final readonly class ImportedItem
         #[SensitiveParameter] public ?string $password = null,
         public ?string $language = null,
         public array $keptTaxonomies = [],
+        /** The editorial stage a plugin maps its WordPress status to, as `{plugin code}:{key}`; only a draft has one (issue 972). */
+        public ?string $stage = null,
     ) {}
 
     /**
@@ -70,7 +72,7 @@ final readonly class ImportedItem
             $this->type, $this->title, $slug, $this->status, $this->publishedAt, $this->createdAt, $this->modifiedAt,
             $this->trashedAt, $this->authorId, $this->schedulerId, $this->discussion, $this->document, $this->fields,
             $this->terms, $this->guid, $this->wordpressPath, $this->oldSlugs, $this->oldDates, $this->visibility, $this->password, $this->language,
-            $this->keptTaxonomies,
+            $this->keptTaxonomies, $this->stage,
         );
     }
 }

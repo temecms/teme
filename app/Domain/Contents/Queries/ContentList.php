@@ -21,6 +21,7 @@ use App\Domain\Contents\Visibility;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaUrls;
+use App\Domain\Plugins\Stages\PluginStages;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Support\Queries\Cursor;
 use App\Domain\Support\Queries\ListPages;
@@ -94,7 +95,7 @@ final class ContentList
      * the name of the template it chose, or null for the default; `fields`
      * its values for the type's list fields (ListFields), as cells show them.
      *
-     * @return array{rows: list<array<string, mixed>>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}, newer: string|null, older: string|null, tabs: list<array{key: string, label: string, count: int}>, filtered: bool, sort: string, direction: string}
+     * @return array{rows: list<array<string, mixed>>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}, newer: string|null, older: string|null, tabs: list<array{key: string, label: string, count: int}>, stages: list<array{value: string, label: string, tone: string, plugin: string, on: bool, count: int}>, filtered: bool, sort: string, direction: string}
      */
     public function page(ContentListRequest $request): array
     {
@@ -126,7 +127,7 @@ final class ContentList
                 // The Scheduled tab's and the author sort's cursors are built
                 // from these.
                 'contents.scheduled_for', 'contents.author_sort', 'contents.comment_status', 'contents.visibility',
-                'contents.language', 'contents.translation_group', 'contents.parent_id', 'users.name as author_name',
+                'contents.language', 'contents.translation_group', 'contents.parent_id', 'contents.stage', 'users.name as author_name',
             ])
             // The parent's title for the Parent column, in the same statement (I-3363).
             ->selectRaw('(SELECT parents.title FROM contents AS parents WHERE parents.id = contents.parent_id) AS parent_title')
@@ -182,6 +183,8 @@ final class ContentList
         $first = $rows->first();
         $last = $rows->last();
         $languages = app(SiteLanguages::class);
+        // Each stage on the page read once, as its plugin declares it, or as it was while the plugin is off (issue 972).
+        $stages = app(PluginStages::class)->describe($rows->pluck('stage')->filter()->map(fn (mixed $stage): string => (string) $stage)->values()->all());
         $newer = $first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([$first->{$column}, $first->id]) : null;
         $older = $last !== null && ($backwards ? true : $hasMore) ? Cursor::encode([$last->{$column}, $last->id]) : null;
 
@@ -191,6 +194,8 @@ final class ContentList
                 'title' => (string) $row->title,
                 'slug' => (string) $row->slug,
                 'status' => (string) $row->status,
+                // The editorial stage of a draft, or null: its words, tone and plugin, and whether the plugin is on.
+                'stage' => $row->stage === null ? null : ($stages[(string) $row->stage] ?? null)?->toArray(),
                 'visibility' => (string) $row->visibility,
                 // Its language's tag (I-3360).
                 'language' => $languages->of($row->language === null ? null : (string) $row->language),
@@ -226,10 +231,47 @@ final class ContentList
             'newer' => $newer,
             'older' => $older,
             'tabs' => $tabs,
+            // The Drafts tab's stage filter: each stage with its count of drafts (issue 972).
+            'stages' => $tab === 'drafts' ? $this->stageChoices($request->type) : [],
             'filtered' => $filtered,
             'sort' => $sort,
             'direction' => $direction,
         ];
+    }
+
+    /**
+     * The stages the Drafts tab's filter offers: each enabled plugin's, in
+     * declared order, and any a plugin that is off left on drafts, each with
+     * the number of drafts of the type in it, from one grouped read of the
+     * (type, stage) index.
+     *
+     * @return list<array{value: string, label: string, tone: string, plugin: string, on: bool, count: int}>
+     */
+    private function stageChoices(string $type): array
+    {
+        $counts = DB::table('contents')
+            ->where('type', $type)
+            ->where('status', 'draft')
+            ->whereNull('deleted_at')
+            ->whereNotNull('stage')
+            ->groupBy('stage')
+            ->selectRaw('stage, count(*) as total')
+            ->pluck('total', 'stage')
+            ->map(fn (mixed $total): int => (int) $total)
+            ->all();
+
+        $plugins = app(PluginStages::class);
+        $choices = [];
+
+        foreach ($plugins->offered() as $stage) {
+            $choices[$stage->value] = $stage->toArray() + ['count' => $counts[$stage->value] ?? 0];
+        }
+
+        foreach ($plugins->describe(array_map('strval', array_keys(array_diff_key($counts, $choices)))) as $value => $stage) {
+            $choices[$value] = $stage->toArray() + ['count' => $counts[$value] ?? 0];
+        }
+
+        return array_values($choices);
     }
 
     /**
@@ -416,6 +458,12 @@ final class ContentList
 
         if ($request->authorId !== null) {
             $query->where('contents.author_id', $request->authorId);
+            $filtered = true;
+        }
+
+        // One editorial stage of a plugin, on the Drafts tab: an indexed lookup on (type, stage) (issue 972).
+        if ($request->stage !== null && $request->tab === 'drafts') {
+            $query->where('contents.stage', $request->stage);
             $filtered = true;
         }
 

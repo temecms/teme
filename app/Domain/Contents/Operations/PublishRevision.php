@@ -218,6 +218,8 @@ final class PublishRevision extends BaseOperation implements RequiresElevation
 
         $content->update([
             'status' => 'published',
+            // A stage is a kind of draft; publishing ends it (issue 972).
+            'stage' => null,
             'published_revision_id' => $revision->id,
             'published_at' => $content->published_at ?? now(),
             'fields' => $revision->fields,
