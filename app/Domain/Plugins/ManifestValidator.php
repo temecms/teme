@@ -19,6 +19,7 @@ namespace App\Domain\Plugins;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Hooks\Reference\HookCatalogue;
 use App\Domain\Import\PluginData\WordPressNames;
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Jobs\DeclaredJobs;
@@ -46,6 +47,7 @@ use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
 use Teme\Contracts\Taxonomy\TermWriter;
 use UnexpectedValueException;
@@ -197,6 +199,7 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->rootFiles($manifest, $read));
         array_push($errors, ...$this->handlers($read, $reading));
         array_push($errors, ...$this->imports($manifest, $read));
+        array_push($errors, ...$this->asksOthers($manifest, $read));
         array_push($errors, ...$this->httpsAddress($manifest, 'author_url'));
         array_push($errors, ...$this->httpsAddress($manifest, 'homepage'));
         array_push($errors, ...PackagePictures::errors($manifest, 'plugin'));
@@ -482,6 +485,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for TermWriter, but the plugin doesn’t ask for terms.write.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(HookSender::class) && DeclaredHooks::of($read) === []) {
                 $errors[] = __(':class asks for HookSender, but the plugin declares no hooks under contributes.hooks.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(PluginActions::class) && ! in_array(Capability::PluginsAsk->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for PluginActions, but the plugin doesn’t ask for plugins.ask.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteMeaning::class) && ! in_array(Capability::MeaningRead->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for SiteMeaning, but the plugin doesn’t ask for meaning.read.', ['class' => $class]);
             }
@@ -666,6 +671,31 @@ final readonly class ManifestValidator
 
         if ($keys !== [] && ! in_array(Capability::Http->value, $read->capabilities(), true)) {
             $errors[] = __('It takes hosts from its settings, but the plugin doesn’t ask for http.');
+        }
+
+        return $errors;
+    }
+
+    /**
+     * asks: the actions of other plugins this plugin asks to do, which needs
+     * plugins.ask, and the other way round.
+     *
+     * @param  array<string, mixed>  $manifest
+     *
+     * @return list<string>
+     */
+    private function asksOthers(array $manifest, Manifest $read): array
+    {
+        $holds = in_array(Capability::PluginsAsk->value, $read->capabilities(), true);
+
+        if (! array_key_exists('asks', $manifest)) {
+            return $holds ? ['It asks for plugins.ask but lists no actions under asks.'] : [];
+        }
+
+        $errors = DeclaredActions::asksErrors($manifest['asks']);
+
+        if (! $holds) {
+            $errors[] = 'It lists asks but doesn’t ask for plugins.ask.';
         }
 
         return $errors;

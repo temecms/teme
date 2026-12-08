@@ -1,0 +1,23 @@
+{
+    "manifest": 1,
+    "name": "tests/sharer",
+    "code": "sharer",
+    "label": "Sharer",
+    "description": "A fixture that offers actions other plugins may ask it to do, for the plugin-actions tests.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Sharer\\SharerPlugin",
+    "capabilities": [],
+    "contributes": {
+        "permissions": [
+            { "id": "share", "label": "Share items", "roles": ["editor"] }
+        ],
+        "pluginActions": [
+            { "name": "share-item", "label": "Share an item now", "payload": { "itemId": "string", "channels": "string[]" }, "permission": "share" },
+            { "name": "admin-only", "label": "Do something only administrators may", "payload": {} },
+            { "name": "slow", "label": "Take a long time", "payload": {}, "permission": "share" },
+            { "name": "explode", "label": "Fail", "payload": {}, "permission": "share" },
+            { "name": "big", "label": "Answer with too much", "payload": {}, "permission": "share" }
+        ]
+    }
+}

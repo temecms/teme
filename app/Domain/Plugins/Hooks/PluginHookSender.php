@@ -23,6 +23,7 @@ use Teme\Contracts\Hooks\Hook;
 use Teme\Contracts\Hooks\HookRefused;
 use Teme\Contracts\Hooks\HookSender;
 use Teme\Contracts\Hooks\Notification;
+use Teme\Contracts\Hooks\PluginHookEvent;
 use Teme\Contracts\Hooks\Transform;
 
 final readonly class PluginHookSender implements HookSender
@@ -30,18 +31,25 @@ final readonly class PluginHookSender implements HookSender
     /**
      * @param  string  $label  the plugin's name as people read it
      * @param  list<string>  $classes  the classes it declares under contributes.hooks
+     * @param  string  $code  the plugin's code, which the plugins that hear every plugin are told
+     * @param  array<string, string>  $names  each declared class's hook name, by class
      */
     public function __construct(
         private string $label,
         private array $classes,
         private HookDispatcher $dispatcher,
+        private string $code = '',
+        private array $names = [],
     ) {}
 
     public function notify(Notification $hook): void
     {
         $this->check($hook);
 
-        DB::afterCommit(fn () => $this->dispatcher->notify($hook));
+        DB::afterCommit(function () use ($hook): void {
+            $this->dispatcher->notify($hook);
+            $this->announce($hook);
+        });
     }
 
     public function transform(Transform $hook): mixed
@@ -56,6 +64,27 @@ final readonly class PluginHookSender implements HookSender
         $this->check($hook);
 
         return $this->dispatcher->collect($hook);
+    }
+
+    /**
+     * Tells the plugins that hear every plugin's announcements: its code,
+     * the hook's name and its public values. Built only when one listens.
+     */
+    private function announce(Notification $hook): void
+    {
+        if ($this->code === '' || ! $this->dispatcher->wants(PluginHookEvent::class)) {
+            return;
+        }
+
+        $name = null;
+
+        foreach ($this->names as $class => $declared) {
+            if (strtolower(ltrim((string) $class, '\\')) === strtolower($hook::class)) {
+                $name = $declared;
+            }
+        }
+
+        $this->dispatcher->notify(new PluginHookEvent($this->code, $name ?? HookDispatcher::shortName($hook::class), HookPayload::of($hook)));
     }
 
     /**

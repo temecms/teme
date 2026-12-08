@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins;
 
+use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Models\PluginRecord;
 use Composer\Semver\Semver;
@@ -92,6 +93,24 @@ final readonly class Dependencies
 
             if (! in_array($parts[2], $names, true)) {
                 $problems[] = __('It listens to :hook, which :plugin doesn’t declare.', ['hook' => $hook, 'plugin' => $plugin]);
+            }
+        }
+
+        // A plugin it asks to act is one it requires, and the action is one that plugin offers.
+        foreach (DeclaredActions::asks($manifest) as $code => $names) {
+            $declaring = $this->byCode($code);
+            $plugin = $declaring === null ? $code : $declaring->name;
+
+            if ($declaring === null || ! array_key_exists($declaring->name, $required)) {
+                $problems[] = __('It asks :plugin to act, but doesn’t list :plugin under requires.plugins.', ['plugin' => $plugin]);
+
+                continue;
+            }
+
+            foreach ($names as $name) {
+                if ($declaring->manifest === null || DeclaredActions::find($declaring->manifest, $name) === null) {
+                    $problems[] = __('It asks :plugin to :action, which :plugin doesn’t offer.', ['plugin' => $plugin, 'action' => $name]);
+                }
             }
         }
 

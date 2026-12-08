@@ -71,6 +71,7 @@ use Teme\Contracts\Head\HasHeadMeta;
 use Teme\Contracts\Head\HeadMeta;
 use Teme\Contracts\Head\HeadPage;
 use Teme\Contracts\Hooks\HookSender;
+use Teme\Contracts\Hooks\PluginHookEvent;
 use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\HttpAnswer;
@@ -110,7 +111,11 @@ use Teme\Contracts\People\PersonInvited;
 use Teme\Contracts\People\PersonJoined;
 use Teme\Contracts\People\PersonPage;
 use Teme\Contracts\People\PersonRef;
+use Teme\Contracts\Plugins\ActionAnswer;
+use Teme\Contracts\Plugins\ActionRequest;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Plugins\HandlesActions;
+use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Routes\PublicCookie;
 use Teme\Contracts\Routes\PublicResponse;
 use Teme\Contracts\Security\GateRules;
@@ -327,6 +332,11 @@ it('gives every new contract its @since and nothing from a framework', function 
     [SiteEmbeddings::class, '1.19.0'],
     [AiEmbed::class, '1.19.0'],
     [AiEmbeddings::class, '1.19.0'],
+    [PluginActions::class, 'next'],
+    [HandlesActions::class, 'next'],
+    [ActionRequest::class, 'next'],
+    [ActionAnswer::class, 'next'],
+    [PluginHookEvent::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -366,6 +376,8 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'requests.gate',
         'tools',
         'meaning.read',
+        'plugins.ask',
+        'hooks.listen-plugins',
     ]);
 });
 
