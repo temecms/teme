@@ -24,6 +24,7 @@ use App\Domain\Deployment\Health\RecordQueueHeartbeat;
 use App\Domain\Deployment\StartRules;
 use App\Domain\Status\Checks\QueueWorkerRunning;
 use App\Domain\Status\Checks\SchedulerRunning;
+use App\Domain\Status\Checks\VisitorAddressesHidden;
 use App\Domain\Status\StatusChecks;
 use App\Domain\Support\Security\TrustedProxies;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -56,6 +57,7 @@ final class DeploymentServiceProvider extends ServiceProvider
         Event::listen([JobFailed::class, JobExceptionOccurred::class], fn (JobFailed|JobExceptionOccurred $event) => DatabaseAddress::hide($event->exception));
         $this->app->make(StatusChecks::class)->register(SchedulerRunning::class);
         $this->app->make(StatusChecks::class)->register(QueueWorkerRunning::class);
+        $this->app->make(StatusChecks::class)->register(VisitorAddressesHidden::class);
 
         // The backup checks, which a deploy's preflight reads with the rest (I-377).
         $this->app->make(Doctor::class)->register('backup-tools', BackupPrograms::class);
