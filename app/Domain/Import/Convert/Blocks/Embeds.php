@@ -53,9 +53,11 @@ final readonly class Embeds implements BlockMapping
      * name when it has one. The old site's own address is never kept
      * (I-1702): it becomes a paragraph linking to it.
      *
+     * @param  string|array<string, mixed>|null  $caption
+     *
      * @return list<array<string, mixed>>
      */
-    public static function card(BlockContext $context, string $url, ?string $caption = null, ?string $slug = null): array
+    public static function card(BlockContext $context, string $url, string|array|null $caption = null, ?string $slug = null): array
     {
         $url = trim($url);
 

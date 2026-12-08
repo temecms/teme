@@ -40,14 +40,12 @@ it('converts a caption shortcode in its newer form to an Image card, its caption
         ->and($conversion->messages)->toBe([]);
 });
 
-it('converts a caption shortcode in its older form, its caption an attribute holding a link', function (): void {
+it('converts a caption shortcode in its older form, its caption an attribute holding a link, kept (issue 986)', function (): void {
     $conversion = WordPressContent::convert([WordPressContent::classic('<p>[caption id="attachment_41" align="alignnone" width="300" caption="Boats, by <a href=\'https://e.example/ada\'>Ada</a>"]<img src="https://old.example/wp-content/uploads/2024/05/harbour-300x200.jpg" alt="" />[/caption]</p>')], attachments: [41 => $this->harbour]);
     wpAccepted($conversion->document);
 
-    expect(wpWithoutIds($conversion->document)['content'])->toBe([WordPressContent::image($this->harbour, null, 'Boats, by Ada')])
-        ->and(WordPressContent::said($conversion))->toBe([
-            ['caption.links', 'Kept the words of 1 link in a caption, without the link: Teme’s captions are plain text.', ['count' => 1]],
-        ]);
+    expect(wpWithoutIds($conversion->document)['content'])->toBe([WordPressContent::image($this->harbour, null, ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Boats, by '], ['type' => 'text', 'text' => 'Ada', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://e.example/ada']]]]]]]])])
+        ->and(WordPressContent::said($conversion))->toBe([]);
 });
 
 it('shows a caption shortcode with a width below 1 or no caption as its image alone, and one with no image as its words, as WordPress does', function (): void {

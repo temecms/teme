@@ -159,7 +159,28 @@ final class MarkdownDocument
         $alt = (bool) ($attrs['decorative'] ?? false) ? '' : ($alt !== '' ? $alt : trim((string) ($file['alt'] ?? '')));
         $alt = (string) preg_replace('/[\[\]\\\\]/', '\\\\$0', (string) preg_replace('/\s+/u', ' ', $alt));
 
-        return '!['.$alt.']('.self::destination($url).')';
+        $words = trim($this->caption($attrs['caption'] ?? null).' '.self::escape(trim((string) preg_replace('/\s+/u', ' ', (string) ($attrs['credit'] ?? '')))));
+
+        return '!['.$alt.']('.self::destination($url).')'.($words === '' ? '' : "\n\n".self::escapeLineStarts($words));
+    }
+
+    /**
+     * A card's caption as Markdown: plain words escaped, rich ones with their
+     * bold, italic and links (issue 986); '' when it has no words.
+     */
+    private function caption(mixed $value): string
+    {
+        if (is_string($value)) {
+            return self::escape(trim((string) preg_replace('/\s+/u', ' ', $value)));
+        }
+
+        if (! is_array($value)) {
+            return '';
+        }
+
+        $paragraph = ((array) ($value['content'] ?? []))[0] ?? null;
+
+        return is_array($paragraph) ? $this->inline((array) ($paragraph['content'] ?? [])) : '';
     }
 
     /**

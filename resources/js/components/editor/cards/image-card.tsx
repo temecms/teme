@@ -30,6 +30,8 @@ import {
 import { LinkForm } from '../link-popover';
 import { useMediaPicker } from '../pick-media';
 import type { MediaPickerOptions } from '../pick-media';
+import { CaptionEditor, CaptionSetting, captionText } from './card-caption';
+import type { CardCaptionValue } from './card-caption';
 import { CardField, CardFrame, TextSetting } from './card-frame';
 import { isMissingAlt } from '../rail/checks';
 import {
@@ -47,7 +49,7 @@ type ImageAttrs = {
     sourceHeight: number | null;
     alt: string | null;
     decorative: boolean | null;
-    caption: string | null;
+    caption: CardCaptionValue;
     credit: string | null;
     width: string | null;
     /** Where the image links, as a text link stores it, or null. */
@@ -122,7 +124,7 @@ export function ImageCard({
                 }
                 replaceLabel={__('Replace the image')}
                 onRemove={deleteNode}
-                preview={attrs.caption ?? item?.title ?? ''}
+                preview={captionText(attrs.caption) || (item?.title ?? '')}
                 tools={
                     <>
                         <ImageLinkButton
@@ -186,16 +188,14 @@ export function ImageCard({
                             />
                         )}
                         <figcaption className="mt-1 flex items-baseline gap-2">
-                            <Input
-                                value={attrs.caption ?? ''}
+                            <CaptionEditor
+                                value={attrs.caption}
                                 placeholder={__('Add a caption')}
-                                aria-label={__('Caption')}
-                                onChange={(event) =>
-                                    updateAttributes({
-                                        caption: event.target.value,
-                                    })
+                                label={__('Caption')}
+                                onChange={(caption) =>
+                                    updateAttributes({ caption })
                                 }
-                                className="text-small text-ink-2 h-(--ctl-h-sm) border-transparent bg-transparent px-0"
+                                className="text-small text-ink-2 min-w-0 flex-1"
                             />
                             {attrs.credit && (
                                 <span className="text-caption text-ink-3 shrink-0 uppercase">
@@ -258,7 +258,9 @@ export function ImageCard({
                             <span data-test="image-card-outside">
                                 {__('From the old site, being copied')}
                             </span>
-                            {attrs.caption ? ` · ${attrs.caption}` : ''}
+                            {captionText(attrs.caption) !== ''
+                                ? ` · ${captionText(attrs.caption)}`
+                                : ''}
                         </figcaption>
                     </figure>
                 ) : attrs.mediaId && loading.includes(attrs.mediaId) ? (
@@ -509,7 +511,7 @@ export function ImageSettings({
                     {__('Decorative: it adds nothing a reader would miss')}
                 </Label>
             </div>
-            <TextSetting
+            <CaptionSetting
                 label={__('Caption')}
                 value={attrs.caption}
                 onChange={(caption) => updateAttributes({ caption })}

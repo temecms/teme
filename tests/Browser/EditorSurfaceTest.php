@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Contents\Models\ContentAutosave;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -202,7 +203,7 @@ it('shows a card\'s header on hover, when selected and while focus is inside', f
     // Not selected, but focus inside the card.
     $page->script("(() => { const body = document.querySelector('.teme-prose'); body.focus(); const text = document.createTreeWalker(body.children[2], NodeFilter.SHOW_TEXT).nextNode(); const range = document.createRange(); range.setStart(text, 2); range.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(range); })()");
     cmWaitUntil($page, "!{$this->esfHeadShown}");
-    $page->script("{$this->esfCard}.querySelector('input[placeholder=\"Add a caption\"]').focus()");
+    $page->script("{$this->esfCard}.querySelector('[data-slot=\"card-caption\"] [contenteditable]').focus()");
     cmWaitUntil($page, $this->esfHeadShown);
 });
 
@@ -243,18 +244,20 @@ it('types an image\'s caption in place and shows the alt-text row when alt text 
     $before = $page->script("document.querySelector('[data-test=\"save-state\"]').dataset.savedAt ?? null");
     $page->assertScript("{$this->esfCard}.textContent.includes('Alt text missing')");
 
-    $page->click('.teme-prose > *:nth-child(2) input[placeholder="Add a caption"]');
+    $page->click('.teme-prose > *:nth-child(2) [data-slot="card-caption"] [contenteditable]');
     $page->page()->locator(':focus')->type('Ferry at dawn');
     ($this->esfSavedSince)($page, $before);
     cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]').dataset.state === 'saved'");
-    expect(($this->esfSavedImage)()['caption'] ?? null)->toBe('Ferry at dawn');
+    // A caption is saved as one line of rich text (issue 986): its words are what was typed.
+    expect(CardCaption::text(($this->esfSavedImage)()['caption'] ?? null))->toBe('Ferry at dawn');
 
     $before = $page->script("document.querySelector('[data-test=\"save-state\"]').dataset.savedAt ?? null");
     $page->click('.teme-prose > *:nth-child(2) [data-slot="card-alt"] input');
     $page->page()->locator(':focus')->type('The morning ferry');
     ($this->esfSavedSince)($page, $before);
 
-    expect(($this->esfSavedImage)())->toMatchArray(['caption' => 'Ferry at dawn', 'alt' => 'The morning ferry']);
+    expect(CardCaption::text(($this->esfSavedImage)()['caption'] ?? null))->toBe('Ferry at dawn')
+        ->and(($this->esfSavedImage)()['alt'] ?? null)->toBe('The morning ferry');
     $page->assertScript("{$this->esfCard}.textContent.includes('Alt text missing')", false);
 });
 

@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Cards\Types;
 
 use App\Domain\Cards\CardAttribute;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
@@ -51,7 +52,7 @@ final class GalleryCard implements CardType
         return [
             'id' => new CardAttribute('id', ['required', 'string', 'regex:'.DocumentSchema::NODE_ID]),
             'mediaIds' => new CardAttribute('mediaIds', ['required', 'array', 'min:2', 'max:24']),
-            'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
+            'caption' => new CardAttribute('caption', ['nullable']),
             'layout' => new CardAttribute('layout', ['in:grid,row'], 'grid'),
         ];
     }
@@ -85,27 +86,30 @@ final class GalleryCard implements CardType
             return '';
         }
 
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
 
         return sprintf(
             '<figure class="%s"><ul>%s</ul>%s</figure>',
             e('card-gallery card-gallery--'.($attrs['layout'] ?? 'grid')),
             $images,
-            $caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>',
+            $caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>',
         );
     }
 
     public function plainText(array $attrs): string
     {
-        return trim((string) ($attrs['caption'] ?? ''));
+        return CardCaption::text($attrs['caption'] ?? null);
     }
 
     public function references(array $attrs): array
     {
-        return array_values(array_map(
-            fn (mixed $id): CardReference => CardReference::media((string) $id),
-            (array) ($attrs['mediaIds'] ?? []),
-        ));
+        return [
+            ...array_values(array_map(
+                fn (mixed $id): CardReference => CardReference::media((string) $id),
+                (array) ($attrs['mediaIds'] ?? []),
+            )),
+            ...CardCaption::references($attrs['caption'] ?? null),
+        ];
     }
 
     /**
@@ -118,6 +122,7 @@ final class GalleryCard implements CardType
             ['mediaIds' => $attrs['mediaIds'] ?? []],
             ['mediaIds.*' => ['string', 'size:26']],
         )->validate();
+        CardCaption::check($attrs['caption'] ?? null);
     }
 
     /**

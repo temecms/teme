@@ -24,9 +24,6 @@ final readonly class Images implements BlockMapping
     /** The most images a Gallery card holds (GalleryCard's rule). */
     private const int GALLERY = 24;
 
-    /** The longest caption a Gallery card keeps; a longer one becomes a paragraph. */
-    private const int CAPTION = 2000;
-
     public function blocks(): array
     {
         return ['core/image', 'core/gallery'];
@@ -103,8 +100,8 @@ final readonly class Images implements BlockMapping
         $images = array_values(array_filter($cards, fn (array $node): bool => ($node['type'] ?? null) === 'image'));
         $caption = $context->element($block->ownHtml(), 'figcaption.blocks-gallery-caption');
         $words = $caption === null ? null : $context->captionOf($caption);
-        $long = $words !== null && mb_strlen($words) > self::CAPTION;
-        $after = $words === null ? [] : [Nodes::paragraph([['type' => 'text', 'text' => $words]])];
+        $long = BlockContext::longCaption($words);
+        $after = $words === null ? [] : [BlockContext::captionParagraph($words)];
 
         if ($images === []) {
             return $after;
@@ -138,10 +135,11 @@ final readonly class Images implements BlockMapping
      * chunk of one as that image's own card, its alt included.
      *
      * @param  list<array<string, mixed>>  $images
+     * @param  string|array<string, mixed>|null  $caption
      *
      * @return list<array<string, mixed>>
      */
-    public static function galleries(array $images, ?string $caption, BlockContext $context): array
+    public static function galleries(array $images, string|array|null $caption, BlockContext $context): array
     {
         $nodes = [];
 

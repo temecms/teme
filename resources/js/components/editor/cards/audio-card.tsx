@@ -6,10 +6,12 @@ import type { CardSettingsProps } from './card-environment';
 import type { PlayableMedia } from './media-file';
 import { useMediaPicker } from '../pick-media';
 import type { MediaPickerOptions } from '../pick-media';
+import { CaptionSetting, captionText } from './card-caption';
+import type { CardCaptionValue } from './card-caption';
 
 type AudioAttrs = {
     mediaId: string | null;
-    caption: string | null;
+    caption: CardCaptionValue;
     transcript: string | null;
 };
 
@@ -76,9 +78,9 @@ export function AudioCard({
                             preload="metadata"
                             className="w-full"
                         />
-                        {attrs.caption && (
+                        {captionText(attrs.caption) !== '' && (
                             <figcaption className={MUTED}>
-                                {attrs.caption}
+                                {captionText(attrs.caption)}
                             </figcaption>
                         )}
                         {transcript !== '' && (
@@ -122,7 +124,7 @@ export function AudioSettings({ attrs: raw, update }: CardSettingsProps) {
 
     return (
         <>
-            <TextSetting
+            <CaptionSetting
                 label={__('Caption')}
                 value={attrs.caption}
                 onChange={(caption) => update({ caption })}

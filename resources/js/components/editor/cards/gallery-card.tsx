@@ -3,7 +3,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { largest, variant } from '@/lib/media-urls';
 import { cn } from '@/lib/utils';
-import { CardField, CardFrame, TextSetting } from './card-frame';
+import { CardField, CardFrame } from './card-frame';
 import {
     optionsFor,
     useCardEnvironment,
@@ -12,10 +12,12 @@ import {
 import { useMediaPicker } from '../pick-media';
 import type { MediaPickerOptions } from '../pick-media';
 import type { CardSettingsProps } from './card-environment';
+import { CaptionSetting, captionText } from './card-caption';
+import type { CardCaptionValue } from './card-caption';
 
 type GalleryAttrs = {
     mediaIds: string[] | null;
-    caption: string | null;
+    caption: CardCaptionValue;
     layout: string | null;
 };
 
@@ -101,9 +103,9 @@ export function GalleryCard({
                                 </li>
                             ))}
                         </ul>
-                        {attrs.caption && (
+                        {captionText(attrs.caption) !== '' && (
                             <figcaption className="text-ink-2 text-small mt-2">
-                                {attrs.caption}
+                                {captionText(attrs.caption)}
                             </figcaption>
                         )}
                     </figure>
@@ -145,7 +147,7 @@ export function GallerySettings({
 
     return (
         <>
-            <TextSetting
+            <CaptionSetting
                 label={__('Caption')}
                 value={attrs.caption}
                 onChange={(caption) => updateAttributes({ caption })}

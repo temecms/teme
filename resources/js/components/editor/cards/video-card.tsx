@@ -21,11 +21,13 @@ import {
 import type { CaptionTrack, PlayableMedia, TrackKind } from './media-file';
 import { useMediaPicker } from '../pick-media';
 import type { MediaPickerOptions } from '../pick-media';
+import { CaptionSetting, captionText } from './card-caption';
+import type { CardCaptionValue } from './card-caption';
 
 type VideoAttrs = {
     mediaId: string | null;
     posterMediaId: string | null;
-    caption: string | null;
+    caption: CardCaptionValue;
     videoWidth: number | null;
     videoHeight: number | null;
     loop: boolean | null;
@@ -141,9 +143,9 @@ export function VideoCard({
                                 {__('Loops silently, with no controls.')}
                             </p>
                         )}
-                        {attrs.caption && (
+                        {captionText(attrs.caption) !== '' && (
                             <figcaption className={MUTED}>
-                                {attrs.caption}
+                                {captionText(attrs.caption)}
                             </figcaption>
                         )}
                     </figure>
@@ -261,7 +263,7 @@ export function VideoSettings({ attrs: raw, update }: CardSettingsProps) {
                     )}
                 </p>
             </div>
-            <TextSetting
+            <CaptionSetting
                 label={__('Caption')}
                 value={attrs.caption}
                 onChange={(caption) => update({ caption })}

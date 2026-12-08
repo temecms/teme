@@ -132,8 +132,8 @@ it('moves an image out of its paragraph, and makes a figure\'s image a card with
     expect($content)->toBe([
         ($this->p)('See here'),
         ['type' => 'image', 'attrs' => ['mediaId' => $cat, 'alt' => 'A cat', 'decorative' => false, 'caption' => null, 'credit' => null, 'width' => 'column']],
-        ['type' => 'image', 'attrs' => ['mediaId' => $dog, 'alt' => null, 'decorative' => false, 'caption' => 'The dog', 'credit' => null, 'width' => 'wide']],
-    ])->and($said)->toBe([['caption.links', ['count' => 1]]]);
+        ['type' => 'image', 'attrs' => ['mediaId' => $dog, 'alt' => null, 'decorative' => false, 'caption' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'The '], ['type' => 'text', 'text' => 'dog', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://x.example']]]]]]]], 'credit' => null, 'width' => 'wide']],
+    ])->and($said)->toBe([]);
 });
 
 it('reads a classic chunk from the HTML WordPress\'s wpautop made of it', function (): void {

@@ -75,9 +75,11 @@ final class WordPressContent
     /**
      * An Image card without its ID, as wpWithoutIds() leaves it.
      *
+     * @param  string|array<string, mixed>|null  $caption
+     *
      * @return array<string, mixed>
      */
-    public static function image(string $mediaId, ?string $alt, ?string $caption = null): array
+    public static function image(string $mediaId, ?string $alt, string|array|null $caption = null): array
     {
         return ['type' => 'image', 'attrs' => ['mediaId' => $mediaId, 'alt' => $alt, 'decorative' => false, 'caption' => $caption, 'credit' => null, 'width' => 'column']];
     }

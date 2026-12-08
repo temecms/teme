@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Cards\Types;
 
 use App\Domain\Cards\CardAttribute;
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
@@ -49,7 +50,7 @@ final class AudioCard implements CardType
         return [
             'id' => new CardAttribute('id', ['required', 'string', 'regex:'.DocumentSchema::NODE_ID]),
             'mediaId' => new CardAttribute('mediaId', ['required', 'string', 'size:26']),
-            'caption' => new CardAttribute('caption', ['nullable', 'string', 'max:2000']),
+            'caption' => new CardAttribute('caption', ['nullable']),
             'transcript' => new CardAttribute('transcript', ['nullable', 'string', 'max:100000']),
         ];
     }
@@ -67,13 +68,13 @@ final class AudioCard implements CardType
             return '';
         }
 
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
         $transcript = self::paragraphs((string) ($attrs['transcript'] ?? ''));
 
         return sprintf(
             '<div class="card-audio"><figure><audio src="%s" controls preload="metadata"></audio>%s</figure>%s</div>',
             e($file['fileUrl']),
-            $caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>',
+            $caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>',
             $transcript === '' ? '' : '<details class="card-audio__transcript"><summary>'.e((string) __('Transcript')).'</summary>'.$transcript.'</details>',
         );
     }
@@ -83,7 +84,7 @@ final class AudioCard implements CardType
      */
     public function plainText(array $attrs): string
     {
-        $words = implode(' ', [(string) ($attrs['caption'] ?? ''), (string) ($attrs['transcript'] ?? '')]);
+        $words = implode(' ', [CardCaption::text($attrs['caption'] ?? null), (string) ($attrs['transcript'] ?? '')]);
 
         return trim((string) preg_replace('/\s+/u', ' ', $words));
     }
@@ -92,13 +93,16 @@ final class AudioCard implements CardType
     {
         $id = $attrs['mediaId'] ?? null;
 
-        return is_string($id) && $id !== '' ? [CardReference::media($id)] : [];
+        return [...(is_string($id) && $id !== '' ? [CardReference::media($id)] : []), ...CardCaption::references($attrs['caption'] ?? null)];
     }
 
     /**
      * The attributes' own rules say all there is to check.
      */
-    public function validate(array $attrs): void {}
+    public function validate(array $attrs): void
+    {
+        CardCaption::check($attrs['caption'] ?? null);
+    }
 
     /**
      * @param  array<string, mixed>  $before

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Convert;
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\Imported\MarkupCleaner;
 use App\Domain\Cards\Types\ImageCard;
 use App\Domain\Cards\Types\ImportedContentCard;
@@ -331,12 +332,14 @@ final class BlockContext
      * a paragraph for a caption too long for the card; nothing, and a
      * report, when Teme doesn't have it.
      *
+     * @param  string|array<string, mixed>|null  $caption
+     *
      * @return list<array<string, mixed>>
      */
     public function imageCard(
         Element $img,
         ?int $attachmentId = null,
-        ?string $caption = null,
+        string|array|null $caption = null,
         ?string $link = null,
         string $width = 'column',
         bool $decorative = false,
@@ -384,7 +387,7 @@ final class BlockContext
 
         $linked = $this->imageLink($img, $link, $linkDestination);
         $alt = $decorative ? '' : mb_substr(HtmlFragment::words((string) $img->getAttribute('alt')), 0, self::ALT);
-        $long = $caption !== null && mb_strlen($caption) > self::CAPTION;
+        $long = self::longCaption($caption);
 
         $card = ['type' => 'image', 'attrs' => [
             'id' => $this->newId(),
@@ -397,7 +400,7 @@ final class BlockContext
             ...$linked,
         ]];
 
-        return $long ? [$card, Nodes::paragraph([['type' => 'text', 'text' => (string) $caption]])] : [$card];
+        return $long && $caption !== null ? [$card, self::captionParagraph($caption)] : [$card];
     }
 
     /**
@@ -412,18 +415,48 @@ final class BlockContext
     }
 
     /**
-     * A caption's words, its links counted as left out; null when it has
-     * none.
+     * A caption: its words, or, when they carry links, bold or italic, the
+     * words with those marks (issue 986), links to the old site's own
+     * pages and files by ID as in the body; null when it has no words.
+     *
+     * @return string|array<string, mixed>|null
      */
-    public function captionOf(Element $caption): ?string
+    public function captionOf(Element $caption): string|array|null
     {
-        foreach (iterator_to_array($caption->querySelectorAll('a[href]')) as $link) {
-            $this->report->count('caption.links');
-        }
-
         $words = HtmlFragment::text($caption);
 
-        return $words === '' ? null : $words;
+        if ($words === '') {
+            return null;
+        }
+
+        if ($caption->querySelector('a[href], strong, b, em, i') === null) {
+            return $words;
+        }
+
+        return CardCaption::of($this->inline->read($caption, $this->report, $this->links)['nodes']) ?? $words;
+    }
+
+    /**
+     * Whether a caption is too long for a card, and goes in a paragraph of
+     * its own after it.
+     *
+     * @param  string|array<string, mixed>|null  $caption
+     */
+    public static function longCaption(string|array|null $caption): bool
+    {
+        return $caption !== null && mb_strlen(CardCaption::text($caption)) > self::CAPTION;
+    }
+
+    /**
+     * A paragraph of a caption too long for its card, its links kept.
+     *
+     * @param  string|array<string, mixed>  $caption
+     *
+     * @return array<string, mixed>
+     */
+    public static function captionParagraph(string|array $caption): array
+    {
+        return Nodes::paragraph(CardCaption::inline($caption));
     }
 
     /**
@@ -441,9 +474,11 @@ final class BlockContext
      * An Image card at the old site's address, an outside picture, while the
      * picture pass brings the file; null for an address no page could draw.
      *
+     * @param  string|array<string, mixed>|null  $caption
+     *
      * @return list<array<string, mixed>>|null
      */
-    private function outsideCard(Element $img, ?int $attachmentId, ?string $caption, string $width, bool $decorative, ?int $captionId, ?string $link, ?string $linkDestination): ?array
+    private function outsideCard(Element $img, ?int $attachmentId, string|array|null $caption, string $width, bool $decorative, ?int $captionId, ?string $link, ?string $linkDestination): ?array
     {
         $source = $this->site->absolute(ImageTrace::source($img));
 
@@ -459,7 +494,7 @@ final class BlockContext
 
         $size = fn (string $name): ?int => ctype_digit(trim((string) $img->getAttribute($name))) && (int) $img->getAttribute($name) > 0 && (int) $img->getAttribute($name) <= 100000 ? (int) $img->getAttribute($name) : null;
         $alt = $decorative ? '' : mb_substr(HtmlFragment::words((string) $img->getAttribute('alt')), 0, self::ALT);
-        $long = $caption !== null && mb_strlen($caption) > self::CAPTION;
+        $long = self::longCaption($caption);
         [$sourceWidth, $sourceHeight] = [$size('width'), $size('height')];
 
         $card = ['type' => 'image', 'attrs' => [
@@ -476,7 +511,7 @@ final class BlockContext
             ...$linked,
         ]];
 
-        return $long ? [$card, Nodes::paragraph([['type' => 'text', 'text' => (string) $caption]])] : [$card];
+        return $long && $caption !== null ? [$card, self::captionParagraph($caption)] : [$card];
     }
 
     /**

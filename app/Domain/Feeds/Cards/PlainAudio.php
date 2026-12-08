@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds\Cards;
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Feeds\FeedCardRenderer;
 use App\Domain\Feeds\FeedUrls;
@@ -34,9 +35,9 @@ final readonly class PlainAudio implements FeedCardRenderer
         }
 
         $url = e($this->urls->absolute($file['fileUrl']));
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
 
         return '<figure><audio src="'.$url.'" controls preload="none"><a href="'.$url.'">'.e($file['title']).'</a></audio>'
-            .($caption === '' ? '' : '<figcaption>'.e($caption).'</figcaption>').'</figure>';
+            .($caption === '' ? '' : '<figcaption>'.$caption.'</figcaption>').'</figure>';
     }
 }

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds\Cards;
 
+use App\Domain\Cards\CardCaption;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Cards\Types\ImageCard;
 use App\Domain\Feeds\FeedCardRenderer;
@@ -44,9 +45,9 @@ final readonly class PlainImage implements FeedCardRenderer
         // Its link, drawn absolute as every link in a feed is.
         $image = ImageCard::linked($image, $attrs, $context);
 
-        $caption = trim((string) ($attrs['caption'] ?? ''));
+        $caption = CardCaption::html($attrs['caption'] ?? null, $context);
         $credit = trim((string) ($attrs['credit'] ?? ''));
-        $words = trim(e($caption).($credit === '' ? '' : ' <small>'.e($credit).'</small>'));
+        $words = trim($caption.($credit === '' ? '' : ' <small>'.e($credit).'</small>'));
 
         return '<figure>'.$image.($words === '' ? '' : '<figcaption>'.$words.'</figcaption>').'</figure>';
     }

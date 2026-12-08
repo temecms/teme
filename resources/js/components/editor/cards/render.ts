@@ -551,6 +551,30 @@ function renderProse(run: DocNode[], context: Context): string {
 
 const EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-presentation';
 
+/**
+ * A card's caption as CardCaption::html() writes it: plain words escaped,
+ * rich ones (bold, italic, links) drawn as the body's text, with no
+ * paragraph around them; '' when it has no words.
+ */
+function captionHtml(value: unknown, context: Context): string {
+    if (typeof value === 'string') {
+        return escape(value.trim());
+    }
+
+    if (value === null || typeof value !== 'object') {
+        return '';
+    }
+
+    const paragraph = ((value as DocNode).content ?? [])[0];
+    const run = paragraph?.content ?? [];
+    const words = run
+        .map((node) => (typeof node.text === 'string' ? node.text : ''))
+        .join('')
+        .trim();
+
+    return words === '' ? '' : renderProse(run, context).trim();
+}
+
 function text(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number'
         ? String(value)
@@ -676,12 +700,12 @@ const CARDS: Record<string, CardRenderer> = {
         }
 
         const linked = linkedImage(image, attrs, context);
-        const caption = text(attrs.caption).trim();
+        const caption = captionHtml(attrs.caption, context);
         const credit = text(attrs.credit).trim();
         const figcaption =
             caption === '' && credit === ''
                 ? ''
-                : `<figcaption>${escape(caption)}${
+                : `<figcaption>${caption}${
                       credit === ''
                           ? ''
                           : `<span class="credit">${escape(credit)}</span>`
@@ -690,7 +714,8 @@ const CARDS: Record<string, CardRenderer> = {
         return `<figure class="${escape(`card-image card-image--${or(attrs.width, 'column')}`)}">${linked}${figcaption}</figure>`;
     },
 
-    gallery: (attrs, { media, manifest }) => {
+    gallery: (attrs, context) => {
+        const { media, manifest } = context;
         const ids = Array.isArray(attrs.mediaIds)
             ? attrs.mediaIds.map(text)
             : [];
@@ -706,19 +731,20 @@ const CARDS: Record<string, CardRenderer> = {
             return '';
         }
 
-        const caption = text(attrs.caption).trim();
+        const caption = captionHtml(attrs.caption, context);
 
         return `<figure class="${escape(`card-gallery card-gallery--${or(attrs.layout, 'grid')}`)}"><ul>${images}</ul>${
-            caption === '' ? '' : `<figcaption>${escape(caption)}</figcaption>`
+            caption === '' ? '' : `<figcaption>${caption}</figcaption>`
         }</figure>`;
     },
 
-    embed: (attrs, { media, manifest }) => {
+    embed: (attrs, context) => {
+        const { media, manifest } = context;
         const url = text(attrs.url);
         const title = text(attrs.title).trim();
-        const caption = text(attrs.caption).trim();
+        const caption = captionHtml(attrs.caption, context);
         const figcaption =
-            caption === '' ? '' : `<figcaption>${escape(caption)}</figcaption>`;
+            caption === '' ? '' : `<figcaption>${caption}</figcaption>`;
         const kind = or(attrs.kind, 'link');
         const frame = kind === 'link' ? null : frameFor(url, manifest);
 
@@ -745,11 +771,11 @@ const CARDS: Record<string, CardRenderer> = {
     // The server highlights code with highlight.php, which the browser does
     // not have: here every language renders as escaped plain text, which is
     // what the server does for `plain` (B-140).
-    snippet: (attrs) => {
-        const caption = text(attrs.caption).trim();
+    snippet: (attrs, context) => {
+        const caption = captionHtml(attrs.caption, context);
 
         return `<figure class="card-snippet"><pre><code class="${escape(`language-${or(attrs.language, 'plain')}`)}">${escape(text(attrs.code))}</code></pre>${
-            caption === '' ? '' : `<figcaption>${escape(caption)}</figcaption>`
+            caption === '' ? '' : `<figcaption>${caption}</figcaption>`
         }</figure>`;
     },
 

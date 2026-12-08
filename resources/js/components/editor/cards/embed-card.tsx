@@ -6,6 +6,8 @@ import { __ } from '@/lib/i18n';
 import { CardField, CardFrame, TextSetting } from './card-frame';
 import { optionsFor, useCardEnvironment } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
+import { CaptionSetting, captionText } from './card-caption';
+import type { CardCaptionValue } from './card-caption';
 
 type EmbedAttrs = {
     url: string | null;
@@ -13,7 +15,7 @@ type EmbedAttrs = {
     provider: string | null;
     title: string | null;
     thumbnailMediaId: string | null;
-    caption: string | null;
+    caption: CardCaptionValue;
 };
 
 /** The provider on the site's list whose pattern matches the address, if any. */
@@ -91,8 +93,10 @@ export function EmbedCard({
                     </div>
                 </div>
             )}
-            {attrs.caption && (
-                <p className="text-ink-2 text-small mt-2">{attrs.caption}</p>
+            {captionText(attrs.caption) !== '' && (
+                <p className="text-ink-2 text-small mt-2">
+                    {captionText(attrs.caption)}
+                </p>
             )}
         </CardFrame>
     );
@@ -140,7 +144,7 @@ export function EmbedSettings({
                 value={attrs.title}
                 onChange={(title) => updateAttributes({ title })}
             />
-            <TextSetting
+            <CaptionSetting
                 label={__('Caption')}
                 value={attrs.caption}
                 onChange={(caption) => updateAttributes({ caption })}

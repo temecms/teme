@@ -79,7 +79,7 @@ Fill in these on the card:
 
 - **Alt text** says what the image shows, for someone who cannot see it. Write it for every image that carries meaning.
 - Tick **Decorative: it adds nothing a reader would miss** only for an image that is purely for show; the alt text is then left out on purpose.
-- **Caption** and **Credit** are shown with the image.
+- **Caption** and **Credit** are shown with the image. A caption is one line: its words can be **bold**, *italic* or a link, such as a photo credit linking to the photographer. Select the words and choose **Bold**, **Italic** or **Link** beside the caption; the link box is the same as for the text. The captions of galleries, audio, video, embeds and code work the same way, in the card's settings.
 - **Width** sets how wide it stands in the column.
 
 To make the image a link, select the card and choose **Link** in its toolbar. The same link box as for words opens: find something on this site by its title, or paste an address, and choose **Apply**. Tick **Sponsored or affiliate link** when the link was paid for: search engines are told so. A chip on the image then shows where it links. To take the link off, choose **Link** again, then **Remove link**.
