@@ -149,7 +149,8 @@ export function SiteAnalysis({
                     </Section>
 
                     <Section id="import-stays" title={__('Not imported')}>
-                        {analysis.stays.length === 0 ? (
+                        {analysis.stays.length === 0 &&
+                        analysis.leftovers.length === 0 ? (
                             <p>
                                 {__(
                                     'Nothing: everything on this site comes across.',
@@ -174,6 +175,16 @@ export function SiteAnalysis({
                                         , {row.count.toLocaleString()}
                                         <span className="text-ink-2 block">
                                             {row.why}
+                                        </span>
+                                    </li>
+                                ))}
+                                {analysis.leftovers.map((row) => (
+                                    <li key={row.key}>
+                                        <span className="font-medium">
+                                            {row.title}
+                                        </span>
+                                        <span className="text-ink-2 block">
+                                            {row.line}
                                         </span>
                                     </li>
                                 ))}

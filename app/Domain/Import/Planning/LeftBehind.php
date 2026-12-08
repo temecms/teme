@@ -150,6 +150,27 @@ final readonly class LeftBehind
     }
 
     /**
+     * The plugins' data a run's plan said stays on the old site, as kept when
+     * the run started; none for an older run.
+     *
+     * @param  array<string, mixed>  $choices
+     *
+     * @return list<array{key: string, title: string, line: string}>
+     */
+    public static function notImported(array $choices): array
+    {
+        $rows = [];
+
+        foreach (is_array($choices['not_imported'] ?? null) ? $choices['not_imported'] : [] as $row) {
+            if (is_array($row) && is_string($row['key'] ?? null) && is_string($row['title'] ?? null) && is_string($row['line'] ?? null)) {
+                $rows[] = ['key' => $row['key'], 'title' => $row['title'], 'line' => $row['line']];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
      * Whether this kind was left behind.
      */
     public function has(string $kind): bool

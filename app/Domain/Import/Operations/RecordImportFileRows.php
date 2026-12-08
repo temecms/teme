@@ -32,6 +32,9 @@ final class RecordImportFileRows extends BaseOperation
     use AuthorizesImports;
 
     /** Rows per statement, well under PostgreSQL's limit on a statement's values. */
+    /** The most different post meta keys a file's report counts one by one. */
+    private const int META_KEYS = 2000;
+
     private const int CHUNK = 500;
 
     /** The objects dropped from serialized meta that the report names, at most. */
@@ -94,7 +97,7 @@ final class RecordImportFileRows extends BaseOperation
     /**
      * Adds the part's counts to the file's own row of them.
      *
-     * @param  array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>, notes?: array<string, array{count: int, examples: list<string>, sentence: string}>, readerCursor?: string|null, readerGiven?: list<string>, readerLanguages?: list<string>, readerDefaultLanguage?: string|null, readerTypes?: list<string>, readerTaxonomies?: list<string>, readerResolving?: array{list: ?string, object_id: ?int}|null, replaceNotes?: bool}  $facts
+     * @param  array{seo: list<string>, images: array{total: int, own: int, hosts: array<string, int>}, dropped: list<array{post_id: int, key: string}>, meta?: array<string, int>, notes?: array<string, array{count: int, examples: list<string>, sentence: string}>, readerCursor?: string|null, readerGiven?: list<string>, readerLanguages?: list<string>, readerDefaultLanguage?: string|null, readerTypes?: list<string>, readerTaxonomies?: list<string>, readerResolving?: array{list: ?string, object_id: ?int}|null, replaceNotes?: bool}  $facts
      */
     private function keepFacts(string $fileId, array $facts): void
     {
@@ -118,6 +121,13 @@ final class RecordImportFileRows extends BaseOperation
 
         $dropped = is_array($kept['dropped'] ?? null) ? $kept['dropped'] : [];
 
+        $meta = is_array($kept['meta'] ?? null) ? $kept['meta'] : [];
+        foreach ($facts['meta'] ?? [] as $key => $count) {
+            // Past this many different keys the rest are counted together, so one file can't grow its row without end.
+            $at = array_key_exists($key, $meta) || count($meta) < self::META_KEYS ? $key : '{overflow}';
+            $meta[$at] = (int) ($meta[$at] ?? 0) + $count;
+        }
+
         $notes = ($facts['replaceNotes'] ?? false) === true
             ? []
             : (is_array($kept['notes'] ?? null) ? $kept['notes'] : []);
@@ -137,6 +147,7 @@ final class RecordImportFileRows extends BaseOperation
             'dropped' => array_slice([...$dropped, ...$facts['dropped']], 0, self::DROPPED),
             'dropped_count' => (int) ($kept['dropped_count'] ?? 0) + count($facts['dropped']),
             'notes' => $notes,
+            'meta' => $meta,
         ];
 
         if (array_key_exists('readerCursor', $facts)) {

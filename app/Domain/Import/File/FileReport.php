@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Import\File;
 
 use App\Domain\Import\WordPressRecords;
+use App\Domain\Types\CoreTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -97,6 +98,8 @@ final class FileReport
             'post_states' => ['page_templates' => $templates, 'revisions' => 0],
             // A file can't tell which plugin wrote its SEO meta's version, only that the meta is there.
             'seo' => ['plugins' => ['yoast' => isset($seo['yoast']) ? true : null, 'rank_math' => isset($seo['rank_math']) ? true : null]],
+            // Post meta counted by key, as the companion's report shapes it; a file lists no tables or plugins.
+            'meta_keys' => [CoreTypes::POST => array_map(fn (mixed $rows): array => ['rows' => (int) $rows], is_array($facts['meta'] ?? null) ? $facts['meta'] : [])],
             'content' => ['html' => ['images' => [
                 'total' => (int) ($images['total'] ?? 0),
                 'own_uploads' => (int) ($images['own'] ?? 0),

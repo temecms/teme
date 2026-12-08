@@ -119,6 +119,8 @@ export type ImportKindRow = {
     count: number | null;
 };
 
+export type ImportLeftover = { key: string; title: string; line: string };
+
 export type SiteAnalysisView = {
     reported: boolean;
     reportedAt: string | null;
@@ -141,6 +143,8 @@ export type SiteAnalysisView = {
         /** Whether the site's companion can send them (0.4.0 or later); else they stay on the old site. */
         comes: boolean;
     } | null;
+    /** Plugins' data that stays on the old site: a title and its grey line. */
+    leftovers: ImportLeftover[];
 };
 
 export type ChoicesForm = {
@@ -263,6 +267,8 @@ export type RunReport = {
     leftBehind: ImportKindRow[];
     /** Posts and pages that came across as drafts, by their status on WordPress. */
     drafts: { status: string; name: string; count: number }[];
+    /** Plugins' data the plan said stays on the old site. */
+    notImported: ImportLeftover[];
     types: {
         type: string;
         label: string;
