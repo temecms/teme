@@ -66,6 +66,13 @@ final class AreaForms
                 continue;
             }
 
+            // A secret is never a value: only what was asked of it, kept, set, generated or removed.
+            if ($field['type'] === 'secret') {
+                $kept[$key] = self::secretAction($field, $shown[$key], "values.{$key}", $errors);
+
+                continue;
+            }
+
             if (($field['choices'] ?? null) === 'plugin' && array_key_exists($key, $offered)) {
                 $kept[$key] = self::pluginChoice($field, $shown[$key], $offered[$key], $stored[$key] ?? null, "values.{$key}", $errors);
 
@@ -157,6 +164,7 @@ final class AreaForms
             'number' => null,
             'boolean' => false,
             'multiselect', 'types', 'terms', 'items', 'repeater' => [],
+            'secret' => ['set' => false],
             // A several-person field starts empty as a list; a single one as nobody chosen (issue 894).
             'person' => ($field['multiple'] ?? false) === true ? [] : '',
             'select' => array_key_first(is_array($field['options']) ? $field['options'] : []) ?? '',
@@ -177,6 +185,7 @@ final class AreaForms
                 ? is_array($value) && array_is_list($value) && array_filter($value, fn (mixed $one): bool => ! is_string($one)) === []
                 : is_string($value),
             'repeater' => is_array($value) && array_is_list($value),
+            'secret' => is_array($value),
             default => is_string($value),
         };
     }
@@ -370,6 +379,36 @@ final class AreaForms
         }
 
         return $type === 'color' ? strtolower($value) : $value;
+    }
+
+    /**
+     * What a person asked of a secret field: `{action: set, value}`, `{action: generate}`, `{action: remove}`, or anything else, which keeps it as it is.
+     *
+     * @param  array<string, mixed>  $field
+     * @param  array<string, array<mixed>|string>  $errors
+     *
+     * @return array{action: string, value: string|null}
+     */
+    private static function secretAction(array $field, mixed $value, string $path, array &$errors): array
+    {
+        $action = is_array($value) && is_string($value['action'] ?? null) ? $value['action'] : 'keep';
+        $label = (string) $field['label'];
+
+        if ($action === 'set') {
+            $text = is_array($value) && is_string($value['value'] ?? null) ? $value['value'] : '';
+
+            if ($text === '' || strlen($text) > AreaSecrets::MOST_BYTES) {
+                $errors[$path] = __(':field must be 1 to 4,096 bytes of text.', ['field' => $label]);
+            }
+
+            return ['action' => 'set', 'value' => $text];
+        }
+
+        if ($action === 'generate' && ! is_int($field['generate'] ?? null)) {
+            $errors[$path] = __(':field can’t be generated.', ['field' => $label]);
+        }
+
+        return ['action' => in_array($action, ['generate', 'remove'], true) ? $action : 'keep', 'value' => null];
     }
 
     /**

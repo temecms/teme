@@ -65,7 +65,8 @@ final readonly class ToolsHub implements NavHub
         $areas = app(PluginAreas::class);
 
         foreach ($links as $link) {
-            $external = $link->to !== 'settings';
+            // The export is a file to download, so it is a plain link like an outside address.
+            $external = ! in_array($link->to, ['settings', 'settings-import'], true);
             $settingsTab = ! $external && $areas->hasSettingsTab($link->code);
 
             $pages[] = [
@@ -73,11 +74,14 @@ final readonly class ToolsHub implements NavHub
                 'label' => $link->label,
                 'icon' => $link->icon,
                 'description' => $link->description,
-                'href' => $external
-                    ? $link->to
-                    : ($settingsTab
+                'href' => match (true) {
+                    $link->to === 'settings-export' => route('settings.transfer.export', ['code' => $link->code], false),
+                    $external => $link->to,
+                    // Import settings opens the settings page with its sheet already open.
+                    default => ($settingsTab
                         ? route('plugins.area.settings', ['code' => $link->code], false)
-                        : route('settings.show', ['group' => "plugin.{$link->code}"], false)),
+                        : route('settings.show', ['group' => "plugin.{$link->code}"], false)).($link->to === 'settings-import' ? '?import=1' : ''),
+                },
                 'external' => $external,
                 ...($link->plugin !== '' ? ['plugin' => $link->plugin] : []),
             ];

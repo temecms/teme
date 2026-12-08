@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Operations;
 
+use App\Domain\Plugins\Doors\ImportWindow;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\Input\WritePluginSettingsInput;
 use App\Domain\Plugins\PluginAccess;
@@ -79,9 +80,17 @@ final class WritePluginSettings extends BaseOperation
             $setting = $group->setting((string) $key);
 
             // A repeater only when none of its fields is code: a plugin never writes code that asks for scripts (docs/plans/plugin-sockets-2.md, A5).
-            $repeater = $setting?->type === SettingType::Repeater && ! array_any($setting->fields, fn (Setting $field): bool => $field->type === SettingType::Code);
+            // While its importer runs, code that asks for no scripts is fine too, and so is a secret (issue 463).
+            $importing = app(ImportWindow::class)->isOpen();
+            $repeater = $setting?->type === SettingType::Repeater
+                && ! array_any($setting->fields, fn (Setting $field): bool => $field->type === SettingType::Code && ($field->scripts || ! $importing));
+            $secret = $importing && $setting?->type === SettingType::Secret;
 
-            if ($setting !== null && ! $repeater && ! in_array($setting->type, self::WRITABLE, true)) {
+            if ($secret && (! is_string($input->values[$key]) || $input->values[$key] === '' || strlen($input->values[$key]) > 4096)) {
+                $problems["values.{$key}"] = __('A secret is text of 1 to 4 KB.');
+            }
+
+            if ($setting !== null && ! $repeater && ! $secret && ! in_array($setting->type, self::WRITABLE, true)) {
                 $problems["values.{$key}"] = $setting->type === SettingType::Person
                     ? __('A plugin can’t choose a person for itself.')
                     : __('A plugin can’t write its own :type settings.', ['type' => $setting->type->value]);
@@ -95,7 +104,7 @@ final class WritePluginSettings extends BaseOperation
             }
         }
 
-        SettingRules::validateValues($group, $input->values, $problems);
+        SettingRules::validateValues($group, $this->plain($group, $input->values), $problems);
     }
 
     protected function perform(OperationInput $input): int
@@ -103,12 +112,53 @@ final class WritePluginSettings extends BaseOperation
         /** @var WritePluginSettingsInput $input */
         // The writer locks the group's row and reads its version under the
         // lock; a plugin has no form opened on an older version to compare.
+        $group = $this->group($input->code);
+        $secrets = $this->secrets($group, $input->values);
+
         return $this->writer->write(new SettingsWrite(
-            group: $this->group($input->code)->key,
-            values: $input->values,
+            group: $group->key,
+            values: $this->plain($group, $input->values),
+            secrets: $secrets,
             actorId: $input->actorId,
             origin: "plugin:{$input->code}",
         ));
+    }
+
+    /**
+     * The values that are not secrets: a secret is stored as one, never as a value (issue 463).
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @return array<string, mixed>
+     */
+    private function plain(SettingsGroup $group, array $values): array
+    {
+        return array_filter($values, fn (mixed $value, int|string $key): bool => ! $this->isSecret($group, (string) $key), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * The secrets among the values, for an importer only: key => the new secret.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @return array<string, string>
+     */
+    private function secrets(SettingsGroup $group, array $values): array
+    {
+        $secrets = [];
+
+        foreach ($values as $key => $value) {
+            if ($this->isSecret($group, (string) $key) && is_string($value)) {
+                $secrets[(string) $key] = $value;
+            }
+        }
+
+        return $secrets;
+    }
+
+    private function isSecret(SettingsGroup $group, string $key): bool
+    {
+        return $group->setting($key)?->type === SettingType::Secret;
     }
 
     private function group(string $code): SettingsGroup

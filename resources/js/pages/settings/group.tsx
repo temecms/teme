@@ -16,6 +16,7 @@ import {
 } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { SettingsPage } from '@/components/patterns/settings-page';
+import { SettingsTransfer } from '@/components/plugins/settings-transfer';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
@@ -470,6 +471,7 @@ export default function SettingsGroup({
     words,
     pluginHosts,
     pluginActions = [],
+    pluginTransfer = null,
     pluginLists = [],
     pluginScripts = null,
     notice = null,
@@ -838,6 +840,11 @@ export default function SettingsGroup({
                 title={heading.label}
                 description={heading.description}
                 plugin={plugin ?? undefined}
+                actions={
+                    pluginTransfer !== null ? (
+                        <SettingsTransfer transfer={pluginTransfer} />
+                    ) : undefined
+                }
             >
                 {body}
             </SettingsPage>

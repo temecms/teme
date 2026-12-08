@@ -34,6 +34,8 @@ The importer implements `WordPressImporter`. Teme builds it as it builds your pl
 
 Each record is handed over inside its own transaction, after Teme has imported the site's people, terms and content, so `ImportScope` can tell you what a WordPress post became (`itemFor()`, answering its `ItemRef`) and which person a WordPress user became (`personFor()`). `isCatchUp()` says whether the run is a catch-up after an earlier import; a catch-up hands over only the records that changed since, and lists the ones WordPress no longer has, deleting nothing.
 
+`ImportScope` also answers `personId()`, the person the run runs as, whom your importer passes to its doors that write for a person (a run started from the command line has none, and throws `WriteRefused`), and `termFor($taxonomy, $sourceTermId)`, what a WordPress term of that taxonomy became. To give the run's report a row for your options, implement `ReportsOptions` beside `WordPressImporter`: Teme then calls its `optionsOutcome()`, answering an `ImportOutcome`, in place of `options()`. While the importer runs, `PluginSettingsWriter` may also write your `secret` settings and your repeaters, and a refused write names its `key` and `reason`.
+
 A record your importer fails, or one where it throws, is reported in the run with its sentence, and the run goes on. A value WordPress stored serialized arrives decoded; one that held a PHP object arrives as null, and is reported.
 
 ## Keep what you bring safe

@@ -2,6 +2,7 @@ import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { Head, setLayoutProps } from '@inertiajs/react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
+import { SettingsTransfer } from '@/components/plugins/settings-transfer';
 import { __ } from '@/lib/i18n';
 import SettingsGroup from '@/pages/settings/group';
 import type { SettingsGroupPage } from '@/types';
@@ -68,6 +69,11 @@ export default function PluginAreaSettings(
                 title={area.label}
                 showTitle
                 description={area.description || undefined}
+                actions={
+                    settings.pluginTransfer ? (
+                        <SettingsTransfer transfer={settings.pluginTransfer} />
+                    ) : undefined
+                }
                 pages={tabs.map((one) => ({
                     href:
                         one.href ??

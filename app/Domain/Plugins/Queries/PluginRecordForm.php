@@ -22,6 +22,7 @@ use App\Domain\Plugins\Area\AreaContexts;
 use App\Domain\Plugins\Area\AreaForms;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
+use App\Domain\Plugins\Area\AreaSecrets;
 use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Types\ContentTypeRegistry;
@@ -70,6 +71,13 @@ final readonly class PluginRecordForm
 
         foreach ($fields as $field) {
             $values[$field['key']] = array_key_exists($field['key'], $stored) ? $stored[$field['key']] : AreaForms::empty($field);
+        }
+
+        // A secret field shows whether it is set, and who saved it and when, never its value.
+        $status = $id === null ? [] : AreaSecrets::status($plugin->code, $record, $id, $fields);
+
+        foreach (AreaSecrets::fieldKeys($fields) as $secret) {
+            $values[$secret] = $status[$secret] ?? ['set' => false, 'savedAt' => null, 'savedBy' => null];
         }
 
         // Drop accounts that are gone from each several-person field, and count them (issue 894).
@@ -176,6 +184,8 @@ final readonly class PluginRecordForm
             'stale' => [],
             // A person field: who may write, and whether several may be chosen (issue 894).
             'multiple' => $type === 'person' ? ($field['multiple'] ?? false) === true : false,
+            // A secret field: whether a key can be generated for it.
+            'generate' => $type === 'secret' && is_int($field['generate'] ?? null),
             'people' => [],
             'removed' => 0,
             'fields' => array_map(fn (array $sub): array => $this->field($sub, $plugin), is_array($field['fields']) ? array_values($field['fields']) : []),

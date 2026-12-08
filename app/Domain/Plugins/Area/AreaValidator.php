@@ -49,7 +49,7 @@ final class AreaValidator
     public const array BULK_ACTIONS = ['duplicate', 'enable', 'disable', 'delete'];
 
     /** The types a record's field may take. */
-    public const array FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'email', 'url', 'color', 'code', 'datetime', 'time', 'types', 'terms', 'region', 'repeater', 'items', 'person'];
+    public const array FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'email', 'url', 'color', 'code', 'datetime', 'time', 'types', 'terms', 'region', 'repeater', 'items', 'person', 'secret'];
 
     /**
      * The most accounts a several-person field holds, as a several-person setting does.
@@ -746,7 +746,7 @@ final class AreaValidator
     {
         $type = $field['type'] ?? null;
         $key = is_string($field['key'] ?? null) ? $field['key'] : '';
-        $errors = $this->unknownKeys($field, ['key', 'type', 'label', 'description', 'required', 'maxLength', 'min', 'max', 'options', 'default', 'visibleWhen', 'scripts', 'taxonomy', 'storeAs', 'fields', 'minItems', 'maxItems', 'itemLabel', 'itemTitle', 'choices', 'multiple']);
+        $errors = $this->unknownKeys($field, ['key', 'type', 'label', 'description', 'required', 'maxLength', 'min', 'max', 'options', 'default', 'visibleWhen', 'scripts', 'taxonomy', 'storeAs', 'fields', 'minItems', 'maxItems', 'itemLabel', 'itemTitle', 'choices', 'multiple', 'generate']);
 
         if (preg_match(ContributionsValidator::KEY, $key) !== 1) {
             $errors[] = __('A field’s key must be 2 to 41 lower-case letters, digits and underscores, starting with a letter.');
@@ -823,6 +823,19 @@ final class AreaValidator
         // A repeater's items carry no people: the form draws and checks a person field only at its own level.
         if ($type === 'person' && ! $repeaterAllowed) {
             $errors[] = __('A person field can’t go inside a repeater; put it in the form itself.');
+        }
+
+        // A secret is write-only: core keeps it, the plugin only reads it from its secret store (docs/guides/developers/plugins/admin-area.md).
+        if ($type === 'secret' && ! $repeaterAllowed) {
+            $errors[] = __('A secret field can’t go inside a repeater; put it in the form itself.');
+        }
+
+        if ($type === 'secret' && (array_key_exists('default', $field) || array_key_exists('required', $field) || array_key_exists('maxLength', $field))) {
+            $errors[] = __('A secret field takes no default, required or maxLength.');
+        }
+
+        if (array_key_exists('generate', $field) && ($type !== 'secret' || ! is_int($field['generate']) || $field['generate'] < 16 || $field['generate'] > 128)) {
+            $errors[] = __('Only a secret may be generated, at 16 to 128 characters.');
         }
 
         if ($type === 'repeater') {

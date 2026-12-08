@@ -84,6 +84,7 @@ use App\Http\Admin\Settings\FediverseSettingsController;
 use App\Http\Admin\Settings\FindSettingsController;
 use App\Http\Admin\Settings\HomePageController;
 use App\Http\Admin\Settings\MeaningController;
+use App\Http\Admin\Settings\PluginSettingsTransferController;
 use App\Http\Admin\Settings\PluginWebsitesController;
 use App\Http\Admin\Settings\SearchAndSocialController;
 use App\Http\Admin\Settings\SettingsController;
@@ -441,6 +442,16 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::put('settings/{group}/words', [SettingsController::class, 'words'])
             ->where('group', '[a-z0-9_.-]+')
             ->name('settings.words');
+        // A plugin's settings to and from a file (issue 966).
+        Route::get('settings/plugin/{code}/export', [PluginSettingsTransferController::class, 'export'])
+            ->where('code', '[a-z][a-z0-9-]*')
+            ->name('settings.transfer.export');
+        Route::post('settings/plugin/{code}/import/preview', [PluginSettingsTransferController::class, 'preview'])
+            ->where('code', '[a-z][a-z0-9-]*')
+            ->name('settings.transfer.preview');
+        Route::post('settings/plugin/{code}/import/apply', [PluginSettingsTransferController::class, 'apply'])
+            ->where('code', '[a-z][a-z0-9-]*')
+            ->name('settings.transfer.apply');
         Route::get('settings/{group}', [SettingsController::class, 'show'])
             ->where('group', '[a-z0-9_.-]+')
             ->name('settings.show');

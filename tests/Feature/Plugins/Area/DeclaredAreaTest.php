@@ -80,7 +80,7 @@ it('refuses an area out of bounds, in one plain sentence each', function (array 
     'nine sections' => [[['records.0.sections', array_map(fn (int $n): array => ['id' => "s{$n}", 'label' => "S{$n}", 'fields' => [['key' => "f{$n}", 'type' => 'text', 'label' => "F{$n}"]]], range(1, 9))]], 'A record’s form needs 1 to 8 sections.'],
     'thirty-one fields' => [[['records.0.sections.0.fields', array_map(fn (int $n): array => ['key' => "f{$n}", 'type' => 'text', 'label' => "F{$n}"], range(1, 31))]], 'A section holds 1 to 30 fields.'],
     'sixty-one fields' => [[['records.0.sections', array_map(fn (int $s): array => ['id' => "s{$s}", 'label' => "S{$s}", 'fields' => array_map(fn (int $n): array => ['key' => "f{$s}_{$n}", 'type' => 'text', 'label' => 'F'], range(1, 21))], range(1, 3))], ['records.0.titleField', 'f1_1']], 'A record’s form holds at most 60 fields, a repeater’s counted.'],
-    'an unknown field type' => [[['records.0.sections.0.fields.0.type', 'secret']], 'The field name has a type a form can’t draw.'],
+    'an unknown field type' => [[['records.0.sections.0.fields.0.type', 'rating']], 'The field name has a type a form can’t draw.'],
     'a repeater in a repeater' => [[['records.0.sections.1.fields.0.fields.0', ['key' => 'inner', 'type' => 'repeater', 'label' => 'Inner', 'fields' => [['key' => 'a', 'type' => 'text', 'label' => 'A']]]]], 'The field inner has a type a form can’t draw.'],
     'fifty-one items' => [[['records.0.sections.1.fields.0.maxItems', 51]], 'The repeater versions holds between 0 and 50 items, its minItems no more than its maxItems.'],
     'an item title of no field' => [[['records.0.sections.1.fields.0.itemTitle', 'nothing']], 'The repeater versions’s itemTitle must name one of its fields.'],

@@ -59,7 +59,7 @@ final class ContributionsValidator implements ContributionsCheck
     public const string LINK_ID = '/^[a-z][a-z0-9-]{1,39}$/D';
 
     /** Where a link leads: the plugin's settings, or an https address. */
-    public const string TO = '#^(settings|https://.+)$#D';
+    public const string TO = '#^(settings|settings-export|settings-import|https://.+)$#D';
 
     /**
      * The kinds a list column may take.
@@ -267,6 +267,13 @@ final class ContributionsValidator implements ContributionsCheck
                 if ($problem !== null) {
                     $errors[] = $problem;
                 }
+            } elseif ($surface === 'settingsTransfer') {
+                // Where Export settings and Import settings are placed: on the settings page by default (docs/guides/developers/plugins/settings.md).
+                $transfer = $contributes['settingsTransfer'];
+
+                if (! is_array($transfer) || array_is_list($transfer) && $transfer !== [] || array_diff(array_keys($transfer), ['onSettingsPage']) !== [] || (array_key_exists('onSettingsPage', $transfer) && ! is_bool($transfer['onSettingsPage']))) {
+                    $errors[] = __('A plugin’s settingsTransfer holds only onSettingsPage, true or false.');
+                }
             } elseif ($surface === 'cards') {
                 // Cards for a theme's regions, drawn on every kind of page (docs/guides/developers/plugins/cards.md).
                 if ($capabilities !== null && ! in_array(Capability::PagesInsert->value, $capabilities, true)) {
@@ -274,7 +281,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...$this->cardErrors($contributes['cards'], $version));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }

@@ -174,6 +174,8 @@ final class ImportMessageGroups
         'plugin-data.gone' => ['group' => 'Plugin records gone on WordPress', 'sentence' => null],
         'plugin-data.gone-more' => ['group' => 'More plugin records gone on WordPress', 'sentence' => null],
         'plugin-data.object' => ['group' => 'Plugin data Teme can’t read', 'sentence' => null],
+        'plugin-data.options-skipped' => ['group' => 'Plugin settings skipped', 'sentence' => null],
+        'plugin-data.options-refused' => ['group' => 'Plugin settings Teme refused', 'sentence' => null],
         'plugin-data.options-failed' => ['group' => 'Plugin settings not brought', 'sentence' => null],
         'plugin-data.plugin-gone' => ['group' => 'Plugins that no longer give their data', 'sentence' => null],
         'plugin-data.refused' => ['group' => 'Plugin data Teme refused', 'sentence' => null],

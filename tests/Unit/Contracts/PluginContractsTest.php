@@ -79,6 +79,7 @@ use Teme\Contracts\Http\HttpDownload;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\RequestFailed;
+use Teme\Contracts\Import\ReportsOptions;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\PageFacts;
 use Teme\Contracts\Insertions\PageInsertion;
@@ -189,7 +190,7 @@ it('gives every new contract its @since and nothing from a framework', function 
         $named = $type instanceof ReflectionNamedType ? [$type] : $type->getTypes();
 
         foreach ($named as $one) {
-            if ($one->isBuiltin() || in_array($one->getName(), ['self', 'static', DateTimeImmutable::class], true)) {
+            if ($one->isBuiltin() || in_array($one->getName(), ['self', 'static', DateTimeImmutable::class, Throwable::class], true)) {
                 continue;
             }
 
@@ -218,7 +219,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ContentWriter::class, '1.0.0', ['unpublish' => '1.3.0']],
     [NewItem::class, '1.0.0'],
     [ItemChanges::class, '1.0.0'],
-    [WriteRefused::class, '1.0.0'],
+    [WriteRefused::class, '1.0.0', ['__construct' => 'next']],
     [MediaWriter::class, '1.0.0'],
     [HasListColumns::class, '1.0.0'],
     [ListColumn::class, '1.0.0'],
@@ -337,6 +338,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ActionRequest::class, 'next'],
     [ActionAnswer::class, 'next'],
     [PluginHookEvent::class, 'next'],
+    [ReportsOptions::class, 'next'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
