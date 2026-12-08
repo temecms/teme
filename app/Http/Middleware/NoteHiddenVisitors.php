@@ -35,7 +35,7 @@ final readonly class NoteHiddenVisitors
     }
 
     /**
-     * The global middleware with this note taken right after TrustProxies.
+     * The global middleware with this note taken after TrustProxies and the request gate.
      *
      * @param  list<class-string|string>  $global
      *
@@ -51,7 +51,10 @@ final readonly class NoteHiddenVisitors
             throw new LogicException('The hidden-address note follows TrustProxies, which the global middleware lacks.');
         }
 
-        array_splice($global, $proxies + 1, 0, [self::class]);
+        // After the request gate when it follows the proxies, which keeps its own place.
+        $at = ($global[$proxies + 1] ?? null) === GateRequests::class ? $proxies + 2 : $proxies + 1;
+
+        array_splice($global, $at, 0, [self::class]);
 
         return $global;
     }
