@@ -18,6 +18,7 @@ use App\Domain\Support\Security\Operator;
 use App\Domain\Updates\Jobs\SendTemeUpdateEmails;
 use App\Domain\Updates\Notifications\TemeUpdateNotice;
 use App\Domain\Updates\Operations\Input\BeginTemeUpdateInput;
+use App\Domain\Updates\Requests\RequestSignature;
 use App\Domain\Updates\Requests\UpdateStatus;
 use App\Domain\Updates\Requests\UpdateStep;
 use Carbon\CarbonImmutable;
@@ -56,8 +57,11 @@ final class BeginTemeUpdate extends BaseOperation
             'started_at' => CarbonImmutable::now(),
         ]);
 
-        // A row forged by hand is noticed here, once the updater takes it up.
-        DB::afterCommit(fn () => SendTemeUpdateEmails::dispatch($input->updateId, TemeUpdateNotice::STARTED));
+        // A request recorded from the admin already emailed the administrators; a row written
+        // into the database any other way, with no valid signature, is noticed here.
+        if (! RequestSignature::signed($row)) {
+            DB::afterCommit(fn () => SendTemeUpdateEmails::dispatch($input->updateId, TemeUpdateNotice::STARTED));
+        }
 
         return true;
     }

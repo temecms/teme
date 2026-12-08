@@ -141,6 +141,25 @@ it('counts the posts in other statuses in the plan, naming at most three', funct
         ->and(SiteAnalysis::fromArray($line === null ? [] : [...SiteAnalysis::fromReport(osReport(['pitch' => 1]), live: true)->toArray()])->toArray()['otherStatuses']['count'])->toBe(1);
 });
 
+it('uses the connected companion version for the live plan', function (string $connected, string $report, bool $comes): void {
+    $companion = importFake()->version($connected);
+    $source = importSource();
+    DB::table('import_sources')->where('id', $source->id)->update(['plugin_version' => $connected]);
+    $companion->items('analyze', ['api' => 1, 'report' => osReport(['pitch' => 2], $report)]);
+
+    $line = app(ImportAnalysis::class)->read($source->id)->toArray()['otherStatuses'];
+
+    expect($line)->toMatchArray(['count' => 2, 'comes' => $comes, 'keys' => $comes ? ['pitch'] : []]);
+})->with([
+    'connected 0.4.0 with an older report' => ['0.4.0', '0.3.0', true],
+    'connected 0.3.0 with a newer report' => ['0.3.0', '0.4.0', false],
+]);
+
+it('falls back to the companion version in the report when none is given', function (): void {
+    expect(SiteAnalysis::fromReport(osReport(['pitch' => 2], '0.4.0'), live: true)->toArray()['otherStatuses']['comes'])->toBeTrue()
+        ->and(SiteAnalysis::fromReport(osReport(['pitch' => 2], '0.3.0'), live: true)->toArray()['otherStatuses']['comes'])->toBeFalse();
+});
+
 it('brings the same items from an export file, counts them in its plan and reports them', function (): void {
     config(['app.url' => 'http://localhost', 'teme.import.local_sources' => false]);
     Storage::fake('local');

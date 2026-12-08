@@ -69,7 +69,7 @@ final readonly class ImportAnalysis
             return self::ofFile($reader);
         }
         $report = $reader->whole('analyze')['report'] ?? null;
-        $analysis = is_array($report) ? SiteAnalysis::fromReport($report, live: true, claimedMeta: PluginLeftovers::claimedByPlugins()) : SiteAnalysis::noReport();
+        $analysis = is_array($report) ? SiteAnalysis::fromReport($report, live: true, claimedMeta: PluginLeftovers::claimedByPlugins(), companionVersion: $source->plugin_version) : SiteAnalysis::noReport();
         $languages = app(ImportedLanguages::class)->refresh($sourceId, $reader);
         $polylang = is_array($report) ? SiteAnalysis::polylangLanguages($report) : null;
 
