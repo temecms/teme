@@ -59,6 +59,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/scripts.md',
         'plugins/import.md',
         'plugins/import-readers.md',
+        'plugins/media-sources.md',
         'plugins/insertions.md',
         'plugins/page-insertions.md',
         'plugins/cards.md',

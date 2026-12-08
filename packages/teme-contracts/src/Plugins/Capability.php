@@ -148,4 +148,7 @@ enum Capability: string
 
     /** @since 1.19.0 */
     case MeaningRead = 'meaning.read';
+
+    /** @since next */
+    case MediaSources = 'media.sources';
 }

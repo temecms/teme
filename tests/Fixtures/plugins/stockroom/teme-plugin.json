@@ -1,0 +1,17 @@
+{
+    "manifest": 1,
+    "name": "tests/stockroom",
+    "code": "stockroom",
+    "label": "Stockroom",
+    "description": "A plugin the tests enable, which offers a source of pictures in the media picker.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Stockroom\\Stockroom",
+    "capabilities": ["media.sources", "http"],
+    "hosts": ["stock.example.com"],
+    "contributes": {
+        "mediaSources": [
+            { "id": "openstock", "label": "Openstock", "icon": "photo" }
+        ]
+    }
+}

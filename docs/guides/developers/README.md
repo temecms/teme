@@ -40,6 +40,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Scripts for a plugin's output](plugins/scripts.md)
 - [The plugin import socket](plugins/import.md)
 - [Import readers](plugins/import-readers.md)
+- [Media sources](plugins/media-sources.md)
 - [Content inside articles](plugins/insertions.md)
 - [Content on every page](plugins/page-insertions.md)
 - [Cards for a theme's regions](plugins/cards.md)

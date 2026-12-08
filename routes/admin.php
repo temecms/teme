@@ -65,6 +65,7 @@ use App\Http\Admin\Media\MediaImageController;
 use App\Http\Admin\Media\MediaItemController;
 use App\Http\Admin\Media\MediaLibraryController;
 use App\Http\Admin\Media\MediaPickerController;
+use App\Http\Admin\Media\MediaSourcesController;
 use App\Http\Admin\MyJobsController;
 use App\Http\Admin\NavigationController;
 use App\Http\Admin\PluginActionController;
@@ -537,6 +538,17 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('media/picker', MediaPickerController::class)
             ->middleware('can:content.create')
             ->name('media.picker');
+
+        // The picker's tabs from plugins: a search, the thumbnails Teme fetches itself, and the choice that brings a file in.
+        Route::prefix('media/sources/{plugin}/{source}')
+            ->middleware('can:content.create')
+            ->where(['plugin' => '[a-z0-9-]+', 'source' => '[a-z][a-z0-9-]*'])
+            ->name('media.sources.')
+            ->group(function (): void {
+                Route::get('search', [MediaSourcesController::class, 'search'])->middleware('throttle:60,1')->name('search');
+                Route::get('thumb', [MediaSourcesController::class, 'thumb'])->middleware(['signed', 'throttle:600,1'])->name('thumb');
+                Route::post('pick', [MediaSourcesController::class, 'pick'])->middleware('throttle:30,1')->name('pick');
+            });
 
         Route::middleware('can:media.upload')
             ->prefix('media')

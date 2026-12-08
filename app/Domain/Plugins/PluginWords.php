@@ -62,6 +62,7 @@ final readonly class PluginWords
         return self::core(fn (): string => match ($capability) {
             Capability::Ai->value => __('Use your site’s AI connection (Settings › AI) for: :tasks. What it sends goes to the AI service chosen there, and it spends your site’s AI budget.', ['tasks' => implode(', ', $aiTasks)]),
             Capability::ImportWordPress->value => self::imports($imports),
+            Capability::MediaSources->value => __('Add its own sources of pictures to your media picker, so you can search them and bring a picture into your library'),
             Capability::ImportRead->value => __('Read another system’s export file, so its content can be imported into your site'),
             Capability::ContentRead->value => __('Read your posts, pages and other content, including drafts'),
             Capability::MediaRead->value => __('Read the media library'),

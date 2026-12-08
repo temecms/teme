@@ -41,7 +41,7 @@ final readonly class PluginMediaWriter implements MediaWriter
         private HostResolver $resolver,
     ) {}
 
-    public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null): MediaRef
+    public function fromAddress(string $url, string $actingPersonId, ?string $alt = null, ?string $title = null, ?string $fileName = null, ?string $caption = null, ?string $credit = null, ?string $licence = null): MediaRef
     {
         ReadingWindow::refuseWrites();
 
@@ -53,6 +53,18 @@ final readonly class PluginMediaWriter implements MediaWriter
 
         if ($title !== null && mb_strlen($title) > 255) {
             throw new WriteRefused(__('A title may be at most 255 characters.'));
+        }
+
+        if ($caption !== null && mb_strlen($caption) > 2000) {
+            throw new WriteRefused(__('A caption may be at most 2000 characters.'));
+        }
+
+        if ($credit !== null && mb_strlen($credit) > 255) {
+            throw new WriteRefused(__('A credit may be at most 255 characters.'));
+        }
+
+        if ($licence !== null && mb_strlen($licence) > 255) {
+            throw new WriteRefused(__('A licence may be at most 255 characters.'));
         }
 
         $maxBytes = app(SettingsReader::class)->int('media', 'max_upload_mb') * 1024 * 1024;
@@ -88,7 +100,7 @@ final readonly class PluginMediaWriter implements MediaWriter
             $sourceUrl = $this->sourceUrl($url);
 
             try {
-                $media = DB::transaction(function () use ($temp, $name, $actingPersonId, $sourceUrl, $alt, $title) {
+                $media = DB::transaction(function () use ($temp, $name, $actingPersonId, $sourceUrl, $alt, $title, $caption, $credit, $licence) {
                     $media = app(UploadMedia::class)->execute(new UploadMediaInput(
                         path: $temp,
                         originalFilename: $name,
@@ -97,17 +109,17 @@ final readonly class PluginMediaWriter implements MediaWriter
                         sourceUrl: $sourceUrl,
                     ));
 
-                    if ($alt !== null || $title !== null) {
+                    if ($alt !== null || $title !== null || $caption !== null || $credit !== null || $licence !== null) {
                         app(UpdateMediaDetails::class)->execute(new UpdateMediaDetailsInput(
                             mediaId: (string) $media->id,
                             actorId: $actingPersonId,
                             title: $title ?? (string) $media->title,
                             alt: $alt,
-                            caption: $media->caption,
-                            credit: $media->credit,
+                            caption: $caption ?? $media->caption,
+                            credit: $credit ?? $media->credit,
                             focalX: $media->focal_x,
                             focalY: $media->focal_y,
-                            licence: $media->licence,
+                            licence: $licence ?? $media->licence,
                         ));
                         $media->refresh();
                     }

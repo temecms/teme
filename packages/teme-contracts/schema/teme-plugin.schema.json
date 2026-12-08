@@ -116,7 +116,8 @@
                     "site.scripts",
                     "requests.gate",
                     "tools",
-                    "meaning.read"
+                    "meaning.read",
+                    "media.sources"
                 ]
             }
         },
@@ -1698,6 +1699,35 @@
                                     "type": "string",
                                     "pattern": "^[a-z0-9]{1,8}$"
                                 }
+                            }
+                        }
+                    }
+                },
+                "mediaSources": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "description": "Sources of media drawn as tabs in the media picker: Teme draws the search box, the grid and the Use button, fetches the thumbnails itself, and brings the chosen file into the library with its credit and licence. Needs media.sources; the plugin implements HasMediaSources.",
+                    "items": {
+                        "type": "object",
+                        "required": ["id", "label"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,39}$",
+                                "description": "The source's ID, which HasMediaSources::mediaSource() receives."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "The tab's name in the media picker."
+                            },
+                            "icon": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,29}$",
+                                "description": "A lower-case icon name for the tab, such as photo."
                             }
                         }
                     }

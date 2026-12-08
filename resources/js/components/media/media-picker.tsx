@@ -8,6 +8,12 @@ import { MediaFilters } from '@/components/media/media-filters';
 import type { MediaFilterValues } from '@/components/media/media-filters';
 import { MediaGrid, Thumb } from '@/components/media/media-grid';
 import type { TileAction } from '@/components/media/media-grid';
+import {
+    MediaSourceDetails,
+    MediaSourceSearch,
+    sourceTabValue,
+    useBringIn,
+} from '@/components/media/media-picker-source';
 import { UploadList } from '@/components/media/upload-list';
 import {
     uploadedSentence,
@@ -21,7 +27,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { __, __n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { picker as mediaPicker, show as showMedia } from '@/routes/media';
-import type { MediaKind, MediaMonth, MediaRow, UploadTarget } from '@/types';
+import type {
+    MediaKind,
+    MediaMonth,
+    MediaRow,
+    MediaSourceItem,
+    MediaSourceTab,
+    UploadTarget,
+} from '@/types';
 
 /** What the picker is opened for: it sets the title and the main button's words (DS 4.38). */
 export type MediaPickerCaller =
@@ -51,6 +64,8 @@ type PickerPage = {
     rows: MediaRow[];
     older: string | null;
     months: MediaMonth[];
+    /** The tabs plugins add beside Library and Upload. */
+    sources?: MediaSourceTab[];
 };
 
 const NO_FILTERS: MediaFilterValues = {
@@ -141,8 +156,8 @@ function focusedElement(): HTMLElement | null {
  * chosen file's fields at the side, and a tray of what is chosen, in the
  * order chosen.
  */
-// Later (I-201): sources registered by plugins add tabs here, drawing the
-// same grid and details; choosing imports into the library first.
+// Sources plugins declare add tabs after Upload, drawing the same grid and
+// details; Use brings the file into the library, where it is chosen.
 export function MediaPickerDialog({
     open,
     onOpenChange,
@@ -155,7 +170,9 @@ export function MediaPickerDialog({
     opener,
 }: DialogProps) {
     const { submit } = useHttp();
-    const [tab, setTab] = useState<'library' | 'upload'>('library');
+    const [tab, setTab] = useState<string>('library');
+    const [sources, setSources] = useState<MediaSourceTab[]>([]);
+    const [sourceItem, setSourceItem] = useState<MediaSourceItem | null>(null);
     const [rows, setRows] = useState<MediaRow[]>([]);
     const [older, setOlder] = useState<string | null>(null);
     const [months, setMonths] = useState<MediaMonth[]>([]);
@@ -214,6 +231,7 @@ export function MediaPickerDialog({
             remember(page.rows);
             setOlder(page.older);
             setMonths(page.months);
+            setSources(page.sources ?? []);
         },
         [submit, kindNames, values, remember],
     );
@@ -281,6 +299,39 @@ export function MediaPickerDialog({
         onExisting,
         uploadedFor: uploadedFor?.id ?? null,
     });
+
+    const openSource =
+        sources.find((each) => sourceTabValue(each) === tab) ?? null;
+    const sourceUse = useBringIn(openSource);
+
+    // The picture is in the library now: chosen here, ready for the main button.
+    const useSourceItem = async (item: MediaSourceItem) => {
+        const details = await sourceUse.bringIn(item);
+
+        if (details === null) {
+            return;
+        }
+
+        remember([details]);
+        setRows((current) =>
+            current.some((row) => row.id === details.id)
+                ? current
+                : [details, ...current],
+        );
+        setChosen((current) =>
+            multi
+                ? [...current.filter((each) => each !== details.id), details.id]
+                : [details.id],
+        );
+        setSideId(details.id);
+        setUploaded(
+            __('Added to the library from :source.', {
+                source: openSource?.label ?? '',
+            }),
+        );
+        setSourceItem(null);
+        setTab('library');
+    };
 
     const waiting = chosen.some((id) => known[id]?.processing !== 'ready');
     // Chosen ids still preparing, sorted for a stable effect key.
@@ -484,9 +535,11 @@ export function MediaPickerDialog({
             >
                 <Tabs
                     value={tab}
-                    onValueChange={(next) =>
-                        setTab(next === 'upload' ? 'upload' : 'library')
-                    }
+                    onValueChange={(next) => {
+                        setTab(next);
+                        setSourceItem(null);
+                        sourceUse.clear();
+                    }}
                     className="flex min-h-0 flex-1 flex-col gap-0"
                 >
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 ps-6 pe-12 pt-4 pb-3">
@@ -498,6 +551,15 @@ export function MediaPickerDialog({
                             <TabsTrigger value="upload">
                                 {__('Upload')}
                             </TabsTrigger>
+                            {sources.map((each) => (
+                                <TabsTrigger
+                                    key={sourceTabValue(each)}
+                                    value={sourceTabValue(each)}
+                                    data-test="media-source-tab"
+                                >
+                                    {each.label}
+                                </TabsTrigger>
+                            ))}
                         </TabsList>
                     </div>
 
@@ -613,6 +675,27 @@ export function MediaPickerDialog({
                                 </div>
                                 <UploadList uploads={uploads} />
                             </TabsContent>
+                            {sources.map((each) => (
+                                <TabsContent
+                                    key={sourceTabValue(each)}
+                                    value={sourceTabValue(each)}
+                                    forceMount
+                                    className="data-[state=inactive]:hidden"
+                                >
+                                    <MediaSourceSearch
+                                        tab={each}
+                                        active={tab === sourceTabValue(each)}
+                                        chosen={sourceItem}
+                                        onChoose={(item) => {
+                                            setSourceItem(item);
+                                            sourceUse.clear();
+                                        }}
+                                        onUse={(item) =>
+                                            void useSourceItem(item)
+                                        }
+                                    />
+                                </TabsContent>
+                            ))}
                         </ScrollArea>
 
                         <ScrollArea className="bg-surface-2 max-md:border-edge p-5 max-md:border-t">
@@ -621,7 +704,17 @@ export function MediaPickerDialog({
                                 data-test="media-modal-details"
                                 className="grid content-start gap-4"
                             >
-                                {side === null ? (
+                                {openSource !== null ? (
+                                    <MediaSourceDetails
+                                        tab={openSource}
+                                        item={sourceItem}
+                                        working={sourceUse.working}
+                                        problem={sourceUse.problem}
+                                        onUse={(item) =>
+                                            void useSourceItem(item)
+                                        }
+                                    />
+                                ) : side === null ? (
                                     <p className="text-small text-ink-3">
                                         {__(
                                             'Select a file to see its details.',

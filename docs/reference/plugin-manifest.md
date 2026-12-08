@@ -15,7 +15,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read", "media.sources" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -239,6 +239,10 @@
 | `contributes.importReaders[].id` | string | yes | The reader's ID, which HasImportReader::importReader() receives. | ^[a-z][a-z0-9-]{0,39}$ |
 | `contributes.importReaders[].label` | string | yes | The reader's name, as the import screen names it. |  |
 | `contributes.importReaders[].fileTypes` | array | yes | The file extensions it reads, without the dot, such as json. |  |
+| `contributes.mediaSources` | array | no | Sources of media drawn as tabs in the media picker: Teme draws the search box, the grid and the Use button, fetches the thumbnails itself, and brings the chosen file into the library with its credit and licence. Needs media.sources; the plugin implements HasMediaSources. |  |
+| `contributes.mediaSources[].id` | string | yes | The source's ID, which HasMediaSources::mediaSource() receives. | ^[a-z][a-z0-9-]{0,39}$ |
+| `contributes.mediaSources[].label` | string | yes | The tab's name in the media picker. |  |
+| `contributes.mediaSources[].icon` | string | no | A lower-case icon name for the tab, such as photo. | ^[a-z][a-z0-9-]{0,29}$ |
 | `contributes.commands` | array | no | Console commands the plugin adds to php artisan while it is enabled; the plugin implements HasCommands. Each name starts with the plugin's code and a colon. |  |
 | `contributes.commands[].name` | string | yes | The command's name, starting with the plugin's code and a colon, such as sharely:resend. | ^[a-z0-9][a-z0-9-]{1,39}:[a-z][a-z0-9-]{0,31}(?::[a-z][a-z0-9-]{0,31}){0,2}$ |
 | `contributes.commands[].description` | string | yes | One line saying what the command does, as php artisan list shows it. |  |
