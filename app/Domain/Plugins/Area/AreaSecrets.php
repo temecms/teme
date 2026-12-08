@@ -187,6 +187,6 @@ final class AreaSecrets
      */
     private static function kept(string $code): array
     {
-        return SettingsGroupRecord::query()->whereKey("plugin.{$code}")->first()?->secrets ?? [];
+        return SettingsGroupRecord::query()->find("plugin.{$code}")->secrets ?? [];
     }
 }

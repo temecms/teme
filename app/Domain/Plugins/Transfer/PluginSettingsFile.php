@@ -140,7 +140,7 @@ final readonly class PluginSettingsFile
         }
 
         $current = $this->settings->group($group->key);
-        $overrides = SettingsGroupRecord::query()->whereKey($group->key)->first()?->overrides ?? [];
+        $overrides = SettingsGroupRecord::query()->find($group->key)->overrides ?? [];
         $apply = [];
         $new = [];
         $changed = [];

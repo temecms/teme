@@ -75,7 +75,7 @@ final class PluginSettingsTransferController extends Controller
                 reset: [],
                 secrets: [],
                 expectedVersion: $request->integer('expected_version'),
-                actorId: (string) $request->user()?->getAuthIdentifier(),
+                actorId: (string) $request->user()->getAuthIdentifier(),
                 origin: 'human',
             ));
         } catch (PluginSettingsRefused $refused) {
