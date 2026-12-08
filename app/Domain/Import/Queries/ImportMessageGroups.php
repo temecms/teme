@@ -86,6 +86,7 @@ final class ImportMessageGroups
         'comment.parent-missing' => ['group' => 'Replies to comments not imported', 'sentence' => null],
         'comment.too-deep' => ['group' => 'Replies nested too deep', 'sentence' => null],
         'comment.words-changed' => ['group' => 'Comment formatting left out', 'sentence' => null],
+        'comments.one-address' => ['group' => 'Comments with their proxy’s address', 'sentence' => null],
         'embed.no-address' => ['group' => 'Embeds with no address', 'sentence' => null],
         'fediverse.account-unreadable' => ['group' => 'Fediverse accounts not brought across', 'sentence' => null],
         'fediverse.author-missing' => ['group' => 'Fediverse accounts of authors not imported', 'sentence' => null],

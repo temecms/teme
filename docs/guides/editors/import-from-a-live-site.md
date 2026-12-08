@@ -103,7 +103,7 @@ When the old site is closed or only on a local address, or when many pictures wo
 
 ## To follow, stop and carry on
 
-The import runs in the background. You can leave the page: it carries on, and the result reaches your inbox. Open the site on **Tools › Import** to see how far it has got: its counts so far and each step of the import.
+The import runs in the background. You can leave the page: it carries on, and the result reaches your inbox. Open the site on **Tools › Import** to see how far it has got. The page shows the imported, warning and failed counts and the time left, then a timeline with a block for each run, newest first: every step with how long it took, and the running step with its own bar, how many are done, how many are to go and how long that step has left. Time left appears once the step has run for two minutes and a percent is done.
 
 **Stop the import** stops it where it is. **Carry on** picks up where it stopped; Teme asks for your password first. Carrying on never brings anything twice.
 
@@ -111,7 +111,7 @@ An import also stops by itself when the old site refuses in a way trying again w
 
 ## To follow the picture pass
 
-When you chose **Bring the articles first, then the pictures**, the report has a **Pictures** section: how the picture pass stands, how many files it has brought, and how many posts still show pictures from the old site. **Show the picture pass** opens its own progress.
+When you chose **Bring the articles first, then the pictures**, the report has a **Pictures** section: how the picture pass stands, how many files it has brought, and how many posts still show pictures from the old site. **Show the picture pass** opens its own page.
 
 A post you change before its pictures arrive keeps showing them from the old site: replace them in the editor, where they're marked *From the old site, being copied*. If some couldn't be copied, **Bring the pictures again** tries them once more.
 
@@ -121,7 +121,7 @@ The **Report** says what came across, by kind, with each warning and error. It e
 
 **Download the full report** gives you every item as a spreadsheet; **Download what needs attention**, only the ones that failed or have a warning. Fix them on WordPress or here, then catch up.
 
-Each import of the site is listed on the **History** tab, newest first, with its own report.
+**The whole import** lists both runs when the pictures came after the articles, what each brought and a file for each run. **Whole import (CSV)** and **Needs attention (CSV)** cover both runs together, with the run each line came from.
 
 ## To bring what changed
 

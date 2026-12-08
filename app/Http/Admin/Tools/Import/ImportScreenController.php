@@ -72,6 +72,7 @@ final class ImportScreenController extends Controller
             'latest' => $runId === $latestId,
             'runs' => $screen->runs($source),
             'report' => $runId === null ? null : $screen->report($runId),
+            'timeline' => $runId === null ? null : $screen->timeline($runId),
             'downloads' => $runId === null ? null : [
                 'everything' => route('tools.importer.download', ['run' => $runId, 'file' => 'everything'], false),
                 'attention' => route('tools.importer.download', ['run' => $runId, 'file' => 'attention'], false),
@@ -95,15 +96,17 @@ final class ImportScreenController extends Controller
 
     public function download(string $run, string $file, ImportScreen $screen): StreamedResponse
     {
-        $attention = $file === 'attention';
-        $name = $screen->fileName($run, $attention);
-        abort_if($name === null, 404);
+        $attention = str_ends_with($file, 'attention');
+        $whole = str_starts_with($file, 'whole');
+        $source = $whole ? $screen->sourceOf($run) : null;
+        $name = $screen->fileName($run, $attention, $whole);
+        abort_if($name === null || ($whole && $source === null), 404);
 
-        return response()->streamDownload(function () use ($screen, $run, $attention): void {
+        return response()->streamDownload(function () use ($screen, $run, $attention, $whole, $source): void {
             // A spreadsheet reads the file as UTF-8 only with its byte-order mark.
             echo "\xEF\xBB\xBF";
 
-            foreach ($screen->lines($run, $attention) as $line) {
+            foreach ($whole ? $screen->wholeLines((string) $source, $attention, $run) : $screen->lines($run, $attention) as $line) {
                 echo $line;
             }
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);

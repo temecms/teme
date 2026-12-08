@@ -21,6 +21,7 @@ use App\Domain\Import\ImportMode;
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Jobs\Concerns\EndsRuns;
+use App\Domain\Import\Jobs\Concerns\ReportsProgress;
 use App\Domain\Import\Jobs\Concerns\WaitsForTheSource;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Operations\ImportObject;
@@ -64,6 +65,7 @@ final class ImportListPage implements ShouldQueue
     use Batchable;
     use EndsRuns;
     use Queueable;
+    use ReportsProgress;
     use WaitsForTheSource;
 
     /** One more than the waits for the old site to answer again; any other error fails the page after three. */
@@ -146,6 +148,8 @@ final class ImportListPage implements ShouldQueue
             $stop = $mode->during($this->runId, function () use ($phase, $list, $page, $context, $map, $run, $deadline, &$next): ?ImportStopped {
                 return $this->importAll($phase, $list, $page, $context, $map, (string) $run->source_id, $deadline, $next);
             });
+
+            $this->reportProgress($run, $this->phase, $this->actor->userId);
         } catch (AuthorizationException $refused) {
             // The actor can no longer import: nothing more is written, and no try again would help.
             $this->fail($refused);
