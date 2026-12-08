@@ -5,6 +5,7 @@ import { AuthPage } from '@/components/patterns/auth-page';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { passwordMinimum } from '@/lib/password';
@@ -12,6 +13,7 @@ import { passwordMinimum } from '@/lib/password';
 type Props = {
     timezones: string[];
     passwordRules: string;
+    hiddenAddresses: string | null;
 };
 
 /** The browser's own zone when the list has it, as Drupal's installer fills it; else UTC. */
@@ -42,7 +44,11 @@ function WithCommand({ line }: { line: string }) {
     );
 }
 
-export default function SetUp({ timezones, passwordRules }: Props) {
+export default function SetUp({
+    timezones,
+    passwordRules,
+    hiddenAddresses,
+}: Props) {
     const minimum = passwordMinimum(passwordRules);
 
     return (
@@ -53,6 +59,12 @@ export default function SetUp({ timezones, passwordRules }: Props) {
                 'Name your site and make its first administrator account.',
             )}
         >
+            {hiddenAddresses ? (
+                <Notice tone="warn" className="mb-5">
+                    {hiddenAddresses}
+                </Notice>
+            ) : null}
+
             <Form
                 {...FirstRunController.store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
