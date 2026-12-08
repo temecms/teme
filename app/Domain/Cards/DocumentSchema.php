@@ -36,6 +36,9 @@ final class DocumentSchema
     /** How deeply nodes may nest, counting the document's own children as depth 1. */
     public const int MAX_DEPTH = 8;
 
+    /** The most list levels, counted separately from their list/item structure. */
+    public const int MAX_LIST_DEPTH = 9;
+
     /** The most bytes a document's JSON holds: 1 MB (I-2997). */
     public const int MAX_BYTES = 1_048_576;
 

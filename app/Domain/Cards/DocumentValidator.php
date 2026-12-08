@@ -59,7 +59,7 @@ final readonly class DocumentValidator
         $rules?->check($document);
     }
 
-    private function node(mixed $node, string $path, int $depth, int &$count, bool $unfinished, bool $inRegion): void
+    private function node(mixed $node, string $path, int $depth, int &$count, bool $unfinished, bool $inRegion, int $listDepth = 0): void
     {
         if (! is_array($node)) {
             throw InvalidDocumentException::at($path, 'A node must be an object.');
@@ -77,6 +77,10 @@ final readonly class DocumentValidator
 
         if (! is_string($type) || $type === '' || $type === 'doc') {
             throw InvalidDocumentException::at("{$path}.type", 'A node needs a type.');
+        }
+
+        if (in_array($type, ['bulletList', 'orderedList', 'taskList'], true) && ++$listDepth > DocumentSchema::MAX_LIST_DEPTH) {
+            throw InvalidDocumentException::at($path, 'A list nests more than '.DocumentSchema::MAX_LIST_DEPTH.' levels deep.');
         }
 
         $unknown = array_diff(array_keys($node), self::NODE_KEYS);
@@ -134,7 +138,17 @@ final readonly class DocumentValidator
         }
 
         foreach ($content as $index => $child) {
-            $this->node($child, "{$path}.content.{$index}", $depth + 1, $count, $unfinished, $inRegion);
+            $childType = is_array($child) ? ($child['type'] ?? null) : null;
+            // Extra list levels add structural wrappers, not extra prose nesting.
+            $listStructure = match ($type) {
+                'bulletList', 'orderedList' => $listDepth > 1 && $childType === 'listItem',
+                'taskList' => $listDepth > 1 && $childType === 'taskItem',
+                'listItem' => $listDepth > 0 && in_array($childType, ['bulletList', 'orderedList'], true),
+                'taskItem' => $listDepth > 0 && $childType === 'taskList',
+                default => false,
+            };
+
+            $this->node($child, "{$path}.content.{$index}", $depth + ($listStructure ? 0 : 1), $count, $unfinished, $inRegion, $listDepth);
         }
     }
 
