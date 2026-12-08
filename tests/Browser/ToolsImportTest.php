@@ -6,6 +6,8 @@ use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
+use App\Domain\Import\Phases\Content\ContentPhase;
+use App\Domain\Import\Phases\Media\MediaPhase;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -522,6 +524,8 @@ it('asks a site with an older companion to update it, and links to its download 
 });
 
 it('draws the timeline of a finished articles run and a running pictures run, newest first, with the running step open', function (): void {
+    // The page's steps come from the real posts and pictures phases here, not the fixture's two.
+    importPhaseAlone(app(ContentPhase::class), app(MediaPhase::class));
     $this->fake->items('analyze', tiReport());
     $source = importSource($this->admin);
     app(ImportAnalysis::class)->read($source->id);
