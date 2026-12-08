@@ -28,7 +28,7 @@ final class WriteRefused extends RuntimeException
      * @param  string|null  $key  the setting or field the refusal is about, when it is about one
      * @param  string  $reason  why, in a sentence, when the message alone doesn't say
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         string $message = '',

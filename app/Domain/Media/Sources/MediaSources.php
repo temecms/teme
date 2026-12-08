@@ -8,7 +8,7 @@
  * plugin's host.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

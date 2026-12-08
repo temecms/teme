@@ -4,7 +4,7 @@
  * The installed version of a plugin, from its manifest.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

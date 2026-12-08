@@ -5,7 +5,7 @@
  * it hands each request to the ActionRunner as that plugin.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

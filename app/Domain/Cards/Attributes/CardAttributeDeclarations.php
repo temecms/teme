@@ -6,7 +6,7 @@
  * and the entries as the consent records them (issue 472).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

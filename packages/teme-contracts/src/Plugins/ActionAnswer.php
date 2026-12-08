@@ -5,7 +5,7 @@
  * refused with a reason.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -20,14 +20,14 @@ namespace Teme\Contracts\Plugins;
  * action, a plugin that is off, a person who may not, a payload of the wrong
  * shape, or an answer that took longer than two seconds.
  *
- * @since next
+ * @since 1.20.0
  */
 final readonly class ActionAnswer
 {
     /**
      * The most `data` may hold, as JSON, in bytes.
      *
-     * @since next
+     * @since 1.20.0
      */
     public const int MOST_DATA_BYTES = 4096;
 
@@ -36,7 +36,7 @@ final readonly class ActionAnswer
      * @param  string  $reason  why it was refused, in a sentence; empty when accepted
      * @param  array<string, mixed>  $data  plain values to hand back, at most 4 KB as JSON
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         public bool $accepted,
@@ -47,7 +47,7 @@ final readonly class ActionAnswer
     /**
      * @param  array<string, mixed>  $data
      *
-     * @since next
+     * @since 1.20.0
      */
     public static function accepted(array $data = []): self
     {
@@ -55,7 +55,7 @@ final readonly class ActionAnswer
     }
 
     /**
-     * @since next
+     * @since 1.20.0
      */
     public static function refused(string $reason): self
     {

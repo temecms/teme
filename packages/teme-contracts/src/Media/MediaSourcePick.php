@@ -4,7 +4,7 @@
  * The file a media source gives for one chosen item, with the details kept with it.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 
@@ -16,7 +16,7 @@ namespace Teme\Contracts\Media;
  * The file a media source gives for one chosen item, with the details Teme
  * keeps with it in the library.
  *
- * @since next
+ * @since 1.20.0
  */
 final readonly class MediaSourcePick
 {
@@ -29,7 +29,7 @@ final readonly class MediaSourcePick
      * @param  string  $licence  the licence, up to 255 characters
      * @param  string|null  $fileName  the name to store the file under, or null for the address's
      *
-     * @since next
+     * @since 1.20.0
      */
     public function __construct(
         public string $url,

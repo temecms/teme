@@ -6,7 +6,7 @@
  * change, and Apply saves it through the settings page's own Operation.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.0
  * @license MIT
  */
 

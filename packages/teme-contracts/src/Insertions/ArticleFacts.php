@@ -36,7 +36,7 @@ final readonly class ArticleFacts
      *
      * @since 1.0.0
      * @since 1.9.0 Takes $title, $socialTitle, $socialDescription and $excerpt.
-     * @since next Takes $cards.
+     * @since 1.20.0 Takes $cards.
      */
     public function __construct(
         public string $contentId,
