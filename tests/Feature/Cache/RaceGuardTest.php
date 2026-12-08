@@ -117,6 +117,16 @@ it('forgets a page it wrote as a purge of one of its tags landed', function (): 
             return $this->files->lock($key, $seconds);
         }
 
+        public function refuse(PageKey $key, int $seconds): void
+        {
+            $this->files->refuse($key, $seconds);
+        }
+
+        public function refused(PageKey $key): bool
+        {
+            return $this->files->refused($key);
+        }
+
         public function keys(array $tags, int $limit): array
         {
             return [];

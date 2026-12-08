@@ -7,14 +7,18 @@ use App\Domain\Cache\PageEntry;
 use App\Domain\Cache\PageKey;
 use App\Domain\Cache\PageStore;
 use App\Domain\Cache\PageTags;
+use App\Http\Site\Middleware\CachePublicPages;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\Response;
 
 uses(RefreshDatabase::class);
 
@@ -61,6 +65,66 @@ it('waits no longer than LOCK_WAIT for a page another request is drawing, then d
     addrGet('/big-story/')->assertOk()->assertHeader('X-Teme-Cache', 'MISS')->assertSee('Big story');
 
     Sleep::assertSleptTimes(intdiv(PageCache::LOCK_WAIT * 1000, PageCache::WAIT_STEP));
+});
+
+it('waits without taking locks or querying the database', function (): void {
+    config(['cache.default' => 'database']);
+    $key = PageKey::of(Request::create('/waiting/')) ?? throw new LogicException('No key.');
+    $lock = cacheDrawing('/waiting/');
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    try {
+        expect(app(PageCache::class)->waitFor($key))->toBeNull();
+
+        Sleep::assertSleptTimes(intdiv(PageCache::LOCK_WAIT * 1000, PageCache::WAIT_STEP));
+        expect($queries)->toBe([]);
+    } finally {
+        PageCache::release($lock);
+    }
+});
+
+it('releases a waiting reader in under half a second when the first page cannot be stored', function (): void {
+    $middleware = app(CachePublicPages::class);
+    $request = Request::create('/uncacheable/');
+    $route = (new Route('GET', 'uncacheable', fn () => null))->middleware('public');
+    $request->setRouteResolver(fn (): Route => $route);
+    $draws = 0;
+    $draw = function () use (&$draws): Response {
+        if (++$draws === 1) {
+            Fiber::suspend();
+        }
+
+        return new Response('<p>Private page</p>', 200, ['Content-Type' => 'text/html', 'Cache-Control' => 'private']);
+    };
+    $first = new Fiber(fn (): Response => $middleware->handle(clone $request, $draw));
+
+    try {
+        $first->start();
+        // Complete the first request at the first poll, then use real sleep
+        // so missing its refusal marker costs wall-clock time.
+        Sleep::whenFakingSleep(function () use ($first): void {
+            $first->resume();
+            Sleep::fake(false);
+        });
+
+        $started = hrtime(true);
+        $second = $middleware->handle(clone $request, $draw);
+        $seconds = (hrtime(true) - $started) / 1_000_000_000;
+
+        expect($first->getReturn()->headers->get('X-Teme-Cache'))->toBe('BYPASS (private)')
+            ->and($second->headers->get('X-Teme-Cache'))->toBe('BYPASS (private)')
+            ->and($draws)->toBe(2)
+            ->and(cacheEntry('/uncacheable/'))->toBeNull()
+            ->and($seconds)->toBeLessThan(0.5);
+    } finally {
+        if ($first->isSuspended()) {
+            $first->resume();
+        }
+        Sleep::fake(syncWithCarbon: true);
+    }
 });
 
 it('serves a list\'s copy set aside, marked STALE and kept by no shared cache, while another request draws it afresh', function (): void {
@@ -158,6 +222,16 @@ it('looks again inside the lock, and answers from a page stored between the firs
             return $this->files->lock($key, $seconds);
         }
 
+        public function refuse(PageKey $key, int $seconds): void
+        {
+            $this->files->refuse($key, $seconds);
+        }
+
+        public function refused(PageKey $key): bool
+        {
+            return $this->files->refused($key);
+        }
+
         public function keys(array $tags, int $limit): array
         {
             return [];
@@ -182,6 +256,9 @@ it('gives a HEAD neither a lock nor a wait: its page is never stored', function 
     cacheGet('/big-story/', method: 'HEAD')->assertOk()->assertHeader('X-Teme-Cache', 'BYPASS (head)');
 
     Sleep::assertNeverSlept();
+    $key = PageKey::of(Request::create('/big-story/')) ?? throw new LogicException('No key.');
+    expect(app(PageStore::class)->get($key))->toBeNull()
+        ->and(app(PageStore::class)->refused($key))->toBeFalse();
 });
 
 it('never looks up, locks or waits for an address the router answers itself (D4)', function (): void {
@@ -213,6 +290,16 @@ it('takes each page\'s lock from the store that keeps its pages, so servers that
             $this->asked[] = $key->lockName();
 
             return $this->files->lock($key, $seconds);
+        }
+
+        public function refuse(PageKey $key, int $seconds): void
+        {
+            $this->files->refuse($key, $seconds);
+        }
+
+        public function refused(PageKey $key): bool
+        {
+            return $this->files->refused($key);
         }
 
         public function keys(array $tags, int $limit): array

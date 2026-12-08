@@ -85,10 +85,23 @@ final readonly class RedisPageStore implements PageStore
         LUA;
 
     /**
+     * Notes that a page won't be stored, apart from the page and its copy,
+     * for a few seconds. ARGV: the page's hash, the seconds.
+     */
+    private const string REFUSE = self::CURRENT.<<<'LUA'
+        return redis.call('SET', ns .. 'refused:' .. ARGV[1], '1', 'EX', tonumber(ARGV[2]))
+        LUA;
+
+    /** 1 while a note from REFUSE lives. ARGV: the page's hash. */
+    private const string REFUSED = self::CURRENT.<<<'LUA'
+        return redis.call('EXISTS', ns .. 'refused:' .. ARGV[1])
+        LUA;
+
+    /**
      * Stores a page. ARGV: its hash, JSON line and HTML, the seconds Valkey
      * keeps it, its expiry for prune(), TAGS_KEPT, then its tags. A tag it
-     * no longer has loses it from its set, and the copy set aside goes; each
-     * tag's set lives at least as long as the page.
+     * no longer has loses it from its set, and the copy set aside and any
+     * note from REFUSE go; each tag's set lives at least as long as the page.
      */
     private const string PUT = self::CURRENT.<<<'LUA'
         local hash, ttl = ARGV[1], tonumber(ARGV[4])
@@ -99,7 +112,7 @@ final readonly class RedisPageStore implements PageStore
         for _, name in ipairs(redis.call('SMEMBERS', own)) do
           if not wanted[name] then redis.call('SREM', ns .. 'tag:' .. name, hash) end
         end
-        redis.call('DEL', own, ns .. 'stale:' .. hash)
+        redis.call('DEL', own, ns .. 'stale:' .. hash, ns .. 'refused:' .. hash)
         redis.call('HSET', page, 'meta', ARGV[2], 'body', ARGV[3])
         redis.call('EXPIRE', page, ttl)
         for i = 7, #ARGV do
@@ -213,6 +226,16 @@ final readonly class RedisPageStore implements PageStore
     public function stale(PageKey $key): ?PageEntry
     {
         return $this->read(self::SET_ASIDE, $key);
+    }
+
+    public function refuse(PageKey $key, int $seconds): void
+    {
+        $this->run(self::REFUSE, self::hashOf($key->url), max(1, $seconds));
+    }
+
+    public function refused(PageKey $key): bool
+    {
+        return (int) $this->run(self::REFUSED, self::hashOf($key->url)) === 1;
     }
 
     /**

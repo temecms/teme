@@ -15,6 +15,8 @@ use Illuminate\Redis\Events\CommandExecuted;
 use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\Response;
 
 // The store keeps nothing in PostgreSQL, but PageKey consults
 // PublicRouteRegistry (plugins table), so RefreshDatabase is required (#14).
@@ -28,6 +30,38 @@ beforeEach(function (): void {
 });
 
 afterEach(fn () => cacheOffValkey($this->prefix ?? null));
+
+it('notes a refused page apart from it, so its copy set aside survives and waiters stop at once', function (): void {
+    cachePage('/front/', '<p>The front page as it was</p>', tags: [PageTags::url('/front/'), 'list:post']);
+    app(PageStore::class)->markStale(['list:post'], now()->getTimestamp() + 300);
+    $request = Request::create('/front/');
+    $key = PageKey::of($request) ?? throw new LogicException('No key.');
+    $cache = app(PageCache::class);
+    $cache->beginDrawing();
+    $cache->keep($key, $request, new Response('<p>Down for a moment</p>', 200, ['Content-Type' => 'text/html', 'Cache-Control' => 'private']), now()->getTimestamp());
+    Sleep::fake();
+
+    expect(app(PageStore::class)->refused($key))->toBeTrue()
+        ->and(app(PageStore::class)->get($key))->toBeNull()
+        ->and(cacheSetAside('/front/')?->body)->toBe('<p>The front page as it was</p>')
+        ->and($cache->staleCopy($key, now()->getTimestamp())?->body)->toBe('<p>The front page as it was</p>')
+        ->and($cache->waitFor($key))->toBeNull();
+    Sleep::assertSleptTimes(1);
+
+    cachePage('/front/', '<p>The front page now</p>');
+
+    expect(app(PageStore::class)->refused($key))->toBeFalse()
+        ->and(app(PageStore::class)->get($key)?->body)->toBe('<p>The front page now</p>');
+});
+
+it('lets a refusal note lapse after the lock wait', function (): void {
+    $key = PageKey::of(Request::create('/uncacheable/')) ?? throw new LogicException('No key.');
+    app(PageStore::class)->refuse($key, PageCache::LOCK_WAIT);
+    $note = $this->prefix.'0:refused:'.hash('sha256', $key->url);
+
+    expect(app(PageStore::class)->refused($key))->toBeTrue()
+        ->and($this->valkey->ttl($note))->toBeGreaterThan(0)->toBeLessThanOrEqual(PageCache::LOCK_WAIT);
+});
 
 it('keeps a page as its JSON line and its HTML, strings no client serializes (rule 4)', function (): void {
     $entry = cachePage('/harbour/', '<p>The lifeboat crew</p>');

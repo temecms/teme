@@ -285,9 +285,10 @@ final readonly class PageCache
     /**
      * Waits up to LOCK_WAIT seconds for the page another request is drawing,
      * looking in the store every WAIT_STEP milliseconds, and returns it once
-     * stored, or null when it never comes. It looks at the store, never at
-     * the lock, so waiting reads nothing from the database. It counts its
-     * looks rather than the clock, so a frozen clock can't keep it waiting.
+     * stored, or null when it never comes or the drawing request noted that
+     * it won't be stored. It looks at the store, never at the lock, so
+     * waiting reads nothing from the database. It counts its looks rather
+     * than the clock, so a frozen clock can't keep it waiting.
      */
     public function waitFor(PageKey $key): ?PageEntry
     {
@@ -298,6 +299,16 @@ final readonly class PageCache
 
             if ($entry !== null) {
                 return $entry;
+            }
+
+            try {
+                if ($this->store->refused($key)) {
+                    return null;
+                }
+            } catch (Throwable $failure) {
+                report($failure);
+
+                return null;
             }
         }
 
@@ -351,7 +362,9 @@ final readonly class PageCache
         $refusal = StoreRules::refusal($request, $response, $this->record->refusal());
 
         if ($refusal !== null) {
-            return self::bypassed($response, $refusal);
+            return $request->isMethod('GET')
+                ? $this->refused($key, $response, $refusal)
+                : self::bypassed($response, $refusal);
         }
 
         $status = $response->getStatusCode();
@@ -374,7 +387,7 @@ final readonly class PageCache
             $stale = $this->staleness($entry);
 
             if ($stale !== null) {
-                return self::bypassed($response, $stale);
+                return $this->refused($key, $response, $stale);
             }
 
             $this->store->put($entry);
@@ -386,15 +399,31 @@ final readonly class PageCache
             if ($stale !== null) {
                 $this->store->forget($entry->key);
 
-                return self::bypassed($response, $stale);
+                return $this->refused($key, $response, $stale);
             }
         } catch (Throwable $failure) {
             report($failure);
 
-            return self::bypassed($response, 'store failed');
+            return $this->refused($key, $response, 'store failed');
         }
 
         return $this->described($response, 'MISS', $entry, $now, $entry->remaining($now));
+    }
+
+    /**
+     * Tells the readers waiting for this page that it won't come, so they
+     * draw it themselves at once. The note lives apart from the page, so a
+     * copy set aside or a page just expired is still there to serve.
+     */
+    private function refused(PageKey $key, Response $response, string $reason): Response
+    {
+        try {
+            $this->store->refuse($key, self::LOCK_WAIT);
+        } catch (Throwable $failure) {
+            report($failure);
+        }
+
+        return self::bypassed($response, $reason);
     }
 
     /**

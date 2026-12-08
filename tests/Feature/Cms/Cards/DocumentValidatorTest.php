@@ -120,6 +120,68 @@ it('refuses a document that nests too deep', function (): void {
     expect(fn () => docValidate(docWith($deep)))->toThrow(ValidationException::class);
 });
 
+it('saves nine list levels, including inside a table cell', function (string $list, string $item, bool $table): void {
+    $this->seed(RoleSeeder::class);
+    $author = User::factory()->create()->assignRole('author');
+    $content = lifecycleDraft($author, 'Outline');
+    $nested = null;
+
+    for ($level = 9; $level > 0; $level--) {
+        $children = [docText("Level {$level}")];
+        if ($nested !== null) {
+            $children[] = $nested;
+        }
+        $nested = ['type' => $list, 'content' => [['type' => $item, 'content' => $children]]];
+    }
+
+    $document = docWith($table
+        ? ['type' => 'table', 'content' => [['type' => 'tableRow', 'content' => [['type' => 'tableCell', 'content' => [$nested]]]]]]
+        : $nested);
+
+    $saved = docSave($content, $author, $document);
+
+    expect($saved->fresh()->workingRevision->document)->toEqual($document);
+})->with([
+    'bullets' => ['bulletList', 'listItem', false],
+    'numbers' => ['orderedList', 'listItem', false],
+    'tasks' => ['taskList', 'taskItem', false],
+    'bullets in a table' => ['bulletList', 'listItem', true],
+]);
+
+it('refuses a tenth list level', function (): void {
+    $nested = docText();
+    for ($level = 0; $level < 10; $level++) {
+        $nested = ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [$nested]]]];
+    }
+
+    expect(fn () => docValidate(docWith($nested)))->toThrow(ValidationException::class);
+});
+
+it('keeps the eight-level limit for other nesting', function (): void {
+    $nested = docText();
+    for ($level = 0; $level < 6; $level++) {
+        $nested = ['type' => 'blockquote', 'content' => [$nested]];
+    }
+
+    docValidate(docWith($nested));
+
+    expect(fn () => docValidate(docWith(['type' => 'blockquote', 'content' => [$nested]])))
+        ->toThrow(ValidationException::class, 'The document nests more than 8 levels deep.');
+});
+
+it('keeps the ordinary nesting limit inside list items', function (): void {
+    $nested = docText();
+    for ($level = 0; $level < 4; $level++) {
+        $nested = ['type' => 'blockquote', 'content' => [$nested]];
+    }
+    $list = fn (array $node): array => docWith(['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [$node]]]]);
+
+    docValidate($list($nested));
+
+    expect(fn () => docValidate($list(['type' => 'blockquote', 'content' => [$nested]])))
+        ->toThrow(ValidationException::class, 'The document nests more than 8 levels deep.');
+});
+
 it('refuses a document that is not a doc at all', function (mixed $document): void {
     expect(fn () => docValidate($document))->toThrow(ValidationException::class);
 })->with([

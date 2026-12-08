@@ -130,6 +130,13 @@ beforeEach(function (): void {
             return new NoLock($key->lockName(), $seconds);
         }
 
+        public function refuse(PageKey $key, int $seconds): void {}
+
+        public function refused(PageKey $key): bool
+        {
+            return false;
+        }
+
         public function keys(array $tags, int $limit): array
         {
             return [];

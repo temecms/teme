@@ -40,7 +40,7 @@ final class LinkThemes extends Command
 
             $link = public_path('themes/'.$theme->code);
 
-            if (is_link($link)) {
+            if ($this->isLink($link)) {
                 // Only the link goes: a recursive delete would follow it into the theme.
                 windows_os() ? rmdir($link) : unlink($link);
             } elseif (file_exists($link)) {
@@ -54,5 +54,23 @@ final class LinkThemes extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Windows readlink() resolves real folders too; a junction has a different target. */
+    private function isLink(string $path): bool
+    {
+        if (is_link($path)) {
+            return true;
+        }
+
+        if (! windows_os()) {
+            return false;
+        }
+
+        $target = @readlink($path);
+        $parent = realpath(dirname($path));
+
+        return $target !== false && $parent !== false
+            && strcasecmp(str_replace('\\', '/', $target), str_replace('\\', '/', $parent.'/'.basename($path))) !== 0;
     }
 }

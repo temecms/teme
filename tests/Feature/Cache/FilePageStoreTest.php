@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\PageCache;
 use App\Domain\Cache\PageEntry;
 use App\Domain\Cache\PageKey;
 use App\Domain\Cache\PageStore;
@@ -11,6 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\Response;
 
 uses(RefreshDatabase::class);
 
@@ -20,6 +23,41 @@ beforeEach(function (): void {
 });
 
 afterEach(fn () => cacheOff($this->folder));
+
+it('notes a refused page apart from it, so its copy set aside survives and waiters stop at once', function (): void {
+    cachePage('/front/', '<p>The front page as it was</p>', tags: [PageTags::url('/front/'), 'list:post']);
+    app(PageStore::class)->markStale(['list:post'], now()->getTimestamp() + 300);
+    $request = Request::create('/front/');
+    $key = PageKey::of($request) ?? throw new LogicException('No key.');
+    $cache = app(PageCache::class);
+    $cache->beginDrawing();
+    $cache->keep($key, $request, new Response('<p>Down for a moment</p>', 200, ['Content-Type' => 'text/html', 'Cache-Control' => 'private']), now()->getTimestamp());
+    Sleep::fake();
+
+    expect(app(PageStore::class)->refused($key))->toBeTrue()
+        ->and(app(PageStore::class)->get($key))->toBeNull()
+        ->and(cacheSetAside('/front/')?->body)->toBe('<p>The front page as it was</p>')
+        ->and($cache->staleCopy($key, now()->getTimestamp())?->body)->toBe('<p>The front page as it was</p>')
+        ->and($cache->waitFor($key))->toBeNull();
+    Sleep::assertSleptTimes(1);
+
+    cachePage('/front/', '<p>The front page now</p>');
+
+    expect(app(PageStore::class)->refused($key))->toBeFalse()
+        ->and(app(PageStore::class)->get($key)?->body)->toBe('<p>The front page now</p>');
+});
+
+it('lets a refusal note lapse after the lock wait, and removes it then', function (): void {
+    $key = PageKey::of(Request::create('/uncacheable/')) ?? throw new LogicException('No key.');
+    app(PageStore::class)->refuse($key, PageCache::LOCK_WAIT);
+
+    expect(app(PageStore::class)->refused($key))->toBeTrue();
+
+    $this->travel(PageCache::LOCK_WAIT)->seconds();
+
+    expect(app(PageStore::class)->refused($key))->toBeFalse()
+        ->and(glob($this->folder.'/*/*/*.refused'))->toBe([]);
+});
 
 it('keeps a page as one line of JSON and then its HTML, never serialized (rule 4)', function (): void {
     $entry = cachePage('/harbour/', '<p>The lifeboat crew</p>');

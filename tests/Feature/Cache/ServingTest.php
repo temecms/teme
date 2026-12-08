@@ -251,6 +251,16 @@ it('never lets a failing store break a page', function (): void {
             throw new RuntimeException('The page cache folder is gone.');
         }
 
+        public function refuse(PageKey $key, int $seconds): void
+        {
+            throw new RuntimeException('The page cache folder is gone.');
+        }
+
+        public function refused(PageKey $key): bool
+        {
+            throw new RuntimeException('The page cache folder is gone.');
+        }
+
         public function keys(array $tags, int $limit): array
         {
             return [];

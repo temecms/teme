@@ -91,4 +91,17 @@ interface PageStore
      * pages: every server that shares the pages shares their locks.
      */
     public function lock(PageKey $key, int $seconds): Lock;
+
+    /**
+     * Notes for this many seconds that the page at this key won't be
+     * stored, so readers waiting for it stop at once. The note lives apart
+     * from the page and its copy set aside, and never touches either.
+     */
+    public function refuse(PageKey $key, int $seconds): void;
+
+    /**
+     * Whether a note from refuse() is still live for this key. Asked while
+     * waiting, so it reads where the pages are, never the database.
+     */
+    public function refused(PageKey $key): bool;
 }
