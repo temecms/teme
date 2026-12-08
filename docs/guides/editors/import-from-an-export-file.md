@@ -42,6 +42,8 @@ The plan lists what isn't in an export file, under **Not in an export file**:
 
 To bring these too, [connect the live site](import-from-a-live-site.md) with Teme Companion instead.
 
+What the file holds but Teme doesn't bring is under **Not brought from this file**. That list ends with the data plugins keep on posts that Teme doesn't have a place for yet: one line per plugin, named by the plugin it most likely belongs to (**Probably** means Teme guessed from names), and one for settings no plugin matched, with counts only. An export file holds no plugin tables, so none are counted. Nothing in them is deleted: it stays on the old site. The finished import's report lists the same.
+
 If the plan has the wrong file, choose **Use another file**.
 
 A very large site takes longer and needs more of the server. Ask the operator to read "Moving a large site" in the operators' guide to sizing a server.

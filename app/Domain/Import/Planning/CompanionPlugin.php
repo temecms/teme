@@ -32,6 +32,10 @@ final class CompanionPlugin
      */
     public const string STATUSES_VERSION = '0.4.0';
 
-    // Later (I-1711): the public repository's releases address, once the maintainers publish it.
-    public const ?string RELEASES = null;
+    /**
+     * The companion's download page: every release, with its zip to install.
+     *
+     * @since next
+     */
+    public const string RELEASES = 'https://github.com/temecms/teme-companion/releases';
 }

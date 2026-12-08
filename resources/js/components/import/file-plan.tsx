@@ -123,7 +123,7 @@ export function FilePlan({
                 />
             </Section>
 
-            {form.notes.length > 0 && (
+            {(form.notes.length > 0 || analysis.leftovers.length > 0) && (
                 <Section
                     id="import-file-notes"
                     title={__('Not brought from this file')}
@@ -140,6 +140,12 @@ export function FilePlan({
                                         __('For example: :ids.', {
                                             ids: note.examples.join(', '),
                                         })}
+                            </Missing>
+                        ))}
+                        {/* The plugins' post settings the file holds and no plugin here takes (issue 968). */}
+                        {analysis.leftovers.map((row) => (
+                            <Missing key={row.key} title={row.title}>
+                                {row.line}
                             </Missing>
                         ))}
                     </ul>

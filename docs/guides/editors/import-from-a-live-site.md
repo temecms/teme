@@ -20,7 +20,7 @@ Every item keeps its address: each one answers at the same address on Teme, or t
 
 Three things, all done in WordPress:
 
-1. *The Teme Companion plugin*, installed and active. It is how Teme reads the site: it adds a site report under Tools › Teme site report, and lets Teme read the content, people, menus and redirects with an application password. Teme only reads through it. Teme needs version 0.2.0 or later; a site with Polylang needs 0.3.0 or later for its languages to come across.
+1. *The Teme Companion plugin*, installed and active. It is how Teme reads the site: it adds a site report under Tools › Teme site report, and lets Teme read the content, people, menus and redirects with an application password. Teme only reads through it. Teme needs version 0.2.0 or later; a site with Polylang needs 0.3.0 or later for its languages to come across, and 0.4.0 or later brings posts in other statuses, such as an editorial plugin's *Pitch*, across as drafts. Download it from [its releases page](https://github.com/temecms/teme-companion/releases); Tools › Import links there too.
 2. *The site report*, made once: open Tools › Teme site report and run it. Teme reads it to count what comes across before anything is imported.
 3. *An application password*: open Users › Profile for an administrator's account, and add an application password named Teme. Copy it: WordPress shows it once. Teme reads with that account, so it must be an administrator's. WordPress offers application passwords only over HTTPS.
 

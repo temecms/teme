@@ -242,9 +242,10 @@ Teme reads a WordPress site through the **Teme Companion** plugin, in its own re
 |---|---|
 | Part 1 | The site report, run on five sites (study V §3) |
 | **0.2.0**, part 2 | The export API Teme reads, merged on 2026-09-22: `probe`, `analyze`, `settings`, `users`, `terms`, `media`, `content`, `comments`, `menus`, `redirects` and `urls`, under `teme/v1`, behind application passwords and `manage_options`, keyset pages (`after_id`, `limit`) and `modified_after` (part map, `docs/superpowers/plans/2026-10-11-phase1-slice11-part-map-and-questions.md:37`) |
-| 0.3.0, part 3 | Not built: the gaps below, the smoke check and the README (part map `:95-101`) |
+| 0.3.0 | The `languages` route, which brings a Polylang site's languages (`CompanionPlugin::LANGUAGES_VERSION`) |
+| 0.4.0 | Sends the posts in the other statuses an editorial plugin registers, which Teme brings as drafts, and names every registered status, with its label, in the site report's `post_statuses` (`CompanionPlugin::STATUSES_VERSION`, issue 967) |
 
-**Teme expects 0.2.0 or later** (`CompanionPlugin::VERSION`, `app/Domain/Import/Planning/CompanionPlugin.php:13`), and Tools › Import says so; it has no download link until I-1711's public repository has a release (`RELEASES = null`, `:16`). **The probe** asks the plugin without signing in for its name and API version, refuses anything not `teme-companion`, an API below 1 (`CompanionClient::MIN_API`), or application passwords switched off; then reads `settings` signed in, which proves the user name, the password and the administrator's rights at once (`app/Domain/Import/Source/CompanionClient.php:41-64`). Teme finds the API at `/wp-json/`, then at `?rest_route=/` for a site on plain permalinks (`app/Domain/Import/Source/CompanionClients.php:28-47`).
+**Teme expects 0.2.0 or later** (`CompanionPlugin::VERSION`, `app/Domain/Import/Planning/CompanionPlugin.php`), and Tools › Import says so. 0.3.0 or later brings a Polylang site's languages, and 0.4.0 or later brings posts in other statuses across as drafts. The companion has a download page, its releases on GitHub (`CompanionPlugin::RELEASES`, https://github.com/temecms/teme-companion/releases): Connect links to it, and so does the plan's line asking a site with an older companion to update it. **The probe** asks the plugin without signing in for its name and API version, refuses anything not `teme-companion`, an API below 1 (`CompanionClient::MIN_API`), or application passwords switched off; then reads `settings` signed in, which proves the user name, the password and the administrator's rights at once (`app/Domain/Import/Source/CompanionClient.php:41-64`). Teme finds the API at `/wp-json/`, then at `?rest_route=/` for a site on plain permalinks (`app/Domain/Import/Source/CompanionClients.php:28-47`).
 
 **What 0.2.0 doesn't send, and so what imports lack until part 3** (11z's D13, `docs/superpowers/plans/2026-10-18-phase1-slice11z-proof-and-tag.md:101`):
 
@@ -307,7 +308,7 @@ Study V §4 was written before the parts. These are the places the system as bui
 
 ## Not built yet
 
-- **The companion's part 3** (0.3.0), and its publication with a release per version (I-1711), after the tag is published; until then, the gaps in *The companion plugin*.
+- **The gaps in *The companion plugin*** that 0.2.0 left, for a later companion to close. Posts in other statuses come across from 0.4.0, as drafts, and each version has its release on the download page.
 - **Hooks gathered during a run** and fired once at its end (phase 5; `BaseOperation.php:70`).
 - **A database reader** beside the companion, chosen by the source's kind (I-1718; `CompanionClients.php:56`).
 - **A walk the counters skip** (I-1951, draft), parked until a real cut-over shows the counts matter.

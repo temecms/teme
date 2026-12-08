@@ -46,7 +46,7 @@ final readonly class SiteAnalysis
      * @param  array{custom: int, total: int}|null  $warning
      * @param  array<string, list<string>>  $customRoles
      * @param  array<string, int>  $outsideHosts
-     * @param  array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null  $otherStatuses  the posts and pages that come across as drafts (issue 967)
+     * @param  array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool, labels?: array<string, string>}|null  $otherStatuses  the posts and pages that come across as drafts (issue 967)
      * @param  list<array{key: string, title: string, line: string}>  $leftovers
      */
     private function __construct(
@@ -240,7 +240,7 @@ final readonly class SiteAnalysis
     public static function fromArray(array $stored): self
     {
         // Only toArray() writes what is kept, so its shape holds; an earlier release's menu places and page templates are left.
-        /** @var array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses?: array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null, leftovers?: list<array{key: string, title: string, line: string}>} $kept */
+        /** @var array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses?: array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool, labels?: array<string, string>}|null, leftovers?: list<array{key: string, title: string, line: string}>} $kept */
         $kept = $stored;
 
         return new self(
@@ -267,7 +267,7 @@ final readonly class SiteAnalysis
     /**
      * Returns the analysis as the page draws it, with what the choices need.
      *
-     * @return array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses: array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null, leftovers: list<array{key: string, title: string, line: string}>}
+     * @return array{reported: bool, reportedAt: string|null, comes: list<array{key: string, label: string, count: int|null}>, stays: list<array{key: string, wordpressKey: string|null, label: string, count: int, why: string}>, warning: array{custom: int, total: int}|null, seo: string|null, customRoles: array<string, list<string>>, outsideHosts: array<string, int>, otherStatuses: array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool, labels?: array<string, string>}|null, leftovers: list<array{key: string, title: string, line: string}>}
      */
     public function toArray(): array
     {
@@ -294,7 +294,7 @@ final readonly class SiteAnalysis
      * @param  array<mixed>  $registered  the report's post_statuses, each with its label
      * @param  bool  $comes  whether the companion can send them (0.4.0 or later), else they stay on the old site
      *
-     * @return array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool}|null
+     * @return array{count: int, names: list<string>, more: bool, keys: list<string>, comes: bool, labels?: array<string, string>}|null
      */
     private static function otherStatusesLine(array $found, array $registered, bool $comes): ?array
     {
@@ -308,7 +308,7 @@ final readonly class SiteAnalysis
             return is_string($label) && trim($label) !== '' ? trim($label) : OtherStatuses::name($status);
         }, array_keys($found));
 
-        return ['count' => array_sum($found), 'names' => array_slice($names, 0, OtherStatuses::NAMED), 'more' => count($names) > OtherStatuses::NAMED, 'keys' => $comes ? array_keys($found) : [], 'comes' => $comes];
+        return ['count' => array_sum($found), 'names' => array_slice($names, 0, OtherStatuses::NAMED), 'more' => count($names) > OtherStatuses::NAMED, 'keys' => $comes ? array_keys($found) : [], 'comes' => $comes, 'labels' => array_combine(array_keys($found), $names)];
     }
 
     /**
@@ -320,6 +320,19 @@ final readonly class SiteAnalysis
     public function otherStatusKeys(): array
     {
         return $this->otherStatuses['keys'] ?? [];
+    }
+
+    /**
+     * Returns each status whose posts come across as drafts with the label
+     * the site gives it, for the run's report: "pitch" as "Pitch idea".
+     *
+     * @since next
+     *
+     * @return array<string, string>
+     */
+    public function otherStatusLabels(): array
+    {
+        return array_filter($this->otherStatuses['labels'] ?? [], is_string(...));
     }
 
     /**

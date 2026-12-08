@@ -1,5 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import { __, __n } from '@/lib/i18n';
-import type { SiteAnalysisView } from '@/types/import';
+import type { ImportShowPage, SiteAnalysisView } from '@/types/import';
 
 /**
  * The plan's line for posts and pages in a status Teme has no word for: they
@@ -13,6 +14,10 @@ export function OtherStatusesLine({
     /** Drafts, or posts and pages, are left behind on Choose: nothing comes across, so nothing is promised. */
     hidden?: boolean;
 }) {
+    // An export file's plan has no companion to update; its page may not carry one.
+    const releases =
+        usePage<Partial<ImportShowPage>>().props.companion?.releases;
+
     if (statuses === null || statuses === undefined || hidden) {
         return null;
     }
@@ -33,6 +38,18 @@ export function OtherStatusesLine({
                 </strong>{' '}
                 {__(
                     'Update Teme Companion to 0.4.0 or later to bring them across as drafts.',
+                )}
+                {releases != null && (
+                    <>
+                        {' '}
+                        <a
+                            href={releases}
+                            data-test="import-companion-releases"
+                            className="text-accent-ink font-medium underline-offset-4 hover:underline"
+                        >
+                            {__('Download Teme Companion')}
+                        </a>
+                    </>
                 )}
             </p>
         );

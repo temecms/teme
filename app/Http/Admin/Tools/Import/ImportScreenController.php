@@ -88,6 +88,8 @@ final class ImportScreenController extends Controller
             // The site's uploads copy, and the largest one the browser may send.
             'uploadsCopy' => $copies->forSource($source),
             'maxUploadsMb' => max(1, (int) config('teme.import.max_uploads_mb')),
+            // The plan's "update the companion" line links to its download page.
+            'companion' => ['version' => CompanionPlugin::VERSION, 'releases' => CompanionPlugin::RELEASES],
         ]);
     }
 

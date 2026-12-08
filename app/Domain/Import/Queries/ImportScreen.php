@@ -348,10 +348,12 @@ final readonly class ImportScreen
 
         // Posts and pages that came across as drafts in this run for a status Teme lacks, by that status (issue 967).
         // Counted from the run's own notes: an item the run left alone as changed here has none, so it isn't counted again.
+        // Named as the site labels the status, when the plan read its labels; else from the status itself.
+        $labels = is_array($run->choices['status_labels'] ?? null) ? $run->choices['status_labels'] : [];
         $drafts = [];
 
         foreach (DB::table('import_messages')->where('run_id', $runId)->where('code', 'post.other-status-draft')->selectRaw("context->>'status' AS status, count(*) AS total")->groupByRaw("context->>'status'")->orderByRaw("count(*) DESC, context->>'status'")->get() as $row) {
-            $drafts[] = ['status' => (string) $row->status, 'name' => OtherStatuses::name((string) $row->status), 'count' => (int) $row->total];
+            $drafts[] = ['status' => (string) $row->status, 'name' => is_string($labels[(string) $row->status] ?? null) ? $labels[(string) $row->status] : OtherStatuses::name((string) $row->status), 'count' => (int) $row->total];
         }
 
         $levels = DB::table('import_messages')->where('run_id', $runId)->selectRaw('level, count(*) AS total')->groupBy('level')->pluck('total', 'level');

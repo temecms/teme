@@ -326,6 +326,8 @@ export type ImportShowPage = {
     uploadsCopy: ImportUploadCopy | null;
     /** Largest uploads copy the browser may send, in megabytes. */
     maxUploadsMb: number;
+    /** The companion's newest version, and its download page. */
+    companion: { version: string; releases: string | null };
 };
 
 /** Files an uploads copy leaves out, by the protected plugin folder each is in. */

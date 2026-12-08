@@ -15,6 +15,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportMessageRecord;
+use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Phases\Finish\DeletedStep;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\SiteAnalysis;
@@ -25,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Tests\Fixtures\Import\ContentImports;
@@ -133,8 +135,8 @@ it('counts the posts in other statuses in the plan, naming at most three', funct
     $line = SiteAnalysis::fromReport(osReport(['publish' => 40, 'draft' => 3, 'trash' => 2, 'auto-draft' => 4, 'wc-completed' => 9, 'pitch' => 9, 'assigned' => 5]), live: true)->toArray()['otherStatuses'];
     $many = SiteAnalysis::fromReport(osReport(['pitch' => 4, 'assigned' => 3, 'in-progress' => 2, 'ready-to-edit' => 1]), live: true)->toArray()['otherStatuses'];
 
-    expect($line)->toBe(['count' => 14, 'names' => ['Pitch idea', 'Assigned'], 'more' => false, 'keys' => ['pitch', 'assigned'], 'comes' => true])
-        ->and($many)->toBe(['count' => 10, 'names' => ['Pitch idea', 'Assigned', 'In progress'], 'more' => true, 'keys' => ['pitch', 'assigned', 'in-progress', 'ready-to-edit'], 'comes' => true])
+    expect($line)->toBe(['count' => 14, 'names' => ['Pitch idea', 'Assigned'], 'more' => false, 'keys' => ['pitch', 'assigned'], 'comes' => true, 'labels' => ['pitch' => 'Pitch idea', 'assigned' => 'Assigned']])
+        ->and($many)->toBe(['count' => 10, 'names' => ['Pitch idea', 'Assigned', 'In progress'], 'more' => true, 'keys' => ['pitch', 'assigned', 'in-progress', 'ready-to-edit'], 'comes' => true, 'labels' => ['pitch' => 'Pitch idea', 'assigned' => 'Assigned', 'in-progress' => 'In progress', 'ready-to-edit' => 'Ready to edit']])
         ->and(SiteAnalysis::fromReport(osReport(['publish' => 5, 'auto-draft' => 2]), live: true)->toArray()['otherStatuses'])->toBeNull()
         ->and(SiteAnalysis::fromArray($line === null ? [] : [...SiteAnalysis::fromReport(osReport(['pitch' => 1]), live: true)->toArray()])->toArray()['otherStatuses']['count'])->toBe(1);
 });
@@ -161,7 +163,7 @@ it('brings the same items from an export file, counts them in its plan and repor
     $line = app(ImportAnalysis::class)->read((string) $file->source_id)->toArray()['otherStatuses'];
     $run = FileImports::run($file, ['media' => 'links']);
 
-    expect($line)->toBe(['count' => 3, 'names' => ['Pitch', 'Assigned'], 'more' => false, 'keys' => ['pitch', 'assigned'], 'comes' => true])
+    expect($line)->toBe(['count' => 3, 'names' => ['Pitch', 'Assigned'], 'more' => false, 'keys' => ['pitch', 'assigned'], 'comes' => true, 'labels' => ['pitch' => 'Pitch', 'assigned' => 'Assigned']])
         ->and($run->state)->toBe(ImportRunState::Finished)
         ->and(DB::table('import_map')->where('source_id', $file->source_id)->where('source_status', 'pitch')->count())->toBe(2)
         ->and(DB::table('contents')->whereIn('slug', ['pitch-one', 'pitch-two', 'assigned-one'])->where('status', 'draft')->count())->toBe(3)
@@ -255,4 +257,27 @@ it('names the statuses of an imported item from the map when the plan has left t
     // Without the status the read finds nothing in the five it asks for, as the plugin would, and calls the item deleted.
     expect($said($without->id))->toBe(1)
         ->and($said($with->id))->toBe(0);
+});
+
+it('names the statuses in the run’s report as the site labels them, and from the status itself when the plan had no label', function (): void {
+    importFake()->version('0.4.0');
+    $source = importSource($this->admin);
+    osPlan($source->id, ['publish' => 1, 'pitch' => 2]);
+    Queue::fake();
+
+    $this->actingAs($this->admin)->withSession(scConfirmed())->from("/admin/tools/import/{$source->id}")
+        ->post("/admin/tools/import/{$source->id}/start", ['owner' => (string) $this->admin->id, 'outside_images' => [], 'left' => ['people'], 'pause' => '1000'])->assertSessionHasNoErrors();
+
+    $run = ImportRun::query()->sole();
+
+    foreach (['pitch', 'pitch', 'in-review'] as $at => $status) {
+        $id = ImportRecords::message((string) $run->id, null, 'post.other-status-draft', 'Came across as a draft.', 'warning', $at);
+        DB::table('import_messages')->where('id', $id)->update(['context' => json_encode(['status' => $status])]);
+    }
+
+    expect($run->choices['status_labels'] ?? null)->toBe(['pitch' => 'Pitch idea'])
+        ->and(app(ImportScreen::class)->report((string) $run->id)['drafts'])->toBe([
+            ['status' => 'pitch', 'name' => 'Pitch idea', 'count' => 2],
+            ['status' => 'in-review', 'name' => 'In review', 'count' => 1],
+        ]);
 });
