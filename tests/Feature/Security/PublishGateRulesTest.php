@@ -136,6 +136,31 @@ it('refuses rules that would refuse the address publishing them, writing nothing
     expect(($this->kept)())->toBe(1);
 });
 
+it('keeps a rule set’s watch-only and signed-in settings, and reads them back through the door', function (): void {
+    ($this->enable)();
+
+    ($this->publish)(new GateRuleSet(deny: ['203.0.113.0/24']));
+    $default = GateRuleRecord::query()->sole()->rules;
+
+    ($this->publish)(new GateRuleSet(deny: ['203.0.113.0/24'], watchOnly: true, passSignedIn: false));
+
+    $kept = GateRuleRecord::query()->sole()->rules;
+    $read = (new PluginGateRules('gatekeeper'))->current();
+
+    expect([$default['watchOnly'], $default['passSignedIn']])->toBe([false, true])
+        ->and([$kept['watchOnly'], $kept['passSignedIn']])->toBe([true, false])
+        ->and([GateFile::sets()['gatekeeper']['watchOnly'], GateFile::sets()['gatekeeper']['passSignedIn']])->toBe([true, false])
+        ->and([$read->watchOnly, $read->passSignedIn])->toBe([true, false]);
+});
+
+it('lets a watch-only set name the address publishing it, since it refuses no one', function (): void {
+    ($this->enable)();
+
+    ($this->publish)(new GateRuleSet(scopes: ['admin'], deny: ['198.51.100.0/24'], watchOnly: true));
+
+    expect(($this->kept)())->toBe(1);
+});
+
 it('refuses rules that would refuse an address the publishing person is signed in from, writing nothing', function (): void {
     ($this->enable)();
     config(['session.driver' => 'database']);

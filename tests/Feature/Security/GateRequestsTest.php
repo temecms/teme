@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cache\SignedInMarker;
 use App\Domain\Security\Gates\GateFile;
 use App\Domain\Security\Gates\GatePass;
 use App\Domain\Security\Gates\GateRefusal;
@@ -372,4 +373,69 @@ it('reads no file and refuses nothing when no plugin published rules', function 
     ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
 
     expect(is_dir($this->gates))->toBeFalse();
+});
+
+it('lets a signed-in browser through a set that passes them, and refuses a forged or ended marker', function (): void {
+    gatesFor(new GateRuleSet(deny: [Edge::READER]));
+    $marked = fn (string $value) => ($this->visitor)()->withUnencryptedCookie(SignedInMarker::COOKIE, $value)->get('/_teme/edge-probe');
+
+    $marked(SignedInMarker::make(7, 3600, 'localhost'))->assertOk();
+    $marked('1')->assertStatus(403);
+    $marked('7.'.(time() + 3600).'.forged')->assertStatus(403);
+    $marked(SignedInMarker::make(7, 3600, 'another.example'))->assertStatus(403);
+    $ended = SignedInMarker::make(7, 60, 'localhost');
+    $this->travel(2)->minutes();
+    $marked($ended)->assertStatus(403);
+});
+
+it('refuses a signed-in browser when the rule set says not to pass them', function (): void {
+    gatesFor(new GateRuleSet(deny: [Edge::READER], passSignedIn: false));
+
+    ($this->visitor)()->withUnencryptedCookie(SignedInMarker::COOKIE, SignedInMarker::make(7, 3600, 'localhost'))->get('/_teme/edge-probe')->assertStatus(403);
+});
+
+it('never passes a marker in the sign-in scope', function (): void {
+    gatesFor(new GateRuleSet(scopes: ['public', 'admin', 'sign-in'], deny: [Edge::READER]));
+    $marker = SignedInMarker::make(7, 3600, 'localhost');
+
+    ($this->visitor)()->withUnencryptedCookie(SignedInMarker::COOKIE, $marker)->get('/admin/login')->assertStatus(403);
+    ($this->visitor)()->withUnencryptedCookie(SignedInMarker::COOKIE, $marker)->get('/_teme/edge-probe')->assertOk();
+});
+
+it('refuses nothing in a watch-only set, and counts what it would have refused as request.watched', function (): void {
+    gatesFor(new GateRuleSet(deny: ['203.0.113.0/24'], watchOnly: true));
+
+    ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
+    ($this->visitor)()->get('/_teme/edge-probe')->assertOk();
+    ($this->visitor)(Edge::OTHER_READER)->get('/_teme/edge-probe')->assertOk();
+
+    $rows = DB::table('security_events')->where('type', 'request.watched')->get();
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows->first()->count)->toBe(2)
+        ->and($rows->first()->counted)->toBeTrue()
+        ->and($rows->first()->ip)->toBe(Edge::READER)
+        ->and(json_decode((string) $rows->first()->context, true))->toEqual(['plugin' => 'gatekeeper', 'scope' => 'public', 'status' => 403])
+        ->and(DB::table('security_events')->where('type', 'request.refused')->count())->toBe(0);
+});
+
+it('counts a watch-only set’s match and still refuses by a later set', function (): void {
+    GateFile::write([
+        'alarm' => GateRuleSets::compile(GateRuleSets::read(new GateRuleSet(deny: [Edge::READER], watchOnly: true)), null),
+        'gatekeeper' => GateRuleSets::compile(GateRuleSets::read(new GateRuleSet(deny: [Edge::READER])), null),
+    ]);
+
+    ($this->visitor)()->get('/_teme/edge-probe')->assertStatus(403);
+
+    expect(DB::table('security_events')->where('type', 'request.watched')->count())->toBe(1)
+        ->and(DB::table('security_events')->where('type', 'request.refused')->count())->toBe(1);
+});
+
+it('keeps each plugin’s refusals in its own row for one address and hour', function (): void {
+    $refusals = app(GateRefusals::class);
+
+    $refusals->record(new GateRefusal('gatekeeper', 403, '', 'public'), '203.0.113.9');
+    $refusals->record(new GateRefusal('watcher', 403, '', 'public'), '203.0.113.9');
+
+    expect(DB::table('security_events')->where('type', 'request.refused')->pluck('count', 'subject')->all())->toBe(['gate:gatekeeper' => 1, 'gate:watcher' => 1]);
 });

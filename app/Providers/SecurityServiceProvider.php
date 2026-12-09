@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Security\Listeners\AnnounceSignIns;
 use App\Domain\Security\Listeners\RecordSecurityEvents;
 use App\Domain\Support\Security\DeniedElevation;
 use App\Domain\Support\Security\Elevation;
@@ -81,6 +82,8 @@ final class SecurityServiceProvider extends ServiceProvider
         ]));
 
         Event::subscribe(RecordSecurityEvents::class);
+        // Plugins that listen hear sign-ins after the answer is sent (capability people.signins).
+        Event::subscribe(AnnounceSignIns::class);
         Event::listen(Failed::class, RecordFailedSignIn::class);
         Event::listen(Login::class, RecordSignIn::class);
         Event::listen(PasswordReset::class, ClearThrottleAfterReset::class);
