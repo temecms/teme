@@ -7,7 +7,7 @@
  * a plugin not enabled, or a link on the path, is refused.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

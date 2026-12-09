@@ -7,7 +7,7 @@
  * stylesheet. Null for a page the plugin doesn't declare, or a plugin that isn't enabled.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

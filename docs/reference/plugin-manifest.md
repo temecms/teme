@@ -4,6 +4,7 @@
 
 | Key | Type | Required | Description | Allowed values |
 |---|---|---|---|---|
+| `adminApi` | const 1 | no | The admin interface version a plugin with contributes.pages was built against. Refused at enable when another value. | 1 |
 | `$schema` | string | no | The schema this file is written against, for editors. |  |
 | `manifest` | const 1 | yes | The manifest format's version. | 1 |
 | `name` | string | yes | The Composer package name, vendor/package. | ^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]\|-{1,2})?[a-z0-9]+)*$ |
@@ -15,7 +16,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read", "plugins.ask", "hooks.listen-plugins", "media.sources", "cards.attributes", "content.statuses" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read", "plugins.ask", "hooks.listen-plugins", "media.sources", "cards.attributes", "content.statuses", "admin.code" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -238,6 +239,14 @@
 | `contributes.commentFields[].kind` | string | yes | checkbox: ticked gives the signal "1", unticked ""; text: up to 200 characters. | "checkbox", "text" |
 | `contributes.commentFields[].label` | string | yes | What the reader reads beside the field. Plain text. |  |
 | `contributes.commentFields[].required` | boolean | no | Whether a comment can be posted with the field empty or unticked. |  |
+| `contributes.pages` | array | no | The plugin's own screens in the admin, drawn with the admin's components (docs/guides/developers/plugins/pages.md). Needs admin.code and adminApi 1. |  |
+| `contributes.pages[].id` | string | yes | The page's id, as its link carries it. | ^[a-z][a-z0-9-]{1,39}$ |
+| `contributes.pages[].label` | string | yes | The name in the menu and the page's heading. |  |
+| `contributes.pages[].icon` | string | yes | A Lucide icon name. |  |
+| `contributes.pages[].place` | string | yes | The menu section the page sits in. | "content", "tools", "settings" |
+| `contributes.pages[].entry` | string | yes | The built script inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.js$ |
+| `contributes.pages[].style` | string | no | The built stylesheet inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |
+| `contributes.pages[].permission` | string | no | The permission a person needs to open the page. Defaults to plugins.manage. | ^[a-z][a-z0-9_.-]{1,63}$ |
 | `contributes.styles` | array | no | Built stylesheets, one per card or page insertion. Linked only on a page that draws that output, in the plugins cascade layer. |  |
 | `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id>, insertion:<id>, or insertions for every insertion the plugin draws (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions)$ |
 | `contributes.styles[].file` | string | yes | A .css file inside the plugin's package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |

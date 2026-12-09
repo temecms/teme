@@ -7,7 +7,7 @@
  * implements it beside CardType, in place of RegionCard.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * a plugin never bundles a second copy. Anything the admin does not share answers 404.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

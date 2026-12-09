@@ -6,7 +6,7 @@
  * reads it and never changes it.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 
@@ -17,14 +17,14 @@ namespace Teme\Contracts\Admin;
 /**
  * The person and query a plugin's own admin page is asked with.
  *
- * @since next
+ * @since 1.21.0
  */
 final readonly class PageRequest
 {
     /**
      * @param  array<string, mixed>  $query  the query string the page was opened with, as strings and lists
      *
-     * @since next
+     * @since 1.21.0
      */
     public function __construct(
         public string $personId,

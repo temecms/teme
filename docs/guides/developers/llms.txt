@@ -40,6 +40,8 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Content on every page](plugins/page-insertions.md): How a plugin with pages.insert places markup in the head, at the top and bottom of every page, between list items, around a theme's regions and fixed to the screen's edge, and what core cleans, caps and leaves out.
 - [Cards for a theme's regions](plugins/cards.md): How a plugin with pages.insert offers cards that editors place in a theme's regions, with fields core draws, options it gives while a card is filled in, and markup it draws on the public page.
 - [Stylesheets for a plugin's output](plugins/styles.md): How a plugin ships a built stylesheet for its cards and its page insertions, so Teme serves it, wrapped in its own cascade layer, only on a page that shows that output.
+- [A plugin's own admin pages](plugins/pages.md): How a plugin draws its own screen in the admin with Teme's components, from a built script that imports the admin's React and kit by name, and how Teme serves, mounts and guards that page.
+- [The Writura starter](plugins/starter.md): A starter plugin that draws its own admin page from Teme's kit. It covers the manifest, the plugin class, a Vite config that shares the admin's React, and a Jobs page laid out like Writura's approved screen.
 - [The fediverse](plugins/fediverse.md): What core does on the fediverse by itself, and the sockets a plugin can use to hear activities, handle them, change what is sent, and send its own.
 - [List columns](plugins/list-columns.md): How a plugin adds a column to the admin's content lists.
 - [List filters](plugins/list-filters.md): How a plugin adds a filter to the admin's content lists, a select of options it declares.

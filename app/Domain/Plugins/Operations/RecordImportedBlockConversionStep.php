@@ -5,7 +5,7 @@
  * many blocks it looked at and how many it left as they were.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

@@ -191,7 +191,7 @@ final class ContributionsValidator implements ContributionsCheck
     /**
      * Where a card may be put: a theme's regions, an article's body.
      *
-     * @since next
+     * @since 1.21.0
      */
     public const array CARD_PLACES = ['regions', 'articles'];
 

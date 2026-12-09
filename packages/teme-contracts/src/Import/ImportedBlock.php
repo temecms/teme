@@ -6,7 +6,7 @@
  * plugin that declared it can take it over.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 
@@ -22,14 +22,14 @@ namespace Teme\Contracts\Import;
  * on the old site already an ID; `original` is the text as WordPress had
  * it, up to 16 KB.
  *
- * @since next
+ * @since 1.21.0
  */
 final readonly class ImportedBlock
 {
     /**
      * @param  array<string, mixed>  $settings
      *
-     * @since next
+     * @since 1.21.0
      */
     public function __construct(
         public string $kind,

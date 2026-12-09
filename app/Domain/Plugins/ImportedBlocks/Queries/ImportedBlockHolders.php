@@ -7,7 +7,7 @@
  * stopped (issue 970). Items in the trash are left alone.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

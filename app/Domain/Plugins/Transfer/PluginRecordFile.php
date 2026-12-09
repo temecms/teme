@@ -8,7 +8,7 @@
  * record. Reads only. Applying a record is SavePluginRecord, one write each.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

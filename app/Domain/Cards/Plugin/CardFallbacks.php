@@ -7,7 +7,7 @@
  * attributes are, so a disabled plugin still says what its card showed.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * plugin only after checking the person may open the page.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Plugins\ActionAnswer;
  * A plugin's own admin pages: the data each page reads, and the actions a person
  * runs from it.
  *
- * @since next
+ * @since 1.21.0
  */
 interface HasPluginPages
 {
@@ -30,7 +30,7 @@ interface HasPluginPages
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 1.21.0
      */
     public function pageProps(string $page, PageRequest $request): array;
 
@@ -39,7 +39,7 @@ interface HasPluginPages
      *
      * @param  array<string, mixed>  $input  what the page sent with the action
      *
-     * @since next
+     * @since 1.21.0
      */
     public function pageAct(string $page, string $action, array $input, PageRequest $request): ActionAnswer;
 }

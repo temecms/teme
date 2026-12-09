@@ -174,7 +174,7 @@ enum Capability: string
     /**
      * Draw its own screens in the admin, with its own React code, inside Teme's frame (issue 821).
      *
-     * @since next
+     * @since 1.21.0
      */
     case AdminCode = 'admin.code';
 }

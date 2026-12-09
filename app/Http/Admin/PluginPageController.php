@@ -8,7 +8,7 @@
  * A plugin whose data throws is contained: the page says so, and the rest of the admin works.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

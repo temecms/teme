@@ -7,7 +7,7 @@
  * stays in History; the work is queued and shows on Tools > Jobs.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

@@ -5,7 +5,7 @@
  * administrator only: a file its manifest declares under contributes.pages, and nothing else.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

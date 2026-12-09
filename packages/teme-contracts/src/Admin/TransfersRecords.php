@@ -4,7 +4,7 @@
  * A plugin area that lets its records go to and come from a settings file.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 
@@ -20,21 +20,21 @@ namespace Teme\Contracts\Admin;
  * secrets; the plugin answers only what it stores. Writes still go through
  * PluginArea::save(), as every save does.
  *
- * @since next
+ * @since 1.21.0
  */
 interface TransfersRecords
 {
     /**
      * One page of a record's rows for a file, after the cursor $after (null for the first page).
      *
-     * @since next
+     * @since 1.21.0
      */
     public function exportRecords(string $record, ?string $after): RecordPage;
 
     /**
      * The plugin's id for a record with this natural key, or null when no record has it.
      *
-     * @since next
+     * @since 1.21.0
      */
     public function recordByKey(string $record, string $key): ?string;
 }

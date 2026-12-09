@@ -195,7 +195,7 @@ final readonly class PluginWords
      *
      * @param  list<string>  $plurals
      *
-     * @since next
+     * @since 1.21.0
      */
     public static function recordsTransfer(array $plurals): string
     {
@@ -275,7 +275,7 @@ final readonly class PluginWords
      *
      * @param  list<string>  $names
      *
-     * @since next
+     * @since 1.21.0
      */
     public static function importedBlocks(array $names): string
     {

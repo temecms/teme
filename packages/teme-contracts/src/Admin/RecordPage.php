@@ -5,7 +5,7 @@
  * key and its stored values, and where the next page starts.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use InvalidArgumentException;
  * the way PluginArea::values() gives them. `next` is the cursor for the
  * following page, or null on the last page.
  *
- * @since next
+ * @since 1.21.0
  */
 final readonly class RecordPage
 {
@@ -31,7 +31,7 @@ final readonly class RecordPage
      *
      * @throws InvalidArgumentException for more than 500 items or an empty cursor
      *
-     * @since next
+     * @since 1.21.0
      */
     public function __construct(
         public array $items,

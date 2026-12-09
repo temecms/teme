@@ -5,7 +5,7 @@
  * feed carries its words.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 

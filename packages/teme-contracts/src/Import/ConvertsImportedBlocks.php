@@ -6,7 +6,7 @@
  * of one of its own cards.
  *
  * @package Teme
- * @since   next
+ * @since   1.21.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Import;
  * it takes over (contributes.importedBlocks) and the card it becomes; this
  * method gives that card's values for one of them.
  *
- * @since next
+ * @since 1.21.0
  */
 interface ConvertsImportedBlocks
 {
@@ -31,7 +31,7 @@ interface ConvertsImportedBlocks
      *
      * @return array<string, mixed>|null
      *
-     * @since next
+     * @since 1.21.0
      */
     public function convert(ImportedBlock $block): ?array;
 }
