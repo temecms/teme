@@ -97,6 +97,10 @@
 | `contributes.cards[].description` | string | yes | One sentence on what the card shows. |  |
 | `contributes.cards[].icon` | string | no | A Lucide icon's name, as core's cards use; a square when it isn't one the editor knows. | ^[a-z][a-z0-9-]{1,40}$ |
 | `contributes.cards[].keywords` | array | no | Words Add card also finds the card by. |  |
+| `contributes.cards[].fallback` | object | no | What readers see of the card while its plugin is off: the text of one of its own text or textarea fields, as a paragraph or a quote. Declared, nothing is drawn while the plugin is off. |  |
+| `contributes.cards[].fallback.field` | string | yes | The key of a text or textarea field of this card. | ^[a-z][a-z0-9_]{1,40}$ |
+| `contributes.cards[].fallback.as` | enum | yes |  | "paragraph", "quote" |
+| `contributes.cards[].places` | array | no | Where editors may place the card: a theme's regions (the default), articles and pages, or both. A card in articles is drawn in the article's content, and its plugin's own markup is the same. | "regions", "articles" |
 | `contributes.cards[].fields` | array | no | The card's fields, declared as settings are, without secret, code and repeater, and with choice: options the plugin's OffersCardChoices gives while the card is filled in. |  |
 | `contributes.cards[].fields[].key` | string | yes | The field's key. | ^[a-z][a-z0-9_]{1,40}$ |
 | `contributes.cards[].fields[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "color", "person", "term", "type", "choice" |
