@@ -62,7 +62,7 @@ final class PluginPages
                 'icon' => $declared['icon'],
                 'place' => $declared['place'],
                 'script' => '/admin/_plugins/'.$code.'/'.$declared['entry'].'?v='.$script['hash'],
-                'style' => $style === null || $declared['style'] === null ? null : '/admin/_plugins/'.$code.'/'.$declared['style'].'?v='.$style['hash'],
+                'style' => $style === null ? null : '/admin/_plugins/'.$code.'/'.$declared['style'].'?v='.$style['hash'],
                 'permission' => $declared['permission'],
             ];
         }
