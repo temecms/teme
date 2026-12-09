@@ -50,6 +50,7 @@ use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Operations\CreateTerm;
 use App\Domain\Taxonomy\Operations\Input\SaveTermInput;
+use App\Domain\Types\CoreTypes;
 use Illuminate\Support\Str;
 
 final class SiteBuilder
@@ -94,17 +95,17 @@ final class SiteBuilder
      *
      * @param  array{by?: string, category?: string|list<string>, tags?: list<string>, body?: list<string>, headings?: list<string>, image?: Media|null, excerpt?: string, sticky?: bool, at?: string, language?: string}  $options
      */
-    public function article(string $title, string $type = 'post', array $options = []): Content
+    public function article(string $title, string $type = CoreTypes::POST, array $options = []): Content
     {
         $by = $options['by'] ?? $this->actorId;
         $terms = [];
 
         foreach ((array) ($options['category'] ?? []) as $category) {
-            $terms[] = $this->term('category', $category);
+            $terms[] = $this->term(CoreTypes::CATEGORY, $category);
         }
 
         foreach ($options['tags'] ?? [] as $tag) {
-            $terms[] = $this->term('tag', $tag);
+            $terms[] = $this->term(CoreTypes::TAG, $tag);
         }
 
         $fields = [];
@@ -219,7 +220,7 @@ final class SiteBuilder
     public function fillRegion(string $themeCode, string $region, array $cards): Content
     {
         $slug = RegionDeclarations::slug($themeCode, $region);
-        $content = Content::query()->where('type', 'region')->where('slug', $slug)->first()
+        $content = Content::query()->where('type', CoreTypes::REGION)->where('slug', $slug)->first()
             ?? app(CreateRegion::class)->execute(new CreateRegionInput($themeCode, $region, $this->actorId));
 
         $nodes = array_map(function (array $card): array {

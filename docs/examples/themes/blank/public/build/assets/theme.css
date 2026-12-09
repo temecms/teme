@@ -1,0 +1,99 @@
+/*
+ * The theme's one stylesheet. Every rule sits in @layer teme.theme, which comes after core's teme.core and the
+ * plugins' teme.plugins, so what you write here wins over both without any !important.
+ *
+ * Core writes the theme's tokens on :root as custom properties, and the site's own accent over the theme's.
+ * Declare them in teme-theme.json under "tokens" (and "tokens_dark" for a dark scheme) and use them here. This
+ * theme declares none, so every use carries a fallback after the comma.
+ *
+ *   --teme-base         the page's background colour (a hex colour)
+ *   --teme-contrast     the text colour
+ *   --teme-accent       links and buttons (a hex colour)
+ *   --teme-on-accent    text on the accent
+ *   --teme-muted        secondary text
+ *   --teme-rule         lines and borders
+ *   --teme-font-body    the reading font
+ *   --teme-font-heading the headings' font
+ *   --teme-font-mono    code
+ *   --teme-step--1 … --teme-step-5     the type scale, small to large
+ *   --teme-space-1 … --teme-space-8    the spacing scale
+ *
+ * The build step is yours to add: this file is served as it is. Keep it small; teme:theme:check warns above 15 KB
+ * compressed.
+ */
+@layer teme.theme {
+    html {
+        font-family: var(--teme-font-body, Georgia, 'Times New Roman', serif);
+        font-size: 112.5%;
+        line-height: 1.6;
+        color: var(--teme-contrast, #1b1a18);
+        background: var(--teme-base, #fcfbf8);
+    }
+
+    body {
+        margin: 0;
+    }
+
+    a {
+        color: var(--teme-accent, #b3261e);
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .wrap {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    .site-header,
+    .site-footer {
+        padding: 1.5rem 0;
+        border-block: 1px solid var(--teme-rule, #dcdad6);
+    }
+
+    .site-title {
+        margin: 0;
+        font: 700 1.25rem var(--teme-font-heading, system-ui, sans-serif);
+    }
+
+    .site-title a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .site-main {
+        padding: 2rem 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--teme-font-heading, system-ui, sans-serif);
+        line-height: 1.2;
+    }
+
+    .card {
+        margin: 0 0 2rem;
+    }
+
+    .card-title {
+        margin: 0 0 0.25rem;
+    }
+
+    .meta {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--teme-muted, #5f5d59);
+    }
+
+    .pagination ol {
+        display: flex;
+        gap: 1rem;
+        padding: 0;
+        list-style: none;
+    }
+}
