@@ -226,7 +226,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
         );
     };
 
-    const finish = (action: 'publish' | 'discard') => {
+    const finish = (action: 'publish' | 'discard', onFinish?: () => void) => {
         window.clearTimeout(timer.current);
         pending.current = {};
 
@@ -237,6 +237,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
                 setErrors({});
                 setSaveState('idle');
             },
+            onFinish,
         };
 
         if (action === 'publish') {

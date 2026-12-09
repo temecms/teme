@@ -8,11 +8,12 @@ import { SwitchWarning } from '@/components/themes/switch-warning';
 import { ThemePreviewPanel } from '@/components/themes/theme-preview-panel';
 import { ThemeSettings } from '@/components/themes/theme-settings';
 import { useDesignDraft } from '@/components/themes/use-design-draft';
+import { SplitThemeSettings } from '@/components/themes/split-theme-settings';
 import { Button } from '@/components/ui/button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
 import { index as themesIndex } from '@/routes/themes';
-import type { DesignSettingsPage } from '@/types';
+import type { DesignSettingsPage, LiveSettingsPage } from '@/types';
 
 /** One of the form's sections for the side list. */
 type NavSection = { id: string; label: string };
@@ -22,7 +23,7 @@ type NavSection = { id: string; label: string };
  * themes, a left list of sections like Settings, and the fields on the
  * right with the same draft bar as Themes (issue 714).
  */
-export default function ThemeSettingsPage(page: DesignSettingsPage) {
+function PreviewedThemeSettings(page: DesignSettingsPage) {
     const { errors: pageErrors } = usePage().props;
     const design = useDesignDraft(page);
     const theme = page.themes.find((row) => row.code === page.theme);
@@ -233,5 +234,18 @@ export default function ThemeSettingsPage(page: DesignSettingsPage) {
                 }}
             />
         </FormPage>
+    );
+}
+
+/**
+ * One theme's own settings page. The active theme's is the split view: its
+ * settings beside the live site (issue 757). A theme only being previewed
+ * for a switch keeps the page with its activation panel.
+ */
+export default function ThemeSettingsPage(page: LiveSettingsPage) {
+    return page.preview === null ? (
+        <SplitThemeSettings {...page} />
+    ) : (
+        <PreviewedThemeSettings {...page} />
     );
 }

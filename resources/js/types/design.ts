@@ -90,6 +90,10 @@ export type AccentSchemes = {
 export type DesignDraft = {
     by: string | null;
     at: string;
+    /** How many settings the draft changes. */
+    count: number;
+    /** The draft's values by group, which Undo after a discard saves again. */
+    values: Record<string, Record<string, unknown>>;
 };
 
 export type DesignPage = {
@@ -128,6 +132,11 @@ export type DesignSettingsPage = Omit<
     DesignPage,
     'previewRegions' | 'extensions'
 >;
+
+/** The active theme's settings page: the same, with the pages its live preview can show (Home, an article, an archive). */
+export type LiveSettingsPage = DesignSettingsPage & {
+    previewPages: { key: string; label: string; path: string }[];
+};
 
 /** One of the active theme's own cards that a switch hides (ThemeSwitchNotes::hiddenByLeaving). */
 export type HiddenThemeCard = {

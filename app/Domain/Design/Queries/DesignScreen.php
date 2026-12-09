@@ -70,7 +70,7 @@ final readonly class DesignScreen
      *     media: array<string, array<string, mixed>|null>,
      *     slots: list<array{slot: string, key: string, label: string, navigationId: string}>,
      *     menus: list<array{id: string, name: string}>,
-     *     draft: array{by: string|null, at: string}|null,
+     *     draft: array{by: string|null, at: string, count: int, values: array<string, array<string, mixed>>}|null,
      *     themeShowsLogo: bool,
      * }
      */
@@ -444,25 +444,36 @@ final readonly class DesignScreen
     }
 
     /**
-     * Who last changed the pending draft, and when, or null when nothing is pending.
+     * Who last changed the pending draft, and when; how many settings it
+     * changes, and their values by group, which a discard's Undo sends back.
+     * Null when nothing is pending.
      *
-     * @return array{by: string|null, at: string}|null
+     * @return array{by: string|null, at: string, count: int, values: array<string, array<string, mixed>>}|null
      */
     private function draft(): ?array
     {
-        $latest = SettingsGroupRecord::query()
+        $records = SettingsGroupRecord::query()
             ->whereNotNull('draft_values')
             ->where(fn ($query) => $query->where('group_key', self::DESIGN_GROUP)->orWhere('group_key', 'like', ThemeSlotSettings::GROUP_PREFIX.'%'))
             ->orderByDesc('draft_updated_at')
-            ->first();
+            ->get();
+
+        $latest = $records->first();
 
         if ($latest === null) {
             return null;
         }
 
+        $values = [];
+        foreach ($records as $record) {
+            $values[$record->group_key] = $record->draft_values ?? [];
+        }
+
         return [
             'by' => $latest->draft_updated_by === null ? null : User::query()->find($latest->draft_updated_by)?->name,
             'at' => (string) $latest->draft_updated_at?->toIso8601String(),
+            'count' => array_sum(array_map('count', $values)),
+            'values' => $values,
         ];
     }
 
