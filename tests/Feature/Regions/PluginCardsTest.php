@@ -9,7 +9,6 @@ use App\Domain\Cards\RenderContext;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Hooks\ListenerFaults;
-use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
@@ -158,16 +157,6 @@ it('draws a card’s declared stand-in while its plugin is off, and nothing wher
         ->toBe('<blockquote><p>Ad &lt;b&gt;here&lt;/b&gt;</p></blockquote>')
         ->and(app(PluginCardNode::class)->renderHtml(['id' => (string) Str::ulid(), 'card' => 'cardbox:note', 'values' => ['body' => 'Hi']], $context))->toBe('');
 });
-
-it('refuses a stand-in that names no text field of its card, or a shape it doesn’t know', function (array $fallback): void {
-    $errors = app(ContributionsValidator::class)->errors(cardContributes(['fallback' => $fallback, 'fields' => [['key' => 'body', 'type' => 'text', 'label' => 'Text']]]), '1.0.0', ['pages.insert']);
-
-    expect($errors)->toContain('A card’s fallback names one of its own text fields, and shows it as a paragraph or a quote.');
-})->with([
-    'an unknown field' => [['field' => 'nope', 'as' => 'quote']],
-    'an unknown shape' => [['field' => 'body', 'as' => 'heading']],
-    'an extra key' => [['field' => 'body', 'as' => 'quote', 'href' => 'x']],
-]);
 
 it('writes nothing when the person may not manage regions', function (): void {
     ($this->enable)();

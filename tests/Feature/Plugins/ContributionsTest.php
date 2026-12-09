@@ -169,3 +169,13 @@ it('starts a plugin only when its declared cards and its card classes match', fu
     }, 'It has a class for card "extra", which isn’t declared.'],
     'no HasCards' => [fn (): object => new stdClass, 'It declares cards but doesn’t implement '.HasCards::class.'.'],
 ]);
+
+it('refuses a stand-in that names no text field of its card, or a shape it doesn’t know', function (array $fallback): void {
+    $errors = app(ContributionsValidator::class)->errors(cardContributes(['fallback' => $fallback, 'fields' => [['key' => 'body', 'type' => 'text', 'label' => 'Text']]]), '1.0.0', ['pages.insert']);
+
+    expect($errors)->toContain('A card’s fallback names one of its own text fields, and shows it as a paragraph or a quote.');
+})->with([
+    'an unknown field' => [['field' => 'nope', 'as' => 'quote']],
+    'an unknown shape' => [['field' => 'body', 'as' => 'heading']],
+    'an extra key' => [['field' => 'body', 'as' => 'quote', 'href' => 'x']],
+]);
