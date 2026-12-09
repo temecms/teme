@@ -23,6 +23,7 @@ use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Contents\Operations\UnpublishContent;
+use App\Domain\Demo\SiteBuilder;
 use App\Domain\Design\ThemeSettings;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Plugins\Doors\HostResolver;
@@ -251,17 +252,89 @@ trait InteractsWithTeme
 
     /**
      * Returns the item published through PublishRevision, with its address:
-     * the draft named, or a new one with this title.
+     * the draft named, or a new one with this title. A new item may carry
+     * $options, each made through the same Operations as the admin: `author`
+     * (the Person who writes it, $by when absent), `category` (a name, or a
+     * list of names; a category the site has is reused), `tags` (names),
+     * `body` (paragraphs), `headings` (each set before a paragraph after
+     * the first), `image` (true for a picture the kit draws, or the path of
+     * a file, featured on the item), `excerpt`, `sticky`, `at` (the
+     * publication date) and `comments` (texts, each approved). Options on a
+     * draft that already exists fail the test: it has been written.
+     *
+     * @param  array{author?: Person, category?: string|list<string>, tags?: list<string>, body?: list<string>, headings?: list<string>, image?: bool|string, excerpt?: string, sticky?: bool, at?: string, comments?: list<string>}  $options
      */
-    public function publish(string|ItemRef $titleOrItem, string $type = 'post', ?Person $by = null): ItemRef
+    public function publish(string|ItemRef $titleOrItem, string $type = 'post', ?Person $by = null, array $options = []): ItemRef
     {
-        $by ??= $this->temeEditor();
+        $by = ($options['author'] ?? null) ?? $by ?? $this->temeEditor();
+
+        if ($options !== [] && $titleOrItem instanceof ItemRef) {
+            Assert::fail('publish() takes options only for a new item: "'.$titleOrItem->title.'" is already written.');
+        }
+
+        if ($options !== []) {
+            return $this->temePublishWith((string) $titleOrItem, $type, $by, $options);
+        }
+
         $item = $titleOrItem instanceof ItemRef ? $titleOrItem : $this->draft($titleOrItem, $type, $by);
         $content = Content::query()->findOrFail($item->id);
 
         (new Acting)->as($by, fn (): mixed => app(PublishRevision::class)->execute(
             new PublishRevisionInput($content->id, (string) $content->working_revision_id, (string) $by->id),
         ), 'Publishing "'.$item->title.'"');
+
+        return Payloads::item($content->refresh());
+    }
+
+    /**
+     * A new item written and published with these options, as this person; its comments are approved by an
+     * administrator.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    private function temePublishWith(string $title, string $type, Person $by, array $options): ItemRef
+    {
+        $build = [
+            'by' => (string) $by->id,
+            'category' => $options['category'] ?? [],
+            'tags' => $options['tags'] ?? [],
+            'body' => $options['body'] ?? [],
+            'headings' => $options['headings'] ?? [],
+            'excerpt' => $options['excerpt'] ?? '',
+            'sticky' => $options['sticky'] ?? false,
+        ];
+
+        if (isset($options['at'])) {
+            $build['at'] = $options['at'];
+        }
+
+        /** @var Content $content */
+        $content = (new Acting)->as($by, function () use ($title, $type, $build, $options, $by): Content {
+            $site = new SiteBuilder((string) $by->id);
+            $image = $options['image'] ?? false;
+
+            if ($image !== false) {
+                $build['image'] = $site->picture($title.'.jpg', crc32($title), is_string($image) ? $image : null);
+            }
+
+            return $site->article($title, $type, $build);
+        }, 'Publishing "'.$title.'"');
+
+        $comments = $options['comments'] ?? [];
+
+        if ($comments !== []) {
+            $administrator = $this->person(Roles::ADMINISTRATOR);
+
+            (new Acting)->as($administrator, function () use ($content, $comments, $administrator): mixed {
+                $site = new SiteBuilder((string) $administrator->id);
+
+                foreach ($comments as $number => $text) {
+                    $site->comment($content, $text, 'Reader '.($number + 1));
+                }
+
+                return null;
+            }, 'Commenting on "'.$title.'"');
+        }
 
         return Payloads::item($content->refresh());
     }
