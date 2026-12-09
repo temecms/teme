@@ -6,6 +6,7 @@ import { FreshPasswordInline } from '@/components/patterns/fresh-password';
 import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
     SheetDescription,
@@ -16,15 +17,45 @@ import {
 import { __ } from '@/lib/i18n';
 import type { PluginTransfer } from '@/types';
 
+/** One record kind's rows in the preview: what applying it would change. */
+type RecordRows = {
+    label: string;
+    new: { key: string; to: Record<string, unknown> }[];
+    changed: {
+        key: string;
+        changes: { field: string; label: string; from: unknown; to: unknown }[];
+    }[];
+    unchanged: string[];
+    refused: { key: string; why: string }[];
+    /** Content items this site doesn't have, by the row they sit in; the row still saves. */
+    notFound: { key: string; paths: string[] }[];
+};
+
 /** What the server answers for a file: what applying it would change. */
 type Preview = {
     version: number;
+    hasSettings: boolean;
     new: { key: string; label: string; to: unknown }[];
     changed: { key: string; label: string; from: unknown; to: unknown }[];
     unchanged: { key: string; label: string }[];
     unmatched: { key: string; label: string; names: string[] }[];
     leftOut: string[];
+    records: {
+        rows: Record<string, RecordRows>;
+        unmatched: { record: string; names: string[] }[];
+        leftOut: Record<string, string[]>;
+        stamp: string;
+    } | null;
 };
+
+/** The three things a file can hold: the export's choice, named as the page draws it. */
+function scopes() {
+    return [
+        { value: 'settings', label: __('Settings') },
+        { value: 'both', label: __('Settings and records') },
+        { value: 'records', label: __('Records only') },
+    ];
+}
 
 /** A value as a person reads it in the preview. */
 function shown(value: unknown): string {
@@ -38,6 +69,18 @@ function shown(value: unknown): string {
 
     if (typeof value === 'boolean') {
         return value ? __('on') : __('off');
+    }
+
+    if (
+        Array.isArray(value) &&
+        value.every(
+            (one) => typeof one === 'object' && one !== null && 'id' in one,
+        )
+    ) {
+        // Content items travel as {id, path}; a person reads the address.
+        return (value as { id: string; path?: string | null }[])
+            .map((one) => one.path ?? one.id)
+            .join(', ');
     }
 
     if (typeof value === 'object') {
@@ -57,6 +100,8 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
     // A plugin's own link to Import settings leads here with ?import=1, and the sheet opens at once.
     const opened = usePage().url.includes('import=1');
     const [open, setOpen] = useState(opened);
+    const [scope, setScope] = useState('settings');
+    const offersRecords = transfer.records.length > 0;
     const [text, setText] = useState<string | null>(null);
     const [preview, setPreview] = useState<Preview | null>(null);
     const [problem, setProblem] = useState<string | null>(null);
@@ -115,6 +160,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
             const answer = await post(transfer.apply, {
                 json: text,
                 expected_version: preview.version,
+                records_stamp: preview.records?.stamp ?? '',
             });
 
             if (answer.status === 423) {
@@ -124,7 +170,16 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
             }
 
             if (answer.status === 200) {
-                toast.success(__('Settings imported.'));
+                const refused =
+                    (answer.body.records as { refused?: string[] } | undefined)
+                        ?.refused ?? [];
+
+                if (refused.length > 0) {
+                    toast.error(refused.join(' '));
+                } else {
+                    toast.success(__('Settings imported.'));
+                }
+
                 setOpen(false);
                 reset();
                 router.reload();
@@ -144,18 +199,39 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
         }
     };
 
+    const recordsChange = Object.values(preview?.records?.rows ?? {}).some(
+        (rows) => rows.new.length > 0 || rows.changed.length > 0,
+    );
+    const leftOut = [
+        ...(preview?.leftOut ?? []),
+        ...Object.values(preview?.records?.leftOut ?? {}).flat(),
+    ];
     const nothing =
         preview !== null &&
         preview.new.length === 0 &&
-        preview.changed.length === 0;
+        preview.changed.length === 0 &&
+        !recordsChange;
 
     return (
         <>
             {transfer.onPage && (
                 <>
+                    {offersRecords && (
+                        <SelectField
+                            aria-label={__('What the file holds')}
+                            options={scopes()}
+                            value={scope}
+                            onValueChange={setScope}
+                        />
+                    )}
                     <Button asChild variant="secondary" size="sm">
-                        <a href={transfer.export} data-test="settings-export">
-                            {__('Export settings')}
+                        <a
+                            href={`${transfer.export}${offersRecords ? `?include=${scope}` : ''}`}
+                            data-test="settings-export"
+                        >
+                            {scope === 'records' && offersRecords
+                                ? __('Export records')
+                                : __('Export settings')}
                         </a>
                     </Button>
                     <Button
@@ -252,6 +328,78 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                                             .join(', ')}
                                     </p>
                                 </section>
+                                {Object.entries(
+                                    preview.records?.rows ?? {},
+                                ).map(([recordId, rows]) => (
+                                    <section
+                                        key={recordId}
+                                        aria-label={rows.label}
+                                        data-test="records-import-preview"
+                                        className="grid gap-2 border-t pt-4"
+                                    >
+                                        <h3 className="text-body font-medium">
+                                            {rows.label}
+                                        </h3>
+                                        <p className="text-small text-ink-2">
+                                            {__('New')} ({rows.new.length})
+                                            {' · '}
+                                            {__('Changed')} (
+                                            {rows.changed.length}){' · '}
+                                            {__('Unchanged')} (
+                                            {rows.unchanged.length}){' · '}
+                                            {__('Refused')} (
+                                            {rows.refused.length})
+                                        </p>
+                                        {rows.notFound.map((row) => (
+                                            <p
+                                                key={`notfound-${row.key}`}
+                                                className="text-small text-ink-2"
+                                                data-test="records-import-not-found"
+                                            >
+                                                {row.key}:{' '}
+                                                {__(
+                                                    'Not found on this site: :paths',
+                                                    {
+                                                        paths: row.paths.join(
+                                                            ', ',
+                                                        ),
+                                                    },
+                                                )}
+                                            </p>
+                                        ))}
+                                        <ul className="text-small grid gap-1">
+                                            {rows.new.map((row) => (
+                                                <li key={`new-${row.key}`}>
+                                                    <span className="text-ink-2">
+                                                        {__('New')}:
+                                                    </span>{' '}
+                                                    {row.key}
+                                                </li>
+                                            ))}
+                                            {rows.changed.map((row) => (
+                                                <li key={`changed-${row.key}`}>
+                                                    <span className="text-ink-2">
+                                                        {row.key}:
+                                                    </span>{' '}
+                                                    {row.changes
+                                                        .map(
+                                                            (change) =>
+                                                                `${change.label} ${shown(change.from)} → ${shown(change.to)}`,
+                                                        )
+                                                        .join('; ')}
+                                                </li>
+                                            ))}
+                                            {rows.refused.map((row) => (
+                                                <li
+                                                    key={`refused-${row.key}`}
+                                                    className="text-danger"
+                                                >
+                                                    {row.key}: {row.why}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </section>
+                                ))}
                                 {preview.unmatched.length > 0 && (
                                     <Notice
                                         tone="warn"
@@ -270,14 +418,25 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                                         </p>
                                     </Notice>
                                 )}
-                                {preview.leftOut.length > 0 && (
+                                {(preview.records?.unmatched ?? []).length >
+                                    0 && (
+                                    <Notice tone="warn">
+                                        <p>
+                                            {__(
+                                                'Left out, because this plugin has no such records:',
+                                            )}{' '}
+                                            {(preview.records?.unmatched ?? [])
+                                                .map((row) => row.record)
+                                                .join(', ')}
+                                        </p>
+                                    </Notice>
+                                )}
+                                {leftOut.length > 0 && (
                                     <p className="text-caption text-ink-3">
                                         {__(
                                             'Left out: :keys. Secrets never travel in a file.',
                                             {
-                                                keys: preview.leftOut.join(
-                                                    ', ',
-                                                ),
+                                                keys: leftOut.join(', '),
                                             },
                                         )}
                                     </p>

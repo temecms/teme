@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Http\Admin\Settings;
 
 use App\Domain\Plugins\PluginAccess;
+use App\Domain\Plugins\Transfer\PluginRecordFile;
 use App\Domain\Plugins\Transfer\PluginSettingsFile;
 use App\Domain\Plugins\Transfer\PluginSettingsRefused;
 use App\Domain\Settings\Exceptions\StaleSettingsException;
@@ -30,11 +31,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class PluginSettingsTransferController extends Controller
 {
-    public function export(Request $request, string $code, PluginSettingsFile $file): StreamedResponse
+    /**
+     * `include` is what the file holds: `settings` (the default), `both` (Settings and records) or `records` (Records only).
+     */
+    public function export(Request $request, string $code, PluginSettingsFile $file): StreamedResponse|JsonResponse
     {
         abort_unless($request->user()?->can(PluginAccess::MANAGE) === true, 403);
 
-        $exported = $file->export($code);
+        $include = match ($request->string('include')->toString()) {
+            'both' => 'both',
+            'records' => 'records',
+            default => 'settings',
+        };
+
+        try {
+            $exported = $file->export($code, $include);
+        } catch (PluginSettingsRefused $refused) {
+            return response()->json(['message' => $refused->getMessage()], 422);
+        }
 
         abort_if($exported === null, 404);
 
@@ -42,7 +56,7 @@ final class PluginSettingsTransferController extends Controller
             function () use ($exported): void {
                 echo json_encode($exported, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
             },
-            "{$code}-settings.json",
+            $include === 'records' ? "{$code}-records.json" : "{$code}-settings.json",
             ['Content-Type' => 'application/json', 'Cache-Control' => 'no-store'],
         );
     }
@@ -55,7 +69,7 @@ final class PluginSettingsTransferController extends Controller
         $text = $upload !== null && $upload->isValid() ? (string) file_get_contents($upload->getRealPath()) : $request->string('json')->toString();
 
         try {
-            $preview = $file->preview($code, $text);
+            $preview = $file->preview($code, $text, (string) $request->user()->getAuthIdentifier());
         } catch (PluginSettingsRefused $refused) {
             return response()->json(['message' => $refused->getMessage()], 422);
         }
@@ -63,27 +77,45 @@ final class PluginSettingsTransferController extends Controller
         return response()->json($preview, 200, ['Cache-Control' => 'no-store']);
     }
 
-    public function apply(Request $request, string $code, PluginSettingsFile $file, UpdateSettings $update): JsonResponse
+    /**
+     * Checks everything first, so a refusal writes nothing: the records' permission, the settings' version and the records' stamp. Then the settings save, and each record through SavePluginRecord.
+     */
+    public function apply(Request $request, string $code, PluginSettingsFile $file, UpdateSettings $update, PluginRecordFile $records): JsonResponse
     {
         abort_unless($request->user()?->can(PluginAccess::MANAGE) === true, 403);
 
+        $actorId = (string) $request->user()->getAuthIdentifier();
+
         try {
-            $preview = $file->preview($code, $request->string('json')->toString());
-            $update->execute(new UpdateSettingsInput(
-                group: "plugin.{$code}",
-                values: $preview['values'],
-                reset: [],
-                secrets: [],
-                expectedVersion: $request->integer('expected_version'),
-                actorId: (string) $request->user()->getAuthIdentifier(),
-                origin: 'human',
-            ));
+            $preview = $file->preview($code, $request->string('json')->toString(), $actorId);
+
+            if ($preview['records'] !== null) {
+                if ($request->string('records_stamp')->toString() !== $preview['records']['stamp']) {
+                    return response()->json(['message' => __('These records were changed by someone else while you had the file open. Choose the file again.')], 409);
+                }
+
+                $records->assertWritable($code, $actorId, $preview['records']['writes']);
+            }
+
+            if ($preview['hasSettings']) {
+                $update->execute(new UpdateSettingsInput(
+                    group: "plugin.{$code}",
+                    values: $preview['values'],
+                    reset: [],
+                    secrets: [],
+                    expectedVersion: $request->integer('expected_version'),
+                    actorId: $actorId,
+                    origin: 'human',
+                ));
+            }
+
+            $saved = $preview['records'] === null ? ['applied' => 0, 'refused' => []] : $records->apply($code, $preview['records']['writes'], $actorId);
         } catch (PluginSettingsRefused $refused) {
             return response()->json(['message' => $refused->getMessage()], 422);
         } catch (StaleSettingsException) {
             return response()->json(['message' => __('These settings were changed by someone else while you had the file open. Choose the file again.')], 409);
         }
 
-        return response()->json(['applied' => count($preview['values'])]);
+        return response()->json(['applied' => count($preview['values']), 'records' => $saved]);
     }
 }
