@@ -41,6 +41,12 @@ Choose **Choose a theme** and pick one that works. If the theme is yours and was
 
 The banner says the scheduler hasn't run, or when it last did. Scheduled posts, backups and other timed work wait until it does. This banner has no button. Tell whoever runs the server what the banner says, so they can start it.
 
+## What to do when the banner says visitors' addresses are hidden
+
+<!-- banner: VisitorAddressesHidden -->
+
+The banner says a proxy in front of the site passes visitors' addresses along, but Teme doesn't trust that proxy, so every reader looks like the proxy. Comments, sign-in limits and statistics then all see one address. It has no button. Tell whoever runs the server, and give them the banner's words: the setting is `TRUSTED_PROXIES`, in the host's environment, and the site must be deployed again after it is added. The banner goes by itself once the setting is right and a visitor has come in.
+
 ## What to do when the banner says background work is waiting
 
 <!-- banner: QueueWorkerRunning -->

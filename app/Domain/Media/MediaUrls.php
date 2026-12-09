@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Public URLs for a media item's files, built from its recorded paths and the
+ * Public URLs for a media item's files, built from its copies (MediaCopies:
+ * worked out from the item, with what was recorded over them) and the
  * disk's configured URL at the moment of asking — never stored (rule 9). Given
  * the item's ID, a plugin's image service may give the address instead
  * (docs/guides/developers/plugins/image-service.md).
@@ -19,6 +20,23 @@ use App\Domain\Plugins\Images\ImageServices;
 
 final class MediaUrls
 {
+    /**
+     * The thumbnail's URL for a media row, worked out from the item (issue 1012): made when first
+     * shown. Null for anything but a readable image, so a grid draws the type's icon instead.
+     *
+     * @since 1.20.1
+     *
+     * @param  object{id: mixed, file_version: mixed, name: mixed, extension: mixed, kind: mixed, width: mixed, height: mixed, variants: mixed, processing: mixed}  $row
+     */
+    public static function thumbOf(object $row): ?string
+    {
+        if ($row->kind !== 'image' || $row->processing === 'failed') {
+            return null;
+        }
+
+        return self::variant(MediaCopies::forRow($row), 'thumb', (string) $row->id);
+    }
+
     /**
      * The URL of the variant named $key, or null when there is none.
      *

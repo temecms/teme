@@ -1,6 +1,5 @@
 import { Head, Link, router, setLayoutProps, usePoll } from '@inertiajs/react';
 import {
-    ChevronDown,
     ChevronRight,
     CircleCheck,
     RefreshCw,
@@ -15,6 +14,7 @@ import {
     UpdateButton,
     UpdateProgress,
     WithCode,
+    WithSettingsLink,
 } from '@/components/tools/update-progress';
 import {
     Collapsible,
@@ -36,6 +36,10 @@ import type { UpdateRelease, UpdatesPage } from '@/types';
 
 /** How many lines of a release's notes show before "Show all". */
 const NOTE_LINES = 8;
+
+/** How often the page asks again while the site restarts, and how long it keeps asking. */
+const RETRY_SECONDS = 3;
+const RESTART_MINUTES = 10;
 
 /** The settings and commands the page names, typed as they are. */
 const CODES = {
@@ -148,67 +152,6 @@ function outcome(name: string): {
     };
 
     return outcomes[name] ?? { label: name, tone: 'warn' };
-}
-
-/** What an update does, step by step, with each step's service: what the updater's record names. */
-function updateSteps(
-    hostKeepsRestorePoint: boolean,
-): { code: string; title: string; line: string }[] {
-    return [
-        {
-            code: 'deploy',
-            title: hostKeepsRestorePoint
-                ? __('Migrate')
-                : __('Back up and migrate'),
-            line: hostKeepsRestorePoint
-                ? __(
-                      'Migrates the database when it must change. Your host keeps a restore point, so Teme takes no backup first. Teme stays on the old release until this works.',
-                  )
-                : __(
-                      'Takes a backup when the database must change, then migrates it. Teme stays on the old release until this works.',
-                  ),
-        },
-        {
-            code: 'web',
-            title: __('Start the web service'),
-            line: __(
-                'Starts the new web service and waits until it answers with the new version.',
-            ),
-        },
-        {
-            code: 'worker',
-            title: __('Start the worker'),
-            line: __(
-                'Starts the worker that does background jobs on the new release.',
-            ),
-        },
-        {
-            code: 'worker-long',
-            title: __('Start the long-jobs worker'),
-            line: __('The worker for imports and other long tasks.'),
-        },
-        {
-            code: 'scheduler',
-            title: __('Start the scheduler'),
-            line: __(
-                'The part that publishes scheduled posts and runs the nightly work.',
-            ),
-        },
-        {
-            code: 'check',
-            title: __('Check everything'),
-            line: __(
-                'A last look that every part is healthy and the site answers.',
-            ),
-        },
-        {
-            code: 'updater',
-            title: __('Update the updater'),
-            line: __(
-                'The updater switches itself to the new release, so the next update starts from it.',
-            ),
-        },
-    ];
 }
 
 /**
@@ -366,9 +309,9 @@ export default function Updates({
     updaterSeenAt,
     canUpdate,
     siteTimezone,
-    hostKeepsRestorePoint,
     runningWork,
     updateWaitMinutes,
+    cannotRun,
 }: UpdatesPage) {
     setLayoutProps({
         breadcrumbs: [
@@ -380,8 +323,26 @@ export default function Updates({
     const open = update?.status === 'requested' || update?.status === 'running';
     // The update last seen open: only a poll's answer compares against it.
     const watched = useRef<string | null>(open ? update.id : null);
+    // Set while polls fail during an update: the site restarts, the page keeps asking every 3 s (issue 535).
+    const firstFailure = useRef<number | null>(null);
+    const [restarting, setRestarting] = useState<{ gaveUp: boolean } | null>(
+        null,
+    );
+    /** One poll failed: the site is restarting; after ten minutes the page stops asking. */
+    const failed = () => {
+        firstFailure.current ??= Date.now();
+        const gaveUp =
+            Date.now() - firstFailure.current > RESTART_MINUTES * 60_000;
+        setRestarting((now) =>
+            now !== null && now.gaveUp === gaveUp ? now : { gaveUp },
+        );
+
+        if (gaveUp) {
+            stop();
+        }
+    };
     const { start, stop } = usePoll(
-        5000,
+        RETRY_SECONDS * 1000,
         {
             only: [
                 'update',
@@ -393,9 +354,19 @@ export default function Updates({
             ],
             // While the site restarts the proxy answers with its own 404 or the connection
             // fails: keep the last block and poll again, with no error box (issue 328).
-            onHttpException: () => false,
-            onNetworkError: () => false,
+            onHttpException: () => {
+                failed();
+
+                return false;
+            },
+            onNetworkError: () => {
+                failed();
+
+                return false;
+            },
             onSuccess: (visit) => {
+                firstFailure.current = null;
+                setRestarting(null);
                 const seen = (visit.props as { update?: UpdatesPage['update'] })
                     .update;
 
@@ -426,7 +397,6 @@ export default function Updates({
     }, [open, update?.id, start, stop]); // eslint-disable-line react-hooks/exhaustive-deps
     const lastDeployed = deploys.find((run) => run.outcome === 'deployed');
     const top = newer[0] ?? null;
-    const older = newer.slice(1);
     const securityBefore =
         top !== null && !top.security
             ? newer.find((release) => release.security)
@@ -477,6 +447,19 @@ export default function Updates({
                 }
             >
                 <div className="grid gap-4">
+                    {cannotRun !== null && (
+                        <Notice
+                            tone="warn"
+                            role="status"
+                            data-test="updates-cannot-run"
+                        >
+                            <span className="font-medium">
+                                {__('Updates can’t run:')}
+                            </span>{' '}
+                            <WithSettingsLink words={cannotRun} />
+                        </Notice>
+                    )}
+
                     {update !== null && (
                         <UpdateProgress
                             update={update}
@@ -484,7 +467,171 @@ export default function Updates({
                             updaterSeenAt={updaterSeenAt}
                             deploys={deploys}
                             when={when}
+                            restarting={open ? restarting : null}
                         />
+                    )}
+
+                    {runningWork.length > 0 && (
+                        <RunningWork
+                            work={runningWork}
+                            minutes={updateWaitMinutes}
+                        />
+                    )}
+
+                    <Section id="updates-available" title={__('Available')}>
+                        {!running.tagged ? (
+                            <>
+                                <p>{notRelease}</p>
+                                {newest !== null && (
+                                    <p className="text-ink-2">
+                                        {__(
+                                            'The newest release is Teme :version, published :date.',
+                                            {
+                                                version: newest.version,
+                                                date: when(newest.publishedAt),
+                                            },
+                                        )}
+                                    </p>
+                                )}
+                            </>
+                        ) : newest === null ? (
+                            <>
+                                <p>{__('No release has been found yet.')}</p>
+                                {!check.enabled && (
+                                    <p className="text-ink-2">
+                                        {__(
+                                            'Update checks are off, so this list isn’t kept up to date.',
+                                        )}
+                                    </p>
+                                )}
+                            </>
+                        ) : top === null ? (
+                            <>
+                                <p className="flex items-center gap-2">
+                                    <CircleCheck
+                                        aria-hidden="true"
+                                        className="text-ok-ink size-4 shrink-0"
+                                    />
+                                    <span>
+                                        <span className="sr-only">
+                                            {__('All well.')}{' '}
+                                        </span>
+                                        {__(
+                                            'This site runs the newest release it gets.',
+                                        )}
+                                    </span>
+                                </p>
+                                <p className="text-ink-2">
+                                    {__('Teme :version, published :date.', {
+                                        version: newest.version,
+                                        date: when(newest.publishedAt),
+                                    })}
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                {check.error !== null &&
+                                    check.succeededAt !== null && (
+                                        <p className="flex items-start gap-2">
+                                            <span className="flex h-5 items-center">
+                                                <TriangleAlert
+                                                    aria-hidden="true"
+                                                    className="text-warn-ink size-4 shrink-0"
+                                                />
+                                            </span>
+                                            <span>
+                                                {__(
+                                                    'This list is from :date, the last time Teme could read it.',
+                                                    {
+                                                        date: when(
+                                                            check.succeededAt,
+                                                        ),
+                                                    },
+                                                )}
+                                            </span>
+                                        </p>
+                                    )}
+                                <p className="font-semibold">
+                                    {newer.length === 1
+                                        ? __('Teme :version is available', {
+                                              version: top.version,
+                                          })
+                                        : __n(
+                                              ':count release after yours · Teme :version is the newest|:count releases after yours · Teme :version is the newest',
+                                              newer.length,
+                                              { version: top.version },
+                                          )}
+                                </p>
+                                <p className="flex flex-wrap items-center gap-2">
+                                    <Marks release={top} />
+                                    <span className="text-ink-2">
+                                        {__('Published :date', {
+                                            date: when(top.publishedAt),
+                                        })}
+                                    </span>
+                                </p>
+                                {securityBefore !== undefined && (
+                                    <Notice tone="warn">
+                                        {__(
+                                            ':before carries security fixes. Updating to :version brings them too.',
+                                            {
+                                                before: securityBefore.version,
+                                                version: top.version,
+                                            },
+                                        )}
+                                    </Notice>
+                                )}
+                                {top.maintenance && (
+                                    <Notice tone="info">
+                                        {__(
+                                            'This release changes the database in a way the one before can’t run beside. The site must be in maintenance mode while it deploys: see the release’s notes.',
+                                        )}
+                                    </Notice>
+                                )}
+                            </>
+                        )}
+                    </Section>
+
+                    {newer.length > 0 && (
+                        <Section
+                            id="updates-whats-new"
+                            title={__('What’s new')}
+                        >
+                            <div
+                                className="grid gap-6"
+                                data-test="updates-whats-new"
+                            >
+                                {newer.map((release) => (
+                                    <article
+                                        key={release.version}
+                                        className="grid gap-2"
+                                        data-test={`release-${release.version}`}
+                                    >
+                                        <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
+                                            {__('Teme :version', {
+                                                version: release.version,
+                                            })}
+                                            <span className="text-ink-2 font-normal">
+                                                {when(release.publishedAt)}
+                                            </span>
+                                            <Marks release={release} />
+                                        </h3>
+                                        <Notes release={release} />
+                                        {release.url !== null && (
+                                            <p>
+                                                <a
+                                                    href={release.url}
+                                                    className="underline"
+                                                    rel="noreferrer"
+                                                >
+                                                    {__('Read it on GitHub')}
+                                                </a>
+                                            </p>
+                                        )}
+                                    </article>
+                                ))}
+                            </div>
+                        </Section>
                     )}
 
                     <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -631,255 +778,6 @@ export default function Updates({
                         </Section>
                     </div>
 
-                    <Section id="updates-available" title={__('Available')}>
-                        {!running.tagged ? (
-                            <>
-                                <p>{notRelease}</p>
-                                {newest !== null && (
-                                    <p className="text-ink-2">
-                                        {__(
-                                            'The newest release is Teme :version, published :date.',
-                                            {
-                                                version: newest.version,
-                                                date: when(newest.publishedAt),
-                                            },
-                                        )}
-                                    </p>
-                                )}
-                            </>
-                        ) : newest === null ? (
-                            <>
-                                <p>{__('No release has been found yet.')}</p>
-                                {!check.enabled && (
-                                    <p className="text-ink-2">
-                                        {__(
-                                            'Update checks are off, so this list isn’t kept up to date.',
-                                        )}
-                                    </p>
-                                )}
-                            </>
-                        ) : top === null ? (
-                            <>
-                                <p className="flex items-center gap-2">
-                                    <CircleCheck
-                                        aria-hidden="true"
-                                        className="text-ok-ink size-4 shrink-0"
-                                    />
-                                    <span>
-                                        <span className="sr-only">
-                                            {__('All well.')}{' '}
-                                        </span>
-                                        {__(
-                                            'This site runs the newest release it gets.',
-                                        )}
-                                    </span>
-                                </p>
-                                <p className="text-ink-2">
-                                    {__('Teme :version, published :date.', {
-                                        version: newest.version,
-                                        date: when(newest.publishedAt),
-                                    })}
-                                </p>
-                            </>
-                        ) : (
-                            <>
-                                {check.error !== null &&
-                                    check.succeededAt !== null && (
-                                        <p className="flex items-start gap-2">
-                                            <span className="flex h-5 items-center">
-                                                <TriangleAlert
-                                                    aria-hidden="true"
-                                                    className="text-warn-ink size-4 shrink-0"
-                                                />
-                                            </span>
-                                            <span>
-                                                {__(
-                                                    'This list is from :date, the last time Teme could read it.',
-                                                    {
-                                                        date: when(
-                                                            check.succeededAt,
-                                                        ),
-                                                    },
-                                                )}
-                                            </span>
-                                        </p>
-                                    )}
-                                <p className="font-semibold">
-                                    {newer.length === 1
-                                        ? __('Teme :version is available', {
-                                              version: top.version,
-                                          })
-                                        : __n(
-                                              ':count release after yours · Teme :version is the newest|:count releases after yours · Teme :version is the newest',
-                                              newer.length,
-                                              { version: top.version },
-                                          )}
-                                </p>
-                                <p className="flex flex-wrap items-center gap-2">
-                                    <Marks release={top} />
-                                    <span className="text-ink-2">
-                                        {__('Published :date', {
-                                            date: when(top.publishedAt),
-                                        })}
-                                    </span>
-                                </p>
-                                {securityBefore !== undefined && (
-                                    <Notice tone="warn">
-                                        {__(
-                                            ':before carries security fixes. Updating to :version brings them too.',
-                                            {
-                                                before: securityBefore.version,
-                                                version: top.version,
-                                            },
-                                        )}
-                                    </Notice>
-                                )}
-                                {!open && runningWork.length > 0 && (
-                                    <RunningWork
-                                        work={runningWork}
-                                        minutes={updateWaitMinutes}
-                                    />
-                                )}
-                                {top.maintenance && (
-                                    <Notice tone="info">
-                                        {__(
-                                            'This release changes the database in a way the one before can’t run beside. The site must be in maintenance mode while it deploys: see the release’s notes.',
-                                        )}
-                                    </Notice>
-                                )}
-                                <Notes release={top} />
-                                {top.url !== null && (
-                                    <p>
-                                        <a
-                                            href={top.url}
-                                            className="underline"
-                                            rel="noreferrer"
-                                        >
-                                            {__('Read it on GitHub')}
-                                        </a>
-                                    </p>
-                                )}
-                                {older.length > 0 && (
-                                    <div className="grid gap-2">
-                                        <p className="text-ink-2">
-                                            {__('Also after yours')}
-                                        </p>
-                                        {older.map((release) => (
-                                            <Collapsible
-                                                key={release.version}
-                                                className="border-line rounded-md border"
-                                            >
-                                                <CollapsibleTrigger className="group focus-visible:ring-ring flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-start outline-none focus-visible:ring-2">
-                                                    <span className="flex-1">
-                                                        {__(
-                                                            'Teme :version · Published :date',
-                                                            {
-                                                                version:
-                                                                    release.version,
-                                                                date: when(
-                                                                    release.publishedAt,
-                                                                ),
-                                                            },
-                                                        )}
-                                                    </span>
-                                                    <ChevronDown
-                                                        aria-hidden="true"
-                                                        className="size-4 shrink-0 group-data-[state=open]:rotate-180"
-                                                    />
-                                                </CollapsibleTrigger>
-                                                <CollapsibleContent className="grid gap-3 px-3 pb-3">
-                                                    <Marks release={release} />
-                                                    <Notes release={release} />
-                                                </CollapsibleContent>
-                                            </Collapsible>
-                                        ))}
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </Section>
-
-                    <div className="grid items-start gap-4 lg:grid-cols-2">
-                        <Section
-                            id="updates-does"
-                            title={__('What Update does')}
-                        >
-                            <p className="text-small text-ink-2">
-                                {__(
-                                    'An update is a new image. Teme never changes code on a running server. These are the steps, in order:',
-                                )}
-                            </p>
-                            <ol
-                                aria-label={__('Steps of the update')}
-                                className="grid gap-3"
-                            >
-                                {updateSteps(hostKeepsRestorePoint).map(
-                                    (step, at) => (
-                                        <li
-                                            key={step.code}
-                                            className="flex items-start gap-3"
-                                        >
-                                            <span
-                                                aria-hidden="true"
-                                                className="bg-surface-3 text-caption text-ink-2 grid size-6 shrink-0 place-items-center rounded-full font-semibold"
-                                            >
-                                                {at + 1}
-                                            </span>
-                                            <span className="grid min-w-0 gap-1">
-                                                <span className="font-semibold">
-                                                    {step.title}{' '}
-                                                    <Code>{step.code}</Code>
-                                                </span>
-                                                <span className="text-small text-ink-2">
-                                                    {step.line}
-                                                </span>
-                                            </span>
-                                        </li>
-                                    ),
-                                )}
-                            </ol>
-                        </Section>
-                        <Section
-                            id="updates-settings"
-                            title={__('Settings this needs')}
-                        >
-                            <ul className="grid gap-3">
-                                {neededSettings(
-                                    check.enabled,
-                                    running.channelSet,
-                                ).map((setting) => (
-                                    <li
-                                        key={setting.name}
-                                        className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1"
-                                    >
-                                        <span className="grid min-w-0 flex-1 basis-60 gap-1">
-                                            <Code>{setting.name}</Code>
-                                            <span className="text-small text-ink-2">
-                                                {setting.line}
-                                            </span>
-                                        </span>
-                                        {setting.set !== null && (
-                                            <StatusPill
-                                                tone={
-                                                    setting.set ? 'ok' : 'warn'
-                                                }
-                                            >
-                                                {setting.set
-                                                    ? __('Set')
-                                                    : __('Not set')}
-                                            </StatusPill>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className="text-small text-ink-2">
-                                {__(
-                                    'The host sets these in the environment. Teme shows only whether each is set, never its value.',
-                                )}
-                            </p>
-                        </Section>
-                    </div>
-
                     <section
                         aria-labelledby="updates-deploys"
                         className="text-body grid gap-3"
@@ -968,6 +866,44 @@ export default function Updates({
                             </ul>
                         )}
                     </section>
+
+                    <Section
+                        id="updates-settings"
+                        title={__('Settings this needs')}
+                    >
+                        <ul className="grid gap-3">
+                            {neededSettings(
+                                check.enabled,
+                                running.channelSet,
+                            ).map((setting) => (
+                                <li
+                                    key={setting.name}
+                                    className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1"
+                                >
+                                    <span className="grid min-w-0 flex-1 basis-60 gap-1">
+                                        <Code>{setting.name}</Code>
+                                        <span className="text-small text-ink-2">
+                                            {setting.line}
+                                        </span>
+                                    </span>
+                                    {setting.set !== null && (
+                                        <StatusPill
+                                            tone={setting.set ? 'ok' : 'warn'}
+                                        >
+                                            {setting.set
+                                                ? __('Set')
+                                                : __('Not set')}
+                                        </StatusPill>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="text-small text-ink-2">
+                            {__(
+                                'The host sets these in the environment. Teme shows only whether each is set, never its value.',
+                            )}
+                        </p>
+                    </Section>
 
                     <Collapsible
                         className="bg-surface shadow-raised rounded-lg"

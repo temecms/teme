@@ -39,7 +39,7 @@ final class PreferencesController extends Controller
         // them. The notice choices are drawn apart, on Account › Notifications.
         $fields = array_values(array_map(
             fn (PreferenceDefinition $definition): array => $definition->toField(),
-            array_filter($registry->all(), fn (PreferenceDefinition $definition): bool => $definition->type !== 'list' && ! str_starts_with($definition->key, NoticePreferences::PREFIX)),
+            array_filter($registry->all(), fn (PreferenceDefinition $definition): bool => ! in_array($definition->type, ['list', 'string'], true) && ! str_starts_with($definition->key, NoticePreferences::PREFIX)),
         ));
 
         return Inertia::render('account/preferences', [

@@ -177,7 +177,7 @@ it('makes the icon sizes as PNG files, and links them as PNG with the size they 
 
     expect($variants['icon-32']['path'])->toEndWith('-icon-32.png')
         ->and($variants['icon-180']['path'])->toEndWith('-icon-180.png')
-        ->and($variants['w320']['path'])->toEndWith('.webp')
+        ->and($variants['thumb']['path'])->toEndWith('.webp')
         ->and(Storage::disk('media')->get($variants['icon-180']['path']))->toStartWith("\x89PNG")
         ->and($html)->toContain('type="image/png"')
         ->and($html)->not->toContain('type="image/webp"')

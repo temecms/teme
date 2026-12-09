@@ -31,7 +31,9 @@ use App\Domain\Import\PluginData\PluginDataLists;
 use App\Domain\Import\PluginData\PluginDataReport;
 use App\Domain\Import\Source\SourceReaders;
 use App\Domain\Import\Tracking\ImportRunJobs;
+use App\Domain\Import\Tracking\PhaseLog;
 use App\Domain\Plugins\Readers\ImportReaders;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ImportScreen
@@ -263,6 +265,112 @@ final readonly class ImportScreen
     }
 
     /**
+     * Returns the timeline of the import a run belongs to (issue 988): the four figures over the whole import, then a block for each run, the picture pass first when there is one, each with its steps, their durations and, for the running step, how far it has got and the time left; and the table of both runs with a file for each and for the whole. Null when Teme has no such run.
+     *
+     * @return array{figures: array{imported: int, warnings: int, failed: int, left: array{state: string, seconds: int|null}}, blocks: list<array{id: string, title: string, runLabel: string, state: string, stateLabel: string, seconds: int, stopMessage: string|null, waiting: int|null, steps: list<array{key: string, label: string, state: string, seconds: int|null, done: int|null, total: int|null, secondsLeft: int|null, estimating: bool}>}>, whole: array{runs: list<array{id: string, label: string, state: string, stateLabel: string, counts: array{created: int, updated: int, skipped: int, failed: int, warnings: int}, href: string}>, everything: string, attention: string}}|null
+     */
+    public function timeline(string $runId): ?array
+    {
+        $run = ImportRun::query()->find($runId);
+
+        if ($run === null) {
+            return null;
+        }
+
+        $anchor = $run->kind === ImportRunKind::MediaPass && $run->follows_run_id !== null ? (ImportRun::query()->find($run->follows_run_id) ?? $run) : $run;
+        $pass = $anchor->kind === ImportRunKind::MediaPass ? null : $this->runs->passOf((string) $anchor->id);
+        $ordered = array_values(array_filter([$pass, $anchor]));
+        $now = CarbonImmutable::now();
+        $waiting = $pass === null ? null : ($this->picturePass($anchor)['waiting'] ?? null);
+
+        $blocks = [];
+        $rows = [];
+        $figures = ['imported' => 0, 'warnings' => 0, 'failed' => 0];
+        $left = ['state' => 'none', 'seconds' => null];
+
+        foreach ($ordered as $each) {
+            $counts = $this->counts($each);
+            $figures['imported'] += $counts['created'] + $counts['updated'];
+            $figures['warnings'] += $counts['warnings'];
+            $figures['failed'] += $counts['failed'];
+
+            $steps = $this->timelineSteps($each, $now);
+            $at = collect($steps)->firstWhere('state', 'now');
+
+            if ($each->state === ImportRunState::Running && $at !== null) {
+                $left = ['state' => $at['secondsLeft'] === null ? 'working-out' : 'time', 'seconds' => $at['secondsLeft']];
+            }
+
+            $label = self::runLabel($each);
+            $blocks[] = [
+                'id' => (string) $each->id,
+                'title' => match (true) {
+                    $each->kind === ImportRunKind::MediaPass => 'Pictures',
+                    ($each->choices['media'] ?? null) === 'later' => 'Articles',
+                    default => $each->kind->label(),
+                },
+                'runLabel' => $label,
+                'state' => $each->state->value,
+                'stateLabel' => $each->state->label(),
+                'seconds' => max(0, ($each->ended_at ?? $now)->getTimestamp() - $each->started_at->getTimestamp()),
+                'stopMessage' => $each->stop_message,
+                'waiting' => $each->kind === ImportRunKind::MediaPass ? $waiting : null,
+                'steps' => $steps,
+            ];
+            $rows[] = [
+                'id' => (string) $each->id,
+                'label' => $label,
+                'state' => $each->state->value,
+                'stateLabel' => $each->state->label(),
+                'counts' => $counts,
+                'href' => route('tools.importer.download', ['run' => (string) $each->id, 'file' => 'everything'], false),
+            ];
+        }
+
+        return [
+            'figures' => [...$figures, 'left' => $left],
+            'blocks' => $blocks,
+            'whole' => [
+                'runs' => $rows,
+                'everything' => route('tools.importer.download', ['run' => (string) $anchor->id, 'file' => 'whole'], false),
+                'attention' => route('tools.importer.download', ['run' => (string) $anchor->id, 'file' => 'whole-attention'], false),
+            ],
+        ];
+    }
+
+    /**
+     * A run's steps for the timeline: each with what its phase log says of it.
+     *
+     * @return list<array{key: string, label: string, state: string, seconds: int|null, done: int|null, total: int|null, secondsLeft: int|null, estimating: bool}>
+     */
+    private function timelineSteps(ImportRun $run, CarbonImmutable $now): array
+    {
+        $log = PhaseLog::entries($run->phase_log);
+        $rows = [];
+
+        foreach ($this->steps($run) as $step) {
+            $entries = array_values(array_filter($log, fn (array $entry): bool => $entry['phase'] === $step['key']));
+            $state = $step['state'] === 'now' && $run->state !== ImportRunState::Running ? 'stopped' : $step['state'];
+            $open = $state === 'now' ? ($entries === [] ? null : $entries[array_key_last($entries)]) : null;
+            $seconds = $entries === [] ? null : array_sum(array_map(fn (array $entry): int => PhaseLog::seconds($entry, $now), $entries));
+            $left = $open === null ? null : PhaseLog::secondsLeft($open, $now);
+
+            $rows[] = [
+                'key' => $step['key'],
+                'label' => $step['label'],
+                'state' => $state,
+                'seconds' => $state === 'next' ? null : $seconds,
+                'done' => $open === null || $open['total'] === null ? null : $open['done'],
+                'total' => $open['total'] ?? null,
+                'secondsLeft' => $left,
+                'estimating' => $open !== null && $open['total'] !== null && $left === null,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * Returns the ID of the site a run belongs to, or null when Teme has no such run.
      */
     public function sourceOf(string $runId): ?string
@@ -471,11 +579,75 @@ final readonly class ImportScreen
     {
         yield "type,wordpress_id,outcome,teme_type,teme_id,messages\n";
 
+        yield from $this->rowsOf([$runId => null], $attentionOnly);
+    }
+
+    /**
+     * Yields the whole import's file: the same lines with a last column, the run each came from, for the articles' run and the picture pass after it (issue 988).
+     *
+     * @return iterable<string>
+     */
+    public function wholeLines(string $sourceId, bool $attentionOnly, ?string $runId = null): iterable
+    {
+        yield "type,wordpress_id,outcome,teme_type,teme_id,messages,run\n";
+
+        yield from $this->rowsOf($this->wholeImport($sourceId, $runId)['labels'] ?? [], $attentionOnly);
+    }
+
+    /**
+     * The site's latest full import (or the one a run belongs to) and the picture pass that follows it, which together are its whole import; their rows are the map's own, where each object keeps the outcome of the last run to touch it, so both runs' rows merge by kind and ID with the latest outcome.
+     *
+     * @return array{runs: list<string>, labels: array<string, string>}|null
+     */
+    public function wholeImport(string $sourceId, ?string $runId = null): ?array
+    {
+        $latest = $runId === null ? $this->runs->latest($sourceId) : ImportRun::query()->where('source_id', $sourceId)->find($runId);
+
+        if ($latest !== null && $latest->kind === ImportRunKind::MediaPass && $latest->follows_run_id !== null) {
+            $latest = ImportRun::query()->find($latest->follows_run_id);
+        }
+
+        if ($latest === null) {
+            return null;
+        }
+
+        $pass = $this->runs->passOf((string) $latest->id);
+        $labels = [(string) $latest->id => self::runLabel($latest)];
+
+        if ($pass !== null) {
+            $labels[(string) $pass->id] = self::runLabel($pass);
+        }
+
+        return ['runs' => array_keys($labels), 'labels' => $labels];
+    }
+
+    /**
+     * What a run's own file is called: "Articles run" for an import that left its pictures for a pass, "Pictures run" for the pass.
+     */
+    private static function runLabel(ImportRun $run): string
+    {
+        return match (true) {
+            $run->kind === ImportRunKind::MediaPass => 'Pictures run',
+            ($run->choices['media'] ?? null) === 'later' => 'Articles run',
+            default => 'Import run',
+        };
+    }
+
+    /**
+     * The lines of the objects and run messages of the given runs, each run's label in a last column when labels are given.
+     *
+     * @param  array<string, string|null>  $runs  run ID => label, or null for no last column
+     *
+     * @return iterable<string>
+     */
+    private function rowsOf(array $runs, bool $attentionOnly): iterable
+    {
+        $ids = array_map(strval(...), array_keys($runs));
         $after = '';
 
         while (true) {
             $batch = DB::table('import_map')
-                ->where('run_id', $runId)
+                ->whereIn('run_id', $ids)
                 ->where('id', '>', $after)
                 ->when($attentionOnly, fn ($query) => $query->where(fn ($either) => $either
                     ->where('outcome', ImportOutcome::Failed->value)
@@ -495,28 +667,37 @@ final readonly class ImportScreen
             }
 
             foreach ($batch as $row) {
-                yield implode(',', array_map(self::cell(...), [
+                $cells = [
                     (string) $row->object_type,
                     (string) $row->object_id,
                     (string) $row->outcome,
                     (string) $row->teme_type,
                     (string) $row->teme_id,
                     implode(' | ', $words[(string) $row->id] ?? []),
-                ]))."\n";
+                ];
+                $label = $runs[(string) $row->run_id] ?? null;
+
+                if ($label !== null) {
+                    $cells[] = $label;
+                }
+
+                yield implode(',', array_map(self::cell(...), $cells))."\n";
             }
 
             $after = (string) $batch->last()->id;
         }
 
-        foreach (DB::table('import_messages')->where('run_id', $runId)->whereNull('map_id')->orderBy('created_at')->orderBy('id')->pluck('message') as $message) {
-            yield 'run,,,,,'.self::cell((string) $message)."\n";
+        foreach (DB::table('import_messages')->whereIn('run_id', $ids)->whereNull('map_id')->orderBy('created_at')->orderBy('id')->get(['run_id', 'message']) as $message) {
+            $label = $runs[(string) $message->run_id] ?? null;
+
+            yield 'run,,,,,'.self::cell((string) $message->message).($label === null ? '' : ','.self::cell($label))."\n";
         }
     }
 
     /**
      * Returns the name of a report file, `import-{host}-{Y-m-d}.csv` (or `…-attention.csv`) by the day the import started in UTC; null when Teme has no such import.
      */
-    public function fileName(string $runId, bool $attentionOnly): ?string
+    public function fileName(string $runId, bool $attentionOnly, bool $whole = false): ?string
     {
         $run = ImportRun::query()->with('source')->find($runId);
 
@@ -524,7 +705,7 @@ final readonly class ImportScreen
             return null;
         }
 
-        return 'import-'.self::host($run->source->address).'-'.$run->started_at->utc()->format('Y-m-d').($attentionOnly ? '-attention' : '').'.csv';
+        return 'import-'.self::host($run->source->address).'-'.$run->started_at->utc()->format('Y-m-d').($whole ? '-whole' : '').($attentionOnly ? '-attention' : '').'.csv';
     }
 
     /**

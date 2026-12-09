@@ -18,6 +18,7 @@ namespace App\Domain\Media\Operations;
 use App\Domain\Cache\PageTags;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
 use App\Domain\Support\Operations\BaseOperation;
@@ -84,8 +85,13 @@ final class UpdateMediaDetails extends BaseOperation
         }
 
         if ($focusMoved && $media->isImage()) {
-            $media->processing = 'pending';
-            GenerateMediaVariants::dispatch($media->id, $media->file_version, JobActor::of($input->actorId()))->afterCommit();
+            // Where copies are made on request, only the ones that exist are remade at the new focal point.
+            $keys = MediaCopies::onDemand() ? array_keys((array) $media->variants) : null;
+
+            if ($keys === null || $keys !== []) {
+                $media->processing = MediaCopies::onDemand() ? $media->processing : 'pending';
+                GenerateMediaVariants::dispatch($media->id, $media->file_version, JobActor::of($input->actorId()), null, $keys)->afterCommit();
+            }
         }
 
         $shownChanged = $media->isDirty();

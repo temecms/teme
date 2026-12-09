@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.20.1] — 2026-12-09
+
+Moving large sites. What a 24,500-picture, 14,700-post import taught. The contracts stay at 1.20.0.
+
+### Changed
+
+- **Picture copies are made when first needed.** A resized copy of an image is made the first time a page asks for it, then kept as a file the web server serves. Uploads no longer queue every size, and an import queues none, so a large import no longer leaves tens of thousands of conversions waiting. Originals are never changed (#1012).
+- **"Copies in"** on Settings › Media chooses WebP (the default) or the original's format, and AVIF where the server can make it. **Regenerate copies** on the same page remakes existing copies, with progress, Stop and Carry on, and `teme:media:regenerate` runs it from the console (#1012).
+- **The media library never shows "Preparing…".** Every tile shows its thumbnail, made on first view, or the file type's icon (#17).
+- **Lists number every page.** The pager numbers pages up to the last, with first, last, the pages beside the current one and gaps; a **Go to** box takes you to any page; and "1 to 20 of 14,717" shows on the left. Unfiltered posts and comments show their exact total, and a filtered list counts to "100,000+" (#1000).
+- **Tools › Updates, rebuilt.** The update's card, a step bar from backup to health checks, the notes of every release the update brings, the work still running, the site and its deploy history, and how to update by hand. A banner says when an update can't run, such as without a Dokploy API key, and links the setting (#1002).
+- **The Updates page survives the restart.** While the site restarts mid-update, the page says so, reconnects by itself and carries on from the step it reached, instead of freezing (#535).
+- **The import page is a timeline.** Four cards (imported, with warnings, failed, time left), then every run with each step and how long it took. The running step shows its count, what's left, the time left and how many posts still show pictures from the old site. One report covers the whole import, with a download per run, a whole-import download and a needs-attention download (#988, #991).
+
+### Added
+
+- **Update notices.** People who can update see a notice on Home when a release is out, which they can hide until the next one; a security release can't be hidden. The bell gets one entry per release, and Tools › Updates shows a count in the menu. Account › Notifications can turn the entry off or add email (#1002).
+- **A file's address.** The media details panel shows the file's public address with a Copy button (#1007).
+- **Visitors' addresses behind a proxy.** When a proxy Teme doesn't trust hides visitors' addresses, Tools › Status and the first-run page say which line to add (`TRUSTED_PROXIES=private,cloudflare`). An import whose comments nearly all carry one private address says WordPress kept the proxy's address, not the visitors' (#994).
+
+### Database
+
+- Two migrations, both adding: the `media_regenerations` table, and a `phase_log` column on `import_runs` (empty by default). No existing data changes.
+
 ## [1.20.0] — 2026-12-08
 
 Sockets plugins asked for while being built. The contracts are at 1.20.0.

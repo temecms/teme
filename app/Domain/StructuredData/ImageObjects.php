@@ -16,6 +16,7 @@ namespace App\Domain\StructuredData;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Plugins\Images\ImageServices;
 use Illuminate\Support\Facades\DB;
 
@@ -35,18 +36,18 @@ final readonly class ImageObjects
     public function for(string $mediaId): ?array
     {
         app(RenderRecord::class)->tag(PageTags::media($mediaId));
-        $media = DB::table('media')->where('id', $mediaId)->where('kind', 'image')->whereNull('deleted_at')->first(['variants', 'caption', 'credit']);
+        $media = DB::table('media')->where('id', $mediaId)->where('kind', 'image')->whereNull('deleted_at')->first(['id', 'kind', 'variants', 'caption', 'credit', 'file_version', 'name', 'extension', 'width', 'height']);
 
         if ($media === null) {
             return null;
         }
 
-        $variants = (array) json_decode((string) $media->variants, true);
+        $variants = MediaCopies::forRow($media);
         $widest = null;
         $widestKey = '';
 
         foreach ($variants as $key => $variant) {
-            if (preg_match('/^w\d+$/', (string) $key) === 1 && is_array($variant) && is_string($variant['path'] ?? null) && (int) ($variant['width'] ?? 0) > (int) ($widest['width'] ?? 0)) {
+            if (preg_match('/^w\d+$/', (string) $key) === 1 && $variant['width'] > ($widest['width'] ?? 0)) {
                 $widest = $variant;
                 $widestKey = (string) $key;
             }
@@ -61,7 +62,7 @@ final readonly class ImageObjects
         $crops = [];
 
         foreach (self::CROPS as $key) {
-            if (is_array($variants[$key] ?? null) && is_string($variants[$key]['path'] ?? null)) {
+            if (isset($variants[$key])) {
                 $crops[] = url($images->address($mediaId, $key, $variants[$key]['path']));
             }
         }
@@ -72,7 +73,7 @@ final readonly class ImageObjects
                 'url' => $url,
                 'contentUrl' => $url,
                 'width' => (int) $widest['width'],
-                'height' => (int) ($widest['height'] ?? 0),
+                'height' => $widest['height'],
                 'caption' => $media->caption,
                 'creditText' => $media->credit,
             ],

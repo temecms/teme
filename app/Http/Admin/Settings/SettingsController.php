@@ -40,7 +40,7 @@ use App\Domain\Settings\Queries\SettingsPageSections;
 use App\Domain\Settings\Queries\SettingsPanels;
 use App\Domain\Settings\SettingsPlacement;
 use App\Domain\Settings\SettingsRegistry;
-use App\Domain\Updates\Updater\PlatformCheck;
+use App\Domain\Updates\Queries\UpdaterRefusal;
 use App\Domain\Updates\Updater\UpdaterPlatforms;
 use App\Domain\Updates\UpdatesSettings;
 use App\Http\Admin\PermissionLabels;
@@ -131,7 +131,7 @@ final class SettingsController extends Controller
             'pluginScripts' => $this->pluginScripts($registry, SettingsPlacement::groupShownOn($page), $data['values'], $request),
             // One sentence above the form when something needs the person: on Updates, that no installed driver has the
             // name TEME_UPDATER_PLATFORM gives, or why the updater can't use its host. Null on every other page.
-            'notice' => $page === UpdatesSettings::GROUP ? self::updatesNotice(app(UpdaterPlatforms::class), app(PlatformCheck::class)->sentence()) : null,
+            'notice' => $page === UpdatesSettings::GROUP ? app(UpdaterRefusal::class)->sentence() : null,
             // A plugin's page names its plugin, for the mark after the title; null on core's.
             'plugin' => $this->pluginName($registry, SettingsPlacement::groupShownOn($page)),
             // View only: who may change this group, for the banner; null for someone who may.
@@ -225,24 +225,6 @@ final class SettingsController extends Controller
         if ($page === UpdatesSettings::GROUP) {
             app(UpdaterPlatforms::class)->learn();
         }
-    }
-
-    /**
-     * The sentence Settings › Updates says above its form: that no installed driver has the name the server gives
-     * (naming the ones that are), else the driver's own sentence from its last check.
-     */
-    private static function updatesNotice(UpdaterPlatforms $platforms, ?string $sentence): ?string
-    {
-        if ($platforms->unknown()) {
-            $names = $platforms->names();
-
-            return $names === []
-                ? __('TEME_UPDATER_PLATFORM names “:name”, and this site has no updater driver installed.', ['name' => (string) $platforms->shown()])
-                : __('TEME_UPDATER_PLATFORM names “:name”, but no installed driver has that name. The installed drivers are :names.', ['name' => (string) $platforms->shown(), 'names' => implode(', ', $names)]);
-        }
-
-        // The driver's sentence is in English; each viewer reads it in their own language.
-        return $sentence === null ? null : __($sentence);
     }
 
     /**

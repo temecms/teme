@@ -2102,7 +2102,6 @@ export default function ContentIndex(page: ContentIndexPage) {
                 footer={
                     <NumberedPager
                         pages={page.paging}
-                        perPage={perPage}
                         href={(query) =>
                             contentIndex(
                                 { type: page.type },

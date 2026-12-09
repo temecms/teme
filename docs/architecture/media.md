@@ -5,7 +5,7 @@ How files arrive, how images are prepared for readers, how editors find and desc
 ## The rules this follows
 
 - **Media is referenced by ID**, never by path or URL (rule 9). URLs are built at render time from the storage configuration.
-- **No request does image work.** An upload stores the original and returns; the resized copies are made on the queue.
+- **An upload does no image work.** It stores the original and returns. A resized copy is made the first time a reader asks for it, then kept as a file the web server serves (*Copies made when first asked for*); the queue warms the few copies every image needs.
 - **Nothing lists a storage folder.** What exists is recorded in the database: the original's path and every variant's path are on the item's row. An architecture test forbids listing calls in `app/`.
 - **Every change is an Operation** (rule 1), including the queue's: the job does the image work, then records it through an Operation.
 - **Files are never executable.** A stored file's extension comes from its detected type — the uploaded name can only choose among that type's own extensions — and only the types below are accepted.
@@ -109,6 +109,16 @@ The image library is **Intervention Image 4**, the current major version (decisi
 4. When the job's last attempt fails, it records `failed` with the error, through the same Operation. The library shows it on the tile, with *Retry*, which is `RequestMediaProcessing`.
 
 The job runs as the person who caused it. The regeneration command runs as the operator, in its own process, because a queue worker never binds the operator (`docs/architecture/operations.md`, *The operator*).
+
+### Copies made when first asked for (1.20.1)
+
+A site that imports 24,000 pictures used to queue every width of every picture at once: about 100,000 conversions, and hours of "Preparing…". Since 1.20.1 a copy is made when it is first needed (issue 1012).
+
+- **Addresses are worked out, not looked up.** `ImageMarkup` and `MediaUrls` compute each copy's address from the item, its file version, the size key and the extension of the "Copies in" setting (WebP by default, or the original's format; AVIF only where the `ImageEngine` encodes it). A page names every size before any copy exists, so the page cache holds nothing that goes stale.
+- **The web server serves what exists.** nginx's media rule is `try_files $uri @make_copy`: a missing file is handed to `MediaCopyController` (public, outside the session). It finds the item, refuses an unknown key or an old version with 404, takes a per-copy lock so fifty readers make one file, checks the file again, makes it with the same `ImageEngine` code the job uses, and records it through `RecordMediaVariants` as the operator. The answer carries `Cache-Control: public, max-age=31536000, immutable`; the next request never reaches PHP.
+- **A time budget.** Making a copy has 6 seconds, judged before encoding from the original's pixels. Over the budget, or past the lock's wait, the controller queues `GenerateMediaVariants` for that key alone and answers with the widest copy that already exists, or `503` with `Retry-After` when there is none; never the original, which is private. Both answers are `no-store`.
+- **What still goes on the queue.** An upload queues a warm-up: the admin `thumb` and the most-used content width. An import queues nothing. Site icons and the default share image keep their eager queue, being few and fixed. On object storage, where nginx never sees the request, copies stay made on the queue as before.
+- **Regenerate copies.** `RegenerateMediaCopies` (permission to change the Media settings, with a confirmed password) records a run in `media_regenerations` and queues batches of 200 items. Each batch deletes an item's copies and empties its map through `RecordMediaVariants`, then queues the warm-up. A card on Settings › Media shows how far it is, with Stop and Carry on; `teme:media:regenerate` runs it from the console. Changing "Copies in" touches no existing copy until a regeneration runs.
 
 ### The share images
 

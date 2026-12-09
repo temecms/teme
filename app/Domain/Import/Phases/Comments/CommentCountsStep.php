@@ -2,7 +2,8 @@
 
 /**
  * After the comments phase, every item's comment counts, conversations and
- * last comment rebuilt once from the rows (I-273), never per comment.
+ * last comment rebuilt once from the rows (I-273), never per comment; and
+ * the run's note when its comments all carry one proxy's address (issue 994).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -52,6 +53,8 @@ final readonly class CommentCountsStep implements StepPhase
 
         app(RebuildCommentStats::class)->execute(new RebuildCommentStatsInput($context->actorId()));
 
-        return StepResult::done();
+        $note = OneAddressNote::for($context->runId);
+
+        return StepResult::done($note === null ? [] : [$note]);
     }
 }

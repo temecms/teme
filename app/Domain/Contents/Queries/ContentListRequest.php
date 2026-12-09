@@ -52,7 +52,7 @@ final readonly class ContentListRequest
         public bool $withComments = false,
         /** One of the site's languages, by its tag: its items only (I-3360). Anything else is ignored. */
         public ?string $language = null,
-        /** The page asked for by number, 1 to ListPages::CAP; a cursor wins over it (I-3421). */
+        /** The page asked for by number, 1 to the last numbered page (ListPages::lastPage); a cursor wins over it (I-3421). */
         public int $page = 1,
         /**
          * The plugins' list filters the address names: each plugin table, the column read and the

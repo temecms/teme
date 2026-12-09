@@ -142,8 +142,8 @@ final class ContentList
         // tab's count; a narrowed one is counted up to the cap, on every page.
         $tabs = $this->tabs($request->type, $request->viewerId);
         $exactTotal = $filtered ? null : (int) collect($tabs)->firstWhere('key', $tab)['count'];
-        $cappedCount = $filtered ? ListPages::count($query, $perPage) : 0;
-        $pageNumber = $cursor === null ? ListPages::requested($request->page) : null;
+        $cappedCount = $filtered ? ListPages::count($query) : 0;
+        $pageNumber = $cursor === null ? ListPages::within(ListPages::requested($request->page, $perPage), ($exactTotal ?? 0) > 0 ? $exactTotal : ($filtered ? $cappedCount : null), $perPage) : null;
 
         if ($cursor !== null) {
             $operator = $scanDirection === 'asc' ? '>' : '<';
@@ -697,7 +697,7 @@ final class ContentList
             return [];
         }
 
-        $items = DB::table('media')->whereIn('id', $uses->pluck('id')->unique()->values()->all())->get(['id', 'title', 'variants'])->keyBy('id');
+        $items = DB::table('media')->whereIn('id', $uses->pluck('id')->unique()->values()->all())->get(['id', 'kind', 'title', 'variants', 'processing', 'file_version', 'name', 'extension', 'width', 'height'])->keyBy('id');
         $images = [];
 
         foreach ($uses as $contentId => $use) {
@@ -707,7 +707,7 @@ final class ContentList
                 $images[(string) $contentId] = [
                     'id' => (string) $item->id,
                     'title' => (string) $item->title,
-                    'thumbUrl' => MediaUrls::variant((array) json_decode((string) $item->variants, true), mediaId: (string) $item->id),
+                    'thumbUrl' => MediaUrls::thumbOf($item),
                     'alt' => $use['alt'] ?? null,
                     'decorative' => (bool) ($use['decorative'] ?? false),
                 ];

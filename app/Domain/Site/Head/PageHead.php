@@ -21,6 +21,7 @@ use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\LinkResolver;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\Rules\CanonicalChoice;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\Seo\PluginPageTitle;
 use App\Domain\Seo\SocialCards;
@@ -351,25 +352,25 @@ final class PageHead
         }
 
         app(RenderRecord::class)->tag(PageTags::media($id));
-        $media = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->first(['id', 'alt', 'variants']);
+        $media = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->first(['id', 'kind', 'alt', 'variants', 'file_version', 'name', 'extension', 'width', 'height']);
 
         if ($media === null) {
             return null;
         }
 
-        $variants = (array) json_decode((string) $media->variants, true);
-        $card = is_array($variants['social'] ?? null);
-        $variant = $card ? $variants['social'] : null;
+        $variants = MediaCopies::forRow($media);
+        $card = isset($variants['social']);
+        $variant = $variants['social'] ?? null;
         $key = 'social';
 
         if ($variant === null) {
-            $widths = array_filter($variants, fn (mixed $file, string|int $key): bool => is_array($file) && preg_match('/^w\d+$/', (string) $key) === 1, ARRAY_FILTER_USE_BOTH);
-            uasort($widths, fn (array $a, array $b): int => (int) ($b['width'] ?? 0) <=> (int) ($a['width'] ?? 0));
+            $widths = array_filter($variants, fn (array $file, string|int $key): bool => preg_match('/^w\d+$/', (string) $key) === 1, ARRAY_FILTER_USE_BOTH);
+            uasort($widths, fn (array $a, array $b): int => $b['width'] <=> $a['width']);
             $variant = $widths === [] ? null : reset($widths);
             $key = (string) array_key_first($widths);
         }
 
-        if (! is_array($variant) || ! is_string($variant['path'] ?? null)) {
+        if ($variant === null) {
             return null;
         }
 

@@ -15,6 +15,7 @@ namespace App\Domain\Import\Operations;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
+use App\Domain\Import\Operations\Concerns\LogsPhases;
 use App\Domain\Import\Operations\Concerns\TalliesRuns;
 use App\Domain\Import\Operations\Input\FinishImportRunInput;
 use App\Domain\Import\Tracking\ImportRunJobs;
@@ -28,6 +29,7 @@ use Teme\Contracts\Operations\OperationInput;
 final class FinishImportRun extends BaseOperation
 {
     use AuthorizesImports;
+    use LogsPhases;
     use TalliesRuns;
 
     /** The run this call finished, for its tracked job after commit (I-1714). */
@@ -64,6 +66,7 @@ final class FinishImportRun extends BaseOperation
         $run->phase = null;
         $run->phase_token = null;
         $run->ended_at = now();
+        $this->logPhase($run, null);
         $this->tally($run);
         $run->save();
 

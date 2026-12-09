@@ -678,24 +678,20 @@ function edNormalise(string $html): string
 }
 
 /**
- * The three images the image and gallery fixtures name, under those IDs and
- * with fixed variant paths, so the golden HTML does not depend on an upload's
- * random ID. A fresh upload has no uses yet, so re-keying it is safe.
+ * The three images the image and gallery fixtures name, under those IDs, so
+ * the golden HTML does not depend on an upload's random ID: the copies'
+ * addresses are worked out from the ID (issue 1012), so the golden names them.
+ * A fresh upload has no uses yet, so re-keying it is safe.
  */
 function edFixtureMedia(User $author): void
 {
     foreach (['01K5Z9P2QH7N3X4C8V6B0M1T2A', '01K5Z9P2QH7N3X4C8V6B0M1T2B', '01K5Z9P2QH7N3X4C8V6B0M1T2C'] as $id) {
         $media = mediaUpload($author, mediaJpeg(1200, 800), 'harbour.jpg', allowDuplicate: true);
-        $variants = [];
-
-        foreach (['thumb' => 300, 'w640' => 640, 'w1280' => 1200] as $key => $width) {
-            $variants[$key] = ['path' => "{$id}/v1/harbour-{$key}.webp", 'width' => $width, 'height' => intdiv($width * 2, 3), 'bytes' => 1000];
-        }
 
         DB::table('media')->where('id', $media->id)->update([
             'id' => $id,
             'alt' => 'Boats in the harbour',
-            'variants' => json_encode($variants),
+            'variants' => '{}',
         ]);
     }
 }
@@ -3583,20 +3579,13 @@ function lkAuthor(string $name): User
 }
 
 /**
- * An image in the library with known sizes: a thumbnail and two widths, the
- * widest 1,280 pixels, written over what the upload made, as
- * edFixtureMedia() does.
+ * An image in the library, 1,600 pixels wide, with none of its copies made:
+ * its addresses are worked out from the item, as edFixtureMedia() leaves them.
  */
 function lkImage(User $actor, string $name = 'Harbour.jpg'): Media
 {
     $image = mediaUpload($actor, mediaJpeg(1600, 1000), $name, allowDuplicate: true);
-    $variants = [];
-
-    foreach (['thumb' => 300, 'w640' => 640, 'w1280' => 1280] as $key => $width) {
-        $variants[$key] = ['path' => "{$image->id}/v1/harbour-{$key}.webp", 'width' => $width, 'height' => intdiv($width * 5, 8), 'bytes' => 1000];
-    }
-
-    DB::table('media')->where('id', $image->id)->update(['variants' => json_encode($variants)]);
+    DB::table('media')->where('id', $image->id)->update(['variants' => '{}']);
 
     return $image->refresh();
 }

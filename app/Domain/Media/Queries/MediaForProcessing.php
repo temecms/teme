@@ -18,23 +18,25 @@ final class MediaForProcessing
 {
     /**
      * The image's current file version, the path of its original, its stored
-     * name, focal point and width — or null if there is no such image.
+     * name, extension, focal point and size — or null if there is no such image.
      *
-     * @return array{id: string, fileVersion: int, originalPath: string, name: string, focalX: int, focalY: int, width: int}|null
+     * @return array{id: string, fileVersion: int, originalPath: string, name: string, extension: string, focalX: int, focalY: int, width: int, height: int}|null
      */
     public static function find(string $id): ?array
     {
         $row = DB::table('media')->where('id', $id)->where('kind', 'image')
-            ->first(['id', 'file_version', 'original_path', 'name', 'focal_x', 'focal_y', 'width']);
+            ->first(['id', 'file_version', 'original_path', 'name', 'extension', 'focal_x', 'focal_y', 'width', 'height']);
 
         return $row === null ? null : [
             'id' => (string) $row->id,
             'fileVersion' => (int) $row->file_version,
             'originalPath' => (string) $row->original_path,
             'name' => (string) $row->name,
+            'extension' => (string) $row->extension,
             'focalX' => (int) $row->focal_x,
             'focalY' => (int) $row->focal_y,
             'width' => (int) $row->width,
+            'height' => (int) $row->height,
         ];
     }
 }

@@ -26,6 +26,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HoldUntilSetUp;
 use App\Http\Middleware\NoindexOutsideProduction;
+use App\Http\Middleware\NoteHiddenVisitors;
 use App\Http\Middleware\StrictTransportSecurity;
 use App\Http\Middleware\TrustSiteHost;
 use App\Http\Site\Middleware\AnswerAnonymousReaders;
@@ -148,6 +149,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // address, and before CORS, the 304 check and the page cache, so a
         // stored page is refused too; no plugin code runs (issue 357).
         $global = GateRequests::placedIn($global);
+        // Also right after the proxies, to note a proxy that hides visitors' addresses (issue 994).
+        $global = NoteHiddenVisitors::placedIn($global);
         // Right inside the page cache, so a page stored outside production
         // keeps the header and never becomes a static file (I-537); maintenance
         // mode's answer, further in, carries it too. The 304 check just outside

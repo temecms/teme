@@ -62,9 +62,19 @@ it('tries lower qualities, then a shorter side, until the copy fits under its ca
             return ['width' => 1, 'height' => 1, 'animated' => false];
         }
 
-        public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = []): array
+        public function canEncode(string $format): bool
+        {
+            return true;
+        }
+
+        public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array
         {
             return [];
+        }
+
+        public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array
+        {
+            return ['file' => '', 'width' => 1, 'height' => 1, 'bytes' => 0];
         }
 
         public function reencode(string $bytes, int $longestSide, int $quality): ?array

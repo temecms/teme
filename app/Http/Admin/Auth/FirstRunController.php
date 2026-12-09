@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Auth;
 
+use App\Domain\Deployment\Health\HiddenVisitorAddresses;
 use App\Domain\Users\Operations\Input\SetUpSiteInput;
 use App\Domain\Users\Operations\SetUpSite;
 use App\Domain\Users\Queries\FirstRun;
@@ -33,7 +34,7 @@ final class FirstRunController extends Controller
 {
     private const int TRIES_PER_MINUTE = 5;
 
-    public function show(FirstRun $firstRun): Response|RedirectResponse
+    public function show(FirstRun $firstRun, HiddenVisitorAddresses $hidden): Response|RedirectResponse
     {
         if (! $firstRun->needed()) {
             return $this->alreadySetUp();
@@ -42,6 +43,7 @@ final class FirstRunController extends Controller
         return Inertia::render('auth/set-up', [
             'timezones' => DateTimeZone::listIdentifiers(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'hiddenAddresses' => $hidden->seen() ? HiddenVisitorAddresses::message() : null,
         ]);
     }
 

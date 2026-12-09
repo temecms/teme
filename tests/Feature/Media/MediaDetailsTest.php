@@ -9,6 +9,7 @@ use App\Domain\Media\Operations\Input\ReplaceMediaFileInput;
 use App\Domain\Media\Operations\Input\UpdateMediaDetailsInput;
 use App\Domain\Media\Operations\ReplaceMediaFile;
 use App\Domain\Media\Operations\UpdateMediaDetails;
+use App\Domain\Media\Queries\MediaDetails;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -48,16 +49,16 @@ it('saves alt text, caption and credit, trimmed, with empty meaning none', funct
     expect([$saved->title, $saved->alt, $saved->caption, $saved->credit])->toBe(['Harbour', 'Boats at dawn', null, 'A. Photographer']);
 });
 
-it('remakes the variants when the focal point moves, and only then', function (): void {
-    Queue::fake();
+it('remakes the copies that exist when the focal point moves, and only then', function (): void {
     $media = mediaUpload($this->author, mediaJpeg());
+    Queue::fake();
 
     mediaDetails($media->refresh(), $this->author, ['alt' => 'Unchanged focus']);
-    Queue::assertPushed(GenerateMediaVariants::class, 1);
+    Queue::assertNotPushed(GenerateMediaVariants::class);
 
     mediaDetails($media->refresh(), $this->author, ['focalX' => 20]);
-    Queue::assertPushed(GenerateMediaVariants::class, 2);
-    expect($media->refresh()->processing)->toBe('pending');
+    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->keys !== null && in_array('thumb', $job->keys, true));
+    expect($media->refresh()->processing)->toBe('ready');
 });
 
 it('replaces the file under the same ID, and deletes the old version afterwards', function (): void {
@@ -72,12 +73,14 @@ it('replaces the file under the same ID, and deletes the old version afterwards'
         ->and($replaced->file_version)->toBe(2)
         ->and($replaced->original_path)->toBe("{$media->id}/v2/new-harbour.jpg")
         ->and([$replaced->width, $replaced->height])->toBe([1600, 900])
-        ->and($replaced->processing)->toBe('pending')
-        ->and($replaced->variants['thumb']['path'])->toBe($oldVariant);
+        ->and($replaced->processing)->toBe('ready')
+        ->and($replaced->variants)->toBe([]);
 
     Storage::disk('media-originals')->assertExists($replaced->original_path);
     Queue::assertPushed(DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => $job->pathsByDisk === ['originals' => [$oldOriginal]]);
-    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->fileVersion === 2);
+    // The old version's copies go too, and the new file's two most-used sizes are warmed up.
+    Queue::assertPushed(DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => in_array($oldVariant, $job->pathsByDisk['public'] ?? [], true));
+    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->fileVersion === 2 && $job->keys === ['w960', 'thumb']);
 });
 
 it('refuses to replace a file with one of another kind', function (): void {
@@ -117,4 +120,18 @@ it('counts the people who use an image as their picture, and says nothing of who
     $unused = mediaUpload($this->author, mediaJpeg(640, 480));
 
     expect($this->actingAs($editor)->getJson(route('media.show', ['media' => $unused->id]))->assertOk()->json('pictureOf'))->toBe(0);
+});
+
+it('gives the file\'s public address for Copy: a document\'s own, an image\'s widest copy, made at request time', function (): void {
+    $image = mediaUpload($this->author, mediaJpeg(1600, 900))->refresh();
+    $document = mediaUpload($this->author, mediaPdf(), 'Annual report.pdf')->refresh();
+    $details = app(MediaDetails::class);
+
+    $imageAddress = $details->find($image->id, $this->author)['fileAddress'];
+    $documentAddress = $details->find($document->id, $this->author)['fileAddress'];
+
+    expect($imageAddress)->toStartWith('http')
+        ->and($imageAddress)->toEndWith('-w1600.webp')
+        ->and($documentAddress)->toStartWith('http')
+        ->and($documentAddress)->toContain($document->original_path);
 });

@@ -254,6 +254,8 @@ export type UpdatesPage = {
     rollback: { version: string; refusal: string | null } | null;
     updaterSeenAt: string | null;
     canUpdate: string | null;
+    /** Why the updater can't run here (no API key, no updater…), for the banner; null when nothing is known against it (issue 1002). */
+    cannotRun: string | null;
     siteTimezone: string;
     /** The long-running work an update would meet now, by kind (issue 796). */
     runningWork: { kind: string; count: number }[];

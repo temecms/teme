@@ -14,13 +14,13 @@ import { FilePlan } from '@/components/import/file-plan';
 import { ImportSteps } from '@/components/import/import-steps';
 import { KindList } from '@/components/import/kind-list';
 import { OtherHostsForm } from '@/components/import/other-hosts-form';
-import { PicturePass, PictureProgress } from '@/components/import/picture-pass';
 import {
-    RunProgress,
-    RunProgressSteps,
-} from '@/components/import/run-progress';
+    TimelineBlocks,
+    TimelineFigures,
+    WholeImport,
+} from '@/components/import/import-timeline';
+import { PicturePass } from '@/components/import/picture-pass';
 import { RunReport } from '@/components/import/run-report';
-import { SiteRuns } from '@/components/import/site-runs';
 import {
     AnalysisSkeleton,
     SiteAnalysis,
@@ -30,7 +30,6 @@ import { UploadsCopyPanel } from '@/components/import/uploads-copy-panel';
 import { ListPage } from '@/components/patterns/list-page';
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { StatusPill } from '@/components/ui/status-pill';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { __ } from '@/lib/i18n';
 import { dayInZone, formatInZone } from '@/lib/zoned-time';
 import { index } from '@/routes/tools';
@@ -313,8 +312,6 @@ function runPill(
     return <StatusPill tone="warn">{__('Stopped')}</StatusPill>;
 }
 
-type ImportTab = 'progress' | 'report' | 'history';
-
 /** A site's page (I-227): its five steps, and the section for the one it stands at. */
 export default function ImportShow({
     site,
@@ -323,8 +320,8 @@ export default function ImportShow({
     job,
     plan,
     latest,
-    runs,
     report,
+    timeline,
     downloads,
     resume,
     rememberedHosts,
@@ -343,6 +340,7 @@ export default function ImportShow({
                 'latest',
                 'runs',
                 'report',
+                'timeline',
                 'downloads',
             ],
         },
@@ -357,10 +355,6 @@ export default function ImportShow({
             (pictures === null ||
                 (pictures.state === 'finished' && pictures.waiting === 0))) ||
         (run === null && step === 'report');
-    const [tab, setTab] = useState<ImportTab>(() =>
-        finished ? 'report' : 'progress',
-    );
-
     useEffect(() => {
         if (running) {
             start();
@@ -368,13 +362,6 @@ export default function ImportShow({
             stop();
         }
     }, [running, start, stop]);
-
-    // Open Report when this run has finished (issue 699); later tab clicks stick.
-    useEffect(() => {
-        if (finished) {
-            setTab('report');
-        }
-    }, [finished, run?.id]);
 
     setLayoutProps({
         breadcrumbs: [
@@ -399,9 +386,6 @@ export default function ImportShow({
         step === 'plan'
             ? site.file !== null
             : run?.file != null || !site.connected;
-    const messageCount =
-        report === null ? 0 : report.levels.error + report.levels.warning;
-
     return (
         <>
             <Head title={__('Import :host', { host: site.host })} />
@@ -465,8 +449,17 @@ export default function ImportShow({
 
                 {step !== 'plan' && run !== null && (
                     <>
-                        {activePictures && pictures !== null && (
-                            <PictureProgress pass={pictures} />
+                        {timeline !== null && (
+                            <TimelineFigures
+                                timeline={timeline}
+                                finished={finished}
+                            />
+                        )}
+                        {timeline !== null && (
+                            <TimelineBlocks
+                                timeline={timeline}
+                                latest={latest}
+                            />
                         )}
                         {latest &&
                             run.state === 'finished' &&
@@ -479,105 +472,20 @@ export default function ImportShow({
                                     headingId="import-picture-summary-heading"
                                 />
                             )}
-                        {latest &&
-                            !activePictures &&
-                            (run.state !== 'finished' || finished) &&
-                            (step === 'import' || run.state === 'finished') && (
-                                <RunProgress
-                                    run={run}
-                                    job={job}
-                                    onSeeReport={() => setTab('report')}
-                                />
-                            )}
-
-                        <Panel
-                            data-test="import-tabs-panel"
-                            className="overflow-hidden"
-                        >
-                            <Tabs
-                                value={tab}
-                                onValueChange={(value) =>
-                                    setTab(value as ImportTab)
-                                }
-                                className="gap-0"
-                                data-test="import-tabs"
-                            >
-                                <TabsList
-                                    variant="underline"
-                                    aria-label={__('Import views')}
-                                >
-                                    <TabsTrigger
-                                        value="progress"
-                                        data-test="import-tab-progress"
-                                    >
-                                        {__('Progress')}
-                                    </TabsTrigger>
-                                    <TabsTrigger
-                                        value="report"
-                                        count={
-                                            messageCount > 0
-                                                ? messageCount
-                                                : undefined
-                                        }
-                                        data-test="import-tab-report"
-                                    >
-                                        {__('Report')}
-                                    </TabsTrigger>
-                                    <TabsTrigger
-                                        value="history"
-                                        data-test="import-tab-history"
-                                    >
-                                        {__('History')}
-                                    </TabsTrigger>
-                                </TabsList>
-
-                                <PanelBody className="gap-4">
-                                    <TabsContent value="progress">
-                                        <RunProgressSteps
-                                            run={run}
-                                            job={job}
-                                            warningCount={
-                                                report === null
-                                                    ? run.counts.warnings
-                                                    : report.levels.warning
-                                            }
-                                            onReviewWarnings={() =>
-                                                setTab('report')
-                                            }
-                                        />
-                                    </TabsContent>
-
-                                    <TabsContent value="report">
-                                        {report !== null ? (
-                                            <RunReport
-                                                site={site}
-                                                run={run}
-                                                report={report}
-                                                downloads={downloads}
-                                                latest={latest}
-                                                siteTimezone={siteTimezone}
-                                                maxFileMb={maxFileMb}
-                                                framed={false}
-                                            />
-                                        ) : (
-                                            <p className="text-ink-2">
-                                                {__(
-                                                    'The report appears once the import has something to say.',
-                                                )}
-                                            </p>
-                                        )}
-                                    </TabsContent>
-
-                                    <TabsContent value="history">
-                                        <SiteRuns
-                                            runs={runs}
-                                            shownId={run.id}
-                                            siteTimezone={siteTimezone}
-                                        />
-                                    </TabsContent>
-                                </PanelBody>
-                            </Tabs>
-                        </Panel>
+                        {timeline !== null && (
+                            <WholeImport timeline={timeline} />
+                        )}
+                        {report !== null && (
+                            <RunReport
+                                site={site}
+                                run={run}
+                                report={report}
+                                downloads={downloads}
+                                latest={latest}
+                                siteTimezone={siteTimezone}
+                                maxFileMb={maxFileMb}
+                            />
+                        )}
                     </>
                 )}
             </ListPage>

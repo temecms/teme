@@ -31,6 +31,7 @@ use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Seo\Queries\SearchEnginesNotice;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Updates\Queries\UpdateNotice;
 use App\Models\User;
 use Throwable;
 
@@ -48,6 +49,7 @@ final readonly class Dashboard
         private PluginRegistry $plugins,
         private PluginHomePanels $homePanels,
         private PluginAreaScreen $areaScreen,
+        private UpdateNotice $updateNotice,
     ) {}
 
     /**
@@ -65,7 +67,8 @@ final readonly class Dashboard
      *   gettingStarted: array{steps: list<array{key: string, label: string, done: bool, url: string}>}|null,
      *   canQuickDraft: bool,
      *   canUpload: bool,
-     *   searchEngines: array{message: string, detail: string, actionLabel: string, actionUrl: string}|null
+     *   searchEngines: array{message: string, detail: string, actionLabel: string, actionUrl: string}|null,
+     *   updateNotice: array{version: string, security: bool, summary: string, url: string}|null
      * }
      */
     public function forUser(User $viewer): array
@@ -156,6 +159,7 @@ final readonly class Dashboard
             'canQuickDraft' => $canCreate,
             'canUpload' => $viewer->can('media.upload'),
             'searchEngines' => $this->searchEngines->forUser($viewer),
+            'updateNotice' => $this->updateNotice->forUser($viewer),
         ];
     }
 

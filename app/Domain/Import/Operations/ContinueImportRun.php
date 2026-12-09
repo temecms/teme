@@ -23,6 +23,7 @@ use App\Domain\Import\Models\ImportMapEntry;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
+use App\Domain\Import\Operations\Concerns\LogsPhases;
 use App\Domain\Import\Operations\Input\ContinueImportRunInput;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
@@ -37,6 +38,7 @@ use Teme\Contracts\Operations\RequiresElevation;
 final class ContinueImportRun extends BaseOperation implements RequiresElevation
 {
     use AuthorizesImports;
+    use LogsPhases;
 
     public function requiresElevation(OperationInput $input): bool
     {
@@ -97,7 +99,13 @@ final class ContinueImportRun extends BaseOperation implements RequiresElevation
             'ended_at' => null,
             'stop_reason' => null,
             'stop_message' => null,
-        ])->save();
+        ]);
+
+        if ($run->phase !== null) {
+            $this->logPhase($run, $run->phase);
+        }
+
+        $run->save();
 
         // Every failure is marked for this run again; it meets them as the run it continues would.
         ImportMapEntry::query()->where('source_id', $source->id)->where('status', ImportStatus::Failed->value)

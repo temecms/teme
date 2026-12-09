@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Sitemaps\Queries;
 
+use App\Domain\Media\MediaCopies;
 use App\Domain\Plugins\Images\ImageServices;
 use Illuminate\Support\Facades\DB;
 
@@ -47,11 +48,11 @@ final class SitemapImages
             ->whereNull('media.deleted_at')
             ->orderBy('media_usages.content_id')
             ->orderBy('media_usages.ref')
-            ->get(['media_usages.content_id', 'media.id as media_id', 'media.variants']);
+            ->get(['media_usages.content_id', 'media.id as media_id', 'media.id', 'media.kind', 'media.variants', 'media.file_version', 'media.name', 'media.extension', 'media.width', 'media.height']);
 
         foreach ($rows as $row) {
             $id = (string) $row->content_id;
-            $url = self::widest((string) $row->media_id, (array) json_decode((string) $row->variants, true));
+            $url = self::widest((string) $row->media_id, MediaCopies::forRow($row));
             $held = $images[$id] ?? [];
 
             if ($url !== null && count($held) < self::MOST && ! in_array($url, $held, true)) {

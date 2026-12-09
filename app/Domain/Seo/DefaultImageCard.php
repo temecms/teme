@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Seo;
 
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Support\Security\JobActor;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ final class DefaultImageCard
         $image = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->whereNull('variants->social')->first(['id', 'file_version']);
 
         if ($image !== null) {
-            GenerateMediaVariants::dispatch((string) $image->id, (int) $image->file_version, JobActor::person($change->actorId));
+            GenerateMediaVariants::dispatch((string) $image->id, (int) $image->file_version, JobActor::person($change->actorId), null, MediaCopies::extraKeys(true, false));
         }
     }
 }

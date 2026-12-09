@@ -52,20 +52,22 @@ final class GenerateMediaVariants implements ShouldQueue
         public readonly int $fileVersion,
         public readonly JobActor $actor,
         public readonly ?string $usedBy = null,
+        /** @var list<string>|null the sizes to make and add to the item's copies, or null for the whole set (issue 1012) */
+        public readonly ?array $keys = null,
     ) {}
 
     public function handle(VariantMaker $maker, RecordMediaVariants $record): void
     {
         $this->actor->bind();
 
-        $variants = $maker->make($this->mediaId, $this->fileVersion);
+        $variants = $maker->make($this->mediaId, $this->fileVersion, $this->keys);
 
         if ($variants === null) {
             return;
         }
 
         try {
-            $result = $record->execute(new RecordMediaVariantsInput($this->mediaId, $this->fileVersion, MediaVariants::SET, $variants, null, $this->actor->userId, $this->usedBy));
+            $result = $record->execute(new RecordMediaVariantsInput($this->mediaId, $this->fileVersion, MediaVariants::SET, $variants, null, $this->actor->userId, $this->usedBy, $this->keys !== null));
         } catch (StaleMediaException) {
             $maker->discard(array_column($variants, 'path'));
 

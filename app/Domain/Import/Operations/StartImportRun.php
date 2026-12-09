@@ -29,6 +29,7 @@ use App\Domain\Import\Models\ImportMapEntry;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
+use App\Domain\Import\Operations\Concerns\LogsPhases;
 use App\Domain\Import\Operations\Input\StartImportRunInput;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Planning\LeftBehind;
@@ -47,6 +48,7 @@ use Teme\Contracts\Settings\SettingsReader;
 final class StartImportRun extends BaseOperation implements RequiresElevation
 {
     use AuthorizesImports;
+    use LogsPhases;
 
     /** The options a run takes, with their defaults: the pause between pages, to spare the old site. */
     public const array OPTIONS = ['pause_ms' => 1000];
@@ -146,6 +148,11 @@ final class StartImportRun extends BaseOperation implements RequiresElevation
             'started_by' => $input->actorId() === null ? null : (int) $input->actorId(),
             'started_at' => now(),
         ]);
+
+        if ($run->phase !== null) {
+            $this->logPhase($run, $run->phase);
+            $run->save();
+        }
 
         // The old site's addresses, from the bases chosen, for the address steps and the check.
         if ($file !== null) {

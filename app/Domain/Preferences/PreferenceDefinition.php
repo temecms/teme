@@ -21,7 +21,7 @@ use Closure;
 final readonly class PreferenceDefinition
 {
     /** The types a preference may have. */
-    public const array TYPES = ['boolean', 'select', 'number', 'list'];
+    public const array TYPES = ['boolean', 'select', 'number', 'list', 'string'];
 
     /**
      * @param  array<int|string, string>  $options  value => label, for a select
@@ -74,6 +74,8 @@ final readonly class PreferenceDefinition
                 && ($this->max === null || $value <= $this->max),
             'select' => (is_int($value) || is_string($value)) && in_array($value, array_keys($this->options), true),
             'list' => $this->allowsList($value),
+            // A short word kept as it is, such as the release whose notice a person hid.
+            'string' => is_string($value) && mb_strlen($value) <= 64,
             default => false,
         };
     }

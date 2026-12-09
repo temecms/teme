@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Feeds;
 
+use App\Domain\Media\MediaDisks;
+
 final readonly class FeedImages
 {
     public const int BODY_WIDTH = 1000;
@@ -62,7 +64,8 @@ final readonly class FeedImages
             },
             'width' => $best['width'],
             'height' => $best['height'],
-            'bytes' => $best['bytes'],
+            // A copy made on request carries no size until it is recorded: its file's own size, when it exists.
+            'bytes' => $best['bytes'] > 0 || ! MediaDisks::public()->exists($best['path']) ? $best['bytes'] : (int) MediaDisks::public()->size($best['path']),
         ];
     }
 

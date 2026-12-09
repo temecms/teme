@@ -19,7 +19,7 @@ use App\Domain\Cache\PageTags;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
 use App\Domain\Media\FileInspector;
 use App\Domain\Media\Jobs\DeleteMediaFiles;
-use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\UpdateImportedMediaInput;
@@ -165,6 +165,7 @@ final class UpdateImportedMedia extends BaseOperation
         $path = StorageKeys::original($media->id, $version, $name, $file->extension);
         $disk = MediaDisks::forOriginal($file->kind);
         $old = $media->original_path;
+        $oldCopies = MediaCopies::onDemand() && $media->isImage() ? MediaCopies::pathsOf($media) : [];
         $stream = fopen((string) $input->path, 'rb');
         $disk->writeStream($path, $stream);
 
@@ -186,15 +187,21 @@ final class UpdateImportedMedia extends BaseOperation
             'width' => $file->width,
             'height' => $file->height,
             'animated' => $file->animated,
-            'processing' => $media->isImage() ? 'pending' : 'ready',
+            'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
+            ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
             'processing_error' => null,
             'source_url' => $input->sourceUrl,
         ])->save();
 
         DeleteMediaFiles::dispatch([$media->isImage() ? 'originals' : 'public' => [$old]])->afterCommit();
 
+        if ($oldCopies !== []) {
+            DeleteMediaFiles::dispatch(['public' => $oldCopies])->afterCommit();
+        }
+
+        // An import's pictures are made when a page first asks for them (issue 1012).
         if ($media->isImage()) {
-            GenerateMediaVariants::dispatch($media->id, $version, JobActor::of($input->actorId()))->afterCommit();
+            MediaCopies::queueWarmUp($media->id, $version, (int) $media->width, JobActor::of($input->actorId()), false);
         }
 
         return true;

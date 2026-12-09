@@ -15,6 +15,7 @@ namespace App\Domain\Import\Operations;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
+use App\Domain\Import\Operations\Concerns\LogsPhases;
 use App\Domain\Import\Operations\Concerns\TalliesRuns;
 use App\Domain\Import\Operations\Input\AdvanceImportRunInput;
 use App\Domain\Support\Operations\BaseOperation;
@@ -25,6 +26,7 @@ use Teme\Contracts\Operations\OperationInput;
 final class AdvanceImportRun extends BaseOperation
 {
     use AuthorizesImports;
+    use LogsPhases;
     use TalliesRuns;
 
     protected function authorize(OperationInput $input): void
@@ -52,6 +54,7 @@ final class AdvanceImportRun extends BaseOperation
         }
 
         $run->phase = $input->toPhase;
+        $this->logPhase($run, $input->toPhase);
         $run->phase_token = $input->toToken;
         $this->tally($run);
         $run->save();

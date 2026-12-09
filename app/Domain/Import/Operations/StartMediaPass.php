@@ -25,6 +25,7 @@ use App\Domain\Import\Models\ImportMapEntry;
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Operations\Concerns\AuthorizesImports;
+use App\Domain\Import\Operations\Concerns\LogsPhases;
 use App\Domain\Import\Operations\Input\StartMediaPassInput;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Queries\ImportRuns;
@@ -39,6 +40,7 @@ use Teme\Contracts\Operations\OperationInput;
 final class StartMediaPass extends BaseOperation
 {
     use AuthorizesImports;
+    use LogsPhases;
 
     public function __construct(private readonly ImportPhases $phases, private readonly ImportRuns $runs) {}
 
@@ -95,6 +97,11 @@ final class StartMediaPass extends BaseOperation
             'started_by' => $input->actorId() === null ? null : (int) $input->actorId(),
             'started_at' => now(),
         ]);
+
+        if ($run->phase !== null) {
+            $this->logPhase($run, $run->phase);
+            $run->save();
+        }
 
         // A file an earlier pass couldn't bring, failed or skipped as the old site refused it, is tried again.
         ImportMapEntry::query()->where('source_id', $parent->source_id)->where('object_type', 'attachment')->whereNull('teme_id')

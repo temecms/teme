@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Domain\Media\Queries;
 
 use App\Domain\Contents\Queries\PrivateTitles;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
@@ -62,9 +63,11 @@ final class MediaDetails
             'licence' => $media->licence,
             'focalX' => $media->focal_x,
             'focalY' => $media->focal_y,
-            'thumbUrl' => MediaUrls::variant($media->variants, mediaId: (string) $media->id),
-            'previewUrl' => MediaUrls::largest($media->variants, (string) $media->id),
+            'thumbUrl' => $media->processing === 'failed' ? null : MediaUrls::variant(MediaCopies::forModel($media), mediaId: (string) $media->id),
+            'previewUrl' => $media->processing === 'failed' ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id),
             'fileUrl' => $media->isImage() ? null : MediaDisks::public()->url($media->original_path),
+            // For Copy: made at request time (rule 9). An image's original is private, so its widest copy's address.
+            'fileAddress' => self::absolute($media->isImage() ? ($media->processing === 'failed' ? null : MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id)) : MediaDisks::public()->url($media->original_path)),
             'processing' => $media->processing,
             'processingError' => $media->processing_error,
             'workingUses' => $media->working_uses,
@@ -85,5 +88,11 @@ final class MediaDetails
                 'delete' => Gate::forUser($viewer)->allows('delete', $media),
             ],
         ];
+    }
+
+    /** The address with this site's own address in front when the disk gives only a path. */
+    private static function absolute(?string $address): ?string
+    {
+        return $address !== null && str_starts_with($address, '/') ? rtrim(url('/'), '/').$address : $address;
     }
 }

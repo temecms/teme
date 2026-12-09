@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Domain\Redirects\Queries;
 
 use App\Domain\Addresses\Paths;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
 use App\Domain\Redirects\RedirectState;
@@ -159,7 +160,7 @@ final readonly class RedirectStates
         $files = [];
 
         foreach (Media::withTrashed()->whereIn('id', $ids)->get() as $media) {
-            $public = ! $media->trashed() && (! $media->isImage() || MediaUrls::largest($media->variants) !== null);
+            $public = ! $media->trashed() && (! $media->isImage() || MediaUrls::largest(MediaCopies::forModel($media)) !== null);
             $files[$media->id] = $public ? RedirectState::On : RedirectState::WaitingForFile;
         }
 

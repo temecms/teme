@@ -34,8 +34,12 @@ final class StorageKeys
         return "{$id}/v{$version}/{$name}.{$extension}";
     }
 
-    public static function variant(string $id, int $version, string $name, string $key): string
+    /**
+     * The key of one copy: the item's ID and version, its name and the size's key, ending
+     * with the extension the site's copy format gives (icons are always PNG).
+     */
+    public static function variant(string $id, int $version, string $name, string $key, string $format = 'webp'): string
     {
-        return "{$id}/v{$version}/{$name}-{$key}.".MediaVariants::extensionOf($key);
+        return "{$id}/v{$version}/{$name}-{$key}.".MediaVariants::extensionOf($key, $format);
     }
 }

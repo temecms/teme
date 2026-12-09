@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Addresses\PathProjection;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Sitemaps\Queries\ListedItems;
 use App\Domain\Sitemaps\SitemapAddress;
@@ -145,7 +146,7 @@ it('names each item\'s images in its published version, the featured image and t
     pagePublish($this->author, 'Harbour news', [pageImageNode($inline, (string) Str::ulid()), pageImageNode($lead, (string) Str::ulid()), pageImageNode($gone, (string) Str::ulid())], [], [], $lead);
     DB::table('media')->where('id', $gone->id)->update(['deleted_at' => now()]);
     $widest = function ($media): string {
-        $widths = array_filter($media->refresh()->variants, fn (mixed $variant, string $key): bool => preg_match('/^w\d+$/', $key) === 1, ARRAY_FILTER_USE_BOTH);
+        $widths = array_filter(MediaCopies::forModel($media->refresh()), fn (mixed $variant, string $key): bool => preg_match('/^w\d+$/', $key) === 1, ARRAY_FILTER_USE_BOTH);
         usort($widths, fn (array $a, array $b): int => $b['width'] <=> $a['width']);
 
         return url(MediaDisks::public()->url($widths[0]['path']));

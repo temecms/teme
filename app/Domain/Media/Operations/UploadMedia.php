@@ -20,7 +20,7 @@ use App\Domain\Hooks\Payloads;
 use App\Domain\Media\Exceptions\DuplicateMediaException;
 use App\Domain\Media\FileInspector;
 use App\Domain\Media\InspectedFile;
-use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaCounts;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaState;
@@ -115,8 +115,9 @@ final class UploadMedia extends BaseOperation
                 'animated' => $file->animated,
                 'title' => mb_substr($title === '' ? $name : $title, 0, 255),
                 'variants' => [],
-                'variant_set' => $file->kind === 'image' ? 0 : MediaVariants::SET,
-                'processing' => $file->kind === 'image' ? 'pending' : 'ready',
+                'variant_set' => $file->kind === 'image' && ! MediaCopies::onDemand() ? 0 : MediaVariants::SET,
+                // A copy is made when first asked for, so an image is ready at once; on object storage it waits for the queue.
+                'processing' => $file->kind === 'image' && ! MediaCopies::onDemand() ? 'pending' : 'ready',
                 'uploaded_by' => $input->actorId() === null ? null : (int) $input->actorId(),
                 'source_url' => $input->sourceUrl,
                 'uploaded_for' => $uploadedFor,
@@ -131,7 +132,7 @@ final class UploadMedia extends BaseOperation
         }
 
         if ($media->isImage()) {
-            GenerateMediaVariants::dispatch($media->id, 1, JobActor::of($input->actorId()))->afterCommit();
+            MediaCopies::queueWarmUp($media->id, 1, (int) $media->width, JobActor::of($input->actorId()), $input->warm);
         }
 
         // focal_x and focal_y are not in the create() payload above — they

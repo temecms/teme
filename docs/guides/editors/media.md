@@ -20,7 +20,7 @@ sources:
 
 1. Open **Media**.
 2. Choose **Upload**, or drop files anywhere on the page.
-3. Watch the upload list. Each file shows **Preparing…** while it is made ready, and **Failed** if it didn't work. Choose **Retry** on a failed one.
+3. Watch the upload list. If a file didn't upload, the list says why. Choose **Retry** on it.
 
 If a file is already in the library, the upload list says so: "Already in the library as" and the name. Choose **Use the existing one** to keep a single copy, or **Upload anyway** to add it again.
 
@@ -42,6 +42,8 @@ Open a file to see its details in a panel beside the library. Describe it while 
 - **Title** and **License** keep your own records.
 
 Each field is saved when you leave it, and the page says **Saved.** The panel may offer **Suggest alt text**, if the site has the assistant on; read the suggestion and use it only if it is right.
+
+The panel shows the **File address** under the type and size. Choose **Copy** to copy it; the button says **Copied** for two seconds.
 
 The panel also shows **Uploaded for**: the item the file was first uploaded for. Use it to show every file uploaded for one item.
 

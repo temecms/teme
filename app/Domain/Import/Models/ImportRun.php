@@ -45,6 +45,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $started_at
  * @property CarbonImmutable|null $ended_at
  * @property string|null $follows_run_id
+ * @property array<int, array<string, mixed>>|null $phase_log
  */
 final class ImportRun extends Model
 {
@@ -69,6 +70,7 @@ final class ImportRun extends Model
             'high_water_at' => 'immutable_datetime',
             'started_at' => 'immutable_datetime',
             'ended_at' => 'immutable_datetime',
+            'phase_log' => 'array',
         ];
     }
 

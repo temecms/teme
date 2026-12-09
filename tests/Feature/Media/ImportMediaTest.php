@@ -119,7 +119,8 @@ it('stores a downloaded file as a new item with WordPress’s title, alt text, c
         ])
         ->and(MediaDisks::forOriginal('image')->exists($media->original_path))->toBeTrue();
 
-    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->mediaId === $media->id);
+    // An import makes no copies: each is made the first time a page asks for it (issue 1012).
+    Queue::assertNotPushed(GenerateMediaVariants::class);
 });
 
 it('imports as the operator at the server’s shell, with no uploader when WordPress’s author isn’t here', function (): void {
@@ -243,7 +244,7 @@ it('replaces the file when WordPress’s changed, keeping the item, with a new v
         ->and(Media::query()->count())->toBe(1);
 
     Queue::assertPushed(DeleteMediaFiles::class);
-    Queue::assertPushed(GenerateMediaVariants::class, fn (GenerateMediaVariants $job): bool => $job->mediaId === $media->id && $job->fileVersion === 2);
+    Queue::assertNotPushed(GenerateMediaVariants::class);
 });
 
 it('keeps a file a person replaced here since the last import', function (): void {

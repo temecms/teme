@@ -61,6 +61,7 @@ use App\Http\Admin\Dev\CatalogueController;
 use App\Http\Admin\ExtensionsController;
 use App\Http\Admin\InboxController;
 use App\Http\Admin\Media\ImportImageController;
+use App\Http\Admin\Media\MediaCopiesController;
 use App\Http\Admin\Media\MediaImageController;
 use App\Http\Admin\Media\MediaItemController;
 use App\Http\Admin\Media\MediaLibraryController;
@@ -335,6 +336,13 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::put('{key}', [TaxonomiesController::class, 'update'])->where('key', '[a-z][a-z0-9_]{0,31}')->name('update');
                 Route::delete('{key}', [TaxonomiesController::class, 'destroy'])->where('key', '[a-z][a-z0-9_]{0,31}')->name('destroy');
             });
+
+        // Before settings/{group} too: Regenerate copies, on Settings › Media (issue 1012).
+        Route::middleware('can:settings.media.manage')->prefix('settings/media/copies')->name('settings.media.copies.')->group(function (): void {
+            Route::post('regenerate', [MediaCopiesController::class, 'regenerate'])->name('regenerate');
+            Route::post('stop', [MediaCopiesController::class, 'stop'])->name('stop');
+            Route::post('resume', [MediaCopiesController::class, 'resume'])->name('resume');
+        });
 
         // Before settings/{group} too: the discussion group and the modules
         // group's switch are edited here, each with its own Operation (1.8d's D2).
@@ -647,7 +655,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::post('runs/{run}/carry-on', [ImportRunController::class, 'carryOn'])->where('run', '[0-9a-hjkmnp-tv-z]{26}')->name('carry-on');
             Route::post('runs/{run}/pictures', [ImportRunController::class, 'pictures'])->where('run', '[0-9a-hjkmnp-tv-z]{26}')->name('pictures');
             Route::get('runs/{run}/{file}', [ImportScreenController::class, 'download'])
-                ->where(['run' => '[0-9a-hjkmnp-tv-z]{26}', 'file' => 'everything|attention'])
+                ->where(['run' => '[0-9a-hjkmnp-tv-z]{26}', 'file' => 'everything|attention|whole|whole-attention'])
                 ->name('download');
         });
 
