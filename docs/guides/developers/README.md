@@ -45,6 +45,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Content on every page](plugins/page-insertions.md)
 - [Cards for a theme's regions](plugins/cards.md)
 - [Stylesheets for a plugin's output](plugins/styles.md)
+- [A plugin's own admin pages](plugins/pages.md)
 - [The fediverse](plugins/fediverse.md)
 - [List columns](plugins/list-columns.md)
 - [List filters](plugins/list-filters.md)
