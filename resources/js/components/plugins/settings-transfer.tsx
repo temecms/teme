@@ -27,6 +27,8 @@ type RecordRows = {
     }[];
     unchanged: string[];
     refused: { key: string; why: string }[];
+    /** Content items this site doesn't have, by the row they sit in; the row still saves. */
+    notFound: { key: string; paths: string[] }[];
 };
 
 /** What the server answers for a file: what applying it would change. */
@@ -46,12 +48,14 @@ type Preview = {
     } | null;
 };
 
-/** The three things a file can hold: the export's choice. */
-const SCOPES = [
-    { value: 'settings', label: __('Settings') },
-    { value: 'both', label: __('Settings and records') },
-    { value: 'records', label: __('Records only') },
-];
+/** The three things a file can hold: the export's choice, named as the page draws it. */
+function scopes() {
+    return [
+        { value: 'settings', label: __('Settings') },
+        { value: 'both', label: __('Settings and records') },
+        { value: 'records', label: __('Records only') },
+    ];
+}
 
 /** A value as a person reads it in the preview. */
 function shown(value: unknown): string {
@@ -65,6 +69,18 @@ function shown(value: unknown): string {
 
     if (typeof value === 'boolean') {
         return value ? __('on') : __('off');
+    }
+
+    if (
+        Array.isArray(value) &&
+        value.every(
+            (one) => typeof one === 'object' && one !== null && 'id' in one,
+        )
+    ) {
+        // Content items travel as {id, path}; a person reads the address.
+        return (value as { id: string; path?: string | null }[])
+            .map((one) => one.path ?? one.id)
+            .join(', ');
     }
 
     if (typeof value === 'object') {
@@ -203,7 +219,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                     {offersRecords && (
                         <SelectField
                             aria-label={__('What the file holds')}
-                            options={SCOPES}
+                            options={scopes()}
                             value={scope}
                             onValueChange={setScope}
                         />
@@ -334,6 +350,23 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                                             {__('Refused')} (
                                             {rows.refused.length})
                                         </p>
+                                        {rows.notFound.map((row) => (
+                                            <p
+                                                key={`notfound-${row.key}`}
+                                                className="text-small text-ink-2"
+                                                data-test="records-import-not-found"
+                                            >
+                                                {row.key}:{' '}
+                                                {__(
+                                                    'Not found on this site: :paths',
+                                                    {
+                                                        paths: row.paths.join(
+                                                            ', ',
+                                                        ),
+                                                    },
+                                                )}
+                                            </p>
+                                        ))}
                                         <ul className="text-small grid gap-1">
                                             {rows.new.map((row) => (
                                                 <li key={`new-${row.key}`}>

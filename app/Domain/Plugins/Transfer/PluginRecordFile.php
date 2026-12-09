@@ -180,7 +180,7 @@ final readonly class PluginRecordFile
 
             $fields = $plugin->area->fields($recordId);
             $label = $plugin->area->record($recordId)['plural'] ?? $recordId;
-            $rows[$recordId] = ['label' => $label, 'new' => [], 'changed' => [], 'unchanged' => [], 'refused' => []];
+            $rows[$recordId] = ['label' => $label, 'new' => [], 'changed' => [], 'unchanged' => [], 'refused' => [], 'notFound' => []];
             $secrets = $this->secretKeys($fields);
 
             if ($secrets !== []) {
@@ -208,12 +208,17 @@ final readonly class PluginRecordFile
                 }
 
                 $seen[$recordId][$key] = true;
-                [$values, $missing] = $this->in($fields, $given);
+                [$values, $missing, $notFound] = $this->in($fields, $given);
 
                 if ($missing !== []) {
                     $rows[$recordId]['refused'][] = ['key' => $key, 'why' => __('This site has no match for :names.', ['names' => implode(', ', $missing)])];
 
                     continue;
+                }
+
+                // A content item this site doesn't have is reported under the row and left out; the row still saves.
+                if ($notFound !== []) {
+                    $rows[$recordId]['notFound'][] = ['key' => $key, 'paths' => $notFound];
                 }
 
                 $found = $this->call($plugin, 'recordByKey', fn (PluginArea&TransfersRecords $data): mixed => $data->recordByKey($recordId, $key), self::CALL_BUDGET_MS);
@@ -247,6 +252,8 @@ final readonly class PluginRecordFile
                     continue;
                 }
 
+                // Only the fields the file gave: AreaForms fills the others with defaults, which would overwrite them.
+                $checked = array_intersect_key($checked, $values);
                 $shown = $this->out($fields, $checked);
 
                 if ($id === null) {
@@ -408,6 +415,13 @@ final readonly class PluginRecordFile
             return $field['multiple'] === true ? $emails : ($emails[0] ?? '');
         }
 
+        if ($field['type'] === 'items') {
+            $ids = array_values(array_filter((array) $value, is_string(...)));
+            $paths = DB::table('paths')->where('target_type', 'content')->whereIn('target_id', $ids)->where('is_current', true)->pluck('path', 'target_id');
+
+            return array_map(fn (string $id): array => ['id' => $id, 'path' => isset($paths[$id]) ? (string) $paths[$id] : null], $ids);
+        }
+
         if ($field['type'] === 'terms') {
             $ids = array_values(array_filter((array) $value, is_string(...)));
             $slugs = DB::table('terms')->whereIn('id', $ids)->pluck('slug', 'id');
@@ -419,17 +433,18 @@ final readonly class PluginRecordFile
     }
 
     /**
-     * The file’s values turned back into this site’s: an email to a person’s id, a slug to a term’s id. Names with no match come back in the list, and the value is left out.
+     * The file’s values turned back into this site’s: an email to a person’s id, a slug to a term’s id, a content item to this site’s id by its id, else by its address path. Names with no match come back in the list, and the value is left out. An item with no match is left out of the row and listed by its path; the row still saves.
      *
      * @param  list<array<string, mixed>>  $fields
      * @param  array<array-key, mixed>  $given
      *
-     * @return array{0: array<string, mixed>, 1: list<string>}
+     * @return array{0: array<string, mixed>, 1: list<string>, 2: list<string>}
      */
     private function in(array $fields, array $given): array
     {
         $values = [];
         $missing = [];
+        $notFound = [];
 
         foreach ($fields as $field) {
             $key = (string) $field['key'];
@@ -458,6 +473,24 @@ final readonly class PluginRecordFile
                 }
 
                 $values[$key] = $field['multiple'] === true ? $ids : ($ids[0] ?? '');
+            } elseif ($field['type'] === 'items') {
+                $ids = [];
+
+                foreach (is_array($raw) ? $raw : [] as $one) {
+                    $id = is_array($one) && is_string($one['id'] ?? null) ? $one['id'] : (is_string($one) ? $one : '');
+                    $path = is_array($one) && is_string($one['path'] ?? null) ? $one['path'] : '';
+                    $found = $this->itemOnSite($id, $path);
+
+                    if ($found === null) {
+                        $notFound[] = $path !== '' ? $path : $id;
+                    } else {
+                        $ids[] = $found;
+                    }
+                }
+
+                if ($ids !== [] || $notFound === []) {
+                    $values[$key] = $ids;
+                }
             } elseif ($field['type'] === 'terms') {
                 $slugs = array_values(array_filter((array) $raw, is_string(...)));
                 $found = DB::table('terms')->where('taxonomy', $field['taxonomy'])->whereIn('slug', $slugs)->pluck('id', 'slug');
@@ -477,7 +510,25 @@ final readonly class PluginRecordFile
             }
         }
 
-        return [$values, $missing];
+        return [$values, $missing, $notFound];
+    }
+
+    /**
+     * This site’s id for a content item named by its id, else by its address path (the paths table, current or earlier); null when neither is here.
+     */
+    private function itemOnSite(string $id, string $path): ?string
+    {
+        if ($id !== '' && DB::table('contents')->where('id', $id)->whereNull('deleted_at')->exists()) {
+            return $id;
+        }
+
+        if ($path === '') {
+            return null;
+        }
+
+        $target = DB::table('paths')->where('target_type', 'content')->where('path', $path)->value('target_id');
+
+        return is_string($target) ? $target : null;
     }
 
     /**
