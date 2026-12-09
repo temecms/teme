@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core';
+import { __ } from '@/lib/i18n';
 import { ulid } from '@/lib/ulid';
 import type {
     CardManifestEntry,
@@ -98,7 +99,7 @@ export function pluginCardEntries(cards: PluginCardEntry[]): RegionEntry[] {
         id: `plugin-card:${card.key}`,
         owner: card.code,
         label: card.label,
-        description: `· from ${card.plugin}`,
+        description: __('· from :plugin', { plugin: card.plugin }),
         icon: card.icon,
         group: PLUGIN_GROUP,
         order: 500 + index,
