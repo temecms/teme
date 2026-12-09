@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\Cards\DocumentValidator;
 use App\Domain\Cards\Types\ImportedBlockCard;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
@@ -88,18 +87,6 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
-/** Whether this build lets an article hold a plugin's card; until it does, a run can't save one. */
-function articlesTakePluginCards(): bool
-{
-    try {
-        app(DocumentValidator::class)->validate(['type' => 'doc', 'content' => [['type' => 'plugin-card', 'attrs' => ['id' => (string) Str::ulid(), 'card' => 'adplacr:slot', 'values' => ['ad' => 'x']]]]]);
-
-        return true;
-    } catch (Throwable) {
-        return false;
-    }
-}
-
 it('counts the blocks the current revisions hold, for each name', function (): void {
     ($this->article)('One', ['block' => '1'], ['block' => '2']);
     ($this->article)('Two', ['block' => '3']);
@@ -127,10 +114,6 @@ it('writes nothing when the person may not manage plugins, or the plugin is off'
 });
 
 it('converts the blocks across articles with the plugin, keeping what was there in History', function (): void {
-    if (! articlesTakePluginCards()) {
-        $this->markTestSkipped('Articles take a plugin’s card once the editor side (issue 970, editor lane) is on this branch.');
-    }
-
     ($this->enable)();
     $one = ($this->article)('One', ['block' => '1'], ['block' => '2']);
     $two = ($this->article)('Two', ['block' => '3']);
@@ -149,10 +132,6 @@ it('converts the blocks across articles with the plugin, keeping what was there 
 });
 
 it('keeps a published article published with the new revision', function (): void {
-    if (! articlesTakePluginCards()) {
-        $this->markTestSkipped('Articles take a plugin’s card once the editor side (issue 970, editor lane) is on this branch.');
-    }
-
     ($this->enable)();
     $post = ($this->article)('Live', ['block' => '1']);
     app(PublishRevision::class)->execute(new PublishRevisionInput($post->id, $post->working_revision_id, (string) $this->admin->id));
@@ -179,10 +158,6 @@ it('leaves a block the plugin refuses as it was, and counts it as failed', funct
 });
 
 it('stops on request, and carries on from where it stopped', function (): void {
-    if (! articlesTakePluginCards()) {
-        $this->markTestSkipped('Articles take a plugin’s card once the editor side (issue 970, editor lane) is on this branch.');
-    }
-
     ($this->enable)();
     $posts = [($this->article)('A', ['block' => '1']), ($this->article)('B', ['block' => '2'])];
 
