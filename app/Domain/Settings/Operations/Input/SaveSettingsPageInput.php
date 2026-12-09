@@ -23,6 +23,7 @@ final readonly class SaveSettingsPageInput implements OperationInput
         public UpdateSettingsInput $group,
         public ?ChangeBrandColourInput $brandColour = null,
         public ?ChangeAddressesInput $homePage = null,
+        public ?UpdateSettingsInput $alongside = null,
     ) {}
 
     public function actorId(): ?string

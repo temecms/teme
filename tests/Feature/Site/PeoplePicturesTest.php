@@ -140,3 +140,17 @@ it('refuses a default that is neither initials nor Gravatar', function (): void 
     expect(fn () => app(UpdateSettings::class)->execute(new UpdateSettingsInput('profiles', ['pictures' => 'robohash'], [], [], 0, (string) $this->author->id)))
         ->toThrow(ValidationException::class);
 });
+
+it('saves People\'s pictures with the People page, in one go with the sign-in rules', function (): void {
+    $this->actingAs($this->author)
+        ->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])
+        ->put('/admin/settings/security', [
+            'values' => ['password_min_length' => 16],
+            'expected_version' => 0,
+            'pictures' => 'gravatar',
+            'pictures_version' => 0,
+        ])
+        ->assertRedirect(route('settings.show', ['group' => 'people']));
+
+    expect(DB::table('settings')->where('group_key', 'profiles')->value('overrides'))->toContain('gravatar');
+});

@@ -38,7 +38,7 @@ final readonly class SettingsPageSections
      * The sections this page draws, as this person sees them, each null
      * where the page has none.
      *
-     * @return array{mediaCopies: array{run: array{id: string, state: string, done: int, total: int}|null, canChange: bool}|null, imageWidths: array{rows: list<array{term: string, value: string}>, hint: string, uploadLimit: string}|null, brandColour: array{value: string, themeAccent: string|null, bases: array<string, string>, onColors: list<string>, schemes: array{light: array{accent: string, onAccent: string, ratio: float}, dark: array{accent: string, onAccent: string, ratio: float}|null}|null, version: int, canChange: bool}|null, themePerPage: array{theme: string|null, number: int}|null, peoplePictures: array{value: string, canChange: bool}|null, homePage: array{frontShows: string, frontPageId: string, postsPageId: string, frontModes: array{latest: string, page: string}, chosenPages: array<string, string>, latestWords: string, pageTypes: list<string>, canChange: bool}|null}
+     * @return array{mediaCopies: array{run: array{id: string, state: string, done: int, total: int}|null, canChange: bool}|null, imageWidths: array{rows: list<array{term: string, value: string}>, hint: string, uploadLimit: string}|null, brandColour: array{value: string, themeAccent: string|null, bases: array<string, string>, onColors: list<string>, schemes: array{light: array{accent: string, onAccent: string, ratio: float}, dark: array{accent: string, onAccent: string, ratio: float}|null}|null, version: int, canChange: bool}|null, themePerPage: array{theme: string|null, number: int}|null, peoplePictures: array{value: string, version: int, canChange: bool}|null, homePage: array{frontShows: string, frontPageId: string, postsPageId: string, frontModes: array{latest: string, page: string}, chosenPages: array<string, string>, latestWords: string, pageTypes: list<string>, canChange: bool}|null}
      */
     public function for(string $page, User $viewer): array
     {
@@ -55,12 +55,13 @@ final readonly class SettingsPageSections
     /**
      * Where default pictures come from, and whether this person may change it.
      *
-     * @return array{value: string, canChange: bool}
+     * @return array{value: string, version: int, canChange: bool}
      */
     private function peoplePictures(User $viewer): array
     {
         return [
             'value' => $this->settings->string(PeoplePictures::GROUP, PeoplePictures::KEY),
+            'version' => SettingsGroupRecord::query()->find(PeoplePictures::GROUP)->version ?? 0,
             'canChange' => $viewer->can('settings.security.manage'),
         ];
     }

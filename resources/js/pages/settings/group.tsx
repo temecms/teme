@@ -350,78 +350,69 @@ function WordsInOtherLanguages({
  */
 function PeoplesPictures({
     pictures,
+    error,
 }: {
-    pictures: { value: string; canChange: boolean };
+    pictures: { value: string; version: number; canChange: boolean };
+    error?: string;
 }) {
     const [chosen, setChosen] = useState(pictures.value);
 
     return (
-        <SettingsForm
-            action={SettingsController.update.form({ group: 'profiles' })}
-            what={__('People’s pictures')}
-            saveTestId="peoples-pictures-save"
-            readOnly={!pictures.canChange}
-        >
-            {({ errors }) => (
-                <SettingsPanel
-                    as="section"
-                    title={__('People’s pictures')}
-                    description={__(
-                        'The picture beside a person’s name until they choose their own.',
-                    )}
-                >
-                    <div className="grid gap-1" data-test="peoples-pictures">
-                        <p
-                            id="peoples-pictures-label"
-                            className="text-small text-ink-2 font-medium"
-                        >
-                            {__('People’s pictures')}
-                        </p>
-                        <input
-                            type="hidden"
-                            name="values[pictures]"
-                            value={chosen}
-                        />
-                        <RadioGroup
-                            value={chosen}
-                            onValueChange={setChosen}
-                            disabled={!pictures.canChange}
-                            aria-labelledby="peoples-pictures-label"
-                            aria-describedby="peoples-pictures-hint"
-                        >
-                            <RadioGroupChoice
-                                id="peoples-pictures-initials"
-                                value="initials"
-                                label={__('Initials')}
-                                description={__(
-                                    'A person’s initials on a plain circle.',
-                                )}
-                            />
-                            <RadioGroupChoice
-                                id="peoples-pictures-gravatar"
-                                value="gravatar"
-                                label={__('Gravatar')}
-                                description={__(
-                                    'Shows the picture a person has set at Gravatar for their email address. Teme’s own server fetches it, so nobody’s browser contacts Gravatar.',
-                                )}
-                            />
-                        </RadioGroup>
-                        <InputError
-                            id="peoples-pictures-error"
-                            message={errors['values.pictures']}
-                        />
-                        <p
-                            id="peoples-pictures-hint"
-                            className="text-caption text-ink-3 text-pretty"
-                        >
-                            {__(
-                                'Anyone can upload their own picture from their profile; it replaces the default.',
-                            )}
-                        </p>
-                    </div>
-                </SettingsPanel>
+        <SettingsPanel
+            as="section"
+            title={__('People’s pictures')}
+            description={__(
+                'The picture beside a person’s name until they choose their own.',
             )}
-        </SettingsForm>
+        >
+            <div className="grid gap-1" data-test="peoples-pictures">
+                <p
+                    id="peoples-pictures-label"
+                    className="text-small text-ink-2 font-medium"
+                >
+                    {__('People’s pictures')}
+                </p>
+                <input type="hidden" name="pictures" value={chosen} />
+                <input
+                    type="hidden"
+                    name="pictures_version"
+                    value={pictures.version}
+                />
+                <RadioGroup
+                    value={chosen}
+                    onValueChange={setChosen}
+                    disabled={!pictures.canChange}
+                    aria-labelledby="peoples-pictures-label"
+                    aria-describedby="peoples-pictures-hint"
+                >
+                    <RadioGroupChoice
+                        id="peoples-pictures-initials"
+                        value="initials"
+                        label={__('Initials')}
+                        description={__(
+                            'A person’s initials on a plain circle.',
+                        )}
+                    />
+                    <RadioGroupChoice
+                        id="peoples-pictures-gravatar"
+                        value="gravatar"
+                        label={__('Gravatar')}
+                        description={__(
+                            'Shows the picture a person has set at Gravatar for their email address. Teme’s own server fetches it, so nobody’s browser contacts Gravatar.',
+                        )}
+                    />
+                </RadioGroup>
+                <InputError id="peoples-pictures-error" message={error} />
+                <p
+                    id="peoples-pictures-hint"
+                    className="text-caption text-ink-3 text-pretty"
+                >
+                    {__(
+                        'Anyone can upload their own picture from their profile; it replaces the default.',
+                    )}
+                </p>
+            </div>
+        </SettingsPanel>
     );
 }
 
@@ -813,6 +804,13 @@ export default function SettingsGroup({
                                 <ImageWidths widths={imageWidths} />
                             )}
 
+                            {people && peoplePictures !== null && (
+                                <PeoplesPictures
+                                    pictures={peoplePictures}
+                                    error={errors['values.pictures']}
+                                />
+                            )}
+
                             {brandColour !== null && (
                                 <BrandColourSetting
                                     brand={brandColour}
@@ -822,10 +820,6 @@ export default function SettingsGroup({
                         </>
                     )}
                 </SettingsForm>
-
-                {people && peoplePictures !== null && (
-                    <PeoplesPictures pictures={peoplePictures} />
-                )}
 
                 {mediaCopies != null && (
                     <RegenerateCopies copies={mediaCopies} />

@@ -177,7 +177,11 @@ export type SettingsGroupPage = {
     /** Reading's line under Posts per page: the live theme's name, or null, and its own number. */
     themePerPage: { theme: string | null; number: number } | null;
     /** The People page's default picture: where it comes from, and whether this person may change it; null on every other page. */
-    peoplePictures?: { value: string; canChange: boolean } | null;
+    peoplePictures?: {
+        value: string;
+        version: number;
+        canChange: boolean;
+    } | null;
     homePage: HomePageSection | null;
     brandColour: BrandColourSection | null;
     /** Media's image widths, as information: not a setting; and the server's own upload limit. */
