@@ -1,0 +1,9 @@
+{
+    "manifest": 1,
+    "code": "blocks-own-override",
+    "name": "Fixture Blocks Override",
+    "version": "0.1.0",
+    "description": "A theme that draws core's share block with its own markup.",
+    "requires": { "teme": "^0.1" },
+    "overrides": { "share": { "contract": 1 } }
+}

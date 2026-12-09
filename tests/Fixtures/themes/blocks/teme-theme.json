@@ -1,0 +1,12 @@
+{
+    "manifest": 1,
+    "code": "blocks",
+    "name": "Fixture Blocks",
+    "version": "0.1.0",
+    "description": "A theme that draws each of core's theme blocks.",
+    "requires": { "teme": "^0.1" },
+    "settings": [
+        { "key": "color_scheme", "type": "select", "label": "Colour scheme", "fieldset": "site", "options": { "auto": "Auto", "light": "Light", "dark": "Dark" }, "default": "auto" }
+    ],
+    "per_page": 2
+}

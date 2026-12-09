@@ -1,0 +1,1 @@
+<span data-teme-share data-title="{{ $title }}" data-copied="{{ __('Link copied') }}" data-override="share"><a href="{{ $url }}">Pass it on</a><button type="button" hidden>Pass it on</button><span role="status"></span></span>

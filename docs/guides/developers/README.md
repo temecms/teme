@@ -79,6 +79,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Archive pages, author profiles and listing data](themes/archive-pages.md)
 - [Tokens, styles and fonts](themes/tokens-and-styles.md)
 - [Overriding core's components](themes/components.md)
+- [Theme blocks, five pieces core writes for you](themes/blocks.md)
 - [The management API](outside/management-api.md)
 - [Writing a driver for the updater](updater-drivers.md)
 
