@@ -19,7 +19,7 @@ use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardType;
 use App\Domain\Cards\ChangeList;
 use App\Domain\Cards\DocumentSchema;
-use App\Domain\Cards\RegionCard;
+use App\Domain\Cards\PlacedCard;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
@@ -37,7 +37,7 @@ use Teme\Contracts\Settings\SettingsGroup;
  * plugin is disabled: then it draws nothing, and comes back when the plugin
  * does. The plugin draws it; core cleans what it gives and wraps it.
  */
-final class PluginCardNode implements CardType, RegionCard
+final class PluginCardNode implements CardType, PlacedCard
 {
     /** A card's key: the plugin's code, a colon, the card's id. */
     public const string KEY = '/^[a-z0-9][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,40}$/';
@@ -75,6 +75,25 @@ final class PluginCardNode implements CardType, RegionCard
     }
 
     /**
+     * A running plugin's card goes where its manifest's places say: a theme's
+     * regions by default, or articles too. A card whose plugin isn't running
+     * is kept wherever it is, so a document with it still saves; its settings
+     * and drawing wait for the plugin.
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public function allowedIn(array $attrs, bool $inRegion): bool
+    {
+        $definition = app(PluginCards::class)->find((string) ($attrs['card'] ?? ''));
+
+        if ($definition === null) {
+            return true;
+        }
+
+        return in_array($inRegion ? 'regions' : 'articles', $definition->places, true);
+    }
+
+    /**
      * Never in a menu itself: each plugin's cards are entries of their own.
      */
     public function menu(): CardMenuEntry
@@ -107,7 +126,7 @@ final class PluginCardNode implements CardType, RegionCard
         $definition = $cards->find($key);
 
         if ($definition === null) {
-            return '';
+            return $this->standIn($key, is_array($attrs['values'] ?? null) ? $attrs['values'] : []);
         }
 
         $values = is_array($attrs['values'] ?? null) ? $attrs['values'] : [];
@@ -123,6 +142,26 @@ final class PluginCardNode implements CardType, RegionCard
         }
 
         return '<div class="card-plugin card-plugin-'.e($code.'-'.$definition->id).'" data-plugin-card="'.e($key).'">'.$html.'</div>';
+    }
+
+    /**
+     * The plain stand-in a card declares while its plugin is off: the text of
+     * its field, escaped, as a paragraph or a quote; '' when it declares none.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function standIn(string $key, array $values): string
+    {
+        $stand = app(CardFallbacks::class)->forCard($key);
+        $text = $stand === null ? '' : ($values[$stand['field']] ?? '');
+
+        if ($stand === null || ! is_string($text) || trim($text) === '') {
+            return '';
+        }
+
+        $paragraph = '<p>'.e($text).'</p>';
+
+        return $stand['as'] === 'quote' ? '<blockquote>'.$paragraph.'</blockquote>' : $paragraph;
     }
 
     /**

@@ -28,6 +28,7 @@ use App\Domain\Plugins\Editor\PanelValidator;
 use App\Domain\Plugins\Exports\DeclaredExports;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
+use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
 use App\Domain\Plugins\Notices\DeclaredNotices;
 use App\Domain\Plugins\Readers\ImportReaderDeclaration;
 use App\Domain\Plugins\Scripts\DeclaredScripts;
@@ -188,6 +189,13 @@ final class ContributionsValidator implements ContributionsCheck
     public const string CARD_ID = '/^[a-z][a-z0-9-]{1,40}$/D';
 
     /**
+     * Where a card may be put: a theme's regions, an article's body.
+     *
+     * @since 1.21.0
+     */
+    public const array CARD_PLACES = ['regions', 'articles'];
+
+    /**
      * The types a card's field may take: a setting's, without secret, code
      * and repeater, and with choice.
      *
@@ -283,6 +291,9 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...$this->cardErrors($contributes['cards'], $version));
+            } elseif ($surface === 'importedBlocks') {
+                // Blocks and shortcodes of an old WordPress site the plugin takes over (docs/guides/developers/plugins/import.md).
+                array_push($errors, ...DeclaredImportedBlocks::errors($contributes['importedBlocks'], $contributes));
             } elseif ($surface === 'cardAttributes') {
                 // Settings on the image, gallery, video and embed cards (docs/guides/developers/plugins/card-attributes.md).
                 if ($capabilities !== null && ! in_array(Capability::CardsAttributes->value, $capabilities, true)) {
@@ -305,7 +316,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...StageDeclarations::errors($contributes['statuses'], $declaredIds));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }
@@ -455,7 +466,7 @@ final class ContributionsValidator implements ContributionsCheck
             $id = is_string($card['id'] ?? null) ? $card['id'] : null;
 
             foreach (array_keys($card) as $key) {
-                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields'], true)) {
+                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields', 'places', 'fallback'], true)) {
                     $errors[] = __('A card can’t have :key.', ['key' => (string) $key]);
                 }
             }
@@ -478,6 +489,21 @@ final class ContributionsValidator implements ContributionsCheck
 
             if (array_key_exists('keywords', $card) && (! is_array($card['keywords']) || ! array_is_list($card['keywords']) || count($card['keywords']) > 10 || array_any($card['keywords'], fn (mixed $word): bool => ! is_string($word) || trim($word) === '' || mb_strlen($word) > 40))) {
                 $errors[] = __('A card’s keywords are at most 10 words of 1 to 40 characters.');
+            }
+
+            // The plain stand-in a card leaves while its plugin is off: one of its own text fields, as a paragraph or a quote.
+            if (array_key_exists('fallback', $card)) {
+                $fallback = $card['fallback'];
+                $field = is_array($fallback) ? ($fallback['field'] ?? null) : null;
+                $declaredText = is_array($card['fields'] ?? null) && array_any($card['fields'], fn (mixed $declared): bool => is_array($declared) && ($declared['key'] ?? null) === $field && in_array($declared['type'] ?? null, ['text', 'textarea'], true));
+
+                if (! is_array($fallback) || array_diff(array_keys($fallback), ['field', 'as']) !== [] || ! is_string($field) || ! $declaredText || ! in_array($fallback['as'] ?? null, ['paragraph', 'quote'], true)) {
+                    $errors[] = __('A card’s fallback names one of its own text fields, and shows it as a paragraph or a quote.');
+                }
+            }
+
+            if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], self::CARD_PLACES) !== [] || count(array_unique($card['places'])) !== count($card['places']))) {
+                $errors[] = __('A card’s places are regions, articles or both.');
             }
 
             array_push($errors, ...$this->cardFieldErrors($card['fields'] ?? [], $version));

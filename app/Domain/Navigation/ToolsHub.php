@@ -20,6 +20,7 @@ use App\Domain\Plugins\Area\AreaEntries;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Contributions\ToolLink;
 use App\Domain\Plugins\Contributions\ToolLinks;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Plugins\PluginAccess;
 use App\Models\User;
 
@@ -54,6 +55,9 @@ final readonly class ToolsHub implements NavHub
 
         // Plugins' areas that aren't in the menu, each behind its own permission.
         $pages = [...$pages, ...app(AreaEntries::class)->toolCards($user)];
+
+        // Plugins' own admin pages placed on the Tools hub (issue 821), each behind its permission.
+        $pages = [...$pages, ...app(PluginPageEntries::class)->hubCards('tools', $user)];
 
         if (! $user->can(PluginAccess::MANAGE)) {
             return $pages;

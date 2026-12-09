@@ -17,6 +17,7 @@ namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cards\Attributes\CardAttributeDeclarations;
+use App\Domain\Cards\Plugin\CardFallbacks;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\ListFilters\ListFilterIndexes;
@@ -139,7 +140,7 @@ final class MigratePlugin extends BaseOperation implements RequiresElevation
         }
 
         // What it adds to core cards and drafts is re-read the same way (issues 472, 972).
-        foreach (['cardAttributes' => CardAttributeDeclarations::declared($manifest), 'stages' => StageDeclarations::declared($manifest), 'importStatuses' => StageDeclarations::importMap($manifest)] as $key => $declared) {
+        foreach (['cardAttributes' => CardAttributeDeclarations::declared($manifest), 'cardFallbacks' => CardFallbacks::declared($manifest), 'stages' => StageDeclarations::declared($manifest), 'importStatuses' => StageDeclarations::importMap($manifest)] as $key => $declared) {
             if ($declared === []) {
                 unset($consent[$key]);
             } else {

@@ -21,6 +21,7 @@ import {
 } from '@/components/import/import-timeline';
 import { PicturePass } from '@/components/import/picture-pass';
 import { RunReport } from '@/components/import/run-report';
+import { ImportedBlockConversions } from '@/components/plugins/imported-block-conversions';
 import {
     AnalysisSkeleton,
     SiteAnalysis,
@@ -329,6 +330,7 @@ export default function ImportShow({
     maxFileMb,
     uploadsCopy,
     maxUploadsMb,
+    importedBlocks = [],
 }: ImportShowPage) {
     const { start, stop } = usePoll(
         3000,
@@ -474,6 +476,15 @@ export default function ImportShow({
                             )}
                         {timeline !== null && (
                             <WholeImport timeline={timeline} />
+                        )}
+                        {importedBlocks.length > 0 && (
+                            <Panel>
+                                <PanelBody>
+                                    <ImportedBlockConversions
+                                        rows={importedBlocks}
+                                    />
+                                </PanelBody>
+                            </Panel>
                         )}
                         {report !== null && (
                             <RunReport

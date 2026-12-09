@@ -29,6 +29,7 @@ final readonly class PluginCardDefinition
      * @param  list<string>  $keywords
      * @param  list<Setting>  $fields  built as plugin settings are; a choice is a text of at most 191 characters
      * @param  list<string>  $choiceKeys  the fields whose options the plugin gives while the card is filled in
+     * @param  list<string>  $places  where the card may go: "regions", "articles" or both
      */
     public function __construct(
         public string $owner,
@@ -42,6 +43,7 @@ final readonly class PluginCardDefinition
         public array $fields,
         public array $choiceKeys,
         public PluginCard $card,
+        public array $places = ['regions'],
     ) {}
 
     /**

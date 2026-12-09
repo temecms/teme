@@ -43,6 +43,8 @@ List them under `contributes.cards`, at most 20:
 - `label` (up to 40 characters) and `description` (up to 160) are what editors see in Add card, under your plugin's name.
 - `icon` is a Lucide icon's name. The editor draws a square for one it doesn't know.
 - `keywords` are up to 10 more words Add card finds the card by.
+- `places` says where editors may put the card: `"regions"` (the default, so an existing card is unchanged), `"articles"` (a post or page's content, after a paragraph, for instance), or both as `["regions", "articles"]`. Each place is listed once, and at least one is needed. A card that declares only `articles` isn't offered in a theme's region, and one that declares only `regions` isn't offered in an article.
+- `fallback` (optional) is what readers see of the card while your plugin is off: `{"field": "quote", "as": "quote"}`, the text of one of your own `text` or `textarea` fields, drawn escaped as a `paragraph` or a `quote`, with nothing else. A card with no fallback shows nothing.
 - `fields` are up to 20, declared as [settings](settings.md) are, with the same types, `required`, `default`, `options`, `min`, `max` and `maxLength`, except that `secret`, `code` and `repeater` are refused and `section` and `visibleWhen` aren't read. Core draws them in the editor as it draws your settings.
 
 One more type is a card's own: `choice`, a value of up to 191 characters chosen from options your plugin gives while the card is filled in, such as the ads it keeps in its own tables.
@@ -93,6 +95,8 @@ and draws nothing at all when you draw nothing. Plugins load no stylesheet of th
 A page that draws one of your cards carries the cache tag `plugin:{code}`. Saving your plugin's settings purges those pages. When something else your cards draw changes, such as an ad in your own tables, ask for `CardsChanged` in your constructor and call `notify()` inside the Operation that changed it. A job can call it too, with the same rules as `InsertionsChanged`: a list of content IDs, or with no list the pages that carry `plugin:{code}`, at most once a minute.
 
 ## While the plugin is disabled
+
+An article keeps its cards the same way. When your plugin is disabled, a card in an article is kept, and the editor shows it as from your plugin, which is disabled.
 
 A region keeps your cards when your plugin is disabled. They draw nothing on the public site, and the editor shows each as from your plugin, which is disabled, with its settings read-only; editors may remove it. When the plugin is enabled again, the cards come back as they were. Removing a plugin's data leaves its cards in the regions that hold them.
 

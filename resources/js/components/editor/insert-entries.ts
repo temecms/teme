@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core';
+import { __ } from '@/lib/i18n';
 import { ulid } from '@/lib/ulid';
 import type {
     CardManifestEntry,
@@ -9,6 +10,9 @@ import type { RegionEntry } from './region-entry';
 
 /** The theme region's type, the only one a region card is offered in. */
 const REGION = 'region';
+
+/** The group every plugin's cards are listed under in the picker. */
+const PLUGIN_GROUP = 'From plugins';
 
 /** Inserts a new card of this kind, with a fresh ID and the manifest's defaults, and selects it. */
 export function insertCard(editor: Editor, card: CardManifestEntry): void {
@@ -86,20 +90,24 @@ export function insertDeclaredCard(
 }
 
 /**
- * The running plugins' cards, offered only in a theme's region, each under
- * its plugin (docs/guides/developers/plugins/cards.md).
+ * The running plugins' cards, each where its manifest says it may go: in a
+ * theme's region, in an article, or both. Each sits under one "From plugins"
+ * group, its second line naming the plugin (docs/guides/developers/plugins/cards.md).
  */
 export function pluginCardEntries(cards: PluginCardEntry[]): RegionEntry[] {
     return cards.map((card, index): RegionEntry => ({
         id: `plugin-card:${card.key}`,
         owner: card.code,
         label: card.label,
-        description: card.description,
+        description: __('· from :plugin', { plugin: card.plugin }),
         icon: card.icon,
-        group: card.plugin,
+        group: PLUGIN_GROUP,
         order: 500 + index,
         keywords: [...card.keywords, card.plugin],
-        when: (context) => context.contentType === REGION,
+        when: (context) =>
+            context.contentType === REGION
+                ? card.places.includes('regions')
+                : card.places.includes('articles'),
         run: ({ editor }) =>
             insertDeclaredCard(editor, 'plugin-card', card.key),
     }));

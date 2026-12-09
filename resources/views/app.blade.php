@@ -35,6 +35,9 @@
         <link rel="icon" href="/teme/icon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/teme/apple-touch-icon.png">
 
+        {{-- The admin's shared modules, named for a plugin's own pages (issue 821): before any module script loads. --}}
+        <script type="importmap" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{!! \App\Domain\Plugins\Pages\AdminKit::importMapJson() !!}</script>
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

@@ -17,6 +17,11 @@
     ],
     "additionalProperties": true,
     "properties": {
+        "adminApi": {
+            "type": "integer",
+            "const": 1,
+            "description": "The admin interface version a plugin with contributes.pages was built against. Refused at enable when another value."
+        },
         "$schema": {
             "type": "string",
             "description": "The schema this file is written against, for editors."
@@ -121,7 +126,8 @@
                     "hooks.listen-plugins",
                     "media.sources",
                     "cards.attributes",
-                    "content.statuses"
+                    "content.statuses",
+                    "admin.code"
                 ]
             }
         },
@@ -647,6 +653,31 @@
                                     "maxLength": 40
                                 },
                                 "description": "Words Add card also finds the card by."
+                            },
+                            "fallback": {
+                                "type": "object",
+                                "required": ["field", "as"],
+                                "additionalProperties": false,
+                                "description": "What readers see of the card while its plugin is off: the text of one of its own text or textarea fields, as a paragraph or a quote. Declared, nothing is drawn while the plugin is off.",
+                                "properties": {
+                                    "field": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9_]{1,40}$",
+                                        "description": "The key of a text or textarea field of this card."
+                                    },
+                                    "as": {
+                                        "enum": ["paragraph", "quote"]
+                                    }
+                                }
+                            },
+                            "places": {
+                                "type": "array",
+                                "minItems": 1,
+                                "uniqueItems": true,
+                                "items": {
+                                    "enum": ["regions", "articles"]
+                                },
+                                "description": "Where the card may be put: a theme's regions, an article's body, or both. Defaults to regions."
                             },
                             "fields": {
                                 "type": "array",
@@ -1684,6 +1715,54 @@
                         }
                     }
                 },
+                "pages": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "description": "The plugin's own screens in the admin, drawn with the admin's components (docs/guides/developers/plugins/pages.md). Needs admin.code and adminApi 1.",
+                    "items": {
+                        "type": "object",
+                        "required": ["id", "label", "icon", "place", "entry"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,39}$",
+                                "description": "The page's id, as its link carries it."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "The name in the menu and the page's heading."
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A Lucide icon name."
+                            },
+                            "place": {
+                                "type": "string",
+                                "enum": ["content", "tools", "settings"],
+                                "description": "The menu section the page sits in."
+                            },
+                            "entry": {
+                                "type": "string",
+                                "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.js$",
+                                "description": "The built script inside the package, relative to its root."
+                            },
+                            "style": {
+                                "type": "string",
+                                "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.css$",
+                                "description": "The built stylesheet inside the package, relative to its root."
+                            },
+                            "permission": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_.-]{1,63}$",
+                                "description": "The permission a person needs to open the page. Defaults to plugins.manage."
+                            }
+                        }
+                    }
+                },
                 "styles": {
                     "type": "array",
                     "maxItems": 40,
@@ -1807,6 +1886,34 @@
                                 "type": "string",
                                 "pattern": "^[a-z][a-z0-9-]{0,29}$",
                                 "description": "A lower-case icon name for the tab, such as photo."
+                            }
+                        }
+                    }
+                },
+                "importedBlocks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 40,
+                    "description": "Blocks and shortcodes of an old WordPress site the plugin can take over once an import has kept them with their settings; the plugin implements ConvertsImportedBlocks. Each becomes one of the plugin's own cards, which must be allowed in articles.",
+                    "items": {
+                        "type": "object",
+                        "required": ["kind", "name", "card"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "kind": {
+                                "enum": ["block", "shortcode"],
+                                "description": "Whether it was a block or a shortcode."
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 129,
+                                "description": "The block's name with its namespace, such as stackable/notification, or the shortcode's, such as ad_inserter."
+                            },
+                            "card": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                                "description": "The id of one of the plugin's own cards, with articles in its places, that it becomes."
                             }
                         }
                     }
@@ -2125,7 +2232,22 @@
                             "type": "array",
                             "maxItems": 6,
                             "items": {
-                                "type": "object"
+                                "type": "object",
+                                "properties": {
+                                    "transfer": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "required": ["key"],
+                                        "$comment": "@since 1.21.0",
+                                        "description": "Lets the record's values go to and come from a settings file with the settings, when the plugin answers TransfersRecords (docs/guides/developers/plugins/settings.md). Key names one field of the record, other than a secret, whose value identifies the record in the file.",
+                                        "properties": {
+                                            "key": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                            }
+                                        }
+                                    }
+                                }
                             },
                             "description": "The kinds of record the area's tables list and its forms edit."
                         }

@@ -1,0 +1,31 @@
+{
+    "manifest": 1,
+    "name": "tests/adplacr",
+    "code": "adplacr",
+    "label": "AdPlacr",
+    "description": "A plugin the tests enable, which offers an ad slot card for articles and takes over an old plugin's shortcode and block.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Adplacr\\Adplacr",
+    "capabilities": ["pages.insert"],
+    "contributes": {
+        "cards": [
+            {
+                "id": "slot",
+                "label": "Ad slot",
+                "description": "One ad, drawn where the card is.",
+                "icon": "megaphone",
+                "keywords": ["ad", "advert"],
+                "places": ["regions", "articles"],
+                "fields": [
+                    { "key": "ad", "type": "text", "label": "Ad", "description": "Which ad.", "maxLength": 40 },
+                    { "key": "label", "type": "text", "label": "Label", "description": "The label readers see.", "maxLength": 40 }
+                ]
+            }
+        ],
+        "importedBlocks": [
+            { "kind": "shortcode", "name": "ad_inserter", "card": "slot" },
+            { "kind": "block", "name": "acme/ad", "card": "slot" }
+        ]
+    }
+}

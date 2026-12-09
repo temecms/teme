@@ -23,6 +23,7 @@ use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Jobs\DeclaredJobs;
+use App\Domain\Plugins\Pages\DeclaredPages;
 use App\Domain\Plugins\Seams\ContributionsCheck;
 use App\Domain\Plugins\Seams\PluginServices;
 use App\Domain\Plugins\Stages\StageDeclarations;
@@ -187,6 +188,13 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->hostsFrom($manifest, $read));
         array_push($errors, ...$this->hooks($manifest, $read));
         array_push($errors, ...$this->contributions->errors($read->contributes(), $read->version(), $read->capabilities()));
+        // Its own admin pages and the admin interface version they need (issue 821).
+        array_push($errors, ...DeclaredPages::errors($read->contributes(), $read->capabilities()));
+        $adminApi = DeclaredPages::adminApiError($manifest);
+
+        if ($adminApi !== null) {
+            $errors[] = $adminApi;
+        }
         array_push($errors, ...StageDeclarations::lengthErrors($read));
         array_push($errors, ...$this->feedLinks($read));
         array_push($errors, ...$this->columns($read));

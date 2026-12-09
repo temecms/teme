@@ -122,6 +122,16 @@ Import takes the file, refuses another plugin's file or one from a newer major v
 
 To place the two actions in your own screens instead, set `settingsTransfer` to `{"onSettingsPage": false}` and add `contributes.admin` entries whose `to` is `settings-export` (downloads the file) or `settings-import` (opens the settings page with the import sheet open). You can't change what is exported or skip the preview.
 
+### Records in the file
+
+A plugin's own records can travel in the same file, when the record says how to find itself. Declare `"transfer": {"key": "slug"}` on the record in `contributes.area.records`: `key` names one field of the record, other than a secret, whose value identifies the record in a file, such as a redirect's path or a form's slug. Then answer `Teme\Contracts\Admin\TransfersRecords` on your area's class. `exportRecords(string $record, ?string $after)` answers one page of at most 500 records as a `RecordPage`, each with its `key` and its `values` by field key, and `recordByKey(string $record, string $key)` answers your id for a natural key, or null. Teme never asks for a secret, and it never stores your ids in the file.
+
+The export's first button offers **Settings**, **Settings and records** or **Records only**, and the file then holds `records` by record id, with `recordsLeftOut` naming any secret field it left out. The preview lists each record kind as New, Changed (old → new), Unchanged and Refused, a refused row with its sentence. **Apply** saves each record through your area's own save, one at a time, so a record you refuse does not stop the others. A file whose records changed after the preview is refused, as a settings file is.
+
+A content item in a record is written as its id and its current address path, never a host. On import an item is matched by its id on this site, else by its path through the site's paths; one that matches neither is left out of its row and listed under the row as not found. The row still saves.
+
+Pages are checked under the area's budgets: a call that runs over 250 milliseconds, or a page of export that takes over 2 seconds, is recorded as a fault and the file says it couldn't be read. Nothing is exported in that case.
+
 ## A link in Tools
 
 To give people a way in from **Tools**, add an entry under `contributes.admin` with `surface` set to `tools`, an `id`, a `label` and where it goes in `to`: `settings` opens your settings group, `settings-export` and `settings-import` lead to its file export and import, or an `https://` address opens that. An `icon` and a `description` are optional.

@@ -240,6 +240,7 @@ final class PluginCards
                 fields: $fields,
                 choiceKeys: $choices,
                 card: $handler,
+                places: is_array($card['places'] ?? null) ? array_values($card['places']) : ['regions'],
             );
 
             $definitions[$definition->key()] = $definition;

@@ -19,6 +19,7 @@ import { installConnectionRecovery } from '@/lib/connection-recovery';
 import { installHistoryGuard } from '@/lib/history-guard';
 import { setDateContext } from '@/lib/dates';
 import { setWords } from '@/lib/i18n';
+import { shareKit } from '@/kit/share';
 
 // The site's own title, from the shared props: every tab names it (issue 167).
 let siteName = '';
@@ -41,6 +42,8 @@ function tabTitle(title: string): string {
     return title === '' || title === site ? site : `${title} - ${site}`;
 }
 
+// The admin's React and kit, for a plugin's own pages (issue 821), before any page is drawn.
+shareKit();
 // Before Inertia's own popstate listener, so the editor can hold Back.
 installHistoryGuard();
 // Before the first visit, so a reply that is not Teme's page never reaches the overlay.

@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.21.0] — 2026-12-09
+
+Plugin surfaces: plugin cards in articles, a plugin's own admin page, imported plugin blocks kept and taken over, and a plugin's records to and from a file. The contracts are at 1.21.0.
+
+### Added
+
+- **Plugin cards in articles.** A plugin card can declare where it may go (`places`: regions, articles or both). Editors find plugin cards in the block picker's "From plugins" group, each marked with its plugin, and set them up in the right-hand panel as they do core's cards. A card whose plugin is switched off stays in the article, greyed, with Open Plugins and Remove the block; readers see nothing, unless the card declares a plain stand-in (`fallback`), such as a quote shown as a plain quote (#471).
+- **Imported plugin blocks are kept.** A WordPress block or shortcode no Teme plugin draws, but which carries settings, now comes across as a placeholder card that keeps its name, its settings and the original text; readers see nothing in its place. Old-site addresses in its settings become links to the right item, or are reported. The import report lists every kind kept (#970).
+- **Plugins take imported blocks over.** A plugin declares the WordPress blocks and shortcodes it can convert (`contributes.importedBlocks`, `ConvertsImportedBlocks`). If it's on during an import, they convert as articles arrive. If it's installed later, **Convert all with <plugin>**, in the import report and on the Plugins page, converts every placeholder across the site in the background, keeping each article's earlier version in History; **Convert with <plugin>** on a single card does the same for one, with Undo. The plugin guide tells authors to add this when their WordPress plugin puts shortcodes or blocks in posts (#970).
+- **A plugin's own admin page.** A plugin can draw its own page in the admin with Teme's own components: the admin shares one copy of React and its component kit, which a plugin imports by name and never bundles (`contributes.pages`, `"adminApi": 1`, `HasPluginPages`). Core serves the plugin's built files from its package, keeps a failing page to a one-line notice, and places the page in the menu. A Vite preset, the kit's types and a starter plugin are in the contracts package and the handbook. The plugin's own editor pane, field input and full-screen workspace follow (#1028). Refs #821.
+- **A plugin's records to and from a file.** Beside its settings, a plugin's own records (redirects, forms and the like) can be exported and imported, with the same preview of what's new, changed and unchanged, secrets left out, and items matched by their address on another site (`TransfersRecords`) (#966).
+
+### Database
+
+- One added table, `imported_block_conversions`, for the runs of Convert all. No existing data changes.
+
 ## [1.20.1] — 2026-12-09
 
 Moving large sites. What a 24,500-picture, 14,700-post import taught. The contracts stay at 1.20.0.

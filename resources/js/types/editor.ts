@@ -31,6 +31,10 @@ export type EmbedProvider = {
 /** Everything the browser knows about cards: nothing it restates itself. */
 export type CardManifest = {
     cards: CardManifestEntry[];
+    /** Every card an installed plugin declares, running or not, so a kept card can say what it is while its plugin is off. */
+    declaredCards: DeclaredCardEntry[];
+    /** The plugins that can take an imported block over, as enabled plugins declare it (issue 970). */
+    importedConverters: ImportedConverter[];
     embedProviders: EmbedProvider[];
     /** The active theme's image contexts, each with its `sizes` value. */
     imageSizes: Record<string, string>;
@@ -82,6 +86,8 @@ export type PluginCardEntry = {
     description: string;
     icon: string;
     keywords: string[];
+    /** Where the card may go: "regions", "articles" or both. */
+    places: ('regions' | 'articles')[];
     /** Drawn as plugin settings are; a field whose options the plugin gives is of type "choice". */
     fields: (Omit<FieldDefinition, 'type'> & {
         type: FieldDefinition['type'] | 'choice';
@@ -690,4 +696,26 @@ export type StageChoice = {
 export type EditorStages = {
     current: StageChoice | null;
     choices: StageChoice[];
+};
+
+/** A card a plugin declares, running or not: what a kept card says while its plugin is off. */
+export type DeclaredCardEntry = {
+    /** "{code}:{id}", as the plugin-card node's `card` holds it. */
+    key: string;
+    label: string;
+    /** The plugin's label. */
+    plugin: string;
+    /** The stand-in a card leaves while its plugin is off, "paragraph" or "quote"; null when it leaves none. */
+    as: 'paragraph' | 'quote' | null;
+};
+
+/** A plugin that takes an imported block over, and the card it makes of it. */
+export type ImportedConverter = {
+    kind: 'block' | 'shortcode';
+    name: string;
+    /** The plugin's code. */
+    plugin: string;
+    pluginLabel: string;
+    /** The card it makes, "{code}:{id}". */
+    card: string;
 };
