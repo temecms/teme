@@ -120,7 +120,7 @@ class TallyArea implements HasAreaEarliest, HasRecordStatistics, PluginArea, Tra
     public function exportRecords(string $record, ?string $after): RecordPage
     {
         return $this->called(__FUNCTION__, func_get_args(), fn (): RecordPage => new RecordPage(array_values(array_map(
-            fn (array $link): array => ['key' => $link['name'], 'values' => ['name' => $link['name'], 'target' => $link['target']]],
+            fn (array $link): array => ['key' => $link['name'], 'values' => ['name' => $link['name'], 'target' => $link['target']] + (isset($link['related']) ? ['related' => $link['related']] : [])],
             self::$links,
         ))));
     }

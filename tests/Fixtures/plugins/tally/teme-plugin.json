@@ -111,6 +111,11 @@
                                     "type": "text",
                                     "label": "Goes to",
                                     "maxLength": 200
+                                },
+                                {
+                                    "key": "related",
+                                    "type": "items",
+                                    "label": "Related"
                                 }
                             ]
                         }

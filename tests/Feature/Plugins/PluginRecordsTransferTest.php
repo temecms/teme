@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\Models\Content;
 use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Columns\ColumnClock;
@@ -31,6 +32,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Content\WriteRefused;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -206,4 +208,64 @@ it('keeps a valid transfer key', function (): void {
     $contributes = app(PluginRegistry::class)->find('tests/tally')->manifest->contributes();
 
     expect(app(AreaValidator::class)->areaErrors($contributes['area'], $contributes))->toBe([]);
+});
+
+/**
+ * A published post on this site, with its current address path in the paths table.
+ */
+function transferPost(string $path): Content
+{
+    $post = Content::factory()->create(['type' => 'post', 'status' => 'published', 'visibility' => 'public']);
+    DB::table('paths')->insert(['path' => $path, 'target_type' => 'content', 'target_id' => $post->id, 'is_current' => true, 'created_at' => now()]);
+
+    return $post;
+}
+
+it('exports a content item as its id and its current address path, never a host', function (): void {
+    $post = transferPost('/guides/ferries');
+    TallyArea::$links['1']['related'] = [$post->id];
+
+    $exported = json_decode($this->actingAs($this->admin)->get('/admin/settings/plugin/tally/export?include=records')->assertOk()->streamedContent(), true);
+    $spring = collect($exported['records']['link'])->firstWhere('key', 'Spring launch');
+
+    expect($spring['values']['related'])->toBe([['id' => $post->id, 'path' => '/guides/ferries']])
+        ->and(json_encode($spring['values']['related']))->not->toContain('http');
+});
+
+it('keeps an item of this site by its id', function (): void {
+    $post = transferPost('/guides/ferries');
+    $json = ($this->file)([['key' => 'Spring launch', 'values' => ['name' => 'Spring launch', 'target' => 'https://example.org/spring', 'related' => [['id' => $post->id, 'path' => '/somewhere-else']]]]]);
+
+    $preview = ($this->preview)($json);
+
+    expect($preview['records']['writes'][0]['values']['related'])->toBe([$post->id])
+        ->and($preview['records']['rows']['link']['notFound'])->toBe([]);
+});
+
+it('matches an item of another site by its address path', function (): void {
+    $post = transferPost('/guides/ferries');
+    $json = ($this->file)([['key' => 'Spring launch', 'values' => ['name' => 'Spring launch', 'target' => 'https://example.org/spring-2', 'related' => [['id' => '01J0000000000000000000000Z', 'path' => '/guides/ferries']]]]]);
+
+    $preview = ($this->preview)($json);
+
+    expect($preview['records']['writes'][0]['values']['related'])->toBe([$post->id])
+        ->and($preview['records']['rows']['link']['notFound'])->toBe([]);
+});
+
+it('reports an item it cannot match under its row, leaves it out, and still saves the row', function (): void {
+    transferPost('/guides/ferries');
+    $json = ($this->file)([['key' => 'Spring launch', 'values' => ['name' => 'Spring launch', 'target' => 'https://example.org/spring-2', 'related' => [['id' => '01J0000000000000000000000Z', 'path' => '/guides/missing']]]]]);
+
+    $preview = ($this->preview)($json);
+    $rows = $preview['records']['rows']['link'];
+
+    expect($rows['notFound'])->toBe([['key' => 'Spring launch', 'paths' => ['/guides/missing']]])
+        ->and($rows['refused'])->toBe([])
+        ->and($rows['changed'])->toHaveCount(1)
+        ->and($preview['records']['writes'][0]['values'])->not->toHaveKey('related');
+
+    $this->actingAs($this->admin)->postJson('/admin/settings/plugin/tally/import/apply', ['json' => $json, 'expected_version' => $preview['version'], 'records_stamp' => $preview['records']['stamp']])
+        ->assertOk();
+
+    expect(TallyArea::$links['1']['target'])->toBe('https://example.org/spring-2');
 });
