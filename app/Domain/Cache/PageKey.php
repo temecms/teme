@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace App\Domain\Cache;
 
 use App\Domain\Api\ApiPaths;
+use App\Domain\Figures\ListSorts;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\Site\ListingData;
 use App\Domain\Site\SearchViews;
@@ -77,7 +78,7 @@ final readonly class PageKey
             // The suggestions' answer depends on the query and the language, and on nothing else.
             self::isSuggestions($path) => ['q', 'lang'],
             self::isRegionFragment($path) => ['name', 'lang'],
-            default => [...$registry->cacheQueryNames(), ListingData::PARAMETER],
+            default => [...$registry->cacheQueryNames(), ListingData::PARAMETER, ListSorts::PARAMETER],
         };
         $kept = [];
 
@@ -88,6 +89,11 @@ final readonly class PageKey
 
             if (! is_string($parameters[$name])) {
                 return null;
+            }
+
+            // A list's sort is one of three words (issue 609); any other is the list's own order, so it is not a key.
+            if ($name === ListSorts::PARAMETER && ! in_array($parameters[$name], ListSorts::ALL, true)) {
+                continue;
             }
 
             // Only the one value means anything: any other would store a copy of the page for each.

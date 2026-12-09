@@ -19,7 +19,32 @@ export type DashboardRow = {
 export type PanelSize = 'small' | 'medium' | 'large' | 'full';
 
 /** What a panel draws: rows from its query, the quick draft form, or site status. */
-export type PanelKind = 'rows' | 'quick-draft' | 'site-status' | 'plugin';
+export type PanelKind =
+    | 'rows'
+    | 'quick-draft'
+    | 'site-status'
+    | 'plugin'
+    | 'figures';
+
+/** What the This week panel draws, from the figures cache (issue 609). */
+export type WeekFigures = {
+    /** off: no source chosen; new: chosen, nothing counted yet; failing: the last ask failed. */
+    state: 'off' | 'new' | 'ok' | 'failing';
+    source: { plugin: string; label: string } | null;
+    freshness: 'live' | 'minutes' | 'hours' | null;
+    asOf: string | null;
+    failedAt: string | null;
+    lastOkAt: string | null;
+    views: number;
+    previousViews: number;
+    visitors: number | null;
+    days: { day: string; views: number; today: boolean }[];
+    top: { id: string; title: string; views: number; url: string }[];
+    zone: string;
+    postsUrl: string;
+    /** The buttons for a person who manages plugins; null for everyone else. */
+    actions: { plugins: string; choices: string; retry: string | null } | null;
+};
 
 /** One panel the person's Home screen shows; empty panels are never sent. */
 export type DashboardPanelData = {
@@ -32,6 +57,8 @@ export type DashboardPanelData = {
     failed: boolean;
     /** A plugin's panel: its blocks, each read for the person; empty for other panels. */
     blocks?: DashboardPluginBlock[];
+    /** The This week panel's figures; absent for other panels. */
+    figures?: WeekFigures;
 };
 
 /** One block of a plugin's Home panel: its area frame, with its data read for the person (null for a notice). */

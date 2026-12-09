@@ -18,6 +18,7 @@ use App\Providers\ExtensionSourcesServiceProvider;
 use App\Providers\FediversePublishingServiceProvider;
 use App\Providers\FediverseServiceProvider;
 use App\Providers\FeedsServiceProvider;
+use App\Providers\FiguresServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HeadServiceProvider;
 use App\Providers\HookServiceProvider;
@@ -110,4 +111,6 @@ return [
     FediversePublishingServiceProvider::class,
 
     MeaningIndexServiceProvider::class,
+
+    FiguresServiceProvider::class,
 ];

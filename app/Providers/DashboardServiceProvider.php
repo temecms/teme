@@ -48,6 +48,9 @@ final class DashboardServiceProvider extends ServiceProvider
             // Same checks as the top-bar site status: summary lines on Home (small packs with other smalls).
             $registry->register(new DashboardPanel('site_status', 'Site status', 50, null, [], size: 'small', kind: 'site-status'));
 
+            // This week's views and visitors from the figures cache (issue 609): first in Your work, drawn large, and it says what it lacks when no source is chosen.
+            $registry->register(new DashboardPanel('this_week', 'This week', 40, null, [], size: 'large', kind: 'figures'));
+
             // Plugins' panels come after core's, each owned by its plugin (docs/guides/developers/plugins/home-panels.md).
             foreach (app(PluginHomePanels::class)->declared() as $declared) {
                 $registry->register($declared->panel());

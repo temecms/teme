@@ -67,6 +67,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [An image service](plugins/image-service.md)
 - [Provider slots](plugins/provider-slots.md)
 - [A comment check](plugins/comment-check.md)
+- [Views and visitors figures](plugins/figures.md)
 - [A search engine](plugins/search-engine.md)
 - [Your plugin's data in the site export](plugins/exports.md)
 - [Content types from your plugin](plugins/content-types.md)

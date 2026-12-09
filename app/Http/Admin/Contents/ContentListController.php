@@ -23,6 +23,7 @@ use App\Domain\Contents\Queries\HeldSchedules;
 use App\Domain\Contents\Queries\ListFields;
 use App\Domain\Contents\Queries\SingleItem;
 use App\Domain\Contents\SaveWarnings;
+use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Plugins\Columns\DeclaredColumn;
 use App\Domain\Plugins\Columns\PluginColumns;
@@ -49,7 +50,7 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class ContentListController extends Controller
 {
-    public function index(Request $request, string $type, ContentList $list, AuthorOptions $authors, TaxonomyRegistry $taxonomies, SettingsReader $settings, TermPicker $termPicker, PluginColumns $pluginColumns, PluginListFilters $pluginListFilters, SiteLanguages $languages, ListActions $listActions): Response|RedirectResponse
+    public function index(Request $request, string $type, ContentList $list, AuthorOptions $authors, TaxonomyRegistry $taxonomies, SettingsReader $settings, TermPicker $termPicker, PluginColumns $pluginColumns, FiguresReport $figures, PluginListFilters $pluginListFilters, SiteLanguages $languages, ListActions $listActions): Response|RedirectResponse
     {
         $contentType = $this->type($type);
         $singleItem = $contentType->single ? SingleItem::of($contentType->key) : null;
@@ -165,6 +166,12 @@ final class ContentListController extends Controller
                 'label' => $filter->label,
                 'options' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys($filter->options), array_values($filter->options)),
             ], $offeredFilters),
+            // The Views columns (issue 609): views over 7 and 30 days for each row from the figures cache; collecting false draws no column and a hint in the Columns menu.
+            'figures' => [
+                'collecting' => $figures->collecting(),
+                'week' => $figures->viewsFor(array_column($page['rows'], 'id'), 7),
+                'month' => $figures->viewsFor(array_column($page['rows'], 'id'), 30),
+            ],
             'pluginCells' => $cells->values,
             'pluginColumnProblems' => $cells->problems,
         ]);

@@ -131,7 +131,8 @@
                     "people.signins",
                     "security.read",
                     "pages.headers",
-                    "site.consent"
+                    "site.consent",
+                    "figures.provide"
                 ]
             }
         },
@@ -1643,8 +1644,24 @@
                     "description": "The provider slots the plugin fills: the administrator picks one plugin per slot in Plugins > Provider choices (docs/guides/developers/plugins/provider-slots.md). A slot names what the plugin implements; the image service slot also needs imageService.",
                     "items": {
                         "type": "string",
-                        "enum": ["image-service", "search", "comment-check"]
+                        "enum": [
+                            "image-service",
+                            "search",
+                            "comment-check",
+                            "figures"
+                        ]
                     }
+                },
+                "figures": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "beacon": {
+                            "type": "boolean",
+                            "description": "Whether the plugin counts page views itself: core then prints a small script on public pages that reports each view, and hands the plugin each one (docs/guides/developers/plugins/figures.md). Needs figures.provide and the figures slot in provides."
+                        }
+                    },
+                    "description": "How the plugin that fills the figures slot gets its numbers (docs/guides/developers/plugins/figures.md)."
                 },
                 "commentField": {
                     "type": "object",

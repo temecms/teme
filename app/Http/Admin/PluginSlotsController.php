@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace App\Http\Admin;
 
+use App\Domain\Figures\Operations\Input\SyncFiguresInput;
+use App\Domain\Figures\Operations\SyncFigures;
 use App\Domain\Plugins\Operations\ChooseSlotProvider;
 use App\Domain\Plugins\Operations\Input\ChooseSlotProviderInput;
 use App\Domain\Plugins\PluginRegistry;
@@ -75,6 +77,20 @@ final class PluginSlotsController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('The search engine is being sent every published item.')]);
 
         return to_route('plugins.slots');
+    }
+
+    /**
+     * Asks the figures source for the last days' numbers now, from Home's Try again, and goes back to Home.
+     */
+    public function syncFigures(Request $request, SyncFigures $sync): RedirectResponse
+    {
+        $result = $sync->execute(new SyncFiguresInput(actorId: (string) $request->user()?->getAuthIdentifier()));
+
+        Inertia::flash('toast', $result === null || $result['failed']
+            ? ['type' => 'error', 'message' => __('The figures source didn’t answer.')]
+            : ['type' => 'success', 'message' => __('The figures are up to date.')]);
+
+        return to_route('dashboard');
     }
 
     /**

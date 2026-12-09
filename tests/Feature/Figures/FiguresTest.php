@@ -1,0 +1,285 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Cache\PageKey;
+use App\Domain\Figures\Beacon\Beacon;
+use App\Domain\Figures\FiguresSource;
+use App\Domain\Figures\ListSorts;
+use App\Domain\Figures\Operations\Input\PruneFiguresInput;
+use App\Domain\Figures\Operations\Input\SyncFiguresInput;
+use App\Domain\Figures\Operations\PruneFigures;
+use App\Domain\Figures\Operations\SyncFigures;
+use App\Domain\Figures\Queries\FiguresReport;
+use App\Domain\Plugins\Contributions\ContributionsValidator;
+use App\Domain\Plugins\LoadedPlugins;
+use App\Domain\Plugins\Operations\ChooseSlotProvider;
+use App\Domain\Plugins\Operations\EnablePlugin;
+use App\Domain\Plugins\Operations\Input\ChooseSlotProviderInput;
+use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginLoader;
+use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Slots\PluginSlots;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Figures\FiguresAnswer;
+use Teme\Contracts\Figures\FiguresFreshness;
+use Teme\Contracts\Figures\FiguresQuery;
+use Teme\Contracts\Figures\ItemFigures;
+use Teme\Contracts\Settings\SettingsReader;
+use Tests\Fixtures\Plugins\Figurer\Figurer;
+use Tests\Fixtures\Plugins\PluginFixtures;
+
+require_once dirname(__DIR__, 2).'/Fixtures/plugins/figurer/src/Figurer.php';
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->freezeSecond();
+    $this->seed(RoleSeeder::class);
+    $this->author = User::factory()->create()->assignRole('author');
+    Figurer::reset();
+});
+
+/**
+ * Enables the figurer fixture as the operator and chooses it for the figures slot.
+ */
+function figurerChosen(): void
+{
+    app()->instance(Elevation::class, new OperatorElevation);
+    app()->instance(LoadedPlugins::class, new LoadedPlugins);
+
+    PluginFixtures::use('figurer');
+    $manifest = app(PluginRegistry::class)->find('tests/figurer')?->manifest;
+    app(EnablePlugin::class)->execute(new EnablePluginInput('tests/figurer', '1.0.0', $manifest?->capabilities() ?? [], [], [], null));
+    app(PluginLoader::class)->load();
+    app(ChooseSlotProvider::class)->execute(new ChooseSlotProviderInput(PluginSlots::FIGURES, 'tests/figurer', null));
+    app()->forgetInstance(Elevation::class);
+}
+
+/**
+ * A provider answer: the site's days, and each item's by the ID it was asked about.
+ *
+ * @param  array<string, int>  $site  views by day
+ * @param  array<string, array<string, int>>  $items  views by day, by item ID
+ */
+function figuresAnswering(array $site, array $items = [], FiguresFreshness $freshness = FiguresFreshness::Minutes): void
+{
+    Figurer::$answer = function (FiguresQuery $query) use ($site, $items, $freshness): FiguresAnswer {
+        if ($query->items === []) {
+            return new FiguresAnswer([], new ItemFigures(array_sum($site), 40, $site, array_map(fn (int $views): int => intdiv($views, 2), $site)), now()->toIso8601String(), $freshness);
+        }
+
+        $answered = [];
+
+        foreach ($query->items as $asked) {
+            if (isset($items[$asked->item->id])) {
+                $answered[$asked->item->id] = new ItemFigures(array_sum($items[$asked->item->id]), null, $items[$asked->item->id]);
+            }
+        }
+
+        return new FiguresAnswer($answered, null, now()->toIso8601String(), $freshness);
+    };
+}
+
+function figuresToday(int $back = 0): string
+{
+    return now(app(SettingsReader::class)->string('general', 'timezone'))->startOfDay()->subDays($back)->toDateString();
+}
+
+function figuresSync(?string $actor = null): mixed
+{
+    app()->instance(Elevation::class, new OperatorElevation);
+
+    return app(SyncFigures::class)->execute(new SyncFiguresInput($actor));
+}
+
+it('has no source until one is chosen, and shows not collecting', function (): void {
+    expect(app(FiguresSource::class)->collecting())->toBeFalse()
+        ->and(app(FiguresReport::class)->week()['state'])->toBe('off')
+        ->and(app(FiguresReport::class)->lineFor('x'))->toBeNull()
+        ->and(figuresSync())->toBeNull()
+        ->and(DB::table('item_figures')->count())->toBe(0);
+});
+
+it('keeps the provider’s answer in the cache, backfilling 30 days the first time', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([figuresToday() => 30, figuresToday(1) => 20], [$post->id => [figuresToday() => 5, figuresToday(2) => 7]]);
+
+    $result = figuresSync();
+
+    expect($result['failed'])->toBeFalse()
+        ->and(Figurer::$asked[0]->from)->toBe(figuresToday(29))
+        ->and(Figurer::$asked[0]->to)->toBe(figuresToday())
+        ->and(Figurer::$asked[0]->daily)->toBeTrue()
+        ->and(Figurer::$asked[0]->items)->toBe([])
+        ->and(DB::table('item_figures')->whereNull('item_id')->count())->toBe(2)
+        ->and((int) DB::table('item_figures')->where('item_id', $post->id)->sum('views'))->toBe(12);
+
+    // Then only the last two days.
+    Figurer::$asked = [];
+    figuresSync();
+
+    expect(Figurer::$asked[0]->from)->toBe(figuresToday(1));
+});
+
+it('gives the provider each item’s current and older paths', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([]);
+
+    figuresSync();
+
+    $asked = collect(Figurer::$asked[1]->items)->first(fn ($item) => $item->item->id === $post->id);
+
+    expect($asked->paths)->not->toBe([])
+        ->and($asked->paths[0])->toStartWith('/');
+});
+
+it('reads the views for the lists, the editor line and Home from the cache only', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([figuresToday() => 30, figuresToday(1) => 20], [$post->id => [figuresToday() => 5, figuresToday(10) => 7]]);
+    figuresSync();
+    Figurer::$asked = [];
+
+    $report = app(FiguresReport::class);
+
+    expect($report->viewsFor([$post->id], 7))->toBe([$post->id => 5])
+        ->and($report->viewsFor([$post->id], 30))->toBe([$post->id => 12])
+        ->and($report->lineFor($post->id))->toBe(['week' => 5, 'month' => 12])
+        ->and($report->week()['views'])->toBe(50)
+        ->and($report->week()['visitors'])->toBe(25)
+        ->and($report->week()['top'][0]['id'])->toBe($post->id)
+        ->and($report->week()['state'])->toBe('ok')
+        ->and(Figurer::$asked)->toBe([]);
+});
+
+it('keeps the last figures and says when the provider didn’t answer', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+    figuresAnswering([figuresToday() => 30]);
+    figuresSync();
+
+    Figurer::$fail = true;
+    $result = figuresSync();
+    $week = app(FiguresReport::class)->week();
+
+    expect($result['failed'])->toBeTrue()
+        ->and($week['state'])->toBe('failing')
+        ->and($week['views'])->toBe(30)
+        ->and($week['failedAt'])->not->toBeNull()
+        ->and($week['lastOkAt'])->not->toBeNull()
+        ->and($post->id)->not->toBe('');
+});
+
+it('is just installed until a first answer arrives', function (): void {
+    figurerChosen();
+
+    expect(app(FiguresReport::class)->week()['state'])->toBe('new');
+});
+
+it('refuses a sync by someone who may not manage plugins, and writes nothing', function (): void {
+    figurerChosen();
+    figuresAnswering([figuresToday() => 30]);
+
+    expect(fn () => app(SyncFigures::class)->execute(new SyncFiguresInput((string) $this->author->id)))->toThrow(AuthorizationException::class);
+    expect(DB::table('item_figures')->count())->toBe(0)
+        ->and(DB::table('figures_sources')->count())->toBe(0);
+});
+
+it('prunes only days older than 400, as the operator alone, and writes nothing otherwise', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    DB::table('item_figures')->insert([
+        ['item_id' => $post->id, 'day' => now()->subDays(401)->toDateString(), 'views' => 1, 'visitors' => null, 'fetched_at' => now()],
+        ['item_id' => $post->id, 'day' => now()->subDays(10)->toDateString(), 'views' => 1, 'visitors' => null, 'fetched_at' => now()],
+    ]);
+
+    expect(fn () => app(PruneFigures::class)->execute(new PruneFiguresInput(now()->subDays(400), actorId: (string) $this->author->id)))->toThrow(AuthorizationException::class);
+    expect(DB::table('item_figures')->count())->toBe(2);
+
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(PruneFigures::class)->execute(new PruneFiguresInput(now()->subDays(400)));
+
+    expect(DB::table('item_figures')->count())->toBe(1);
+});
+
+it('allows Most read only while a source is chosen, and only what the site ticked', function (): void {
+    cmSettings(['sorts_latest' => ['most-read', 'newest']], 'reading');
+
+    expect(ListSorts::allowed('latest'))->toBe(['newest']);
+
+    figurerChosen();
+
+    expect(ListSorts::allowed('latest'))->toBe(['newest', 'most-read'])
+        ->and(ListSorts::allowed('archives'))->toBe(['newest'])
+        ->and(ListSorts::chosen('latest', 'a-z'))->toBe('newest')
+        ->and(ListSorts::chosen('latest', 'most-read'))->toBe('most-read');
+});
+
+it('keeps one value of the sort in the page cache key and drops any other', function (): void {
+    $key = fn (string $query): string => (string) PageKey::of(Request::create('/'.$query))?->url;
+
+    expect($key('?sort=most-read&utm=1'))->toContain('sort=most-read')->not->toContain('utm')
+        ->and($key('?sort=bogus'))->not->toContain('sort');
+});
+
+it('refuses an unsigned path at the beacon and counts nothing', function (): void {
+    $post = cmItem($this->author, 'Heron count');
+    figurerChosen();
+
+    $this->post('/_teme/hit', ['p' => '/heron-count/', 's' => 'forged'])->assertNoContent();
+    $this->post('/_teme/hit', ['p' => '/heron-count/', 's' => Beacon::sign('/other/', null)])->assertNoContent();
+
+    expect(Figurer::$hits)->toBe([]);
+
+    $path = '/heron-count/';
+    $this->post('/_teme/hit', ['p' => $path, 's' => Beacon::sign($path, $post->id), 'i' => $post->id])->assertNoContent();
+
+    expect(Figurer::$hits)->toHaveCount(1)
+        ->and(Figurer::$hits[0]->path)->toBe($path)
+        ->and(Figurer::$hits[0]->itemId)->toBe($post->id);
+});
+
+it('counts nothing for a signed-in browser, Do Not Track, Global Privacy Control or a prefetch', function (string $how): void {
+    figurerChosen();
+    $path = '/heron-count/';
+    $signed = ['p' => $path, 's' => Beacon::sign($path, null)];
+
+    match ($how) {
+        'signed-in' => $this->withUnencryptedCookie('teme_auth', 'x'),
+        'dnt' => $this->withHeaders(['DNT' => '1']),
+        'gpc' => $this->withHeaders(['Sec-GPC' => '1']),
+        'prefetch' => $this->withHeaders(['Sec-Purpose' => 'prefetch']),
+    };
+
+    $this->post('/_teme/hit', $signed)->assertNoContent();
+
+    expect(Figurer::$hits)->toBe([]);
+})->with(['signed-in', 'dnt', 'gpc', 'prefetch']);
+
+it('counts a signed view from an ordinary browser', function (): void {
+    figurerChosen();
+    $path = '/heron-count/';
+
+    $this->post('/_teme/hit', ['p' => $path, 's' => Beacon::sign($path, null)])->assertNoContent();
+
+    expect(Figurer::$hits)->toHaveCount(1);
+});
+
+it('refuses a plugin that declares figures without the capability or the slot', function (): void {
+    $errors = fn (array $contributes, array $capabilities) => app(ContributionsValidator::class)->errors($contributes, '1.0.0', $capabilities);
+
+    expect($errors(['provides' => ['figures'], 'figures' => ['beacon' => true]], ['figures.provide']))->toBe([])
+        ->and($errors(['provides' => ['figures']], []))->not->toBe([])
+        ->and($errors(['figures' => ['beacon' => true]], ['figures.provide']))->not->toBe([])
+        ->and($errors(['provides' => ['figures'], 'figures' => ['beacon' => 'yes']], ['figures.provide']))->not->toBe([])
+        ->and($errors(['provides' => ['figures'], 'figures' => ['other' => 1]], ['figures.provide']))->not->toBe([]);
+});

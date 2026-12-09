@@ -773,6 +773,7 @@ const WIDTHS: Record<string, number> = {
     author: 128,
     comments: 116,
     date: 172,
+    views: 116,
 };
 
 export default function ContentIndex(page: ContentIndexPage) {
@@ -1328,6 +1329,30 @@ export default function ContentIndex(page: ContentIndexPage) {
                   },
               ]
             : []),
+        // Views from the figures source's cache, 7 or 30 days as the person ticks one (issue 609); absent while no source is chosen.
+        ...(page.figures.collecting
+            ? (['week', 'month'] as const).map(
+                  (span): Column<ContentRow> & { label: string } => ({
+                      id: span === 'week' ? 'views' : 'views-30',
+                      owner: 'core',
+                      header:
+                          span === 'week'
+                              ? __('Views, 7 days')
+                              : __('Views, 30 days'),
+                      label:
+                          span === 'week'
+                              ? __('Views, 7 days')
+                              : __('Views, 30 days'),
+                      width: WIDTHS.views,
+                      className: 'text-end tabular-nums',
+                      sort: sortBy(span === 'week' ? 'views' : 'views-30'),
+                      cell: (row) =>
+                          page.figures[span][row.id] === undefined
+                              ? '—'
+                              : page.figures[span][row.id].toLocaleString(),
+                  }),
+              )
+            : []),
         {
             id: 'date',
             owner: 'core',
@@ -1447,6 +1472,15 @@ export default function ContentIndex(page: ContentIndexPage) {
                       { key: 'title', label: __('Title') },
                       ...(authorSortable
                           ? [{ key: 'author', label: __('Author') }]
+                          : []),
+                      ...(page.figures.collecting && !inTrash
+                          ? [
+                                { key: 'views', label: __('Views, 7 days') },
+                                {
+                                    key: 'views-30',
+                                    label: __('Views, 30 days'),
+                                },
+                            ]
                           : []),
                   ],
                   current: page.sort,
@@ -1797,6 +1831,13 @@ export default function ContentIndex(page: ContentIndexPage) {
                                 .map((column) => column.id)}
                             thumbnails={thumbnails}
                             perPage={perPage}
+                            hint={
+                                page.figures.collecting
+                                    ? undefined
+                                    : __(
+                                          'Views aren’t offered because no figures source is chosen. An administrator can choose one in Plugins › Provider choices.',
+                                      )
+                            }
                         />
                     </>
                 }

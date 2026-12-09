@@ -8,6 +8,7 @@ import { PluginPanelBlocks } from '@/components/dashboard/plugin-panel-blocks';
 import { panelSpanClass } from '@/components/dashboard/panel-grid';
 import { QuickDraft } from '@/components/dashboard/quick-draft';
 import { SiteStatusPanel } from '@/components/dashboard/site-status-panel';
+import { WeekFiguresPanel } from '@/components/dashboard/week-figures-panel';
 import { usePanelDrag } from '@/components/dashboard/use-panel-drag';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
@@ -261,6 +262,12 @@ export function HomePanel({
                         <QuickDraft />
                     ) : entry.kind === 'site-status' ? (
                         <SiteStatusPanel />
+                    ) : entry.kind === 'figures' ? (
+                        panel?.figures !== undefined ? (
+                            <WeekFiguresPanel figures={panel.figures} />
+                        ) : (
+                            <Skeleton className="h-24 w-full" />
+                        )
                     ) : retrying ? (
                         <div className="grid gap-2">
                             <Skeleton className="h-4 w-3/4" />

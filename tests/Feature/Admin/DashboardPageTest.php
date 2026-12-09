@@ -30,9 +30,9 @@ it('sends the person\'s panels and the site figures, and nothing of the models',
     $this->actingAs($author)->get('/admin')
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
-            ->where('panels', fn ($panels): bool => collect($panels)->pluck('key')->all() === ['my_drafts', 'my_recent_edits'])
+            ->where('panels', fn ($panels): bool => collect($panels)->pluck('key')->all() === ['this_week', 'my_drafts', 'my_recent_edits'])
             // Exactly these five keys: no author_id, working_revision_id or document.
-            ->has('panels.0.rows', 1, fn (Assert $row) => $row
+            ->has('panels.1.rows', 1, fn (Assert $row) => $row
                 ->where('id', $draft->id)
                 ->where('title', 'Night market')
                 ->whereType('subtitle', 'string')
@@ -69,5 +69,6 @@ it('greets a person with nothing waiting once, rather than with empty panels', f
     $this->actingAs($author)->get('/admin')
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
-            ->where('panels', []));
+            // Only This week, which says what it lacks (issue 609).
+            ->where('panels', fn ($panels): bool => collect($panels)->pluck('key')->all() === ['this_week']));
 });

@@ -148,7 +148,8 @@ it('lists the articles a person edited last, each once, newest first', function 
 });
 
 it('leaves out a panel with nothing in it', function (): void {
-    expect(dashKeys($this->author))->toBe([]);
+    // Only This week, which is never empty: it says what it lacks (issue 609).
+    expect(dashKeys($this->author))->toBe(['this_week']);
 });
 
 it('never asks for more than five rows per panel', function (): void {

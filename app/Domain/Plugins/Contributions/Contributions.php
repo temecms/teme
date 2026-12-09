@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Contributions;
 
+use App\Domain\Figures\FiguresDeclaration;
 use App\Domain\Media\Sources\MediaSourceDeclaration;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Console\PluginCommands;
@@ -83,6 +84,7 @@ final readonly class Contributions implements PluginContributions
         array_push($errors, ...DeclaredExports::startErrors($contributes, $plugin));
         array_push($errors, ...ImageServiceDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...PluginSlotDeclaration::startErrors($contributes, $plugin));
+        array_push($errors, ...FiguresDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...ImportReaderDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...MediaSourceDeclaration::startErrors($contributes, $plugin));
         array_push($errors, ...DeclaredCommands::prefixErrors($code, $contributes));
