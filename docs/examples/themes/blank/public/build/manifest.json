@@ -1,0 +1,8 @@
+{
+  "assets/css/theme.css": {
+    "file": "assets/theme.css",
+    "name": "theme",
+    "src": "assets/css/theme.css",
+    "isEntry": true
+  }
+}

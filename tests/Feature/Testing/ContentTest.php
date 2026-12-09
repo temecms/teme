@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domain\Comments\Models\Comment;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Taxonomy\Models\Term;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\AssertionFailedError;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Testing\InteractsWithTeme;
@@ -50,4 +54,42 @@ it('refuses a contributor who publishes, as the admin would', function (): void 
     $item = $this->draft('Mine', by: $contributor);
 
     expect(fn () => $this->publish($item, by: $contributor))->toThrow(AssertionFailedError::class, 'Publishing "Mine" was refused');
+});
+
+it('publishes with a category, tags, an author, a picture, headings and comments, all through Operations', function (): void {
+    $author = $this->person('editor');
+
+    $item = $this->publish('Rich post', options: [
+        'author' => $author,
+        'category' => 'Travel',
+        'tags' => ['Coast', 'Winter'],
+        'body' => ['Opening words.', 'Under the first heading.'],
+        'headings' => ['First heading'],
+        'image' => true,
+        'comments' => ['A first comment.', 'A second comment.'],
+    ]);
+
+    $content = Content::query()->findOrFail($item->id);
+    $document = json_encode(ContentRevision::query()->findOrFail($content->published_revision_id)->document);
+
+    expect($item->status)->toBe('published')
+        ->and($content->author_id)->toBe($author->id)
+        ->and($document)->toContain('First heading')->toContain('Under the first heading.')
+        ->and(Term::query()->whereIn('name', ['Travel', 'Coast', 'Winter'])->count())->toBe(3)
+        ->and(Comment::query()->where('content_id', $item->id)->where('status', 'approved')->count())->toBe(2);
+
+    $this->fetch('/rich-post/')->assertOk()->assertSee('First heading')->assertSee('A first comment.')->assertSee('Travel');
+});
+
+it('publishes a picture of the given file as the featured image', function (): void {
+    $item = $this->publish('Pictured post', options: ['image' => mediaJpeg(800, 600)]);
+
+    expect(DB::table('media_usages')->where('content_id', $item->id)->count())->toBeGreaterThan(0);
+});
+
+it('reuses a category the site already has', function (): void {
+    $this->publish('One', options: ['category' => 'News']);
+    $this->publish('Two', options: ['category' => 'News']);
+
+    expect(Term::query()->where('name', 'News')->count())->toBe(1);
 });

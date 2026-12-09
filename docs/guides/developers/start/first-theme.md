@@ -3,12 +3,20 @@ title: Your first theme
 type: tutorial
 audience: theme
 summary: A theme with an index template and a single template, from the handbook example.
-rests_on: [docs/guides/developers/examples/themes/first-theme, docs/reference/theme.md, docs/architecture/themes.md]
+rests_on: [docs/examples/themes/blank, docs/guides/developers/examples/themes/first-theme, docs/reference/theme.md, docs/architecture/themes.md]
 ---
 
 # Your first theme
 
-This tutorial builds a theme from the handbook’s example: a manifest, an index template, and a single template. Core chooses which template wins; your theme only draws it.
+The quickest start is the blank starter. It has the smallest valid manifest, one template for each kind of page core draws, a header with a menu place and one stylesheet, and it passes `teme:theme:check` with no warnings:
+
+```sh
+php artisan teme:theme:new my-theme
+```
+
+The command asks for the theme's name and author, copies the starter into `themes/my-theme` and refuses a code that is taken or a folder that exists. Add `--package` to make it a Composer package too, with a `composer.json` of type `teme-theme`, and `--path` to make it somewhere else. Point `TEME_THEME_PATHS` at the folder, check it, and choose it under Site › Themes. To see it with a whole site's worth of content, run `php artisan teme:demo:seed --theme=my-theme`: it writes people, posts, pages, comments, menus and your theme's regions through the same checks the admin makes, and refuses a site that already has content unless you add `--force`. A theme may ship `demo/demo.json` with the `settings` and region `regions` (card nodes) the demo should use.
+
+The rest of this tutorial builds the same thing from the handbook’s smaller example: a manifest, an index template, and a single template. Core chooses which template wins; your theme only draws it.
 
 ## 1. Copy the example
 
