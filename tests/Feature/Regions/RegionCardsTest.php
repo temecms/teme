@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Cards\CardManifest;
 use App\Domain\Cards\CardRegistry;
+use App\Domain\Cards\PlacedCard;
 use App\Domain\Cards\RegionCard;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Models\User;
@@ -82,7 +83,7 @@ it('marks the region cards, and only them, as region cards for the editor', func
     $regionOnly = array_keys(array_filter($cards));
 
     expect($regionOnly)->toEqualCanonicalizing(['site-code', 'featured-posts', 'plugin-card', 'theme-card'])
-        ->and(array_filter(app(CardRegistry::class)->all(), fn ($card): bool => $card instanceof RegionCard))->toHaveCount(4)
+        ->and(array_filter(app(CardRegistry::class)->all(), fn ($card): bool => $card instanceof RegionCard || $card instanceof PlacedCard))->toHaveCount(4)
         ->and(collect(CardManifest::forBrowser(app(CardRegistry::class))['cards'])->firstWhere('name', 'featured-posts'))
         ->toMatchArray(['label' => 'Featured posts', 'menuLabel' => 'Featured posts', 'icon' => 'list', 'inMenus' => true])
         ->and(collect(CardManifest::forBrowser(app(CardRegistry::class))['cards'])->firstWhere('name', 'site-code'))

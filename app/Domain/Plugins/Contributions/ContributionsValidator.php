@@ -466,7 +466,7 @@ final class ContributionsValidator implements ContributionsCheck
             $id = is_string($card['id'] ?? null) ? $card['id'] : null;
 
             foreach (array_keys($card) as $key) {
-                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields', 'places'], true)) {
+                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields', 'places', 'fallback'], true)) {
                     $errors[] = __('A card can’t have :key.', ['key' => (string) $key]);
                 }
             }
@@ -491,7 +491,18 @@ final class ContributionsValidator implements ContributionsCheck
                 $errors[] = __('A card’s keywords are at most 10 words of 1 to 40 characters.');
             }
 
-            if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], self::CARD_PLACES) !== [])) {
+            // The plain stand-in a card leaves while its plugin is off: one of its own text fields, as a paragraph or a quote.
+            if (array_key_exists('fallback', $card)) {
+                $fallback = $card['fallback'];
+                $field = is_array($fallback) ? ($fallback['field'] ?? null) : null;
+                $declaredText = is_array($card['fields'] ?? null) && array_any($card['fields'], fn (mixed $declared): bool => is_array($declared) && ($declared['key'] ?? null) === $field && in_array($declared['type'] ?? null, ['text', 'textarea'], true));
+
+                if (! is_array($fallback) || array_diff(array_keys($fallback), ['field', 'as']) !== [] || ! is_string($field) || ! $declaredText || ! in_array($fallback['as'] ?? null, ['paragraph', 'quote'], true)) {
+                    $errors[] = __('A card’s fallback names one of its own text fields, and shows it as a paragraph or a quote.');
+                }
+            }
+
+            if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], self::CARD_PLACES) !== [] || count(array_unique($card['places'])) !== count($card['places']))) {
                 $errors[] = __('A card’s places are regions, articles or both.');
             }
 

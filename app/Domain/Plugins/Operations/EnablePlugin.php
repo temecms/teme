@@ -25,6 +25,7 @@ namespace App\Domain\Plugins\Operations;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cards\Attributes\CardAttributeDeclarations;
+use App\Domain\Cards\Plugin\CardFallbacks;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\PluginPermissions;
@@ -244,6 +245,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
                 ...($declaredFilters === [] ? [] : ['listFilters' => $declaredFilters]),
                 // What it adds to core cards and drafts, as checked now: what is offered is this snapshot (issues 472, 972).
                 ...(CardAttributeDeclarations::declared($manifest) === [] ? [] : ['cardAttributes' => CardAttributeDeclarations::declared($manifest)]),
+                ...(CardFallbacks::declared($manifest) === [] ? [] : ['cardFallbacks' => CardFallbacks::declared($manifest)]),
                 ...(StageDeclarations::declared($manifest) === [] ? [] : ['stages' => StageDeclarations::declared($manifest)]),
                 ...(StageDeclarations::importMap($manifest) === [] ? [] : ['importStatuses' => StageDeclarations::importMap($manifest)]),
                 ...(Consent::declaredNotices($manifest) === [] ? [] : ['notices' => Consent::declaredNotices($manifest)]),

@@ -1,16 +1,24 @@
-import { useHttp } from '@inertiajs/react';
+import { Link, useHttp } from '@inertiajs/react';
 import type { ReactNodeViewProps } from '@tiptap/react';
 import { Palette, Plug } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import PluginCardChoicesController from '@/actions/App/Http/Admin/Contents/PluginCardChoicesController';
+import PluginsController from '@/actions/App/Http/Admin/PluginsController';
 import { SettingsField } from '@/components/fields/settings-field';
+import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxOption } from '@/components/ui/combobox';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Label } from '@/components/ui/label';
 import { __ } from '@/lib/i18n';
-import type { FieldDefinition, PluginCardEntry, ThemeCardEntry } from '@/types';
+import type {
+    DeclaredCardEntry,
+    FieldDefinition,
+    PluginCardEntry,
+    ThemeCardEntry,
+} from '@/types';
+import { CARD_ACTION_EVENT, requestCardAction } from './card-actions';
 import { CardFrame } from './card-frame';
 import { useCardEnvironment } from './card-environment';
 import type { CardSettingsProps } from './card-environment';
@@ -25,6 +33,36 @@ function usePluginCard(key: string): PluginCardEntry | null {
             (card) => card.key === key,
         ) ?? null
     );
+}
+
+/** The card a plugin declares, running or not: what a kept card says while its plugin is off. */
+function useDeclaredCard(key: string): DeclaredCardEntry | null {
+    return (
+        useCardEnvironment().manifest.declaredCards.find(
+            (card) => card.key === key,
+        ) ?? null
+    );
+}
+
+/** What a kept card says while its plugin is off (approved wording). */
+function offLine(declared: DeclaredCardEntry | null, key: string): string {
+    if (declared === null) {
+        return __(':plugin is off; readers see nothing.', {
+            plugin: codeOf(key),
+        });
+    }
+
+    const head = `${declared.label} — ${declared.plugin}`;
+
+    if (declared.as === 'quote') {
+        return __(':head is off; readers see a plain quote.', { head });
+    }
+
+    if (declared.as === 'paragraph') {
+        return __(':head is off; readers see a plain paragraph.', { head });
+    }
+
+    return __(':head is off; readers see nothing.', { head });
 }
 
 /** A card's values, as stored: an object of the fields' values. */
@@ -84,6 +122,31 @@ export function PluginCardView({
 }: ReactNodeViewProps) {
     const key = (node.attrs.card as string | null) ?? '';
     const card = usePluginCard(key);
+    const declared = useDeclaredCard(key);
+    const remove = useRef<() => void>(() => undefined);
+    remove.current = deleteNode;
+
+    // The rail's Remove the block asks this card, by its id (card-actions.ts).
+    useEffect(() => {
+        const handle = (event: Event): void => {
+            const detail = (event as CustomEvent).detail as
+                | { id?: string; action?: string }
+                | undefined;
+
+            if (
+                detail !== undefined &&
+                detail.id === node.attrs.id &&
+                detail.action === 'remove'
+            ) {
+                remove.current();
+            }
+        };
+
+        window.addEventListener(CARD_ACTION_EVENT, handle);
+
+        return () => window.removeEventListener(CARD_ACTION_EVENT, handle);
+    }, [node.attrs.id]);
+
     const values = valuesOf(node.attrs);
     const first = card?.fields.find(
         (field) =>
@@ -109,10 +172,7 @@ export function PluginCardView({
                 >
                     <IconTile icon={Plug} />
                     <p className="text-ink-2 text-small min-w-0">
-                        {__(
-                            'From the :plugin plugin, which is disabled. Kept here; it shows nothing on the site.',
-                            { plugin: codeOf(key) },
-                        )}
+                        {offLine(declared, key)}
                     </p>
                 </div>
             </CardFrame>
@@ -161,13 +221,7 @@ export function PluginCardSettings({ attrs, update }: CardSettingsProps) {
     const values = valuesOf(attrs);
 
     if (card === null) {
-        return (
-            <p className="text-ink-2 text-small">
-                {__(
-                    'Its plugin is disabled, so its settings can’t be changed here. Remove the card, or enable the plugin again.',
-                )}
-            </p>
-        );
+        return <KeptCardRail attrs={attrs} />;
     }
 
     return (
@@ -177,6 +231,49 @@ export function PluginCardSettings({ attrs, update }: CardSettingsProps) {
             values={values}
             update={update}
         />
+    );
+}
+
+/**
+ * A kept card's rail while its plugin is off: its settings read only, and the
+ * two ways out, Open Plugins and Remove the block (issue 471).
+ */
+function KeptCardRail({ attrs }: { attrs: Record<string, unknown> }) {
+    const id = typeof attrs.id === 'string' ? attrs.id : '';
+    const values = valuesOf(attrs);
+    const entries = Object.entries(values);
+
+    return (
+        <div className="grid gap-3">
+            <p className="text-ink-2 text-small">
+                {__(
+                    'Its plugin is off, so its settings can’t be changed here.',
+                )}
+            </p>
+            <dl className="text-small grid gap-2">
+                {entries.map(([field, value]) => (
+                    <div key={field}>
+                        <dt className="text-ink-2">{field}</dt>
+                        <dd>{String(value)}</dd>
+                    </div>
+                ))}
+            </dl>
+            <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm">
+                    <Link href={PluginsController.index.url()}>
+                        {__('Open Plugins')}
+                    </Link>
+                </Button>
+                <Button
+                    type="button"
+                    variant="danger-quiet"
+                    size="sm"
+                    onClick={() => requestCardAction(id, 'remove')}
+                >
+                    {__('Remove the block')}
+                </Button>
+            </div>
+        </div>
     );
 }
 

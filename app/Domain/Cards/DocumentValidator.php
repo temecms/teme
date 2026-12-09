@@ -61,6 +61,21 @@ final readonly class DocumentValidator
         $rules?->check($document);
     }
 
+    /**
+     * Whether a card may sit here: a placed card decides for itself, a region
+     * card only in a region, and any other card anywhere.
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    private function allowedIn(CardType $card, array $attrs, bool $inRegion): bool
+    {
+        if ($card instanceof PlacedCard) {
+            return $card->allowedIn($attrs, $inRegion);
+        }
+
+        return ! $card instanceof RegionCard || $inRegion;
+    }
+
     private function node(mixed $node, string $path, int $depth, int &$count, bool $unfinished, bool $inRegion, int $listDepth = 0): void
     {
         if (! is_array($node)) {
@@ -100,7 +115,7 @@ final readonly class DocumentValidator
         $card = $this->cards->find($type);
 
         if ($card !== null) {
-            if ($card instanceof RegionCard && ! $inRegion) {
+            if (! $this->allowedIn($card, $attrs, $inRegion)) {
                 throw InvalidDocumentException::at("{$path}.type", __("This card goes in a theme's region only."));
             }
 

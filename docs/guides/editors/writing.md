@@ -54,7 +54,7 @@ A card is a block that is more than text. Insert one with **Insert** on the tool
 - **FAQ**: questions and their answers. On the page each question opens its answer; its questions take the heading level below the heading before the card.
 - **Steps**: how to do something, as numbered steps, each with a title, its text and an optional image, after an optional summary, the total time and what it needs.
 - **Imported content**: markup the importer could not turn into cards, kept as it came. Only an import adds one; you can read it, move it or delete it.
-- **Imported plugin block**: a block or shortcode from your old site's plugin that carried settings and drew nothing, kept with those settings until a plugin that takes it over can convert it. Readers see nothing of it. Only an import adds one; you can read it, move it or delete it.
+- **Imported plugin block**: a plugin's block or shortcode from the old site, kept with its settings and its original text. Readers see nothing until a plugin takes it over; where an enabled plugin can, **Convert with** it swaps in that plugin's card, and **Undo** brings the placeholder back. Only an import adds one.
 
 These cards go only in a theme's region, under **Content › Regions**:
 

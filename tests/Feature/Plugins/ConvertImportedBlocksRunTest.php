@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\Cards\DocumentValidator;
 use App\Domain\Cards\Types\ImportedBlockCard;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
@@ -38,7 +37,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Convert\WordPressContent;
 use Tests\Fixtures\Plugins\Adplacr\Adplacr;
@@ -81,24 +79,18 @@ beforeEach(function (): void {
     $this->kinds = fn (Content $content): array => array_column((array) ContentRevision::query()->find($content->refresh()->working_revision_id)->document['content'], 'type');
     $this->faults = new class implements ListenerFaults
     {
-        public function record(string $owner, string $id, string $hook, Throwable $failure): void {}
+        /** @var list<array{owner: string, id: string, hook: string, message: string}> */
+        public array $faults = [];
+
+        public function record(string $owner, string $id, string $hook, Throwable $failure): void
+        {
+            $this->faults[] = ['owner' => $owner, 'id' => $id, 'hook' => $hook, 'message' => $failure->getMessage()];
+        }
     };
     app()->instance(ListenerFaults::class, $this->faults);
 });
 
 afterEach(fn () => PluginFixtures::forget());
-
-/** Whether this build lets an article hold a plugin's card; until it does, a run can't save one. */
-function articlesTakePluginCards(): bool
-{
-    try {
-        app(DocumentValidator::class)->validate(['type' => 'doc', 'content' => [['type' => 'plugin-card', 'attrs' => ['id' => (string) Str::ulid(), 'card' => 'adplacr:slot', 'values' => ['ad' => 'x']]]]]);
-
-        return true;
-    } catch (Throwable) {
-        return false;
-    }
-}
 
 it('counts the blocks the current revisions hold, for each name', function (): void {
     ($this->article)('One', ['block' => '1'], ['block' => '2']);
@@ -127,10 +119,6 @@ it('writes nothing when the person may not manage plugins, or the plugin is off'
 });
 
 it('converts the blocks across articles with the plugin, keeping what was there in History', function (): void {
-    if (! articlesTakePluginCards()) {
-        $this->markTestSkipped('Articles take a plugin’s card once the editor side (issue 970, editor lane) is on this branch.');
-    }
-
     ($this->enable)();
     $one = ($this->article)('One', ['block' => '1'], ['block' => '2']);
     $two = ($this->article)('Two', ['block' => '3']);
@@ -149,10 +137,6 @@ it('converts the blocks across articles with the plugin, keeping what was there 
 });
 
 it('keeps a published article published with the new revision', function (): void {
-    if (! articlesTakePluginCards()) {
-        $this->markTestSkipped('Articles take a plugin’s card once the editor side (issue 970, editor lane) is on this branch.');
-    }
-
     ($this->enable)();
     $post = ($this->article)('Live', ['block' => '1']);
     app(PublishRevision::class)->execute(new PublishRevisionInput($post->id, $post->working_revision_id, (string) $this->admin->id));
@@ -179,10 +163,6 @@ it('leaves a block the plugin refuses as it was, and counts it as failed', funct
 });
 
 it('stops on request, and carries on from where it stopped', function (): void {
-    if (! articlesTakePluginCards()) {
-        $this->markTestSkipped('Articles take a plugin’s card once the editor side (issue 970, editor lane) is on this branch.');
-    }
-
     ($this->enable)();
     $posts = [($this->article)('A', ['block' => '1']), ($this->article)('B', ['block' => '2'])];
 
