@@ -8,7 +8,7 @@ export type DesignFieldset = 'site' | 'latest' | 'content' | 'archive';
 
 export type DesignField = {
     key: string;
-    type: FieldType | 'menu';
+    type: FieldType | 'menu' | 'term' | 'terms';
     label: string;
     description: string;
     options: Record<string, string>;
@@ -23,6 +23,9 @@ export type DesignField = {
     /** A links (repeater) setting's fields. */
     fields?: DesignField[];
     itemTitle?: string | null;
+    /** A term or terms setting's taxonomy, and the names of the terms chosen, by slug. */
+    taxonomy?: string;
+    names?: Record<string, string>;
 };
 
 /** A theme's state on Site › Themes, as the server names it. */

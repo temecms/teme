@@ -38,6 +38,7 @@ export default function Profile({
     bio,
     publicProfile,
     authorPage,
+    pictureDefault = 'initials',
 }: {
     mustVerifyEmail: boolean;
     status?: string;
@@ -51,6 +52,8 @@ export default function Profile({
     };
     /** Your author page on the site: its address and its path to show. */
     authorPage: { url: string; path: string } | null;
+    /** The site's default picture, chosen in Settings › People: initials or gravatar. */
+    pictureDefault?: string;
 }) {
     const { auth } = usePage().props;
     const [email, setEmail] = useState(auth.user.email);
@@ -99,7 +102,7 @@ export default function Profile({
                     {({ processing, errors, isDirty, reset }) => (
                         <>
                             <FormPanel title={__('Your details')}>
-                                <PictureField />
+                                <PictureField pictureDefault={pictureDefault} />
 
                                 <Field
                                     htmlFor="name"

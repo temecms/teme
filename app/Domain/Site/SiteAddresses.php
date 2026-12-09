@@ -19,6 +19,7 @@ use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\AddressSettings;
 use App\Domain\Addresses\ListingTypes;
 use App\Domain\Addresses\Paths;
+use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Addresses\TypeArchives;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
@@ -59,6 +60,17 @@ final class SiteAddresses
     public function archives(): array
     {
         return $this->read()['archives'];
+    }
+
+    /**
+     * The site's main feed, absolute, in the page's language: made now from
+     * the current site address, so none is stored (rule 9).
+     */
+    public function feed(): string
+    {
+        $prefix = $this->languages->prefix($this->page->tag());
+
+        return rtrim(url('/'), '/').PublicRequestPath::encode($prefix === '' ? '/feed/' : "/{$prefix}/feed/");
     }
 
     /**

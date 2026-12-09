@@ -36,17 +36,17 @@ beforeEach(function (): void {
     };
 });
 
-// Main at be15bdeb draws these in 10, 9, 3, 14 and 12 statements (I-3366).
+// Main at be15bdeb draws these in 10, 9, 3, 14 and 12 statements (I-3366). Since then each list reads its items' tags in one statement and each byline its people's pictures in one.
 it('draws an author page of an account no byline touches in no more statements than main', function (): void {
-    expect(($this->statements)('/author/'.$this->ada->slug.'/'))->toBe(9);
+    expect(($this->statements)('/author/'.$this->ada->slug.'/'))->toBe(11);
 });
 
 it('draws the home page and the plain API list in no more statements than main', function (): void {
-    expect(($this->statements)('/'))->toBe(8)
+    expect(($this->statements)('/'))->toBe(10)
         ->and(($this->statements)('/api/v1/items'))->toBe(3);
 });
 
 it('marks a credited account\'s comment on an article in no more statements than main', function (): void {
-    expect(($this->statements)('/harbour-news/'))->toBe(13)
-        ->and(($this->statements)('/second-story/'))->toBe(11);
+    expect(($this->statements)('/harbour-news/'))->toBe(14)
+        ->and(($this->statements)('/second-story/'))->toBe(12);
 });

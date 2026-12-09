@@ -59,7 +59,7 @@ final class ManifestValidator
     public const string SETTING_KEY = '/^[a-z][a-z0-9_]{1,40}$/';
 
     /** The setting types a theme may declare. */
-    public const array SETTING_TYPES = ['select', 'boolean', 'text', 'color', 'number', 'image', 'menu', 'links', 'url', 'textarea'];
+    public const array SETTING_TYPES = ['select', 'boolean', 'text', 'color', 'number', 'image', 'menu', 'links', 'url', 'textarea', 'term', 'terms'];
 
     /** How many links a links setting may hold. */
     public const int MOST_LINKS = 12;
@@ -448,7 +448,7 @@ final class ManifestValidator
         $type = $setting['type'] ?? null;
 
         if (! is_string($type) || ! in_array($type, self::SETTING_TYPES, true)) {
-            $errors[] = "The setting \"{$key}\" has type \"{$this->show($type)}\": a theme setting is a select, boolean, text, color, number, image, menu, links, url or textarea.";
+            $errors[] = "The setting \"{$key}\" has type \"{$this->show($type)}\": a theme setting is a select, boolean, text, color, number, image, menu, links, url, textarea, term or terms.";
             $type = null;
         }
 
@@ -480,6 +480,14 @@ final class ManifestValidator
 
         array_push($errors, ...$this->numberBounds($key, $type, $setting));
 
+        if ($type === 'term' || $type === 'terms') {
+            if (! is_string($setting['taxonomy'] ?? null) || preg_match(self::SLUG, $setting['taxonomy']) !== 1) {
+                $errors[] = "The setting \"{$key}\" needs a taxonomy: the key of the taxonomy its terms come from, such as category.";
+            }
+        } elseif (array_key_exists('taxonomy', $setting)) {
+            $errors[] = "The setting \"{$key}\" has a taxonomy, which only a term or terms takes.";
+        }
+
         if (! array_key_exists('default', $setting)) {
             $errors[] = "The setting \"{$key}\" needs a default.";
         } elseif ($type !== null && ($type !== 'select' || $options !== null) && ! $this->validDefault($type, $setting['default'], $options ?? [], $setting)) {
@@ -492,6 +500,8 @@ final class ManifestValidator
                 'image' => "The setting \"{$key}\" needs a default of \"\".",
                 'url' => "The setting \"{$key}\" needs a default of \"\" or an http(s) address.",
                 'links' => "The setting \"{$key}\" needs a default that is a list of at most ".self::MOST_LINKS.' links, each with a label and an address.',
+                'term' => "The setting \"{$key}\" needs a default of \"\".",
+                'terms' => "The setting \"{$key}\" needs a default of [].",
                 default => "The setting \"{$key}\" needs a default of \"\" or a colour written #rrggbb.",
             };
         }
@@ -583,6 +593,8 @@ final class ManifestValidator
                 && (! isset($setting['min']) || ! is_int($setting['min']) || $default >= $setting['min'])
                 && (! isset($setting['max']) || ! is_int($setting['max']) || $default <= $setting['max']),
             'links' => $this->validLinksDefault($default),
+            'term' => $default === '',
+            'terms' => $default === [],
             default => $default === '' || (is_string($default) && preg_match(self::COLOR, $default) === 1),
         };
     }

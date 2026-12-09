@@ -25,7 +25,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
-import { SoonTag } from '@/components/ui/soon-tag';
 import { Textarea } from '@/components/ui/textarea';
 import {
     AreaScriptsProvider,
@@ -345,10 +344,19 @@ function WordsInOtherLanguages({
 
 /**
  * People's pictures (I-3410): the picture beside a person's name until they
- * choose their own. Initials are what Teme draws; Gravatar is drawn as the
- * approved design has it and waits to be built, so it can't be chosen yet.
+ * choose their own. Initials are drawn by the theme; with Gravatar, Teme's own
+ * server fetches the picture, so no reader's browser contacts Gravatar. Not a
+ * sensitive setting, so it saves on its own, beside the sign-in rules.
  */
-function PeoplesPictures() {
+function PeoplesPictures({
+    pictures,
+    error,
+}: {
+    pictures: { value: string; version: number; canChange: boolean };
+    error?: string;
+}) {
+    const [chosen, setChosen] = useState(pictures.value);
+
     return (
         <SettingsPanel
             as="section"
@@ -364,8 +372,16 @@ function PeoplesPictures() {
                 >
                     {__('People’s pictures')}
                 </p>
+                <input type="hidden" name="pictures" value={chosen} />
+                <input
+                    type="hidden"
+                    name="pictures_version"
+                    value={pictures.version}
+                />
                 <RadioGroup
-                    value="initials"
+                    value={chosen}
+                    onValueChange={setChosen}
+                    disabled={!pictures.canChange}
                     aria-labelledby="peoples-pictures-label"
                     aria-describedby="peoples-pictures-hint"
                 >
@@ -380,18 +396,13 @@ function PeoplesPictures() {
                     <RadioGroupChoice
                         id="peoples-pictures-gravatar"
                         value="gravatar"
-                        disabled
-                        label={
-                            <span className="inline-flex items-center gap-2">
-                                {__('Gravatar')}
-                                <SoonTag />
-                            </span>
-                        }
+                        label={__('Gravatar')}
                         description={__(
                             'Shows the picture a person has set at Gravatar for their email address. Teme’s own server fetches it, so nobody’s browser contacts Gravatar.',
                         )}
                     />
                 </RadioGroup>
+                <InputError id="peoples-pictures-error" message={error} />
                 <p
                     id="peoples-pictures-hint"
                     className="text-caption text-ink-3 text-pretty"
@@ -465,6 +476,7 @@ export default function SettingsGroup({
     media,
     version,
     themePerPage,
+    peoplePictures = null,
     homePage,
     brandColour,
     imageWidths,
@@ -792,14 +804,19 @@ export default function SettingsGroup({
                                 <ImageWidths widths={imageWidths} />
                             )}
 
+                            {people && peoplePictures !== null && (
+                                <PeoplesPictures
+                                    pictures={peoplePictures}
+                                    error={errors['values.pictures']}
+                                />
+                            )}
+
                             {brandColour !== null && (
                                 <BrandColourSetting
                                     brand={brandColour}
                                     error={errors.accent}
                                 />
                             )}
-
-                            {people && <PeoplesPictures />}
                         </>
                     )}
                 </SettingsForm>
