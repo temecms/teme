@@ -375,6 +375,19 @@ final readonly class PluginsScreen
             $lines[] = __('Its own area, :area, in the :menu menu', ['area' => $words->text($area['label'], $locale), 'menu' => $menu]);
         }
 
+        // Records a settings file can carry (issue 966): no new capability, so one line naming them.
+        $plurals = [];
+
+        foreach (is_array($area) && is_array($area['records'] ?? null) ? $area['records'] : [] as $record) {
+            if (is_array($record) && is_array($record['transfer'] ?? null) && is_string($record['plural'] ?? null)) {
+                $plurals[] = $words->text($record['plural'], $locale);
+            }
+        }
+
+        if ($plurals !== []) {
+            $lines[] = PluginWords::recordsTransfer($plurals);
+        }
+
         $toolsCards = array_values(array_filter(is_array($contributes['admin'] ?? null) ? $contributes['admin'] : [], fn (mixed $entry): bool => is_array($entry) && ($entry['surface'] ?? null) === 'tools'));
 
         if ($toolsCards !== []) {

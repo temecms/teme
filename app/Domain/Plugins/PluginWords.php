@@ -190,6 +190,18 @@ final readonly class PluginWords
     }
 
     /**
+     * The consent's line for records a plugin lets people carry in a settings file: their plural labels. No new capability: it uses the permission the area already asks.
+     *
+     * @param  list<string>  $plurals
+     *
+     * @since next
+     */
+    public static function recordsTransfer(array $plurals): string
+    {
+        return __('Export and import its :records in a settings file, with the permission its area already asks for.', ['records' => implode(', ', $plurals)]);
+    }
+
+    /**
      * The consent's line for a plugin's editor checks: their labels and the
      * content types they run on.
      *
