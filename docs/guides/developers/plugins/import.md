@@ -48,19 +48,10 @@ Your plugin's own WordPress tables are not read in this version: only options, t
 
 ## Your shortcodes and blocks in old articles
 
-If the WordPress version of your plugin put shortcodes or blocks into articles, the import keeps each one that carried settings and drew nothing as an **imported plugin block**: a card in the article that holds the block's name, its settings and its original text, and that readers don't see. Without your help they stay that way. To take them over, declare them under `contributes.importedBlocks` and implement `ConvertsImportedBlocks`.
+If the WordPress version of your plugin put shortcodes or blocks into articles, the import keeps each one that carried settings and drew nothing as an **imported plugin block**: a card in the article that holds the block's name, its settings and its original text, and that readers don't see. Without your help they stay that way. To take them over, declare them under `contributes.importedBlocks` and implement `ConvertsImportedBlocks`, in a method named `convert`, beside a card of yours that has `articles` in its `places`.
 
 ```json
-"contributes": {
-  "cards": [{
-    "id": "slot", "label": "Ad slot", "description": "One ad, drawn where the card is.",
-    "places": ["regions", "articles"],
-    "fields": [{ "key": "ad", "type": "text", "label": "Ad", "description": "Which ad." }]
-  }],
-  "importedBlocks": [
-    { "kind": "shortcode", "name": "ad_inserter", "card": "slot" }
-  ]
-}
+"contributes": { "importedBlocks": [{ "kind": "shortcode", "name": "ad_inserter", "card": "slot" }] }
 ```
 
 Each entry names the `kind` (`block` or `shortcode`), the old `name` (a block's with its namespace, `stackable/notification`; a shortcode's, `ad_inserter`), and the `card` it becomes, which must be one of your own cards with `articles` in its `places`. A plugin declares up to 40. No new capability is asked: converting changes only the article open in the editor, by the person editing it, who then saves it. The consent screen lists the names as "Take over imported … blocks".
@@ -68,15 +59,11 @@ Each entry names the `kind` (`block` or `shortcode`), the old `name` (a block's 
 Your plugin class implements `Teme\Contracts\Import\ConvertsImportedBlocks`:
 
 ```php
-public function convert(ImportedBlock $block): ?array
-{
-    $ad = $block->settings['block'] ?? null;
-
-    return $ad === null ? null : ['ad' => "slot-{$ad}", 'label' => 'Sponsored'];
-}
+$ad = $block->settings['block'] ?? null;
+return $ad === null ? null : ['ad' => "slot-{$ad}", 'label' => 'Sponsored'];
 ```
 
-`ImportedBlock` carries `kind`, `name`, `settings` and `original`. The settings are the block's attributes by name; a shortcode's unnamed ones are `arg0`, `arg1`, and so on, in order. Every address on the old site in them is already the ID of what it became, `teme:content/{id}`, or was taken out. Return the values of your card, keyed by its field keys, or `null` when you can't convert this one. Teme checks the values against your card's fields. You have 250 ms; a throw, an overrun, or values your card refuses leaves the block as it was, tells the person "Your plugin couldn't convert this block", and records a fault against your plugin. Convert only reads: it writes nothing.
+`ImportedBlock` carries `kind`, `name`, `settings` and `original`. The settings are the block's attributes by name; a shortcode's unnamed ones are `arg0`, `arg1`, and so on, in order. Every address on the old site in them is already a link by ID to what it became, or was taken out. Return the values of your card, keyed by its field keys, or `null` when you can't convert this one. Teme checks the values against your card's fields. You have 250 ms; a throw, an overrun, or values your card refuses leaves the block as it was, tells the person "Your plugin couldn't convert this block", and records a fault against your plugin. Convert only reads: it writes nothing.
 
 In the editor, a block you take over shows a **Convert with Your plugin** button on its card and in the side panel, only while your plugin is enabled. Converting swaps your card in, can be undone, and the original stays in the article's History once it is saved.
 

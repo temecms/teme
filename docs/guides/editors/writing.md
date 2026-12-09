@@ -41,7 +41,7 @@ Use headings in order: **Heading 2** for sections, **Heading 3** inside them. Th
 
 ## To add a card
 
-A card is a block that is more than text. Insert one with **Insert** on the toolbar, or from the slash menu. Each card has its own settings when you select it. There are eleven kinds, and two more for a theme's regions; the [cards reference](../../reference/cards.md) lists exactly what each holds.
+A card is a block that is more than text. Insert one with **Insert** on the toolbar, or from the slash menu. Each card has its own settings when you select it. There are twelve kinds, and two more for a theme's regions; the [cards reference](../../reference/cards.md) lists exactly what each holds.
 
 - **Image**: one picture, with a caption and credit, and alt text for this use.
 - **Gallery**: two to twenty-four images shown together, with one caption.
@@ -54,6 +54,7 @@ A card is a block that is more than text. Insert one with **Insert** on the tool
 - **FAQ**: questions and their answers. On the page each question opens its answer; its questions take the heading level below the heading before the card.
 - **Steps**: how to do something, as numbered steps, each with a title, its text and an optional image, after an optional summary, the total time and what it needs.
 - **Imported content**: markup the importer could not turn into cards, kept as it came. Only an import adds one; you can read it, move it or delete it.
+- **Imported plugin block**: a block or shortcode from your old site's plugin that carried settings and drew nothing, kept with those settings until a plugin that takes it over can convert it. Readers see nothing of it. Only an import adds one; you can read it, move it or delete it.
 
 These cards go only in a theme's region, under **Content › Regions**:
 
