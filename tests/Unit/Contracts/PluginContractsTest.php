@@ -82,6 +82,7 @@ use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\RequestFailed;
 use Teme\Contracts\Import\ReportsOptions;
+use Teme\Contracts\Insertions\GroupsInsertions;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\PageFacts;
 use Teme\Contracts\Insertions\PageInsertion;
@@ -234,6 +235,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HasPluginLists::class, '1.0.0'],
     [PluginList::class, '1.0.0'],
     [PageInsertionContributor::class, '1.0.0'],
+    [GroupsInsertions::class, 'next'],
     [PageInsertion::class, '1.0.0'],
     [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0', 'beforeTitle' => '1.14.0', 'afterTitle' => '1.14.0']],
     [PageFacts::class, '1.0.0'],

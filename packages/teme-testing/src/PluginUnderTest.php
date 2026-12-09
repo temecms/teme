@@ -29,9 +29,11 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginState;
 use App\Domain\Plugins\Seams\HookSubscriptions;
 use App\Domain\Plugins\Seams\PluginServices;
+use App\Domain\Plugins\SettingHosts;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\Queries\SettingsForm;
+use App\Domain\Status\StatusChecks;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -61,10 +63,14 @@ final class PluginUnderTest
     /**
      * Enables the plugin through EnablePlugin as this person, a new
      * administrator when none is named, agreeing to exactly what its manifest
-     * asks for, then starts it as the next request would. Fails the test with
-     * the refusal, or with why it didn't start.
+     * asks for, then starts it as the next request would. With `agreeHosts`
+     * the person also agrees to the hosts its `hostsFrom` settings name now,
+     * as an administrator does in the dialog. Fails the test with the
+     * refusal, or with why it didn't start.
+     *
+     * @since 1.0.0 `agreeHosts` since next
      */
-    public function enable(?Person $as = null): self
+    public function enable(?Person $as = null, bool $agreeHosts = false): self
     {
         $as ??= ($this->administrator)();
         $manifest = app(PluginRegistry::class)->find($this->name)?->manifest;
@@ -80,6 +86,7 @@ final class PluginUnderTest
             $manifest->hosts(),
             $manifest->hooks(),
             (string) $as->id,
+            $agreeHosts ? app(SettingHosts::class)->current($manifest) : [],
         )), 'Enabling '.$this->name);
 
         $this->enabledBy = $as;
@@ -107,12 +114,16 @@ final class PluginUnderTest
      * version: the plugin's own group (`plugin.<code>`) when given only
      * values, or the group named. A secret setting goes in the secrets the
      * Operation keeps apart. Acts as this person, or as whoever enabled the
-     * plugin, or a new administrator. Fails the test with the refusal.
+     * plugin, or a new administrator. With `agreeHosts` the person agrees
+     * to the new hosts the values name in the plugin's `hostsFrom` settings,
+     * as they do beside the field. Fails the test with the refusal.
      *
      * @param  array<string, mixed>|string  $valuesOrGroup
      * @param  array<string, mixed>|Person|null  $valuesOrAs
+     *
+     * @since 1.0.0 `agreeHosts` since next
      */
-    public function changeSettings(array|string $valuesOrGroup, array|Person|null $valuesOrAs = null, ?Person $as = null): self
+    public function changeSettings(array|string $valuesOrGroup, array|Person|null $valuesOrAs = null, ?Person $as = null, bool $agreeHosts = false): self
     {
         if (is_string($valuesOrGroup)) {
             $group = $valuesOrGroup;
@@ -133,11 +144,61 @@ final class PluginUnderTest
         $secrets = array_map(strval(...), array_intersect_key($values, $form['secrets']));
         $plain = array_diff_key($values, $form['secrets']);
 
+        $hosts = $agreeHosts ? (app(SettingHosts::class)->forGroup($group)['keys'] ?? []) : [];
+        $agreed = $hosts === [] ? [] : SettingHosts::hostsIn($plain, $hosts);
+
         $this->acting->as($as, fn (): mixed => app(UpdateSettings::class)->execute(
-            new UpdateSettingsInput($group, $plain, [], $secrets, $form['version'], (string) $as->id),
+            new UpdateSettingsInput($group, $plain, [], $secrets, $form['version'], (string) $as->id, 'human', $agreed),
         ), 'Changing the settings in '.$group);
 
         return $this;
+    }
+
+    /**
+     * The plugin's own admin area: its rows, figures, values, saves and
+     * actions, asked through core's own context builders and Operations.
+     *
+     * @since next
+     */
+    public function area(): AreaUnderTest
+    {
+        return new AreaUnderTest($this->name, $this->code, $this->acting, $this->actingPerson(...));
+    }
+
+    /**
+     * One of the plugin's editor panels by its declared id, read through the
+     * editor's own panel reader.
+     *
+     * @since next
+     */
+    public function panel(string $id): PanelUnderTest
+    {
+        return new PanelUnderTest($this->name, $this->code, $id, $this->actingPerson(...));
+    }
+
+    /**
+     * The banners the plugin's status checks show an administrator now, as
+     * Teme's status line draws them: asked as core asks, each cut to length
+     * and under the plugin's name, its faults reported as on a real page.
+     * Those of this plugin only, the most pressing first.
+     *
+     * @return list<array{level: string, message: string, actionLabel: string|null, actionUrl: string|null, label: string, plugin: string|null, key: string}>
+     *
+     * @since next
+     */
+    public function statusChecks(?Person $as = null): array
+    {
+        $person = User::query()->findOrFail($this->actingPerson($as)->id);
+        $key = 'plugin-'.$this->code;
+        $banners = [];
+
+        foreach (app(StatusChecks::class)->bannersFor($person) as $banner) {
+            if ($banner->key === $key) {
+                $banners[] = $banner->toArray();
+            }
+        }
+
+        return $banners;
     }
 
     /**
@@ -208,6 +269,15 @@ final class PluginUnderTest
     public function runSchedules(?DateTimeInterface $at = null): int
     {
         return app(DueSchedules::class)->run($at === null ? null : CarbonImmutable::instance($at));
+    }
+
+    /**
+     * Who a step acts as: the person named, else whoever enabled the plugin,
+     * else a new administrator.
+     */
+    private function actingPerson(?Person $as = null): Person
+    {
+        return $as ?? $this->enabledBy ?? ($this->administrator)();
     }
 
     /**

@@ -17,8 +17,8 @@ namespace App\Domain\Plugins\Styles;
 
 final class DeclaredStyles
 {
-    /** An output: `card:<id>` or `insertion:<id>`. */
-    private const OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/';
+    /** An output: `card:<id>`, `insertion:<id>`, `insertions` or `group:<name>`. */
+    private const OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$/';
 
     /** Most sheets a plugin may declare. */
     private const MOST = 40;
@@ -58,7 +58,7 @@ final class DeclaredStyles
             $file = is_string($style['file'] ?? null) ? $style['file'] : '';
 
             if (preg_match(self::OUTPUT, $output) !== 1) {
-                $errors[] = __('A stylesheet’s output must be card:<id>, insertion:<id> or insertions.');
+                $errors[] = __('A stylesheet’s output must be card:<id>, insertion:<id>, insertions or group:<name>.');
             } elseif (str_starts_with($output, 'card:') && ! in_array(substr($output, 5), $cards, true)) {
                 $errors[] = __('A stylesheet names a card the plugin doesn’t declare.');
             }
