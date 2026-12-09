@@ -1,9 +1,15 @@
 import { NodeViewWrapper } from '@tiptap/react';
 import type { ReactNodeViewProps } from '@tiptap/react';
-import { Puzzle } from 'lucide-react';
+import { ChevronRight, Puzzle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ImportedConverter } from '@/types';
@@ -185,26 +191,34 @@ export function ImportedBlockView({
             <p className="text-ink-2 text-small">
                 {__('kept with its settings; a plugin can take it over')}
             </p>
-            <details className="text-small">
-                <summary className="text-ink-2 cursor-pointer">
+            <Collapsible className="text-small">
+                <CollapsibleTrigger className="text-ink-2 flex cursor-pointer items-center gap-1">
+                    <ChevronRight
+                        className="size-4 transition-transform data-[state=open]:rotate-90"
+                        aria-hidden
+                    />
                     {__('Its settings (:count) and the original text', {
                         count: String(settingNames.length),
                     })}
-                </summary>
-                <dl className="mt-2 grid gap-1">
-                    {settingNames.map((key) => (
-                        <div key={key} className="flex gap-2">
-                            <dt className="text-ink-2">{key}</dt>
-                            <dd className="min-w-0 truncate">
-                                {String(block.settings[key])}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-                <pre className="bg-surface-2 text-caption mt-2 overflow-x-auto rounded-md p-2 whitespace-pre-wrap">
-                    {block.original}
-                </pre>
-            </details>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                    <dl className="mt-2 grid gap-1">
+                        {settingNames.map((key) => (
+                            <div key={key} className="flex gap-2">
+                                <dt className="text-ink-2">{key}</dt>
+                                <dd className="min-w-0 truncate">
+                                    {String(block.settings[key])}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <ScrollArea axis="x" label={__('Original text')}>
+                        <pre className="bg-surface-2 text-caption mt-2 rounded-md p-2 whitespace-pre-wrap">
+                            {block.original}
+                        </pre>
+                    </ScrollArea>
+                </CollapsibleContent>
+            </Collapsible>
             {converter !== null && (
                 <div className="grid gap-1">
                     <Button
@@ -275,9 +289,11 @@ export function ImportedBlockSettings({ attrs }: CardSettingsProps) {
             <div>
                 <dt className="text-ink-2">{__('Original text')}</dt>
                 <dd>
-                    <pre className="bg-surface-2 text-caption overflow-x-auto rounded-md p-2 whitespace-pre-wrap">
-                        {block.original}
-                    </pre>
+                    <ScrollArea axis="x" label={__('Original text')}>
+                        <pre className="bg-surface-2 text-caption rounded-md p-2 whitespace-pre-wrap">
+                            {block.original}
+                        </pre>
+                    </ScrollArea>
                 </dd>
             </div>
             {converter !== null && (
