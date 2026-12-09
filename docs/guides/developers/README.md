@@ -38,6 +38,8 @@ It does not cover running a server or writing content. Those have their own guid
 - [Public routes](plugins/public-routes.md)
 - [Files at the site's root](plugins/root-files.md)
 - [Scripts for a plugin's output](plugins/scripts.md)
+- [Consent before tracking scripts](plugins/consent.md)
+- [Security headers from a plugin](plugins/page-headers.md)
 - [The plugin import socket](plugins/import.md)
 - [Import readers](plugins/import-readers.md)
 - [Media sources](plugins/media-sources.md)

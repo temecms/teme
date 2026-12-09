@@ -22,7 +22,10 @@ namespace Teme\Contracts\Security;
  * of $paths is refused with $status, and one who asks more than $perMinute
  * times a minute is refused with 429. When $passes is true, a pass the
  * plugin's $passRoute granted lets its holder through, until $passGeneration
- * is raised, which voids every pass granted before. Teme refuses a rule set
+ * is raised, which voids every pass granted before. A rule set that is
+ * $watchOnly refuses nothing and only counts what it would have refused. A
+ * signed-in person passes it unless $passSignedIn is false, except when
+ * signing in. Teme refuses a rule set
  * that is too wide, or that would refuse the person or job publishing it.
  *
  * @since 1.11.0
@@ -57,6 +60,8 @@ final readonly class GateRuleSet
      * @param  bool  $passes  whether a pass the plugin granted lets its holder through
      * @param  string|null  $passRoute  the id of the plugin's public route that grants passes, an unconditional GET route under its own code, which the plugin's own rules never refuse
      * @param  int  $passGeneration  raised to void every pass the plugin granted before; nobody is signed out (@since 1.11.0)
+     * @param  bool  $watchOnly  refuse nothing: a request the rules would refuse is only counted, as `request.watched`, so a plugin can try rules out (@since 1.22.0)
+     * @param  bool  $passSignedIn  whether a browser that carries Teme's signed-in marker passes these rules; never on the sign-in scope, and a forged or ended marker passes nothing (@since 1.22.0)
      *
      * @since 1.11.0
      */
@@ -73,5 +78,7 @@ final readonly class GateRuleSet
         public bool $passes = false,
         public ?string $passRoute = null,
         public int $passGeneration = 0,
+        public bool $watchOnly = false,
+        public bool $passSignedIn = true,
     ) {}
 }

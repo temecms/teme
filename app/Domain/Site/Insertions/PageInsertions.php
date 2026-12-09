@@ -24,6 +24,7 @@ use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\Columns\ColumnClock;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginRecords;
+use App\Domain\Plugins\Scripts\DeclaredScripts;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Themes\ComposerRegistry;
@@ -31,6 +32,7 @@ use App\Domain\Themes\ViewIntent;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 use Teme\Contracts\Insertions\ArticleFacts;
+use Teme\Contracts\Insertions\GroupsInsertions;
 use Teme\Contracts\Insertions\PageFacts;
 use Teme\Contracts\Insertions\PageInsertion;
 use Teme\Contracts\Insertions\PageInsertionContributor;
@@ -68,6 +70,9 @@ final class PageInsertions
 
     /** @var array<string, true> the plugins whose declared hosts already joined the page's policy */
     private array $hosted = [];
+
+    /** @var array<string, string> the group each plugin insertion declared in code, by the insertion's key */
+    private array $groups = [];
 
     /** @var array<string, string> each insertion as it was cleaned for this page, by position kind and key */
     private array $cleaned = [];
@@ -181,7 +186,15 @@ final class PageInsertions
         $id = $code === null ? null : $this->insertionId($code, $entry['insertion']->key);
 
         if ($id !== null && trim($html) !== '') {
-            $this->container->make(PluginStyleUsage::class)->record($code, 'insertion:'.$id);
+            $usage = $this->container->make(PluginStyleUsage::class);
+            $usage->record($code, 'insertion:'.$id);
+
+            // An insertion of a group is also drawn as that group: a script or sheet declared for it is linked once.
+            $group = $this->groups[$entry['insertion']->key] ?? null;
+
+            if ($group !== null) {
+                $usage->record($code, DeclaredScripts::GROUP.$group);
+            }
         }
 
         return $html;
@@ -231,6 +244,20 @@ final class PageInsertions
     }
 
     /**
+     * The valid group a plugin's contributor declared for this insertion key, or null: a name that isn't
+     * lower-case letters, digits and hyphens, or a map that isn't one, is ignored.
+     *
+     * @param  mixed  $groups  what insertionGroups() answered, by insertion id
+     */
+    private function groupOf(mixed $groups, string $code, string $key): ?string
+    {
+        $id = $this->insertionId($code, $key);
+        $group = is_array($groups) && $id !== null ? ($groups[$id] ?? null) : null;
+
+        return is_string($group) && preg_match(DeclaredScripts::GROUP_NAME, $group) === 1 ? $group : null;
+    }
+
+    /**
      * Every contributor's insertions for this page, asked once.
      *
      * @return list<array{owner: string, code: string|null, insertion: PageInsertion}>
@@ -249,6 +276,7 @@ final class PageInsertions
 
         $kept = [];
         $spent = 0;
+        $this->groups = [];
 
         foreach ([...$this->plugins(), ...$this->bound] as [$owner, $code, $contributor]) {
             if ($spent >= self::PAGE_BUDGET_MS * 1_000_000) {
@@ -261,6 +289,7 @@ final class PageInsertions
 
             try {
                 $given = $contributor->pageInsertions($facts);
+                $groups = $contributor instanceof GroupsInsertions && $code !== null ? $contributor->insertionGroups() : [];
             } catch (Throwable $failure) {
                 $spent += $this->clock->nanoseconds() - $started;
                 $this->fault($owner, $failure);
@@ -278,7 +307,14 @@ final class PageInsertions
             }
 
             foreach (self::onlyInsertions($given) as $insertion) {
-                $kept[$insertion->key] ??= ['owner' => $owner, 'code' => $code, 'insertion' => $insertion];
+                if (! isset($kept[$insertion->key])) {
+                    $kept[$insertion->key] = ['owner' => $owner, 'code' => $code, 'insertion' => $insertion];
+                    $group = $code === null ? null : $this->groupOf($groups, $code, $insertion->key);
+
+                    if ($group !== null) {
+                        $this->groups[$insertion->key] = $group;
+                    }
+                }
             }
         }
 

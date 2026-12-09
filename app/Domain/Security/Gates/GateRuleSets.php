@@ -45,7 +45,7 @@ final class GateRuleSets
      * The rule set as Teme keeps it: its ranges in CIDR form, countries in
      * capitals, browser words and paths in lower case.
      *
-     * @return array{scopes: list<string>, deny: list<string>, allow: list<string>, countries: list<string>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passGeneration: int}
+     * @return array{scopes: list<string>, deny: list<string>, allow: list<string>, countries: list<string>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passGeneration: int, watchOnly: bool, passSignedIn: bool}
      *
      * @throws InvalidArgumentException with one plain sentence, when it is malformed or too wide
      */
@@ -129,6 +129,8 @@ final class GateRuleSets
             'passes' => $rules->passes,
             'passRoute' => $rules->passRoute,
             'passGeneration' => $rules->passGeneration,
+            'watchOnly' => $rules->watchOnly,
+            'passSignedIn' => $rules->passSignedIn,
         ];
     }
 
@@ -154,6 +156,8 @@ final class GateRuleSets
             passes: ($kept['passes'] ?? false) === true,
             passRoute: is_string($kept['passRoute'] ?? null) ? $kept['passRoute'] : null,
             passGeneration: is_int($kept['passGeneration'] ?? null) ? $kept['passGeneration'] : 0,
+            watchOnly: ($kept['watchOnly'] ?? false) === true,
+            passSignedIn: ($kept['passSignedIn'] ?? true) === true,
         );
     }
 
@@ -164,7 +168,7 @@ final class GateRuleSets
      *
      * @param  array<string, mixed>  $kept
      *
-     * @return array{scopes: array<string, true>, deny4: string, deny6: string, allow4: string, allow6: string, countries: array<string, true>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passPath: string|null, passGeneration: int}
+     * @return array{scopes: array<string, true>, deny4: string, deny6: string, allow4: string, allow6: string, countries: array<string, true>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passPath: string|null, passGeneration: int, watchOnly: bool, passSignedIn: bool}
      */
     public static function compile(array $kept, ?string $passPath): array
     {
@@ -189,6 +193,8 @@ final class GateRuleSets
             'passRoute' => is_string($kept['passRoute'] ?? null) ? $kept['passRoute'] : null,
             'passPath' => $passPath,
             'passGeneration' => is_int($kept['passGeneration'] ?? null) ? $kept['passGeneration'] : 0,
+            'watchOnly' => ($kept['watchOnly'] ?? false) === true,
+            'passSignedIn' => ($kept['passSignedIn'] ?? true) === true,
         ];
     }
 

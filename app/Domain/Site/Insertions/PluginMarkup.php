@@ -15,9 +15,11 @@ declare(strict_types=1);
 namespace App\Domain\Site\Insertions;
 
 use App\Domain\Plugins\Scripts\UndeclaredScripts;
+use App\Domain\Site\Consent\ConsentProvider;
 use App\Domain\Site\Insertions\Scripts\ApprovedScripts;
 use App\Domain\Site\Insertions\Websites\MarkupWebsites;
 use App\Domain\Site\Policy\PagePolicy;
+use Dom\HTMLDocument;
 use Illuminate\Contracts\Container\Container;
 
 /**
@@ -62,6 +64,46 @@ final readonly class PluginMarkup
             $policy->allowOrigins($directive, $listed);
         }
 
-        return $cleaned['html'];
+        return $code === null ? $cleaned['html'] : $this->held($code, $cleaned['html']);
+    }
+
+    /**
+     * While the site has a consent provider, each approved inline script that waits for a kind of
+     * consent is printed inert, `type="text/plain" data-teme-consent`, and core's loader runs it on a
+     * grant; its text, and so its hash in the policy, is not touched. Markup with none is returned as it is.
+     */
+    private function held(string $code, string $html): string
+    {
+        $kinds = ApprovedScripts::kindsFor($code);
+
+        if ($kinds === [] || ! str_contains($html, '<script') || ! $this->container->make(ConsentProvider::class)->active()) {
+            return $html;
+        }
+
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$html, LIBXML_NOERROR, 'UTF-8');
+        $changed = false;
+
+        foreach ([...$document->getElementsByTagName('script')] as $element) {
+            $type = strtolower(trim((string) $element->getAttribute('type')));
+            $kind = $kinds[ApprovedScripts::hash((string) $element->textContent)] ?? null;
+
+            if ($kind !== null && ! $element->hasAttribute('src') && ($type === '' || $type === 'text/javascript')) {
+                $element->setAttribute('type', 'text/plain');
+                $element->setAttribute('data-teme-consent', $kind);
+                $changed = true;
+            }
+        }
+
+        if (! $changed || $document->body === null) {
+            return $html;
+        }
+
+        $held = '';
+
+        foreach ($document->body->childNodes as $child) {
+            $held .= $document->saveHtml($child);
+        }
+
+        return $held;
     }
 }

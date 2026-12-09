@@ -1,0 +1,19 @@
+{
+    "manifest": 1,
+    "code": "blank",
+    "name": "Blank",
+    "version": "0.1.0",
+    "description": "A blank starting point for a theme: one template for each kind of page, and one stylesheet.",
+    "author": "Your name",
+    "license": "MIT",
+    "requires": {
+        "teme": "^1.0"
+    },
+    "navigations": {
+        "primary": "Header"
+    },
+    "assets": {
+        "manifest": "public/build/manifest.json",
+        "entries": ["assets/css/theme.css"]
+    }
+}

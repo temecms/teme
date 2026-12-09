@@ -73,6 +73,16 @@ Changing these requires `settings.security.manage`. Since 0.1.0.
 | `security.elevation_minutes` | number | `15` | Minutes a password confirmation lasts before a sensitive change asks for it again. | 0.1.0 |
 | `security.two_factor_required_roles` | multiselect | `[]` | Members of these roles must set up two-factor authentication before they can use the admin. None are required on a new site. | 0.1.0 |
 
+## People’s pictures
+
+Where the picture beside a person’s name comes from until they choose their own.
+
+Changing these requires `settings.security.manage`. Since 1.22.0.
+
+| Setting | Type | Default | Description | Since |
+|---|---|---|---|---|
+| `profiles.pictures` | select | `"initials"` | Initials draw a person’s initials on a plain circle. Gravatar shows the picture a person has set at Gravatar for their email address; Teme’s own server fetches it, so nobody’s browser contacts Gravatar. | 1.22.0 |
+
 ## Addresses
 
 The public addresses of every public type, taxonomy and author, and what the home page shows.

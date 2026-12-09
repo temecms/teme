@@ -167,8 +167,15 @@
                             "menu",
                             "links",
                             "url",
-                            "textarea"
+                            "textarea",
+                            "term",
+                            "terms"
                         ]
+                    },
+                    "taxonomy": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]+$",
+                        "description": "A term or terms setting's taxonomy, such as category or tag. The control lists that taxonomy's terms."
                     },
                     "label": { "type": "string", "minLength": 1 },
                     "description": { "type": "string", "minLength": 1 },
@@ -208,7 +215,7 @@
                         "description": "A number setting's unit, shown beside its field."
                     },
                     "default": {
-                        "description": "A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is \"\"; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}."
+                        "description": "A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is \"\"; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is \"\" and a terms' is []."
                     },
                     "visible_when": {
                         "type": "object",
@@ -507,10 +514,10 @@
                 "off": {
                     "type": "array",
                     "maxItems": 100,
-                    "description": "Each script as its plugin's code and output: code:card:<id> or code:insertion:<id>.",
+                    "description": "Each script as its plugin's code and output: code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.",
                     "items": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$"
+                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$"
                     }
                 }
             }
@@ -523,10 +530,10 @@
                 "off": {
                     "type": "array",
                     "maxItems": 100,
-                    "description": "Each stylesheet as its plugin's code and output: code:card:<id> or code:insertion:<id>.",
+                    "description": "Each stylesheet as its plugin's code and output: code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.",
                     "items": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$"
+                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$"
                     }
                 }
             }

@@ -18,7 +18,7 @@ The plugin lists its stylesheets under `contributes.styles`, one per output:
 "contributes": { "styles": [ { "output": "card:gallery", "file": "dist/gallery.css" } ] }
 ```
 
-- `output` is `card:` and the card's id, `insertion:` and the insertion's id, or `insertions` for every insertion the plugin draws. A sheet declared for `insertions` is linked once in the head on a page that draws any of the plugin's insertions. The card must be one the plugin declares. Each output has at most one sheet, and there are at most 40 entries. Anything else is refused at enable.
+- `output` is `card:` and the card's id, `insertion:` and the insertion's id, `insertions` for every insertion the plugin draws, or `group:` and the name of a group the plugin puts insertions in by implementing `GroupsInsertions` (see [Scripts for a plugin's output](scripts.md)). A sheet declared for `insertions` is linked once in the head on a page that draws any of the plugin's insertions; one declared for a group, once on a page that draws any insertion of that group. The card must be one the plugin declares. Each output has at most one sheet, and there are at most 40 entries. Anything else is refused at enable.
 - `file` is a `.css` file inside the package, relative to its root. A path with `..`, a leading slash or a backslash is refused at enable.
 
 An insertion's id is the part of its key after the plugin's code and a dot, so a key `billboard.top` is `insertion:top`. An id must be lower-case letters, digits and hyphens to be declared.
@@ -41,7 +41,7 @@ A region that waits for a viewport width is fetched by core's own script once th
 
 ## Styling in the right place
 
-Write the sheet's rules as they are: Teme wraps them in `@layer teme.plugins`. Read Teme's design tokens as `--teme-*` variables, as core's own cards do. A theme can switch a plugin's stylesheet off by naming it in the theme's manifest under `plugin_styles.off`, as `code:card:<id>` or `code:insertion:<id>`, and then styles that output itself.
+Write the sheet's rules as they are: Teme wraps them in `@layer teme.plugins`. Read Teme's design tokens as `--teme-*` variables, as core's own cards do. A theme can switch a plugin's stylesheet off by naming it in the theme's manifest under `plugin_styles.off`, as `code:card:<id>`, `code:insertion:<id>`, `code:insertions` or `code:group:<name>`, and then styles that output itself.
 
 ## Not in this version
 

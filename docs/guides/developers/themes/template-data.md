@@ -12,7 +12,7 @@ This page covers what a template can read beyond the basics, so it needn't count
 
 ## Theme settings a template reads
 
-`$themeSettings` is the active theme's own settings, key to value, without its menu places. An `image` setting is `{url, alt}` or `null` when none is chosen; a `menu` setting is the menu's tree (each item with `label`, `url`, `current`, and the rest) or `null`; a `links` setting is a list of `{label, address}`; numbers, text, urls and the older types keep the stored value. The list is built once per page.
+`$themeSettings` is the active theme's own settings, key to value, without its menu places. An `image` setting is `{url, alt}` or `null` when none is chosen; a `menu` setting is the menu's tree (each item with `label`, `url`, `current`, and the rest) or `null`; a `links` setting is a list of `{label, address}`; a `term` setting (which names a `taxonomy`, such as `category`, in its declaration, with a default of `""`) is a term link, with `name`, `url` and `taxonomy`, or `null` when none is chosen or the term is gone; a `terms` setting (default `[]`) is a list of them, in the order chosen; numbers, text, urls and the older types keep the stored value. The list is built once per page.
 
 In `teme-theme.json`, a setting may carry a `group`, a short label. Settings that share one are drawn together as a foldable section inside their fieldset, in manifest order; a setting with no group stays at the top. The group only changes how the screen draws them. It has no effect on `$themeSettings`.
 
@@ -38,6 +38,18 @@ The logo is read from the database only the first time a template reads it.
 ```blade
 <a href="{{ $site->postsUrl }}">{{ __('All posts') }}</a>
 <a href="{{ $site->archives['film'] ?? $site->postsUrl }}">{{ __('All films') }}</a>
+```
+
+## The site's feed, a card's tags, social links and a lost visitor's way on
+
+- `$site->feedUrl` is the address of the site's main feed in the page's language, made from the current site address, for a footer's feed link.
+- Every listing item has `tags`: a list of term links (`name`, `url`, `taxonomy`) for the terms in its type's flat taxonomies, in the item's order, the same as an article's `$page->tags`. They are read in one query for the whole list.
+- Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
+- On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
+- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › People chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
+
+```blade
+@if ($author->picture) <img src="{{ $author->picture['url'] }}" alt="{{ $author->picture['alt'] }}" width="40" height="40"> @endif
 ```
 
 ## Breadcrumbs through a type's archive

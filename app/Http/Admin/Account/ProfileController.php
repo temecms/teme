@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace App\Http\Admin\Account;
 
 use App\Domain\Addresses\Addresses;
+use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\People\PublicProfile;
 use App\Domain\Site\ViewModels\ProfileLink;
 use App\Domain\Users\Operations\Input\UpdateProfileInput;
@@ -25,10 +26,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Teme\Contracts\Settings\SettingsReader;
 
 final class ProfileController extends Controller
 {
-    public function edit(Request $request, AccountSecurityStatus $status): Response
+    public function edit(Request $request, AccountSecurityStatus $status, SettingsReader $settings): Response
     {
         $user = $request->user();
         $authorPath = $user === null ? null : Addresses::relativeUrl($user);
@@ -39,6 +41,8 @@ final class ProfileController extends Controller
             'bio' => (string) ($request->user()->bio ?? ''),
             'publicProfile' => $this->shownProfile((int) $request->user()?->getAuthIdentifier()),
             // Profile's "Set by the site": your author page, where it has an address.
+            // What shows with no picture of your own: the site's default, chosen in Settings › People.
+            'pictureDefault' => $settings->string(PeoplePictures::GROUP, PeoplePictures::KEY),
             'authorPage' => $authorPath === null ? null : ['url' => rtrim(url('/'), '/').$authorPath, 'path' => $authorPath],
         ]);
     }

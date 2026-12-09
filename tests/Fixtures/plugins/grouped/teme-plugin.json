@@ -1,0 +1,15 @@
+{
+    "manifest": 1,
+    "name": "tests/grouped",
+    "code": "grouped",
+    "label": "Grouped",
+    "description": "A plugin the tests use to put two page insertions in one group that shares a script and a stylesheet.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Grouped\\Grouped",
+    "capabilities": ["pages.insert", "site.scripts"],
+    "contributes": {
+        "scripts": [{ "output": "group:ads", "file": "dist/ads.js" }],
+        "styles": [{ "output": "group:ads", "file": "dist/ads.css" }]
+    }
+}

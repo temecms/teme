@@ -65,7 +65,7 @@ final readonly class DesignScreen
      *     theme: string,
      *     preview: array{code: string, name: string, version: string, changed: bool}|null,
      *     themeGroup: string|null,
-     *     fieldsets: array<string, list<array{key: string, type: string, label: string, description: string, options: array<string, string>, visibleWhen: array<string, mixed>, group: string|null, min: int|null, max: int|null, step: int|null, unit: string|null, fields?: list<array<string, mixed>>, itemTitle?: string|null}>>,
+     *     fieldsets: array<string, list<array{key: string, type: string, label: string, description: string, options: array<string, string>, visibleWhen: array<string, mixed>, group: string|null, min: int|null, max: int|null, step: int|null, unit: string|null, fields?: list<array<string, mixed>>, itemTitle?: string|null, taxonomy?: string, names?: array<string, string>}>>,
      *     values: array{design: array<string, mixed>, theme: array<string, mixed>},
      *     media: array<string, array<string, mixed>|null>,
      *     slots: list<array{slot: string, key: string, label: string, navigationId: string}>,
@@ -88,7 +88,7 @@ final readonly class DesignScreen
         // The theme the site names first, as people look for it first; the rest as found.
         usort($themes, fn (Theme $a, Theme $b): int => ($b->code === $liveTheme) <=> ($a->code === $liveTheme));
         $origins = $this->extensions->origins(array_column(array_map(fn (Theme $theme): array => [$theme->code, $theme->path], $themes), 1, 0));
-        $fieldsets = $this->fieldsets($definition->settings ?? []);
+        $fieldsets = $this->fieldsets($definition->settings ?? [], $themeValues);
         $themeMedia = $this->mediaOf($definition->settings ?? [], $themeValues);
         $siteIconId = (string) ($design['site_icon'] ?? '');
         $siteLogoId = (string) ($design['site_logo'] ?? '');
@@ -265,10 +265,11 @@ final readonly class DesignScreen
      * the foldable section it sits in; settings without one stay at the top.
      *
      * @param  list<Setting>  $settings
+     * @param  array<string, mixed>  $values  the theme's values, for the names of the terms chosen
      *
-     * @return array<string, list<array{key: string, type: string, label: string, description: string, options: array<string, string>, visibleWhen: array<string, mixed>, group: string|null, min: int|null, max: int|null, step: int|null, unit: string|null, fields?: list<array<string, mixed>>, itemTitle?: string|null}>>
+     * @return array<string, list<array{key: string, type: string, label: string, description: string, options: array<string, string>, visibleWhen: array<string, mixed>, group: string|null, min: int|null, max: int|null, step: int|null, unit: string|null, fields?: list<array<string, mixed>>, itemTitle?: string|null, taxonomy?: string, names?: array<string, string>}>>
      */
-    private function fieldsets(array $settings): array
+    private function fieldsets(array $settings, array $values = []): array
     {
         $fieldsets = array_fill_keys(Setting::FIELDSETS, []);
         $declared = $this->declaredSettings();
@@ -289,6 +290,11 @@ final readonly class DesignScreen
                     'step' => $setting->step,
                     'unit' => $setting->unit,
                 ];
+
+                if ($setting->type === SettingType::Term) {
+                    $field['taxonomy'] = (string) $setting->taxonomy;
+                    $field['names'] = $this->termNames($setting, $values);
+                }
 
                 if ($setting->type === SettingType::Repeater) {
                     $field['fields'] = array_map(fn (Setting $child): array => [
@@ -312,6 +318,24 @@ final readonly class DesignScreen
         }
 
         return $fieldsets;
+    }
+
+    /**
+     * The names of the terms a term setting holds, by slug, so the control draws names; a slug with no term now has none and is drawn as it is.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @return array<string, string>
+     */
+    private function termNames(Setting $setting, array $values): array
+    {
+        $slugs = array_values(array_filter(array_map(fn (mixed $slug): string => is_string($slug) ? $slug : '', (array) ($values[$setting->key] ?? [])), fn (string $slug): bool => $slug !== ''));
+
+        if ($slugs === []) {
+            return [];
+        }
+
+        return DB::table('terms')->where('taxonomy', $setting->taxonomy)->whereIn('slug', $slugs)->pluck('name', 'slug')->map(fn (mixed $name): string => (string) $name)->all();
     }
 
     /**
@@ -369,6 +393,8 @@ final readonly class DesignScreen
             'menu' => 'menu',
             'image' => 'media',
             'links' => 'repeater',
+            // The registry's one term type, drawn as one control or a list of them.
+            'term', 'terms' => $setting->multiple ? 'terms' : 'term',
             default => $setting->type->value,
         };
     }

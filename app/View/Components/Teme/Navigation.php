@@ -44,7 +44,7 @@ final class Navigation extends Component
     /** The name this drawing's heading lists build their ids from, unique on the page. */
     public string $menuId;
 
-    /** @var list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null */
+    /** @var list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null */
     public ?array $items;
 
     public bool $showUnbound;

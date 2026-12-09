@@ -19,6 +19,7 @@ use App\Domain\Design\Operations\Input\ChangeBrandColourInput;
 use App\Domain\Languages\Operations\Input\SaveSettingsWordsInput;
 use App\Domain\Languages\Operations\SaveSettingsWords;
 use App\Domain\Languages\Queries\SettingsWords;
+use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\Plugins\Area\CodeScripts;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Lists\PluginActions;
@@ -174,6 +175,10 @@ final class SettingsController extends Controller
                 // Sent only when changed: saving the colour also drops one drafted in Design.
                 brandColour: $page === 'general' && $request->has('accent')
                     ? new ChangeBrandColourInput(colour: $request->string('accent')->toString(), expectedVersion: $request->integer('accent_version'), actorId: $actorId)
+                    : null,
+                // People's pictures is drawn on the People page and saved with it, with no password asked.
+                alongside: $page === 'people' && $request->has('pictures')
+                    ? new UpdateSettingsInput(group: PeoplePictures::GROUP, values: [PeoplePictures::KEY => $request->string('pictures')->toString()], reset: [], secrets: [], expectedVersion: $request->integer('pictures_version'), actorId: $actorId)
                     : null,
                 homePage: $page === 'reading' && $request->has('front_shows')
                     ? new ChangeAddressesInput(patterns: [], bases: [], authorBase: null, frontShows: $request->string('front_shows')->toString(), frontPageId: $request->string('front_page_id')->toString(), postsPageId: $request->string('posts_page_id')->toString(), actorId: $actorId)

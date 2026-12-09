@@ -38,4 +38,17 @@ interface InlineScripts
      * @since 1.0.0
      */
     public function request(string $name, string $script): void;
+
+    /**
+     * Asks as request() does, for a script of this kind: while the site has a consent
+     * provider, the script waits in the page until the provider grants the kind
+     * (ConsentKind). request() means `necessary`, which always runs.
+     *
+     * @param  string  $kind  one of `necessary`, `preferences`, `statistics`, `marketing`
+     *
+     * @throws WriteRefused when no person runs this work, too many scripts already wait, or the kind is not one of those
+     *
+     * @since 1.22.0
+     */
+    public function requestFor(string $name, string $script, string $kind): void;
 }

@@ -177,4 +177,33 @@ enum Capability: string
      * @since 1.21.0
      */
     case AdminCode = 'admin.code';
+
+    /**
+     * Hear when people sign in, fail to sign in and sign out.
+     *
+     * @since 1.22.0
+     */
+    case PeopleSignins = 'people.signins';
+
+    /**
+     * Read back its own lines in the security log and what its own rules did.
+     *
+     * @since 1.22.0
+     */
+    case SecurityRead = 'security.read';
+
+    /**
+     * Add the security headers its manifest declares under contributes.pageHeaders to every public page.
+     *
+     * @since 1.22.0
+     */
+    case PagesHeaders = 'pages.headers';
+
+    /**
+     * Be the site's consent provider, declared under contributes.consent: the plugin
+     * whose banner decides which marked scripts may run before a reader agrees.
+     *
+     * @since 1.22.0
+     */
+    case SiteConsent = 'site.consent';
 }

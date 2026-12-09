@@ -63,6 +63,15 @@ final class SiteView
     }
 
     /**
+     * The address of the site's main feed in the page's language, made now from the current site address; for a footer's feed link. Read the first time a template asks, never otherwise.
+     *
+     * @since 1.22.0
+     */
+    public string $feedUrl {
+        get => $this->addresses?->feed() ?? '';
+    }
+
+    /**
      * The address of each public type's archive page, by type key, in the page's language; the first public type's, which lists the latest posts, is `$postsUrl` and has no key while that is empty. Read the first time a template asks, never otherwise.
      *
      * @var array<string, string>

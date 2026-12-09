@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Api\ApiPaths;
 use App\Domain\Api\Problems;
+use App\Domain\Cache\SignedInMarker;
 use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\SecretFiles;
 use App\Domain\Plugins\PackagesWithoutPlugins;
@@ -65,7 +66,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // teme_auth is signed with the site's key instead (SignedInMarker): the request gate and the public site, which never decrypt cookies, read it as it is.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', SignedInMarker::COOKIE]);
 
         // A document's text keeps its own spaces: the space before a bold or
         // linked word lives at the edge of the text node beside it (I-452).

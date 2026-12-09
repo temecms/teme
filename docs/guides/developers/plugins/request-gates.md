@@ -2,8 +2,8 @@
 title: Refusing visitors with request gates
 type: how-to
 audience: plugin
-summary: How a plugin with the requests.gate capability gives Teme rules that refuse visitors by address, country, browser, path and rate, which parts of the site they cover, what Teme refuses to publish, how a pass lets a refused visitor through and how a plugin cancels its passes, and how operators turn gates off.
-rests_on: [packages/teme-contracts/src/Security/GateRules.php, packages/teme-contracts/src/Security/GateRuleSet.php, packages/teme-contracts/src/Routes/PublicResponse.php, app/Domain/Plugins/Doors/PluginGateRules.php, app/Domain/Security/Operations/PublishGateRules.php, app/Domain/Security/Gates, app/Http/Middleware/GateRequests.php]
+summary: How a plugin with the requests.gate capability gives Teme rules that refuse visitors by address, country, browser, path and rate, which parts of the site they cover, what Teme refuses to publish, how a pass lets a refused visitor through and how a plugin cancels its passes, how signed-in people pass, how a plugin tries rules out by watching, and how operators turn gates off.
+rests_on: [packages/teme-contracts/src/Security/GateRules.php, packages/teme-contracts/src/Security/GateRuleSet.php, packages/teme-contracts/src/Routes/PublicResponse.php, app/Domain/Plugins/Doors/PluginGateRules.php, app/Domain/Security/Operations/PublishGateRules.php, app/Domain/Security/Gates, app/Http/Middleware/GateRequests.php, app/Domain/Cache/SignedInMarker.php]
 ---
 
 # Refusing visitors with request gates
@@ -82,6 +82,16 @@ return (new PublicResponse(200, 'text/html; charset=utf-8', $page))->grantPass(3
 Teme then sets a signed, http-only, secure, same-site cookie named `teme_pass_` and your plugin's code, for at most 30 days. When the request asked for JSON, as an API client does, Teme also sends the same value in the `X-Teme-Pass` header, which the client sends back instead; a page's scripts never see it. A pass lets the visitor past your plugin's rules only, its rate included, and only while your rule set says `passes: true`. Teme drops a pass from any other route. A forged pass, one that has ended, one whose end was changed, and one made for another copy of the site are all refused like no pass at all, and no pass works while the site has no key.
 
 To cancel every pass your plugin gave out, publish your rule set again with a higher `passGeneration`. Nobody is signed out; the visitors just need a new pass.
+
+## Let signed-in people through
+
+A person signed in to the site passes your rules, so a rule meant for strangers never locks an editor out. Teme sets a marker cookie, `teme_auth`, at every sign-in. Its value names the person, when it ends and the host, and is signed with the site's key, so Teme can check it without a session or a query; a forged one, an altered one, one that has ended, one made for another copy of the site, and any at all while the site has no key pass nothing. It ends when the session's longest life does.
+
+`passSignedIn` is `true` unless you say otherwise. Set it to `false` for rules that must hold for everyone, such as a country ban. The marker never passes the **sign-in** scope, whatever you set: the page where someone signs in, or resets a password, is where a stranger tries to become a signed-in person.
+
+## Try rules out first
+
+Set `watchOnly: true` and your rules refuse no one, the person publishing them included, and are not checked against the address publishing them. What they would have refused is counted instead, as `request.watched` in the security log, one line an address an hour, the same way refusals are. Read the counts back with `SecurityReader::gateCounts()` (see [Writing lines to the security log](security-log.md)), and publish again with `watchOnly: false` once they show what you meant. A watch-only set never stops another plugin’s rules from refusing; Teme reads the sets in the order of their plugins’ codes and stops at the first that refuses, so a watch-only set is counted only when no set before it refuses the request.
 
 ## Rates
 

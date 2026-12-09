@@ -29,6 +29,17 @@ final class SettingsPlacement
     ];
 
     /**
+     * Groups with no page of their own, drawn as a section of another page
+     * beside its group: the group, then the page's key. People's pictures
+     * is not sensitive, so it saves on its own beside the sign-in rules.
+     *
+     * @var array<string, string>
+     */
+    public const array SECTIONS = [
+        'profiles' => 'people',
+    ];
+
+    /**
      * Settings drawn on another group's page, as "{group}.{key}" => the
      * page's key: the brand colour on General, the home page on Reading.
      *
@@ -48,6 +59,10 @@ final class SettingsPlacement
      */
     public static function pageShowing(string $group): string
     {
+        if (isset(self::SECTIONS[$group])) {
+            return self::SECTIONS[$group];
+        }
+
         foreach (self::RENAMED as $page => $renamed) {
             if ($renamed['group'] === $group) {
                 return $page;

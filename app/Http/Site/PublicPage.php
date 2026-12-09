@@ -8,7 +8,8 @@
  * theme's fails (I-249). A design preview's page carries a bar saying so.
  * A page core's fallback drew is a degraded render, which the page cache
  * never stores. Every page it draws carries the public site's content
- * security policy, built while it was drawn.
+ * security policy, built while it was drawn, and the security headers
+ * enabled plugins asked for (contributes.pageHeaders).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -19,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Http\Site;
 
+use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\CardUsage;
 use App\Domain\Design\SiteDesign;
@@ -28,6 +30,7 @@ use App\Domain\Menus\SlotMenus;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Regions\Regions;
 use App\Domain\Settings\DesignPreview;
+use App\Domain\Site\Headers\SiteHeaders;
 use App\Domain\Site\Insertions\InsertionOrigins;
 use App\Domain\Site\PageWarnings;
 use App\Domain\Site\Policy\PagePolicy;
@@ -164,7 +167,22 @@ final class PublicPage
         $request = request();
         $route = $request->route();
 
-        if ($header === null || ($route instanceof Route && in_array('admin', $route->gatherMiddleware(), true))) {
+        if ($route instanceof Route && in_array('admin', $route->gatherMiddleware(), true)) {
+            return $response;
+        }
+
+        // The headers enabled plugins asked for, stored with the page and replayed by the page cache (contributes.pageHeaders).
+        $headers = app(SiteHeaders::class)->all();
+
+        foreach ($headers as $name => $value) {
+            $response->headers->set($name, $value);
+        }
+
+        if ($headers !== []) {
+            app(RenderRecord::class)->tag(PageTags::SITE_HEADERS);
+        }
+
+        if ($header === null) {
             return $response;
         }
 

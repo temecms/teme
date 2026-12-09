@@ -15,12 +15,19 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Scripts;
 
+use Teme\Contracts\Insertions\ConsentKind;
 use Teme\Contracts\Plugins\Capability;
 
 final class DeclaredScripts
 {
-    /** An output: `card:<id>` or `insertion:<id>`. */
-    private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/';
+    /** An output: `card:<id>`, `insertion:<id>`, `insertions` or `group:<name>`. */
+    private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$/';
+
+    /** The start of an output that names a group of insertions the plugin declares in code. @since 1.22.0 */
+    public const string GROUP = 'group:';
+
+    /** A group's name, as a plugin's insertionGroups() gives it. @since 1.22.0 */
+    public const string GROUP_NAME = '/^[a-z][a-z0-9-]{1,40}$/D';
 
     /** The output that covers every insertion the plugin draws, linked once per page. @since 1.11.0 */
     public const string EVERY_INSERTION = 'insertions';
@@ -82,7 +89,7 @@ final class DeclaredScripts
             $file = is_string($script['file'] ?? null) ? $script['file'] : '';
 
             if (preg_match(self::OUTPUT, $output) !== 1) {
-                $errors[] = __('A script’s output must be card:<id>, insertion:<id> or insertions.');
+                $errors[] = __('A script’s output must be card:<id>, insertion:<id>, insertions or group:<name>.');
             } elseif (str_starts_with($output, 'card:') && ! in_array(substr($output, 5), $cards, true)) {
                 $errors[] = __('A script names a card the plugin doesn’t declare.');
             }
@@ -96,6 +103,10 @@ final class DeclaredScripts
             if (! self::isPackageJs($file)) {
                 $errors[] = __('A script must be a .js file inside the plugin’s package.');
             }
+
+            if (array_key_exists('consent', $script) && (! is_string($script['consent']) || ConsentKind::tryFrom($script['consent']) === null)) {
+                $errors[] = __('A script’s consent must be necessary, preferences, statistics or marketing.');
+            }
         }
 
         return $errors;
@@ -107,7 +118,7 @@ final class DeclaredScripts
      *
      * @param  array<array-key, mixed>  $contributes
      *
-     * @return list<array{output: string, file: string}>
+     * @return list<array{output: string, file: string, consent: string|null}> consent is the kind the script waits for, null when it declares none
      */
     public static function entries(array $contributes): array
     {
@@ -120,7 +131,8 @@ final class DeclaredScripts
             $file = is_string($script['file'] ?? null) ? $script['file'] : '';
 
             if (preg_match(self::OUTPUT, $output) === 1 && self::isPackageJs($file)) {
-                $entries[] = ['output' => $output, 'file' => $file];
+                $kind = is_string($script['consent'] ?? null) ? ConsentKind::tryFrom($script['consent'])?->value : null;
+                $entries[] = ['output' => $output, 'file' => $file, 'consent' => $kind];
             }
         }
 

@@ -44,4 +44,4 @@ A plugin's built script for a card or a page insertion can be switched off by th
 "plugin_scripts": { "off": ["gallery:card:gallery"] }
 ```
 
-Each entry is `code:card:<id>` or `code:insertion:<id>`, and a name that doesn't match that form is refused when the theme is checked. The plugin's script is then not linked on that output's pages. Its styles are switched off with `plugin_styles.off` in the same way. See [Scripts for a plugin's output](../plugins/scripts.md).
+Each entry is `code:card:<id>`, `code:insertion:<id>`, `code:insertions` or `code:group:<name>`, and a name that doesn't match that form is refused when the theme is checked. The plugin's script is then not linked on that output's pages. Its styles are switched off with `plugin_styles.off` in the same way. See [Scripts for a plugin's output](../plugins/scripts.md).

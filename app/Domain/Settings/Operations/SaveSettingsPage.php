@@ -43,6 +43,7 @@ final class SaveSettingsPage extends BaseOperation
         // Every part's ability before anything is written, so a refusal writes nothing.
         $abilities = array_filter([
             $definition?->ability,
+            $input->alongside === null ? null : $this->registry->find($input->alongside->group)?->ability,
             $input->brandColour === null ? null : 'settings.design.manage',
             $input->homePage === null ? null : 'settings.addresses.manage',
         ]);
@@ -64,6 +65,11 @@ final class SaveSettingsPage extends BaseOperation
     {
         /** @var SaveSettingsPageInput $input */
         $this->updateSettings->execute($input->group);
+
+        // A group drawn on the same page, such as People's pictures beside the sign-in rules, saved in the same go.
+        if ($input->alongside !== null) {
+            $this->updateSettings->execute($input->alongside);
+        }
 
         if ($input->brandColour !== null) {
             try {

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Design;
 
+use App\Domain\Addresses\Addresses;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Media\MediaCopies;
@@ -25,6 +26,7 @@ use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\NavigationTree;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Site\ViewModels\TermLink;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\ManifestValidator;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +155,64 @@ final class SiteDesign
             };
         }
 
+        // One read for every term chosen in a term or terms setting, never one each.
+        $values = $this->withTerms($values, $types);
+
         return $this->themeSettings = $values;
+    }
+
+    /**
+     * The term and terms settings as TermLinks, a term's as one or null and a list's in the order chosen; a slug with no term now, or whose taxonomy this theme doesn't declare, is left out.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, string>  $types
+     *
+     * @return array<string, mixed>
+     */
+    private function withTerms(array $values, array $types): array
+    {
+        $theme = $this->active->get()?->manifest?->settings() ?? [];
+        $asked = [];
+
+        foreach ($theme as $setting) {
+            $key = $setting['key'] ?? null;
+
+            if (is_string($key) && in_array($setting['type'] ?? null, ['term', 'terms'], true) && is_string($setting['taxonomy'] ?? null)) {
+                $asked[$key] = $setting['taxonomy'];
+            }
+        }
+
+        if ($asked === []) {
+            return $values;
+        }
+
+        $slugs = [];
+
+        foreach ($asked as $key => $taxonomy) {
+            foreach ((array) ($values[$key] ?? []) as $slug) {
+                if (is_string($slug) && $slug !== '') {
+                    $slugs[$taxonomy][$slug] = $slug;
+                }
+            }
+        }
+
+        $found = [];
+
+        foreach ($slugs as $taxonomy => $some) {
+            foreach (DB::table('terms')->leftJoin('paths', fn ($join) => $join->on('paths.target_id', '=', DB::raw('terms.id::text'))->where('paths.target_type', 'term')->where('paths.is_current', true))
+                ->where('terms.taxonomy', $taxonomy)->whereIn('terms.slug', array_values($some))
+                ->get(['terms.id', 'terms.name', 'terms.slug', 'paths.path']) as $term) {
+                app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
+                $found[$taxonomy][(string) $term->slug] = new TermLink((string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), $taxonomy);
+            }
+        }
+
+        foreach ($asked as $key => $taxonomy) {
+            $links = array_values(array_filter(array_map(fn (mixed $slug): ?TermLink => is_string($slug) ? ($found[$taxonomy][$slug] ?? null) : null, (array) ($values[$key] ?? []))));
+            $values[$key] = ($types[$key] ?? null) === 'terms' ? $links : ($links[0] ?? null);
+        }
+
+        return $values;
     }
 
     /**
@@ -231,7 +290,7 @@ final class SiteDesign
      * A menu setting for a template: its tree as navigation slots give it,
      * or null when none is chosen or the menu is gone.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null
+     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null
      */
     private function menuOf(string $id): ?array
     {

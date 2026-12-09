@@ -23,7 +23,7 @@ final class SlotMenus
 {
     private string $path = '';
 
-    /** @var array<string, array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null}>|null */
+    /** @var array<string, array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null}>|null */
     private ?array $slots = null;
 
     /** @var array<string, int> How many times each slot's menu has been drawn on this page. */
@@ -63,7 +63,7 @@ final class SlotMenus
      * its label and its menu's tree, or null when it has none; empty with no
      * usable theme.
      *
-     * @return array<string, array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null}>
+     * @return array<string, array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null}>
      */
     public function all(): array
     {
@@ -99,7 +99,7 @@ final class SlotMenus
     /**
      * One slot, or null when the active theme doesn't declare it.
      *
-     * @return array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null}|null
+     * @return array{label: string, tree: list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null}|null
      */
     public function slot(string $slot): ?array
     {

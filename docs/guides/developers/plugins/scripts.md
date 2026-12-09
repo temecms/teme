@@ -24,7 +24,7 @@ The plugin lists its scripts under `contributes.scripts`, one per output:
 "contributes": { "scripts": [ { "output": "card:gallery", "file": "dist/gallery.js" } ] }
 ```
 
-- `output` is `card:` and the card's id, `insertion:` and the insertion's id, or `insertions` for every insertion the plugin draws. The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
+- `output` is `card:` and the card's id, `insertion:` and the insertion's id, `insertions` for every insertion the plugin draws, or `group:` and a group's name (see below). The card must be one the plugin declares. Each output has at most one script, and there are at most 40 entries.
 - `file` is a `.js` file inside the package, relative to its root. A path with `..`, a leading slash or a backslash is refused at enable.
 - The file must be self-contained. Teme serves exactly the one file it names, with no chunks or imports beside it.
 
@@ -42,6 +42,10 @@ A public page links a script as `<script type="module" defer>` after the body's 
 
 Scripts come from Teme's own origin, so the site's `'self'` rule admits them. There is no inline script and no `eval`. A plugin that needs to load from another origin names it under its manifest's `csp`. Those origins are allowed when the plugin asks for `site.scripts`, and they join the page's policy for the directives the manifest names, only on pages that link one of its scripts. The administrator's consent shows them.
 
+## One script for a group of insertions
+
+A plugin whose insertions share one script puts them in a group in code. It implements `GroupsInsertions` beside `PageInsertionContributor`, and its `insertionGroups()` answers each insertion's id with a group name, such as `['top' => 'ads', 'inline' => 'ads']`. A group name is 2 to 41 lower-case letters, digits and hyphens, starting with a letter; an insertion left out is in no group. The manifest then declares one script for `group:ads`. A page that draws any insertion of that group links the script once, and a page that draws none links nothing. A theme switches it off with `code:group:<name>`, as it does any other output.
+
 ## A theme switching one off
 
 A theme can switch a plugin's script off by output, so it does without the script on that output:
@@ -51,7 +55,7 @@ A theme can switch a plugin's script off by output, so it does without the scrip
 "plugin_scripts": { "off": ["gallery:card:gallery"] }
 ```
 
-Each entry is the plugin's code and the output, `code:card:<id>`, `code:insertion:<id>` or `code:insertions`. A script declared for `insertions` is linked once on a page that draws any of the plugin's insertions, and on no page that draws none.
+Each entry is the plugin's code and the output, `code:card:<id>`, `code:insertion:<id>`, `code:insertions` or `code:group:<name>`. A script declared for `insertions` is linked once on a page that draws any of the plugin's insertions, and on no page that draws none.
 
 ## In a region drawn from a width
 
@@ -72,3 +76,7 @@ The size is measured per plugin, not per script, and only the scripts it declare
 ## A script written straight into the markup
 
 When a plugin's insertion or card still carries a `<script src>` after cleaning, and the address isn't one of the plugin's own declared scripts, Teme keeps a fault on the plugin's own row once for each version, written after the page is sent, never while it is drawn. Enabling the plugin again empties it with its other faults. The Plugins screen then shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed." The consent dialog can show it only once the plugin has drawn its insertions on a page, so it never shows at a plugin's first enable. The plugin stays enabled, and its markup is drawn as before. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.
+
+## Scripts that wait for consent
+
+A script entry may carry `"consent": "statistics"` (or `preferences` or `marketing`). While the site has a consent provider, the page prints it inert and runs it once the provider grants that kind; with no provider it runs as any other. See [Consent before tracking scripts](consent.md).

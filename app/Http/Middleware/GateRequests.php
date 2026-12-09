@@ -4,7 +4,8 @@
  * Refuses a request the security plugins' rules refuse, right after the
  * proxies are trusted and before CORS, the 304 check and the page cache, so
  * a stored page is refused too (issue 357). No plugin code runs and no query
- * is made; the refusal is logged after the answer is sent.
+ * is made; the refusal, and what a watch-only rule set only watched, is
+ * logged after the answer is sent.
  *
  * @package Teme
  * @since   1.11.0
@@ -77,6 +78,12 @@ final readonly class GateRequests
 
         if ($refusal instanceof GateRefusal) {
             app(GateRefusals::class)->record($refusal, (string) $request->ip());
+        }
+
+        foreach ((array) $request->attributes->get(RequestGate::WATCHED, []) as $watched) {
+            if ($watched instanceof GateRefusal) {
+                app(GateRefusals::class)->watch($watched, (string) $request->ip());
+            }
         }
     }
 }

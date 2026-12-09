@@ -43,11 +43,11 @@ If you keep a base test case of your own, use the `InteractsWithTeme` trait in i
 | `->changeSettings([...])` | Saves its settings, secrets included, as the person who enabled it; `changeSettings('general', [...])` saves another group. |
 | `->runJob('key', [...])` | Queues one of its jobs and answers the run: its `state` and `message`. |
 | `->runSchedules($moment)` | One pass of the schedules at that moment, now when you give none; answers how many jobs it queued. |
-| `draft('Title')`, `publish('Title')` | A draft, or a published item, written as an editor; each answers an `ItemRef`, as hooks carry it. |
+| `draft('Title')`, `publish('Title')` | A draft, or a published item, written as an editor; each answers an `ItemRef`, as hooks carry it. `publish()` takes `options:` for a richer item: `author`, `category`, `tags`, `body`, `headings`, `image` (`true` draws a picture, or give a file's path), `excerpt`, `sticky`, `at` and `comments`. |
 | `unpublish($item)`, `trash($item)` | Takes an item back to a draft, or to the trash. |
 | `outbound()` | The fake behind your plugin's outbound door, described below. |
 | `fetch('/path/')` | The site's answer to one request for that exact path, with the method, headers and body you give. |
-| `theme($folderOrCode)` | Your theme. `->check()` answers the problems `teme:theme:check` finds, empty when it passes; `->activate()` makes it the site's theme. |
+| `theme($folderOrCode)` | Your theme. `->check()` answers the problems `teme:theme:check` finds, empty when it passes; `->activate()` makes it the site's theme; `->changeSettings([...])`, `->fillRegion('slug', [...])` and `->menu('place', [...])` set up what the theme draws. |
 | `assertWorkerSafe([...])` | Runs those addresses many times through one running site, as a long-lived worker would, and fails when a request leaves something behind for the next. Described below. |
 
 Every method that acts takes the person to act as, last. Name a person to test what someone without the permission meets: an editor who enables a plugin is refused, as in the admin.
@@ -109,6 +109,27 @@ vendor/bin/phpstan analyse -c phpstan-plugins.neon --no-progress
 ## Themes
 
 `theme()` takes the folder that holds `teme-theme.json`, or the code of a theme Teme already knows. Check it, activate it, publish an item and `fetch()` the front page and the item's address to see your templates draw them.
+
+A theme draws more than items, and the theme object sets up the rest, each step through the same Operations as the admin, as an administrator unless you name someone:
+
+```php
+$theme = $this->theme(__DIR__.'/..')->activate();
+$theme->changeSettings(['feed_layout' => 'grid']);
+```
+
+```php
+$theme->fillRegion('after-content', [['type' => 'callout', 'attrs' => ['tone' => 'tip', 'text' => 'Mind the gap.']]]);
+$theme->menu('primary', ['home', $this->publish('About', 'page')]);
+```
+
+```php
+$this->publish('A post', options: ['category' => 'News', 'image' => true, 'comments' => ['Lovely.']]);
+$this->fetch('/')->assertOk();
+```
+
+`changeSettings()` fails the test when the theme declares no such setting or the value is one it doesn't take. `fillRegion()` replaces what the region held and fails when the theme declares no such region or a card isn't one it takes. `menu()` makes a menu, shows it at that menu place, and takes `'home'`, an item you published, a `['url' => ..., 'label' => ...]` link, or any entry the menu editor saves.
+
+To see a whole site rather than one page, `php artisan teme:demo:seed` fills a development site with demo content ([Your first theme](start/first-theme.md)).
 
 ## The Teme version
 

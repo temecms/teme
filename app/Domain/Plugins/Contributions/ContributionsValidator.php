@@ -22,10 +22,12 @@ use App\Domain\Comments\Checks\CommentFields;
 use App\Domain\Media\Sources\MediaSourceDeclaration;
 use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\AreaValidator;
+use App\Domain\Plugins\Consent\DeclaredConsent;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
 use App\Domain\Plugins\Editor\PanelValidator;
 use App\Domain\Plugins\Exports\DeclaredExports;
+use App\Domain\Plugins\Headers\DeclaredPageHeaders;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
 use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
@@ -316,7 +318,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...StageDeclarations::errors($contributes['statuses'], $declaredIds));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages', 'pageHeaders', 'consent'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }
@@ -437,6 +439,12 @@ final class ContributionsValidator implements ContributionsCheck
 
         // Its scripts, one per output, which need site.scripts (docs/guides/developers/plugins/scripts.md).
         $errors = [...$errors, ...DeclaredScripts::errors($contributes, $capabilities)];
+
+        // Its security headers on every page, each following one of its select settings (docs/guides/developers/plugins/page-headers.md).
+        $errors = [...$errors, ...DeclaredPageHeaders::errors($contributes, $capabilities)];
+
+        // Its place as the site's consent provider (docs/guides/developers/plugins/consent.md).
+        $errors = [...$errors, ...DeclaredConsent::errors($contributes, $capabilities)];
 
         // Its tools, run from the management API with a preview first (docs/guides/developers/plugins/tools.md).
         if (array_key_exists('tools', $contributes)) {

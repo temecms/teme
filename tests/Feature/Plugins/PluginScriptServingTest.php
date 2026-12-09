@@ -197,7 +197,7 @@ it('refuses scripts that are not a list, and scripts without the capability', fu
 it('refuses a theme’s plugin_scripts.off that does not name each script as code:card or code:insertion', function (): void {
     $errors = app(ManifestValidator::class)->errors(['plugin_scripts' => ['off' => ['bad key']]], base_path('tests/Fixtures/themes/open'));
 
-    expect($errors)->toContain('plugin_scripts.off must name each script as code:card:<id> or code:insertion:<id>.')
+    expect($errors)->toContain('plugin_scripts.off must name each script as code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.')
         ->and(app(ManifestValidator::class)->errors(['plugin_scripts' => ['off' => 'cardbox:card:note']], base_path('tests/Fixtures/themes/open')))->toContain('plugin_scripts.off must list the plugin scripts the theme switches off.');
 });
 
