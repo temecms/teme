@@ -1808,7 +1808,12 @@
                             },
                             "consent": {
                                 "type": "string",
-                                "enum": ["necessary", "preferences", "statistics", "marketing"],
+                                "enum": [
+                                    "necessary",
+                                    "preferences",
+                                    "statistics",
+                                    "marketing"
+                                ],
                                 "description": "The kind of consent the script waits for. While the site has a consent provider, a script of any kind but necessary is held until the provider grants the kind; with no provider, nothing is held."
                             }
                         }
@@ -1825,7 +1830,14 @@
                         "properties": {
                             "name": {
                                 "type": "string",
-                                "enum": ["x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy", "cross-origin-opener-policy", "cross-origin-resource-policy"],
+                                "enum": [
+                                    "x-frame-options",
+                                    "x-content-type-options",
+                                    "referrer-policy",
+                                    "permissions-policy",
+                                    "cross-origin-opener-policy",
+                                    "cross-origin-resource-policy"
+                                ],
                                 "description": "The header. content-security-policy is never offered: it stays core's."
                             },
                             "setting": {
