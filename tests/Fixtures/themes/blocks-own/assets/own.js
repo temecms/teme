@@ -2,7 +2,7 @@
 const menu = document.querySelector('button');
 menu.setAttribute('aria-expanded', 'false');
 addEventListener('keydown', (e) => e.key === 'Escape' && menu.focus());
-fetch('/_teme/suggest?q=a');
+void fetch('/_teme/suggest?q=a');
 localStorage.setItem('x', 'y'); document.documentElement.dataset.scheme = 'dark'; document.documentElement.setAttribute('data-scheme', 'dark');
-fetch('/page/2/?format=json');
-navigator.share({ url: location.href });
+void fetch('/page/2/?format=json');
+void navigator.share({ url: location.href });
