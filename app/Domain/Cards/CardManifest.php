@@ -21,6 +21,8 @@ use App\Domain\Cards\Plugin\PluginCards;
 use App\Domain\Cards\Theme\ThemeCards;
 use App\Domain\Plugins\ImportedBlocks\ImportedConverters;
 use App\Domain\Plugins\ManifestText;
+use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Queries\SettingsForm;
 use App\Domain\Themes\ActiveTheme;
 
@@ -35,6 +37,7 @@ final class CardManifest
      *     themeCards: list<array{key: string, theme: string, themeName: string, label: string, description: string, icon: string, keywords: list<string>, fields: list<array<string, mixed>>}>,
      *     cardAttributes: list<array{card: string, code: string, plugin: string, key: string, type: string, label: string, default: mixed, options: list<array{value: string, label: string}>}>,
      *     importedConverters: list<array{kind: string, name: string, plugin: string, pluginLabel: string, card: string}>,
+     *     declaredCards: list<array{key: string, label: string, plugin: string, as: string|null}>,
      * }
      */
     public static function forBrowser(CardRegistry $registry): array
@@ -80,7 +83,7 @@ final class CardManifest
         // the sizes the site's do (I-245).
         $imageSizes = app(ActiveTheme::class)->get()?->manifest?->images() ?? [];
 
-        return ['cards' => $cards, 'embedProviders' => $providers, 'imageSizes' => $imageSizes, 'pluginCards' => self::pluginCards(), 'themeCards' => self::themeCards(), 'cardAttributes' => app(PluginCardAttributes::class)->forBrowser(), 'importedConverters' => app(ImportedConverters::class)->forBrowser()];
+        return ['cards' => $cards, 'embedProviders' => $providers, 'imageSizes' => $imageSizes, 'pluginCards' => self::pluginCards(), 'themeCards' => self::themeCards(), 'cardAttributes' => app(PluginCardAttributes::class)->forBrowser(), 'importedConverters' => app(ImportedConverters::class)->forBrowser(), 'declaredCards' => self::declaredCards()];
     }
 
     /**
@@ -123,6 +126,46 @@ final class CardManifest
                 'places' => $definition->places,
                 'fields' => $fields,
             ];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Every card an installed plugin declares, running or not, by key, with
+     * its label, its plugin's label and the stand-in it leaves: what the editor
+     * says of a card whose plugin is off (docs/guides/developers/plugins/cards.md).
+     *
+     * @return list<array{key: string, label: string, plugin: string, as: string|null}>
+     */
+    private static function declaredCards(): array
+    {
+        $locale = app()->getLocale();
+        $codes = PluginRecord::query()->pluck('code', 'name')->all();
+        $cards = [];
+
+        foreach (app(PluginRegistry::class)->all() as $name => $found) {
+            $code = $codes[$name] ?? null;
+            $manifest = $found->manifest ?? null;
+
+            if ($code === null || $manifest === null) {
+                continue;
+            }
+
+            $words = ManifestText::for((string) $code);
+
+            foreach (is_array($manifest->contributes()['cards'] ?? null) ? $manifest->contributes()['cards'] : [] as $card) {
+                if (! is_array($card) || ! is_string($card['id'] ?? null)) {
+                    continue;
+                }
+
+                $cards[] = [
+                    'key' => $code.':'.$card['id'],
+                    'label' => $words->text(is_string($card['label'] ?? null) ? $card['label'] : $card['id'], $locale),
+                    'plugin' => $words->text($manifest->label(), $locale),
+                    'as' => is_array($card['fallback'] ?? null) ? (string) ($card['fallback']['as'] ?? '') : null,
+                ];
+            }
         }
 
         return $cards;
