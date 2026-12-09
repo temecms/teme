@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Domain\Cards\Exceptions\InvalidDocumentException;
+use App\Domain\Cards\LinkResolver;
 use App\Domain\Cards\Plugin\PluginCardNode;
 use App\Domain\Cards\RenderContext;
-use App\Domain\Cards\LinkResolver;
-use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Hooks\ListenerFaults;
+use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
