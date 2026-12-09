@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Navigation;
 
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Queries\SettingsNavigation;
 use App\Domain\Settings\SettingsRegistry;
@@ -113,6 +114,19 @@ final readonly class SettingsHub implements NavHub
                 'line' => $line,
                 'heading' => __($page['plugin'] ? self::PLUGINS : ($known['heading'] ?? 'The site')),
                 'plugin' => $plugin,
+            ];
+        }
+
+        // Plugins' own admin pages placed on the Settings hub (issue 821), each behind its permission.
+        foreach (app(PluginPageEntries::class)->hubCards('settings', $user) as $card) {
+            $cards[] = [
+                'key' => $card['key'],
+                'label' => $card['label'],
+                'href' => $card['href'],
+                'icon' => $card['icon'],
+                'line' => $card['description'],
+                'heading' => __('Plugins'),
+                'plugin' => $card['plugin'],
             ];
         }
 

@@ -52,6 +52,9 @@ jobs:
           npm run types:check
           npm run check
 
+      - name: The kit's export list matches the kit
+        run: node scripts/kit-exports.mjs --check
+
       # In a process of their own: they parse the codebase, and a worker that
       # has run other tests first can run out of memory (phpunit.xml).
       - name: The architecture tests

@@ -21,6 +21,7 @@ use App\Domain\Navigation\NavEntry;
 use App\Domain\Navigation\NavigationRegistry;
 use App\Domain\Navigation\NavSection;
 use App\Domain\Plugins\Area\AreaEntries;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Settings\Modules;
 use App\Domain\Types\ContentType;
@@ -41,7 +42,7 @@ final readonly class AdminNavigation
      */
     public function allKeys(): array
     {
-        return array_map(fn (NavEntry $entry): string => $entry->key, [...$this->registry->all(), ...$this->typeEntries(), ...app(AreaEntries::class)->navEntries()]);
+        return array_map(fn (NavEntry $entry): string => $entry->key, [...$this->registry->all(), ...$this->typeEntries(), ...app(AreaEntries::class)->navEntries(), ...app(PluginPageEntries::class)->navEntries()]);
     }
 
     /**
@@ -71,7 +72,7 @@ final readonly class AdminNavigation
 
         $visible = [];
 
-        foreach ($this->sorted([...$this->registry->all(), ...$this->typeEntries(), ...app(AreaEntries::class)->navEntries()]) as $entry) {
+        foreach ($this->sorted([...$this->registry->all(), ...$this->typeEntries(), ...app(AreaEntries::class)->navEntries(), ...app(PluginPageEntries::class)->navEntries()]) as $entry) {
             // An entry of a module that is switched off isn't there (I-077),
             // except Comments: it stays so people can still find it.
             if ($entry->module !== null && ! Modules::on($entry->module) && $entry->key !== 'comments') {

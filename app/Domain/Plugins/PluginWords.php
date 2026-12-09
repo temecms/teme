@@ -97,6 +97,7 @@ final readonly class PluginWords
             Capability::PluginsAsk->value => __('Ask the other plugins it names to do things for you, such as share an item now. Each action is named below and each plugin still checks the person is allowed'),
             Capability::HooksListenPlugins->value => __('Hear every other plugin’s announcements, such as that an article was written. It hears only what each plugin chooses to announce'),
             Capability::CardsAttributes->value => __('Add settings of its own to the image, gallery, video and embed cards in your articles, and read them when a page is shown'),
+            Capability::AdminCode->value => __('Run its own screens in the admin'),
             Capability::ContentStatuses->value => __('Add stages of its own to your drafts, such as “Pitch” or “Assigned”, and let the people it names move drafts between them'),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             default => $capability,

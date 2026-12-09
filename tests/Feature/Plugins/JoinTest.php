@@ -200,10 +200,10 @@ it('binds the doors, the contributions and their checks, and sends a failed stat
 });
 
 it('refuses, as the manifest is checked, what a plugin contributes that Teme doesn’t offer', function (): void {
-    $copy = PluginFixtures::copy('contributor', ['contributes' => ['pages' => []]]);
+    $copy = PluginFixtures::copy('contributor', ['contributes' => ['gadgets' => []]]);
     PluginFixtures::use($copy);
 
-    expect(fn () => ($this->enable)('tests/contributor'))->toThrow(ValidationException::class, 'Teme doesn’t offer the pages surface to plugins yet.');
+    expect(fn () => ($this->enable)('tests/contributor'))->toThrow(ValidationException::class, 'Teme doesn’t offer the gadgets surface to plugins yet.');
 });
 
 // J4: the end-to-end tests.

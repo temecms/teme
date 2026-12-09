@@ -1,0 +1,28 @@
+{
+    "manifest": 1,
+    "name": "krafty-sprouts/writura",
+    "code": "writura",
+    "label": "Writura",
+    "description": "Writes articles for the site from a brief, in the admin's own screens.",
+    "version": "0.1.0",
+    "requires": {
+        "teme": "^1.21"
+    },
+    "plugin": "KraftySprouts\\Writura\\Writura",
+    "adminApi": 1,
+    "capabilities": [
+        "admin.code"
+    ],
+    "contributes": {
+        "pages": [
+            {
+                "id": "jobs",
+                "label": "Writura",
+                "icon": "sparkles",
+                "place": "content",
+                "entry": "dist/page.js",
+                "style": "dist/page.css"
+            }
+        ]
+    }
+}

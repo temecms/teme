@@ -316,7 +316,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...StageDeclarations::errors($contributes['statuses'], $declaredIds));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }

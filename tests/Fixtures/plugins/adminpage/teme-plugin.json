@@ -1,0 +1,35 @@
+{
+    "manifest": 1,
+    "name": "tests/adminpage",
+    "code": "adminpage",
+    "label": "Adminpage",
+    "description": "A plugin the tests enable, which draws one page of its own in the admin.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Adminpage\\Adminpage",
+    "adminApi": 1,
+    "capabilities": [
+        "admin.code"
+    ],
+    "contributes": {
+        "pages": [
+            {
+                "id": "jobs",
+                "label": "Jobs",
+                "icon": "list",
+                "place": "content",
+                "entry": "dist/page.js",
+                "style": "dist/page.css"
+            },
+            {
+                "id": "reports",
+                "label": "Reports",
+                "icon": "chart-column",
+                "place": "tools",
+                "entry": "dist/broken.js"
+            }
+        ]
+    }
+}

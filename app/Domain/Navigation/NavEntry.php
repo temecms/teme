@@ -17,7 +17,7 @@ namespace App\Domain\Navigation;
 final readonly class NavEntry
 {
     /**
-     * @param  array<string, string>  $routeParameters
+     * @param  array<int|string, string>  $routeParameters
      */
     public function __construct(
         public string $key,
