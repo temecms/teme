@@ -133,7 +133,11 @@ export function PluginCardView({
                 | { id?: string; action?: string }
                 | undefined;
 
-            if (detail?.id === node.attrs.id && detail.action === 'remove') {
+            if (
+                detail !== undefined &&
+                detail.id === node.attrs.id &&
+                detail.action === 'remove'
+            ) {
                 remove.current();
             }
         };
@@ -234,7 +238,7 @@ export function PluginCardSettings({ attrs, update }: CardSettingsProps) {
  * A kept card's rail while its plugin is off: its settings read only, and the
  * two ways out, Open Plugins and Remove the block (issue 471).
  */
-function KeptCardRail({ attrs }: CardSettingsProps) {
+function KeptCardRail({ attrs }: { attrs: Record<string, unknown> }) {
     const id = typeof attrs.id === 'string' ? attrs.id : '';
     const values = valuesOf(attrs);
     const entries = Object.entries(values);

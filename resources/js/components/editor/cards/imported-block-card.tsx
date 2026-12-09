@@ -154,7 +154,7 @@ export function ImportedBlockView({
                 | { id?: string; action?: string }
                 | undefined;
 
-            if (detail?.id === node.attrs.id) {
+            if (detail !== undefined && detail.id === node.attrs.id) {
                 act.current(detail.action ?? '');
             }
         };
