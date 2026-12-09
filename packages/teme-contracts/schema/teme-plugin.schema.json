@@ -671,7 +671,7 @@
                                 "items": {
                                     "enum": ["regions", "articles"]
                                 },
-                                "description": "Where editors may place the card: a theme's regions (the default), articles and pages, or both. A card in articles is drawn in the article's content, and its plugin's own markup is the same."
+                                "description": "Where the card may be put: a theme's regions, an article's body, or both. Defaults to regions."
                             },
                             "fields": {
                                 "type": "array",
@@ -1832,6 +1832,34 @@
                                 "type": "string",
                                 "pattern": "^[a-z][a-z0-9-]{0,29}$",
                                 "description": "A lower-case icon name for the tab, such as photo."
+                            }
+                        }
+                    }
+                },
+                "importedBlocks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 40,
+                    "description": "Blocks and shortcodes of an old WordPress site the plugin can take over once an import has kept them with their settings; the plugin implements ConvertsImportedBlocks. Each becomes one of the plugin's own cards, which must be allowed in articles.",
+                    "items": {
+                        "type": "object",
+                        "required": ["kind", "name", "card"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "kind": {
+                                "enum": ["block", "shortcode"],
+                                "description": "Whether it was a block or a shortcode."
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 129,
+                                "description": "The block's name with its namespace, such as stackable/notification, or the shortcode's, such as ad_inserter."
+                            },
+                            "card": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                                "description": "The id of one of the plugin's own cards, with articles in its places, that it becomes."
                             }
                         }
                     }

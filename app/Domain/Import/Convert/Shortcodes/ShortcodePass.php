@@ -94,6 +94,12 @@ final class ShortcodePass
                 return $this->output($name, $drawn);
             }
 
+            $kept = $this->kept($node);
+
+            if ($kept !== null) {
+                return $this->context->hold($kept);
+            }
+
             $this->context->report->count('shortcode.unrendered', $name);
 
             return $this->render($node->children);
@@ -117,6 +123,32 @@ final class ShortcodePass
         }
 
         return $this->registered($name) || $this->mappings->find($name) !== null;
+    }
+
+    /**
+     * The imported plugin block a registered shortcode that drew nothing
+     * becomes when it carried settings and holds no words; null for one
+     * with neither settings nor a place to keep them, which is left out as
+     * before (issue 970). A setting with no name is named by its place:
+     * arg0, arg1.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function kept(ShortcodeNode $node): ?array
+    {
+        $attributes = ShortcodeParser::attributes($node->open->attributes);
+
+        if ($attributes === [] || trim($node->content()) !== '') {
+            return null;
+        }
+
+        $settings = [];
+
+        foreach ($attributes as $key => $value) {
+            $settings[is_int($key) ? "arg{$key}" : $key] = $value;
+        }
+
+        return $this->context->importedBlock('shortcode', $node->open->name, $settings, $node->raw());
     }
 
     /**

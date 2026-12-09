@@ -258,6 +258,18 @@ final readonly class PluginWords
     }
 
     /**
+     * The consent's line naming the old blocks and shortcodes a plugin takes over.
+     *
+     * @param  list<string>  $names
+     *
+     * @since next
+     */
+    public static function importedBlocks(array $names): string
+    {
+        return __('Take over imported :names blocks.', ['names' => implode(', ', array_map(fn (string $name): string => '“'.$name.'”', $names))]);
+    }
+
+    /**
      * The sentence naming the hosts a plugin's inserted content may load
      * from (`contributes.csp`).
      *
