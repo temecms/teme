@@ -40,6 +40,7 @@ use App\Domain\Feeds\Cards\PlainAudio;
 use App\Domain\Feeds\Cards\PlainFaq;
 use App\Domain\Feeds\Cards\PlainFeaturedPosts;
 use App\Domain\Feeds\Cards\PlainImported;
+use App\Domain\Feeds\Cards\PlainImportedBlock;
 use App\Domain\Feeds\Cards\PlainPluginCard;
 use App\Domain\Feeds\Cards\PlainSiteCode;
 use App\Domain\Feeds\Cards\PlainSteps;
@@ -63,7 +64,7 @@ final class CardServiceProvider extends ServiceProvider
         });
 
         // The cards' plain versions in feeds (I-861), registered beside them.
-        $this->app->tag([PlainAudio::class, PlainVideo::class, PlainImported::class, PlainSiteCode::class, PlainPluginCard::class, PlainThemeCard::class, PlainFeaturedPosts::class, PlainFaq::class, PlainSteps::class], FeedCards::RENDERERS);
+        $this->app->tag([PlainAudio::class, PlainVideo::class, PlainImported::class, PlainSiteCode::class, PlainImportedBlock::class, PlainPluginCard::class, PlainThemeCard::class, PlainFeaturedPosts::class, PlainFaq::class, PlainSteps::class], FeedCards::RENDERERS);
 
         // What a request or job has read of the media its cards show, kept
         // for the rest of it and forgotten with it (issue 30): the queue
