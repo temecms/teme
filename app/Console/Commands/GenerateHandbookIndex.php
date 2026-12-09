@@ -65,6 +65,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/cards.md',
         'plugins/styles.md',
         'plugins/pages.md',
+        'plugins/starter.md',
         'plugins/fediverse.md',
         'plugins/list-columns.md',
         'plugins/list-filters.md',
