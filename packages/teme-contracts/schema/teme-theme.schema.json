@@ -490,7 +490,12 @@
                     "languages",
                     "image",
                     "between-items",
-                    "comment-form"
+                    "comment-form",
+                    "menu-toggle",
+                    "search-overlay",
+                    "scheme-switch",
+                    "load-more",
+                    "share"
                 ]
             },
             "additionalProperties": {

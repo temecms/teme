@@ -33,9 +33,11 @@ use App\Http\Site\PublicPage;
 use FilesystemIterator;
 use Illuminate\Console\Command;
 use Illuminate\Http\Request;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+use SplFileInfo;
 
 final class CheckTheme extends Command
 {
@@ -44,6 +46,19 @@ final class CheckTheme extends Command
 
     /** Compressed bytes of JavaScript a page may load before a warning (issue 374). */
     private const int JS_BUDGET = 20 * 1024;
+
+    /**
+     * What a theme's own code contains when it does a block's work, by block: every sign must be there.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array BLOCK_SIGNS = [
+        'menu-toggle' => ['aria-expanded', 'Escape'],
+        'search-overlay' => ['_teme/suggest'],
+        'scheme-switch' => ['data-scheme', 'localStorage'],
+        'load-more' => ['format=json'],
+        'share' => ['navigator.share'],
+    ];
 
     /** @var string */
     protected $signature = 'teme:theme:check {code? : The theme\'s code; the active theme by default} {--json : Print the report as JSON}';
@@ -115,7 +130,7 @@ final class CheckTheme extends Command
             $warnings[] = __('Lists don’t call x-teme::between-items, so plugins can’t place content between items.');
         }
 
-        $warnings = [...$warnings, ...$this->overrideWarnings($theme)];
+        $warnings = [...$warnings, ...$this->overrideWarnings($theme), ...self::blockHints($theme->path)];
 
         $css = array_sum(array_map(fn (array $file): int => str_ends_with($file['file'], '.css') ? $file['bytes'] : 0, $files));
         $js = array_sum(array_map(fn (array $file): int => str_ends_with($file['file'], '.js') ? $file['bytes'] : 0, $files));
@@ -142,7 +157,7 @@ final class CheckTheme extends Command
     /**
      * Warnings about the theme's overrides of core's components: one for each
      * declared override written against an older contract than core's, and one
-     * for each of core's six components whose view the theme ships without
+     * for each of core's components whose view the theme ships without
      * declaring it. Returns [] when there are none.
      *
      * @return list<string>
@@ -191,6 +206,65 @@ final class CheckTheme extends Command
         app(PageLanguage::class)->use(app(SiteLanguages::class)->of($answer['language'] ?? null));
 
         return (string) PublicPage::render($answer['intent'], $answer['model'], 200, $answer['pageNumber'] ?? 1)->getContent();
+    }
+
+    /**
+     * Hints, never refusals: one for each of core's theme blocks (menu toggle, search overlay,
+     * scheme switch, load more, share) whose work the theme's own scripts or views do and which
+     * none of its views draws. Returns [] when there are none.
+     *
+     * @return list<string>
+     */
+    private static function blockHints(string $path): array
+    {
+        $views = self::viewFiles("{$path}/views");
+        $drawn = implode("\n", array_map(fn (string $file): string => (string) file_get_contents($file), $views));
+        $own = '';
+
+        foreach (self::sourceFiles($path) as $file) {
+            // An override's own markup is the theme drawing the block, not reimplementing it.
+            if (! str_contains($file, '/views/components/')) {
+                $own .= "\n".file_get_contents($file);
+            }
+        }
+
+        $hints = [];
+
+        foreach (self::BLOCK_SIGNS as $block => $signs) {
+            $does = array_all($signs, fn (string $sign): bool => str_contains($own, $sign));
+
+            if ($does && ! str_contains($drawn, "x-teme::{$block}")) {
+                $hints[] = __('The theme seems to do the work of <x-teme:::block> itself. Core’s block is accessible, works with no script and keeps its script under the page policy; see the theme blocks guide.', ['block' => $block]);
+            }
+        }
+
+        return $hints;
+    }
+
+    /**
+     * The theme's own scripts and views, without installed packages and files too large to be hand-written.
+     *
+     * @return list<string>
+     */
+    private static function sourceFiles(string $path): array
+    {
+        if (! is_dir($path)) {
+            return [];
+        }
+
+        $files = [];
+        $iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+            fn (SplFileInfo $file): bool => ! in_array($file->getFilename(), ['node_modules', 'vendor'], true),
+        ));
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && $file->getSize() < 512 * 1024 && preg_match('/\.(js|mjs|ts|tsx|jsx|vue|blade\.php)$/', $file->getFilename()) === 1) {
+                $files[] = str_replace('\\', '/', $file->getPathname());
+            }
+        }
+
+        return $files;
     }
 
     /**

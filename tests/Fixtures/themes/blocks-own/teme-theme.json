@@ -1,0 +1,8 @@
+{
+    "manifest": 1,
+    "code": "blocks-own",
+    "name": "Fixture Blocks Own",
+    "version": "0.1.0",
+    "description": "A theme whose own script does the work of core's theme blocks.",
+    "requires": { "teme": "^0.1" }
+}

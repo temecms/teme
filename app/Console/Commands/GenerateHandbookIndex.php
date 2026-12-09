@@ -98,6 +98,7 @@ final class GenerateHandbookIndex extends Command
         'themes/archive-pages.md',
         'themes/tokens-and-styles.md',
         'themes/components.md',
+        'themes/blocks.md',
         'outside/management-api.md',
         'updater-drivers.md',
     ];
