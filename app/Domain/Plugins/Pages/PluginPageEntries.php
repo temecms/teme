@@ -50,7 +50,7 @@ final readonly class PluginPageEntries
                 section: NavSection::Content,
                 order: self::ORDER + $index,
                 route: 'plugins.page',
-                routeParameters: ['code' => $page['code'], 'page' => $page['id']],
+                routeParameters: [$page['code'], $page['id']],
                 ability: $page['permission'],
                 pluginLabel: $page['pluginLabel'],
                 owner: $page['name'],
