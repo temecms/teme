@@ -26,6 +26,8 @@ final readonly class UploadMediaInput implements OperationInput
         public bool $allowDuplicate = false,
         public ?string $sourceUrl = null,
         public ?string $uploadedFor = null,
+        /** An import's pictures are not warmed up: they are made when a page first asks (issue 1012). */
+        public bool $warm = true,
     ) {}
 
     public function actorId(): ?string

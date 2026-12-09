@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Addresses\Paths;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Redirects\Queries\SiteAnswers;
 use App\Domain\Redirects\RedirectLookup;
@@ -31,20 +32,22 @@ beforeEach(function (): void {
 it('answers an old WordPress file address of any edited copy or case with a 301 to the item’s widest variant', function (): void {
     $file = app(RedirectLookup::class)->oldFile('/wp-content/uploads/2024/05/photo.jpg');
 
-    expect($file)->toBeString()->toBe(MediaUrls::largest($this->media->refresh()->variants))
+    expect($file)->toBeString()->toBe(MediaUrls::largest(MediaCopies::forModel($this->media->refresh())))
         ->and(addrGet('/wp-content/uploads/2024/05/photo.jpg')->assertStatus(301)->headers->get('Location'))->toBe($file)
         ->and(addrGet('/WP-Content/Uploads/2024/05/photo-scaled.jpg')->assertStatus(301)->headers->get('Location'))->toBe($file);
 });
 
 it('sends a resized copy to the item’s nearest variant at least as wide, else its widest', function (): void {
-    $variants = $this->media->refresh()->variants;
+    $variants = MediaCopies::forModel($this->media->refresh());
 
     expect(addrGet('/wp-content/uploads/2024/05/Photo-300x200.JPG')->assertStatus(301)->headers->get('Location'))->toBe(MediaUrls::variant($variants, 'w320'))
         ->and(app(SiteAnswers::class)->at('/wp-content/uploads/2024/05/photo-600x400.jpg'))->toEqual(new SiteAnswer(301, MediaUrls::variant($variants, 'w640'), 'old file'))
         ->and(app(RedirectLookup::class)->oldFile('/wp-content/uploads/2024/05/photo-5000x3000.jpg'))->toBe(MediaUrls::largest($variants));
 });
 
-it('knows the item behind an old file address while its variants are still being made, and asks readers to try again', function (): void {
+it('knows the item behind an old file address while the queue is still making its variants on object storage, and asks readers to try again', function (): void {
+    // Only where files are served from another address are the sizes the queue has recorded the only ones there are.
+    config(['filesystems.disks.media.url' => 'https://cdn.example.test/media']);
     DB::table('media')->where('id', $this->media->id)->update(['variants' => '{}']);
 
     expect(app(RedirectLookup::class)->oldFile('/wp-content/uploads/2024/05/photo.jpg'))->toBeNull()

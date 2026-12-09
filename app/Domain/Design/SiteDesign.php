@@ -19,6 +19,7 @@ namespace App\Domain\Design;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\NavigationTree;
@@ -212,7 +213,7 @@ final class SiteDesign
             return null;
         }
 
-        $row = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->first(['variants', 'alt']);
+        $row = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->first(['id', 'kind', 'variants', 'alt', 'file_version', 'name', 'extension', 'width', 'height']);
 
         if ($row === null) {
             return null;
@@ -220,7 +221,7 @@ final class SiteDesign
 
         app(RenderRecord::class)->tag(PageTags::media($id));
 
-        $variants = (array) json_decode((string) $row->variants, true);
+        $variants = MediaCopies::forRow($row);
         $url = MediaUrls::largest($variants, $id) ?? MediaUrls::variant($variants, 'thumb', $id);
 
         return $url === null ? null : ['url' => $url, 'alt' => (string) ($row->alt ?? '')];

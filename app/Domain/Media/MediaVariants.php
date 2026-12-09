@@ -26,6 +26,9 @@ final class MediaVariants
 
     public const int QUALITY = 80;
 
+    /** The width ImageMarkup aims its plain `src` at. */
+    public const int SRC_WIDTH = 1000;
+
     /**
      * The share images an image gets once it is used as a featured or social
      * image (I-700, I-855): the social card, then three crops for search
@@ -48,12 +51,50 @@ final class MediaVariants
     public const array ICONS = ['icon-32' => [32, 32], 'icon-180' => [180, 180], 'icon-192' => [192, 192], 'icon-512' => [512, 512]];
 
     /**
-     * The file extension a variant is stored with: site icons are PNG, because iOS reads an
-     * apple-touch-icon and some browsers read a favicon only as PNG; every other size is WebP.
+     * The sizes an upload warms up after commit: the thumbnail, and the width
+     * ImageMarkup uses as `src` (issue 1012). Every other size is made the
+     * first time it is asked for.
+     *
+     * @since next
+     *
+     * @return list<string>
      */
-    public static function extensionOf(string $key): string
+    public static function warmKeys(int $originalWidth): array
     {
-        return array_key_exists($key, self::ICONS) ? 'png' : 'webp';
+        $widths = self::widthsFor($originalWidth);
+        $best = $widths[0];
+
+        foreach ($widths as $width) {
+            if (abs($width - self::SRC_WIDTH) <= abs($best - self::SRC_WIDTH)) {
+                $best = $width;
+            }
+        }
+
+        return ["w{$best}", 'thumb'];
+    }
+
+    /**
+     * Every size a page can name for an original this wide, before any copy
+     * exists: its widths, then the thumbnail. Share images and site icons
+     * are not here: they are made on the queue when an image is chosen for them.
+     *
+     * @since next
+     *
+     * @return list<string>
+     */
+    public static function onDemandKeys(int $originalWidth): array
+    {
+        return [...array_map(fn (int $width): string => "w{$width}", self::widthsFor($originalWidth)), 'thumb'];
+    }
+
+    /**
+     * The file extension a copy is stored with. Site icons are PNG, because iOS reads an
+     * apple-touch-icon and some browsers read a favicon only as PNG; every other size takes
+     * the site's copy format ($format: webp, jpg, png or avif, as MediaCopyFormat resolves it).
+     */
+    public static function extensionOf(string $key, string $format = 'webp'): string
+    {
+        return array_key_exists($key, self::ICONS) ? 'png' : $format;
     }
 
     /**

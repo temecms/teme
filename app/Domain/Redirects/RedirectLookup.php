@@ -23,6 +23,7 @@ use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Import\Convert\ConversionSite;
 use App\Domain\Import\Phases\Media\ImportedMedia;
 use App\Domain\Languages\SiteLanguages;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
@@ -422,6 +423,6 @@ final class RedirectLookup
             return MediaDisks::public()->url($media->original_path);
         }
 
-        return $width === null ? MediaUrls::largest($media->variants, (string) $media->id) : MediaUrls::nearest($media->variants, $width, (string) $media->id);
+        return $width === null ? MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id) : MediaUrls::nearest(MediaCopies::forModel($media), $width, (string) $media->id);
     }
 }

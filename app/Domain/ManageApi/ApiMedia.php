@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\ManageApi;
 
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
@@ -95,7 +96,7 @@ final readonly class ApiMedia
     public static function shape(Media $media): array
     {
         $url = $media->isImage()
-            ? MediaUrls::largest((array) $media->variants, (string) $media->id)
+            ? MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id)
             : MediaDisks::public()->url($media->original_path);
 
         if ($url !== null && str_starts_with($url, '/')) {

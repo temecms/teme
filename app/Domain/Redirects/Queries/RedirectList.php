@@ -17,6 +17,7 @@ namespace App\Domain\Redirects\Queries;
 
 use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\AddressSettings;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
@@ -279,7 +280,7 @@ final readonly class RedirectList
         foreach (Media::withTrashed()->whereIn('id', $ids)->get() as $file) {
             $media[$file->id] = [
                 'title' => $file->name,
-                'address' => $file->trashed() ? null : ($file->isImage() ? MediaUrls::largest($file->variants, (string) $file->id) : MediaDisks::public()->url($file->original_path)),
+                'address' => $file->trashed() ? null : ($file->isImage() ? MediaUrls::largest(MediaCopies::forModel($file), (string) $file->id) : MediaDisks::public()->url($file->original_path)),
             ];
         }
 

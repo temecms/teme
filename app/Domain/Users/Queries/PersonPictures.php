@@ -39,10 +39,8 @@ final class PersonPictures
             ->whereIn('users.id', $userIds)
             ->whereNull('media.deleted_at')
             ->where('media.kind', 'image')
-            ->get(['users.id', 'media.id as media_id', 'media.variants']) as $row) {
-            /** @var array<string, array{path: string, width: int, height: int, bytes: int}> $variants */
-            $variants = (array) json_decode((string) $row->variants, true, flags: JSON_THROW_ON_ERROR);
-            $url = MediaUrls::variant($variants, mediaId: (string) $row->media_id);
+            ->get(['users.id', 'media.id as media_id', 'media.kind', 'media.processing', 'media.variants', 'media.file_version', 'media.name', 'media.extension', 'media.width', 'media.height']) as $row) {
+            $url = MediaUrls::thumbOf((object) [...(array) $row, 'id' => $row->media_id]);
 
             if ($url !== null) {
                 $pictures[(int) $row->id] = $url;

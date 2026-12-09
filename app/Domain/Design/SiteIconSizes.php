@@ -20,6 +20,7 @@ namespace App\Domain\Design;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\PublicChanges;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Queries\SiteIconUse;
 use App\Domain\Media\Queries\SiteLogoUse;
 use App\Domain\Settings\Events\SettingsChanged;
@@ -60,6 +61,6 @@ final class SiteIconSizes
             return;
         }
 
-        GenerateMediaVariants::dispatch((string) $image->id, (int) $image->file_version, JobActor::person($change->actorId));
+        GenerateMediaVariants::dispatch((string) $image->id, (int) $image->file_version, JobActor::person($change->actorId), null, MediaCopies::extraKeys(false, true));
     }
 }

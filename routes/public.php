@@ -13,6 +13,7 @@ declare(strict_types=1);
 use App\Domain\Api\Llms\MarkdownPages;
 use App\Domain\Feeds\FeedPath;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
+use App\Http\Media\MediaCopyController;
 use App\Http\Site\AdsTxtController;
 use App\Http\Site\CommentController;
 use App\Http\Site\DeclaredRouteController;
@@ -94,6 +95,12 @@ Route::middleware(['public', MarkCacheable::class])->get('robots.txt', RobotsTxt
 
 // ads.txt from Settings › Site code (I-064), stored by the page cache like robots.txt.
 Route::middleware(['public', MarkCacheable::class])->get('ads.txt', AdsTxtController::class)->name('ads-txt');
+
+// An image copy the web server found no file for: made the first time it is asked for, then kept (issue 1012).
+// nginx's try_files hands over only what is missing (docker/nginx/server-opts.d/performance.conf).
+Route::middleware('public')->get('storage/media/{id}/v{version}/{file}', [MediaCopyController::class, 'show'])
+    ->where(['id' => '[0-9A-Z]{26}', 'version' => '[0-9]+', 'file' => '[A-Za-z0-9._-]+'])
+    ->name('media.copy');
 
 // The web app manifest for the site icon's 192 and 512 sizes (issue 388).
 Route::middleware(['public', 'throttle:api', MarkCacheable::class])->get('site.webmanifest', SiteWebManifestController::class)->name('site-webmanifest');

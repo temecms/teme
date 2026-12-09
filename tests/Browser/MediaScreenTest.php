@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -371,3 +372,30 @@ it('passes axe on the grid, the list, the details panel and sheet with the confi
         ->and($sheet['checked'])->toBeGreaterThan(0)
         ->and(($this->axeIn)($page, '[data-slot="dialog-content"]'))->toBe([]);
 })->with(['light', 'dark']);
+
+it('shows a file\'s address under its type and size, and Copy puts it on the clipboard for two seconds (issue 1007)', function (): void {
+    // The browser's server answers on another host than APP_URL, where copies are not worked out: record one.
+    DB::table('media')->where('id', $this->harbour->id)->update(['variants' => json_encode(['w960' => ['path' => "{$this->harbour->id}/v1/harbour-w960.webp", 'width' => 960, 'height' => 640, 'bytes' => 1000]])]);
+
+    $page = cmSignIn($this->editor)->navigate('/admin/media');
+
+    // The page's clipboard is a stand-in that records what it was given.
+    $page->script("(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { window.__copied.push(text); return Promise.resolve(); } }, configurable: true }); })()");
+
+    $page->click('[role="option"]:has-text("harbour")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-file-address-field\"]') !== null");
+
+    $address = $page->script("document.querySelector('[data-test=\"media-file-address-field\"]').value");
+    $page->assertScript("document.querySelector('[data-test=\"media-file-address\"]').closest('dl') !== null")
+        ->assertScript("document.querySelector('[data-test=\"media-file-address-field\"]').readOnly === true")
+        ->click('[data-test="media-file-address-copy"]');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-file-address-copy\"]').innerText === 'Copied'")
+        ->assertScript('window.__copied.length === 1');
+
+    expect($page->script('window.__copied[0]'))->toBe($address)
+        ->and($address)->toContain('harbour');
+
+    // Two seconds on, the button reads Copy again.
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-file-address-copy\"]').innerText === 'Copy'");
+});

@@ -46,17 +46,11 @@ beforeEach(function (): void {
 
 it('renders the video fixture to its expected HTML (I-446)', function (): void {
     $poster = mediaUpload($this->author, mediaJpeg(1200, 800), 'harbour.jpg', allowDuplicate: true);
-    $variants = [];
-
-    foreach (['thumb' => 300, 'w640' => 640, 'w1280' => 1200] as $key => $width) {
-        $variants[$key] = ['path' => "01K6A0D1000000000000000PT1/v1/harbour-{$key}.webp", 'width' => $width, 'height' => intdiv($width * 2, 3), 'bytes' => 1000];
-    }
-
     // The fixture's files under the IDs its JSON names, so the golden HTML doesn't depend on an upload's random ID.
     foreach ([
         [$this->video->id, '01K6A0D1000000000000000VD1', ['original_path' => '01K6A0D1000000000000000VD1/v1/harbour-dawn.mp4']],
         [$this->captions->id, '01K6A0D1000000000000000VT1', ['original_path' => '01K6A0D1000000000000000VT1/v1/harbour-dawn.vtt']],
-        [$poster->id, '01K6A0D1000000000000000PT1', ['variants' => json_encode($variants)]],
+        [$poster->id, '01K6A0D1000000000000000PT1', ['variants' => '{}']],
     ] as [$from, $to, $columns]) {
         DB::table('media')->where('id', $from)->update(['id' => $to, ...$columns]);
     }
@@ -98,15 +92,7 @@ it('refuses a side of 0, over 16,384 pixels, or not a whole number (I-446)', fun
 
 it('draws the poster at its width nearest 1,280 pixels, and none for a poster that has gone or isn\'t an image (I-446)', function (): void {
     $poster = pageImage($this->author, 1600, 900);
-    $variants = [];
-
-    foreach (['thumb' => 300, 'w640' => 640, 'w1280' => 1200, 'w1600' => 1600] as $key => $width) {
-        $variants[$key] = ['path' => "{$poster->id}/v1/harbour-{$key}.webp", 'width' => $width, 'height' => intdiv($width * 9, 16), 'bytes' => 1000];
-    }
-
-    DB::table('media')->where('id', $poster->id)->update(['variants' => json_encode($variants)]);
-
-    expect(($this->render)(avVideoNode($this->video, ['posterMediaId' => $poster->id])))->toContain(' poster="'.MediaDisks::public()->url("{$poster->id}/v1/harbour-w1280.webp").'"')
+    expect(($this->render)(avVideoNode($this->video, ['posterMediaId' => $poster->id])))->toContain(' poster="'.MediaDisks::public()->url("{$poster->id}/v1/picture-w1280.webp").'"')
         ->and(($this->render)(avVideoNode($this->video, ['posterMediaId' => '01K6A0D1000000000000000ZZ9'])))->not->toContain('poster=')
         ->and(($this->render)(avVideoNode($this->video, ['posterMediaId' => $this->captions->id])))->not->toContain('poster=');
 });

@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Media\Images;
 
 use App\Domain\Media\MediaVariants;
+use Imagick;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Format;
@@ -28,7 +29,7 @@ final class InterventionImageEngine implements ImageEngine
 {
     private readonly ImageManager $manager;
 
-    public function __construct(string $driver)
+    public function __construct(private readonly string $driver)
     {
         $this->manager = new ImageManager(
             $driver === 'imagick' ? ImagickDriver::class : GdDriver::class,
@@ -53,6 +54,17 @@ final class InterventionImageEngine implements ImageEngine
         }
     }
 
+    public function canEncode(string $format): bool
+    {
+        return match ($format) {
+            'webp', 'jpg', 'png' => true,
+            'avif' => $this->driver === 'imagick'
+                ? class_exists(Imagick::class) && Imagick::queryFormats('AVIF') !== []
+                : function_exists('imageavif'),
+            default => false,
+        };
+    }
+
     public function inspect(string $path): ?array
     {
         // A frame GD can't read warns rather than throws (intervention/gif's
@@ -72,30 +84,46 @@ final class InterventionImageEngine implements ImageEngine
         return ['width' => $image->width(), 'height' => $image->height(), 'animated' => Animation::in($path)];
     }
 
-    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = []): array
+    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array
     {
-        $image = $this->manager->decodePath($source);
-
-        if ($image->isAnimated()) {
-            $image->removeAnimation();
-        }
+        $image = $this->decode($source);
 
         $made = [];
 
         foreach ($widths as $width) {
-            $made["w{$width}"] = $this->write((clone $image)->scaleDown(width: $width), $directory, "w{$width}");
+            $made["w{$width}"] = $this->write((clone $image)->scaleDown(width: $width), $directory, "w{$width}", $format);
         }
 
         [$resizedWidth, $resizedHeight, $x, $y] = FocalCrop::square($image->width(), $image->height(), $thumbnail, $focalX, $focalY);
-        $made['thumb'] = $this->write((clone $image)->resize($resizedWidth, $resizedHeight)->crop($thumbnail, $thumbnail, x: $x, y: $y), $directory, 'thumb');
+        $made['thumb'] = $this->write((clone $image)->resize($resizedWidth, $resizedHeight)->crop($thumbnail, $thumbnail, x: $x, y: $y), $directory, 'thumb', $format);
 
         foreach ($share as $key => [$shareWidth, $shareHeight]) {
             [$cropWidth, $cropHeight] = MediaVariants::shareSize($image->width(), $image->height(), $shareWidth, $shareHeight);
             [$resizedWidth, $resizedHeight, $x, $y] = FocalCrop::fit($image->width(), $image->height(), $cropWidth, $cropHeight, $focalX, $focalY);
-            $made[$key] = $this->write((clone $image)->resize($resizedWidth, $resizedHeight)->crop($cropWidth, $cropHeight, x: $x, y: $y), $directory, $key);
+            $made[$key] = $this->write((clone $image)->resize($resizedWidth, $resizedHeight)->crop($cropWidth, $cropHeight, x: $x, y: $y), $directory, $key, $format);
         }
 
         return $made;
+    }
+
+    public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array
+    {
+        $image = $this->decode($source);
+
+        if ($size !== null) {
+            [$cropWidth, $cropHeight] = MediaVariants::shareSize($image->width(), $image->height(), $size[0], $size[1]);
+            [$resizedWidth, $resizedHeight, $x, $y] = FocalCrop::fit($image->width(), $image->height(), $cropWidth, $cropHeight, $focalX, $focalY);
+
+            return $this->write($image->resize($resizedWidth, $resizedHeight)->crop($cropWidth, $cropHeight, x: $x, y: $y), $directory, $key, $format);
+        }
+
+        if ($key === 'thumb') {
+            [$resizedWidth, $resizedHeight, $x, $y] = FocalCrop::square($image->width(), $image->height(), $thumbnail, $focalX, $focalY);
+
+            return $this->write($image->resize($resizedWidth, $resizedHeight)->crop($thumbnail, $thumbnail, x: $x, y: $y), $directory, 'thumb', $format);
+        }
+
+        return $this->write($image->scaleDown(width: (int) substr($key, 1)), $directory, $key, $format);
     }
 
     public function reencode(string $bytes, int $longestSide, int $quality): ?array
@@ -122,14 +150,31 @@ final class InterventionImageEngine implements ImageEngine
         return ['bytes' => $encoded, 'width' => $image->width(), 'height' => $image->height()];
     }
 
+    /** The source decoded as a still: an animation keeps only its first frame. */
+    private function decode(string $source): ImageInterface
+    {
+        $image = $this->manager->decodePath($source);
+
+        if ($image->isAnimated()) {
+            $image->removeAnimation();
+        }
+
+        return $image;
+    }
+
     /**
      * @return array{file: string, width: int, height: int, bytes: int}
      */
-    private function write(ImageInterface $image, string $directory, string $key): array
+    private function write(ImageInterface $image, string $directory, string $key, string $format = 'webp'): array
     {
-        $extension = MediaVariants::extensionOf($key);
+        $extension = MediaVariants::extensionOf($key, $format);
         $file = $directory.DIRECTORY_SEPARATOR.$key.'.'.$extension;
-        $bytes = (string) ($extension === 'png' ? $image->encodeUsingFormat(Format::PNG) : $image->encodeUsingFormat(Format::WEBP, quality: MediaVariants::QUALITY));
+        $bytes = (string) match ($extension) {
+            'png' => $image->encodeUsingFormat(Format::PNG),
+            'jpg' => $image->encodeUsingFormat(Format::JPEG, quality: MediaVariants::QUALITY),
+            'avif' => $image->encodeUsingFormat(Format::AVIF, quality: MediaVariants::QUALITY),
+            default => $image->encodeUsingFormat(Format::WEBP, quality: MediaVariants::QUALITY),
+        };
         file_put_contents($file, $bytes);
 
         return ['file' => $file, 'width' => $image->width(), 'height' => $image->height(), 'bytes' => strlen($bytes)];

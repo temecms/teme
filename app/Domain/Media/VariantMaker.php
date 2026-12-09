@@ -28,15 +28,26 @@ final class VariantMaker
     public function __construct(private readonly ImageEngine $engine) {}
 
     /**
+     * Makes the copies of an image's current file version and places them on
+     * the public disk: the whole set (every width, the thumbnail, and the share
+     * images and site icons the image is wanted for), or only the keys in $only,
+     * as a copy made on request or a warm-up is. Null when the item or version
+     * has gone.
+     *
+     * @param  list<string>|null  $only
+     * @param  string|null  $format  the extension to make them in; the site's copy format when null
+     *
      * @return array<string, array{path: string, width: int, height: int, bytes: int}>|null
      */
-    public function make(string $mediaId, int $fileVersion): ?array
+    public function make(string $mediaId, int $fileVersion, ?array $only = null, ?string $format = null): ?array
     {
         $item = MediaForProcessing::find($mediaId);
 
         if ($item === null || $item['fileVersion'] !== $fileVersion) {
             return null;
         }
+
+        $format ??= MediaCopyFormat::extensionFor($item['extension']);
 
         // A large image in GD needs width × height × 4 bytes, several times over.
         MemoryLimit::raiseTo(1024 * 1024 * 1024);
@@ -55,15 +66,24 @@ final class VariantMaker
                 fclose($in);
             }
 
-            $extra = [
-                ...(ShareImageUse::wanted($item['id']) ? MediaVariants::SHARE : []),
-                ...(SiteIconUse::wanted($item['id']) ? MediaVariants::ICONS : []),
-            ];
-            $made = $this->engine->variants($source, MediaVariants::widthsFor($item['width']), MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $extra);
+            if ($only !== null) {
+                $made = [];
+
+                foreach ($only as $key) {
+                    $made[$key] = $this->engine->copy($source, $key, MediaVariants::SHARE[$key] ?? MediaVariants::ICONS[$key] ?? null, MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $format);
+                }
+            } else {
+                $extra = [
+                    ...(ShareImageUse::wanted($item['id']) ? MediaVariants::SHARE : []),
+                    ...(SiteIconUse::wanted($item['id']) ? MediaVariants::ICONS : []),
+                ];
+                $made = $this->engine->variants($source, MediaVariants::widthsFor($item['width']), MediaVariants::THUMBNAIL, $item['focalX'], $item['focalY'], $work, $extra, $format);
+            }
+
             $variants = [];
 
             foreach ($made as $key => $variant) {
-                $path = StorageKeys::variant($item['id'], $fileVersion, $item['name'], $key);
+                $path = StorageKeys::variant($item['id'], $fileVersion, $item['name'], $key, $format);
                 $this->place($path, (string) file_get_contents($variant['file']));
                 $variants[$key] = ['path' => $path, 'width' => $variant['width'], 'height' => $variant['height'], 'bytes' => $variant['bytes']];
             }
@@ -74,7 +94,7 @@ final class VariantMaker
             // the engine writes (<key>.webp, or <key>.png for an icon): nothing here lists a folder.
             $keys = ['thumb', ...array_keys(MediaVariants::SHARE), ...array_keys(MediaVariants::ICONS), ...array_map(fn (int $width): string => "w{$width}", MediaVariants::widthsFor($item['width']))];
 
-            foreach ([$source, ...array_map(fn (string $key): string => $work.DIRECTORY_SEPARATOR.$key.'.'.MediaVariants::extensionOf($key), $keys)] as $file) {
+            foreach ([$source, ...array_merge(...array_map(fn (string $key): array => array_map(fn (string $extension): string => $work.DIRECTORY_SEPARATOR.$key.'.'.$extension, MediaCopyFormat::EXTENSIONS), $keys))] as $file) {
                 if (is_file($file)) {
                     unlink($file);
                 }

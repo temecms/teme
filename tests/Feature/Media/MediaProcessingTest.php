@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Media\Exceptions\StaleMediaException;
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaVariants;
 use App\Domain\Media\Operations\Input\MediaActionInput;
 use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
@@ -37,28 +38,30 @@ beforeEach(function (): void {
     $this->author = User::factory()->create()->assignRole('author');
 });
 
-it('makes every variant after the upload commits, and marks the item ready', function (): void {
+it('warms up the thumbnail and the most-used width after the upload commits, and leaves the rest for when they are asked for', function (): void {
     // The sync queue runs the job as soon as the upload's transaction commits.
     $media = mediaUpload($this->author, mediaJpeg(1000, 500))->refresh();
 
     // toEqualCanonicalizing, not toBe: JSONB does not keep an object's keys
-    // in the order they were written (B-072), so the five variant keys can
-    // read back in any order.
+    // in the order they were written (B-072).
     expect($media->processing)->toBe('ready')
         ->and($media->variant_set)->toBe(MediaVariants::SET)
-        ->and(array_keys($media->variants))->toEqualCanonicalizing(['w320', 'w640', 'w960', 'w1000', 'thumb'])
-        ->and($media->variants['w640'])->toMatchArray(['width' => 640, 'height' => 320]);
+        ->and(array_keys($media->variants))->toEqualCanonicalizing(['w1000', 'thumb'])
+        ->and($media->variants['w1000'])->toMatchArray(['width' => 1000, 'height' => 500]);
 
     foreach ($media->variants as $variant) {
         Storage::disk('media')->assertExists($variant['path']);
     }
+
+    // The other widths are named by pages all the same, at the address they will be made at.
+    expect(array_keys(MediaCopies::forModel($media)))->toEqualCanonicalizing(['w320', 'w640', 'w960', 'w1000', 'thumb']);
 });
 
 it('does the same work twice without duplicating a file', function (): void {
     $media = mediaUpload($this->author, mediaJpeg(700, 700))->refresh();
     $before = Storage::disk('media')->allFiles();
 
-    (new GenerateMediaVariants($media->id, 1, JobActor::person($this->author->id)))->handle(app(VariantMaker::class), app(RecordMediaVariants::class));
+    (new GenerateMediaVariants($media->id, 1, JobActor::person($this->author->id), null, ['w700', 'thumb']))->handle(app(VariantMaker::class), app(RecordMediaVariants::class));
 
     expect(Storage::disk('media')->allFiles())->toBe($before)
         ->and($media->refresh()->processing)->toBe('ready');
@@ -94,7 +97,7 @@ it('writes nothing when someone else\'s author records or retries', function ():
 
     expect(fn () => app(RecordMediaVariants::class)->execute(new RecordMediaVariantsInput($media->id, 1, MediaVariants::SET, null, 'x', (string) $other->id)))->toThrow(AuthorizationException::class)
         ->and(fn () => app(RequestMediaProcessing::class)->execute(new MediaActionInput($media->id, (string) $other->id)))->toThrow(AuthorizationException::class)
-        ->and($media->refresh()->processing)->toBe('pending');
+        ->and($media->refresh()->processing)->toBe('ready');
 });
 
 it('records its own result for an operator upload, on a worker that never bound the operator', function (): void {
@@ -163,13 +166,13 @@ it('queues an image\'s variants on the long connection and queue, which only the
     $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0, '--memory' => 0])->assertSuccessful();
 
     expect(DB::table('jobs')->count())->toBe(1)
-        ->and($media->refresh()->processing)->toBe('pending');
+        ->and($media->refresh()->variants)->toBe([]);
 
-    // The long worker makes the variants.
+    // The long worker makes the warm-up copies.
     $this->artisan('queue:work', ['connection' => 'database-long', '--queue' => 'long', '--once' => true, '--sleep' => 0, '--memory' => 0])->assertSuccessful();
 
     expect(DB::table('jobs')->count())->toBe(0)
-        ->and($media->refresh()->processing)->toBe('ready');
+        ->and($media->refresh()->variants)->toHaveKey('thumb');
 });
 
 it('writes each picture size to a temporary file and renames it, so a reader never meets a half-written size (issue 814)', function (): void {
@@ -188,6 +191,6 @@ it('writes each picture size to a temporary file and renames it, so a reader nev
     expect($media->processing)->toBe('ready')
         ->and($written)->not->toBeEmpty()
         ->and(collect($written)->every(fn (string $path): bool => str_ends_with($path, '.tmp')))->toBeTrue()
-        ->and($real->exists($media->variants['w640']['path']))->toBeTrue()
+        ->and($real->exists($media->variants['w1000']['path']))->toBeTrue()
         ->and($real->allFiles())->each->not->toEndWith('.tmp');
 });

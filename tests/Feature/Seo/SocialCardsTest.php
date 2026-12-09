@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Media\Jobs\GenerateMediaVariants;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\MediaActionInput;
 use App\Domain\Media\Operations\TrashMedia;
@@ -34,7 +35,7 @@ beforeEach(function (): void {
     $this->image = fn (string $uri): string => headValue(headDom($uri), '//head/meta[@property="og:image"]/@content');
     // The file a card shows: the 1200×630 card once made, else the widest size (I-855).
     $this->served = function (Media $media): string {
-        $variants = $media->refresh()->variants;
+        $variants = MediaCopies::forModel($media->refresh());
         $widths = array_filter($variants, fn (string $key): bool => preg_match('/^w\d+$/', $key) === 1, ARRAY_FILTER_USE_KEY);
         uasort($widths, fn (array $a, array $b): int => $b['width'] <=> $a['width']);
 

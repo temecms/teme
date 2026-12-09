@@ -18,6 +18,7 @@ namespace App\Domain\Redirects\Queries;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\AddressSettings;
 use App\Domain\Addresses\PublicRequestPath;
+use App\Domain\Media\MediaCopies;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
@@ -165,7 +166,7 @@ final readonly class RedirectExport
         $addresses = [];
 
         foreach (Media::query()->whereIn('id', $ids)->get() as $media) {
-            $url = $media->isImage() ? MediaUrls::largest($media->variants, (string) $media->id) : MediaDisks::public()->url($media->original_path);
+            $url = $media->isImage() ? MediaUrls::largest(MediaCopies::forModel($media), (string) $media->id) : MediaDisks::public()->url($media->original_path);
 
             if ($url !== null) {
                 $addresses[$media->id] = $url;

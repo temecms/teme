@@ -1,6 +1,7 @@
 import {
     Check,
     FileAudio,
+    FileImage,
     FileText,
     FileVideo,
     TriangleAlert,
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils';
 import type { MediaRow } from '@/types';
 
 const icons = {
+    image: FileImage,
     video: FileVideo,
     audio: FileAudio,
     document: FileText,
@@ -74,7 +76,7 @@ export function tileOf(
     );
 }
 
-/** A file's square picture: its smallest size, or its kind's icon, or why there is none yet. */
+/** A file's square picture: its thumbnail, made when first shown, or its kind's icon when there is none to show. */
 export function Thumb({
     row,
     chosen = false,
@@ -82,32 +84,25 @@ export function Thumb({
     row: MediaRow;
     chosen?: boolean;
 }) {
+    const [broken, setBroken] = useState(false);
+
+    useEffect(() => setBroken(false), [row.thumbUrl]);
+
     const frame = cn(
         'outline-img-outline aspect-square w-full rounded-md outline-1 -outline-offset-1',
         chosen && 'outline-accent outline-2 -outline-offset-2',
     );
 
-    if (row.thumbUrl) {
+    // A thumbnail that cannot be shown, such as one made from an original that cannot be read, draws the icon.
+    if (row.thumbUrl && !broken) {
         return (
             <img
                 src={row.thumbUrl}
                 alt=""
                 className={cn(frame, 'object-cover')}
                 loading="lazy"
+                onError={() => setBroken(true)}
             />
-        );
-    }
-
-    if (row.kind === 'image') {
-        return (
-            <span
-                className={cn(
-                    frame,
-                    'bg-surface-2 text-ink-2 text-caption flex items-center justify-center',
-                )}
-            >
-                {row.processing === 'failed' ? __('Failed') : __('Preparing…')}
-            </span>
         );
     }
 

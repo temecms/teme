@@ -23,6 +23,7 @@ sources:
   - app/Domain/Addresses
   - app/Domain/SiteCode
   - resources/js/components/editor/cards/site-code-card.tsx
+  - resources/js/components/media/regenerate-copies.tsx
   - app/Domain/Ai
   - app/Providers/SettingsServiceProvider.php
 ---
@@ -127,7 +128,9 @@ The public addresses of every public kind of item, category, tag and author, and
 
 ### Media
 
-Limits on the files people can upload, and the image widths Teme makes. Administrators change it.
+Limits on the files people can upload, the image widths Teme makes, and the format the copies are made in (**Copies in**). Administrators change it.
+
+**Regenerate copies**, below the form, clears the smaller copies of every image and makes them again as they are asked for. It asks for your password. While it goes the card shows how far it is, with **Stop**; a stopped run has **Carry on**. The same progress shows on Tools › Jobs. The originals are never changed.
 
 ### People
 

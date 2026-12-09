@@ -99,6 +99,7 @@ final readonly class PluginSettingsScreen
                 'holders' => $this->holders($ability),
             ] : null,
             'imageWidths' => null,
+            'mediaCopies' => null,
             'brandColour' => null,
             'themePerPage' => null,
             'homePage' => null,

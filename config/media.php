@@ -36,4 +36,13 @@ return [
 
     // How long a signed address to an original in a bucket works.
     'original_link_seconds' => 300,
+
+    // A copy is made while the reader waits only when its original is no bigger than this many
+    // megapixels, which a request can decode and encode in about six seconds; a bigger one is made on
+    // the queue (docs/architecture/media.md, "Copies made when first needed").
+    'copy_budget_megapixels' => 24,
+
+    // One maker per copy: the lock lasts this long, and a reader waits for the maker up to the wait.
+    'copy_lock_seconds' => 30,
+    'copy_lock_wait' => 8,
 ];

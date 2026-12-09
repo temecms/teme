@@ -21,6 +21,14 @@ interface ImageEngine
     public function canDecode(string $mimeType): bool;
 
     /**
+     * Whether the configured driver can write images in this format
+     * (webp, jpg, png or avif): AVIF depends on how the PHP extension was built.
+     *
+     * @since next
+     */
+    public function canEncode(string $format): bool;
+
+    /**
      * The image's size and whether it moves, or null when the driver can't
      * read it, such as a damaged file whose header still names an image.
      *
@@ -31,14 +39,31 @@ interface ImageEngine
     /**
      * Writes a WebP variant at each width, never enlarged, and a square
      * thumbnail cropped around the focal point, into $directory. Decodes the
-     * source once.
+     * source once. Each file is written in $format (webp, jpg, png or avif),
+     * except a site icon, which is always PNG.
      *
      * @param  list<int>  $widths
      * @param  array<string, array{0: int, 1: int}>  $share  the share images to make too, by key, each width × height (I-700)
+     * @param  string  $format  the extension to write: webp, jpg, png or avif
      *
      * @return array<string, array{file: string, width: int, height: int, bytes: int}> keyed w<width>, thumb and each share key
      */
-    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = []): array;
+    public function variants(string $source, array $widths, int $thumbnail, int $focalX, int $focalY, string $directory, array $share = [], string $format = 'webp'): array;
+
+    /**
+     * Writes one copy into $directory, decoding the source for it alone: a
+     * width (`w640`, never enlarged), the square thumbnail around the focal
+     * point, or a share image or site icon by its key and size. Made the first
+     * time a page asks for it (issue 1012).
+     *
+     * @since next
+     *
+     * @param  array{0: int, 1: int}|null  $size  width × height of a share image or icon; null for a width or the thumbnail
+     * @param  string  $format  the extension to write: webp, jpg, png or avif
+     *
+     * @return array{file: string, width: int, height: int, bytes: int}
+     */
+    public function copy(string $source, string $key, ?array $size, int $thumbnail, int $focalX, int $focalY, string $directory, string $format = 'webp'): array;
 
     /**
      * Decodes an image from its bytes and writes it again as a WebP still,

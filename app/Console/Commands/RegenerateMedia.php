@@ -19,7 +19,11 @@ namespace App\Console\Commands;
 use App\Domain\Media\Exceptions\StaleMediaException;
 use App\Domain\Media\MediaVariants;
 use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
+use App\Domain\Media\Operations\Input\RegenerateMediaCopiesInput;
+use App\Domain\Media\Operations\Input\SetMediaCopyFormatInput;
 use App\Domain\Media\Operations\RecordMediaVariants;
+use App\Domain\Media\Operations\RegenerateMediaCopies;
+use App\Domain\Media\Operations\SetMediaCopyFormat;
 use App\Domain\Media\Queries\ImagesNeedingVariants;
 use App\Domain\Media\Queries\MediaForProcessing;
 use App\Domain\Media\Queries\ShareImageUse;
@@ -28,12 +32,13 @@ use App\Domain\Media\VariantMaker;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 final class RegenerateMedia extends Command
 {
     /** @var string */
-    protected $signature = 'teme:media:regenerate {--chunk=100 : Images per chunk}';
+    protected $signature = 'teme:media:regenerate {--chunk=100 : Images per chunk} {--all : Clear every image\'s copies and make them again as they are asked for (queued, shown on Tools › Jobs)} {--format= : The format copies are made in from now on (webp, original or avif); remakes every image\'s copies}';
 
     /** @var string */
     protected $description = 'Remake image variants made with an older variant set';
@@ -41,6 +46,10 @@ final class RegenerateMedia extends Command
     public function handle(VariantMaker $maker, RecordMediaVariants $record): int
     {
         $this->laravel->instance(Elevation::class, new OperatorElevation);
+
+        if ($this->option('all') === true || $this->option('format') !== null) {
+            return $this->regenerateCopies();
+        }
 
         $chunk = max(1, (int) $this->option('chunk'));
         [$done, $failed] = [0, 0];
@@ -77,5 +86,36 @@ final class RegenerateMedia extends Command
         $this->info("Regenerated {$done} images; {$failed} failed.");
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Starts Regenerate copies (issue 1012) as the operator, after setting the format when one is
+     * given: the batches run on the queue and show on Tools › Jobs.
+     */
+    private function regenerateCopies(): int
+    {
+        $format = $this->option('format');
+
+        if ($format !== null) {
+            try {
+                app(SetMediaCopyFormat::class)->execute(new SetMediaCopyFormatInput((string) $format, null));
+            } catch (ValidationException $refused) {
+                $this->error((string) collect($refused->errors())->flatten()->first());
+
+                return self::FAILURE;
+            }
+        }
+
+        try {
+            app(RegenerateMediaCopies::class)->execute(new RegenerateMediaCopiesInput(null));
+        } catch (ValidationException $refused) {
+            $this->error((string) collect($refused->errors())->flatten()->first());
+
+            return self::FAILURE;
+        }
+
+        $this->info('Regenerating copies. It runs on the queue; Tools › Jobs shows how far it is.');
+
+        return self::SUCCESS;
     }
 }

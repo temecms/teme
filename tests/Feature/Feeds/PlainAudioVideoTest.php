@@ -8,7 +8,6 @@ use App\Domain\Media\Models\Media;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -33,14 +32,10 @@ it('writes an audio card as the browser\'s player at an absolute address, with a
 it('writes a video card with its poster and size, and with controls even in loop mode, never playing by itself (I-861)', function (): void {
     $video = avUpload($this->author, avVideoFile(), 'Harbour dawn.mp4');
     $poster = pageImage($this->author, 1600, 900);
-    DB::table('media')->where('id', $poster->id)->update(['variants' => json_encode([
-        'w640' => ['path' => "{$poster->id}/v1/harbour-w640.webp", 'width' => 640, 'height' => 360, 'bytes' => 1000],
-        'w1280' => ['path' => "{$poster->id}/v1/harbour-w1280.webp", 'width' => 1280, 'height' => 720, 'bytes' => 1000],
-    ])]);
     $url = e(($this->url)($video));
 
     expect(($this->body)(avVideoNode($video, ['posterMediaId' => $poster->id, 'videoWidth' => 1920, 'videoHeight' => 1080, 'loop' => true, 'caption' => 'Dawn'])))
-        ->toBe('<figure><video src="'.$url.'" controls preload="none" poster="'.e(url(MediaDisks::public()->url("{$poster->id}/v1/harbour-w1280.webp"))).'" width="1920" height="1080"><a href="'.$url.'">Harbour dawn</a></video><figcaption>Dawn</figcaption></figure>');
+        ->toBe('<figure><video src="'.$url.'" controls preload="none" poster="'.e(url(MediaDisks::public()->url("{$poster->id}/v1/picture-w960.webp"))).'" width="1920" height="1080"><a href="'.$url.'">Harbour dawn</a></video><figcaption>Dawn</figcaption></figure>');
 });
 
 it('leaves out caption tracks and the transcript, which a feed reader can\'t use (I-861)', function (): void {

@@ -51,7 +51,7 @@ it('draws an image file at its widest size, its original being private', functio
     $image = lkImage($this->editor);
 
     expect(app(DocumentRenderer::class)->html(docWith(lkLink("teme:media/{$image->id}", 'the picture, larger'))))
-        ->toBe('<p><a href="'.MediaDisks::public()->url("{$image->id}/v1/harbour-w1280.webp").'">the picture, larger</a></p>');
+        ->toBe('<p><a href="'.MediaDisks::public()->url("{$image->id}/v1/harbour-w1600.webp").'">the picture, larger</a></p>');
 });
 
 it('follows a category to its new address when it is renamed (rule 9)', function (): void {
@@ -62,18 +62,15 @@ it('follows a category to its new address when it is renamed (rule 9)', function
         ->toContain('/category/the-harbour');
 });
 
-it('draws only the words once there is nowhere to go: a category deleted, a file in the trash, an image with no size yet, a person unknown', function (): void {
-    $image = lkImage($this->editor);
-    DB::table('media')->where('id', $image->id)->update(['variants' => '{}']);
+it('draws only the words once there is nowhere to go: a category deleted, a file in the trash, a person unknown', function (): void {
     app(DeleteTerm::class)->execute(new DeleteTermInput($this->harbour->id, (string) $this->editor->id));
     app(TrashMedia::class)->execute(new MediaActionInput($this->report->id, (string) $this->editor->id));
 
     expect(app(DocumentRenderer::class)->html(docWith(
         lkLink("teme:term/{$this->harbour->id}", 'the harbour'),
         lkLink("teme:media/{$this->report->id}", 'the report'),
-        lkLink("teme:media/{$image->id}", 'the picture'),
         lkLink('teme:user/999999', 'nobody'),
-    )))->toBe('<p>the harbour</p><p>the report</p><p>the picture</p><p>nobody</p>');
+    )))->toBe('<p>the harbour</p><p>the report</p><p>nobody</p>');
 });
 
 it('draws them absolute in a feed', function (): void {
