@@ -1,9 +1,17 @@
 import { Link, router } from '@inertiajs/react';
-import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import {
+    Bar,
+    BarChart,
+    Cell,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+} from 'recharts';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { PluginMark } from '@/components/ui/plugin-mark';
-import { formatTime } from '@/lib/dates';
+import { adminLocale, formatTime } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { WeekFigures } from '@/types';
@@ -67,7 +75,13 @@ export function WeekFiguresPanel({ figures }: { figures: WeekFigures }) {
 
     const source = figures.source;
     const failing = figures.state === 'failing';
-    const peak = Math.max(1, ...figures.days.map((day) => day.views));
+    const bars = figures.days.map((day) => ({
+        ...day,
+        label: new Intl.DateTimeFormat(adminLocale(), {
+            weekday: 'short',
+            timeZone: 'UTC',
+        }).format(new Date(`${day.day}T00:00:00Z`)),
+    }));
     const late = figures.freshness === 'hours';
     const delta = change(figures.views, figures.previousViews);
 
@@ -82,52 +96,51 @@ export function WeekFiguresPanel({ figures }: { figures: WeekFigures }) {
     return (
         <div className="grid gap-4" data-test="week-figures">
             {failing && (
-                <div
+                <Notice
+                    tone="warn"
                     role="status"
-                    className="text-small bg-warn-soft flex flex-wrap items-center gap-2 rounded-md px-3 py-2"
                     data-test="week-failing"
+                    action={
+                        figures.actions?.retry != null ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={retrying}
+                                onClick={() => {
+                                    setRetrying(true);
+                                    router.post(
+                                        figures.actions?.retry ?? '',
+                                        {},
+                                        { onFinish: () => setRetrying(false) },
+                                    );
+                                }}
+                            >
+                                {__('Try again')}
+                            </Button>
+                        ) : undefined
+                    }
                 >
-                    <TriangleAlert aria-hidden="true" className="size-4" />
-                    <span>
-                        {__(
-                            ':source didn’t answer at :failed; figures shown are from :ok',
-                            {
-                                source: source?.label ?? '',
-                                failed:
-                                    figures.failedAt === null
-                                        ? ''
-                                        : formatTime(figures.failedAt),
-                                ok:
-                                    figures.lastOkAt === null
-                                        ? ''
-                                        : formatTime(figures.lastOkAt),
-                            },
-                        )}
-                    </span>
-                    {figures.actions?.retry != null && (
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={retrying}
-                            onClick={() => {
-                                setRetrying(true);
-                                router.post(
-                                    figures.actions?.retry ?? '',
-                                    {},
-                                    { onFinish: () => setRetrying(false) },
-                                );
-                            }}
-                        >
-                            {__('Try again')}
-                        </Button>
+                    {__(
+                        ':source didn’t answer at :failed; figures shown are from :ok',
+                        {
+                            source: source?.label ?? '',
+                            failed:
+                                figures.failedAt === null
+                                    ? ''
+                                    : formatTime(figures.failedAt),
+                            ok:
+                                figures.lastOkAt === null
+                                    ? ''
+                                    : formatTime(figures.lastOkAt),
+                        },
                     )}
-                </div>
+                </Notice>
             )}
             <div className={cn('grid gap-4', failing && 'opacity-60')}>
                 <dl className="flex flex-wrap gap-8">
                     <div>
                         <dt className="text-small text-ink-3">{__('Views')}</dt>
-                        <dd className="text-lg font-semibold tabular-nums">
+                        <dd className="text-title font-semibold tabular-nums">
                             {figures.views.toLocaleString()}
                             {delta !== null && (
                                 <span className="text-small text-ink-3 ms-2 font-normal">
@@ -143,38 +156,59 @@ export function WeekFiguresPanel({ figures }: { figures: WeekFigures }) {
                             <dt className="text-small text-ink-3">
                                 {__('Visitors')}
                             </dt>
-                            <dd className="text-lg font-semibold tabular-nums">
+                            <dd className="text-title font-semibold tabular-nums">
                                 {figures.visitors.toLocaleString()}
                             </dd>
                         </div>
                     )}
                 </dl>
-                <ol
-                    className="flex h-16 items-end gap-1"
+                <div
+                    className="h-24"
+                    role="img"
                     aria-label={__('Views each day this week')}
                 >
-                    {figures.days.map((day) => (
-                        <li
-                            key={day.day}
-                            className="flex h-full flex-1 items-end"
-                            title={`${day.day}: ${day.views.toLocaleString()}`}
-                        >
-                            <span
-                                className={cn(
-                                    'block w-full rounded-sm',
-                                    day.today && late
-                                        ? 'border-accent border border-dashed bg-transparent'
-                                        : day.today
-                                          ? 'bg-accent'
-                                          : 'bg-ink-4',
-                                )}
-                                style={{
-                                    height: `${Math.max(4, (day.views / peak) * 100)}%`,
-                                }}
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={bars} margin={{ top: 4, bottom: 0 }}>
+                            <XAxis
+                                dataKey="label"
+                                axisLine={false}
+                                tickLine={false}
+                                interval={0}
+                                tick={{ fill: 'var(--ink-3)', fontSize: 12 }}
                             />
-                        </li>
-                    ))}
-                </ol>
+                            <Tooltip
+                                cursor={false}
+                                formatter={(value) =>
+                                    Number(value).toLocaleString()
+                                }
+                            />
+                            <Bar dataKey="views" radius={[3, 3, 0, 0]}>
+                                {bars.map((bar) => (
+                                    <Cell
+                                        key={bar.day}
+                                        fill={
+                                            bar.today && late
+                                                ? 'transparent'
+                                                : bar.today
+                                                  ? 'var(--chart-1)'
+                                                  : 'var(--chart-2)'
+                                        }
+                                        stroke={
+                                            bar.today && late
+                                                ? 'var(--chart-1)'
+                                                : undefined
+                                        }
+                                        strokeDasharray={
+                                            bar.today && late
+                                                ? '3 3'
+                                                : undefined
+                                        }
+                                    />
+                                ))}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
                 {figures.top.length > 0 && (
                     <div>
                         <h3 className="text-small text-ink-3 mb-1">
