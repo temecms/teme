@@ -60,6 +60,7 @@ use App\Http\Admin\Dashboard\QuickDraftController;
 use App\Http\Admin\Dev\CatalogueController;
 use App\Http\Admin\ExtensionsController;
 use App\Http\Admin\InboxController;
+use App\Http\Admin\KitModuleController;
 use App\Http\Admin\Media\ImportImageController;
 use App\Http\Admin\Media\MediaCopiesController;
 use App\Http\Admin\Media\MediaImageController;
@@ -72,6 +73,8 @@ use App\Http\Admin\NavigationController;
 use App\Http\Admin\PluginActionController;
 use App\Http\Admin\PluginAreaController;
 use App\Http\Admin\PluginListActionController;
+use App\Http\Admin\PluginPageAssetController;
+use App\Http\Admin\PluginPageController;
 use App\Http\Admin\PluginsController;
 use App\Http\Admin\PluginSlotsController;
 use App\Http\Admin\RegionsController;
@@ -217,6 +220,19 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('settings');
             });
+
+        // A plugin's own admin page (issue 821): drawn in the admin's frame, its built files served to
+        // administrators only, and the admin's shared modules its page imports by name.
+        Route::middleware('can:'.PluginAccess::MANAGE)
+            ->get('plugin/{code}/page/{page}', [PluginPageController::class, 'show'])
+            ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}'])
+            ->name('plugins.page');
+        Route::get('_plugins/{code}/{file}', PluginPageAssetController::class)
+            ->where(['code' => ManifestValidator::CODE_PATTERN, 'file' => '.+'])
+            ->name('plugins.page-assets');
+        Route::get('_kit/{file}', KitModuleController::class)
+            ->where('file', '[a-z][a-z0-9-]*\.js')
+            ->name('kit.module');
 
         // Site › Plugins (I-3353): the plugins found, enabled through a consent
         // dialog and disabled with one click, by their Operations. Its paths
