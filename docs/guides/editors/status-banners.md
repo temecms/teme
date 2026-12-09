@@ -63,6 +63,12 @@ One of two banners says that some changes can show up to a while late. This one 
 
 The other banner has the same lead: some changes can show late. It says that a part of Teme on the server clears saved pages from a folder the web server doesn't read. It has no button either. Tell whoever runs the server, and give them the banner's words, which name the server.
 
+## What to do when the banner says pages are served by Teme, not as files
+
+<!-- banner: PageHeadersNeedTeme -->
+
+The banner is a note, not a fault. It names the plugins that add security headers to every page, and says the web server's own shortcut for stored pages is off while those headers are on. Pages stay cached and nothing is lost. It has no button. To turn the shortcut back on, disable those plugins.
+
 ## What to do when the banner says the backups need a look
 
 <!-- banner: BackupsSafe -->
