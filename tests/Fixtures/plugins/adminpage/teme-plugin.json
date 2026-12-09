@@ -28,7 +28,7 @@
                 "label": "Reports",
                 "icon": "chart-column",
                 "place": "tools",
-                "entry": "dist/page.js"
+                "entry": "dist/broken.js"
             }
         ]
     }
