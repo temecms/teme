@@ -274,6 +274,12 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{code}/forget', [PluginsController::class, 'forget'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('forget');
+                Route::get('{code}/uninstall-preview', [PluginsController::class, 'uninstallPreview'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('uninstall-preview');
+                Route::post('{code}/uninstall', [PluginsController::class, 'uninstall'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('uninstall');
                 Route::post('{code}/disable', [PluginsController::class, 'disable'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('disable');

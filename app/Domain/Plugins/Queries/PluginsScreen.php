@@ -180,6 +180,8 @@ final readonly class PluginsScreen
                 'origin' => $origins[$row->name]['origin'] ?? 'image',
                 'source' => $origins[$row->name]['source'] ?? null,
                 // Same rule as ForgetPlugin: disabled, package gone, and no tables left.
+                // Uninstall… is offered while Teme holds a record of it; an enabled plugin's shows greyed.
+                'canUninstall' => $record !== null,
                 'canForget' => ! $enabled && ($manifest === null) && ($record === null || $this->migrations->ownedTables($record->migrations) === []),
                 // What its types file last changed, by outcome then type (issue 626).
                 // Uses the record already loaded for this row; FieldRegistry caches labels.
