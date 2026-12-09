@@ -16,7 +16,7 @@ export default function JobsPage() {
     return h(
         'div',
         { 'data-test': 'adminpage-jobs' },
-        h('p', { 'data-test': 'adminpage-count' }, `Jobs waiting: ${props.count}`),
+        h('p', { 'data-test': 'adminpage-count' }, "Jobs waiting: " + String(props.count)),
         h(Button, { onClick: run, 'data-test': 'adminpage-run' }, 'Run it'),
         h('p', { 'data-test': 'adminpage-answer' }, answer),
     );
