@@ -502,7 +502,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
             }
 
-            if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], self::CARD_PLACES) !== [])) {
+            if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], self::CARD_PLACES) !== [] || count(array_unique($card['places'])) !== count($card['places']))) {
                 $errors[] = __('A card’s places are regions, articles or both.');
             }
 
