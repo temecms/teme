@@ -37,7 +37,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Convert\WordPressContent;
 use Tests\Fixtures\Plugins\Adplacr\Adplacr;
