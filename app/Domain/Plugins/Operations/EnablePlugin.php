@@ -37,6 +37,7 @@ use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\Jobs\ScheduleRunner;
 use App\Domain\Plugins\ListFilters\ListFilterIndexes;
 use App\Domain\Plugins\ListFilters\PluginListFilters;
+use App\Domain\Cards\Plugin\CardFallbacks;
 use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
@@ -244,6 +245,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
                 ...($declaredFilters === [] ? [] : ['listFilters' => $declaredFilters]),
                 // What it adds to core cards and drafts, as checked now: what is offered is this snapshot (issues 472, 972).
                 ...(CardAttributeDeclarations::declared($manifest) === [] ? [] : ['cardAttributes' => CardAttributeDeclarations::declared($manifest)]),
+                ...(CardFallbacks::declared($manifest) === [] ? [] : ['cardFallbacks' => CardFallbacks::declared($manifest)]),
                 ...(StageDeclarations::declared($manifest) === [] ? [] : ['stages' => StageDeclarations::declared($manifest)]),
                 ...(StageDeclarations::importMap($manifest) === [] ? [] : ['importStatuses' => StageDeclarations::importMap($manifest)]),
                 ...(Consent::declaredNotices($manifest) === [] ? [] : ['notices' => Consent::declaredNotices($manifest)]),

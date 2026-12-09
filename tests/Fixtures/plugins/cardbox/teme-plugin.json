@@ -29,6 +29,7 @@
                 "icon": "square",
                 "keywords": ["slot"],
                 "places": ["articles"],
+                "fallback": { "field": "label", "as": "quote" },
                 "fields": [
                     { "key": "label", "type": "text", "label": "Label", "description": "The words readers see.", "maxLength": 60 }
                 ]

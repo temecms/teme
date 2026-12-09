@@ -126,7 +126,7 @@ final class PluginCardNode implements CardType, PlacedCard
         $definition = $cards->find($key);
 
         if ($definition === null) {
-            return '';
+            return $this->standIn($key, is_array($attrs['values'] ?? null) ? $attrs['values'] : []);
         }
 
         $values = is_array($attrs['values'] ?? null) ? $attrs['values'] : [];
@@ -142,6 +142,26 @@ final class PluginCardNode implements CardType, PlacedCard
         }
 
         return '<div class="card-plugin card-plugin-'.e($code.'-'.$definition->id).'" data-plugin-card="'.e($key).'">'.$html.'</div>';
+    }
+
+    /**
+     * The plain stand-in a card declares while its plugin is off: the text of
+     * its field, escaped, as a paragraph or a quote; '' when it declares none.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function standIn(string $key, array $values): string
+    {
+        $stand = app(CardFallbacks::class)->forCard($key);
+        $text = $stand === null ? '' : ($values[$stand['field']] ?? '');
+
+        if ($stand === null || ! is_string($text) || trim($text) === '') {
+            return '';
+        }
+
+        $paragraph = '<p>'.e($text).'</p>';
+
+        return $stand['as'] === 'quote' ? '<blockquote>'.$paragraph.'</blockquote>' : $paragraph;
     }
 
     /**

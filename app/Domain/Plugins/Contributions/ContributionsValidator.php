@@ -455,7 +455,7 @@ final class ContributionsValidator implements ContributionsCheck
             $id = is_string($card['id'] ?? null) ? $card['id'] : null;
 
             foreach (array_keys($card) as $key) {
-                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'places', 'fields'], true)) {
+                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'places', 'fallback', 'fields'], true)) {
                     $errors[] = __('A card can’t have :key.', ['key' => (string) $key]);
                 }
             }
@@ -478,6 +478,17 @@ final class ContributionsValidator implements ContributionsCheck
 
             if (array_key_exists('keywords', $card) && (! is_array($card['keywords']) || ! array_is_list($card['keywords']) || count($card['keywords']) > 10 || array_any($card['keywords'], fn (mixed $word): bool => ! is_string($word) || trim($word) === '' || mb_strlen($word) > 40))) {
                 $errors[] = __('A card’s keywords are at most 10 words of 1 to 40 characters.');
+            }
+
+            // The plain stand-in a card leaves while its plugin is off: one of its own text fields, as a paragraph or a quote.
+            if (array_key_exists('fallback', $card)) {
+                $fallback = $card['fallback'];
+                $field = is_array($fallback) ? ($fallback['field'] ?? null) : null;
+                $declaredText = is_array($card['fields'] ?? null) && array_any($card['fields'], fn (mixed $declared): bool => is_array($declared) && ($declared['key'] ?? null) === $field && in_array($declared['type'] ?? null, ['text', 'textarea'], true));
+
+                if (! is_array($fallback) || array_diff(array_keys($fallback), ['field', 'as']) !== [] || ! is_string($field) || ! $declaredText || ! in_array($fallback['as'] ?? null, ['paragraph', 'quote'], true)) {
+                    $errors[] = __('A card’s fallback names one of its own text fields, and shows it as a paragraph or a quote.');
+                }
             }
 
             // Where the card may go: a theme's regions (the default), articles, or both (docs/guides/developers/plugins/cards.md).
