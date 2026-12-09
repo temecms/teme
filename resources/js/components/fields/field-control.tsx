@@ -7,6 +7,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Switch } from '@/components/ui/switch';
 import { TimeField } from '@/components/ui/time-field';
 import { __ } from '@/lib/i18n';
+import TextLink from '@/components/text-link';
 import type { CardMedia, FieldDefinition, SecretStatus } from '@/types';
 import { HoursSetting } from './hours-setting';
 import { MediaSetting } from './media-setting';
@@ -162,6 +163,7 @@ export function FieldControl({
                     options={field.options}
                     value={value}
                     disabled={disabled}
+                    unavailable={field.unavailable}
                 />
             );
         case 'term':
@@ -400,12 +402,14 @@ function Choices({
     options,
     value,
     disabled,
+    unavailable,
 }: {
     id: string;
     name: string;
     options: Record<string, string>;
     value: unknown;
     disabled?: boolean;
+    unavailable?: FieldDefinition['unavailable'];
 }) {
     const columns = Object.keys(options).length > 3;
 
@@ -424,22 +428,62 @@ function Choices({
                 value=""
                 disabled={disabled}
             />
-            {Object.entries(options).map(([optionValue, label]) => (
-                <label
-                    key={optionValue}
-                    className="text-body text-ink flex items-center gap-2"
-                >
-                    <Checkbox
-                        name={`${name}[]`}
-                        value={optionValue}
-                        defaultChecked={
-                            Array.isArray(value) && value.includes(optionValue)
-                        }
-                        disabled={disabled}
-                    />
-                    {label}
-                </label>
-            ))}
+            {Object.entries(options).map(([optionValue, label]) => {
+                const blocked = unavailable?.[optionValue];
+                const ticked =
+                    Array.isArray(value) && value.includes(optionValue);
+
+                if (blocked) {
+                    // Greyed and unticked with its reason; an earlier choice rides along unchanged.
+                    return (
+                        <div key={optionValue} className="grid gap-1">
+                            <label className="text-body text-ink-3 flex items-center gap-2">
+                                <Checkbox
+                                    checked={false}
+                                    disabled
+                                    aria-describedby={`${id}-${optionValue}-why`}
+                                />
+                                {label}
+                            </label>
+                            {ticked && (
+                                <input
+                                    type="hidden"
+                                    name={`${name}[]`}
+                                    value={optionValue}
+                                    disabled={disabled}
+                                />
+                            )}
+                            <p
+                                id={`${id}-${optionValue}-why`}
+                                className="text-small text-ink-3"
+                            >
+                                {blocked.reason}{' '}
+                                {blocked.href !== null &&
+                                    blocked.linkLabel !== null && (
+                                        <TextLink href={blocked.href}>
+                                            {blocked.linkLabel}
+                                        </TextLink>
+                                    )}
+                            </p>
+                        </div>
+                    );
+                }
+
+                return (
+                    <label
+                        key={optionValue}
+                        className="text-body text-ink flex items-center gap-2"
+                    >
+                        <Checkbox
+                            name={`${name}[]`}
+                            value={optionValue}
+                            defaultChecked={ticked}
+                            disabled={disabled}
+                        />
+                        {label}
+                    </label>
+                );
+            })}
         </div>
     );
 }

@@ -51,6 +51,11 @@ export type FieldDefinition = {
     visibleWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
     /** The other settings' values this one can be changed for; otherwise it shows greyed. */
     enabledWhen?: Record<string, VisibleWhenValue | VisibleWhenValue[]>;
+    /** A multiselect's options that can't be chosen now, by value: why, and where to fix it (href null without the right to). */
+    unavailable?: Record<
+        string,
+        { reason: string; linkLabel: string | null; href: string | null }
+    >;
     /** A switches setting's switches, as its plugin gave them when the page opened. */
     choices?: SettingChoice[];
     /** A plugin's setting: the id of the section it sits in (docs/plans/plugin-sockets-2.md, A4), or null. */

@@ -177,3 +177,86 @@ it('prints no beacon with no source', function (): void {
 
     addrGet((string) $url)->assertOk()->assertDontSee('teme-hit', false);
 });
+
+it('offers editors no buttons when no source is chosen', function (): void {
+    $this->actingAs($this->editor)->get('/admin')
+        ->assertInertia(fn (Assert $page) => $page->where('panels', function ($panels): bool {
+            $figures = collect($panels)->firstWhere('key', 'this_week')['figures'];
+
+            return $figures['state'] === 'off' && $figures['actions'] === null;
+        }));
+});
+
+it('keeps the last figures and says when the source didn’t answer, with Try again for administrators only', function (): void {
+    figuresFilled($this->admin);
+    Figurer::$fail = true;
+    $this->travel(2)->hours();
+    app()->instance(Elevation::class, new OperatorElevation);
+    app(SyncFigures::class)->execute(new SyncFiguresInput);
+    app()->forgetInstance(Elevation::class);
+
+    $week = fn (User $who) => $this->actingAs($who)->get('/admin')->viewData('page')['props']['panels'];
+
+    $admin = collect($week($this->admin))->firstWhere('key', 'this_week')['figures'];
+
+    expect($admin['state'])->toBe('failing')
+        ->and($admin['views'])->toBe(30)
+        ->and($admin['failedAt'])->not->toBeNull()
+        ->and($admin['lastOkAt'])->not->toBeNull()
+        ->and($admin['actions']['retry'])->toBeString();
+
+    $editor = collect($week($this->editor))->firstWhere('key', 'this_week')['figures'];
+
+    expect($editor['state'])->toBe('failing')->and($editor['actions'])->toBeNull();
+});
+
+it('names the source and its freshness for the as-of line', function (): void {
+    figuresFilled($this->admin);
+
+    $figures = collect($this->actingAs($this->admin)->get('/admin')->viewData('page')['props']['panels'])->firstWhere('key', 'this_week')['figures'];
+
+    expect($figures['state'])->toBe('ok')
+        ->and($figures['freshness'])->toBe('hours')
+        ->and($figures['source']['label'])->toBeString()->not->toBe('')
+        ->and(collect($figures['days'])->firstWhere('today', true))->not->toBeNull();
+});
+
+/**
+ * The Reading group's field for one list, as the form draws it.
+ */
+function readingField(User $who, string $key): array
+{
+    $props = test()->actingAs($who)->get('/admin/settings/reading')->viewData('page')['props'];
+
+    return collect($props['fields'])->firstWhere('key', $key);
+}
+
+it('greys Most read in Reading with the reason while no source is chosen, with a link for administrators only', function (): void {
+    $admin = readingField($this->admin, 'sorts_latest');
+
+    expect($admin['unavailable']['most-read']['reason'])->toContain('needs figures from a source')
+        ->and($admin['unavailable']['most-read']['href'])->toBe('/admin/plugins/slots');
+
+    $editor = $this->editor;
+    $editor->givePermissionTo('settings.general.manage');
+    expect(readingField($editor, 'sorts_latest')['unavailable']['most-read']['href'])->toBeNull();
+});
+
+it('refuses to switch Most read on without a source, and keeps an earlier choice through a save', function (): void {
+    $save = fn (array $sorts) => $this->actingAs($this->admin)->put(route('settings.update', ['group' => 'reading']), [
+        'values' => ['sorts_latest' => $sorts],
+        'expected_version' => (int) DB::table('settings')->where('group_key', 'reading')->value('version'),
+    ]);
+
+    $save(['newest', 'most-read'])->assertSessionHasErrors(['values.sorts_latest']);
+
+    figuresFilled($this->admin);
+    expect(readingField($this->admin, 'sorts_latest'))->not->toHaveKey('unavailable');
+    $save(['newest', 'most-read'])->assertSessionHasNoErrors();
+
+    // The source goes away: the choice stays, and a save that carries it along is accepted.
+    DB::table('plugin_slot_choices')->truncate();
+    expect(app(SettingsReader::class)->get('reading', 'sorts_latest'))->toBe(['newest', 'most-read']);
+    $save(['newest', 'most-read', 'a-z'])->assertSessionHasNoErrors();
+    expect(app(SettingsReader::class)->get('reading', 'sorts_latest'))->toBe(['newest', 'most-read', 'a-z']);
+});

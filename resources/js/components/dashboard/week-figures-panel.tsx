@@ -19,7 +19,9 @@ import type { WeekFigures } from '@/types';
 /** The line naming where the numbers come from and how late they are. */
 function asOfLine(figures: WeekFigures): string {
     if (figures.freshness === 'hours') {
-        return __('Figures arrive about 12 hours late');
+        return __(':source’s figures arrive about 12 hours late', {
+            source: figures.source?.label ?? '',
+        });
     }
 
     return figures.freshness === 'live'

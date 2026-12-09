@@ -18,6 +18,7 @@ namespace App\Domain\Figures;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Plugins\PluginAccess;
 use App\Domain\Settings\ReadingSettingsGroup;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -68,6 +69,36 @@ final class ListSorts
             Setting::select(self::DAYS, 'Most read means', 'How far back views are counted for the Most read sort.', '1.23.0', ['days-7' => 'The last 7 days', 'days-30' => 'The last 30 days'])
                 ->default('days-7'),
         ];
+    }
+
+    /**
+     * Marks Most read as not available in each sorts field of the Reading group while no figures source is chosen: the form draws it greyed and unticked with the reason, and a list's earlier choice rides along unchanged. `href` is the Provider choices page for people who may manage plugins, else null.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function withUnavailable(string $group, array $fields): array
+    {
+        if ($group !== 'reading' || app(FiguresSource::class)->collecting()) {
+            return $fields;
+        }
+
+        $href = request()->user()?->can(PluginAccess::MANAGE) === true ? route('plugins.slots', absolute: false) : null;
+
+        foreach ($fields as $index => $field) {
+            if (in_array($field['key'], self::LISTS, true)) {
+                $fields[$index]['unavailable'] = [
+                    self::MOST_READ => [
+                        'reason' => __('“Most read” needs figures from a source.'),
+                        'linkLabel' => $href === null ? null : __('Choose one on Plugins › Provider choices.'),
+                        'href' => $href,
+                    ],
+                ];
+            }
+        }
+
+        return $fields;
     }
 
     /**

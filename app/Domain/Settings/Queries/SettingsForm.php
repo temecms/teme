@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Domain\Settings\Queries;
 
 use App\Domain\Cards\CardMedia;
+use App\Domain\Figures\ListSorts;
 use App\Domain\Plugins\Contributions\DeclaredSettings;
 use App\Domain\Plugins\Contributions\PluginSettingChoices;
 use App\Domain\Settings\Models\SettingsGroupRecord;
@@ -104,7 +105,7 @@ final class SettingsForm
             ],
             'ability' => $definition->ability,
             'screen' => $definition->screen,
-            'fields' => $this->withPeople(array_map(fn (Setting $setting): array => $this->field($setting, $group), $definition->settings), $values, $removed),
+            'fields' => ListSorts::withUnavailable($group, $this->withPeople(array_map(fn (Setting $setting): array => $this->field($setting, $group), $definition->settings), $values, $removed)),
             'values' => $values,
             'secrets' => $secrets,
             'media' => $media,
