@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Uninstalls a plugin from Teme's records: only the operator at the server's
- * shell, after confirming. Refused, writing nothing, while its cards are
+ * Uninstalls a plugin from Teme's records: the operator at the server's
+ * shell, or a person who holds plugins.manage and has just confirmed their
+ * password (RequiresElevation). Refused, writing nothing, while its cards are
  * placed in content, items or field values of its types exist (the trash
  * included), or an enabled plugin requires it. Otherwise removes in one
  * step everything it brought: its tables, saved settings and secrets,
@@ -22,6 +23,7 @@ namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Plugins\Downloads\DownloadFolders;
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
 use App\Domain\Plugins\Operations\Concerns\RemovesPluginRows;
 use App\Domain\Plugins\Operations\Input\UninstallPluginInput;
 use App\Domain\Plugins\PluginRecords;
@@ -32,9 +34,7 @@ use App\Domain\Security\Gates\GateCompiler;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
-use App\Domain\Support\Security\Operator;
 use App\Domain\Types\TypeOwners;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
@@ -46,6 +46,7 @@ use Teme\Contracts\Operations\RequiresElevation;
  */
 final class UninstallPlugin extends BaseOperation implements RequiresElevation
 {
+    use AuthorizesPluginChanges;
     use RemovesPluginRows;
 
     public function __construct(
@@ -59,13 +60,6 @@ final class UninstallPlugin extends BaseOperation implements RequiresElevation
     public function requiresElevation(OperationInput $input): bool
     {
         return true;
-    }
-
-    protected function authorize(OperationInput $input): void
-    {
-        if ($input->actorId() !== null || ! Operator::isPresent()) {
-            throw new AuthorizationException;
-        }
     }
 
     protected function validate(OperationInput $input): void
@@ -97,7 +91,7 @@ final class UninstallPlugin extends BaseOperation implements RequiresElevation
         // Its gate rules go with its row (cascade); the compiled file follows after commit.
         $record->delete();
 
-        $this->log->record(SecurityEventType::PluginUninstalled, null, context: [
+        $this->log->record(SecurityEventType::PluginUninstalled, $input->actorId(), context: [
             'plugin' => $record->name,
             'code' => $code,
             'tables' => $brought['tables'],

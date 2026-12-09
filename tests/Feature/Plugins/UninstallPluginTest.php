@@ -20,6 +20,7 @@ use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\Operations\Input\UninstallPluginInput;
 use App\Domain\Plugins\Operations\UninstallPlugin;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Queries\UninstallPreview;
 use App\Domain\Plugins\Uninstall\PluginInventory;
 use App\Domain\Security\Gates\GateRuleSets;
 use App\Domain\Security\Gates\Models\GateRuleRecord;
@@ -211,4 +212,19 @@ it('names what stops it at the console and fails, even with --force', function (
         ->assertFailed();
 
     expect(PluginRecord::query()->where('name', 'tests/relay')->exists())->toBeTrue();
+});
+
+it('names each dependent with where to go, and leaves out the uninstall button’s reason to be offered', function (): void {
+    PluginFixtures::use('recipes', 'cuisines');
+    ($this->enable)('tests/recipes');
+    $item = $this->draft('Pancakes', 'recipe');
+    $this->trash($item);
+    ($this->disable)('tests/recipes');
+
+    $preview = app(UninstallPreview::class)->for((string) PluginRecord::query()->where('name', 'tests/recipes')->value('code'));
+
+    expect($preview['canUninstall'])->toBeFalse()
+        ->and($preview['blockers'])->toHaveCount(1)
+        ->and($preview['blockers'][0]['text'])->toContain('The type recipe has 1 items')
+        ->and($preview['blockers'][0]['href'])->toStartWith('/');
 });
