@@ -165,6 +165,8 @@ final class ConversionReport
                 ? "Left out 1 [{$name}] shortcode, keeping any words inside it: its plugin still runs on the old site, but the export didn’t carry what it drew."
                 : "Left out {$count} [{$name}] shortcodes, keeping any words inside them: its plugin still runs on the old site, but the export didn’t carry what they drew.",
             'imported-block.kept' => self::keptWords($name, $count, $items),
+            'imported-block.converted' => self::convertedWords($name, $count, $items),
+            'imported-block.not-converted' => self::notConvertedWords($name, $count, $items),
             'imported-block.address-missing' => $one
                 ? "Left out 1 address on the old site from the settings of “{$name}”: Teme has nothing that it leads to."
                 : "Left out {$count} addresses on the old site from the settings of “{$name}”: Teme has nothing that they lead to.",
@@ -175,7 +177,7 @@ final class ConversionReport
         };
 
         $context = match ($code) {
-            'block.dynamic', 'block.contents-list', 'block.flattened', 'block.imported', 'imported.too-large', 'block.background', 'shortcode.unwrapped', 'shortcode.removed', 'shortcode.imported', 'shortcode.inline', 'shortcode.unrendered', 'links.other-host', 'images.other-host', 'imported-block.kept', 'imported-block.address-missing' => ['name' => $name, 'count' => $count],
+            'block.dynamic', 'block.contents-list', 'block.flattened', 'block.imported', 'imported.too-large', 'block.background', 'shortcode.unwrapped', 'shortcode.removed', 'shortcode.imported', 'shortcode.inline', 'shortcode.unrendered', 'links.other-host', 'images.other-host', 'imported-block.kept', 'imported-block.converted', 'imported-block.not-converted', 'imported-block.address-missing' => ['name' => $name, 'count' => $count],
             'html.removed', 'imported.removed' => ['element' => $name, 'count' => $count],
             'image.missing', 'file.missing', 'media.missing' => ['count' => $count, 'files' => array_slice($items, 0, self::NAMED)],
             'image.outside', 'media.outside' => ['count' => $count, 'hosts' => array_slice($items, 0, self::NAMED)],
@@ -199,6 +201,63 @@ final class ConversionReport
         return $count === 1
             ? "1 “{$name}” {$noun} was kept with its settings; a plugin can take it over."
             : "{$count} “{$name}” {$noun}s were kept with their settings; a plugin can take them over.";
+    }
+
+    /**
+     * What a plugin made of the blocks and shortcodes of this name as they
+     * were imported: the items carry the kinds, the plugin and its card.
+     *
+     * @param  list<string>  $items
+     */
+    private static function convertedWords(string $name, int $count, array $items): string
+    {
+        [$noun, $plugin, $card] = [self::kindNoun($items, $count), self::tagged($items, 'plugin:'), self::tagged($items, 'card:')];
+        $made = trim($plugin.' '.mb_strtolower($card)) ?: 'cards';
+        $made = $count === 1 ? $made : $made.'s';
+
+        return $count === 1
+            ? "1 “{$name}” {$noun} became 1 {$made}."
+            : "{$count} “{$name}” {$noun} became {$made}.";
+    }
+
+    /**
+     * What stayed as an imported block although a plugin takes it over.
+     *
+     * @param  list<string>  $items
+     */
+    private static function notConvertedWords(string $name, int $count, array $items): string
+    {
+        $plugin = self::tagged($items, 'plugin:') ?: 'The plugin';
+        $noun = self::kindNoun($items, $count);
+
+        return $count === 1
+            ? "1 “{$name}” {$noun} was kept with its settings: {$plugin} couldn’t convert it."
+            : "{$count} “{$name}” {$noun} were kept with their settings: {$plugin} couldn’t convert them.";
+    }
+
+    /**
+     * @param  list<string>  $items
+     */
+    private static function kindNoun(array $items, int $count): string
+    {
+        $kinds = array_values(array_intersect(['block', 'shortcode'], $items));
+        $noun = $kinds === ['shortcode'] ? 'shortcode' : ($kinds === ['block'] ? 'block' : 'block or shortcode');
+
+        return $count === 1 ? $noun : $noun.'s';
+    }
+
+    /**
+     * @param  list<string>  $items
+     */
+    private static function tagged(array $items, string $prefix): string
+    {
+        foreach ($items as $item) {
+            if (str_starts_with($item, $prefix)) {
+                return substr($item, strlen($prefix));
+            }
+        }
+
+        return '';
     }
 
     /**

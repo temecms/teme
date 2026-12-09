@@ -35,10 +35,12 @@ use App\Domain\Import\Convert\Shortcodes\ShortcodeMappings;
 use App\Domain\Import\Convert\Shortcodes\ShortcodePass;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Media\OutsideImage;
+use App\Domain\Plugins\ImportedBlocks\ImportedConverters;
 use Dom\Element;
 use Dom\Node;
 use Dom\Text;
 use Illuminate\Support\Str;
+use Teme\Contracts\Import\ImportedBlock;
 
 final class BlockContext
 {
@@ -846,6 +848,27 @@ final class BlockContext
 
         if (! ImportedBlockCard::fits($settings, $original)) {
             return null;
+        }
+
+        // A running plugin that takes this block over makes its card at once; one that can't leaves the placeholder, and says so.
+        $converters = app(ImportedConverters::class);
+        $converter = $converters->find($kind, $name);
+
+        if ($converter !== null) {
+            $values = $converters->convert($converter, new ImportedBlock($kind, $name, $settings, $original));
+
+            if ($values !== null) {
+                $this->report->count('imported-block.converted', $name, $kind);
+                $this->report->count('imported-block.converted', $name, 'plugin:'.$converter->pluginLabel, 0);
+                $this->report->count('imported-block.converted', $name, 'card:'.$converter->card->label, 0);
+
+                return [['type' => 'plugin-card', 'attrs' => ['id' => (string) Str::ulid(), 'card' => $converter->card->key(), 'values' => $values]]];
+            }
+
+            $this->report->count('imported-block.not-converted', $name, $kind);
+            $this->report->count('imported-block.not-converted', $name, 'plugin:'.$converter->pluginLabel, 0);
+
+            return [ImportedBlockCard::node($kind, $name, $settings, $original, $converter->code)];
         }
 
         $this->report->count('imported-block.kept', $name, $kind);
