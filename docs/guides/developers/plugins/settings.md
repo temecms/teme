@@ -128,6 +128,8 @@ A plugin's own records can travel in the same file, when the record says how to 
 
 The export's first button offers **Settings**, **Settings and records** or **Records only**, and the file then holds `records` by record id, with `recordsLeftOut` naming any secret field it left out. The preview lists each record kind as New, Changed (old → new), Unchanged and Refused, a refused row with its sentence. **Apply** saves each record through your area's own save, one at a time, so a record you refuse does not stop the others. A file whose records changed after the preview is refused, as a settings file is.
 
+A content item in a record is written as its id and its current address path, never a host. On import an item is matched by its id on this site, else by its path through the site's paths; one that matches neither is left out of its row and listed under the row as not found. The row still saves.
+
 Pages are checked under the area's budgets: a call that runs over 250 milliseconds, or a page of export that takes over 2 seconds, is recorded as a fault and the file says it couldn't be read. Nothing is exported in that case.
 
 ## A link in Tools
