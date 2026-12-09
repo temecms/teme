@@ -131,7 +131,7 @@ final class HeaderGrammar
             $features[$found[1]] = str_replace(['( ', ' )'], ['(', ')'], (string) preg_replace('/\s+/', ' ', $found[2]));
         }
 
-        return $features === [] || count($features) > self::MOST_FEATURES ? null : $features;
+        return count($features) > self::MOST_FEATURES ? null : $features;
     }
 
     /** How many origins an allowance names: none for `()`, a lot for `*`. */

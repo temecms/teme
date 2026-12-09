@@ -38,7 +38,7 @@ final readonly class FragmentAssets
         }
 
         foreach ($this->scripts->links() as $script) {
-            $tags .= ($script['held'] ?? false) ? PluginScripts::tag($script) : '<script type="module" src="'.e($script['href']).'" data-teme-plugin-script="'.e($script['key']).'"></script>';
+            $tags .= $script['held'] ? PluginScripts::tag($script) : '<script type="module" src="'.e($script['href']).'" data-teme-plugin-script="'.e($script['key']).'"></script>';
         }
 
         return $tags === '' ? '' : '<template data-teme-assets>'.$tags.'</template>';
