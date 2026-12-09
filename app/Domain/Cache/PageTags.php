@@ -65,6 +65,13 @@ final class PageTags
     public const string PAGE_INSERTIONS = 'page-insertions';
 
     /**
+     * Every public page that carries security headers enabled plugins asked for (docs/guides/developers/plugins/page-headers.md).
+     *
+     * @since next
+     */
+    public const string SITE_HEADERS = 'site-headers';
+
+    /**
      * Whether the tag names a list by its query (a type's, a term's, an
      * author's, a year's, a month's, an item's comments, the list of a
      * taxonomy's terms or the list of a page's children) rather than a thing as shown. A change to a list

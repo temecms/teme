@@ -33,10 +33,35 @@ final class ApprovedScripts
         return self::all()[$code] ?? [];
     }
 
+    public const string KINDS_KEY = 'plugin-scripts:approved-kinds:1';
+
+    /**
+     * The kind of consent each approved script of this plugin waits for, by its hash; only the scripts
+     * that wait for one (preferences, statistics or marketing), never a necessary script.
+     *
+     * @return array<string, string>
+     */
+    public static function kindsFor(string $code): array
+    {
+        /** @var array<string, array<string, string>> $kinds */
+        $kinds = Cache::memo()->rememberForever(self::KINDS_KEY, function (): array {
+            $kinds = [];
+
+            foreach (PluginScript::query()->where('state', PluginScript::APPROVED)->where('consent', '!=', 'necessary')->orderBy('id')->get(['plugin_code', 'hash', 'consent']) as $script) {
+                $kinds[$script->plugin_code][$script->hash] = $script->consent;
+            }
+
+            return $kinds;
+        });
+
+        return $kinds[$code] ?? [];
+    }
+
     /** Forgets the approved hashes, so the next page reads the table. */
     public static function forget(): void
     {
         Cache::memo()->forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::KINDS_KEY);
     }
 
     /**

@@ -102,6 +102,8 @@ final readonly class PluginWords
             Capability::AdminCode->value => __('Run its own screens in the admin'),
             Capability::ContentStatuses->value => __('Add stages of its own to your drafts, such as “Pitch” or “Assigned”, and let the people it names move drafts between them'),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
+            Capability::PagesHeaders->value => __('Add security headers to every page'),
+            Capability::SiteConsent->value => __('Decide which scripts may run before a reader agrees'),
             default => $capability,
         });
     }

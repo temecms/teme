@@ -22,6 +22,7 @@ use App\Domain\Hooks\ListenerFaults;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
+use App\Domain\Site\Consent\ConsentProvider;
 use App\Domain\Site\Policy\PagePolicy;
 use App\Domain\Themes\ActiveTheme;
 use Illuminate\Support\Facades\Cache;
@@ -38,13 +39,17 @@ final class PluginScripts
         private readonly PluginScriptFile $files,
         private readonly ListenerFaults $faults,
         private readonly PagePolicy $policy,
+        private readonly ConsentProvider $consent,
     ) {}
 
     /**
      * Each script to link, as its key (`code:output`) and its address with its version, in the order the
      * outputs were drawn; none when nothing drawn has a script that can be served.
      *
-     * @return list<array{key: string, href: string}>
+     * A script of a kind of consent is `held` while the site has a consent provider: printed inert, and run
+     * by core's loader once the provider grants the kind (tag()).
+     *
+     * @return list<array{key: string, href: string, consent: string|null, held: bool}>
      */
     public function links(): array
     {
@@ -101,6 +106,8 @@ final class PluginScripts
                 $links[] = [
                     'key' => $key,
                     'href' => route('teme.plugins.scripts', ['code' => $entry['code'], 'file' => $script['file']]).'?v='.$verdict['hash'],
+                    'consent' => $script['consent'],
+                    'held' => $this->consent->holds($script['consent']),
                 ];
             }
         }
@@ -108,6 +115,24 @@ final class PluginScripts
         $this->budget($sizes, $versions);
 
         return $links;
+    }
+
+    /**
+     * The tag that links one script of links(): a module script, or, when it is held, an inert one that
+     * carries its kind and its address, which core's consent loader turns into the module script on a grant.
+     *
+     * @param  array{key: string, href: string, consent?: string|null, held?: bool}  $script
+     */
+    public static function tag(array $script): string
+    {
+        $key = e($script['key']);
+        $href = e($script['href']);
+
+        if (($script['held'] ?? false) && is_string($script['consent'] ?? null)) {
+            return '<script type="text/plain" data-teme-consent="'.e($script['consent']).'" data-teme-type="module" data-src="'.$href.'" data-teme-plugin-script="'.$key.'"></script>';
+        }
+
+        return '<script type="module" defer src="'.$href.'" data-teme-plugin-script="'.$key.'"></script>';
     }
 
     /**

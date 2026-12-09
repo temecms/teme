@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $hash
  * @property string $script
  * @property string $state
+ * @property string $consent
  * @property int|null $requested_by
  * @property CarbonImmutable $requested_at
  * @property int|null $decided_by

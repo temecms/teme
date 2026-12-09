@@ -32,6 +32,12 @@ it('gives the schema’s verdict and the validator’s alike', function (string 
     'a shortcode taken over by a card allowed in articles' => ['{"cards":[{"id":"slot","label":"Ad slot","description":"One ad.","places":["regions","articles"],"fields":[]}],"importedBlocks":[{"kind":"shortcode","name":"ad_inserter","card":"slot"}]}', true],
     'a card place that is not one' => ['{"cards":[{"id":"slot","label":"Ad slot","description":"One ad.","places":["footer"],"fields":[]}]}', false],
     'a taken-over kind that is not one' => ['{"cards":[{"id":"slot","label":"Ad slot","description":"One ad.","places":["articles"],"fields":[]}],"importedBlocks":[{"kind":"widget","name":"ad_inserter","card":"slot"}]}', false],
+    'a page header following a select setting' => ['{"settings":[{"key":"frame","type":"select","label":"Framing","description":"Who may frame it.","options":{"DENY":"Nobody","SAMEORIGIN":"This site"},"default":"DENY"}],"pageHeaders":[{"name":"x-frame-options","setting":"frame"}]}', true],
+    'a page header for the content security policy' => ['{"settings":[{"key":"csp","type":"select","label":"Policy","description":"A policy.","options":{"a":"A"},"default":"a"}],"pageHeaders":[{"name":"content-security-policy","setting":"csp"}]}', false],
+    'a consent provider' => ['{"consent":{"provider":true}}', true],
+    'a consent provider that is not one' => ['{"consent":{"provider":false}}', false],
+    'a script that waits for statistics consent' => ['{"scripts":[{"output":"insertions","file":"dist/a.js","consent":"statistics"}]}', true],
+    'a script that waits for a kind that is not one' => ['{"scripts":[{"output":"insertions","file":"dist/a.js","consent":"analytics"}]}', false],
 ]);
 
 it('says why, in its own words, for each refusal the schema already made', function (array $contributes, string $words): void {

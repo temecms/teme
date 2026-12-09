@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Scripts;
 
+use Teme\Contracts\Insertions\ConsentKind;
 use Teme\Contracts\Plugins\Capability;
 
 final class DeclaredScripts
@@ -102,6 +103,10 @@ final class DeclaredScripts
             if (! self::isPackageJs($file)) {
                 $errors[] = __('A script must be a .js file inside the plugin’s package.');
             }
+
+            if (array_key_exists('consent', $script) && (! is_string($script['consent']) || ConsentKind::tryFrom($script['consent']) === null)) {
+                $errors[] = __('A script’s consent must be necessary, preferences, statistics or marketing.');
+            }
         }
 
         return $errors;
@@ -113,7 +118,7 @@ final class DeclaredScripts
      *
      * @param  array<array-key, mixed>  $contributes
      *
-     * @return list<array{output: string, file: string}>
+     * @return list<array{output: string, file: string, consent: string|null}> consent is the kind the script waits for, null when it declares none
      */
     public static function entries(array $contributes): array
     {
@@ -126,7 +131,8 @@ final class DeclaredScripts
             $file = is_string($script['file'] ?? null) ? $script['file'] : '';
 
             if (preg_match(self::OUTPUT, $output) === 1 && self::isPackageJs($file)) {
-                $entries[] = ['output' => $output, 'file' => $file];
+                $kind = is_string($script['consent'] ?? null) ? ConsentKind::tryFrom($script['consent'])?->value : null;
+                $entries[] = ['output' => $output, 'file' => $file, 'consent' => $kind];
             }
         }
 

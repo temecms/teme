@@ -21,6 +21,7 @@ use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Plugins\Scripts\PluginScripts;
 use App\Domain\Plugins\Styles\PluginStyles;
+use App\Domain\Site\Consent\ConsentProvider;
 use App\Domain\Site\Document\DocumentHead;
 use App\Domain\Site\Document\DocumentMeta;
 use App\Domain\Site\Document\DocumentPage;
@@ -99,6 +100,9 @@ final class Document extends Component
     /** The cookie core's script looks for before it asks. */
     public string $marker;
 
+    /** Whether the site has a consent provider, so core's consent loader is drawn and marked scripts are held. */
+    public bool $consentHeld;
+
     /** @var list<string> the cards whose styles the theme replaces */
     private array $replacedCards;
 
@@ -164,6 +168,7 @@ final class Document extends Component
             : null;
         $this->session = route('teme.session');
         $this->marker = SignedInMarker::COOKIE;
+        $this->consentHeld = app(ConsentProvider::class)->active();
     }
 
     public function render(): View

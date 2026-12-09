@@ -30,13 +30,13 @@ final class DeclaredSettings
      * A plugin that inserts content in articles, or on every page, purges
      * the pages that asked it when its settings are saved, one with root files the stored
      * "not found" pages at root-file addresses, and one that adds links to
-     * the feeds every stored feed, and one that adds head tags, structured
+     * the feeds every stored feed, and one that adds security headers every page that carries them, and one that adds head tags, structured
      * data or sitemaps, or offers cards, every page that asked it or drew one. Throws InvalidArgumentException for a
      * setting Teme can't build.
      *
      * @param  list<mixed>  $settings  as the manifest declares them
      */
-    public static function group(string $code, string $label, string $description, string $version, array $settings, bool $inserts = false, bool $insertsOnPages = false, bool $rootFiles = false, bool $feedLinks = false, bool $searchEngines = false, bool $cards = false): SettingsGroup
+    public static function group(string $code, string $label, string $description, string $version, array $settings, bool $inserts = false, bool $insertsOnPages = false, bool $rootFiles = false, bool $feedLinks = false, bool $searchEngines = false, bool $cards = false, bool $pageHeaders = false): SettingsGroup
     {
         $key = "plugin.{$code}";
         $built = [];
@@ -65,6 +65,8 @@ final class DeclaredSettings
                 // Its settings may change its head tags, structured data and sitemaps (docs/guides/developers/plugins/seo.md).
                 // Its settings may change what its cards draw (docs/guides/developers/plugins/cards.md).
                 ...($searchEngines || $cards ? ['plugin:'.$code] : []),
+                // Its settings may change the security headers every page carries (docs/guides/developers/plugins/page-headers.md).
+                ...($pageHeaders ? [PageTags::SITE_HEADERS] : []),
             ],
         );
     }

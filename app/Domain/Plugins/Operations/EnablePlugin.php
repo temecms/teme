@@ -31,6 +31,7 @@ use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\PluginPermissions;
 use App\Domain\Plugins\CodeScan;
 use App\Domain\Plugins\Consent;
+use App\Domain\Plugins\Consent\DeclaredConsent;
 use App\Domain\Plugins\Console\CommandNames;
 use App\Domain\Plugins\Dependencies;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
@@ -59,6 +60,7 @@ use App\Domain\PublicRoutes\RootFile;
 use App\Domain\PublicRoutes\RouteCollisions;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
+use App\Domain\Site\Consent\ConsentProvider;
 use App\Domain\Sitemaps\Sitemaps;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Types\TypeOwners;
@@ -151,6 +153,9 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             throw ValidationException::withMessages(['plugin' => [$refusedBeside]]);
         }
 
+        // Nor a second consent provider: one site has one (docs/guides/developers/plugins/consent.md).
+        $this->refuseSecondProvider($manifest, $input->name, $input->capabilities, $enabled);
+
         // Nor a console command that exists: a plugin never replaces one.
         $taken = CommandNames::taken($manifest, array_values(array_filter($others, fn (Manifest $other): bool => $other !== $manifest && $other->raw()['name'] !== $manifest->raw()['name'])));
 
@@ -219,6 +224,9 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         if ($refusedFilters !== null) {
             throw ValidationException::withMessages(['plugin' => [$refusedFilters]]);
         }
+
+        // Again under the lock: two providers enabled at once would both pass the first check.
+        $this->refuseSecondProvider($manifest, $input->name, $input->capabilities, $enabledRecords);
 
         $consentedBy = $input->actorId() ?? $input->schedulesAs;
         // The permission lines agreed before, so an update gives only a role newly agreed to.
@@ -301,6 +309,11 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, 'plugin:'.$code, $seoTags));
         }
 
+        // Every page is drawn again with its headers, and with or without the consent loader that holds marked scripts, after commit.
+        if (array_intersect([Capability::PagesHeaders->value, Capability::SiteConsent->value], $input->capabilities) !== []) {
+            $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, PageTags::EVERYTHING, [PageTags::EVERYTHING]));
+        }
+
         // Every stored feed is drawn again with its links, after commit (docs/plans/plugin-sockets-1.md, A3).
         if (($manifest->contributes()['feedLinks'] ?? []) !== []) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, 'plugin:'.$code, [PageTags::FEED_LINKS]));
@@ -314,6 +327,27 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         DB::afterCommit(fn () => $this->records->changed());
 
         return $input->name;
+    }
+
+    /**
+     * Refuses when this plugin would be a second consent provider, naming the first.
+     *
+     * @param  list<string>  $capabilities  the capabilities being agreed to
+     * @param  list<PluginRecord>  $enabled  the enabled plugins' rows
+     *
+     * @throws ValidationException
+     */
+    private function refuseSecondProvider(Manifest $manifest, string $name, array $capabilities, array $enabled): void
+    {
+        if (! DeclaredConsent::isProvider($manifest->contributes()) || ! in_array(Capability::SiteConsent->value, $capabilities, true)) {
+            return;
+        }
+
+        $first = array_values(array_filter(app(ConsentProvider::class)->among($enabled), fn (string $other): bool => $other !== $name))[0] ?? null;
+
+        if ($first !== null) {
+            throw ValidationException::withMessages(['plugin' => [__('The plugin :first already decides which scripts may run before a reader agrees. A site has one: disable it before you enable this one.', ['first' => $first])]]);
+        }
     }
 
     /**

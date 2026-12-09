@@ -191,4 +191,19 @@ enum Capability: string
      * @since next
      */
     case SecurityRead = 'security.read';
+
+    /**
+     * Add the security headers its manifest declares under contributes.pageHeaders to every public page.
+     *
+     * @since next
+     */
+    case PagesHeaders = 'pages.headers';
+
+    /**
+     * Be the site's consent provider, declared under contributes.consent: the plugin
+     * whose banner decides which marked scripts may run before a reader agrees.
+     *
+     * @since next
+     */
+    case SiteConsent = 'site.consent';
 }
