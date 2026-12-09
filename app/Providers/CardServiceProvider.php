@@ -30,6 +30,7 @@ use App\Domain\Cards\Types\FaqCard;
 use App\Domain\Cards\Types\FeaturedPostsCard;
 use App\Domain\Cards\Types\GalleryCard;
 use App\Domain\Cards\Types\ImageCard;
+use App\Domain\Cards\Types\ImportedBlockCard;
 use App\Domain\Cards\Types\ImportedContentCard;
 use App\Domain\Cards\Types\SiteCodeCard;
 use App\Domain\Cards\Types\SnippetCard;
@@ -54,7 +55,7 @@ final class CardServiceProvider extends ServiceProvider
         $this->app->singleton(CardRegistry::class, function (): CardRegistry {
             $registry = new CardRegistry;
 
-            foreach ([ImageCard::class, GalleryCard::class, EmbedCard::class, CalloutCard::class, SnippetCard::class, ButtonCard::class, AudioCard::class, VideoCard::class, ImportedContentCard::class, SiteCodeCard::class, FeaturedPostsCard::class, FaqCard::class, StepsCard::class, PluginCardNode::class, ThemeCardNode::class] as $card) {
+            foreach ([ImageCard::class, GalleryCard::class, EmbedCard::class, CalloutCard::class, SnippetCard::class, ButtonCard::class, AudioCard::class, VideoCard::class, ImportedContentCard::class, ImportedBlockCard::class, SiteCodeCard::class, FeaturedPostsCard::class, FaqCard::class, StepsCard::class, PluginCardNode::class, ThemeCardNode::class] as $card) {
                 $registry->register(new $card);
             }
 

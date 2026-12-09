@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace App\Domain\Import\Convert;
 
 use App\Domain\Cards\CardCaption;
+use App\Domain\Cards\DocumentSchema;
 use App\Domain\Cards\Imported\MarkupCleaner;
 use App\Domain\Cards\Types\ImageCard;
+use App\Domain\Cards\Types\ImportedBlockCard;
 use App\Domain\Cards\Types\ImportedContentCard;
 use App\Domain\Import\Convert\Blocks\Embeds;
 use App\Domain\Import\Convert\Html\Frames;
@@ -798,9 +800,100 @@ final class BlockContext
             return $this->children($block);
         }
 
+        // A plugin's block that saved settings and nothing else is kept for a plugin to take over; WordPress's own, which the theme draws, is not (issue 970).
+        if ($block->attrs !== [] && ! str_starts_with($block->name, 'core/')) {
+            $kept = $this->importedBlock('block', $block->name, $block->attrs, self::blockComment($block));
+
+            if ($kept !== null) {
+                return $kept;
+            }
+        }
+
         $this->report->count('block.dynamic', $block->name);
 
         return [];
+    }
+
+    /**
+     * The block as WordPress wrote it between its comment delimiters, with
+     * no content of its own.
+     */
+    private static function blockComment(ParsedBlock $block): string
+    {
+        $attrs = json_encode($block->attrs, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return '<!-- wp:'.$block->name.' '.($attrs === false ? '{}' : $attrs).' /-->';
+    }
+
+    /**
+     * The Imported plugin block card for a block or shortcode that carried
+     * settings and drew nothing: the settings with every old-site address
+     * stored as an ID or taken out and said, the original text as written,
+     * one message by name. Null when it is too large to keep, so the caller
+     * leaves it out as it did before (issue 970).
+     *
+     * @param  array<string, mixed>  $settings
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    public function importedBlock(string $kind, string $name, array $settings, string $original): ?array
+    {
+        if (! ImportedBlockCard::fits($settings, $original)) {
+            return null;
+        }
+
+        $settings = $this->withoutAddresses($settings, $name, 0);
+
+        if (! ImportedBlockCard::fits($settings, $original)) {
+            return null;
+        }
+
+        $this->report->count('imported-block.kept', $name, $kind);
+
+        return [ImportedBlockCard::node($kind, $name, $settings, $original)];
+    }
+
+    /**
+     * The settings with each string that is an address on the old site
+     * replaced by the link by ID it became, or taken out and said when it
+     * became nothing: a stored address would break when the site moves
+     * (rule 9).
+     *
+     * @param  array<mixed>  $values
+     *
+     * @return array<mixed>
+     */
+    private function withoutAddresses(array $values, string $name, int $depth): array
+    {
+        $list = array_is_list($values);
+
+        foreach ($values as $key => $value) {
+            if (is_array($value)) {
+                $values[$key] = $depth >= 8 ? null : $this->withoutAddresses($value, $name, $depth + 1);
+
+                if ($depth >= 8) {
+                    unset($values[$key]);
+                    $this->report->count('imported-block.address-missing', $name);
+                }
+
+                continue;
+            }
+
+            if (! is_string($value) || preg_match('~^(?:https?:)?//\S+$|^/\S*$~i', $value) !== 1 || ! $this->site->isOwn($value)) {
+                continue;
+            }
+
+            $link = $this->links->href($value);
+
+            if ($link !== null && DocumentSchema::linkTarget($link) !== null) {
+                $values[$key] = $link;
+            } else {
+                unset($values[$key]);
+                $this->report->count('imported-block.address-missing', $name);
+            }
+        }
+
+        return $list ? array_values($values) : $values;
     }
 
     /**

@@ -199,14 +199,17 @@ it('keeps the words a shortcode whose plugin still runs drew inside a line, in t
         ]);
 });
 
-it('leaves out a shortcode whose plugin still runs when the export did not carry what it drew, keeping the words inside it', function (): void {
-    $conversion = WordPressContent::convert([WordPressContent::classic("<p>[contact-form-7 id=\"5\" title=\"Contact\"]</p>\n<p>[highlight]Key point[/highlight]</p>\n")], shortcodes: ['contact-form-7', 'highlight']);
+it('leaves out a shortcode whose plugin still runs when the export did not carry what it drew, keeping the words inside it, and keeps one with settings and no words as an imported block', function (): void {
+    $conversion = WordPressContent::convert([WordPressContent::classic("<p>[contact-form-7 id=\"5\" title=\"Contact\"]</p>\n<p>[highlight]Key point[/highlight]</p>\n<p>[sidebar]</p>\n")], shortcodes: ['contact-form-7', 'highlight', 'sidebar']);
 
-    expect(array_map(fn (array $node): array => wpWithoutIds($node), $conversion->document['content']))->toBe(array_map(fn (array $node): array => wpWithoutIds($node), [WordPressContent::p('Key point')]))
-        ->and(WordPressContent::said($conversion))->toBe([
-            ['shortcode.unrendered', 'Left out 1 [contact-form-7] shortcode, keeping any words inside it: its plugin still runs on the old site, but the export didn’t carry what it drew.', ['name' => 'contact-form-7', 'count' => 1]],
-            ['shortcode.unrendered', 'Left out 1 [highlight] shortcode, keeping any words inside it: its plugin still runs on the old site, but the export didn’t carry what it drew.', ['name' => 'highlight', 'count' => 1]],
-        ]);
+    expect(array_map(fn (array $node): array => wpWithoutIds($node), $conversion->document['content']))->toBe([
+        ['type' => 'imported-block', 'attrs' => ['kind' => 'shortcode', 'name' => 'contact-form-7', 'plugin' => null, 'settings' => ['id' => '5', 'title' => 'Contact'], 'original' => '[contact-form-7 id="5" title="Contact"]']],
+        WordPressContent::p('Key point'),
+    ])->and(WordPressContent::said($conversion))->toBe([
+        ['imported-block.kept', '1 “contact-form-7” shortcode was kept with its settings; a plugin can take it over.', ['name' => 'contact-form-7', 'count' => 1]],
+        ['shortcode.unrendered', 'Left out 1 [highlight] shortcode, keeping any words inside it: its plugin still runs on the old site, but the export didn’t carry what it drew.', ['name' => 'highlight', 'count' => 1]],
+        ['shortcode.unrendered', 'Left out 1 [sidebar] shortcode, keeping any words inside it: its plugin still runs on the old site, but the export didn’t carry what it drew.', ['name' => 'sidebar', 'count' => 1]],
+    ]);
 });
 
 it('gives each shortcode written alike the next of what the plugin drew, in order, even words that read as JSON', function (): void {

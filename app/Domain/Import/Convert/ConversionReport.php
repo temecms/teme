@@ -164,6 +164,10 @@ final class ConversionReport
             'shortcode.unrendered' => $one
                 ? "Left out 1 [{$name}] shortcode, keeping any words inside it: its plugin still runs on the old site, but the export didn’t carry what it drew."
                 : "Left out {$count} [{$name}] shortcodes, keeping any words inside them: its plugin still runs on the old site, but the export didn’t carry what they drew.",
+            'imported-block.kept' => self::keptWords($name, $count, $items),
+            'imported-block.address-missing' => $one
+                ? "Left out 1 address on the old site from the settings of “{$name}”: Teme has nothing that it leads to."
+                : "Left out {$count} addresses on the old site from the settings of “{$name}”: Teme has nothing that they lead to.",
             'html.removed' => $one
                 ? "Left out 1 {$name} element, which Teme doesn’t keep in an article."
                 : "Left out {$count} {$name} elements, which Teme doesn’t keep in an article.",
@@ -171,7 +175,7 @@ final class ConversionReport
         };
 
         $context = match ($code) {
-            'block.dynamic', 'block.contents-list', 'block.flattened', 'block.imported', 'imported.too-large', 'block.background', 'shortcode.unwrapped', 'shortcode.removed', 'shortcode.imported', 'shortcode.inline', 'shortcode.unrendered', 'links.other-host', 'images.other-host' => ['name' => $name, 'count' => $count],
+            'block.dynamic', 'block.contents-list', 'block.flattened', 'block.imported', 'imported.too-large', 'block.background', 'shortcode.unwrapped', 'shortcode.removed', 'shortcode.imported', 'shortcode.inline', 'shortcode.unrendered', 'links.other-host', 'images.other-host', 'imported-block.kept', 'imported-block.address-missing' => ['name' => $name, 'count' => $count],
             'html.removed', 'imported.removed' => ['element' => $name, 'count' => $count],
             'image.missing', 'file.missing', 'media.missing' => ['count' => $count, 'files' => array_slice($items, 0, self::NAMED)],
             'image.outside', 'media.outside' => ['count' => $count, 'hosts' => array_slice($items, 0, self::NAMED)],
@@ -179,6 +183,22 @@ final class ConversionReport
         };
 
         return new ImportMessage($code, $words, $context);
+    }
+
+    /**
+     * What was kept of the plugin blocks and shortcodes of this name: the
+     * items say which of the two they were.
+     *
+     * @param  list<string>  $items
+     */
+    private static function keptWords(string $name, int $count, array $items): string
+    {
+        $kinds = array_values(array_intersect(['block', 'shortcode'], $items));
+        $noun = $kinds === ['shortcode'] ? 'shortcode' : ($kinds === ['block'] ? 'block' : 'block or shortcode');
+
+        return $count === 1
+            ? "1 “{$name}” {$noun} was kept with its settings; a plugin can take it over."
+            : "{$count} “{$name}” {$noun}s were kept with their settings; a plugin can take them over.";
     }
 
     /**
