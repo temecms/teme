@@ -82,6 +82,8 @@ export type PluginCardEntry = {
     description: string;
     icon: string;
     keywords: string[];
+    /** Where the card may go: "regions", "articles" or both. */
+    places: ('regions' | 'articles')[];
     /** Drawn as plugin settings are; a field whose options the plugin gives is of type "choice". */
     fields: (Omit<FieldDefinition, 'type'> & {
         type: FieldDefinition['type'] | 'choice';
