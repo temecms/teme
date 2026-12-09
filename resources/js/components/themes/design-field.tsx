@@ -1,3 +1,4 @@
+import { DesignTermField } from '@/components/themes/design-term-field';
 import { RepeaterField } from '@/components/fields/repeater-field';
 import { MediaSetting } from '@/components/fields/media-setting';
 import { Field, FieldInline } from '@/components/ui/field';
@@ -181,6 +182,13 @@ export function DesignFieldInput({
                         label: menu.name,
                     }))}
                     onValueChange={onChange}
+                />
+            ) : field.type === 'term' || field.type === 'terms' ? (
+                <DesignTermField
+                    id={id}
+                    field={field}
+                    value={value}
+                    onChange={onChange}
                 />
             ) : field.type === 'number' ? (
                 <div className="flex items-center gap-2">

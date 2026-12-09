@@ -35,6 +35,7 @@ final readonly class ListingItem
      * @param  string  $type  the item's content type key
      * @param  array<string, FieldView>  $fieldViews  its published fields as a template draws them, by handle; none for a protected item
      * @param  int|null  $readingMinutes  the minutes its body takes to read, the estimate its article gives; null for a protected item
+     * @param  list<TermLink>  $tags  the terms in the item's type's flat taxonomies, as its article's `$tags` are, in the item's order; none for none
      */
     public function __construct(
         public string $title,
@@ -48,6 +49,7 @@ final readonly class ListingItem
         public string $type = '',
         public array $fieldViews = [],
         public ?int $readingMinutes = null,
+        public array $tags = [],
     ) {}
 
     /**

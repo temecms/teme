@@ -29,6 +29,7 @@ use App\Domain\Fields\Types\MediaField;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\People\Credit;
 use App\Domain\People\Credits;
+use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\People\PublicProfile;
 use App\Domain\People\Queries\People;
 use App\Domain\Site\Insertions\PageInsertions;
@@ -356,6 +357,7 @@ final readonly class ListingViews
 
         $fields = $rows->map(fn (object $row): array => (array) json_decode((string) $row->fields, true))->all();
         $kickers = $this->kickers($rows->all(), $fields);
+        $tags = $this->tagsOf($rows->all());
         $authors = $this->authorsOf($rows->keys()->map(fn (mixed $id): string => (string) $id)->all());
         $imageIds = array_values(array_filter(array_map(fn (array $item): ?string => is_array($item[BuiltInFields::FEATURED_IMAGE] ?? null) ? (string) ($item[BuiltInFields::FEATURED_IMAGE]['id'] ?? '') : null, $fields)));
         // A protected item's card shows none of its fields (I-1700).
@@ -404,6 +406,7 @@ final readonly class ListingViews
                 fieldViews: $views[(string) $id] ?? [],
                 // From the revision's stored word count, as the article's is; a protected item's length is no more shown than its words.
                 readingMinutes: $protected ? null : ReadingTime::minutes((int) $row->word_count),
+                tags: $tags[(string) $id] ?? [],
             );
         }
 
@@ -421,19 +424,51 @@ final readonly class ListingViews
      */
     public function authorsOf(array $contentIds): array
     {
-        return array_map($this->people(...), app(Credits::class)->shown($contentIds));
+        $shown = app(Credits::class)->shown($contentIds);
+        // Every credited account's picture in one read, not one per item.
+        $pictures = $this->picturesOf(array_merge(...array_values($shown) ?: [[]]));
+
+        return array_map(fn (array $credits): array => $this->people($credits, $pictures), $shown);
     }
 
     /**
      * Credits::shown()'s rows for one item as pages show them.
      *
      * @param  list<object{kind: string, id: string, name: string, slug: string, bio: string|null, path: string|null}>  $shown
+     * @param  array<int, array{url: string, alt: string}>|null  $pictures  each account's picture, when the caller already read them; read here when null
      *
      * @return list<Person>
      */
-    public function people(array $shown): array
+    public function people(array $shown, ?array $pictures = null): array
     {
-        return array_map(fn (object $person): Person => new Person($person->name, $person->path === null ? '' : Addresses::toUrl($person->path), $person->bio), $shown);
+        $pictures ??= $this->picturesOf($shown);
+
+        return array_map(fn (object $person): Person => new Person(
+            $person->name,
+            $person->path === null ? '' : Addresses::toUrl($person->path),
+            $person->bio,
+            $person->kind === 'user' ? ($pictures[(int) $person->id] ?? null) : null,
+        ), $shown);
+    }
+
+    /**
+     * The pictures of the accounts among these credits, by account ID; a person with no account has none.
+     *
+     * @param  list<object{kind: string, id: string, name: string}>  $shown
+     *
+     * @return array<int, array{url: string, alt: string}>
+     */
+    private function picturesOf(array $shown): array
+    {
+        $names = [];
+
+        foreach ($shown as $person) {
+            if ($person->kind === 'user') {
+                $names[(int) $person->id] = (string) $person->name;
+            }
+        }
+
+        return app(PeoplePictures::class)->for($names);
     }
 
     /**
@@ -592,6 +627,48 @@ final readonly class ListingViews
         }
 
         return $this->capped($items);
+    }
+
+    /**
+     * Each item's tags, the published terms in its type's flat taxonomies in their order, by content ID, read in one statement for all the items; a protected item's are shown as its title is.
+     *
+     * @param  array<string, object>  $rows
+     *
+     * @return array<string, list<TermLink>>
+     */
+    private function tagsOf(array $rows): array
+    {
+        $flat = [];
+
+        foreach ($rows as $id => $row) {
+            $flat[$id] = $this->flatTaxonomies((string) $row->type);
+        }
+
+        $taxonomies = array_values(array_unique(array_merge(...array_values($flat) ?: [[]])));
+
+        if ($taxonomies === []) {
+            return [];
+        }
+
+        $tags = [];
+
+        foreach (DB::table('content_terms')
+            ->join('terms', 'terms.id', '=', 'content_terms.term_id')
+            ->leftJoin('paths', fn ($join) => $join->on('paths.target_id', '=', DB::raw('terms.id::text'))->where('paths.target_type', 'term')->where('paths.is_current', true))
+            ->whereIn('content_terms.content_id', array_keys($rows))
+            ->where('content_terms.scope', 'published')
+            ->whereIn('terms.taxonomy', $taxonomies)
+            ->orderBy('content_terms.position')
+            ->get(['content_terms.content_id', 'terms.id', 'terms.name', 'terms.taxonomy', 'paths.path']) as $term) {
+            if (! in_array($term->taxonomy, $flat[$term->content_id] ?? [], true)) {
+                continue;
+            }
+
+            app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
+            $tags[(string) $term->content_id][] = new TermLink((string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), (string) $term->taxonomy);
+        }
+
+        return $tags;
     }
 
     /**

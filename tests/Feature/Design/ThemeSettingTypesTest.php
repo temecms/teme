@@ -319,3 +319,72 @@ it('refuses an image that is not a picture, a menu that does not exist, and an a
         ->and($save(['policy' => 'not an address']))->toThrow(ValidationException::class)
         ->and(DB::table('settings')->where('group_key', $group)->value('draft_values'))->toBeNull();
 });
+
+it('accepts term and terms settings that name a taxonomy, and refuses one that does not', function (): void {
+    $validator = app(ManifestValidator::class);
+    $path = base_path('tests/Fixtures/themes/good');
+
+    expect($validator->errors(designManifest([
+        ['key' => 'topic', 'type' => 'term', 'taxonomy' => 'category', 'label' => 'Topic', 'fieldset' => 'site', 'default' => ''],
+        ['key' => 'topics', 'type' => 'terms', 'taxonomy' => 'tag', 'label' => 'Topics', 'fieldset' => 'site', 'default' => []],
+    ]), $path))->toBe([]);
+
+    expect(implode("\n", $validator->errors(designManifest([
+        ['key' => 'topic', 'type' => 'term', 'label' => 'Topic', 'fieldset' => 'site', 'default' => ''],
+        ['key' => 'topics', 'type' => 'terms', 'taxonomy' => 'tag', 'label' => 'Topics', 'fieldset' => 'site', 'default' => ['herons']],
+        ['key' => 'blurb', 'type' => 'text', 'taxonomy' => 'tag', 'label' => 'Blurb', 'fieldset' => 'site', 'default' => ''],
+    ]), $path)))
+        ->toContain('"topic" needs a taxonomy')
+        ->toContain('"topics" needs a default of []')
+        ->toContain('"blurb" has a taxonomy');
+});
+
+it('round-trips a terms setting and gives the template term links in the order chosen', function (): void {
+    $group = typedTheme([
+        ['key' => 'topic', 'type' => 'term', 'taxonomy' => 'category', 'label' => 'Topic', 'fieldset' => 'site', 'default' => ''],
+        ['key' => 'topics', 'type' => 'terms', 'taxonomy' => 'tag', 'label' => 'Topics', 'fieldset' => 'site', 'default' => []],
+    ]);
+    $news = taxonomyTerm('category', 'News');
+    $herons = taxonomyTerm('tag', 'Herons');
+    $tides = taxonomyTerm('tag', 'Tides');
+
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput([
+        $group => ['topic' => $news->slug, 'topics' => [$tides->slug, $herons->slug]],
+    ], (string) $this->admin->id));
+
+    $overrides = (array) json_decode((string) DB::table('settings')->where('group_key', $group)->value('draft_values'), true);
+    DB::table('settings')->where('group_key', $group)->update(['overrides' => json_encode($overrides), 'draft_values' => null, 'version' => 1]);
+    Cache::memo()->forget(SettingsRepository::cacheKey($group));
+
+    expect(app(SettingsReader::class)->get($group, 'topics'))->toBe([$tides->slug, $herons->slug]);
+
+    $settings = app(SiteDesign::class)->themeSettings();
+
+    expect($settings['topic']->name)->toBe('News')
+        ->and($settings['topic']->taxonomy)->toBe('category')
+        ->and(array_map(fn ($link): string => $link->name, $settings['topics']))->toBe(['Tides', 'Herons']);
+});
+
+it('refuses a term that its taxonomy does not have, writing nothing', function (): void {
+    $group = typedTheme([
+        ['key' => 'topics', 'type' => 'terms', 'taxonomy' => 'tag', 'label' => 'Topics', 'fieldset' => 'site', 'default' => []],
+    ]);
+    $news = taxonomyTerm('category', 'News');
+
+    expect(fn () => app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput([
+        $group => ['topics' => [$news->slug]],
+    ], (string) $this->admin->id)))->toThrow(ValidationException::class);
+
+    expect(DB::table('settings')->where('group_key', $group)->value('draft_values'))->toBeNull();
+});
+
+it('gives a term setting with nothing chosen as null and a terms setting as an empty list', function (): void {
+    typedTheme([
+        ['key' => 'topic', 'type' => 'term', 'taxonomy' => 'category', 'label' => 'Topic', 'fieldset' => 'site', 'default' => ''],
+        ['key' => 'topics', 'type' => 'terms', 'taxonomy' => 'tag', 'label' => 'Topics', 'fieldset' => 'site', 'default' => []],
+    ]);
+
+    $settings = app(SiteDesign::class)->themeSettings();
+
+    expect($settings['topic'])->toBeNull()->and($settings['topics'])->toBe([]);
+});

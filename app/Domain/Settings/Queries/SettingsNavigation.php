@@ -67,6 +67,11 @@ final class SettingsNavigation
         $found = [];
 
         foreach ($this->registry->all() as $group) {
+            // A section of another page is listed as that page.
+            if (isset(SettingsPlacement::SECTIONS[$group->key])) {
+                continue;
+            }
+
             // A group is its own page when it has no screen, or when its
             // screen is the Settings route named for it, as Addresses' is.
             // The design's groups, changed on Site › Themes, aren't.

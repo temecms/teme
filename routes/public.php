@@ -26,6 +26,7 @@ use App\Http\Site\Middleware\MarkCacheable;
 use App\Http\Site\Middleware\MatchDeclaredRoutes;
 use App\Http\Site\Middleware\ServeRootFiles;
 use App\Http\Site\PendingCommentsController;
+use App\Http\Site\PersonPictureController;
 use App\Http\Site\PluginScriptController;
 use App\Http\Site\PluginStylesheetController;
 use App\Http\Site\PolicyReportController;
@@ -57,6 +58,9 @@ Route::post('_teme/comments', [CommentController::class, 'store'])->middleware(G
 Route::get('_teme/comment/{comment}', [CommentController::class, 'show'])->where('comment', '[0-9a-z]{26}')->name('teme.comments.show');
 Route::get('_teme/comment/{comment}/reply', [CommentController::class, 'reply'])->where('comment', '[0-9a-z]{26}')->name('teme.comments.reply');
 Route::get('_teme/comments/pending', PendingCommentsController::class)->name('teme.comments.pending');
+
+// Teme's own copy of a person's Gravatar, so no reader's browser contacts Gravatar (reserved: the page cache passes it by).
+Route::get('_teme/picture/{hash}', PersonPictureController::class)->where('hash', '[0-9a-f]{64}')->middleware('public')->name('teme.picture');
 
 // A plugin's declared stylesheet, wrapped in the teme.plugins layer (docs/guides/developers/plugins/styles.md).
 // Its code and its file, a path inside the package; anything not declared answers 404.

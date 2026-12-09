@@ -39,7 +39,7 @@ final class NavigationTree
      * canonical, since PathResolver redirects every other form; '' when the
      * view isn't a page, so nothing is current.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>
+     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>
      */
     public static function for(Navigation $navigation, string $currentPath): array
     {
@@ -168,12 +168,12 @@ final class NavigationTree
      * @param  array<string, string>  $terms
      * @param  array<string, string>  $paths
      *
-     * @return array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool}|null
+     * @return array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null}|null
      */
     private static function drawn(object $item, array $contents, array $terms, array $paths, string $currentPath): ?array
     {
         if ((string) $item->kind === 'heading') {
-            return ['label' => (string) $item->label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true];
+            return ['label' => (string) $item->label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null];
         }
 
         $target = (string) $item->target_id;
@@ -203,6 +203,8 @@ final class NavigationTree
             'current' => $onThisSite && $currentPath !== '' && $url === $currentPath,
             'opensNewTab' => (bool) $item->opens_new_tab,
             'heading' => false,
+            // From the link's host, so a theme need not guess (nothing for a heading or a language).
+            'network' => SocialNetwork::of($url),
         ];
     }
 
@@ -212,7 +214,7 @@ final class NavigationTree
      * the item's label, else the page's language, opening them; nothing on a
      * page with no other version. Its options are the item's.
      *
-     * @return array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, parent: string|null}>
+     * @return array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, parent: string|null}>
      */
     private static function switcher(object $item): array
     {
@@ -230,12 +232,12 @@ final class NavigationTree
         if (($options['dropdown'] ?? false) === true) {
             $current = array_values(array_filter(app(Alternates::class)->current(), fn (Alternate $alternate): bool => $alternate->current));
             $label = $item->label !== null && $item->label !== '' ? (string) $item->label : ($current[0]->name ?? __('Languages'));
-            $drawn[$id] = ['label' => $label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'parent' => $parent];
+            $drawn[$id] = ['label' => $label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'parent' => $parent];
             $parent = $id;
         }
 
         foreach ($links as $number => $link) {
-            $drawn["{$id}:{$number}"] = ['label' => $link['label'], 'url' => $link['url'], 'current' => $link['current'], 'opensNewTab' => false, 'heading' => false, 'parent' => $parent];
+            $drawn["{$id}:{$number}"] = ['label' => $link['label'], 'url' => $link['url'], 'current' => $link['current'], 'opensNewTab' => false, 'heading' => false, 'network' => null, 'parent' => $parent];
         }
 
         return $drawn;
@@ -246,9 +248,9 @@ final class NavigationTree
      * was left out never reaches here, and a heading with nothing drawn
      * under it is left out: it would open nothing.
      *
-     * @param  array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, parent: string|null}>  $addressed
+     * @param  array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, parent: string|null}>  $addressed
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>
+     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>
      */
     private static function children(array $addressed, ?string $parent): array
     {

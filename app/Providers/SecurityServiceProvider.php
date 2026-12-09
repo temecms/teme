@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Cache\PageTags;
+use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\Security\Listeners\RecordSecurityEvents;
 use App\Domain\Support\Security\DeniedElevation;
 use App\Domain\Support\Security\Elevation;
@@ -130,6 +132,21 @@ final class SecurityServiceProvider extends ServiceProvider
             ],
             since: '0.1.0',
             sensitive: true,
+        ));
+
+        // Drawn on the People page beside the security group, but not sensitive: choosing where default pictures come from needs no password.
+        $this->app->make(SettingsRegistrar::class)->group(new SettingsGroup(
+            key: PeoplePictures::GROUP,
+            label: 'People’s pictures',
+            description: 'Where the picture beside a person’s name comes from until they choose their own.',
+            section: 'security',
+            ability: 'settings.security.manage',
+            settings: [
+                Setting::select(PeoplePictures::KEY, 'People’s pictures', 'Initials draw a person’s initials on a plain circle. Gravatar shows the picture a person has set at Gravatar for their email address; Teme’s own server fetches it, so nobody’s browser contacts Gravatar.', '1.22.0', [PeoplePictures::INITIALS => 'Initials', PeoplePictures::GRAVATAR => 'Gravatar'])
+                    ->default(PeoplePictures::INITIALS),
+            ],
+            since: '1.22.0',
+            cacheTags: [PageTags::SETTINGS],
         ));
     }
 

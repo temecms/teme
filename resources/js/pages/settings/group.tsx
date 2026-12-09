@@ -25,7 +25,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
-import { SoonTag } from '@/components/ui/soon-tag';
 import { Textarea } from '@/components/ui/textarea';
 import {
     AreaScriptsProvider,
@@ -345,63 +344,84 @@ function WordsInOtherLanguages({
 
 /**
  * People's pictures (I-3410): the picture beside a person's name until they
- * choose their own. Initials are what Teme draws; Gravatar is drawn as the
- * approved design has it and waits to be built, so it can't be chosen yet.
+ * choose their own. Initials are drawn by the theme; with Gravatar, Teme's own
+ * server fetches the picture, so no reader's browser contacts Gravatar. Not a
+ * sensitive setting, so it saves on its own, beside the sign-in rules.
  */
-function PeoplesPictures() {
+function PeoplesPictures({
+    pictures,
+}: {
+    pictures: { value: string; canChange: boolean };
+}) {
+    const [chosen, setChosen] = useState(pictures.value);
+
     return (
-        <SettingsPanel
-            as="section"
-            title={__('People’s pictures')}
-            description={__(
-                'The picture beside a person’s name until they choose their own.',
-            )}
+        <SettingsForm
+            action={SettingsController.update.form({ group: 'profiles' })}
+            what={__('People’s pictures')}
+            saveTestId="peoples-pictures-save"
+            readOnly={!pictures.canChange}
         >
-            <div className="grid gap-1" data-test="peoples-pictures">
-                <p
-                    id="peoples-pictures-label"
-                    className="text-small text-ink-2 font-medium"
-                >
-                    {__('People’s pictures')}
-                </p>
-                <RadioGroup
-                    value="initials"
-                    aria-labelledby="peoples-pictures-label"
-                    aria-describedby="peoples-pictures-hint"
-                >
-                    <RadioGroupChoice
-                        id="peoples-pictures-initials"
-                        value="initials"
-                        label={__('Initials')}
-                        description={__(
-                            'A person’s initials on a plain circle.',
-                        )}
-                    />
-                    <RadioGroupChoice
-                        id="peoples-pictures-gravatar"
-                        value="gravatar"
-                        disabled
-                        label={
-                            <span className="inline-flex items-center gap-2">
-                                {__('Gravatar')}
-                                <SoonTag />
-                            </span>
-                        }
-                        description={__(
-                            'Shows the picture a person has set at Gravatar for their email address. Teme’s own server fetches it, so nobody’s browser contacts Gravatar.',
-                        )}
-                    />
-                </RadioGroup>
-                <p
-                    id="peoples-pictures-hint"
-                    className="text-caption text-ink-3 text-pretty"
-                >
-                    {__(
-                        'Anyone can upload their own picture from their profile; it replaces the default.',
+            {({ errors }) => (
+                <SettingsPanel
+                    as="section"
+                    title={__('People’s pictures')}
+                    description={__(
+                        'The picture beside a person’s name until they choose their own.',
                     )}
-                </p>
-            </div>
-        </SettingsPanel>
+                >
+                    <div className="grid gap-1" data-test="peoples-pictures">
+                        <p
+                            id="peoples-pictures-label"
+                            className="text-small text-ink-2 font-medium"
+                        >
+                            {__('People’s pictures')}
+                        </p>
+                        <input
+                            type="hidden"
+                            name="values[pictures]"
+                            value={chosen}
+                        />
+                        <RadioGroup
+                            value={chosen}
+                            onValueChange={setChosen}
+                            disabled={!pictures.canChange}
+                            aria-labelledby="peoples-pictures-label"
+                            aria-describedby="peoples-pictures-hint"
+                        >
+                            <RadioGroupChoice
+                                id="peoples-pictures-initials"
+                                value="initials"
+                                label={__('Initials')}
+                                description={__(
+                                    'A person’s initials on a plain circle.',
+                                )}
+                            />
+                            <RadioGroupChoice
+                                id="peoples-pictures-gravatar"
+                                value="gravatar"
+                                label={__('Gravatar')}
+                                description={__(
+                                    'Shows the picture a person has set at Gravatar for their email address. Teme’s own server fetches it, so nobody’s browser contacts Gravatar.',
+                                )}
+                            />
+                        </RadioGroup>
+                        <InputError
+                            id="peoples-pictures-error"
+                            message={errors['values.pictures']}
+                        />
+                        <p
+                            id="peoples-pictures-hint"
+                            className="text-caption text-ink-3 text-pretty"
+                        >
+                            {__(
+                                'Anyone can upload their own picture from their profile; it replaces the default.',
+                            )}
+                        </p>
+                    </div>
+                </SettingsPanel>
+            )}
+        </SettingsForm>
     );
 }
 
@@ -465,6 +485,7 @@ export default function SettingsGroup({
     media,
     version,
     themePerPage,
+    peoplePictures = null,
     homePage,
     brandColour,
     imageWidths,
@@ -798,11 +819,13 @@ export default function SettingsGroup({
                                     error={errors.accent}
                                 />
                             )}
-
-                            {people && <PeoplesPictures />}
                         </>
                     )}
                 </SettingsForm>
+
+                {people && peoplePictures !== null && (
+                    <PeoplesPictures pictures={peoplePictures} />
+                )}
 
                 {mediaCopies != null && (
                     <RegenerateCopies copies={mediaCopies} />

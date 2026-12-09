@@ -20,6 +20,7 @@ use App\Domain\Addresses\ListingTypes;
 use App\Domain\Design\Contrast;
 use App\Domain\Media\MediaVariants;
 use App\Domain\Media\Queries\MediaRegenerationCard;
+use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\Manifest;
@@ -37,7 +38,7 @@ final readonly class SettingsPageSections
      * The sections this page draws, as this person sees them, each null
      * where the page has none.
      *
-     * @return array{mediaCopies: array{run: array{id: string, state: string, done: int, total: int}|null, canChange: bool}|null, imageWidths: array{rows: list<array{term: string, value: string}>, hint: string, uploadLimit: string}|null, brandColour: array{value: string, themeAccent: string|null, bases: array<string, string>, onColors: list<string>, schemes: array{light: array{accent: string, onAccent: string, ratio: float}, dark: array{accent: string, onAccent: string, ratio: float}|null}|null, version: int, canChange: bool}|null, themePerPage: array{theme: string|null, number: int}|null, homePage: array{frontShows: string, frontPageId: string, postsPageId: string, frontModes: array{latest: string, page: string}, chosenPages: array<string, string>, latestWords: string, pageTypes: list<string>, canChange: bool}|null}
+     * @return array{mediaCopies: array{run: array{id: string, state: string, done: int, total: int}|null, canChange: bool}|null, imageWidths: array{rows: list<array{term: string, value: string}>, hint: string, uploadLimit: string}|null, brandColour: array{value: string, themeAccent: string|null, bases: array<string, string>, onColors: list<string>, schemes: array{light: array{accent: string, onAccent: string, ratio: float}, dark: array{accent: string, onAccent: string, ratio: float}|null}|null, version: int, canChange: bool}|null, themePerPage: array{theme: string|null, number: int}|null, peoplePictures: array{value: string, canChange: bool}|null, homePage: array{frontShows: string, frontPageId: string, postsPageId: string, frontModes: array{latest: string, page: string}, chosenPages: array<string, string>, latestWords: string, pageTypes: list<string>, canChange: bool}|null}
      */
     public function for(string $page, User $viewer): array
     {
@@ -47,6 +48,20 @@ final readonly class SettingsPageSections
             'brandColour' => $page === 'general' ? $this->brandColour($viewer) : null,
             'themePerPage' => $page === 'reading' ? $this->themePerPage() : null,
             'homePage' => $page === 'reading' ? $this->homePage($viewer) : null,
+            'peoplePictures' => $page === 'people' ? $this->peoplePictures($viewer) : null,
+        ];
+    }
+
+    /**
+     * Where default pictures come from, and whether this person may change it.
+     *
+     * @return array{value: string, canChange: bool}
+     */
+    private function peoplePictures(User $viewer): array
+    {
+        return [
+            'value' => $this->settings->string(PeoplePictures::GROUP, PeoplePictures::KEY),
+            'canChange' => $viewer->can('settings.security.manage'),
         ];
     }
 
