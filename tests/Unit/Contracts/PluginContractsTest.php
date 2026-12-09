@@ -394,6 +394,7 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'security.read',
         'pages.headers',
         'site.consent',
+        'accounts.use',
     ]);
 });
 

@@ -206,4 +206,11 @@ enum Capability: string
      * @since 1.22.0
      */
     case SiteConsent = 'site.consent';
+
+    /**
+     * Use the site's connected accounts on the providers it declares, without ever seeing a key.
+     *
+     * @since next
+     */
+    case AccountsUse = 'accounts.use';
 }
