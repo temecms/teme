@@ -127,7 +127,9 @@
                     "media.sources",
                     "cards.attributes",
                     "content.statuses",
-                    "admin.code"
+                    "admin.code",
+                    "people.signins",
+                    "security.read"
                 ]
             }
         },

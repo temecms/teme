@@ -47,6 +47,9 @@ use Teme\Contracts\Media\MediaTrashed;
 use Teme\Contracts\Media\MediaUpdated;
 use Teme\Contracts\People\PersonInvited;
 use Teme\Contracts\People\PersonJoined;
+use Teme\Contracts\People\PersonSignedIn;
+use Teme\Contracts\People\PersonSignedOut;
+use Teme\Contracts\People\SignInFailed;
 use Teme\Contracts\Privacy\CollectPersonalDataHolders;
 use Teme\Contracts\Settings\SettingsChanged;
 use Teme\Contracts\Taxonomy\TermAssigned;
@@ -92,6 +95,9 @@ final class HookCatalogue
         BeforeSaveChange::class,
         PersonInvited::class,
         PersonJoined::class,
+        PersonSignedIn::class,
+        SignInFailed::class,
+        PersonSignedOut::class,
         PluginHookEvent::class,
     ];
 

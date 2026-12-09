@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Security\Gates;
 
+use App\Domain\Cache\SignedInMarker;
 use App\Domain\Support\Security\TrustedProxies;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -24,12 +25,18 @@ use Symfony\Component\HttpFoundation\IpUtils;
  * Nothing is refused when TEME_GATES is `off`, from a loopback address or one
  * TEME_GATE_ALLOW lists, or on a page no gate refuses. On a plugin's pass
  * route, that plugin's own rule set is skipped and every other still applies.
- * Otherwise each rule set whose scopes hold the request's is read in turn: an allowed address, or a pass the set lets through, passes it; a
+ * Otherwise each rule set whose scopes hold the request's is read in turn: an allowed address, a pass the set lets through, or a
+ * valid signed-in marker (except in the sign-in scope) passes it; a
  * denied address, country, browser or path is refused with the set's status;
- * and an address over the set's rate with 429.
+ * and an address over the set's rate with 429. A watch-only set refuses
+ * nothing: what it would have refused is kept on the request, under WATCHED,
+ * for the middleware to count.
  */
 final readonly class RequestGate
 {
+    /** The request attribute holding the refusals watch-only rule sets matched, as a list of GateRefusal. */
+    public const string WATCHED = 'teme.gate.watched';
+
     /**
      * The refusal for this request, or null when it may go on.
      */
@@ -64,6 +71,9 @@ final readonly class RequestGate
         $country = self::country($request);
         $agent = strtolower((string) $request->userAgent());
         $family = strlen($address) === 4 ? '4' : '6';
+        // Read at most once, and only when a set could pass it; never in the sign-in scope.
+        $signedIn = null;
+        $signingIn = in_array('sign-in', $scopes, true);
 
         foreach ($sets as $code => $set) {
             $covered = array_values(array_filter($scopes, fn (string $each): bool => isset($set['scopes'][$each])));
@@ -78,15 +88,34 @@ final readonly class RequestGate
                 continue;
             }
 
+            // A signed-in person passes, as a marker only this site could sign says; a file written before this key reads as passing.
+            if (! $signingIn && ($set['passSignedIn'] ?? true) === true && ($signedIn ??= SignedInMarker::valid($request))) {
+                continue;
+            }
+
+            $hit = null;
+
             foreach ($paths as $each) {
                 if (self::refused($set, $address, $family, $country, $agent, $each)) {
-                    return new GateRefusal((string) $code, (int) $set['status'], (string) $set['message'], $covered[0]);
+                    $hit = new GateRefusal((string) $code, (int) $set['status'], (string) $set['message'], $covered[0]);
+
+                    break;
                 }
             }
 
-            if (is_int($set['perMinute']) && GateRates::over((string) $code, $address, $set['perMinute'])) {
-                return new GateRefusal((string) $code, 429, (string) $set['message'], $covered[0]);
+            if ($hit === null && is_int($set['perMinute']) && GateRates::over((string) $code, $address, $set['perMinute'])) {
+                $hit = new GateRefusal((string) $code, 429, (string) $set['message'], $covered[0]);
             }
+
+            if ($hit === null) {
+                continue;
+            }
+
+            if (($set['watchOnly'] ?? false) !== true) {
+                return $hit;
+            }
+
+            $request->attributes->set(self::WATCHED, [...(array) $request->attributes->get(self::WATCHED, []), $hit]);
         }
 
         return null;

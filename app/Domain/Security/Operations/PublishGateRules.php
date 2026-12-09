@@ -90,7 +90,7 @@ final class PublishGateRules extends BaseOperation
     /**
      * The rule set as Teme keeps it, or the refusal.
      *
-     * @return array{scopes: list<string>, deny: list<string>, allow: list<string>, countries: list<string>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null}
+     * @return array{scopes: list<string>, deny: list<string>, allow: list<string>, countries: list<string>, agents: list<string>, paths: list<string>, perMinute: int|null, message: string, status: int, passes: bool, passRoute: string|null, passGeneration: int, watchOnly: bool, passSignedIn: bool}
      *
      * @throws ValidationException
      */
@@ -106,7 +106,8 @@ final class PublishGateRules extends BaseOperation
             throw ValidationException::withMessages(['rules' => __('The pass route must be one of the plugin’s own GET routes under /:code/, with no condition.', ['code' => $input->plugin])]);
         }
 
-        foreach ($this->publishers($input) as [$address, $country, $agent]) {
+        // A watch-only set refuses no one, the person publishing it included.
+        foreach ($kept['watchOnly'] ? [] : $this->publishers($input) as [$address, $country, $agent]) {
             if ($this->refuses($kept, $address, $country, $agent)) {
                 throw ValidationException::withMessages(['rules' => __('These rules would refuse :address, which is publishing them.', ['address' => $address])]);
             }

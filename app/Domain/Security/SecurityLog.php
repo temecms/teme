@@ -88,18 +88,22 @@ final class SecurityLog
      * Counts one refused request from this address this hour, under the
      * request gates' type (issue 357): one row an address an hour, the first
      * refusal's context kept, and no new row once the hour has $cap of them,
-     * though the rows it has go on counting.
+     * though the rows it has go on counting. A request a watch-only rule set
+     * matched is counted the same way, under its own type, one row an
+     * address and rule set an hour.
      *
      * @param  array<string, scalar|null>  $context
      */
-    public function countRefusal(string $address, array $context, int $cap): void
+    public function countRefusal(string $address, array $context, int $cap, SecurityEventType $kind = SecurityEventType::RequestRefused): void
     {
         $now = Date::now();
-        $type = SecurityEventType::RequestRefused->value;
+        $type = $kind->value;
+        // Per rule set, so a count read back for one plugin is its own.
+        $subject = 'gate:'.(is_string($context['plugin'] ?? null) ? $context['plugin'] : '');
         $hour = $now->copy()->startOfHour();
 
         $counted = DB::table('security_events')
-            ->where(['type' => $type, 'subject' => 'none', 'ip' => $address, 'hour' => $hour, 'counted' => true])
+            ->where(['type' => $type, 'subject' => $subject, 'ip' => $address, 'hour' => $hour, 'counted' => true])
             ->update(['count' => DB::raw('count + 1'), 'last_at' => $now]);
 
         if ($counted > 0) {
@@ -108,12 +112,13 @@ final class SecurityLog
 
         DB::statement(<<<'SQL'
             INSERT INTO security_events (type, subject, user_id, ip, hour, context, first_at, last_at, counted, count)
-            SELECT :type, 'none', NULL, :ip, :hour, CAST(:context AS jsonb), :first_at, :last_at, true, 1
+            SELECT :type, :subject, NULL, :ip, :hour, CAST(:context AS jsonb), :first_at, :last_at, true, 1
             WHERE (SELECT count(*) FROM security_events WHERE type = :type_again AND hour = :hour_again AND counted) < :cap
             ON CONFLICT (type, subject, ip, hour) WHERE counted
             DO UPDATE SET count = security_events.count + 1, last_at = EXCLUDED.last_at
             SQL, [
             'type' => $type,
+            'subject' => $subject,
             'ip' => $address,
             'hour' => $hour,
             'context' => json_encode($context, JSON_THROW_ON_ERROR),

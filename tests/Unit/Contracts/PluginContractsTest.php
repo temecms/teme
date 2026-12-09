@@ -388,6 +388,8 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'cards.attributes',
         'content.statuses',
         'admin.code',
+        'people.signins',
+        'security.read',
     ]);
 });
 

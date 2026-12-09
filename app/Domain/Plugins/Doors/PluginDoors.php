@@ -14,7 +14,8 @@
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
  * granted terms.write, and GateRules when it was granted requests.gate,
- * and SitemapPartsReader when it was granted sitemaps.
+ * and SitemapPartsReader when it was granted sitemaps, and SecurityReader
+ * when it was granted security.read.
  * Bound as the loader's PluginServices.
  *
  * @package Teme
@@ -91,6 +92,7 @@ use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
 use Teme\Contracts\Security\GateRules;
 use Teme\Contracts\Security\SecurityLines;
+use Teme\Contracts\Security\SecurityReader;
 use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Settings\SecretReader;
@@ -246,6 +248,11 @@ final readonly class PluginDoors implements PluginServices
         // Its lines under the plugin's name, of the kinds its manifest declares (docs/guides/developers/plugins/security-log.md).
         if (in_array(Capability::SecurityLog->value, $capabilities, true)) {
             $offered[SecurityLines::class] = new PluginSecurityLines($code, $manifest === null ? [] : DeclaredSecurityKinds::of($manifest), $this->securityLog);
+        }
+
+        // Its own lines and its own rule set's counts, read back (docs/guides/developers/plugins/security-log.md).
+        if (in_array(Capability::SecurityRead->value, $capabilities, true)) {
+            $offered[SecurityReader::class] = new PluginSecurityReader($code);
         }
 
         // Its one rule set, which Teme enforces itself (docs/guides/developers/plugins/request-gates.md).

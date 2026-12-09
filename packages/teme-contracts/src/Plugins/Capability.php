@@ -177,4 +177,18 @@ enum Capability: string
      * @since 1.21.0
      */
     case AdminCode = 'admin.code';
+
+    /**
+     * Hear when people sign in, fail to sign in and sign out.
+     *
+     * @since next
+     */
+    case PeopleSignins = 'people.signins';
+
+    /**
+     * Read back its own lines in the security log and what its own rules did.
+     *
+     * @since next
+     */
+    case SecurityRead = 'security.read';
 }
