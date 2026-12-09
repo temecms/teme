@@ -19,7 +19,7 @@ use App\Domain\Cards\CardMenuEntry;
 use App\Domain\Cards\CardType;
 use App\Domain\Cards\ChangeList;
 use App\Domain\Cards\DocumentSchema;
-use App\Domain\Cards\RegionCard;
+use App\Domain\Cards\PlacedCard;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
@@ -37,7 +37,7 @@ use Teme\Contracts\Settings\SettingsGroup;
  * plugin is disabled: then it draws nothing, and comes back when the plugin
  * does. The plugin draws it; core cleans what it gives and wraps it.
  */
-final class PluginCardNode implements CardType, RegionCard
+final class PluginCardNode implements CardType, PlacedCard
 {
     /** A card's key: the plugin's code, a colon, the card's id. */
     public const string KEY = '/^[a-z0-9][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,40}$/';
@@ -72,6 +72,25 @@ final class PluginCardNode implements CardType, RegionCard
             'card' => new CardAttribute('card', ['required', 'string', 'regex:'.self::KEY]),
             'values' => new CardAttribute('values', ['array', 'max:40'], []),
         ];
+    }
+
+    /**
+     * A running plugin's card goes where its manifest's places say: a theme's
+     * regions by default, or articles too. A card whose plugin isn't running
+     * is kept wherever it is, so a document with it still saves; its settings
+     * and drawing wait for the plugin.
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public function allowedIn(array $attrs, bool $inRegion): bool
+    {
+        $definition = app(PluginCards::class)->find((string) ($attrs['card'] ?? ''));
+
+        if ($definition === null) {
+            return true;
+        }
+
+        return in_array($inRegion ? 'regions' : 'articles', $definition->places, true);
     }
 
     /**

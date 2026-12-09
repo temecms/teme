@@ -132,6 +132,18 @@ it('refuses a plugin card outside a region', function (): void {
     expect(fn () => docSave($post, $this->editor, docWith(($this->note)())))->toThrow(InvalidDocumentException::class, "theme's region only");
 });
 
+it('keeps a plugin card that declares articles in a post, and refuses it in a region only when it declares articles alone', function (): void {
+    ($this->enable)();
+    $post = lifecycleDraft($this->editor, 'A post');
+    $slot = ['type' => 'plugin-card', 'attrs' => ['id' => (string) Str::ulid(), 'card' => 'cardbox:slot', 'values' => ['label' => 'Ad']]];
+    $region = regionCreate($this->editor, 'open', 'sidebar');
+
+    docSave($post, $this->editor, docWith($slot));
+
+    expect(DB::table('content_revisions')->where('content_id', $post->id)->exists())->toBeTrue()
+        ->and(fn () => regionSave($region, $this->editor, [$slot]))->toThrow(InvalidDocumentException::class, "theme's region only");
+});
+
 it('writes nothing when the person may not manage regions', function (): void {
     ($this->enable)();
     $region = regionCreate($this->editor, 'open', 'sidebar');

@@ -9,7 +9,7 @@ use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Plugins\Plugin;
 
 /**
- * Offers one card, a note, for a theme's regions.
+ * Offers a note for a theme's regions, and a slot for an article.
  */
 final class Cardbox implements HasCards, Plugin
 {
@@ -25,6 +25,6 @@ final class Cardbox implements HasCards, Plugin
 
     public function cards(): array
     {
-        return ['note' => new NoteCard];
+        return ['note' => new NoteCard, 'slot' => new SlotCard];
     }
 }

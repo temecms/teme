@@ -455,7 +455,7 @@ final class ContributionsValidator implements ContributionsCheck
             $id = is_string($card['id'] ?? null) ? $card['id'] : null;
 
             foreach (array_keys($card) as $key) {
-                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields'], true)) {
+                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'places', 'fields'], true)) {
                     $errors[] = __('A card can’t have :key.', ['key' => (string) $key]);
                 }
             }
@@ -478,6 +478,11 @@ final class ContributionsValidator implements ContributionsCheck
 
             if (array_key_exists('keywords', $card) && (! is_array($card['keywords']) || ! array_is_list($card['keywords']) || count($card['keywords']) > 10 || array_any($card['keywords'], fn (mixed $word): bool => ! is_string($word) || trim($word) === '' || mb_strlen($word) > 40))) {
                 $errors[] = __('A card’s keywords are at most 10 words of 1 to 40 characters.');
+            }
+
+            // Where the card may go: a theme's regions (the default), articles, or both (docs/guides/developers/plugins/cards.md).
+            if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], ['regions', 'articles']) !== [] || count(array_unique($card['places'])) !== count($card['places']))) {
+                $errors[] = __('A card’s places are regions, articles or both.');
             }
 
             array_push($errors, ...$this->cardFieldErrors($card['fields'] ?? [], $version));

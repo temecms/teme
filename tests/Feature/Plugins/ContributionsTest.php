@@ -140,6 +140,9 @@ it('refuses cards it can’t use, and says why', function (array $contributes, s
     'a code field' => [cardContributes(['fields' => [['key' => 'html', 'type' => 'code', 'label' => 'Code']]]), 'A card’s field can’t be of the type code.'],
     'a bad id' => [cardContributes(['id' => 'Note']), 'A card’s id must be 2 to 41 lower-case letters, digits and hyphens, starting with a letter.'],
     'no description' => [cardContributes(['description' => '']), 'A card needs a description of 1 to 160 characters.'],
+    'a place that is no place' => [cardContributes(['places' => ['shop']]), 'A card’s places are regions, articles or both.'],
+    'no places at all' => [cardContributes(['places' => []]), 'A card’s places are regions, articles or both.'],
+    'a place twice' => [cardContributes(['places' => ['articles', 'articles']]), 'A card’s places are regions, articles or both.'],
 ]);
 
 it('reads cards only with pages.insert', function (): void {

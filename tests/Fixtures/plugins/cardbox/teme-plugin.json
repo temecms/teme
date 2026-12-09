@@ -21,6 +21,17 @@
                     { "key": "body", "type": "text", "label": "Text", "description": "What the note says.", "maxLength": 120 },
                     { "key": "pick", "type": "choice", "label": "Pick", "description": "One of the plugin's picks." }
                 ]
+            },
+            {
+                "id": "slot",
+                "label": "Slot",
+                "description": "A slot that goes in an article, not a region.",
+                "icon": "square",
+                "keywords": ["slot"],
+                "places": ["articles"],
+                "fields": [
+                    { "key": "label", "type": "text", "label": "Label", "description": "The words readers see.", "maxLength": 60 }
+                ]
             }
         ]
     }
