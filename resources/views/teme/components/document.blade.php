@@ -49,8 +49,44 @@
 @foreach ($lateStyles() as $style)
     <link rel="stylesheet" href="{{ $style['href'] }}" data-teme-plugin-style="{{ $style['key'] }}">
 @endforeach
+@if ($consentHeld)
+    {{-- Core's consent loader, for a site with a consent provider: scripts marked with a kind of consent are printed inert, and this releases them once the provider's own script calls window.teme.consent.grant(kinds). It runs before the plugin scripts, so the provider's script finds it. --}}
+    <x-teme::inline-script name="consent">
+    (() => {
+        'use strict';
+        const kinds = ['preferences', 'statistics', 'marketing'];
+        const granted = new Set(['necessary']);
+        const release = (held) => {
+            const script = document.createElement('script');
+            for (const attribute of held.attributes) {
+                if (!['type', 'data-src', 'data-teme-consent', 'data-teme-type'].includes(attribute.name)) script.setAttribute(attribute.name, attribute.value);
+            }
+            if (held.getAttribute('data-teme-type') === 'module') script.type = 'module';
+            if (held.hasAttribute('data-src')) { script.src = held.getAttribute('data-src'); } else { script.textContent = held.textContent; }
+            held.replaceWith(script);
+        };
+        const sweep = (root) => {
+            root.querySelectorAll('script[type="text/plain"][data-teme-consent]').forEach((held) => {
+                if (granted.has(held.getAttribute('data-teme-consent'))) release(held);
+            });
+        };
+        new MutationObserver(() => sweep(document)).observe(document.documentElement, { childList: true, subtree: true });
+        const teme = (window.teme = window.teme || {});
+        teme.consent = {
+            grant(list) {
+                const fresh = [].concat(list).filter((kind) => kinds.includes(kind) && !granted.has(kind));
+                fresh.forEach((kind) => granted.add(kind));
+                if (fresh.length === 0) return;
+                sweep(document);
+                document.dispatchEvent(new CustomEvent('teme:consent', { detail: { granted: [...granted] } }));
+            },
+            current() { return [...granted]; },
+        };
+    })();
+    </x-teme::inline-script>
+@endif
 @foreach ($pluginScripts() as $script)
-    <script type="module" defer src="{{ $script['href'] }}" data-teme-plugin-script="{{ $script['key'] }}"></script>
+    {!! \App\Domain\Plugins\Scripts\PluginScripts::tag($script) !!}
 @endforeach
     {{-- Core's small script: in a browser that signed in, it asks who is reading, and adds the "Edit" link right after the skip link, outside the theme's markup, in a navigation landmark named by its own words, as WordPress's admin bar and Ghost's toolbar are, so no content sits outside a landmark. The same for every reader, so the page stays shared; a browser with no marker asks nothing. It keeps its answer under `Symbol.for('teme.reader')`, so core's comments script, drawn after it on a page with a comment form, reads the same answer and never asks twice. --}}
     <x-teme::inline-script name="session">

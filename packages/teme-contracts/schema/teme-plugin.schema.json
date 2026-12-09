@@ -127,7 +127,9 @@
                     "media.sources",
                     "cards.attributes",
                     "content.statuses",
-                    "admin.code"
+                    "admin.code",
+                    "pages.headers",
+                    "site.consent"
                 ]
             }
         },
@@ -1803,7 +1805,44 @@
                                 "type": "string",
                                 "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.js$",
                                 "description": "A self-contained .js file inside the plugin's package, relative to its root."
+                            },
+                            "consent": {
+                                "type": "string",
+                                "enum": ["necessary", "preferences", "statistics", "marketing"],
+                                "description": "The kind of consent the script waits for. While the site has a consent provider, a script of any kind but necessary is held until the provider grants the kind; with no provider, nothing is held."
                             }
+                        }
+                    }
+                },
+                "pageHeaders": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "description": "Security headers added to every public page. Needs pages.headers. Each takes its value from one of the plugin's own select settings, so the administrator sees and changes it in the plugin's settings; every option of that setting must be a value the header can have.",
+                    "items": {
+                        "type": "object",
+                        "required": ["name", "setting"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "enum": ["x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy", "cross-origin-opener-policy", "cross-origin-resource-policy"],
+                                "description": "The header. content-security-policy is never offered: it stays core's."
+                            },
+                            "setting": {
+                                "type": "string",
+                                "description": "The key of the plugin's own select setting whose chosen option is the header's value."
+                            }
+                        }
+                    }
+                },
+                "consent": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["provider"],
+                    "description": "Makes the plugin the site's consent provider: the plugin whose banner decides which scripts marked with a kind of consent may run. Needs site.consent. At most one enabled plugin is the provider.",
+                    "properties": {
+                        "provider": {
+                            "enum": [true]
                         }
                     }
                 },

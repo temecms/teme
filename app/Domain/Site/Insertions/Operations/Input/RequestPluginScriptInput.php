@@ -2,7 +2,8 @@
 
 /**
  * What `RequestPluginScript` needs: the plugin, what the script is called,
- * its exact text, and the person the request is made for.
+ * its exact text, the person the request is made for, and the kind of
+ * consent it waits for (`necessary` runs always).
  *
  * @package Teme
  * @since   1.0.0
@@ -22,6 +23,7 @@ final readonly class RequestPluginScriptInput implements OperationInput
         public string $name,
         public string $script,
         public string $actorId,
+        public string $consent = 'necessary',
     ) {}
 
     public function actorId(): string

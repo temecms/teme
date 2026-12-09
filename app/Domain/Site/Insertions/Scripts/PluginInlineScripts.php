@@ -22,6 +22,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\WriteRefused;
+use Teme\Contracts\Insertions\ConsentKind;
 use Teme\Contracts\Insertions\InlineScripts;
 
 final readonly class PluginInlineScripts implements InlineScripts
@@ -30,12 +31,19 @@ final readonly class PluginInlineScripts implements InlineScripts
 
     public function request(string $name, string $script): void
     {
+        $this->requestFor($name, $script, ConsentKind::Necessary->value);
+    }
+
+    public function requestFor(string $name, string $script, string $kind): void
+    {
         ReadingWindow::refuseWrites();
+
+        $consent = ConsentKind::tryFrom($kind) ?? throw new WriteRefused(__('A script’s kind is necessary, preferences, statistics or marketing.'));
 
         $person = $this->person() ?? throw new WriteRefused(__('A plugin asks for a script on behalf of a person, and none is using it.'));
 
         try {
-            app(RequestPluginScript::class)->execute(new RequestPluginScriptInput($this->code, $name, $script, $person));
+            app(RequestPluginScript::class)->execute(new RequestPluginScriptInput($this->code, $name, $script, $person, $consent->value));
         } catch (ValidationException $refused) {
             throw new WriteRefused((string) collect($refused->errors())->flatten()->first());
         } catch (AuthorizationException $refused) {

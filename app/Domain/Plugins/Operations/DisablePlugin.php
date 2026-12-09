@@ -120,7 +120,7 @@ final class DisablePlugin extends BaseOperation
         // Its content types leave the menu, the editor and the site; their items stay (docs/architecture/plugins.md, *Content types from a plugin*).
         $ownsTypes = TypeOwners::ownedBy($input->name) !== ['types' => [], 'taxonomies' => [], 'fields' => []];
 
-        if ($ownsTypes) {
+        if ($ownsTypes || array_intersect([Capability::PagesHeaders->value, Capability::SiteConsent->value], $granted) !== []) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::SITE, PageTags::EVERYTHING, [PageTags::EVERYTHING]));
         }
 

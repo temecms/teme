@@ -72,3 +72,7 @@ The size is measured per plugin, not per script, and only the scripts it declare
 ## A script written straight into the markup
 
 When a plugin's insertion or card still carries a `<script src>` after cleaning, and the address isn't one of the plugin's own declared scripts, Teme keeps a fault on the plugin's own row once for each version, written after the page is sent, never while it is drawn. Enabling the plugin again empties it with its other faults. The Plugins screen then shows an amber line on the plugin's row, and the same line in its consent dialog: "Writes scripts straight into your pages without declaring them. Teme can’t tell where they are needed." The consent dialog can show it only once the plugin has drawn its insertions on a page, so it never shows at a plugin's first enable. The plugin stays enabled, and its markup is drawn as before. Declare the script under `contributes.scripts` instead, and the line goes with the next version that no longer writes it.
+
+## Scripts that wait for consent
+
+A script entry may carry `"consent": "statistics"` (or `preferences` or `marketing`). While the site has a consent provider, the page prints it inert and runs it once the provider grants that kind; with no provider it runs as any other. See [Consent before tracking scripts](consent.md).

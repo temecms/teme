@@ -237,7 +237,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [PageInsertion::class, '1.0.0'],
     [PagePosition::class, '1.0.0', ['regionStart' => '1.9.0', 'regionEnd' => '1.9.0', 'beforeTitle' => '1.14.0', 'afterTitle' => '1.14.0']],
     [PageFacts::class, '1.0.0'],
-    [InlineScripts::class, '1.0.0'],
+    [InlineScripts::class, '1.0.0', ['requestFor' => 'next']],
     [WebsiteSuggestions::class, '1.11.0'],
     [SiteAi::class, '1.0.0'],
     [AiAsk::class, '1.0.0'],
@@ -388,6 +388,8 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'cards.attributes',
         'content.statuses',
         'admin.code',
+        'pages.headers',
+        'site.consent',
     ]);
 });
 

@@ -92,6 +92,7 @@ final class RequestPluginScript extends BaseOperation
             'hash' => $hash,
             'script' => str_replace(["\r\n", "\r"], "\n", $input->script),
             'state' => PluginScript::WAITING,
+            'consent' => $input->consent,
             'requested_by' => (int) $input->actorId,
             'requested_at' => CarbonImmutable::now(),
         ]);
