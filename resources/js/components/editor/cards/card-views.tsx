@@ -16,7 +16,10 @@ import {
 } from './featured-posts-card';
 import { GalleryCard, GallerySettings } from './gallery-card';
 import { ImageCard, ImageSettings } from './image-card';
-import { ImportedBlockSettings, ImportedBlockView } from './imported-block-card';
+import {
+    ImportedBlockSettings,
+    ImportedBlockView,
+} from './imported-block-card';
 import {
     ImportedContentCard,
     ImportedContentSettings,

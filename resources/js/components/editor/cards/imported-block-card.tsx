@@ -116,15 +116,12 @@ export function ImportedBlockView({
                 )
                 .run();
 
-            toast(
-                __('Converted. The original stays in History.'),
-                {
-                    action: {
-                        label: __('Undo'),
-                        onClick: () => editor.commands.undo(),
-                    },
+            toast(__('Converted. The original stays in History.'), {
+                action: {
+                    label: __('Undo'),
+                    onClick: () => editor.commands.undo(),
                 },
-            );
+            });
         } catch (failure) {
             toast.error(
                 failure instanceof Error
@@ -177,7 +174,9 @@ export function ImportedBlockView({
             <div className="flex flex-wrap items-center gap-2">
                 <Puzzle className="text-ink-2 size-4" aria-hidden />
                 <p className="text-small font-medium">
-                    {__('From WordPress: :written', { written: written(block) })}
+                    {__('From WordPress: :written', {
+                        written: written(block),
+                    })}
                 </p>
                 <span className="text-caption text-ink-2 bg-surface-2 ml-auto rounded-md px-2 py-1">
                     {block.kind === 'shortcode' ? __('Shortcode') : __('Block')}
@@ -202,7 +201,7 @@ export function ImportedBlockView({
                         </div>
                     ))}
                 </dl>
-                <pre className="bg-surface-2 mt-2 overflow-x-auto rounded-md p-2 text-caption whitespace-pre-wrap">
+                <pre className="bg-surface-2 text-caption mt-2 overflow-x-auto rounded-md p-2 whitespace-pre-wrap">
                     {block.original}
                 </pre>
             </details>
@@ -247,7 +246,9 @@ export function ImportedBlockSettings({ attrs }: CardSettingsProps) {
         <dl className="text-small grid gap-2">
             <div>
                 <dt className="text-ink-2">{__('Kind')}</dt>
-                <dd>{block.kind === 'shortcode' ? __('Shortcode') : __('Block')}</dd>
+                <dd>
+                    {block.kind === 'shortcode' ? __('Shortcode') : __('Block')}
+                </dd>
             </div>
             <div>
                 <dt className="text-ink-2">{__('Name')}</dt>
@@ -274,7 +275,7 @@ export function ImportedBlockSettings({ attrs }: CardSettingsProps) {
             <div>
                 <dt className="text-ink-2">{__('Original text')}</dt>
                 <dd>
-                    <pre className="bg-surface-2 overflow-x-auto rounded-md p-2 text-caption whitespace-pre-wrap">
+                    <pre className="bg-surface-2 text-caption overflow-x-auto rounded-md p-2 whitespace-pre-wrap">
                         {block.original}
                     </pre>
                 </dd>
