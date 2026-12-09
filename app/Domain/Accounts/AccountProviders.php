@@ -73,6 +73,9 @@ readonly class AccountProviders
             profileUrl: '/api/v1/accounts/verify_credentials',
             profileLabel: '{display_name}',
             profileHandle: '@{acct}@{server}',
+            registration: AccountProvider::DYNAMIC,
+            registrationUrl: '/api/v1/apps',
+            registrationForm: true,
         );
     }
 }

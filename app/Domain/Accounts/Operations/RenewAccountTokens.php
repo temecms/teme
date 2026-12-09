@@ -17,11 +17,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Accounts\Operations;
 
+use App\Domain\Accounts\AccountApps;
 use App\Domain\Accounts\AccountClient;
 use App\Domain\Accounts\AccountProviders;
 use App\Domain\Accounts\AccountRefusedByService;
-use App\Domain\Accounts\AccountSignIn;
-use App\Domain\Accounts\Models\AccountAppKey;
 use App\Domain\Accounts\Models\ConnectedAccount;
 use App\Domain\Accounts\Operations\Input\RenewAccountTokensInput;
 use App\Domain\Support\Operations\BaseOperation;
@@ -44,7 +43,7 @@ final class RenewAccountTokens extends BaseOperation
     /** The service didn't answer; the next run tries again. */
     public const string UNREACHABLE = 'unreachable';
 
-    public function __construct(private readonly AccountProviders $providers, private readonly AccountClient $client) {}
+    public function __construct(private readonly AccountProviders $providers, private readonly AccountClient $client, private readonly AccountApps $apps) {}
 
     protected function authorize(OperationInput $input): void
     {
@@ -67,7 +66,7 @@ final class RenewAccountTokens extends BaseOperation
         }
 
         $provider = $this->providers->find($account->provider);
-        $app = AccountAppKey::query()->find($account->provider);
+        $app = $provider === null ? null : $this->apps->find($provider, $account->server);
         $seen = self::fingerprint($account);
         $canRenew = $provider !== null && $provider->refresh && $account->refresh_token !== null && $app !== null;
 
@@ -81,7 +80,7 @@ final class RenewAccountTokens extends BaseOperation
         }
 
         try {
-            $renewed = $this->client->renew($provider, $account->server, $account->refresh_token, AccountSignIn::app($app));
+            $renewed = $this->client->renew($provider, $account->server, $account->refresh_token, $app);
         } catch (AccountRefusedByService $refusal) {
             return $input->withAnswer($refusal->final ? self::RECONNECT : self::UNREACHABLE, $seen, null);
         }

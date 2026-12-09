@@ -15,13 +15,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Accounts;
 
-use App\Domain\Accounts\Models\AccountAppKey;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
 final readonly class AccountSignIn
 {
-    public function __construct(private AccountProviders $providers, private AccountClient $client) {}
+    public function __construct(private AccountProviders $providers, private AccountClient $client, private AccountApps $apps) {}
 
     /**
      * The keys and the account's name for a callback that checks out.
@@ -41,29 +40,26 @@ final readonly class AccountSignIn
         }
 
         $provider = $this->providers->find($pending['provider']) ?? throw ValidationException::withMessages(['provider' => __('Teme doesn’t know that network.')]);
-        $key = AccountAppKey::query()->find($provider->key);
+        $app = $this->apps->find($provider, $pending['server']);
 
-        if ($key === null) {
-            throw ValidationException::withMessages(['provider' => __('Set the app keys for :provider first.', ['provider' => $provider->name])]);
+        if ($app === null) {
+            throw ValidationException::withMessages(['provider' => $provider->registersItself()
+                ? __('Teme has no app on :server. Start again.', ['server' => (string) $pending['server']])
+                : __('Set the app keys for :provider first.', ['provider' => $provider->name])]);
         }
 
         try {
-            $exchange = $this->client->exchangeCode($provider, $pending['server'], $code, $redirectUri, self::app($key), $pending['verifier']);
+            $exchange = $this->client->exchangeCode($provider, $pending['server'], $code, $redirectUri, $app, $pending['verifier']);
             $who = $this->client->identity($provider, $pending['server'], $exchange->token);
         } catch (AccountRefusedByService $refusal) {
+            // A server that doesn't know the app: the caller forgets the registration, so the next connect makes a new one.
+            if ($refusal->unknownApp && $provider->registersItself()) {
+                throw ValidationException::withMessages(['app' => __(':provider on :server didn’t know Teme’s app. Connect again and Teme will register it afresh.', ['provider' => $provider->name, 'server' => (string) $pending['server']])]);
+            }
+
             throw ValidationException::withMessages(['code' => $refusal->getMessage()]);
         }
 
         return new AccountExchange($exchange->token, $exchange->refreshToken, $exchange->expiresAt, $who['label'], $who['handle']);
-    }
-
-    /**
-     * The site's own app as the token request sends it.
-     *
-     * @return array<string, string>
-     */
-    public static function app(AccountAppKey $key): array
-    {
-        return array_filter(['client_id' => $key->client_id, 'client_secret' => $key->client_secret], fn (string $value): bool => $value !== '');
     }
 }

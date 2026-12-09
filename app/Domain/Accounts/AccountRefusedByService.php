@@ -19,8 +19,9 @@ final class AccountRefusedByService extends RuntimeException
 {
     /**
      * @param  bool  $final  whether the service said the key is no good, rather than failing to answer
+     * @param  bool  $unknownApp  whether the service said it doesn't know the app (invalid_client)
      */
-    public function __construct(string $message, public readonly bool $final = false)
+    public function __construct(string $message, public readonly bool $final = false, public readonly bool $unknownApp = false)
     {
         parent::__construct($message);
     }

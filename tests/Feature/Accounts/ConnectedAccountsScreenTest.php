@@ -37,7 +37,7 @@ it('shows every account with its state and counts, and never a key, a client id 
             ->where('accounts.0.connectedBy', 'Ada Admin')
             ->where('accounts.0.initial', 'G')
             ->where('providers.0.key', 'mastodon')
-            ->where('providers.0.keysSet', true)
+            ->where('providers.0.registersItself', true)
             ->where('callback', route('settings.accounts.callback')));
 });
 
@@ -73,12 +73,7 @@ it('sends the person to the service with a state, keeping what the callback chec
         ->and($address)->not->toContain('client-secret');
 });
 
-it('will not start before the site’s app keys are set, or for a server that is not a name', function (): void {
-    $this->actingAs($this->admin)->post(route('settings.accounts.connect'), ['provider' => 'mastodon', 'server' => 'mastodon.social'])
-        ->assertSessionHasErrors('provider');
-
-    setAppKeys();
-
+it('will not start for a server that is not a name', function (): void {
     $this->actingAs($this->admin)->post(route('settings.accounts.connect'), ['provider' => 'mastodon', 'server' => '10.0.0.1/evil'])
         ->assertSessionHasErrors('server');
 });
@@ -118,12 +113,13 @@ it('connects nothing on a callback with a wrong state, or when the service says 
 });
 
 it('keeps the app keys through JSON, asking for the password first, and never sends them back', function (): void {
-    $this->actingAs($this->admin)->putJson(route('settings.accounts.keys', 'mastodon'), ['client_id' => 'id-1', 'client_secret' => 'secret-1'])
+    useKeysProvider();
+    $this->actingAs($this->admin)->putJson(route('settings.accounts.keys', 'example-social'), ['client_id' => 'id-1', 'client_secret' => 'secret-1'])
         ->assertStatus(423);
 
     expect(DB::table('account_app_keys')->count())->toBe(0);
 
-    $this->actingAs($this->admin)->withSession($this->confirmed)->putJson(route('settings.accounts.keys', 'mastodon'), ['client_id' => 'id-1', 'client_secret' => 'secret-1'])
+    $this->actingAs($this->admin)->withSession($this->confirmed)->putJson(route('settings.accounts.keys', 'example-social'), ['client_id' => 'id-1', 'client_secret' => 'secret-1'])
         ->assertOk()
         ->assertDontSee('secret-1')
         ->assertJson(['saved' => true]);

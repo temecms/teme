@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Accounts;
 
-use App\Domain\Accounts\Models\AccountAppKey;
 use App\Domain\Accounts\Models\ConnectedAccount;
 use App\Domain\Plugins\HostPattern;
 use Illuminate\Contracts\Session\Session;
@@ -29,7 +28,7 @@ final readonly class AccountAuthorizations
     /** How long a person has to come back from the service, in seconds. */
     public const int LIFETIME = 600;
 
-    public function __construct(private AccountProviders $providers) {}
+    public function __construct(private AccountProviders $providers, private AccountApps $apps) {}
 
     /**
      * Returns where to send the person, after keeping what the callback checks.
@@ -42,10 +41,12 @@ final readonly class AccountAuthorizations
     {
         $declared = $this->providers->find($provider) ?? throw ValidationException::withMessages(['provider' => __('Teme doesn’t know that network.')]);
         $server = $declared->serverField ? self::cleanServer($server) : null;
-        $app = AccountAppKey::query()->find($provider);
+        $app = $this->apps->find($declared, $server);
 
-        if ($app === null || $app->client_id === '') {
-            throw ValidationException::withMessages(['provider' => __('Set the app keys for :provider first.', ['provider' => $declared->name])]);
+        if ($app === null) {
+            throw ValidationException::withMessages(['provider' => $declared->registersItself()
+                ? __('Teme has no app on :server yet. Start again.', ['server' => (string) $server])
+                : __('Set the app keys for :provider first.', ['provider' => $declared->name])]);
         }
 
         $state = bin2hex(random_bytes(20));
@@ -62,7 +63,7 @@ final readonly class AccountAuthorizations
 
         $query = [
             'response_type' => 'code',
-            'client_id' => $app->client_id,
+            'client_id' => $app['client_id'],
             'redirect_uri' => $redirectUri,
             'scope' => implode(' ', $declared->scopes),
             'state' => $state,

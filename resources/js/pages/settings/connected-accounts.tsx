@@ -57,14 +57,23 @@ type Provider = {
     key: string;
     name: string;
     serverField: boolean;
+    registersItself: boolean;
     keysSet: boolean;
     uses: { code: string; label: string; why: string }[];
+};
+
+type Registration = {
+    provider: string;
+    server: string;
+    registeredAt: string;
+    inUse: boolean;
 };
 
 type Props = {
     accounts: Account[];
     counts: { all: number; working: number; attention: number };
     providers: Provider[];
+    registrations: Registration[];
     callback: string;
 };
 
@@ -346,6 +355,72 @@ function DetailsSheet({
                 )}
             </ResponsiveSheetContent>
         </Sheet>
+    );
+}
+
+/** A provider Teme registers its own app on: the servers it has, each forgettable while no account uses it. */
+function RegisteredApps({
+    provider,
+    registrations,
+}: {
+    provider: Provider;
+    registrations: Registration[];
+}) {
+    const mine = registrations.filter((row) => row.provider === provider.key);
+
+    return (
+        <SettingsPanel
+            as="section"
+            id={`accounts-keys-${provider.key}`}
+            title={provider.name}
+            description={__(
+                'Registered automatically on each server. Teme makes its app on a server the first time an account connects there, so there is nothing to enter.',
+            )}
+        >
+            {mine.length === 0 ? (
+                <p className="text-small text-ink-3">{__('No server yet.')}</p>
+            ) : (
+                <ul className="grid gap-2">
+                    {mine.map((row) => (
+                        <li
+                            key={row.server}
+                            className="flex flex-wrap items-center justify-between gap-2"
+                        >
+                            <span className="text-body text-ink">
+                                {row.server}
+                                <span className="text-small text-ink-3 ps-2">
+                                    {formatDate(row.registeredAt)}
+                                </span>
+                            </span>
+                            {row.inUse ? (
+                                <span className="text-small text-ink-3">
+                                    {__('An account uses it')}
+                                </span>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    data-test={`accounts-forget-${row.server}`}
+                                    onClick={() =>
+                                        router.delete(
+                                            ConnectedAccountsController.forget.url(
+                                                {
+                                                    provider: row.provider,
+                                                    server: row.server,
+                                                },
+                                            ),
+                                        )
+                                    }
+                                >
+                                    {__('Forget')}
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </SettingsPanel>
     );
 }
 
@@ -730,13 +805,21 @@ export default function ConnectedAccounts(props: Props) {
                         >
                             {__('App keys')}
                         </h2>
-                        {props.providers.map((provider) => (
-                            <AppKeys
-                                key={provider.key}
-                                provider={provider}
-                                callback={props.callback}
-                            />
-                        ))}
+                        {props.providers.map((provider) =>
+                            provider.registersItself ? (
+                                <RegisteredApps
+                                    key={provider.key}
+                                    provider={provider}
+                                    registrations={props.registrations}
+                                />
+                            ) : (
+                                <AppKeys
+                                    key={provider.key}
+                                    provider={provider}
+                                    callback={props.callback}
+                                />
+                            ),
+                        )}
                     </section>
                 </div>
 

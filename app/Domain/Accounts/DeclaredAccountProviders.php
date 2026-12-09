@@ -66,6 +66,8 @@ final class DeclaredAccountProviders
                 profileUrl: isset($profile['url']) ? (string) $profile['url'] : null,
                 profileLabel: isset($profile['label']) ? (string) $profile['label'] : null,
                 profileHandle: isset($profile['handle']) ? (string) $profile['handle'] : null,
+                registration: (string) ($item['registration'] ?? AccountProvider::KEYS),
+                registrationUrl: isset($item['registrationUrl']) ? (string) $item['registrationUrl'] : null,
                 owner: $manifest->code(),
             );
         }
@@ -141,6 +143,16 @@ final class DeclaredAccountProviders
                 }
             } elseif (! self::addressIsRight($provider['apiBase'] ?? null, false)) {
                 $errors[] = __('An account provider without serverField needs an apiBase: the https address its requests go to.');
+            }
+
+            $registration = $provider['registration'] ?? AccountProvider::KEYS;
+
+            if (! in_array($registration, [AccountProvider::KEYS, AccountProvider::DYNAMIC], true)) {
+                $errors[] = __('An account provider’s registration is keys or dynamic.');
+            } elseif ($registration === AccountProvider::DYNAMIC && ! self::addressIsRight($provider['registrationUrl'] ?? null, $onServer)) {
+                $errors[] = __('An account provider with dynamic registration needs a registrationUrl in the same form as its tokenUrl.');
+            } elseif ($registration === AccountProvider::KEYS && array_key_exists('registrationUrl', $provider)) {
+                $errors[] = __('An account provider has a registrationUrl only with dynamic registration.');
             }
 
             if ($profile !== null) {

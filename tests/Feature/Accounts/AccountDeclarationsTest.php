@@ -151,3 +151,12 @@ it('keeps accounts of a plugin’s provider apart from Teme’s by provider key'
 
     expect(ConnectedAccount::query()->where('provider', 'example-social')->count())->toBe(1);
 });
+
+it('accepts dynamic registration only with an address to register at', function (): void {
+    $dynamic = [...$this->provider, 'registration' => 'dynamic', 'registrationUrl' => 'https://social.example.com/register'];
+
+    expect(DeclaredAccountProviders::errors([$dynamic]))->toBe([])
+        ->and(DeclaredAccountProviders::errors([[...$this->provider, 'registration' => 'dynamic']]))->not->toBe([])
+        ->and(DeclaredAccountProviders::errors([[...$this->provider, 'registrationUrl' => 'https://social.example.com/register']]))->not->toBe([])
+        ->and(DeclaredAccountProviders::errors([[...$this->provider, 'registration' => 'sometimes']]))->not->toBe([]);
+});

@@ -154,24 +154,27 @@ it('writes nothing when the person who disconnects may not', function (): void {
 });
 
 it('keeps the site’s app keys with the secret encrypted, keeping the old secret when none is sent', function (): void {
+    useKeysProvider();
     DB::table('account_app_keys')->delete();
 
-    app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('mastodon', 'id-1', 'secret-1', (string) $this->admin->id));
+    app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('example-social', 'id-1', 'secret-1', (string) $this->admin->id));
     $row = DB::table('account_app_keys')->first();
 
     expect($row->client_id)->toBe('id-1')
         ->and($row->client_secret)->not->toContain('secret-1');
 
-    app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('mastodon', 'id-2', null, (string) $this->admin->id));
+    app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('example-social', 'id-2', null, (string) $this->admin->id));
 
     expect(DB::table('account_app_keys')->value('client_id'))->toBe('id-2')
-        ->and(AccountAppKey::query()->find('mastodon')->client_secret)->toBe('secret-1');
+        ->and(AccountAppKey::query()->find('example-social')->client_secret)->toBe('secret-1');
 });
 
 it('writes no app keys when the person may not, or the provider is unknown', function (): void {
+    useKeysProvider();
     DB::table('account_app_keys')->delete();
 
-    expect(fn () => app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('mastodon', 'id-1', 's', (string) $this->writer->id)))->toThrow(AuthorizationException::class)
+    expect(fn () => app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('example-social', 'id-1', 's', (string) $this->writer->id)))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('mastodon', 'id-1', 's', (string) $this->admin->id)))->toThrow(ValidationException::class)
         ->and(fn () => app(SaveAccountAppKeys::class)->execute(new SaveAccountAppKeysInput('nowhere', 'id-1', 's', (string) $this->admin->id)))->toThrow(ValidationException::class)
         ->and(DB::table('account_app_keys')->count())->toBe(0);
 });

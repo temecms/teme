@@ -24,6 +24,12 @@ final readonly class AccountProvider
     /** The same, with a proof key, so the secret is optional. */
     public const string OAUTH2_PKCE = 'oauth2-pkce';
 
+    /** The site owner keeps the app's client id and secret under App keys. */
+    public const string KEYS = 'keys';
+
+    /** Teme registers the app on the service itself, once for each server. */
+    public const string DYNAMIC = 'dynamic';
+
     /** What `core` owns. */
     public const string CORE = 'core';
 
@@ -40,6 +46,9 @@ final readonly class AccountProvider
      * @param  string|null  $profileUrl  who is signed in, asked once after connecting: absolute, or a path on the server
      * @param  string|null  $profileLabel  a template over that answer for the account's name, such as {display_name}
      * @param  string|null  $profileHandle  a template for its handle, such as @{acct}@{server}
+     * @param  string  $registration  KEYS, or DYNAMIC when Teme registers its app on the service itself
+     * @param  string|null  $registrationUrl  where an app is registered: absolute, or a path on the server
+     * @param  bool  $registrationForm  whether the registration is sent as a form (Mastodon's own) rather than as JSON (RFC 7591)
      * @param  string  $owner  CORE, or the plugin's code that declared it
      */
     public function __construct(
@@ -55,8 +64,27 @@ final readonly class AccountProvider
         public ?string $profileUrl = null,
         public ?string $profileLabel = null,
         public ?string $profileHandle = null,
+        public string $registration = self::KEYS,
+        public ?string $registrationUrl = null,
+        public bool $registrationForm = false,
         public string $owner = self::CORE,
     ) {}
+
+    /**
+     * Whether Teme registers its own app on the service.
+     */
+    public function registersItself(): bool
+    {
+        return $this->registration === self::DYNAMIC && $this->registrationUrl !== null;
+    }
+
+    /**
+     * The address where an app is registered on this server.
+     */
+    public function registrationFor(?string $server): string
+    {
+        return $this->resolve((string) $this->registrationUrl, $server);
+    }
 
     /**
      * Whether the sign-in uses a proof key.

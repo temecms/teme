@@ -3,7 +3,7 @@
 /**
  * The routes of Settings › Connected accounts, where accounts on other
  * services are connected, signed in again, disconnected, and the site's own
- * app keys kept.
+ * app keys kept, or the apps Teme registered on a server forgotten.
  *
  * @package Teme
  * @since   next
@@ -23,6 +23,10 @@ Route::middleware('can:settings.accounts.manage')->group(function (): void {
     Route::put('settings/connected_accounts/keys/{provider}', [ConnectedAccountsController::class, 'keys'])
         ->where('provider', '[a-z][a-z0-9-]{1,31}')
         ->name('settings.accounts.keys');
+    Route::delete('settings/connected_accounts/registrations/{provider}/{server}', [ConnectedAccountsController::class, 'forget'])
+        ->where('provider', '[a-z][a-z0-9-]{1,31}')
+        ->where('server', '[A-Za-z0-9.-]{1,253}')
+        ->name('settings.accounts.forget');
     Route::post('settings/connected_accounts/{account}/reconnect', [ConnectedAccountsController::class, 'reconnect'])
         ->where('account', '[0-9A-Za-z]{26}')
         ->middleware('throttle:20,1')

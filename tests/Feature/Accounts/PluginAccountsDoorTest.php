@@ -121,7 +121,7 @@ it('renews the keys once when the service answers 401 and sends the request agai
     {
         public function all(): array
         {
-            return ['mastodon' => new AccountProvider('mastodon', 'Mastodon', 'oauth2', '/oauth/authorize', '/oauth/token', ['write:statuses'], refresh: true, serverField: true)];
+            return ['mastodon' => new AccountProvider('mastodon', 'Mastodon', 'oauth2', '/oauth/authorize', '/oauth/token', ['write:statuses'], refresh: true, serverField: true, registration: 'dynamic', registrationUrl: '/api/v1/apps')];
         }
     });
     ($this->poster)();

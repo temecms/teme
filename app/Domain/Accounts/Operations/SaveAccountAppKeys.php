@@ -45,8 +45,12 @@ final class SaveAccountAppKeys extends BaseOperation implements RequiresElevatio
         /** @var SaveAccountAppKeysInput $input */
         $problems = [];
 
-        if ($this->providers->find($input->provider) === null) {
+        $provider = $this->providers->find($input->provider);
+
+        if ($provider === null) {
             $problems['provider'] = __('Teme doesn’t know that network.');
+        } elseif ($provider->registersItself()) {
+            $problems['provider'] = __('Teme registers its own app on each :provider server, so there are no keys to keep.', ['provider' => $provider->name]);
         }
 
         $id = trim($input->clientId);

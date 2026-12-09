@@ -16,13 +16,18 @@ declare(strict_types=1);
 namespace App\Http\Admin\Settings;
 
 use App\Domain\Accounts\AccountAuthorizations;
+use App\Domain\Accounts\AccountProviders;
 use App\Domain\Accounts\Operations\ConnectAccount;
 use App\Domain\Accounts\Operations\DisconnectAccount;
+use App\Domain\Accounts\Operations\ForgetAccountApp;
 use App\Domain\Accounts\Operations\Input\ConnectAccountInput;
 use App\Domain\Accounts\Operations\Input\DisconnectAccountInput;
+use App\Domain\Accounts\Operations\Input\ForgetAccountAppInput;
 use App\Domain\Accounts\Operations\Input\ReconnectAccountInput;
+use App\Domain\Accounts\Operations\Input\RegisterAccountAppInput;
 use App\Domain\Accounts\Operations\Input\SaveAccountAppKeysInput;
 use App\Domain\Accounts\Operations\ReconnectAccount;
+use App\Domain\Accounts\Operations\RegisterAccountApp;
 use App\Domain\Accounts\Operations\SaveAccountAppKeys;
 use App\Domain\Accounts\Queries\ConnectedAccountsScreen;
 use App\Http\Controllers\Controller;
@@ -44,18 +49,22 @@ final class ConnectedAccountsController extends Controller
     /**
      * Sends the person to the service's sign-in page.
      */
-    public function connect(Request $request, AccountAuthorizations $authorizations): BaseResponse
+    public function connect(Request $request, AccountAuthorizations $authorizations, RegisterAccountApp $register): BaseResponse
     {
         $request->validate(['provider' => ['required', 'string', 'max:32'], 'server' => ['nullable', 'string', 'max:253']]);
 
-        $address = $authorizations->begin($request->session(), (string) $request->input('provider'), $request->input('server'), null, route('settings.accounts.callback'));
+        $provider = (string) $request->input('provider');
+        $this->ensureApp($provider, $request->input('server'), $request, $register);
+
+        $address = $authorizations->begin($request->session(), $provider, $request->input('server'), null, route('settings.accounts.callback'));
 
         return Inertia::location($address);
     }
 
-    public function reconnect(Request $request, string $account, AccountAuthorizations $authorizations): BaseResponse
+    public function reconnect(Request $request, string $account, AccountAuthorizations $authorizations, RegisterAccountApp $register): BaseResponse
     {
         $row = $authorizations->accountToSignInAgain($account);
+        $this->ensureApp($row['provider'], $row['server'], $request, $register);
 
         $address = $authorizations->begin($request->session(), $row['provider'], $row['server'], $account, route('settings.accounts.callback'));
 
@@ -66,7 +75,7 @@ final class ConnectedAccountsController extends Controller
      * Where the service sends the person back: connects or reconnects, or says
      * why nothing changed.
      */
-    public function callback(Request $request, AccountAuthorizations $authorizations, ConnectAccount $connect, ReconnectAccount $reconnect): RedirectResponse
+    public function callback(Request $request, AccountAuthorizations $authorizations, ConnectAccount $connect, ReconnectAccount $reconnect, ForgetAccountApp $forget): RedirectResponse
     {
         $pending = $authorizations->take($request->session());
         $actor = (string) $request->user()?->getAuthIdentifier();
@@ -88,12 +97,35 @@ final class ConnectedAccountsController extends Controller
                 ? $reconnect->execute(new ReconnectAccountInput($code, $state, $pending, $redirectUri, $actor))
                 : $connect->execute(new ConnectAccountInput($code, $state, $pending, $redirectUri, $actor));
         } catch (ValidationException $refused) {
+            // The server didn't know Teme's app: forget it, so connecting again registers a new one.
+            if (array_key_exists('app', $refused->errors()) && $pending !== null && $pending['server'] !== null) {
+                $forget->execute(new ForgetAccountAppInput($pending['provider'], $pending['server'], $actor, true));
+            }
+
             Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
 
             return to_route('settings.accounts');
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Connected as :handle', ['handle' => $account->handle])]);
+
+        return to_route('settings.accounts');
+    }
+
+    /**
+     * Forgets the app Teme registered on one server, while no account uses it.
+     */
+    public function forget(Request $request, string $provider, string $server, ForgetAccountApp $forget): RedirectResponse
+    {
+        try {
+            $forget->execute(new ForgetAccountAppInput($provider, strtolower($server), (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+
+            return to_route('settings.accounts');
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Forgotten. Teme registers again the next time an account connects there.')]);
 
         return to_route('settings.accounts');
     }
@@ -127,5 +159,27 @@ final class ConnectedAccountsController extends Controller
         $save->execute($input);
 
         return response()->json(['saved' => true], 200, ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Where the service registers apps on request, makes sure Teme's app is
+     * on the person's server before the person is sent to sign in.
+     */
+    private function ensureApp(string $provider, ?string $server, Request $request, RegisterAccountApp $register): void
+    {
+        $declared = app(AccountProviders::class)->find($provider);
+
+        if ($declared === null || ! $declared->registersItself()) {
+            return;
+        }
+
+        $register->execute(new RegisterAccountAppInput(
+            provider: $provider,
+            server: $server,
+            clientName: (string) config('app.name', 'Teme'),
+            redirectUri: route('settings.accounts.callback'),
+            website: url('/'),
+            actorId: (string) $request->user()?->getAuthIdentifier(),
+        ));
     }
 }

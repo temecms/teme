@@ -67,6 +67,43 @@ final readonly class AccountClient
     }
 
     /**
+     * Registers Teme's app on the server, and returns the client id and the
+     * secret the service gives (an empty secret when it gives none).
+     *
+     * @return array{client_id: string, client_secret: string}
+     *
+     * @throws AccountRefusedByService when the service refuses or gives no usable answer
+     */
+    public function register(AccountProvider $provider, ?string $server, string $clientName, string $redirectUri, string $website): array
+    {
+        $address = $provider->registrationFor($server);
+        $scopes = implode(' ', $provider->scopes);
+
+        try {
+            $http = $this->http($address);
+
+            if ($provider->registrationForm) {
+                $answer = $http->postForm($address, ['client_name' => $clientName, 'redirect_uris' => $redirectUri, 'scopes' => $scopes, 'website' => $website], ['Accept' => 'application/json'], 10);
+            } else {
+                $body = json_encode(['client_name' => $clientName, 'redirect_uris' => [$redirectUri], 'scope' => $scopes, 'client_uri' => $website, 'grant_types' => ['authorization_code', 'refresh_token'], 'response_types' => ['code']], JSON_THROW_ON_ERROR);
+                $answer = $http->postRaw($address, $body, 'application/json', ['Accept' => 'application/json'], 10);
+            }
+        } catch (HostRefused|RequestFailed|JsonException $failure) {
+            throw new AccountRefusedByService($failure->getMessage());
+        }
+
+        $made = $answer->status >= 200 && $answer->status < 300 ? $this->decode($answer) : null;
+        $id = is_array($made) ? ($made['client_id'] ?? null) : null;
+        $secret = is_array($made) ? ($made['client_secret'] ?? '') : '';
+
+        if (! is_string($id) || $id === '' || ! is_string($secret)) {
+            throw new AccountRefusedByService(__(':provider didn’t register Teme’s app.', ['provider' => $provider->name]));
+        }
+
+        return ['client_id' => $id, 'client_secret' => $secret];
+    }
+
+    /**
      * Who is signed in, as the provider's profile templates name them; the
      * provider's own name and no handle when it declares no profile.
      *
@@ -133,7 +170,10 @@ final readonly class AccountClient
         $final = $answer->status >= 400 && $answer->status < 500;
 
         if ($answer->status < 200 || $answer->status >= 300) {
-            throw new AccountRefusedByService(__(':provider didn’t accept the sign-in.', ['provider' => $provider->name]), $final);
+            $said = $final ? $this->decode($answer) : null;
+            $unknown = is_array($said) && ($said['error'] ?? null) === 'invalid_client';
+
+            throw new AccountRefusedByService(__(':provider didn’t accept the sign-in.', ['provider' => $provider->name]), $final, $unknown);
         }
 
         $keys = $this->decode($answer);

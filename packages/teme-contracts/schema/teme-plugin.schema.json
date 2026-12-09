@@ -2143,6 +2143,15 @@
                                 "maxLength": 300,
                                 "description": "Where requests go when there is no server: an https address."
                             },
+                            "registration": {
+                                "enum": ["keys", "dynamic"],
+                                "description": "keys: the site owner makes the app on the service and keeps its client id and secret under App keys. dynamic: Teme registers its app on the service itself (OAuth dynamic client registration), once for each server, and keeps what it is given."
+                            },
+                            "registrationUrl": {
+                                "type": "string",
+                                "maxLength": 300,
+                                "description": "Where Teme registers its app, with registration dynamic: in the same form as tokenUrl."
+                            },
                             "profile": {
                                 "type": "object",
                                 "required": ["url", "label", "handle"],

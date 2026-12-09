@@ -64,6 +64,18 @@ return new class extends Migration
             $table->timestampsTz();
         });
 
+        // A service that registers apps on request (Mastodon): one app per
+        // server, made by Teme the first time an account connects there.
+        Schema::create('account_app_registrations', function (Blueprint $table): void {
+            $table->id();
+            $table->string('provider', 32);
+            $table->string('server', 253);
+            $table->text('client_id');
+            $table->text('client_secret');
+            $table->timestampTz('registered_at');
+            $table->unique(['provider', 'server']);
+        });
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         Permission::findOrCreate('settings.accounts.manage');
         Role::query()->where('name', 'administrator')->first()?->givePermissionTo('settings.accounts.manage');
@@ -74,6 +86,7 @@ return new class extends Migration
     {
         // The permission stays, as in the earlier permission migrations:
         // RoleSeeder makes the same row on a fresh install.
+        Schema::dropIfExists('account_app_registrations');
         Schema::dropIfExists('account_app_keys');
         Schema::dropIfExists('connected_accounts');
     }

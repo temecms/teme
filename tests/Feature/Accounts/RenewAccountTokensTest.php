@@ -27,7 +27,7 @@ beforeEach(function (): void {
     {
         public function all(): array
         {
-            return ['mastodon' => new AccountProvider('mastodon', 'Mastodon', 'oauth2', '/oauth/authorize', '/oauth/token', ['read:accounts'], refresh: true, serverField: true)];
+            return ['mastodon' => new AccountProvider('mastodon', 'Mastodon', 'oauth2', '/oauth/authorize', '/oauth/token', ['read:accounts'], refresh: true, serverField: true, registration: 'dynamic', registrationUrl: '/api/v1/apps')];
         }
     });
     setAppKeys();
