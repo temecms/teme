@@ -86,6 +86,7 @@ final class ThemesController extends Controller
         return Inertia::render('themes/settings', [
             ...$data,
             'regions' => $regions->forTheme($theme),
+            'previewPages' => $screen->previewPages(),
             'canEditRegions' => $request->user()?->can('regions.manage') === true,
             // What a switch away from the active theme hides: its own cards.
             'hiddenCards' => $current === null ? [] : $notes->hiddenByLeaving($current),
@@ -183,11 +184,17 @@ final class ThemesController extends Controller
      */
     public function previewLink(Request $request, DesignScreen $screen, CreateDesignPreview $create): JsonResponse
     {
-        $section = $request->validate(['section' => ['required', 'string', Rule::in(Setting::FIELDSETS)]])['section'];
+        $given = $request->validate([
+            'section' => ['required_without:path', 'nullable', 'string', Rule::in(Setting::FIELDSETS)],
+            // Checked as a site-relative address by the operation.
+            'path' => ['required_without:section', 'nullable', 'string', 'max:2000'],
+            'embed' => ['sometimes', 'boolean'],
+        ]);
 
         return response()->json(['url' => $create->execute(new CreateDesignPreviewInput(
-            path: $screen->previewPath($section),
+            path: $given['path'] ?? $screen->previewPath($given['section']),
             actorId: (string) $request->user()?->getAuthIdentifier(),
+            embed: (bool) ($given['embed'] ?? false),
         ))]);
     }
 

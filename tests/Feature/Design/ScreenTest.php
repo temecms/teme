@@ -62,6 +62,44 @@ it('previews an article at its own address, and the link opens there', function 
     addrGet($url)->assertOk()->assertSee('Previewing unpublished design changes');
 });
 
+it('returns a preview link for a site-relative path, and refuses any other address', function (): void {
+    addrPublished($this->admin, 'A story');
+
+    $url = $this->actingAs($this->admin)
+        ->postJson('/admin/themes/preview-link', ['path' => '/a-story/'])
+        ->assertOk()
+        ->json('url');
+
+    expect(parse_url($url, PHP_URL_PATH))->toBe('/a-story/');
+    addrGet($url)->assertOk()->assertSee('Previewing unpublished design changes');
+
+    $this->actingAs($this->admin)->postJson('/admin/themes/preview-link', ['path' => 'https://evil.example/'])->assertUnprocessable();
+    $this->actingAs($this->admin)->postJson('/admin/themes/preview-link', ['path' => '//evil.example/'])->assertUnprocessable();
+    $this->actingAs($this->admin)->postJson('/admin/themes/preview-link', [])->assertUnprocessable();
+});
+
+it('returns an embedded link that the page opens without its preview bar, and still checks the signature', function (): void {
+    $url = $this->actingAs($this->admin)
+        ->postJson('/admin/themes/preview-link', ['path' => '/', 'embed' => true])
+        ->assertOk()
+        ->json('url');
+
+    expect($url)->toContain('teme_embed=1');
+    addrGet($url)->assertOk()->assertDontSee('Previewing unpublished design changes')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    addrGet(str_replace('signature=', 'signature=0', $url))->assertForbidden();
+});
+
+it('lists the pages the preview can show: the home page, an article and an archive', function (): void {
+    addrPublished($this->admin, 'A story');
+
+    $this->actingAs($this->admin)->get('/admin/themes/good/settings')->assertInertia(fn (Assert $page) => $page
+        ->where('previewPages.0.key', 'site')
+        ->where('previewPages.0.path', '/')
+        ->where('previewPages.1.key', 'content')
+        ->where('previewPages.1.path', '/a-story/')
+        ->where('previewPages.2.key', 'archive'));
+});
+
 it('refuses the screen to editors', function (): void {
     $editor = User::factory()->create()->assignRole('editor');
 

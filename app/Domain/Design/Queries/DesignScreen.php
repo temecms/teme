@@ -158,6 +158,24 @@ final readonly class DesignScreen
     }
 
     /**
+     * The pages the live preview can show, for its page chooser: the home
+     * page, the newest article and an archive, each with its site-relative
+     * address, as previewPath() gives it.
+     *
+     * @since next
+     *
+     * @return list<array{key: string, label: string, path: string}>
+     */
+    public function previewPages(): array
+    {
+        return [
+            ['key' => 'site', 'label' => __('Home'), 'path' => $this->previewPath('site')],
+            ['key' => 'content', 'label' => __('An article'), 'path' => $this->previewPath('content')],
+            ['key' => 'archive', 'label' => __('An archive'), 'path' => $this->previewPath('archive')],
+        ];
+    }
+
+    /**
      * The file and type of the screenshot a theme declares, installed with
      * this code, usable or not; or null unless the declared path passes the
      * manifest's check, resolves inside the theme's own folder, and holds the

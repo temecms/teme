@@ -40,7 +40,7 @@ final class DesignPreviewLink
     {
         $previewing = $request->query->has(CreateDesignPreview::PARAMETER);
 
-        if ($previewing && ! URL::hasValidSignature($request)) {
+        if ($previewing && ! URL::hasValidSignature($request, true, [CreateDesignPreview::EMBED])) {
             $this->switchTo(false);
 
             throw new HttpException(403, 'This preview link has expired.', headers: self::PRIVATE_HEADERS);
