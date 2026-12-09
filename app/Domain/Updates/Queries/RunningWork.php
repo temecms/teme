@@ -38,6 +38,7 @@ use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Media\Jobs\RegenerateMediaCopiesBatch;
 use App\Domain\Media\MediaRegenerationJobKind;
 use App\Domain\Notices\NoticeMail;
+use App\Domain\Plugins\ImportedBlocks\ImportedBlockConversionJobKind;
 use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Privacy\Notifications\PersonalDataErased;
 use App\Domain\Privacy\Notifications\PersonalDataExported;
@@ -60,6 +61,7 @@ final readonly class RunningWork
         SubtreeJobKind::KEY => 'addresses',
         ActivityHandlerJobKind::KEY => 'fediverse',
         PluginJobKind::KEY => 'plugins',
+        ImportedBlockConversionJobKind::KEY => 'plugins',
         MediaRegenerationJobKind::KEY => 'media',
     ];
 

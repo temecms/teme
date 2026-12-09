@@ -1,3 +1,4 @@
+import type { ImportedBlockRow } from '@/types/plugins';
 import type { JobRow } from '@/types/jobs';
 
 /** A site Teme imports from, as Tools › Import lists it. */
@@ -361,6 +362,8 @@ export type ImportTimeline = {
 };
 
 export type ImportShowPage = {
+    /** Imported blocks a running plugin can take over, and how converting them goes. */
+    importedBlocks?: ImportedBlockRow[];
     site: ImportSite;
     step: ImportStep;
     run: ImportRunView | null;

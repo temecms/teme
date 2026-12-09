@@ -1,0 +1,4 @@
+{"type":"doc","content":[
+  {"type":"paragraph","content":[{"type":"text","text":"Before the block."}]},
+  {"type":"imported-block","attrs":{"id":"01K6A0D1000000000000000MB1","kind":"shortcode","name":"ad_inserter","plugin":null,"settings":{"block":"3","align":"center","link":"teme:content/01k5z9p2qh7n3x4c8v6b0m1a01"},"original":"[ad_inserter block=\"3\" align=center link=\"https://old.example/ferries\"]"}}
+]}

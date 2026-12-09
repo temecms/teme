@@ -19,6 +19,7 @@ use App\Domain\Extensions\ExtensionsAccess;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
 use App\Domain\Plugins\FoundPlugin;
+use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockConversionCards;
 use App\Domain\Plugins\Operations\ApplyImportedStages;
 use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
@@ -67,6 +68,8 @@ final class PluginsController extends Controller
             ],
             // Installing from the admin (I-211), for whoever may.
             'extensions' => $request->user()?->can(ExtensionsAccess::INSTALL) === true ? $extensions->data() : null,
+            // Imported blocks a running plugin can take over, and how converting them goes (issue 970).
+            'importedBlocks' => fn (): array => $request->user() === null ? [] : app(ImportedBlockConversionCards::class)->for($request->user()),
         ]));
     }
 

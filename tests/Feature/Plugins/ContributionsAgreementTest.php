@@ -29,6 +29,9 @@ it('gives the schema’s verdict and the validator’s alike', function (string 
     'an unknown icon' => ['{"admin":[{"surface":"tools","id":"open","label":"Open","icon":"skull","to":"settings"}]}', false],
     'plain http' => ['{"admin":[{"surface":"tools","id":"open","label":"Open","to":"http://sync.example"}]}', false],
     'something Teme doesn’t offer' => ['{"widgets":[]}', false],
+    'a shortcode taken over by a card allowed in articles' => ['{"cards":[{"id":"slot","label":"Ad slot","description":"One ad.","places":["regions","articles"],"fields":[]}],"importedBlocks":[{"kind":"shortcode","name":"ad_inserter","card":"slot"}]}', true],
+    'a card place that is not one' => ['{"cards":[{"id":"slot","label":"Ad slot","description":"One ad.","places":["footer"],"fields":[]}]}', false],
+    'a taken-over kind that is not one' => ['{"cards":[{"id":"slot","label":"Ad slot","description":"One ad.","places":["articles"],"fields":[]}],"importedBlocks":[{"kind":"widget","name":"ad_inserter","card":"slot"}]}', false],
 ]);
 
 it('says why, in its own words, for each refusal the schema already made', function (array $contributes, string $words): void {

@@ -21,6 +21,7 @@ use App\Domain\Import\Source\SourceRefused;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Media\Downloads\FileDownloader;
+use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockConversionCards;
 use App\Domain\Plugins\Readers\ImportReaderOffer;
 use App\Domain\Plugins\Readers\ImportReaders;
 use App\Domain\Support\Network\AddressRefused;
@@ -86,6 +87,8 @@ final class ImportScreenController extends Controller
             'rememberedHosts' => $rememberedHosts,
             'siteTimezone' => $settings->string('general', 'timezone'),
             'maxFileMb' => max(1, (int) config('teme.import.max_file_mb')),
+            // Imported blocks a running plugin can take over, and how converting them goes (issue 970).
+            'importedBlocks' => fn (): array => $request->user() === null ? [] : app(ImportedBlockConversionCards::class)->for($request->user()),
             // The site's uploads copy, and the largest one the browser may send.
             'uploadsCopy' => $copies->forSource($source),
             'maxUploadsMb' => max(1, (int) config('teme.import.max_uploads_mb')),

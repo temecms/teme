@@ -42,6 +42,7 @@ use App\Http\Admin\Contents\ContentEditorController;
 use App\Http\Admin\Contents\ContentListController;
 use App\Http\Admin\Contents\ContentPreviewController;
 use App\Http\Admin\Contents\ContentTreeController;
+use App\Http\Admin\Contents\ConvertImportedBlockController;
 use App\Http\Admin\Contents\EditorPanelController;
 use App\Http\Admin\Contents\ItemChoicesController;
 use App\Http\Admin\Contents\LinkChoicesController;
@@ -59,6 +60,7 @@ use App\Http\Admin\Dashboard\DashboardController;
 use App\Http\Admin\Dashboard\QuickDraftController;
 use App\Http\Admin\Dev\CatalogueController;
 use App\Http\Admin\ExtensionsController;
+use App\Http\Admin\ImportedBlocksController;
 use App\Http\Admin\InboxController;
 use App\Http\Admin\Media\ImportImageController;
 use App\Http\Admin\Media\MediaCopiesController;
@@ -255,6 +257,16 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{code}/disable', [PluginsController::class, 'disable'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('disable');
+                // Convert all for the blocks an import kept, and its Stop and Carry on (issue 970).
+                Route::post('{code}/imported-blocks/convert', [ImportedBlocksController::class, 'convert'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('imported-blocks.convert');
+                Route::post('{code}/imported-blocks/stop', [ImportedBlocksController::class, 'stop'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('imported-blocks.stop');
+                Route::post('{code}/imported-blocks/resume', [ImportedBlocksController::class, 'resume'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('imported-blocks.resume');
                 Route::post('{code}/actions/{action}', [PluginActionController::class, 'run'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->where('action', '[a-z][a-z0-9-]{1,39}')
@@ -525,6 +537,10 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->middleware('can:regions.manage')
             ->where(['card' => '[a-z0-9][a-z0-9-]*:[a-z][a-z0-9-]*', 'field' => '[a-z][a-z0-9_]*'])
             ->name('content.card-choices');
+        // An imported plugin block's Convert button: the card its plugin makes of it, read only (docs/guides/developers/plugins/import.md).
+        Route::post('content/{content}/imported-blocks/convert', ConvertImportedBlockController::class)
+            ->middleware('throttle:editor-panels')
+            ->name('content.imported-blocks.convert');
         // A plugin's panel in the editor: what it shows, its actions, and the person's use of its suggestions.
         Route::get('content/{content}/panels/{code}/{panel}', [EditorPanelController::class, 'show'])->name('content.panels.show');
         Route::post('content/{content}/panels/{code}/{panel}/actions/{action}', [EditorPanelController::class, 'action'])->middleware('throttle:editor-panels')->name('content.panels.actions');

@@ -30,6 +30,7 @@ use App\Domain\Plugins\Doors\ImportWindow;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\Images\ImageServices;
+use App\Domain\Plugins\ImportedBlocks\ImportedBlockConversionJobKind;
 use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginLoader;
@@ -102,7 +103,7 @@ final class PluginServiceProvider extends ServiceProvider
         // Over NavigationServiceProvider's binding: this provider registers last.
         $this->app->bind(StatusFaults::class, RecordedStatusFaults::class);
 
-        $this->app->tag([PluginJobKind::class], JobKinds::TAG);
+        $this->app->tag([PluginJobKind::class, ImportedBlockConversionJobKind::class], JobKinds::TAG);
 
         // Plugins' head tags, structured data and sitemaps (docs/guides/developers/plugins/seo.md).
         $this->app->tag([PluginHead::class], DocumentMeta::CONTRIBUTORS);

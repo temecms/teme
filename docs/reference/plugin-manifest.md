@@ -97,6 +97,7 @@
 | `contributes.cards[].description` | string | yes | One sentence on what the card shows. |  |
 | `contributes.cards[].icon` | string | no | A Lucide icon's name, as core's cards use; a square when it isn't one the editor knows. | ^[a-z][a-z0-9-]{1,40}$ |
 | `contributes.cards[].keywords` | array | no | Words Add card also finds the card by. |  |
+| `contributes.cards[].places` | array | no | Where the card may be put: a theme's regions, an article's body, or both. Defaults to regions. | "regions", "articles" |
 | `contributes.cards[].fields` | array | no | The card's fields, declared as settings are, without secret, code and repeater, and with choice: options the plugin's OffersCardChoices gives while the card is filled in. |  |
 | `contributes.cards[].fields[].key` | string | yes | The field's key. | ^[a-z][a-z0-9_]{1,40}$ |
 | `contributes.cards[].fields[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "color", "person", "term", "type", "choice" |
@@ -251,6 +252,10 @@
 | `contributes.mediaSources[].id` | string | yes | The source's ID, which HasMediaSources::mediaSource() receives. | ^[a-z][a-z0-9-]{0,39}$ |
 | `contributes.mediaSources[].label` | string | yes | The tab's name in the media picker. |  |
 | `contributes.mediaSources[].icon` | string | no | A lower-case icon name for the tab, such as photo. | ^[a-z][a-z0-9-]{0,29}$ |
+| `contributes.importedBlocks` | array | no | Blocks and shortcodes of an old WordPress site the plugin can take over once an import has kept them with their settings; the plugin implements ConvertsImportedBlocks. Each becomes one of the plugin's own cards, which must be allowed in articles. |  |
+| `contributes.importedBlocks[].kind` | enum | yes | Whether it was a block or a shortcode. | "block", "shortcode" |
+| `contributes.importedBlocks[].name` | string | yes | The block's name with its namespace, such as stackable/notification, or the shortcode's, such as ad_inserter. |  |
+| `contributes.importedBlocks[].card` | string | yes | The id of one of the plugin's own cards, with articles in its places, that it becomes. | ^[a-z][a-z0-9-]{1,40}$ |
 | `contributes.commands` | array | no | Console commands the plugin adds to php artisan while it is enabled; the plugin implements HasCommands. Each name starts with the plugin's code and a colon. |  |
 | `contributes.commands[].name` | string | yes | The command's name, starting with the plugin's code and a colon, such as sharely:resend. | ^[a-z0-9][a-z0-9-]{1,39}:[a-z][a-z0-9-]{0,31}(?::[a-z][a-z0-9-]{0,31}){0,2}$ |
 | `contributes.commands[].description` | string | yes | One line saying what the command does, as php artisan list shows it. |  |
@@ -295,6 +300,8 @@
 | `contributes.area.purges` | array | no | What core purges after a write that changed something. | "insertions", "page-insertions" |
 | `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |
+| `contributes.area.records[].transfer` | object | no | Lets the record's values go to and come from a settings file with the settings, when the plugin answers TransfersRecords (docs/guides/developers/plugins/settings.md). Key names one field of the record, other than a secret, whose value identifies the record in the file. |  |
+| `contributes.area.records[].transfer.key` | string | yes |  | ^[a-z][a-z0-9_]{0,39}$ |
 | `contributes.homePanels` | array | no | Panels on the admin's Home, each built from one page's blocks of the plugin's area; shown to people with the area's permission. |  |
 | `contributes.homePanels[].id` | string | yes |  | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.homePanels[].title` | string | yes | The panel's heading on Home. |  |

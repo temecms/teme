@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Seo;
 
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
+use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
 use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\ManifestText;
 use App\Domain\Plugins\PluginKeys;
@@ -155,7 +156,7 @@ final class SeoDeclarations
         }
 
         // Shown with these, where the Plugins screen and teme:plugins:enable read them.
-        return [...$lines, ...ImageServiceDeclaration::consentWords($manifest, $agreed)];
+        return [...$lines, ...ImageServiceDeclaration::consentWords($manifest, $agreed), ...DeclaredImportedBlocks::consentWords($manifest)];
     }
 
     /**

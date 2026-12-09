@@ -161,6 +161,23 @@ Since 0.1.0. Registered by `core`.
 
 Refers to: nothing.
 
+## `imported-block` — Imported plugin block
+
+A plugin’s block or shortcode from the old WordPress site, kept with its settings so a plugin can take it over. Readers see nothing. Only the importer adds one.
+
+Since 1.21.0. Registered by `core`.
+
+| Attribute | Rules | Default |
+|---|---|---|
+| `id` | required, string, regex:/^[0-9A-HJKMNP-TV-Z]{26}$/ | — |
+| `kind` | required, in:block,shortcode | — |
+| `name` | required, string, min:1, max:200 | — |
+| `plugin` | nullable, string, max:200 | — |
+| `settings` | array | `[]` |
+| `original` | nullable, string | — |
+
+Refers to: nothing.
+
 ## `site-code` — Custom HTML
 
 HTML of its own, such as one ad unit, with the hosts it connects to. Only administrators add, read or change its code; editors may move or remove it.
