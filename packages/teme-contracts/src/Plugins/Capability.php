@@ -170,4 +170,11 @@ enum Capability: string
 
     /** @since 1.20.0 */
     case ContentStatuses = 'content.statuses';
+
+    /**
+     * Draw its own screens in the admin, with its own React code, inside Teme's frame (issue 821).
+     *
+     * @since next
+     */
+    case AdminCode = 'admin.code';
 }
