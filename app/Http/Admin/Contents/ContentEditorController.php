@@ -40,6 +40,7 @@ use App\Domain\Contents\Queries\RevisionAuthor;
 use App\Domain\Contents\SaveWarnings;
 use App\Domain\Contents\Slugs;
 use App\Domain\Fields\FieldManifest;
+use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Media\Queries\MissingAltText;
 use App\Domain\Plugins\Editor\EditorPanels;
 use App\Domain\Plugins\Seo\PluginSearchFields;
@@ -58,7 +59,7 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class ContentEditorController extends Controller
 {
-    public function edit(Request $request, string $content, SettingsReader $settings, RegionScreens $regions, ItemDiscussion $discussion, EditorSearchAndSocial $seo, EditorAssistant $assistant, AuthorOptions $authorOptions, ContentTypeRegistry $types, EditorPanels $panels): Response
+    public function edit(Request $request, string $content, SettingsReader $settings, RegionScreens $regions, ItemDiscussion $discussion, EditorSearchAndSocial $seo, EditorAssistant $assistant, AuthorOptions $authorOptions, ContentTypeRegistry $types, EditorPanels $panels, FiguresReport $figures): Response
     {
         $userId = (string) $request->user()?->getAuthIdentifier();
         $session = EditorSession::for($content, $userId);
@@ -83,6 +84,8 @@ final class ContentEditorController extends Controller
             // Whether this person may read and change a Custom HTML card's code, and the host's switch; null outside region mode.
             'canManageSiteCode' => $region === null ? null : RegionCode::manages($request->user()),
             'siteCodeLocked' => $region === null ? null : SiteCode::disallowed(),
+            // The Views row of the Publish section: views over 7 and 30 days from the figures cache; null for a draft or with no source (issue 609).
+            'figures' => $session->status === 'published' && $region === null ? $figures->lineFor($content) : null,
             'siteUrl' => url('/'),
             // Every time the editor shows or asks for is on this clock, named.
             'siteTimezone' => $settings->string('general', 'timezone'),

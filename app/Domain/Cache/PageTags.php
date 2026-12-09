@@ -30,6 +30,9 @@ final class PageTags
     /** The design every page is drawn in: the theme, its settings, the accent and the menus in its places. */
     public const string THEME = 'theme';
 
+    /** Every list drawn in Most read order, which changes when the figures cache does (issue 609). */
+    public const string FIGURES = 'figures';
+
     /** The Discussion settings a thread is drawn by: how many conversations a page holds, how deep replies go, what the form asks (1.8b's D6). */
     public const string DISCUSSION = 'discussion';
 

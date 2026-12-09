@@ -206,4 +206,7 @@ enum Capability: string
      * @since 1.22.0
      */
     case SiteConsent = 'site.consent';
+
+    /** @since next */
+    case FiguresProvide = 'figures.provide';
 }

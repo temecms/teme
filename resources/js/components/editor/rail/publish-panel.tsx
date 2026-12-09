@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Check, Copy, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -238,6 +239,10 @@ export function PublishPanel({
     sticky: boolean | null;
     onChangeSticky: (on: boolean) => void;
 }) {
+    // Views over 7 and 30 days from the figures cache; null for a draft or with no source (issue 609).
+    const { figures } = usePage<{
+        figures: { week: number; month: number } | null;
+    }>().props;
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(slug);
     const [problem, setProblem] = useState<string | null>(null);
@@ -558,6 +563,18 @@ export function PublishPanel({
                             {publishedAt
                                 ? formatDateTime(publishedAt)
                                 : __('Not yet')}
+                        </span>
+                    </Row>
+                )}
+                {status === 'published' && figures !== null && (
+                    <Row label={__('Views')}>
+                        <span data-test="views-line">
+                            {figures.month === 0
+                                ? __('No views yet')
+                                : __(':week in 7 days · :month in 30', {
+                                      week: figures.week.toLocaleString(),
+                                      month: figures.month.toLocaleString(),
+                                  })}
                         </span>
                     </Row>
                 )}

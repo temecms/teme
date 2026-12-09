@@ -1,0 +1,15 @@
+{
+    "manifest": 1,
+    "name": "tests/figurer",
+    "code": "figurer",
+    "label": "Figurer",
+    "description": "A plugin the tests enable, which supplies views and visitors and counts hits itself.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Figurer\\Figurer",
+    "capabilities": ["figures.provide"],
+    "contributes": {
+        "provides": ["figures"],
+        "figures": { "beacon": true }
+    }
+}

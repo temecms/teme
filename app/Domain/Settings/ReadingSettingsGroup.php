@@ -19,6 +19,7 @@ namespace App\Domain\Settings;
 use App\Domain\Addresses\ListingTypes;
 use App\Domain\Cache\PageTags;
 use App\Domain\Feeds\FeedsSection;
+use App\Domain\Figures\ListSorts;
 use App\Domain\Types\ContentTypeRegistry;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsGroup;
@@ -48,6 +49,7 @@ final class ReadingSettingsGroup
                 Setting::multiselect(ListingTypes::SETTING, 'Types on the home page and in the main feed', 'The types whose newest items the home page lists (or the posts page, when the home page is a page) and the site’s main feed carries. An archive of a category, tag or other term lists every type filed under it, ticked or not.', '0.2.0', $options)
                     ->default(array_slice(array_keys($options), 0, 1)),
                 ...FeedsSection::readingSettings(),
+                ...ListSorts::readingSettings(),
             ],
             since: '0.1.0',
             cacheTags: [PageTags::SETTINGS],

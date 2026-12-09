@@ -23,8 +23,10 @@ use App\Domain\Dashboard\DashboardPanel;
 use App\Domain\Dashboard\DashboardPanelQuery;
 use App\Domain\Dashboard\DashboardRegistry;
 use App\Domain\Dashboard\MainType;
+use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Plugins\Area\HomePanelDeclaration;
 use App\Domain\Plugins\Area\PluginHomePanels;
+use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Preferences\Queries\PreferencesFor;
@@ -50,6 +52,7 @@ final readonly class Dashboard
         private PluginHomePanels $homePanels,
         private PluginAreaScreen $areaScreen,
         private UpdateNotice $updateNotice,
+        private FiguresReport $figuresReport,
     ) {}
 
     /**
@@ -59,7 +62,7 @@ final readonly class Dashboard
      *
      * @return array{
      *   panels: list<array{key: string, label: string, rows: list<array{id: string, title: string, subtitle: string, url: string, at: string}>, seeAll: string|null, failed: bool, blocks: list<array<string, mixed>>}>,
-     *   catalogue: list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status'|'plugin', owner: string, ownerName: string|null}>,
+     *   catalogue: list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status'|'plugin'|'figures', owner: string, ownerName: string|null}>,
      *   layout: array{order: list<string>, hidden: list<string>, sizes: array<string, 'small'|'medium'|'large'|'full'>},
      *   figures: list<array{key: string, label: string, dot: string, value: int, url: string|null}>,
      *   mainType: array{singular: string, segment: string, canCreate: bool},
@@ -99,6 +102,20 @@ final readonly class Dashboard
                 if ($declared !== null) {
                     $panels[] = $this->pluginPanel($viewer, $declared);
                 }
+
+                continue;
+            }
+
+            if ($entry !== null && $entry['kind'] === 'figures') {
+                $panels[] = [
+                    'key' => $key,
+                    'label' => $entry['label'],
+                    'rows' => [],
+                    'seeAll' => null,
+                    'failed' => false,
+                    'blocks' => [],
+                    'figures' => $this->week($viewer, $main),
+                ];
 
                 continue;
             }
@@ -164,6 +181,27 @@ final readonly class Dashboard
     }
 
     /**
+     * The This week panel's figures, and the buttons the viewer may use when there is no source or it is failing: only a person who manages plugins gets them (issue 609).
+     *
+     * @return array<string, mixed>
+     */
+    private function week(User $viewer, ContentType $main): array
+    {
+        $manages = $viewer->can(PluginAccess::MANAGE);
+        $week = $this->figuresReport->week();
+
+        return [
+            ...$week,
+            'postsUrl' => route('content.index', ['type' => $main->segment, 'sort' => 'views']),
+            'actions' => $manages ? [
+                'plugins' => route('plugins.index', [], false),
+                'choices' => route('plugins.slots', [], false),
+                'retry' => $week['state'] === 'failing' ? route('plugins.slots.figures-sync', [], false) : null,
+            ] : null,
+        ];
+    }
+
+    /**
      * The create actions the viewer may use from Home's header, for the
      * first two types the admin lists, which are core's own, registered first.
      *
@@ -196,7 +234,7 @@ final readonly class Dashboard
      *
      * @param  array<string, list<string>>  $held
      *
-     * @return list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status'|'plugin', owner: string, ownerName: string|null}>
+     * @return list<array{key: string, label: string, size: 'small'|'medium'|'large'|'full', kind: 'rows'|'quick-draft'|'site-status'|'plugin'|'figures', owner: string, ownerName: string|null}>
      */
     private function catalogue(User $viewer, array $held, bool $canQuickDraft): array
     {
@@ -209,6 +247,8 @@ final readonly class Dashboard
                 }
             } elseif ($panel->kind === 'site-status') {
                 // Everyone who opens Home may see the site status summary.
+            } elseif ($panel->kind === 'figures') {
+                // Everyone who opens Home sees the week's figures; what they may do about a missing source differs (week()).
             } elseif ($panel->kind === 'plugin') {
                 // A plugin's panel is for the people who may open its area.
                 $declared = $this->homePanels->find($panel->key);

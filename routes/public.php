@@ -18,6 +18,7 @@ use App\Http\Site\AdsTxtController;
 use App\Http\Site\CommentController;
 use App\Http\Site\DeclaredRouteController;
 use App\Http\Site\Feeds\FeedController;
+use App\Http\Site\FigureHitController;
 use App\Http\Site\LlmsTxtController;
 use App\Http\Site\MarkdownController;
 use App\Http\Site\Middleware\BareReportAnswer;
@@ -80,6 +81,10 @@ Route::middleware(['throttle:plugin-scripts'])->get('_teme/plugin-scripts/{code}
 // The password form's post for an item protected by one (I-1700): no session and no token,
 // tries counted per address; reserved (_teme), so the page cache passes it by.
 Route::post('_teme/unlock', UnlockController::class)->name('teme.unlock');
+
+// One counted page view from a figures provider's beacon (issue 609): the page signed its path, so no session and no
+// token; counted per address; reserved (_teme), so the page cache passes it by.
+Route::post('_teme/hit', FigureHitController::class)->middleware(['public', 'throttle:figure-hits'])->name('teme.hit');
 
 // Browsers' policy reports (I-3375): anyone may send one, so no session and no token (a report
 // carries no authority to borrow), a count of reports per address and per site, and a spool

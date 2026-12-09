@@ -250,6 +250,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('/', [PluginsController::class, 'index'])->name('index');
                 Route::get('slots', [PluginSlotsController::class, 'index'])->name('slots');
                 Route::post('slots/search/reindex', [PluginSlotsController::class, 'reindex'])->name('slots.reindex');
+                // Home's Try again when the figures source didn't answer (issue 609).
+                Route::post('slots/figures/sync', [PluginSlotsController::class, 'syncFigures'])->name('slots.figures-sync');
                 Route::post('slots/{slot}', [PluginSlotsController::class, 'choose'])
                     ->where('slot', '[a-z][a-z-]{1,39}')
                     ->name('slots.choose');
