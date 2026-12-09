@@ -69,7 +69,7 @@ it('chooses a logo on the theme settings, publishes it, and the header shows it'
 
     $page->click('[data-test="design-publish"]');
 
-    cmWaitUntil($page, "document.querySelector('[data-test=\"design-publish\"]') === null");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"design-publish\"]').disabled");
 
     expect(app(SettingsReader::class)->string('design', 'site_logo'))->toBe($logo->id);
 
@@ -88,8 +88,10 @@ it('passes axe on Logo and icon in both schemes', function (string $scheme): voi
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"logo-and-icon\"] [data-test=\"media-preview\"]') !== null");
 
-    $page->assertSeeIn('[data-test="logo-and-icon"]', 'A PNG, JPEG or WebP picture.')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSeeIn('[data-test="logo-and-icon"]', 'A PNG, JPEG or WebP picture.');
+
+    // The site in the preview frame is the theme's, and has its own checks.
+    expect(cmAxeViolations($page))->toBe([]);
 })->with(['light', 'dark']);
 
 it('says on a text-only theme\'s settings that it shows the site title, not a logo', function (): void {
