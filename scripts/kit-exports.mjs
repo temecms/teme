@@ -33,8 +33,17 @@ const exports = {
     'react-dom': ['default', ...Object.keys(require('react-dom'))],
     'react-jsx-runtime': Object.keys(require('react/jsx-runtime')),
     inertia: Object.keys(inertia),
-    kit: [...kitNames, 'toast'].filter((name, index, all) => all.indexOf(name) === index),
+    kit: [...kitNames, 'toast'].filter(
+        (name, index, all) => all.indexOf(name) === index,
+    ),
 };
 
-writeFileSync(join(root, 'resources/js/kit/exports.json'), `${JSON.stringify(exports, null, 4)}\n`);
-console.log(`kit exports: ${Object.entries(exports).map(([module, names]) => `${module} ${names.length}`).join(', ')}`);
+writeFileSync(
+    join(root, 'resources/js/kit/exports.json'),
+    `${JSON.stringify(exports, null, 4)}\n`,
+);
+console.log(
+    `kit exports: ${Object.entries(exports)
+        .map(([module, names]) => `${module} ${names.length}`)
+        .join(', ')}`,
+);

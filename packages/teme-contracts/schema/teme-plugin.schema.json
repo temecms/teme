@@ -126,7 +126,8 @@
                     "hooks.listen-plugins",
                     "media.sources",
                     "cards.attributes",
-                    "content.statuses", "admin.code"
+                    "content.statuses",
+                    "admin.code"
                 ]
             }
         },
@@ -1698,13 +1699,42 @@
                         "required": ["id", "label", "icon", "place", "entry"],
                         "additionalProperties": false,
                         "properties": {
-                            "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,39}$", "description": "The page's id, as its link carries it." },
-                            "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The name in the menu and the page's heading." },
-                            "icon": { "type": "string", "minLength": 1, "description": "A Lucide icon name." },
-                            "place": { "type": "string", "enum": ["content", "tools", "settings"], "description": "The menu section the page sits in." },
-                            "entry": { "type": "string", "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.js$", "description": "The built script inside the package, relative to its root." },
-                            "style": { "type": "string", "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.css$", "description": "The built stylesheet inside the package, relative to its root." },
-                            "permission": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,63}$", "description": "The permission a person needs to open the page. Defaults to plugins.manage." }
+                            "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,39}$",
+                                "description": "The page's id, as its link carries it."
+                            },
+                            "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "The name in the menu and the page's heading."
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A Lucide icon name."
+                            },
+                            "place": {
+                                "type": "string",
+                                "enum": ["content", "tools", "settings"],
+                                "description": "The menu section the page sits in."
+                            },
+                            "entry": {
+                                "type": "string",
+                                "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.js$",
+                                "description": "The built script inside the package, relative to its root."
+                            },
+                            "style": {
+                                "type": "string",
+                                "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.css$",
+                                "description": "The built stylesheet inside the package, relative to its root."
+                            },
+                            "permission": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_.-]{1,63}$",
+                                "description": "The permission a person needs to open the page. Defaults to plugins.manage."
+                            }
                         }
                     }
                 },
