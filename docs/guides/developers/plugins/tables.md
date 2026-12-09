@@ -3,7 +3,7 @@ title: Your plugin's own tables
 type: how-to
 audience: plugin
 summary: How a plugin creates tables of its own with migrations, the names they must have, how they are read and written, run after an update, and removed.
-rests_on: [app/Domain/Plugins/Tables, app/Domain/Plugins/Operations, app/Console/Commands/MigratePluginsCommand.php, app/Console/Commands/RemovePluginDataCommand.php, docs/architecture/plugins.md]
+rests_on: [app/Domain/Plugins/Tables, app/Domain/Plugins/Operations, app/Console/Commands/MigratePluginsCommand.php, app/Console/Commands/RemovePluginDataCommand.php, app/Console/Commands/UninstallPluginCommand.php, app/Domain/Plugins/Uninstall, docs/architecture/plugins.md]
 ---
 
 # Your plugin's own tables
@@ -41,5 +41,9 @@ A public route's handler is built with only the doors its constructor asks for, 
 ## Remove them
 
 Disabling a plugin keeps its tables and their rows, so enabling it again finds them. To drop them, disable the plugin first; then someone who manages plugins removes its data from its row in **Plugins**, after their password, or the operator runs `teme:plugins:remove-data` with its Composer name. Teme drops the tables it recorded for that plugin, and also removes the plugin's saved settings and the secrets stored with them, and keeps the plugin's row and what was agreed to. The confirm step lists what will go. Another plugin's settings are never touched. The values of fields a plugin's types file added stay with the items until the type that added the fields is removed. The values of the plugin's own fields, those under `searchSection`, are kept too, unless the person ticks **Also delete this plugin's saved values**, or the operator adds `--values`: then they are deleted from every version of every item, the trash included. When those values are all a plugin keeps, the confirm step waits for that box. It reads the tables from that record alone, so it works even when the plugin's code is gone.
+
+## Uninstall it
+
+To take a plugin out of the site altogether, the operator runs `teme:plugins:uninstall` with its Composer name, after disabling it. It lists everything the plugin brought, from Teme's own records: its tables, its saved settings and secrets, its scripts' approvals and allowed websites, its own values on items, its request gate rules, its security log notes, and its consent and record. `--dry-run` lists and stops. It refuses, and removes nothing, while anything depends on the plugin: its cards placed in content or regions, items of its types, values in its fields (the trash counts), or an enabled plugin that requires it. Each is named. Otherwise it removes all of it in one step and logs `plugin.uninstalled`. The types, taxonomies and fields the plugin owned stay as the site's own, and its package is Composer's to remove.
 
 Next: [Public routes](public-routes.md), and [Jobs and schedules](jobs.md).
