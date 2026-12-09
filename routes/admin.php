@@ -42,6 +42,7 @@ use App\Http\Admin\Contents\ContentEditorController;
 use App\Http\Admin\Contents\ContentListController;
 use App\Http\Admin\Contents\ContentPreviewController;
 use App\Http\Admin\Contents\ContentTreeController;
+use App\Http\Admin\Contents\ConvertImportedBlockController;
 use App\Http\Admin\Contents\EditorPanelController;
 use App\Http\Admin\Contents\ItemChoicesController;
 use App\Http\Admin\Contents\LinkChoicesController;
@@ -525,6 +526,10 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->middleware('can:regions.manage')
             ->where(['card' => '[a-z0-9][a-z0-9-]*:[a-z][a-z0-9-]*', 'field' => '[a-z][a-z0-9_]*'])
             ->name('content.card-choices');
+        // An imported plugin block's Convert button: the card its plugin makes of it, read only (docs/guides/developers/plugins/import.md).
+        Route::post('content/{content}/imported-blocks/convert', ConvertImportedBlockController::class)
+            ->middleware('throttle:editor-panels')
+            ->name('content.imported-blocks.convert');
         // A plugin's panel in the editor: what it shows, its actions, and the person's use of its suggestions.
         Route::get('content/{content}/panels/{code}/{panel}', [EditorPanelController::class, 'show'])->name('content.panels.show');
         Route::post('content/{content}/panels/{code}/{panel}/actions/{action}', [EditorPanelController::class, 'action'])->middleware('throttle:editor-panels')->name('content.panels.actions');

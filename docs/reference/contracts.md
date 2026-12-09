@@ -1280,6 +1280,14 @@ Thrown when a request a plugin sent didn't get an answer: it timed out, was refu
 
 ## Teme\Contracts\Import
 
+### ConvertsImportedBlocks
+
+`Teme\Contracts\Import\ConvertsImportedBlocks`, interface. Since next.
+
+Optional, on the plugin class. The manifest names each block or shortcode it takes over (contributes.importedBlocks) and the card it becomes; this method gives that card's values for one of them.
+
+- `convert(ImportedBlock $block): ?array` — The values of the declared card for this block, keyed by the card's field keys, or null when the plugin can't convert this one. Since next.
+
 ### HasImportReader
 
 `Teme\Contracts\Import\HasImportReader`, interface. Since 1.8.0.
@@ -1391,6 +1399,14 @@ The taxonomy words a reader may give a term.
 - `CATEGORY`. Since 1.8.0.
 - `TAG`. Since 1.8.0.
 - `valid(string $taxonomy): bool` — Whether a word has the shape of a taxonomy word a reader may give: `category`, `tag`, or a key of 1 to 32 characters that starts with a lower-case letter and then has only lower-case letters, digits, hyphens and underscores. Since 1.8.0.
+
+### ImportedBlock
+
+`Teme\Contracts\Import\ImportedBlock`, class. Since next.
+
+An imported block as a plugin's converter sees it. `kind` is `block` or `shortcode`; `name` is the block's name (`stackable/notification`) or the shortcode's (`ad_inserter`); `settings` are its attributes by name, a shortcode's unnamed ones as `arg0`, `arg1`, in order, and every address on the old site already an ID; `original` is the text as WordPress had it, up to 16 KB.
+
+- `__construct(string $kind, string $name, array $settings, string $original)`. Since next.
 
 ### ReportsOptions
 

@@ -7,6 +7,7 @@ use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
+use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
 use App\Domain\Plugins\Readers\ImportReaderDeclaration;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoValidator;
@@ -24,11 +25,14 @@ it('states the contributions’ types, surfaces, icons and patterns as the valid
 
     $feedLink = $contributes['feedLinks']['items']['properties'];
 
-    expect(array_keys($contributes))->toEqualCanonicalizing(['settings', 'admin', 'csp', 'columns', 'feedLinks', 'actions', 'lists', 'fixedLabel', 'aiTasks', 'notices', 'securityLog', 'downloads', 'hooks', 'permissions', 'settingsSections', 'area', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'types', 'cards', 'commands', 'provides', 'listActions', 'homePanels', 'importReaders', 'styles', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'settingsTransfer', 'cardAttributes', 'statuses', 'pluginActions', 'mediaSources'])
+    expect(array_keys($contributes))->toEqualCanonicalizing(['settings', 'admin', 'csp', 'columns', 'feedLinks', 'actions', 'lists', 'fixedLabel', 'aiTasks', 'notices', 'securityLog', 'downloads', 'hooks', 'permissions', 'settingsSections', 'area', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'types', 'cards', 'commands', 'provides', 'listActions', 'homePanels', 'importReaders', 'styles', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'settingsTransfer', 'cardAttributes', 'statuses', 'pluginActions', 'mediaSources', 'importedBlocks'])
         ->and($contributes['types']['pattern'])->toBe($between(PluginTypesFile::PATH))
         ->and($contributes['imageService']['properties']['host']['pattern'])->toBe($between(ImageServiceDeclaration::HOST))
         ->and($contributes['importReaders']['items']['properties']['id']['pattern'])->toBe($between(ImportReaderDeclaration::ID))
         ->and($contributes['commands']['maxItems'])->toBe(DeclaredCommands::MOST)
+        ->and($contributes['importedBlocks']['maxItems'])->toBe(DeclaredImportedBlocks::MOST)
+        ->and($contributes['importedBlocks']['items']['properties']['kind']['enum'])->toBe(DeclaredImportedBlocks::KINDS)
+        ->and($contributes['cards']['items']['properties']['places']['items']['enum'])->toBe(ContributionsValidator::CARD_PLACES)
         ->and($contributes['securityLog']['items']['properties']['id']['pattern'])->toBe($between(DeclaredSecurityKinds::ID))
         ->and($contributes['commands']['items']['properties']['name']['pattern'])->toBe($between(DeclaredCommands::NAME))
         ->and($contributes['commands']['items']['properties']['arguments']['maxItems'])->toBe(DeclaredCommands::MOST_PARTS)
