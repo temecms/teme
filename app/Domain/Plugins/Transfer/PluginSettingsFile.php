@@ -35,14 +35,19 @@ final readonly class PluginSettingsFile
         private SettingsRegistry $registry,
         private SettingsReader $settings,
         private PluginVersions $versions,
+        private PluginRecordFile $records,
     ) {}
 
     /**
-     * The file to export: the plugin, its version, every declared setting but the secrets, and the keys left out.
+     * The file to export: the plugin, its version, and what $include asks for: its declared settings but the secrets, and the keys left out (`settings`, `both`), its declared records but the secrets (`both`, `records`). Null when the plugin has no settings group.
      *
-     * @return array{teme: string, plugin: string, version: string, settings: array<string, mixed>, leftOut: list<string>}|null null when the plugin has no settings group
+     * @param  'settings'|'both'|'records'  $include
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws PluginSettingsRefused when a declared record can't be exported
      */
-    public function export(string $code): ?array
+    public function export(string $code, string $include = 'settings'): ?array
     {
         $group = $this->registry->find("plugin.{$code}");
 
@@ -50,33 +55,44 @@ final readonly class PluginSettingsFile
             return null;
         }
 
-        $values = $this->settings->group($group->key);
-        $settings = [];
-        $leftOut = [];
-
-        foreach ($group->settings as $setting) {
-            if ($setting->type === SettingType::Secret) {
-                $leftOut[] = $setting->key;
-
-                continue;
-            }
-
-            $settings[$setting->key] = $this->out($setting, $values[$setting->key] ?? $setting->default);
-        }
-
-        return [
+        $file = [
             'teme' => (string) config('teme.version'),
             'plugin' => $code,
             'version' => $this->versions->of($code),
-            'settings' => $settings,
-            'leftOut' => $leftOut,
         ];
+
+        if (in_array($include, ['settings', 'both'], true)) {
+            $values = $this->settings->group($group->key);
+            $settings = [];
+            $leftOut = [];
+
+            foreach ($group->settings as $setting) {
+                if ($setting->type === SettingType::Secret) {
+                    $leftOut[] = $setting->key;
+
+                    continue;
+                }
+
+                $settings[$setting->key] = $this->out($setting, $values[$setting->key] ?? $setting->default);
+            }
+
+            $file['settings'] = $settings;
+            $file['leftOut'] = $leftOut;
+        }
+
+        if (in_array($include, ['both', 'records'], true)) {
+            $records = $this->records->export($code);
+            $file['records'] = $records['records'];
+            $file['recordsLeftOut'] = $records['leftOut'];
+        }
+
+        return $file;
     }
 
     /**
      * What the plugin's settings page needs to draw Export settings and Import settings: their addresses, and whether the page shows the two actions itself (the plugin may place them in its own screens instead, with `settingsTransfer.onSettingsPage`). Null for a group that isn't a plugin's own with settings.
      *
-     * @return array{export: string, preview: string, apply: string, onPage: bool}|null
+     * @return array{export: string, preview: string, apply: string, onPage: bool, records: list<array{label: string, plural: string}>}|null
      */
     public function placement(string $group): ?array
     {
@@ -92,6 +108,7 @@ final readonly class PluginSettingsFile
             'preview' => route('settings.transfer.preview', ['code' => $code], false),
             'apply' => route('settings.transfer.apply', ['code' => $code], false),
             'onPage' => ! is_array($declared) || ($declared['onSettingsPage'] ?? true) !== false,
+            'records' => array_map(fn (array $record): array => ['label' => $record['label'], 'plural' => $record['plural']], $this->records->declared($code)),
         ];
     }
 
@@ -106,12 +123,14 @@ final readonly class PluginSettingsFile
      *     unchanged: list<array{key: string, label: string}>,
      *     unmatched: list<array{key: string, label: string, names: list<string>}>,
      *     leftOut: list<string>,
-     *     values: array<string, mixed>
-     * } `values` are the settings to apply, as the settings page's save takes them
+     *     values: array<string, mixed>,
+     *     hasSettings: bool,
+     *     records: array{rows: array<string, array<string, mixed>>, writes: list<array<string, mixed>>, unmatched: list<array{record: string, names: list<string>}>, leftOut: array<string, list<string>>, stamp: string}|null
+     * } `values` are the settings to apply, as the settings page's save takes them; `records` is null when the file holds none
      *
      * @throws PluginSettingsRefused
      */
-    public function preview(string $code, string $json): array
+    public function preview(string $code, string $json, ?string $actorId = null): array
     {
         $group = $this->registry->find("plugin.{$code}") ?? throw new PluginSettingsRefused(__('This plugin has no settings.'));
 
@@ -125,8 +144,11 @@ final readonly class PluginSettingsFile
             throw new PluginSettingsRefused(__('That isn’t a settings file: it isn’t valid JSON.'));
         }
 
-        if (! is_array($file) || ! is_string($file['plugin'] ?? null) || ! is_string($file['version'] ?? null) || ! is_array($file['settings'] ?? null) || (array_is_list($file['settings']) && $file['settings'] !== [])) {
-            throw new PluginSettingsRefused(__('That isn’t a settings file from a plugin: it needs "plugin", "version" and "settings".'));
+        $hasSettings = is_array($file['settings'] ?? null);
+        $hasRecords = is_array($file['records'] ?? null);
+
+        if (! is_array($file) || ! is_string($file['plugin'] ?? null) || ! is_string($file['version'] ?? null) || (! $hasSettings && ! $hasRecords) || ($hasSettings && array_is_list($file['settings']) && $file['settings'] !== []) || (array_key_exists('records', $file) && ! $hasRecords)) {
+            throw new PluginSettingsRefused(__('That isn’t a settings file from a plugin: it needs "plugin", "version" and "settings" or "records".'));
         }
 
         if ($file['plugin'] !== $code) {
@@ -149,7 +171,7 @@ final readonly class PluginSettingsFile
         $problems = [];
         $secrets = [];
 
-        foreach ($file['settings'] as $key => $raw) {
+        foreach ($hasSettings ? $file['settings'] : [] as $key => $raw) {
             $setting = $group->setting((string) $key);
 
             if ($setting === null) {
@@ -214,6 +236,8 @@ final readonly class PluginSettingsFile
             'unmatched' => $unmatched,
             'leftOut' => array_values(array_unique([...$secrets, ...$this->secretKeys($group)])),
             'values' => $apply,
+            'hasSettings' => $hasSettings,
+            'records' => $hasRecords ? $this->records->preview($code, $file['records'], $actorId) : null,
         ];
     }
 

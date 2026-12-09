@@ -91,6 +91,9 @@
                     "label": "Link",
                     "plural": "Links",
                     "titleField": "name",
+                    "transfer": {
+                        "key": "name"
+                    },
                     "sections": [
                         {
                             "id": "basics",
@@ -108,6 +111,11 @@
                                     "type": "text",
                                     "label": "Goes to",
                                     "maxLength": 200
+                                },
+                                {
+                                    "key": "related",
+                                    "type": "items",
+                                    "label": "Related"
                                 }
                             ]
                         }

@@ -20,7 +20,7 @@ namespace App\Domain\Plugins\Area;
  * @phpstan-type Block array<string, mixed>
  * @phpstan-type Page array{id: string, label: string, blocks: list<array<string, mixed>>}
  * @phpstan-type Section array{id: string, label: string, description: string, fields: list<Field>}
- * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>}
+ * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null}
  */
 final readonly class DeclaredArea
 {
@@ -81,6 +81,8 @@ final readonly class DeclaredArea
                 'sections' => $sections,
                 // The record's own figures and chart, on its Statistics tab (issue 892).
                 'statistics' => array_map(fn (array $block): array => array_filter($block, fn (mixed $value, mixed $key): bool => is_string($key), ARRAY_FILTER_USE_BOTH), self::list(is_array($record['statistics'] ?? null) ? ($record['statistics']['blocks'] ?? null) : null)),
+                // The field whose value names a record in a settings file (issue 966), or null.
+                'transfer' => is_array($record['transfer'] ?? null) && is_string($record['transfer']['key'] ?? null) ? $record['transfer']['key'] : null,
             ];
         }
 
