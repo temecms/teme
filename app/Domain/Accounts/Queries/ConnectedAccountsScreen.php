@@ -30,7 +30,7 @@ final readonly class ConnectedAccountsScreen
     /**
      * Returns the page's props.
      *
-     * @return array{accounts: list<array<string, mixed>>, counts: array{all: int, working: int, attention: int}, providers: list<array<string, mixed>>, registrations: list<array{provider: string, server: string, registeredAt: string, inUse: bool}>, callback: string}
+     * @return array{accounts: list<array<string, mixed>>, counts: array{all: int, working: int, attention: int}, providers: list<array<string, mixed>>, appServers: list<array{provider: string, server: string, registeredAt: string, inUse: bool}>, callback: string}
      */
     public function data(): array
     {
@@ -87,7 +87,7 @@ final readonly class ConnectedAccountsScreen
                 'keysSet' => $provider->registersItself() || (isset($keys[$provider->key]) && $keys[$provider->key] !== ''),
                 'uses' => $uses[$provider->key] ?? [],
             ], $providers)),
-            'registrations' => $registrations,
+            'appServers' => $registrations,
             // The address to give the service when making the site's app there; worked out now, never stored.
             'callback' => route('settings.accounts.callback'),
         ];

@@ -156,6 +156,6 @@ it('lists the registered servers on the page, never an id or a secret', function
         ->assertOk()
         ->assertDontSee('id-visible-no')->assertDontSee('secret-visible-no')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('registrations.0.server', 'mastodon.social')
-            ->where('registrations.0.inUse', true));
+            ->where('appServers.0.server', 'mastodon.social')
+            ->where('appServers.0.inUse', true));
 });

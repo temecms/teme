@@ -15,14 +15,7 @@ A site owner connects accounts on other services (Mastodon, for example) in Sett
 Grant the `accounts.use` capability and list each service and why:
 
 ```json
-{
-  "capabilities": ["accounts.use"],
-  "contributes": {
-    "accounts": [
-      { "provider": "mastodon", "scopes": ["write:statuses"], "why": "Post new articles to your Mastodon account." }
-    ]
-  }
-}
+{ "capabilities": ["accounts.use"], "contributes": { "accounts": [{ "provider": "mastodon", "scopes": ["write:statuses"], "why": "Post new articles to your Mastodon account." }] } }
 ```
 
 The person enabling the plugin reads "Use the site's connected Mastodon accounts". Adding a service in an update asks again.
@@ -32,7 +25,7 @@ The person enabling the plugin reads "Use the site's connected Mastodon accounts
 Ask for `ConnectedAccounts` in the constructor. It does two things.
 
 - `list(provider)` answers the connected accounts as `AccountRef`s: an opaque ID, the provider, a label and a handle. Only accounts that work are listed.
-- `send(accountId, OutboundRequest)` answers an `OutboundAnswer` (status, headers, body). An `OutboundRequest` is a GET or POST, a path that starts with one slash (the host is the account's own), optional query, headers and body. `Authorization`, `Host` and `Cookie` headers are refused.
+- `send(accountId, OutboundRequest)` answers an `OutboundAnswer` (status, headers, body). An `OutboundRequest` is a GET or POST, a path that starts with one slash (the host is the account's own), optional query, headers and body. The headers that name who sends, goes where, or holds a session are refused.
 
 Teme adds the access key, renews it and retries once when the service answers 401, and marks the account "Sign in again" when that fails. A request to an account that needs signing in again, or that was removed, throws `AccountRefused`. Calls use the same checks as other outbound calls: https only, port 443, public addresses, no redirects, a size cap.
 

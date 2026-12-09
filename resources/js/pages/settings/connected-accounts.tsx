@@ -62,7 +62,7 @@ type Provider = {
     uses: { code: string; label: string; why: string }[];
 };
 
-type Registration = {
+type AppServer = {
     provider: string;
     server: string;
     registeredAt: string;
@@ -73,7 +73,7 @@ type Props = {
     accounts: Account[];
     counts: { all: number; working: number; attention: number };
     providers: Provider[];
-    registrations: Registration[];
+    appServers: AppServer[];
     callback: string;
 };
 
@@ -361,12 +361,12 @@ function DetailsSheet({
 /** A provider Teme registers its own app on: the servers it has, each forgettable while no account uses it. */
 function RegisteredApps({
     provider,
-    registrations,
+    appServers,
 }: {
     provider: Provider;
-    registrations: Registration[];
+    appServers: AppServer[];
 }) {
-    const mine = registrations.filter((row) => row.provider === provider.key);
+    const mine = appServers.filter((row) => row.provider === provider.key);
 
     return (
         <SettingsPanel
@@ -810,7 +810,7 @@ export default function ConnectedAccounts(props: Props) {
                                 <RegisteredApps
                                     key={provider.key}
                                     provider={provider}
-                                    registrations={props.registrations}
+                                    appServers={props.appServers}
                                 />
                             ) : (
                                 <AppKeys
