@@ -1015,9 +1015,6 @@ final class AreaValidator
     }
 
     /**
-     * @return list<string>
-     */
-    /**
      * A record's `transfer` names the field whose value identifies a record in a settings file: a field of the record that isn't a secret (issue 966).
      *
      * @param  array<array-key, mixed>  $record
@@ -1046,6 +1043,12 @@ final class AreaValidator
         return [];
     }
 
+    /**
+     * @param  array<array-key, mixed>  $entry
+     * @param  list<string>  $allowed
+     *
+     * @return list<string>
+     */
     private function unknownKeys(array $entry, array $allowed): array
     {
         $errors = [];
