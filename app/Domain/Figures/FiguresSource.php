@@ -31,14 +31,17 @@ final readonly class FiguresSource
      */
     public function chosen(): ?SeoPlugin
     {
-        $chosen = $this->providers->chosenFor(PluginSlots::FIGURES);
+        $able = array_filter($this->plugins->all(), fn (SeoPlugin $plugin): bool => $plugin->grants(Capability::FiguresProvide->value) && $plugin->running instanceof HasFigures);
 
-        if ($chosen === null) {
+        // Every public page asks: with no running plugin able to supply figures, the slot isn't read at all.
+        if ($able === []) {
             return null;
         }
 
-        foreach ($this->plugins->all() as $plugin) {
-            if ($plugin->name === $chosen && $plugin->grants(Capability::FiguresProvide->value) && $plugin->running instanceof HasFigures) {
+        $chosen = $this->providers->chosenFor(PluginSlots::FIGURES);
+
+        foreach ($able as $plugin) {
+            if ($plugin->name === $chosen) {
                 return $plugin;
             }
         }
@@ -51,6 +54,6 @@ final readonly class FiguresSource
      */
     public function collecting(): bool
     {
-        return $this->providers->chosenFor(PluginSlots::FIGURES) !== null;
+        return $this->chosen() !== null;
     }
 }

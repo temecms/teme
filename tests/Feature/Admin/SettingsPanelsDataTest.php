@@ -23,7 +23,7 @@ it('splits General, Writing, Reading, Media and People into the approved design\
 })->with([
     'general' => ['general', ['Site', 'Contact', 'Time and language']],
     'writing' => ['writing', ['Trash']],
-    'reading' => ['reading', ['Listings', 'Feeds']],
+    'reading' => ['reading', ['Listings', 'Sorting on lists', 'Feeds']],
     'media' => ['media', ['Uploads', 'Copies', 'Imports']],
     'people' => ['people', ['Passwords', 'Sign-in limits', 'Sessions', 'Two-factor authentication']],
 ]);

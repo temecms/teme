@@ -43,6 +43,7 @@ final class SettingsPanels
         ],
         'reading' => [
             ['title' => 'Listings', 'description' => 'The lists readers page through: the latest posts, an archive, search results.', 'keys' => ['posts_per_page', 'home_types']],
+            ['title' => 'Sorting on lists', 'description' => 'Which sorts readers may choose on each list, and what Most read means. Most read needs a figures source.', 'keys' => ['sorts_latest', 'sorts_archives', 'sorts_authors', 'most_read_days']],
             ['title' => 'Feeds', 'description' => 'What each feed carries, and how many of the newest items it holds.', 'keys' => ['feed_items', 'feed_content']],
         ],
         'media' => [

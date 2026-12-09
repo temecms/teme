@@ -30,6 +30,7 @@ it('sends every panel the person may see in the catalogue, empty ones too, with 
     $page = app(Dashboard::class)->forUser($this->author);
 
     expect(array_column($page['catalogue'], 'key'))->toBe([
+        'this_week',
         'site_status',
         'returned_to_me',
         'my_items_in_review',
@@ -52,7 +53,8 @@ it('sends every panel the person may see in the catalogue, empty ones too, with 
         ])
         ->and(collect($page['catalogue'])->firstWhere('key', 'my_drafts')['size'])->toBe('medium')
         ->and(collect($page['catalogue'])->firstWhere('key', 'scheduled')['size'])->toBe('small')
-        ->and($page['panels'])->toBe([]);
+        // This week is always sent: it says what it lacks (issue 609).
+        ->and(array_column($page['panels'], 'key'))->toBe(['this_week']);
 });
 
 it('sends the panels in the person\'s order and leaves hidden ones out', function (): void {
@@ -61,12 +63,12 @@ it('sends the panels in the person\'s order and leaves hidden ones out', functio
     lscrPrefer($this->author, ['dashboard.order' => ['my_recent_edits', 'my_drafts']]);
 
     expect(array_column(app(Dashboard::class)->forUser($this->author)['panels'], 'key'))
-        ->toBe(['my_recent_edits', 'my_drafts']);
+        ->toBe(['my_recent_edits', 'my_drafts', 'this_week']);
 
     lscrPrefer($this->author, ['dashboard.hidden' => ['my_drafts']]);
 
     expect(array_column(app(Dashboard::class)->forUser($this->author)['panels'], 'key'))
-        ->toBe(['my_recent_edits']);
+        ->toBe(['my_recent_edits', 'this_week']);
 });
 
 it('doesn\'t run a hidden panel\'s query', function (): void {

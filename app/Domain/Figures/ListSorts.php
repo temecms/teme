@@ -78,7 +78,8 @@ final class ListSorts
     public static function allowed(string $list): array
     {
         $ticked = app(SettingsReader::class)->stringList(ReadingSettingsGroup::KEY, self::LISTS[$list] ?? self::LISTS['latest']);
-        $collecting = app(FiguresSource::class)->collecting();
+        // The slot is read only when the site ticked Most read, so a site that didn't pays no statement for it.
+        $collecting = in_array(self::MOST_READ, $ticked, true) && app(FiguresSource::class)->collecting();
         $allowed = array_values(array_filter(self::ALL, fn (string $sort): bool => in_array($sort, $ticked, true) && ($sort !== self::MOST_READ || $collecting)));
 
         return $allowed === [] ? [self::NEWEST] : $allowed;
