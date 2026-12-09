@@ -4,7 +4,7 @@
  * What `RecordImportProgress` needs: the run, its attempt's token, the phase and how far it has got.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

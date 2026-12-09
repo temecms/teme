@@ -7,7 +7,7 @@
  * with, so a page can name every copy before it exists (issue 1012).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

@@ -24,7 +24,7 @@ final class MediaUrls
      * The thumbnail's URL for a media row, worked out from the item (issue 1012): made when first
      * shown. Null for anything but a readable image, so a grid draws the type's icon instead.
      *
-     * @since next
+     * @since 1.20.1
      *
      * @param  object{id: mixed, file_version: mixed, name: mixed, extension: mixed, kind: mixed, width: mixed, height: mixed, variants: mixed, processing: mixed}  $row
      */

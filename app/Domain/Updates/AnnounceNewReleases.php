@@ -6,7 +6,7 @@
  * says it fixes a security problem. Sent as each person, so no Operation of the check's own is involved.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

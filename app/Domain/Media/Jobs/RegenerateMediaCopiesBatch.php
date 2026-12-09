@@ -7,7 +7,7 @@
  * batch or the end. A stopped run's next batch records that and does nothing.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

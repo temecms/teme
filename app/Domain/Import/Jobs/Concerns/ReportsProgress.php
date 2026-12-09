@@ -4,7 +4,7 @@
  * Tells the run's phase log how far a list phase has got, at most once in five seconds for each run, so a fast phase never makes a write for every page (issue 988).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

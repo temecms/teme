@@ -10,7 +10,7 @@
  * queue has recorded is named (issue 1012).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

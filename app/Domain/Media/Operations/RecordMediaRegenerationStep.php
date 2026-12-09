@@ -7,7 +7,7 @@
  * or as the operator.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

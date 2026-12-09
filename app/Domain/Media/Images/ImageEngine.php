@@ -24,7 +24,7 @@ interface ImageEngine
      * Whether the configured driver can write images in this format
      * (webp, jpg, png or avif): AVIF depends on how the PHP extension was built.
      *
-     * @since next
+     * @since 1.20.1
      */
     public function canEncode(string $format): bool;
 
@@ -56,7 +56,7 @@ interface ImageEngine
      * point, or a share image or site icon by its key and size. Made the first
      * time a page asks for it (issue 1012).
      *
-     * @since next
+     * @since 1.20.1
      *
      * @param  array{0: int, 1: int}|null  $size  width × height of a share image or icon; null for a width or the thumbnail
      * @param  string  $format  the extension to write: webp, jpg, png or avif

@@ -4,7 +4,7 @@
  * The input to ResumeMediaRegeneration: the stopped run, and who carries it on.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

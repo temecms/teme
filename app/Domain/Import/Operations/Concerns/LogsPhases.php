@@ -4,7 +4,7 @@
  * Writes a run's phase log when a phase starts or the run ends, on the run row the Operation already holds locked (issue 988).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

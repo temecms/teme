@@ -4,7 +4,7 @@
  * An import run's phase log: one entry for each time it was in a phase, with when it started and ended, the count it had reached, and a few recent marks to work the time left from. Pure functions over the stored list (issue 988).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

@@ -55,7 +55,7 @@ final class MediaVariants
      * ImageMarkup uses as `src` (issue 1012). Every other size is made the
      * first time it is asked for.
      *
-     * @since next
+     * @since 1.20.1
      *
      * @return list<string>
      */
@@ -78,7 +78,7 @@ final class MediaVariants
      * exists: its widths, then the thumbnail. Share images and site icons
      * are not here: they are made on the queue when an image is chosen for them.
      *
-     * @since next
+     * @since 1.20.1
      *
      * @return list<string>
      */

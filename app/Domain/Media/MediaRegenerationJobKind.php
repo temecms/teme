@@ -6,7 +6,7 @@
  * leaves nothing to drop, since the next batch's first report stops it.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

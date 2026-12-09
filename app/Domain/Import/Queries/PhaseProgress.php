@@ -4,7 +4,7 @@
  * How far a list phase of a run has got, for its phase log: the objects the run has written of the kind the phase brings, out of how many the site was analysed to hold (issue 988). Null for a phase that brings no counted kind.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

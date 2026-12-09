@@ -6,7 +6,7 @@
  * it. Only the regeneration Operations write it.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

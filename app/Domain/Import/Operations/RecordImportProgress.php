@@ -4,7 +4,7 @@
  * Records how far a running import's phase has got, on its phase log (issue 988). The attempt's token is checked under the run's lock, so a stopped or superseded attempt records nothing.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

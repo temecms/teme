@@ -40,7 +40,7 @@ namespace Teme\Contracts\Plugins;
  * Teme verified it, and ContentSubmissions the Submissions door, which keeps
  * what a visitor sends from a public form as an item waiting for review (1.3.0).
  * SecurityLog opens the SecurityLines door, which writes lines of the kinds the
- * plugin declares under `contributes.securityLog` into core's security log (next).
+ * plugin declares under `contributes.securityLog` into core's security log (1.9.0).
  * Redirects opens the RedirectWriter door, to add, list and remove the plugin's own redirects.
  * TermsWrite opens the TermWriter door, to create, update, list and remove terms of the taxonomies the plugin owns.
  * SiteScripts lets the plugin's built scripts, those its manifest declares under contributes.scripts,

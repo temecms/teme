@@ -4,7 +4,7 @@
  * The note an import's comments earn when WordPress recorded its own proxy's address for them: at least 80% of the run's imported comments that kept an address, and at least 20 of them, share one private or reserved one (issue 994).
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * Dokploy API key, no updater image…). Null when nothing is known against it. It reads only.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 

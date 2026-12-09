@@ -8,7 +8,7 @@
  * what it was when it was written.
  *
  * @package Teme
- * @since   next
+ * @since   1.20.1
  * @license MIT
  */
 
@@ -31,7 +31,7 @@ final readonly class HiddenVisitorAddresses
     /**
      * What Status and the first-run page say while it is the case.
      *
-     * @since next
+     * @since 1.20.1
      */
     public static function message(): string
     {
@@ -46,7 +46,7 @@ final readonly class HiddenVisitorAddresses
      * is not noted. Never throws: a cache that can't be written is a note
      * dropped.
      *
-     * @since next
+     * @since 1.20.1
      */
     public function note(Request $request): void
     {
@@ -71,7 +71,7 @@ final readonly class HiddenVisitorAddresses
      * Whether a proxy was seen hiding visitors' addresses under the
      * TRUSTED_PROXIES this site has now.
      *
-     * @since next
+     * @since 1.20.1
      */
     public function seen(): bool
     {
