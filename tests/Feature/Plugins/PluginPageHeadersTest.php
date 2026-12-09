@@ -27,6 +27,7 @@ use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
+use App\Domain\Status\Checks\PageHeadersNeedTeme;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
@@ -192,4 +193,26 @@ it('never makes a page that carries a plugin’s header a file the web server an
     }
 
     cacheOff($folder);
+});
+
+it('says on Status why pages are served by Teme, naming each plugin that adds headers, and says nothing otherwise', function (): void {
+    expect(app(PageHeadersNeedTeme::class)->banner())->toBeNull();
+
+    PluginFixtures::use(
+        ($this->copyOf)('hello', 'x-frame-options', ['DENY' => 'Never'], 'DENY'),
+        ($this->copyOf)('cardbox', 'referrer-policy', ['no-referrer' => 'Never'], 'no-referrer', ['pages.headers', 'pages.insert']),
+    );
+    ($this->enable)('tests/hello');
+
+    expect(app(PageHeadersNeedTeme::class)->banner()?->level)->toBe('info')
+        ->and(app(PageHeadersNeedTeme::class)->banner()?->message)->toContain('because Hello adds security headers to every page');
+
+    ($this->enable)('tests/cardbox');
+
+    expect(app(PageHeadersNeedTeme::class)->banner()?->message)->toContain('because Cardbox, Hello adds');
+
+    app(DisablePlugin::class)->execute(new DisablePluginInput('tests/hello', null));
+    app(DisablePlugin::class)->execute(new DisablePluginInput('tests/cardbox', null));
+
+    expect(app(PageHeadersNeedTeme::class)->banner())->toBeNull();
 });

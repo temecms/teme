@@ -28,6 +28,7 @@ use App\Domain\Cache\RenderRecord;
 use App\Domain\Cache\StaticPages;
 use App\Domain\Status\Checks\PageCacheCdnPurges;
 use App\Domain\Status\Checks\PageCacheFolderShared;
+use App\Domain\Status\Checks\PageHeadersNeedTeme;
 use App\Domain\Status\StatusChecks;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
@@ -62,5 +63,6 @@ final class PageCacheServiceProvider extends ServiceProvider
     {
         $this->app->make(StatusChecks::class)->register(PageCacheFolderShared::class);
         $this->app->make(StatusChecks::class)->register(PageCacheCdnPurges::class);
+        $this->app->make(StatusChecks::class)->register(PageHeadersNeedTeme::class);
     }
 }

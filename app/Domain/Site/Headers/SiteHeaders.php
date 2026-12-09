@@ -51,7 +51,26 @@ final readonly class SiteHeaders
      */
     public function all(): array
     {
+        return $this->collected()['headers'];
+    }
+
+    /**
+     * The labels of the plugins whose headers are in effect, in name order; none when no plugin adds one.
+     *
+     * @return list<string>
+     */
+    public function plugins(): array
+    {
+        return $this->collected()['plugins'];
+    }
+
+    /**
+     * @return array{headers: array<string, string>, plugins: list<string>}
+     */
+    private function collected(): array
+    {
         $headers = [];
+        $plugins = [];
 
         foreach ($this->records->enabled() as $record) {
             $consent = (array) $record->consent;
@@ -72,6 +91,7 @@ final readonly class SiteHeaders
                 }
 
                 $headers[$entry['name']] = isset($headers[$entry['name']]) ? HeaderGrammar::stricter($entry['name'], $headers[$entry['name']], $value) : $value;
+                $plugins[(string) $record->name] = $manifest->label();
             }
         }
 
@@ -82,8 +102,9 @@ final readonly class SiteHeaders
         }
 
         ksort($headers);
+        ksort($plugins);
 
-        return $headers;
+        return ['headers' => $headers, 'plugins' => array_values($plugins)];
     }
 
     /**
