@@ -114,8 +114,26 @@ export type PluginAiSite = {
     hourlyLimit: number;
 };
 
+/** A block or shortcode an import kept that a running plugin can take over, and its latest run. */
+export type ImportedBlockRow = {
+    plugin: string;
+    pluginLabel: string;
+    kind: 'block' | 'shortcode';
+    name: string;
+    count: number;
+    run: {
+        id: string;
+        state: 'running' | 'stopped';
+        done: number;
+        total: number;
+        failed: number;
+    } | null;
+    canChange: boolean;
+};
+
 export type PluginsPage = {
     plugins: PluginRowPage[];
+    importedBlocks?: ImportedBlockRow[];
     settingHosts: Record<string, PluginSettingHosts>;
     aiSite: PluginAiSite;
     /** Installing from the admin; null for anyone who may not install. */

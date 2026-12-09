@@ -7,6 +7,7 @@ import { RequestsList } from '@/components/extensions/requests-list';
 import { ListPage } from '@/components/patterns/list-page';
 import { ConsentDialog } from '@/components/plugins/consent-dialog';
 import { DetailsDialog } from '@/components/plugins/details-dialog';
+import { ImportedBlockConversions } from '@/components/plugins/imported-block-conversions';
 import { ForgetDialog } from '@/components/plugins/forget-dialog';
 import { PluginRow } from '@/components/plugins/plugin-row';
 import { RemoveDataDialog } from '@/components/plugins/remove-data-dialog';
@@ -200,6 +201,7 @@ export default function Plugins({
     settingHosts,
     aiSite,
     extensions,
+    importedBlocks = [],
 }: PluginsPage) {
     const [tab, setTab] = useState<Tab>(() => firstTab(extensions !== null));
     const installer = useInstaller(
@@ -504,104 +506,120 @@ export default function Plugins({
                         </p>
                     </Panel>
                 ) : (
-                    <Tabs
-                        value={tab}
-                        onValueChange={(value) => setTab(value as Tab)}
-                    >
-                        <TabsList
-                            aria-label={__('Plugins')}
-                            className="flex-wrap"
+                    <>
+                        <ImportedBlockConversions rows={importedBlocks} />
+                        <Tabs
+                            value={tab}
+                            onValueChange={(value) => setTab(value as Tab)}
                         >
-                            {TABS.map((item) => (
-                                <TabsTrigger
-                                    key={item.key}
-                                    value={item.key}
-                                    count={plugins.filter(item.holds).length}
-                                    data-test={`plugins-tab-${item.key}`}
-                                >
-                                    {tabLabel(item.key)}
-                                </TabsTrigger>
-                            ))}
-                            {extensions !== null && (
-                                <TabsTrigger
-                                    value="requests"
-                                    count={extensions.requests.length}
-                                    data-test="plugins-tab-requests"
-                                >
-                                    {__('Install requests')}
-                                </TabsTrigger>
-                            )}
-                        </TabsList>
-                        {TABS.map((item) => {
-                            const shown = plugins.filter(item.holds);
+                            <TabsList
+                                aria-label={__('Plugins')}
+                                className="flex-wrap"
+                            >
+                                {TABS.map((item) => (
+                                    <TabsTrigger
+                                        key={item.key}
+                                        value={item.key}
+                                        count={
+                                            plugins.filter(item.holds).length
+                                        }
+                                        data-test={`plugins-tab-${item.key}`}
+                                    >
+                                        {tabLabel(item.key)}
+                                    </TabsTrigger>
+                                ))}
+                                {extensions !== null && (
+                                    <TabsTrigger
+                                        value="requests"
+                                        count={extensions.requests.length}
+                                        data-test="plugins-tab-requests"
+                                    >
+                                        {__('Install requests')}
+                                    </TabsTrigger>
+                                )}
+                            </TabsList>
+                            {TABS.map((item) => {
+                                const shown = plugins.filter(item.holds);
 
-                            return (
-                                <TabsContent key={item.key} value={item.key}>
-                                    <Panel className="overflow-hidden p-0">
-                                        {shown.length === 0 ? (
-                                            <p className="text-ink-3 px-3 py-3">
-                                                {__('Nothing in this view')}
-                                            </p>
-                                        ) : (
-                                            <>
-                                                <div className="bg-surface text-small text-ink-3 sticky top-0 z-(--z-sticky) flex h-11 items-center gap-4 px-4 font-medium">
-                                                    <span
-                                                        className="size-14 shrink-0"
-                                                        aria-hidden="true"
-                                                    />
-                                                    <span className="min-w-0 flex-1">
-                                                        {__('Plugin')}
-                                                    </span>
-                                                    <span className="w-28 shrink-0 max-md:hidden">
-                                                        {__('State')}
-                                                    </span>
-                                                    <span
-                                                        className="w-40 shrink-0 max-md:hidden"
-                                                        aria-hidden="true"
-                                                    />
-                                                </div>
-                                                <ul data-test="plugins-list">
-                                                    {shown.map((plugin) => (
-                                                        <PluginRow
-                                                            key={plugin.name}
-                                                            plugin={plugin}
-                                                            onAsk={onAsk}
-                                                            onDisable={disable}
-                                                            onDetails={
-                                                                onDetails
-                                                            }
-                                                            onMigrate={migrate}
-                                                            onRemoveData={
-                                                                onRemoveData
-                                                            }
-                                                            onChange={
-                                                                extensions ===
-                                                                null
-                                                                    ? undefined
-                                                                    : installer.openChange
-                                                            }
-                                                            onForget={onForget}
-                                                            onShowPlugin={
-                                                                showPlugin
-                                                            }
+                                return (
+                                    <TabsContent
+                                        key={item.key}
+                                        value={item.key}
+                                    >
+                                        <Panel className="overflow-hidden p-0">
+                                            {shown.length === 0 ? (
+                                                <p className="text-ink-3 px-3 py-3">
+                                                    {__('Nothing in this view')}
+                                                </p>
+                                            ) : (
+                                                <>
+                                                    <div className="bg-surface text-small text-ink-3 sticky top-0 z-(--z-sticky) flex h-11 items-center gap-4 px-4 font-medium">
+                                                        <span
+                                                            className="size-14 shrink-0"
+                                                            aria-hidden="true"
                                                         />
-                                                    ))}
-                                                </ul>
-                                            </>
-                                        )}
-                                    </Panel>
+                                                        <span className="min-w-0 flex-1">
+                                                            {__('Plugin')}
+                                                        </span>
+                                                        <span className="w-28 shrink-0 max-md:hidden">
+                                                            {__('State')}
+                                                        </span>
+                                                        <span
+                                                            className="w-40 shrink-0 max-md:hidden"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </div>
+                                                    <ul data-test="plugins-list">
+                                                        {shown.map((plugin) => (
+                                                            <PluginRow
+                                                                key={
+                                                                    plugin.name
+                                                                }
+                                                                plugin={plugin}
+                                                                onAsk={onAsk}
+                                                                onDisable={
+                                                                    disable
+                                                                }
+                                                                onDetails={
+                                                                    onDetails
+                                                                }
+                                                                onMigrate={
+                                                                    migrate
+                                                                }
+                                                                onRemoveData={
+                                                                    onRemoveData
+                                                                }
+                                                                onChange={
+                                                                    extensions ===
+                                                                    null
+                                                                        ? undefined
+                                                                        : installer.openChange
+                                                                }
+                                                                onForget={
+                                                                    onForget
+                                                                }
+                                                                onShowPlugin={
+                                                                    showPlugin
+                                                                }
+                                                            />
+                                                        ))}
+                                                    </ul>
+                                                </>
+                                            )}
+                                        </Panel>
+                                    </TabsContent>
+                                );
+                            })}
+                            {extensions !== null && (
+                                <TabsContent value="requests">
+                                    <RequestsList
+                                        data={extensions}
+                                        onOpen={installer.openRequest}
+                                    />
                                 </TabsContent>
-                            );
-                        })}
-                        {extensions !== null && (
-                            <TabsContent value="requests">
-                                <RequestsList
-                                    data={extensions}
-                                    onOpen={installer.openRequest}
-                                />
-                            </TabsContent>
-                        )}
-                    </Tabs>
+                            )}
+                        </Tabs>
+                    </>
                 )}
 
                 <ConsentDialog
