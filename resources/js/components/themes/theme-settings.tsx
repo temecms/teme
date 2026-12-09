@@ -180,7 +180,7 @@ export function ThemeSettings({
         return (
             <div
                 key={field.key}
-                className="relative grid gap-1.5"
+                className="relative grid gap-2"
                 data-setting={field.key}
                 data-changed={changed ? 'true' : undefined}
             >
@@ -188,7 +188,7 @@ export function ThemeSettings({
                     <span
                         role="img"
                         aria-label={__('Changed')}
-                        className="bg-accent absolute top-1 -left-3.5 size-2 rounded-full"
+                        className="bg-accent absolute top-1 -left-3 size-2 rounded-full"
                     />
                 )}
                 <DesignFieldInput

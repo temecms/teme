@@ -1,8 +1,10 @@
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { SelectField } from '@/components/ui/select-field';
 import { Spinner } from '@/components/ui/spinner';
+import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
 
 export type PreviewWidth = 'phone' | 'tablet' | 'desktop';
@@ -54,11 +56,7 @@ export function PreviewTopBar({
                 {__('Close')}
             </Button>
             <h1 className="text-lead text-ink font-semibold">{name}</h1>
-            {active && (
-                <span className="bg-surface-3 text-small text-ink-2 rounded-full px-2 py-0.5 font-medium">
-                    {__('Active theme')}
-                </span>
-            )}
+            {active && <StatusPill tone="ok">{__('Active theme')}</StatusPill>}
             <p
                 className="text-small text-ink-2 min-w-0 flex-1"
                 role="status"
@@ -151,7 +149,7 @@ export function PreviewFrame({
     }
 
     return (
-        <div className="bg-surface-2 relative grid min-h-0 flex-1 justify-items-center overflow-auto p-4">
+        <div className="bg-surface-2 relative grid h-full justify-items-center p-4">
             {url !== null && (
                 <iframe
                     key={`${reloads}`}
@@ -159,8 +157,8 @@ export function PreviewFrame({
                     src={url}
                     data-test="live-preview-frame"
                     onLoad={onLoaded}
-                    style={{ width: WIDTHS[width] }}
-                    className="bg-page border-edge h-full min-h-[480px] max-w-full rounded-md border"
+                    style={{ '--frame-w': WIDTHS[width] } as CSSProperties}
+                    className="bg-page border-edge h-full min-h-96 w-(--frame-w) max-w-full rounded-md border"
                 />
             )}
             {(covered || url === null) && (
@@ -186,13 +184,11 @@ export function PreviewFrame({
 export function PreviewFootBar({
     count,
     saving,
-    themeError,
     onDiscard,
     onSave,
 }: {
     count: number;
     saving: boolean;
-    themeError?: string;
     onDiscard: () => void;
     onSave: () => void;
 }) {
@@ -208,11 +204,6 @@ export function PreviewFootBar({
                       ? __('1 change not saved')
                       : __(':count changes not saved', { count })}
             </p>
-            {themeError !== undefined && (
-                <p role="alert" className="text-small text-danger">
-                    {themeError}
-                </p>
-            )}
             <Button
                 type="button"
                 variant="neutral"
