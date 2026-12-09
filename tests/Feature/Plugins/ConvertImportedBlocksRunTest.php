@@ -80,8 +80,12 @@ beforeEach(function (): void {
     $this->kinds = fn (Content $content): array => array_column((array) ContentRevision::query()->find($content->refresh()->working_revision_id)->document['content'], 'type');
     $this->faults = new class implements ListenerFaults
     {
+        /** @var list<array{owner: string, id: string, hook: string, message: string}> */
+        public array $faults = [];
+
         public function record(string $owner, string $id, string $hook, Throwable $failure): void
         {
+            $this->faults[] = ['owner' => $owner, 'id' => $id, 'hook' => $hook, 'message' => $failure->getMessage()];
         }
     };
     app()->instance(ListenerFaults::class, $this->faults);
