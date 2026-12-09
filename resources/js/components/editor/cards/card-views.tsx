@@ -16,6 +16,7 @@ import {
 } from './featured-posts-card';
 import { GalleryCard, GallerySettings } from './gallery-card';
 import { ImageCard, ImageSettings } from './image-card';
+import { ImportedBlockSettings, ImportedBlockView } from './imported-block-card';
 import {
     ImportedContentCard,
     ImportedContentSettings,
@@ -52,6 +53,7 @@ export const cardViews: Record<string, ComponentType<ReactNodeViewProps>> = {
     steps: StepsCard,
     'plugin-card': PluginCardView,
     'theme-card': ThemeCardView,
+    'imported-block': ImportedBlockView,
 };
 
 /**
@@ -74,6 +76,7 @@ export const cardSettings: Record<string, ComponentType<CardSettingsProps>> = {
     steps: StepsSettings,
     'plugin-card': PluginCardSettings,
     'theme-card': ThemeCardSettings,
+    'imported-block': ImportedBlockSettings,
 };
 
 export function UnknownCard({ node, selected }: ReactNodeViewProps) {
