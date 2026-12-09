@@ -11,10 +11,12 @@ use Teme\Contracts\Admin\Figure;
 use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\PluginArea;
+use Teme\Contracts\Admin\RecordPage;
 use Teme\Contracts\Admin\Row;
 use Teme\Contracts\Admin\RowPage;
 use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Admin\TableQuery;
+use Teme\Contracts\Admin\TransfersRecords;
 use Teme\Contracts\Lists\Cell;
 
 /**
@@ -22,7 +24,7 @@ use Teme\Contracts\Lists\Cell;
  * can tell one link's numbers from another's. $earliest is what earliest()
  * answers, and $on replaces a call; every call is kept in $calls.
  */
-class TallyArea implements HasAreaEarliest, HasRecordStatistics, PluginArea
+class TallyArea implements HasAreaEarliest, HasRecordStatistics, PluginArea, TransfersRecords
 {
     /** @var array<int|string, array{name: string, target: string, visits: int}> */
     public static array $links = [];
@@ -113,6 +115,27 @@ class TallyArea implements HasAreaEarliest, HasRecordStatistics, PluginArea
     public function act(string $record, string $action, array $ids, AreaContext $context): Saved
     {
         return $this->called(__FUNCTION__, func_get_args(), fn (): Saved => new Saved((string) ($ids[0] ?? '1')));
+    }
+
+    public function exportRecords(string $record, ?string $after): RecordPage
+    {
+        return $this->called(__FUNCTION__, func_get_args(), fn (): RecordPage => new RecordPage(array_values(array_map(
+            fn (array $link): array => ['key' => $link['name'], 'values' => ['name' => $link['name'], 'target' => $link['target']] + (isset($link['related']) ? ['related' => $link['related']] : [])],
+            self::$links,
+        ))));
+    }
+
+    public function recordByKey(string $record, string $key): ?string
+    {
+        return $this->called(__FUNCTION__, func_get_args(), function () use ($key): ?string {
+            foreach (self::$links as $id => $link) {
+                if ($link['name'] === $key) {
+                    return (string) $id;
+                }
+            }
+
+            return null;
+        });
     }
 
     /**

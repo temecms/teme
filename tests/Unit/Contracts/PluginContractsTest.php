@@ -18,10 +18,12 @@ use Teme\Contracts\Admin\HasRecordStatistics;
 use Teme\Contracts\Admin\HasRowById;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\RecordHeader;
+use Teme\Contracts\Admin\RecordPage;
 use Teme\Contracts\Admin\Row;
 use Teme\Contracts\Admin\RowPage;
 use Teme\Contracts\Admin\Saved;
 use Teme\Contracts\Admin\TableQuery;
+use Teme\Contracts\Admin\TransfersRecords;
 use Teme\Contracts\Ai\AiAnswer;
 use Teme\Contracts\Ai\AiAsk;
 use Teme\Contracts\Ai\AiEmbed;
@@ -303,6 +305,8 @@ it('gives every new contract its @since and nothing from a framework', function 
     [JobFailed::class, '1.9.0'],
     [AiSource::class, '1.11.0'],
     [HasRowById::class, '1.11.0'],
+    [TransfersRecords::class, 'next'],
+    [RecordPage::class, 'next'],
     [SaveWarning::class, '1.11.0'],
     [HasAreaEarliest::class, '1.15.0'],
     [HasRecordStatistics::class, '1.15.0'],

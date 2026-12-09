@@ -189,6 +189,14 @@ What a record's page header shows under the title: an optional status pill and u
 - `TONES` — The tones a status pill may take, matching list badges. Since 1.9.0.
 - `__construct(?string $status = null, string $tone = 'neutral', array $meta = [])`. Since 1.9.0.
 
+### RecordPage
+
+`Teme\Contracts\Admin\RecordPage`, class. Since next.
+
+One page of a plugin's records for an export (issue 966). The key is the natural key the record declares in its `transfer` entry, such as a redirect's path; the values are the record's stored values by field key, the way PluginArea::values() gives them. `next` is the cursor for the following page, or null on the last page.
+
+- `__construct(array $items, ?string $next = null)`. Since next.
+
 ### Row
 
 `Teme\Contracts\Admin\Row`, class. Since 1.0.0.
@@ -220,6 +228,15 @@ What a write did: the record's id, and whether anything changed, so core purges 
 What a table asks of a record's rows: its page, how many a page, the search, the chosen filters, and the sorted column and direction.
 
 - `__construct(int $page, int $perPage, string $search, array $filters, ?string $sort, string $direction, ?AreaPeriod $period = null)`. Since 1.11.0.
+
+### TransfersRecords
+
+`Teme\Contracts\Admin\TransfersRecords`, interface. Since next.
+
+A plugin area that exports its records and finds one by its natural key, so Teme can carry them in a file (issue 966). Implemented on the same class as PluginArea, and only for a record that declares `transfer` in its manifest entry. Teme keeps the file, the checks, the preview and the secrets; the plugin answers only what it stores. Writes still go through PluginArea::save(), as every save does.
+
+- `exportRecords(string $record, ?string $after): RecordPage` — One page of a record's rows for a file, after the cursor $after (null for the first page). Since next.
+- `recordByKey(string $record, string $key): ?string` — The plugin's id for a record with this natural key, or null when no record has it. Since next.
 
 ## Teme\Contracts\Ai
 

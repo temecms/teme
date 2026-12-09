@@ -2178,7 +2178,22 @@
                             "type": "array",
                             "maxItems": 6,
                             "items": {
-                                "type": "object"
+                                "type": "object",
+                                "properties": {
+                                    "transfer": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "required": ["key"],
+                                        "$comment": "@since next",
+                                        "description": "Lets the record's values go to and come from a settings file with the settings, when the plugin answers TransfersRecords (docs/guides/developers/plugins/settings.md). Key names one field of the record, other than a secret, whose value identifies the record in the file.",
+                                        "properties": {
+                                            "key": {
+                                                "type": "string",
+                                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                            }
+                                        }
+                                    }
+                                }
                             },
                             "description": "The kinds of record the area's tables list and its forms edit."
                         }
