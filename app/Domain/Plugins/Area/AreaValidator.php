@@ -608,10 +608,14 @@ final class AreaValidator
      */
     private function recordErrors(array $record): array
     {
-        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics']);
+        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer']);
 
         if (array_key_exists('statistics', $record)) {
             array_push($errors, ...$this->recordStatisticsErrors($record['statistics']));
+        }
+
+        if (array_key_exists('transfer', $record)) {
+            array_push($errors, ...$this->transferErrors($record));
         }
 
         if (preg_match(self::ID, is_string($record['id'] ?? null) ? $record['id'] : '') !== 1) {
@@ -1011,11 +1015,37 @@ final class AreaValidator
     }
 
     /**
-     * @param  array<array-key, mixed>  $entry
-     * @param  list<string>  $allowed
+     * @return list<string>
+     */
+    /**
+     * A record's `transfer` names the field whose value identifies a record in a settings file: a field of the record that isn't a secret (issue 966).
+     *
+     * @param  array<array-key, mixed>  $record
      *
      * @return list<string>
      */
+    private function transferErrors(array $record): array
+    {
+        $transfer = $record['transfer'];
+        $kinds = [];
+
+        foreach (is_array($record['sections'] ?? null) ? $record['sections'] : [] as $section) {
+            foreach (is_array($section['fields'] ?? null) ? $section['fields'] : [] as $field) {
+                if (is_array($field) && is_string($field['key'] ?? null)) {
+                    $kinds[$field['key']] = (string) ($field['type'] ?? '');
+                }
+            }
+        }
+
+        $key = is_array($transfer) && ! array_is_list($transfer) ? ($transfer['key'] ?? null) : null;
+
+        if (! is_array($transfer) || array_is_list($transfer) || array_diff(array_keys($transfer), ['key']) !== [] || ! is_string($key) || ! array_key_exists($key, $kinds) || $kinds[$key] === 'secret') {
+            return [__('A record’s transfer names one field of the record, other than a secret, as {"key": "slug"}.')];
+        }
+
+        return [];
+    }
+
     private function unknownKeys(array $entry, array $allowed): array
     {
         $errors = [];
