@@ -140,3 +140,9 @@ A security plugin refuses some visitors, but the site's stored pages are served 
 <!-- banner: GatesHealth -->
 
 Another banner says a security plugin's rules can't do all they say: a speed limit is off because the site has no fast counter, some addresses in TEME_GATE_ALLOW aren't addresses, or Teme can't read the file the rules are kept in. It has no button. Tell whoever runs the server, and give them the banner's words.
+
+## What to do when the banner says pages are served by Teme because of page headers
+
+<!-- banner: PageHeadersNeedTeme -->
+
+A plugin adds security headers to every page, so Teme serves each page itself, from its page cache, instead of letting the web server hand out the stored file. Pages stay cached and fast; only the web server's own shortcut is off while those headers are on. The banner names the plugin and has no button. Nothing needs doing: if the shortcut matters more than the headers, turn the headers off in that plugin's settings.

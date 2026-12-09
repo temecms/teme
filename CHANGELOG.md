@@ -13,10 +13,14 @@ The gaps plugins and themes still hit. The contracts are at 1.22.0.
 - **Sign-in events.** Plugins can hear when someone signs in, fails to sign in and signs out, with nothing sensitive passed on (#1036).
 - **More from the access gate.** A rule set can watch without refusing, signed-in people pass by default with a tamper-proof marker, and a plugin can read its own security-log lines and what its rules did (#1037).
 - **People's pictures.** Themes get each author's picture, and Settings › People chooses the default for people without one: initials, or Gravatar fetched and served by the site itself, so readers' browsers never contact Gravatar (#198).
-- **More for themes to read.** The site's feed address, tags on list items, the social network behind a menu link, a category or tag setting type, and recent stories on the not-found page (#1038).
+- **More for themes to read.** The site's feed address, tags on list items, the social network behind a menu link (`network` on each `$navigation` item), a category or tag setting type, and recent stories on the not-found page (#1038).
 - **Demo content and a starter theme.** `teme:demo:seed` fills a development site with realistic people, posts, pages, comments, menus and the theme's regions; a theme can ship its own demo settings. A blank starter theme and `teme:theme:new` start a new theme (#378, #823).
 - **For plugin and theme builders.** The testing kit can agree to a plugin's hosts and drive its areas, panels and status checks; themes' tests can change settings, fill regions and make menus. A plugin's scripts and stylesheets can serve a named group of its insertions (#682, #683, #893).
 - **Uninstall a plugin in one step.** `teme:plugins:uninstall` lists everything a plugin brought, refuses while anything still uses it, and removes it all (#990, console only for now).
+
+### Theme view data
+
+- `$navigation`: each item gains `network`, the social network its link points to (`mastodon`, `bluesky`, `x` and others) or null, so a theme can draw the right icon. Existing keys are unchanged.
 
 ### Database
 
