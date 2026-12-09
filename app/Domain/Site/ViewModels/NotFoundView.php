@@ -34,7 +34,7 @@ final class NotFoundView
     /**
      * Up to six of the site's latest published items, newest first, as listing cards, for a page to offer a way on from a dead end: the types Settings › Reading ticks, in the page's language. Read the first time a template asks, never otherwise.
      *
-     * @since next
+     * @since 1.22.0
      *
      * @var list<ListingItem>
      */

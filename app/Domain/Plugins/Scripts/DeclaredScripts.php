@@ -23,10 +23,10 @@ final class DeclaredScripts
     /** An output: `card:<id>`, `insertion:<id>`, `insertions` or `group:<name>`. */
     private const string OUTPUT = '/^(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$/';
 
-    /** The start of an output that names a group of insertions the plugin declares in code. @since next */
+    /** The start of an output that names a group of insertions the plugin declares in code. @since 1.22.0 */
     public const string GROUP = 'group:';
 
-    /** A group's name, as a plugin's insertionGroups() gives it. @since next */
+    /** A group's name, as a plugin's insertionGroups() gives it. @since 1.22.0 */
     public const string GROUP_NAME = '/^[a-z][a-z0-9-]{1,40}$/D';
 
     /** The output that covers every insertion the plugin draws, linked once per page. @since 1.11.0 */

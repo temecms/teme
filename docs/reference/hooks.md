@@ -432,6 +432,47 @@ An invited person joined the site by choosing their password. Carries their acco
 | `personId` | the person's account ID |
 | `name` | the name the site shows for them |
 
+## PersonSignedIn
+
+A person signed in, with a password or by a browser that stayed signed in. Carries their account ID and the IP address they came from, never their email, role or password. Sent after the answer to them is sent, and never holds sign-in up. Needs people.signins.
+
+- **Class:** `Teme\Contracts\People\PersonSignedIn`
+- **Verb:** Notification
+- **Capability:** `people.signins`
+- **Since:** 1.22.0
+
+| Parameter | Description |
+|---|---|
+| `personId` | the person's account ID |
+| `address` | the IP address the request came from, or an empty string when there is none |
+
+## PersonSignedOut
+
+A person signed out. Carries their account ID only. Sent after the answer to them is sent, and never holds sign-out up. Needs people.signins.
+
+- **Class:** `Teme\Contracts\People\PersonSignedOut`
+- **Verb:** Notification
+- **Capability:** `people.signins`
+- **Since:** 1.22.0
+
+| Parameter | Description |
+|---|---|
+| `personId` | the person's account ID |
+
+## SignInFailed
+
+A sign-in failed. Carries the IP address it came from and why it failed, never the email or the password that was typed. Sent after the answer is sent, and never holds sign-in up. Needs people.signins.
+
+- **Class:** `Teme\Contracts\People\SignInFailed`
+- **Verb:** Notification
+- **Capability:** `people.signins`
+- **Since:** 1.22.0
+
+| Parameter | Description |
+|---|---|
+| `address` | the IP address the request came from, or an empty string when there is none |
+| `reason` | one of REASONS |
+
 ## CollectPersonalDataHolders
 
 Gathers the plugins' holders of personal data, asked at each step of a privacy request. A listener that fails stops the request, so an erasure is never reported done while a holder was missed.

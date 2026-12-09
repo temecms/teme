@@ -5,7 +5,7 @@
  * pages, comments, menus, and the theme's regions and settings), through Operations, to see a theme with.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

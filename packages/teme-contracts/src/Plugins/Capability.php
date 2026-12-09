@@ -181,21 +181,21 @@ enum Capability: string
     /**
      * Hear when people sign in, fail to sign in and sign out.
      *
-     * @since next
+     * @since 1.22.0
      */
     case PeopleSignins = 'people.signins';
 
     /**
      * Read back its own lines in the security log and what its own rules did.
      *
-     * @since next
+     * @since 1.22.0
      */
     case SecurityRead = 'security.read';
 
     /**
      * Add the security headers its manifest declares under contributes.pageHeaders to every public page.
      *
-     * @since next
+     * @since 1.22.0
      */
     case PagesHeaders = 'pages.headers';
 
@@ -203,7 +203,7 @@ enum Capability: string
      * Be the site's consent provider, declared under contributes.consent: the plugin
      * whose banner decides which marked scripts may run before a reader agrees.
      *
-     * @since next
+     * @since 1.22.0
      */
     case SiteConsent = 'site.consent';
 }

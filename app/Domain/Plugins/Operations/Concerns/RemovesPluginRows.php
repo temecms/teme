@@ -8,7 +8,7 @@
  * it may be touched and logs what it removed.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

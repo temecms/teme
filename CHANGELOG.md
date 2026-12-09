@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.22.0] — 2026-12-09
+
+The gaps plugins and themes still hit. The contracts are at 1.22.0.
+
+### Added
+
+- **Security headers from plugins.** A plugin can add security headers to every public page (`contributes.pageHeaders`: frame options, nosniff, referrer policy, permissions policy, cross-origin policies), from a setting the administrator chooses. When two plugins ask for one header the stricter value wins, and a plugin can never weaken what core sends. While such headers are on, pages are served by Teme from the page cache rather than as plain files, and Tools › Status says why (#1035).
+- **Consent before tracking scripts.** A plugin marks each script with a kind (statistics, marketing, preferences). While a consent plugin is enabled, core holds those scripts until the reader agrees to that kind; the banner itself comes from the consent plugin. Code added in Settings › Site code, such as an ad network's own consent manager, is never held and loads before plugin scripts (#143).
+- **Sign-in events.** Plugins can hear when someone signs in, fails to sign in and signs out, with nothing sensitive passed on (#1036).
+- **More from the access gate.** A rule set can watch without refusing, signed-in people pass by default with a tamper-proof marker, and a plugin can read its own security-log lines and what its rules did (#1037).
+- **People's pictures.** Themes get each author's picture, and Settings › People chooses the default for people without one: initials, or Gravatar fetched and served by the site itself, so readers' browsers never contact Gravatar (#198).
+- **More for themes to read.** The site's feed address, tags on list items, the social network behind a menu link, a category or tag setting type, and recent stories on the not-found page (#1038).
+- **Demo content and a starter theme.** `teme:demo:seed` fills a development site with realistic people, posts, pages, comments, menus and the theme's regions; a theme can ship its own demo settings. A blank starter theme and `teme:theme:new` start a new theme (#378, #823).
+- **For plugin and theme builders.** The testing kit can agree to a plugin's hosts and drive its areas, panels and status checks; themes' tests can change settings, fill regions and make menus. A plugin's scripts and stylesheets can serve a named group of its insertions (#682, #683, #893).
+- **Uninstall a plugin in one step.** `teme:plugins:uninstall` lists everything a plugin brought, refuses while anything still uses it, and removes it all (#990, console only for now).
+
+### Database
+
+- One added column, `consent` on `plugin_scripts` (default `necessary`). No existing data changes.
+
 ## [1.21.0] — 2026-12-09
 
 Plugin surfaces: plugin cards in articles, a plugin's own admin page, imported plugin blocks kept and taken over, and a plugin's records to and from a file. The contracts are at 1.21.0.

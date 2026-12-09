@@ -72,7 +72,7 @@ final readonly class ThemeUnderTest
      *
      * @param  array<string, mixed>  $values  setting key => value
      *
-     * @since next
+     * @since 1.22.0
      */
     public function changeSettings(array $values, ?Person $as = null): self
     {
@@ -96,7 +96,7 @@ final readonly class ThemeUnderTest
      *
      * @param  list<array<string, mixed>>  $cards
      *
-     * @since next
+     * @since 1.22.0
      */
     public function fillRegion(string $region, array $cards, ?Person $as = null): self
     {
@@ -119,7 +119,7 @@ final readonly class ThemeUnderTest
      *
      * @param  list<string|ItemRef|array<string, mixed>>  $items
      *
-     * @since next
+     * @since 1.22.0
      */
     public function menu(string $location, array $items, ?Person $as = null): self
     {

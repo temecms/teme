@@ -67,7 +67,7 @@ final class PageTags
     /**
      * Every public page that carries security headers enabled plugins asked for (docs/guides/developers/plugins/page-headers.md).
      *
-     * @since next
+     * @since 1.22.0
      */
     public const string SITE_HEADERS = 'site-headers';
 

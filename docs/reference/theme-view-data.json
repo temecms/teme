@@ -14,7 +14,10 @@
             "type": "PageLanguageView"
         },
         "$navigation": {
-            "type": "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null>"
+            "type": "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null>",
+            "was": [
+                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null>"
+            ]
         },
         "$page": {
             "type": "LatestView|ArticleView|ListingView|NotFoundView|ErrorView|CommentsPageView|RespondView|ProtectedView"
@@ -451,6 +454,9 @@
         "ListingItem::$standfirst": {
             "type": "?string"
         },
+        "ListingItem::$tags": {
+            "type": "list<TermLink>"
+        },
         "ListingItem::$title": {
             "type": "string"
         },
@@ -486,6 +492,9 @@
         },
         "ListingView::$total": {
             "type": "?int"
+        },
+        "NotFoundView::$latest": {
+            "type": "list<ListingItem>"
         },
         "NotFoundView::$path": {
             "type": "string"
@@ -528,6 +537,9 @@
         },
         "Person::$name": {
             "type": "string"
+        },
+        "Person::$picture": {
+            "type": "array{url: string, alt: string}|null"
         },
         "Person::$url": {
             "type": "string"
@@ -633,6 +645,9 @@
         },
         "SiteView::$archives": {
             "type": "array<string, string>"
+        },
+        "SiteView::$feedUrl": {
+            "type": "string"
         },
         "SiteView::$language": {
             "type": "string"

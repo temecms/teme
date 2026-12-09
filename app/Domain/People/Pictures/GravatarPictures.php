@@ -8,7 +8,7 @@
  * missing for the same time.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

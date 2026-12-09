@@ -60,8 +60,8 @@ final readonly class GateRuleSet
      * @param  bool  $passes  whether a pass the plugin granted lets its holder through
      * @param  string|null  $passRoute  the id of the plugin's public route that grants passes, an unconditional GET route under its own code, which the plugin's own rules never refuse
      * @param  int  $passGeneration  raised to void every pass the plugin granted before; nobody is signed out (@since 1.11.0)
-     * @param  bool  $watchOnly  refuse nothing: a request the rules would refuse is only counted, as `request.watched`, so a plugin can try rules out (@since next)
-     * @param  bool  $passSignedIn  whether a browser that carries Teme's signed-in marker passes these rules; never on the sign-in scope, and a forged or ended marker passes nothing (@since next)
+     * @param  bool  $watchOnly  refuse nothing: a request the rules would refuse is only counted, as `request.watched`, so a plugin can try rules out (@since 1.22.0)
+     * @param  bool  $passSignedIn  whether a browser that carries Teme's signed-in marker passes these rules; never on the sign-in scope, and a forged or ended marker passes nothing (@since 1.22.0)
      *
      * @since 1.11.0
      */

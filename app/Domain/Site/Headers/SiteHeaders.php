@@ -10,7 +10,7 @@
  * content-security-policy is never here: it stays core's.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

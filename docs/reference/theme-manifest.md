@@ -27,7 +27,8 @@
 | `regions.*.minWidth` | integer | no | The narrowest viewport, in pixels, the region is drawn at. Below it nothing of the region is loaded, scripts included; the page carries a placeholder that core's script fills when the viewport reaches this width. |  |
 | `settings` | array | no | The theme's own settings. A select needs options, and its default is one of them; a boolean's default is true or false; a visible_when names only settings declared before it. A number may give min, max, step and unit; a links default is a list of label and address, at most 12; group names a foldable section inside the fieldset. |  |
 | `settings[].key` | string | yes | 2 to 41 lower-case letters, digits and underscores, starting with a letter; never starting with nav_. | ^[a-z][a-z0-9_]{1,40}$ |
-| `settings[].type` | string | yes |  | "select", "boolean", "text", "color", "number", "image", "menu", "links", "url", "textarea" |
+| `settings[].type` | string | yes |  | "select", "boolean", "text", "color", "number", "image", "menu", "links", "url", "textarea", "term", "terms" |
+| `settings[].taxonomy` | string | no | A term or terms setting's taxonomy, such as category or tag. The control lists that taxonomy's terms. | ^[a-z0-9-]+$ |
 | `settings[].label` | string | yes |  |  |
 | `settings[].description` | string | no |  |  |
 | `settings[].fieldset` | string | yes |  | "site", "latest", "content", "archive" |
@@ -37,7 +38,7 @@
 | `settings[].max` | integer | no | A number setting's greatest value. |  |
 | `settings[].step` | integer | no | A number setting's step on the form. |  |
 | `settings[].unit` | string | no | A number setting's unit, shown beside its field. |  |
-| `settings[].default` |  | yes | A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is ""; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}. |  |
+| `settings[].default` |  | yes | A select's default is one of its options; a boolean's is true or false; a text's or textarea's is text; a menu's or image's is ""; a colour's is an empty string or #rrggbb; a number's is a whole number in its bounds; a url's is empty or http(s); a links' is a list of {label, address}; a term's is "" and a terms' is []. |  |
 | `settings[].visible_when` | object | no | Earlier setting keys, each with a value or a list of values. |  |
 | `assets` | object | no | The theme's Vite build. |  |
 | `assets.manifest` | string | yes | A relative path inside the theme. |  |
@@ -82,9 +83,9 @@
 | `overrides` | object | no | Core components the theme replaces with its own view under views/components/, each with the contract number the override was written against (docs/guides/developers/themes/components.md). |  |
 | `overrides.*.contract` | integer | yes | The contract number the override was written against. |  |
 | `plugin_scripts` | object | no | Plugin scripts the theme switches off, so it does without them on that output. |  |
-| `plugin_scripts.off` | array | no | Each script as its plugin's code and output: code:card:<id> or code:insertion:<id>. |  |
+| `plugin_scripts.off` | array | no | Each script as its plugin's code and output: code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>. |  |
 | `plugin_styles` | object | no | Plugin stylesheets the theme switches off, so it styles that output itself. |  |
-| `plugin_styles.off` | array | no | Each stylesheet as its plugin's code and output: code:card:<id> or code:insertion:<id>. |  |
+| `plugin_styles.off` | array | no | Each stylesheet as its plugin's code and output: code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>. |  |
 | `cards` | object | no | Cards the theme styles itself, and cards it brings for its own regions. |  |
 | `cards.replaces` | array | no | Registered card names whose core stylesheets the theme replaces with its own. |  |
 | `cards.provides` | object | no | Cards the theme brings for its own regions, by id, at most 12. Each is drawn by views/cards/own/{id}.blade.php while the theme is active; its key is code:id, and a region's cards name it by its id. |  |

@@ -6,7 +6,7 @@
  * that already has content, and a production site, unless told to go on.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

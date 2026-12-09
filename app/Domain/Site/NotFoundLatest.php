@@ -5,7 +5,7 @@
  * newest of the types Settings › Reading ticks, in the page's language.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

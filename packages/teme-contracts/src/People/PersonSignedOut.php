@@ -4,7 +4,7 @@
  * A person signed out. Carries their account ID only.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ use Teme\Contracts\Hooks\Notification;
  * A person signed out. Carries their account ID only. Sent after the answer
  * to them is sent, and never holds sign-out up. Needs people.signins.
  *
- * @since next
+ * @since 1.22.0
  */
 #[HookContract(capability: 'people.signins')]
 final readonly class PersonSignedOut implements Notification
@@ -27,7 +27,7 @@ final readonly class PersonSignedOut implements Notification
     /**
      * @param  string  $personId  the person's account ID
      *
-     * @since next
+     * @since 1.22.0
      */
     public function __construct(
         public string $personId,

@@ -5,7 +5,7 @@
  * site reads like a real publication and is the same every time it is made.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

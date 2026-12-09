@@ -5,7 +5,7 @@
  * in named groups, so one script or stylesheet can serve a whole group.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Insertions;
  * `group:<name>` is linked once on a page that draws any insertion of that
  * group, and a theme switches it off with `code:group:<name>`.
  *
- * @since next
+ * @since 1.22.0
  */
 interface GroupsInsertions
 {
@@ -31,7 +31,7 @@ interface GroupsInsertions
      *
      * @return array<string, string>
      *
-     * @since next
+     * @since 1.22.0
      */
     public function insertionGroups(): array;
 }

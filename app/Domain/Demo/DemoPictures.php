@@ -5,7 +5,7 @@
  * seed picks, saved as a JPEG in the temporary folder. Nothing is downloaded, so a demo site needs no network.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

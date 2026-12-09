@@ -7,7 +7,7 @@
  * relies on the plugin.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -50,7 +50,7 @@ final readonly class PluginInventory
      *
      * @return Brought
      *
-     * @since next
+     * @since 1.22.0
      */
     public function of(PluginRecord $record): array
     {
@@ -80,7 +80,7 @@ final readonly class PluginInventory
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.22.0
      */
     public function blockers(PluginRecord $record): array
     {
@@ -116,7 +116,7 @@ final readonly class PluginInventory
     /**
      * Deletes the plugin's security log notes; returns how many.
      *
-     * @since next
+     * @since 1.22.0
      */
     public static function forgetNotes(string $code): int
     {

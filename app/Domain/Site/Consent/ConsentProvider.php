@@ -9,7 +9,7 @@
  * always did (docs/guides/developers/plugins/consent.md).
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

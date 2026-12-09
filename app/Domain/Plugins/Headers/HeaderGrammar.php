@@ -7,7 +7,7 @@
  * is not here, as it stays core's (docs/guides/developers/plugins/page-headers.md).
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

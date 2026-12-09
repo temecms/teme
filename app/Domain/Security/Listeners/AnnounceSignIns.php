@@ -7,7 +7,7 @@
  * holds sign-in up and one that fails changes nothing for the person.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

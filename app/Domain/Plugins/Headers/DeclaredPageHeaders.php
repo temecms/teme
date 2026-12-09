@@ -8,7 +8,7 @@
  * declaration is refused at enable rather than sent on a page.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

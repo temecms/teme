@@ -4,7 +4,7 @@
  * Reads back a plugin's own lines in the security log and what its own rules did.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -20,14 +20,14 @@ use InvalidArgumentException;
  * set did, given with security.read. It never reads another plugin's lines
  * or any line Teme wrote, such as who signed in.
  *
- * @since next
+ * @since 1.22.0
  */
 interface SecurityReader
 {
-    /** The most lines one read returns. @since next */
+    /** The most lines one read returns. @since 1.22.0 */
     public const int MOST_LINES = 500;
 
-    /** The most addresses one gateCounts() read returns. @since next */
+    /** The most addresses one gateCounts() read returns. @since 1.22.0 */
     public const int MOST_COUNTS = 1000;
 
     /**
@@ -40,7 +40,7 @@ interface SecurityReader
      *
      * @throws InvalidArgumentException for a limit outside 1 to 500
      *
-     * @since next
+     * @since 1.22.0
      */
     public function ownLines(?string $kind, DateTimeImmutable $since, int $limit = 100): array;
 
@@ -51,7 +51,7 @@ interface SecurityReader
      *
      * @return list<GateCount>
      *
-     * @since next
+     * @since 1.22.0
      */
     public function gateCounts(DateTimeImmutable $since): array;
 }

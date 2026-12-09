@@ -75,7 +75,7 @@ Every rename, change of type or removal is named in `CHANGELOG.md` under *Theme 
 | `$page` | `LatestView\|ArticleView\|ListingView\|NotFoundView\|ErrorView\|CommentsPageView\|RespondView\|ProtectedView` | The page being drawn: its model is the one its kind of page names. |
 | `$site` | `SiteView` | The site: its name, tagline, home address, language and the current year. |
 | `$teme` | `array{version: string, release: string}` | The version of Teme the site runs, such as 1.2.0, and its release, such as 1.2: a pre-release such as 1.2.0-rc.1 is release 1.2. An untagged build gives both as UNTAGGED. |
-| `$navigation` | `array<string, list<array{label: string, url: string\|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>\|null>` | Each of the theme's navigation slots with its menu's tree, or null when it has none. |
+| `$navigation` | `array<string, list<array{label: string, url: string\|null, current: bool, opensNewTab: bool, heading: bool, network: string\|null, children: list<mixed>}>\|null>` | Each of the theme's navigation slots with its menu's tree, or null when it has none. |
 | `$themeSettings` | `array<string, mixed>` | The active theme's own settings, key to value, without its menu places. |
 | `$isFront` | `bool` | True only on the site's home page and its numbered pages. |
 | `$language` | `PageLanguageView` | The language of the page being drawn: its tag, its own name and its home address. |
@@ -307,6 +307,7 @@ One item in a listing, from its published revision: its title and address, the e
 | `$type` | `string` | the item's content type key |
 | `$fieldViews` | `array<string, FieldView>` | its published fields as a template draws them, by handle; none for a protected item |
 | `$readingMinutes` | `?int` | the minutes its body takes to read, the estimate its article gives; null for a protected item |
+| `$tags` | `list<TermLink>` | the terms in the item's type's flat taxonomies, as its article's `$tags` are, in the item's order; none for none |
 | `field()` | `(string $handle): ?FieldView` | One of the item's fields by its handle, as a FieldView that prints as its text; null for a handle its type doesn't have, and for every handle on a protected item's card. |
 
 ### ListingView
@@ -331,6 +332,7 @@ An address with nothing at it, as its template sees it, as `$page`.
 | Name | Type | Description |
 |---|---|---|
 | `$path` | `string` | the address that was asked for |
+| `$latest` | `list<ListingItem>` | Up to six of the site's latest published items, newest first, as listing cards, for a page to offer a way on from a dead end: the types Settings › Reading ticks, in the page's language. Read the first time a template asks, never otherwise. |
 
 ### PageLanguageView
 
@@ -366,6 +368,7 @@ A person an item credits, as a page shows them.
 | `$name` | `string` | the author's name |
 | `$url` | `string` | the address of their author page, site-relative; `''` when they have none |
 | `$bio` | `?string` | the bio they wrote, or null |
+| `$picture` | `array{url: string, alt: string}\|null` | their picture, the one they uploaded or else their Gravatar when Settings › People chooses it, as an address on this site and its alt text; null for none, and for a person with no account, when a theme draws their initials |
 
 ### ProfileLink
 
@@ -456,6 +459,7 @@ The site as every theme view sees it, as `$site`: its name and tagline, its home
 | `$year` | `int` | the current year on the site's clock |
 | `$logo` | `?ImageRef` | The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise. |
 | `$postsUrl` | `string` | The address of the page listing the latest posts, in the page's language: the posts page when Settings › Reading names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise. |
+| `$feedUrl` | `string` | The address of the site's main feed in the page's language, made now from the current site address; for a footer's feed link. Read the first time a template asks, never otherwise. |
 | `$archives` | `array<string, string>` | The address of each public type's archive page, by type key, in the page's language; the first public type's, which lists the latest posts, is `$postsUrl` and has no key while that is empty. Read the first time a template asks, never otherwise. |
 
 ### Subject

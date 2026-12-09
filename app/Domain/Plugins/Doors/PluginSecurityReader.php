@@ -7,7 +7,7 @@
  * itself such as who signed in, and it never writes.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

@@ -7,7 +7,7 @@
  * Addresses are made now from the site's own address (rule 9).
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

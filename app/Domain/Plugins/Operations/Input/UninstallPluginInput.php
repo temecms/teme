@@ -5,7 +5,7 @@
  * operator at the server's shell does it, so there is no actor.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

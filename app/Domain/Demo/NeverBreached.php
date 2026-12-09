@@ -5,7 +5,7 @@
  * whose passwords are random and never used, so making them sends nothing off the machine.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

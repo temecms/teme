@@ -5,7 +5,7 @@
  * gives it the code, name and author, and, for a Composer package, a composer.json. It writes no site state.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

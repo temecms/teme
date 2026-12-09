@@ -6,7 +6,7 @@
  * has a consent provider. Existing scripts are necessary and always run.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

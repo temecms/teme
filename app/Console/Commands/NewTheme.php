@@ -5,7 +5,7 @@
  * `teme:theme:check`. With --package it is a Composer package too.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

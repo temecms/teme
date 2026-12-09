@@ -68,7 +68,7 @@ final class PluginUnderTest
      * as an administrator does in the dialog. Fails the test with the
      * refusal, or with why it didn't start.
      *
-     * @since 1.0.0 `agreeHosts` since next
+     * @since 1.0.0 `agreeHosts` since 1.22.0
      */
     public function enable(?Person $as = null, bool $agreeHosts = false): self
     {
@@ -121,7 +121,7 @@ final class PluginUnderTest
      * @param  array<string, mixed>|string  $valuesOrGroup
      * @param  array<string, mixed>|Person|null  $valuesOrAs
      *
-     * @since 1.0.0 `agreeHosts` since next
+     * @since 1.0.0 `agreeHosts` since 1.22.0
      */
     public function changeSettings(array|string $valuesOrGroup, array|Person|null $valuesOrAs = null, ?Person $as = null, bool $agreeHosts = false): self
     {
@@ -158,7 +158,7 @@ final class PluginUnderTest
      * The plugin's own admin area: its rows, figures, values, saves and
      * actions, asked through core's own context builders and Operations.
      *
-     * @since next
+     * @since 1.22.0
      */
     public function area(): AreaUnderTest
     {
@@ -169,7 +169,7 @@ final class PluginUnderTest
      * One of the plugin's editor panels by its declared id, read through the
      * editor's own panel reader.
      *
-     * @since next
+     * @since 1.22.0
      */
     public function panel(string $id): PanelUnderTest
     {
@@ -184,7 +184,7 @@ final class PluginUnderTest
      *
      * @return list<array{level: string, message: string, actionLabel: string|null, actionUrl: string|null, label: string, plugin: string|null, key: string}>
      *
-     * @since next
+     * @since 1.22.0
      */
     public function statusChecks(?Person $as = null): array
     {

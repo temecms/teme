@@ -7,7 +7,7 @@
  * declaration is refused at enable.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

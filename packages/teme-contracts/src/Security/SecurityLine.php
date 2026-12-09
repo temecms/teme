@@ -4,7 +4,7 @@
  * One line a plugin wrote into the security log, as the plugin reads it back.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ use DateTimeImmutable;
 /**
  * One line a plugin wrote into the security log with SecurityLines.
  *
- * @since next
+ * @since 1.22.0
  */
 final readonly class SecurityLine
 {
@@ -28,7 +28,7 @@ final readonly class SecurityLine
      * @param  string|null  $personId  the account the line is about, if it named one
      * @param  DateTimeImmutable  $at  when it was written
      *
-     * @since next
+     * @since 1.22.0
      */
     public function __construct(
         public string $kind,

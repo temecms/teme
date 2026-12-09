@@ -12,7 +12,7 @@
  * Its package is Composer's to remove. Returns what was removed.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

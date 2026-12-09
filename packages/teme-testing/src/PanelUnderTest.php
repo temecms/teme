@@ -6,7 +6,7 @@
  * what the plugin answers.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -24,7 +24,7 @@ final class PanelUnderTest
     /**
      * @param  Closure(?Person): Person  $person  who reads it when none is named
      *
-     * @since next
+     * @since 1.22.0
      */
     public function __construct(
         private readonly string $name,
@@ -40,7 +40,7 @@ final class PanelUnderTest
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 1.22.0
      */
     public function view(ItemRef $item, ?Person $as = null): array
     {

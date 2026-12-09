@@ -6,7 +6,7 @@
  * site are answered, and only while Settings › People chooses Gravatar.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

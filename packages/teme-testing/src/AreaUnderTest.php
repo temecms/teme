@@ -7,7 +7,7 @@
  * meets the same checks, answers cleaned and budgets included.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -33,7 +33,7 @@ final class AreaUnderTest
     /**
      * @param  Closure(?Person): Person  $person  who a step acts as when none is named
      *
-     * @since next
+     * @since 1.22.0
      */
     public function __construct(
         private readonly string $name,
@@ -49,7 +49,7 @@ final class AreaUnderTest
      *
      * @return array{rows: list<array{id: string, cells: array<string, array{kind: string, value: string|int|float, tone?: string}>, unavailable: list<string>, queued: list<string>}>, total: int|null, failed: string|null}
      *
-     * @since next
+     * @since 1.22.0
      */
     public function rows(string $record, string $search = '', int $page = 1, ?Person $as = null): array
     {
@@ -75,7 +75,7 @@ final class AreaUnderTest
      *
      * @return array<string, array{id: string, label: string, format: string, value: string|int|float|null, change: float|null}>
      *
-     * @since next
+     * @since 1.22.0
      */
     public function figures(string $page, string $block, ?Person $as = null): array
     {
@@ -107,7 +107,7 @@ final class AreaUnderTest
      *
      * @return array<string, mixed>|null
      *
-     * @since next
+     * @since 1.22.0
      */
     public function values(string $record, string $id, ?Person $as = null): ?array
     {
@@ -130,7 +130,7 @@ final class AreaUnderTest
      *
      * @return array{id: string, changed: bool, generated: array<string, string>}
      *
-     * @since next
+     * @since 1.22.0
      */
     public function save(string $record, ?string $id, array $values, ?Person $as = null): array
     {
@@ -149,7 +149,7 @@ final class AreaUnderTest
      *
      * @return array{count: int, changed: bool}
      *
-     * @since next
+     * @since 1.22.0
      */
     public function act(string $record, string $action, array $ids, ?Person $as = null, bool $confirmed = true): array
     {

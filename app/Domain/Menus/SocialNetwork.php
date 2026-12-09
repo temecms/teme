@@ -5,7 +5,7 @@
  * host, so a theme can pick an icon without guessing.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

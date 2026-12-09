@@ -4,7 +4,7 @@
  * How often a plugin's own rule set refused or watched one address.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -16,7 +16,7 @@ namespace Teme\Contracts\Security;
  * How many requests from one address the plugin's own rule set refused, and
  * how many it only watched (GateRuleSet::$watchOnly), since a time.
  *
- * @since next
+ * @since 1.22.0
  */
 final readonly class GateCount
 {
@@ -25,7 +25,7 @@ final readonly class GateCount
      * @param  int  $refused  requests refused
      * @param  int  $watched  requests a watch-only rule set matched
      *
-     * @since next
+     * @since 1.22.0
      */
     public function __construct(
         public string $address,

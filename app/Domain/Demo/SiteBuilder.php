@@ -6,7 +6,7 @@
  * use it, so a demo site and a test site are made the same way.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

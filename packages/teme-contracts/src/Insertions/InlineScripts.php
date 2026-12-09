@@ -48,7 +48,7 @@ interface InlineScripts
      *
      * @throws WriteRefused when no person runs this work, too many scripts already wait, or the kind is not one of those
      *
-     * @since next
+     * @since 1.22.0
      */
     public function requestFor(string $name, string $script, string $kind): void;
 }

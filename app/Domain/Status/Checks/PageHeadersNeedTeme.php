@@ -7,7 +7,7 @@
  * (docs/guides/developers/plugins/page-headers.md). Nothing when no plugin does.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 

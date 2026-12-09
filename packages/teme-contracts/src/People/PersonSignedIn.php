@@ -4,7 +4,7 @@
  * A person signed in. Carries their account ID and the address they came from only.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Teme\Contracts\Hooks\Notification;
  * their email, role or password. Sent after the answer to them is sent,
  * and never holds sign-in up. Needs people.signins.
  *
- * @since next
+ * @since 1.22.0
  */
 #[HookContract(capability: 'people.signins')]
 final readonly class PersonSignedIn implements Notification
@@ -30,7 +30,7 @@ final readonly class PersonSignedIn implements Notification
      * @param  string  $personId  the person's account ID
      * @param  string  $address  the IP address the request came from, or an empty string when there is none
      *
-     * @since next
+     * @since 1.22.0
      */
     public function __construct(
         public string $personId,

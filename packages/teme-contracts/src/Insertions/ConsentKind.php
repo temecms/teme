@@ -5,7 +5,7 @@
  * tools and the TCF purposes map onto.
  *
  * @package Teme
- * @since   next
+ * @since   1.22.0
  * @license MIT
  */
 
@@ -19,19 +19,19 @@ namespace Teme\Contracts\Insertions;
  * provider (a plugin that declares `contributes.consent`), until the
  * provider's own script grants the kind.
  *
- * @since next
+ * @since 1.22.0
  */
 enum ConsentKind: string
 {
-    /** @since next */
+    /** @since 1.22.0 */
     case Necessary = 'necessary';
 
-    /** @since next */
+    /** @since 1.22.0 */
     case Preferences = 'preferences';
 
-    /** @since next */
+    /** @since 1.22.0 */
     case Statistics = 'statistics';
 
-    /** @since next */
+    /** @since 1.22.0 */
     case Marketing = 'marketing';
 }
