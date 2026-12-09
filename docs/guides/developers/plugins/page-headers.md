@@ -30,6 +30,6 @@ Every option of the setting is checked against that header's grammar when the pl
 
 - Teme collects the headers of every enabled plugin that agreed to `pages.headers`, for the whole site, never for one page.
 - Where two plugins ask for one header, the stricter value wins by a fixed order for each header. For a permissions policy, each feature takes the allowance that names fewer origins.
-- Teme never lets a plugin weaken what core already sends: a value looser than `SAMEORIGIN`, `nosniff` or `strict-origin-when-cross-origin` for the headers core sets becomes core's value.
+- Teme never lets a plugin weaken what core already sends: a value looser than core's own (same-origin framing, `nosniff`, `strict-origin-when-cross-origin`) becomes core's value.
 - The headers are stored with the cached page and sent again when it is replayed. Enabling or disabling the plugin, or changing its setting, draws the pages again.
 - A page that carries these headers is always answered by Teme, never as a plain file by the web server, which cannot send them. Teme's page cache keeps serving it quickly; only the web server's own file shortcut is off for the site while any plugin's headers are in effect.

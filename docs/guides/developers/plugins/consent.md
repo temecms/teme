@@ -28,7 +28,7 @@ A plugin declares `contributes.consent` as `{"provider": true}` and asks for the
 
 ## What a page does
 
-Only while a provider is enabled, core holds each marked script. It prints the script as `type="text/plain" data-teme-consent="statistics"`, with `data-src` for a served file. A small loader of core's own, an inline script whose hash is in the page's policy, gives the page `window.teme.consent.grant(kinds)` and `window.teme.consent.current()`. A grant turns the held scripts of those kinds into real ones and fires a `teme:consent` event on the document. The provider's own script calls `grant`.
+Only while a provider is enabled, core holds each marked script. It prints the script as `type="text/plain" data-teme-consent="statistics"`, with `data-src` for a served file. A small loader of core's own, an inline script whose hash is in the page's policy, gives the page `window.teme.consent.grant(kinds)` and `window.teme.consent.current()`. A grant turns the held scripts of those kinds into real ones and fires a consent event, named teme:consent, on the document. The provider's own script calls `grant`.
 
 Everything is in the page, so pages stay cacheable and nothing is decided per reader on the server. With no provider enabled, nothing is held.
 

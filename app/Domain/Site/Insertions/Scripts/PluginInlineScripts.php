@@ -38,7 +38,7 @@ final readonly class PluginInlineScripts implements InlineScripts
     {
         ReadingWindow::refuseWrites();
 
-        $consent = ConsentKind::tryFrom($kind) ?? throw new WriteRefused(__('A script’s kind is necessary, preferences, statistics or marketing.'));
+        $consent = ConsentKind::tryFrom($kind) ?? throw new WriteRefused('A script’s kind is necessary, preferences, statistics or marketing.');
 
         $person = $this->person() ?? throw new WriteRefused(__('A plugin asks for a script on behalf of a person, and none is using it.'));
 

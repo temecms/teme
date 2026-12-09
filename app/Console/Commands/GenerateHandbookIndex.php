@@ -57,6 +57,8 @@ final class GenerateHandbookIndex extends Command
         'plugins/public-routes.md',
         'plugins/root-files.md',
         'plugins/scripts.md',
+        'plugins/consent.md',
+        'plugins/page-headers.md',
         'plugins/import.md',
         'plugins/import-readers.md',
         'plugins/media-sources.md',
