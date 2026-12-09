@@ -104,5 +104,7 @@ export { Kbd } from '@/components/ui/kbd';
 export { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 export { PluginMark } from '@/components/ui/plugin-mark';
 
+export { usePluginPage } from './use-plugin-page';
+export type { PluginPage, PluginPageAnswer } from './use-plugin-page';
 export { openMediaPicker } from '@/components/media/media-picker';
 export { Icon } from '@/components/ui/icon';

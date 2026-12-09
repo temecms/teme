@@ -173,6 +173,7 @@
         "PanelBody",
         "PanelHeader",
         "PluginMark",
+        "usePluginPage",
         "openMediaPicker",
         "Icon"
     ]

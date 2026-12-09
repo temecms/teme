@@ -73,6 +73,7 @@ use App\Http\Admin\NavigationController;
 use App\Http\Admin\PluginActionController;
 use App\Http\Admin\PluginAreaController;
 use App\Http\Admin\PluginListActionController;
+use App\Http\Admin\PluginPageActionController;
 use App\Http\Admin\PluginPageAssetController;
 use App\Http\Admin\PluginPageController;
 use App\Http\Admin\PluginsController;
@@ -223,10 +224,13 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
 
         // A plugin's own admin page (issue 821): drawn in the admin's frame, its built files served to
         // administrators only, and the admin's shared modules its page imports by name.
-        Route::middleware('can:'.PluginAccess::MANAGE)
-            ->get('plugin/{code}/page/{page}', [PluginPageController::class, 'show'])
+        // The page's own permission decides who opens it: the controller checks it (default plugins.manage).
+        Route::get('plugin/{code}/page/{page}', [PluginPageController::class, 'show'])
             ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}'])
             ->name('plugins.page');
+        Route::post('plugin/{code}/page/{page}/actions/{action}', [PluginPageActionController::class, 'run'])
+            ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}', 'action' => '[a-z][a-z0-9-]{1,39}'])
+            ->name('plugins.page.act');
         Route::get('_plugins/{code}/{file}', PluginPageAssetController::class)
             ->where(['code' => ManifestValidator::CODE_PATTERN, 'file' => '.+'])
             ->name('plugins.page-assets');

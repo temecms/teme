@@ -14,7 +14,10 @@ type OwnPageProps = {
         place: string;
         script: string;
         style: string | null;
+        actUrl: string;
     };
+    data: Record<string, unknown>;
+    failed: boolean;
 };
 
 /** The plugin's default export: the component its page draws. */
@@ -28,7 +31,7 @@ type PluginPage = ComponentType;
  * the plugin. The plugin draws its own header from the kit, so the frame's title
  * is hidden and the page's label still names the document and the breadcrumbs.
  */
-export default function OwnPage({ plugin, ownPage }: OwnPageProps) {
+export default function OwnPage({ plugin, ownPage, failed }: OwnPageProps) {
     const [Drawn, setDrawn] = useState<PluginPage | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
 
@@ -85,7 +88,7 @@ export default function OwnPage({ plugin, ownPage }: OwnPageProps) {
                 title={ownPage.label}
                 showTitle={false}
             >
-                {loadFailed ? (
+                {loadFailed || failed ? (
                     <ErrorState
                         className="pt-5"
                         message={__(
