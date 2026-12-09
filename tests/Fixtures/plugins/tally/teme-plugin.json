@@ -91,6 +91,9 @@
                     "label": "Link",
                     "plural": "Links",
                     "titleField": "name",
+                    "transfer": {
+                        "key": "name"
+                    },
                     "sections": [
                         {
                             "id": "basics",
