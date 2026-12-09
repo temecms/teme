@@ -507,10 +507,10 @@
                 "off": {
                     "type": "array",
                     "maxItems": 100,
-                    "description": "Each script as its plugin's code and output: code:card:<id> or code:insertion:<id>.",
+                    "description": "Each script as its plugin's code and output: code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.",
                     "items": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$"
+                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$"
                     }
                 }
             }
@@ -523,10 +523,10 @@
                 "off": {
                     "type": "array",
                     "maxItems": 100,
-                    "description": "Each stylesheet as its plugin's code and output: code:card:<id> or code:insertion:<id>.",
+                    "description": "Each stylesheet as its plugin's code and output: code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.",
                     "items": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$"
+                        "pattern": "^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$"
                     }
                 }
             }

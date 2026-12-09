@@ -1303,8 +1303,8 @@ final class ManifestValidator
         }
 
         foreach ($off as $key) {
-            if (! is_string($key) || preg_match('/^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/', $key) !== 1) {
-                return ['plugin_scripts.off must name each script as code:card:<id> or code:insertion:<id>.'];
+            if (! is_string($key) || preg_match('/^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$/', $key) !== 1) {
+                return ['plugin_scripts.off must name each script as code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.'];
             }
         }
 
@@ -1332,8 +1332,8 @@ final class ManifestValidator
         }
 
         foreach ($off as $key) {
-            if (! is_string($key) || preg_match('/^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions)$/', $key) !== 1) {
-                return ['plugin_styles.off must name each stylesheet as code:card:<id> or code:insertion:<id>.'];
+            if (! is_string($key) || preg_match('/^[a-z][a-z0-9-]*:(card:[a-z][a-z0-9-]{1,40}|insertion:[a-z][a-z0-9-]{1,40}|insertions|group:[a-z][a-z0-9-]{1,40})$/', $key) !== 1) {
+                return ['plugin_styles.off must name each stylesheet as code:card:<id>, code:insertion:<id>, code:insertions or code:group:<name>.'];
             }
         }
 
