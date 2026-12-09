@@ -153,6 +153,8 @@ export type PluginTransfer = {
     preview: string;
     apply: string;
     onPage: boolean;
+    /** The plugin's records a file can carry (issue 966); empty when none can. */
+    records: { label: string; plural: string }[];
 };
 
 export type SettingsGroupPage = {
