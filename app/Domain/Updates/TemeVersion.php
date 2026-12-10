@@ -22,10 +22,196 @@ final class TemeVersion
     /** A release: three numbers, then -alpha.N, -beta.N or -rc.N for a pre-release (docs/roadmap.md, Versions). */
     public const string PATTERN = '/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(alpha|beta|rc)\.(0|[1-9]\d*))?$/';
 
-    /** The version config/teme.php reads: the environment's when it is a release, else UNTAGGED. */
-    public static function fromEnvironment(mixed $value): string
+    /** The version config/teme.php reads: the environment's when it is a release, else the checkout's release tag, else UNTAGGED. */
+    public static function fromEnvironment(mixed $value, ?string $gitDir = null): string
     {
-        return is_string($value) && self::isRelease($value) ? $value : self::UNTAGGED;
+        return self::release($value, $gitDir) ?? self::UNTAGGED;
+    }
+
+    /**
+     * The release this build is: TEME_VERSION when it is one, else the release
+     * tag (vX.Y.Z) the checkout in $gitDir is on, else null.
+     */
+    public static function release(mixed $value, ?string $gitDir = null): ?string
+    {
+        if (is_string($value) && self::isRelease($value)) {
+            return $value;
+        }
+
+        return $gitDir === null ? null : self::fromCheckout($gitDir);
+    }
+
+    /**
+     * The release tag the checkout's HEAD sits on, read from git's own files
+     * (no git process), or null: no .git, a HEAD no tag points at, or no tag
+     * of the form vX.Y.Z. When several tags point there, the newest wins.
+     */
+    public static function fromCheckout(string $gitDir): ?string
+    {
+        $gitDir = self::resolveGitDir($gitDir);
+
+        if ($gitDir === null) {
+            return null;
+        }
+
+        $commonDir = $gitDir;
+        $common = self::readFile($gitDir.'/commondir');
+
+        if ($common !== null) {
+            $common = trim($common);
+            $commonDir = str_starts_with($common, '/') ? $common : $gitDir.'/'.$common;
+        }
+
+        $head = self::readFile($gitDir.'/HEAD');
+
+        if ($head === null) {
+            return null;
+        }
+
+        $head = trim($head);
+        $packed = self::packedRefs($commonDir);
+
+        if (str_starts_with($head, 'ref:')) {
+            $ref = trim(substr($head, 4));
+            $head = self::readFile($gitDir.'/'.$ref) ?? self::readFile($commonDir.'/'.$ref);
+            $head = $head === null ? ($packed['refs'][$ref] ?? '') : trim($head);
+        }
+
+        if (preg_match('/^[0-9a-f]{40}$/', $head) !== 1) {
+            return null;
+        }
+
+        $found = [];
+
+        foreach (self::looseTags($commonDir) as $name => $object) {
+            if (self::peel($commonDir, $object) === $head) {
+                $found[] = $name;
+            }
+        }
+
+        foreach ($packed['commits'] as $name => $commit) {
+            if ($commit === $head) {
+                $found[] = $name;
+            }
+        }
+
+        $versions = [];
+
+        foreach ($found as $name) {
+            if (preg_match('/^v(.+)$/', $name, $m) === 1 && self::isRelease($m[1])) {
+                $versions[] = $m[1];
+            }
+        }
+
+        if ($versions === []) {
+            return null;
+        }
+
+        usort($versions, self::compare(...));
+
+        return end($versions);
+    }
+
+    /** The folder holding git's files: $path itself, or where a worktree's `.git` file points. */
+    private static function resolveGitDir(string $path): ?string
+    {
+        if (is_dir($path)) {
+            return $path;
+        }
+
+        $pointer = self::readFile($path);
+
+        if ($pointer === null || preg_match('/^gitdir:\s*(.+)$/m', $pointer, $m) !== 1) {
+            return null;
+        }
+
+        $target = trim($m[1]);
+        $target = str_starts_with($target, '/') ? $target : dirname($path).'/'.$target;
+
+        return is_dir($target) ? $target : null;
+    }
+
+    private static function readFile(string $path): ?string
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            return null;
+        }
+
+        $content = @file_get_contents($path);
+
+        return $content === false ? null : $content;
+    }
+
+    /**
+     * @return array<string, string> tag name => the object its loose file names
+     */
+    private static function looseTags(string $gitDir): array
+    {
+        $tags = [];
+
+        foreach (@scandir($gitDir.'/refs/tags') ?: [] as $name) {
+            $content = $name[0] === '.' ? null : self::readFile($gitDir.'/refs/tags/'.$name);
+
+            if ($content !== null && preg_match('/^[0-9a-f]{40}$/', trim($content)) === 1) {
+                $tags[$name] = trim($content);
+            }
+        }
+
+        return $tags;
+    }
+
+    /**
+     * @return array{refs: array<string, string>, commits: array<string, string>} every packed ref, and the commit each packed tag points at (its peeled line for an annotated one)
+     */
+    private static function packedRefs(string $gitDir): array
+    {
+        $refs = [];
+        $tags = [];
+        $last = null;
+
+        foreach (explode("\n", self::readFile($gitDir.'/packed-refs') ?? '') as $line) {
+            $line = trim($line);
+
+            if ($line === '' || $line[0] === '#') {
+                continue;
+            }
+
+            if ($line[0] === '^') {
+                if ($last !== null && preg_match('/^\^([0-9a-f]{40})$/', $line, $m) === 1) {
+                    $tags[$last] = $m[1];
+                }
+
+                continue;
+            }
+
+            $last = null;
+
+            if (preg_match('/^([0-9a-f]{40}) (\S+)$/', $line, $m) !== 1) {
+                continue;
+            }
+
+            $refs[$m[2]] = $m[1];
+
+            if (str_starts_with($m[2], 'refs/tags/')) {
+                $last = substr($m[2], 10);
+                $tags[$last] = $m[1];
+            }
+        }
+
+        return ['refs' => $refs, 'commits' => $tags];
+    }
+
+    /** The commit a loose tag file names: itself, or the object inside a loose annotated tag. */
+    private static function peel(string $gitDir, string $object): string
+    {
+        $raw = self::readFile($gitDir.'/objects/'.substr($object, 0, 2).'/'.substr($object, 2));
+        $inflated = $raw === null ? false : @gzuncompress($raw);
+
+        if (is_string($inflated) && preg_match('/^tag \d+\0object ([0-9a-f]{40})/', $inflated, $m) === 1) {
+            return $m[1];
+        }
+
+        return $object;
     }
 
     public static function isRelease(string $version): bool
