@@ -23,7 +23,8 @@
             { "key": "hubs", "type": "urls", "label": "Hubs", "description": "The hubs to tell." }
         ],
         "actions": [
-            { "id": "test-ping", "label": "Send a test ping", "description": "Tells the service about the home page now.", "job": "ping" }
+            { "id": "test-ping", "label": "Send a test ping", "description": "Tells the service about the home page now.", "job": "ping" },
+            { "id": "wipe-counts", "label": "Delete all counts", "job": "ping", "confirm": { "title": "Delete all counts?", "text": "This cannot be undone.", "button": "Delete counts" } }
         ],
         "listActions": [
             { "id": "ping-items", "label": "Ping these", "row": true, "bulk": true, "confirm": "Ping the selected items now?", "job": "ping" }

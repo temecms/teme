@@ -43,7 +43,9 @@ it('opens the Address popover headed with close and copy, and keeps a typed addr
     );
 
     $page->click('[data-test="editor-address"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="address-popover"]\') !== null');
+    // Axe reads colours mid-fade: wait for the popover to be fully shown first.
+    shellSettled($page, '[data-test="address-popover"]');
+    cmWaitUntil($page, 'getComputedStyle(document.querySelector(\'[data-test="address-popover"]\')).opacity === "1"');
 
     $page->assertSee('Address')
         ->assertSee("The last part of this post's address.")

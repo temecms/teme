@@ -197,12 +197,13 @@ it('has the browser ask before an unload only while words are unsent, never for 
 });
 
 it('holds the browser\'s Back button while words are stored nowhere, and asks in the leave dialog (issue 6)', function (): void {
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)));
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)));
 
     // To the list and back to the editor inside the app, so Back is a step in the app's own history.
-    $page->click('[data-test="editor-place"]')->click('[role="menuitem"] >> text="All posts"');
+    cmClick($page, '[data-test="editor-place"]');
+    cmClick($page, '[role="menuitem"] >> text="All posts"');
     ($this->onList)($page);
-    $page->click('a >> text="Harbour news"');
+    cmClick($page, 'a >> text="Harbour news"');
     cmEditorSettled($page);
 
     Route::post('admin/content/{content}/autosave', fn () => response()->json(['message' => 'Server Error'], 500));
@@ -214,7 +215,7 @@ it('holds the browser\'s Back button while words are stored nowhere, and asks in
     $page->script('() => history.back()');
 
     ($this->dialogOpen)($page);
-    $page->click('[data-test="leave-dialog"] button:text-is("Stay")');
+    cmClick($page, '[data-test="leave-dialog"] button:text-is("Stay")');
     cmWaitUntil($page, "document.querySelector('[data-test=\"leave-dialog\"]') === null");
 
     expect($page->script('() => location.pathname'))->toBe(($this->edit)($this->draft))
@@ -223,7 +224,7 @@ it('holds the browser\'s Back button while words are stored nowhere, and asks in
     $page->script('() => history.back()');
 
     ($this->dialogOpen)($page);
-    $page->click('[data-test="leave-dialog"] button:text-is("Leave without saving")');
+    cmClick($page, '[data-test="leave-dialog"] button:text-is("Leave without saving")');
 
     ($this->onList)($page);
 });

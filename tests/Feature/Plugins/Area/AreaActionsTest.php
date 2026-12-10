@@ -40,9 +40,9 @@ beforeEach(function (): void {
     app(EnablePlugin::class)->execute(new EnablePluginInput('tests/placard', $manifest?->version() ?? '1.0.0', $manifest?->capabilities() ?? [], $manifest?->hosts() ?? [], $manifest?->hooks() ?? [], null));
     app(PluginLoader::class)->load();
 
-    $this->click = fn (User $person, string $action = 'prune-now') => $this->actingAs($person)
+    $this->click = fn (User $person, string $action = 'prune-now', bool $confirmed = true) => $this->actingAs($person)
         ->from(route('plugins.area.show', ['code' => 'placard']))
-        ->post(route('plugins.area.action', ['code' => 'placard', 'action' => $action]));
+        ->post(route('plugins.area.action', ['code' => 'placard', 'action' => $action]), $confirmed ? ['confirmed' => true] : []);
 });
 
 afterEach(function (): void {
@@ -102,4 +102,18 @@ it('queues the same row action on another row while one waits, and returns the w
         ->and(TrackedJob::query()->where('id', $first['job'])->value('payload'))->toBe(['action' => 'check-code', 'record' => '11']);
 
     Queue::assertPushed(RunPluginJob::class, 2);
+});
+
+it('refuses an area action that declares a confirm when it arrives without the confirmation, queuing nothing', function (): void {
+    ($this->click)($this->editor, 'prune-now', false)
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Confirm that you want to run “Prune now”.']);
+
+    expect(TrackedJob::query()->count())->toBe(0);
+});
+
+it('gives the area’s actions block the confirm words of an action that declares one', function (): void {
+    $this->actingAs($this->editor)->get(route('plugins.area.show', ['code' => 'placard']))
+        ->assertInertia(fn ($page) => $page
+            ->where('blocks', fn ($blocks) => collect($blocks)->contains(fn ($block) => ($block['type'] ?? null) === 'actions'
+                && $block['actions'][0]['confirm'] === ['title' => 'Run “Prune now”?', 'text' => 'This removes the old statistics for good.', 'button' => 'Prune now', 'cancel' => 'Cancel'])));
 });

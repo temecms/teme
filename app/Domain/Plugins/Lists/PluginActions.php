@@ -35,7 +35,7 @@ final readonly class PluginActions
      * with its id, label and description in the current locale; none for any other group, or a
      * plugin not enabled or not granted jobs.
      *
-     * @return list<array{id: string, label: string, description: string|null}>
+     * @return list<array{id: string, label: string, description: string|null, confirm: array{title: string, text: string|null, button: string, cancel: string}|null}>
      */
     public function forGroup(string $group): array
     {
@@ -52,6 +52,7 @@ final readonly class PluginActions
         $actions = [];
         $words = ManifestText::for($record->code);
         $locale = app()->getLocale();
+        $translate = fn (string $english): string => $words->text($english, $locale);
 
         foreach ($this->declared($record) as $action) {
             // Row-only actions belong on area tables, never as settings buttons.
@@ -59,10 +60,13 @@ final readonly class PluginActions
                 continue;
             }
 
+            $label = $translate($action['label']);
+
             $actions[] = [
                 'id' => $action['id'],
-                'label' => $words->text($action['label'], $locale),
-                'description' => $action['description'] === null ? null : $words->text($action['description'], $locale),
+                'label' => $label,
+                'description' => $action['description'] === null ? null : $translate($action['description']),
+                'confirm' => RowActionWords::confirm($label, $action['confirm'], $translate, onRow: false),
             ];
         }
 
@@ -92,7 +96,7 @@ final readonly class PluginActions
                     ...$action,
                     'label' => $label,
                     'description' => $action['description'] === null ? null : $translate($action['description']),
-                    'confirm' => RowActionWords::confirm($label, $action['confirm'], $translate),
+                    'confirm' => RowActionWords::confirm($label, $action['confirm'], $translate, onRow: $action['row'] === true),
                     'toast' => RowActionWords::toast($label, $action['toast'], $translate),
                     'queued' => RowActionWords::queued($label, $action['queued'], $translate),
                     'name' => $record->name,

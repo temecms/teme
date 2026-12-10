@@ -209,7 +209,8 @@ it('leaves TRUSTED_PROXIES and TEME_HSTS to .env, so Teme\'s own defaults hold',
     expect($environment)->not->toHaveKey('TRUSTED_PROXIES')
         ->and($environment)->not->toHaveKey('TEME_HSTS')
         ->and($environment['PAGE_CACHE_DRIVER'])->toBe('${PAGE_CACHE_DRIVER:-static}')
-        ->and($environment['PHP_FPM_PM_MAX_CHILDREN'])->toBe('${PHP_FPM_PM_MAX_CHILDREN:-10}');
+        ->and($environment)->not->toHaveKey('PHP_FPM_PM_MAX_CHILDREN')
+        ->and(ImageFiles::compose()['services']['web']['deploy']['resources']['limits']['memory'])->toBe('1g');
 });
 
 it('gives the GitHub token to the scheduler alone, from a file that may be empty (I-?? draft)', function (): void {

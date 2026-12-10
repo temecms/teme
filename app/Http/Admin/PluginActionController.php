@@ -28,7 +28,7 @@ final class PluginActionController extends Controller
     public function run(Request $request, string $code, string $action, RunPluginAction $run): RedirectResponse
     {
         try {
-            $queued = $run->execute(new RunPluginActionInput($code, $action, (string) $request->user()?->getAuthIdentifier()));
+            $queued = $run->execute(new RunPluginActionInput($code, $action, (string) $request->user()?->getAuthIdentifier(), confirmed: $request->boolean('confirmed')));
         } catch (AuthorizationException|ValidationException $refused) {
             $message = $refused instanceof ValidationException ? (string) collect($refused->errors())->flatten()->first() : $refused->getMessage();
             Inertia::flash('toast', ['type' => 'error', 'message' => $message]);

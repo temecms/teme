@@ -146,16 +146,9 @@ it('shows Counting on the way while deferred tab counts load', function (): void
     };
 
     $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="tab-counting"]\') !== null');
-
-    $page->assertScript(<<<'JS'
-        () => {
-            const pill = document.querySelector('[data-test="tab-counting"]');
-            const name = pill?.querySelector('.sr-only');
-
-            return (name?.textContent ?? '').includes('Counting');
-        }
-        JS);
+    // The pill and its text are read in one condition: the counts arrive
+    // soon after the pill is drawn and take it away.
+    cmWaitUntil($page, "(document.querySelector('[data-test=\"tab-counting\"] .sr-only')?.textContent ?? '').includes('Counting')");
     cmNoJavaScriptErrors($page);
 });
 

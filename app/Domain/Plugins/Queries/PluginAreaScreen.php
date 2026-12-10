@@ -504,7 +504,7 @@ final readonly class PluginAreaScreen
                 $action = is_string($id) ? $this->actions->find($plugin->code, $id) : null;
 
                 if ($action !== null) {
-                    $offered[] = ['id' => $action['id'], 'label' => $words($action['label']), 'description' => $action['description'] === null ? null : $words($action['description'])];
+                    $offered[] = ['id' => $action['id'], 'label' => $words($action['label']), 'description' => $action['description'] === null ? null : $words($action['description']), 'confirm' => $action['row'] === true ? null : $action['confirm']];
                 }
             }
 

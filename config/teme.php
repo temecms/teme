@@ -24,16 +24,26 @@ use App\Domain\Updates\TemeVersion;
  * `disallow_site_code` is the host's switch for site code (I-288).
  * `ai.enabled` is the host's switch for AI (I-315).
  */
+// TEME_VERSION wins (the image sets it); a checkout without it reports the release tag it is on.
+$release = TemeVersion::release(env('TEME_VERSION'), base_path('.git'));
+
 return [
-    'version' => TemeVersion::fromEnvironment(env('TEME_VERSION')),
+    'version' => $release ?? TemeVersion::UNTAGGED,
 
     /*
      * Whether this build is a tagged release (I-?? draft): false in
      * development and for an image built from a branch, which report
      * TemeVersion::UNTAGGED. revision is the commit the image was built from.
      */
-    'tagged' => TemeVersion::isRelease((string) env('TEME_VERSION', '')),
+    'tagged' => $release !== null,
     'revision' => TemeVersion::revision(env('TEME_REVISION')),
+
+    /*
+     * The web role's PHP workers when the host sets PHP_FPM_PM_MAX_CHILDREN;
+     * teme:doctor checks them against the container's memory limit. Unset,
+     * the image works the count out from that limit.
+     */
+    'php_workers' => env('PHP_FPM_PM_MAX_CHILDREN'),
 
     /*
      * The one role a container runs, set only to `all`: web, both queue

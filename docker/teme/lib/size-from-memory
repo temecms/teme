@@ -1,0 +1,78 @@
+# Works out how many PHP workers and queue workers a container's memory limit
+# can hold, for whichever of PHP_FPM_PM_MAX_CHILDREN and TEME_QUEUE_WORKERS
+# isn't set (docs/guides/operators/sizing.md). Sourced, never run: the start
+# step (teme-entrypoint) and queue-workers read the functions below. A value
+# that is set always wins, and with no limit the base image's own default stays.
+#
+# The figures are the sizing guide's, not yet measured on a real server:
+# the same ones teme:doctor checks a set value against.
+#
+# TEME_CGROUP_DIR is for the tests: the folder that stands in for /sys/fs/cgroup.
+
+# MiB kept for PHP-FPM's master, nginx and the start step.
+TEME_RESERVE_MIB=128
+# MiB of PHP one worker uses.
+TEME_PHP_WORKER_MIB=80
+TEME_PHP_WORKERS_MIN=2
+TEME_PHP_WORKERS_MAX=32
+# MiB one default-queue worker may use before it restarts itself (--memory=512).
+TEME_QUEUE_WORKER_MIB=512
+TEME_QUEUE_WORKERS_MAX=8
+
+# Prints the container's memory limit in MiB and returns 0, or returns 1 when
+# there is none: cgroup v2's memory.max, else v1's memory.limit_in_bytes.
+teme_memory_limit_mib() {
+    teme_dir="${TEME_CGROUP_DIR:-/sys/fs/cgroup}"
+
+    for teme_file in "$teme_dir/memory.max" "$teme_dir/memory/memory.limit_in_bytes"; do
+        [ -r "$teme_file" ] || continue
+        teme_bytes=
+        read -r teme_bytes < "$teme_file" || :
+
+        case "$teme_bytes" in
+            '' | *[!0-9]*) return 1 ;; # "max"
+        esac
+
+        # cgroup v1 says a huge number for no limit: a petabyte or more is none.
+        [ "${#teme_bytes}" -gt 15 ] && return 1
+
+        echo $((teme_bytes / 1048576))
+        return 0
+    done
+
+    return 1
+}
+
+# Sets PHP_FPM_PM_MAX_CHILDREN from the limit when it isn't set, and says so.
+teme_size_php_workers() {
+    [ -n "${PHP_FPM_PM_MAX_CHILDREN:-}" ] && return 0
+    teme_limit="$(teme_memory_limit_mib)" || return 0
+
+    teme_argon="${ARGON_MEMORY:-65536}"
+    case "$teme_argon" in
+        '' | *[!0-9]*) teme_argon=65536 ;;
+    esac
+    teme_hash=$((teme_argon / 1024))
+
+    teme_workers=$(((teme_limit - TEME_RESERVE_MIB) / (TEME_PHP_WORKER_MIB + teme_hash)))
+    [ "$teme_workers" -lt "$TEME_PHP_WORKERS_MIN" ] && teme_workers=$TEME_PHP_WORKERS_MIN
+    [ "$teme_workers" -gt "$TEME_PHP_WORKERS_MAX" ] && teme_workers=$TEME_PHP_WORKERS_MAX
+
+    PHP_FPM_PM_MAX_CHILDREN="$teme_workers"
+    export PHP_FPM_PM_MAX_CHILDREN
+    echo "${teme_limit} MB: ${teme_workers} PHP workers (set PHP_FPM_PM_MAX_CHILDREN to choose)" >&2
+}
+
+# Prints how many default-queue workers the limit holds: 1 to 8, or 1 with no limit.
+teme_queue_workers_for_limit() {
+    teme_limit="$(teme_memory_limit_mib)" || {
+        echo 1
+        return 0
+    }
+
+    teme_workers=$((teme_limit / TEME_QUEUE_WORKER_MIB))
+    [ "$teme_workers" -lt 1 ] && teme_workers=1
+    [ "$teme_workers" -gt "$TEME_QUEUE_WORKERS_MAX" ] && teme_workers=$TEME_QUEUE_WORKERS_MAX
+
+    echo "$teme_workers"
+}

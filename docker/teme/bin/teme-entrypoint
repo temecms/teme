@@ -23,6 +23,15 @@ case "${1:-}" in
     teme-installer | teme-installer-check | /usr/local/bin/teme-installer | /usr/local/bin/teme-installer-check) exec "$@" ;;
 esac
 
+# The web role's PHP workers follow the container's memory limit unless
+# PHP_FPM_PM_MAX_CHILDREN is set. Done here, before the base entrypoint runs,
+# so that PHP-FPM inherits it. A container that runs every role keeps the base
+# image's default: its memory is shared with the other roles.
+if [ -z "$role" ]; then
+    . /usr/local/lib/teme/size-from-memory
+    teme_size_php_workers
+fi
+
 if [ "$(id -u)" != 0 ]; then
     exec "$base" "$@"
 fi
