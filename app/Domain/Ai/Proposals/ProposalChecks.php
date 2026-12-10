@@ -7,7 +7,7 @@
  * carry are the plain-text ones a person reads and decides on.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

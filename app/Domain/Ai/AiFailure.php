@@ -41,7 +41,7 @@ final class AiFailure extends RuntimeException
      * The same failure, carrying the tokens a run's finished rounds used, which
      * the service billed.
      *
-     * @since next
+     * @since 1.24.0
      */
     public function withUsage(AiUsage $usage): self
     {

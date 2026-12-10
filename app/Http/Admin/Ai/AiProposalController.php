@@ -5,7 +5,7 @@
  * one aside. Each is the signed-in person's own; anyone else's is not found.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

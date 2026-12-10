@@ -10,7 +10,7 @@
  * as not permitted. The proposal's text is dropped when it settles.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

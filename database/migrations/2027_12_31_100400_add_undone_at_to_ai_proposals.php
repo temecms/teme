@@ -4,7 +4,7 @@
  * Migration: records when a used AI proposal was taken back with Undo.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

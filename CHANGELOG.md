@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.0] — 2026-12-10
+
+AI that can use tools: a plugin's assistant can look through the site and propose new drafts and changes, and nothing changes until the person uses them. The contracts are at 1.24.0.
+
+### Added
+
+- **AI runs with tools.** A plugin can run an AI task that needs `tools` from a queued job (`SiteAiRuns`, `AiRun`, `AiRunAnswer`). Over several rounds the model may search the site's posts and pages, read one, list a taxonomy's terms, and propose a new draft (up to 3 a run) or a change to an item (up to 5 a run). Every tool works as the person the run is for, with exactly their rights. Before each round Teme checks the budget, the hourly limit and that AI is still allowed; a run stops at its round limit (1 to 20, 8 by default), after 600 seconds, or when the budget runs out, and says which (#976).
+- **Settings › AI for runs.** Under Models, **Runs with tools** chooses the model runs use, with its own fallback; only models that can use tools are offered. **Tools the assistant may use** switches each tool on or off, and **Most rounds in one run** sets a run's limit (#976).
+- **Proposals.** What a run proposes waits 7 days in a **Proposals** block that Teme draws beside the plugin's page (`"proposals": true`) or as an area block of type `proposals`. Each change shows what it would do beside what the item holds now, paragraph by paragraph. **Use** saves a change as a new revision or makes the draft, **Discard** puts it aside; Discard, and Use on a change, can be undone. A change to the text keeps the paragraphs it doesn't touch, with their formatting. A proposal says so when the item was saved since or the person may no longer make the change, and a used one links to the item's history (#976, #1079, #1080, #1081, #1085, #1086, #1087).
+- **Runs in Tools › AI activity.** A run is one row with its rounds and tools, a filter shows runs with tools only, and the details list every tool call, the round limit the run had and how it stopped, with a link to each item it changed. Calls are kept as figures only, never what was asked or answered (#976, #1083, #1084).
+- **Privacy.** Proposals are included in a person's export, and erasing a person's data deletes them (#976, #1082).
+
+### Database
+
+- `ai_activity`: new columns `rounds`, `stop` and `max_rounds`.
+- New table `ai_tool_calls`: each tool call of a run, as figures.
+- New table `ai_proposals`: what a run proposed, waiting for the person, with `undone_at` for a change that was undone.
+- No existing data changes.
+
 ## [1.23.2] — 2026-12-10
 
 A fix for the PHP workers the image starts. The contracts stay at 1.23.0.

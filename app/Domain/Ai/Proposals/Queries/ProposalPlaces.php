@@ -6,7 +6,7 @@
  * Null when the plugin has neither, or isn't on.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

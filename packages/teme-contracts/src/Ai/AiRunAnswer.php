@@ -5,7 +5,7 @@
  * it took, the proposals it left for the person, and its cost.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Ai;
  * budget), the rounds taken, the ids of the proposals it left waiting for the
  * person, and its cost when known.
  *
- * @since next
+ * @since 1.24.0
  */
 final readonly class AiRunAnswer
 {
@@ -28,7 +28,7 @@ final readonly class AiRunAnswer
      * @param  list<string>  $proposals  proposal ids, in the order they were made
      * @param  int|null  $costMicrounits  millionths of a dollar; null when the model has no price
      *
-     * @since next
+     * @since 1.24.0
      */
     public function __construct(
         public string $runId,

@@ -7,7 +7,7 @@
  * now, as the screens read it.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

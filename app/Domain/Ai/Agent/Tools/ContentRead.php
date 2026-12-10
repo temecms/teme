@@ -6,7 +6,7 @@
  * written is read only by someone who may edit it, as its working revision.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

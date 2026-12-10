@@ -8,7 +8,7 @@
  * Only the person it was proposed to may.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

@@ -5,7 +5,7 @@
  * message is what the person reads.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

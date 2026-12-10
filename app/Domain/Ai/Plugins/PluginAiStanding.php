@@ -66,7 +66,7 @@ final readonly class PluginAiStanding
      * own rounds), or null when it may. $runCost is what the run has cost so
      * far, which the month's record doesn't hold until the run is written.
      *
-     * @since next
+     * @since 1.24.0
      */
     public function roundRefusal(string $code, int $rounds, int $runCost): ?string
     {

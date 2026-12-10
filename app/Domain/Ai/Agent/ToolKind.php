@@ -5,7 +5,7 @@
  * change for a person to approve. No tool changes anything itself.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

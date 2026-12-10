@@ -45,7 +45,7 @@ final readonly class DeclaredAiTask
      * Returns whether the task is a run with tools: whether it needs tools.
      * Such a task is run only through SiteAiRuns, never asked.
      *
-     * @since next
+     * @since 1.24.0
      */
     public function runs(): bool
     {

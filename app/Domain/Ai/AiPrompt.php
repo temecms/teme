@@ -59,7 +59,7 @@ final readonly class AiPrompt
     /**
      * One field in its own element, its < and > written as entities.
      *
-     * @since next
+     * @since 1.24.0
      */
     public static function fence(string $name, string $value): string
     {

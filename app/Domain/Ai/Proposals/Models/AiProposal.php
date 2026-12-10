@@ -5,7 +5,7 @@
  * an item or a new draft. Its text is kept only while it waits.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

@@ -48,7 +48,7 @@ final readonly class AiRequest
         public ?array $schema = null,
         public bool $long = false,
         public int $maxSearches = 0,
-        /** @since next */
+        /** @since 1.24.0 */
         public ?RunSession $run = null,
     ) {
         if (trim($model) === '') {

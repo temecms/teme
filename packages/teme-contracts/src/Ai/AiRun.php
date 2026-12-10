@@ -5,7 +5,7 @@
  * the plugin's own earlier turns, and how far the run may go.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 
@@ -20,21 +20,21 @@ use InvalidArgumentException;
  * by core), the plugin's own earlier turns, how many rounds it may take at
  * most, and the item the person is on, if any.
  *
- * @since next
+ * @since 1.24.0
  */
 final readonly class AiRun
 {
     /**
      * The most earlier turns a run may carry.
      *
-     * @since next
+     * @since 1.24.0
      */
     public const int MOST_TURNS = 40;
 
     /**
      * The most rounds a run may ask for; the site's own setting caps it too.
      *
-     * @since next
+     * @since 1.24.0
      */
     public const int MOST_ROUNDS = 20;
 
@@ -49,7 +49,7 @@ final readonly class AiRun
      *
      * @throws InvalidArgumentException for a value outside these bounds
      *
-     * @since next
+     * @since 1.24.0
      */
     public function __construct(
         public string $task,

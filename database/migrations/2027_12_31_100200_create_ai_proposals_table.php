@@ -4,7 +4,7 @@
  * Migration: creates the AI proposals table and links tool calls to it.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

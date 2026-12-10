@@ -365,10 +365,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ItemFigures::class, '1.23.0'],
     [HandlesFigureHits::class, '1.23.0'],
     [FigureHit::class, '1.23.0'],
-    [SiteAiRuns::class, 'next'],
-    [AiRun::class, 'next'],
-    [AiTurn::class, 'next'],
-    [AiRunAnswer::class, 'next'],
+    [SiteAiRuns::class, '1.24.0'],
+    [AiRun::class, '1.24.0'],
+    [AiTurn::class, '1.24.0'],
+    [AiRunAnswer::class, '1.24.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

@@ -8,7 +8,7 @@
  * the form every service accepts.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

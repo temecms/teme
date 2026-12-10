@@ -4,7 +4,7 @@
  * What `UseAiProposal` needs: which proposal, and the person using it.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

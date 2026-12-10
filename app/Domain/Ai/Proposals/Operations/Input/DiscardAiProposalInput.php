@@ -4,7 +4,7 @@
  * What `DiscardAiProposal` needs: which proposal, and the person putting it aside.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

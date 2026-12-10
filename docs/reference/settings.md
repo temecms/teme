@@ -273,6 +273,14 @@ Changing these requires `settings.ai.manage`. Since 0.1.0.
 | `ai.alt_text_fallback` | text | `""` | Asked once when the first model can’t be reached or is busy, written provider:model. Optional. | 0.1.0 |
 | `ai.metadata_model` | text | `""` | The provider and model that answer, written provider:model. Empty switches Metadata off. | 0.1.0 |
 | `ai.metadata_fallback` | text | `""` | Asked once when the first model can’t be reached or is busy, written provider:model. Optional. | 0.1.0 |
+| `ai.runs_model` | text | `""` | The provider and model a plugin’s runs with tools use, written provider:model. Only models that can use tools are offered. Empty switches runs with tools off. | 1.24.0 |
+| `ai.runs_fallback` | text | `""` | Asked once when the first model can’t be reached or is busy before its first round, written provider:model. Optional. | 1.24.0 |
+| `ai.tool_content_search` | boolean | `true` | Finds posts and pages by words in their title or text, up to 20 at a time, from the lists the person can see. | 1.24.0 |
+| `ai.tool_content_read` | boolean | `true` | Reads one post or page: its title, excerpt, text, the paragraphs a change counts them by, fields and categories, as far as the person may read it. | 1.24.0 |
+| `ai.tool_terms_list` | boolean | `true` | Lists the categories or tags a type of item may use, with their ids, up to 300. | 1.24.0 |
+| `ai.tool_content_propose_draft` | boolean | `true` | Proposes a new draft, at most three a run. The person reads it and chooses whether to make it; nothing is published. | 1.24.0 |
+| `ai.tool_content_propose_change` | boolean | `true` | Proposes a change to one post or page, at most five a run. The person reads it and chooses whether to use it; nothing is saved. A paragraph you change is written as plain text and loses its links and other marks; one you send word for word keeps them. | 1.24.0 |
+| `ai.max_rounds` | number, required | `8` | A run asks the model again after each round of tool calls. Lower it to keep runs short and cheap; a plugin may ask for fewer, never more. | 1.24.0 |
 | `ai.hourly_limit` | number, required | `60` | How many times one person may ask AI for a suggestion in an hour. | 0.1.0 |
 | `ai.monthly_budget` | number | `0` | When this month’s recorded cost reaches it, AI is unavailable to everyone until the month ends. Requests already running may pass it a little. 0 means no budget. | 0.1.0 |
 | `ai.meaning_on` | boolean | `false` | Keeps a vector for each published item, so plugins can find items close in meaning. | 1.19.0 |

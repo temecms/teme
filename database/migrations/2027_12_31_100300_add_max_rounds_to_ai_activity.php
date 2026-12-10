@@ -4,7 +4,7 @@
  * Migration: adds the most rounds a run was held to to ai activity.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

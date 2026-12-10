@@ -26,7 +26,7 @@ final readonly class AiMessage
     /**
      * An earlier answer of the assistant's, which only a run with tools sends.
      *
-     * @since next
+     * @since 1.24.0
      */
     public static function assistant(string $text): self
     {

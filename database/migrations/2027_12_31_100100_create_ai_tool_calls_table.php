@@ -4,7 +4,7 @@
  * Migration: creates the table of a run's tool calls.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

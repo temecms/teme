@@ -7,7 +7,7 @@
  * only store a proposal for a person to approve.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

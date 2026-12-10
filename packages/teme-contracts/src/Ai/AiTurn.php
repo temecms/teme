@@ -5,7 +5,7 @@
  * model sees what was said before: who said it and the text.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 
@@ -20,14 +20,14 @@ use InvalidArgumentException;
  * assistant's, as text only. Teme keeps no conversation; the plugin keeps
  * its own and sends the turns a run should see.
  *
- * @since next
+ * @since 1.24.0
  */
 final readonly class AiTurn
 {
     /**
      * The longest a turn's text may be, in characters.
      *
-     * @since next
+     * @since 1.24.0
      */
     public const int MOST_TEXT = 20_000;
 
@@ -37,7 +37,7 @@ final readonly class AiTurn
      *
      * @throws InvalidArgumentException for a role or text outside these bounds
      *
-     * @since next
+     * @since 1.24.0
      */
     public function __construct(public string $role, public string $text)
     {

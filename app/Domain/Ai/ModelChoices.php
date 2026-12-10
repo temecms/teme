@@ -28,7 +28,7 @@ final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
      * runs_fallback. One choice serves every plugin's runs, which a plugin's
      * own task model never does.
      *
-     * @since next
+     * @since 1.24.0
      */
     public const string RUNS = 'runs';
 

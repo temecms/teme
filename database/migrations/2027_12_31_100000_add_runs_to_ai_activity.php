@@ -4,7 +4,7 @@
  * Migration: adds rounds and stop to ai activity, for a run with tools.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

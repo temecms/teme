@@ -9,7 +9,7 @@
  * figures and never its words. What the model proposes waits for the person.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

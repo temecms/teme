@@ -9,7 +9,7 @@
  * for, where it stands; a paragraph whose words are unchanged keeps its marks.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

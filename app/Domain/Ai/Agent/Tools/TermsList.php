@@ -5,7 +5,7 @@
  * ids, for choosing what to propose.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

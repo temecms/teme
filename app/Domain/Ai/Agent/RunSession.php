@@ -9,7 +9,7 @@
  * is always the acting person's, recorded and bounded the same way.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

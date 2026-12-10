@@ -311,7 +311,7 @@ final readonly class PluginWords
      *
      * @since 1.0.0
      * @since 1.11.0 Says when the task searches the web.
-     * @since next Says when the task runs with tools, naming the plugin.
+     * @since 1.24.0 Says when the task runs with tools, naming the plugin.
      */
     public static function aiTask(DeclaredAiTask $task, string $plugin = ''): string
     {

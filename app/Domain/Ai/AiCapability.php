@@ -27,6 +27,6 @@ enum AiCapability: string
     case ImagesOut = 'images-out';
     case Decide = 'decide';
     case WebSearch = 'web-search';
-    /** @since next */
+    /** @since 1.24.0 */
     case Tools = 'tools';
 }

@@ -6,7 +6,7 @@
  * answer and the proposals left for that person.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ namespace Teme\Contracts\Ai;
  * and sends the turns it wants the model to see. A run is made only from a
  * queued job, never inside a request or a database transaction.
  *
- * @since next
+ * @since 1.24.0
  */
 interface SiteAiRuns
 {
@@ -32,7 +32,7 @@ interface SiteAiRuns
      * when every tool is switched off, no-tools-model when no model is chosen
      * for runs.
      *
-     * @since next
+     * @since 1.24.0
      */
     public function standing(string $task): AiStanding;
 
@@ -44,7 +44,7 @@ interface SiteAiRuns
      *
      * @throws AiRefused when it may not run, or the model fails; the reason says which
      *
-     * @since next
+     * @since 1.24.0
      */
     public function run(AiRun $run, string $actingPersonId): AiRunAnswer;
 }

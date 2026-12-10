@@ -6,7 +6,7 @@
  * arguments or what the tool returned.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

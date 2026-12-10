@@ -6,7 +6,7 @@
  * limits that hold for one run. A tool never uses more than this person may.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

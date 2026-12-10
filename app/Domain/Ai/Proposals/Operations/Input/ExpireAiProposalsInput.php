@@ -4,7 +4,7 @@
  * What `ExpireAiProposals` needs: the instant to judge by, and how many to settle at most.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

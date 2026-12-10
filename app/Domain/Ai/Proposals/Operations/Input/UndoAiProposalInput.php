@@ -4,7 +4,7 @@
  * What `UndoAiProposal` needs: which used proposal, and the person undoing it.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

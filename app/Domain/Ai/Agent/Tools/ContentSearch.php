@@ -5,7 +5,7 @@
  * person's own lists would: up to 20 rows of what each list shows them.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 

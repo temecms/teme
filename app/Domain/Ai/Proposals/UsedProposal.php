@@ -5,7 +5,7 @@
  * item it wrote when it was used.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.0
  * @license MIT
  */
 
