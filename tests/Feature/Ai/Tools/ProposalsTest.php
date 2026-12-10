@@ -336,6 +336,22 @@ it('is exported with the person’s figures and never its words', function (): v
     expect($proposal)->not->toBeNull()->and($proposal->values['Plugin'])->toBe('scribe')->and($encoded)->not->toContain('A private idea');
 });
 
+it('deletes every proposal of the person, with its text and title, when their data is erased', function (): void {
+    $phrase = 'A private idea about Zanzibar';
+    $summary = ['title' => $phrase, 'parts' => ['title'], 'words' => 2];
+    $waiting = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, $phrase), $summary);
+    $settled = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, $phrase), $summary);
+    DB::table('ai_proposals')->where('id', $settled)->update(['state' => 'used', 'changes' => null, 'settled_at' => now()]);
+    $other = proposalFor($this->other, 'draft', null, ['title' => 'Someone else’s']);
+
+    $page = app(AiActivityHolder::class)->erase(new PersonalDataSubject((string) $this->author->email, (string) $this->author->id), 1);
+
+    expect($page->removed)->toBe(2)
+        ->and(json_encode(DB::table('ai_proposals')->get()))->not->toContain('Zanzibar')
+        ->and(DB::table('ai_proposals')->where('user_id', $this->author->id)->exists())->toBeFalse()
+        ->and(AiProposal::query()->findOrFail($other)->changes)->not->toBeNull();
+});
+
 it('marks a waiting change out of date as soon as the item is saved, before it is used', function (): void {
     $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
 
