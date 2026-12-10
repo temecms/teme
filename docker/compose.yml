@@ -68,7 +68,11 @@ services:
         <<: *teme
         environment:
             <<: *teme-environment
-            PHP_FPM_PM_MAX_CHILDREN: '${PHP_FPM_PM_MAX_CHILDREN:-10}'
+        # PHP_FPM_PM_MAX_CHILDREN is left to .env: unset, the image works the
+        # PHP workers out from this limit, so changing the memory is all it takes.
+        deploy:
+            resources:
+                limits: { memory: 1g }
         depends_on:
             deploy:
                 condition: service_completed_successfully
@@ -76,7 +80,8 @@ services:
                 condition: service_healthy
 
     # The default queue's workers, as many as TEME_QUEUE_WORKERS in .env
-    # says (1 when unset): about 512 MB of memory each.
+    # says: about 512 MB of memory each. Unset, as many as the container's
+    # memory limit holds, 1 with no limit.
     worker:
         <<: *teme
         command:

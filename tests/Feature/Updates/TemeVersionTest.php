@@ -53,3 +53,68 @@ it('checks themes against the untagged version, which every theme’s ^0.1 accep
         ->and(Semver::satisfies(TemeVersion::UNTAGGED, '^0.1'))->toBeTrue()
         ->and(Semver::satisfies('0.1.0-rc.14', '^0.1'))->toBeTrue();
 });
+
+/** A fake `.git` folder in a temporary folder: HEAD, loose tags and packed refs. */
+function fakeGit(string $head, array $loose = [], string $packed = ''): string
+{
+    $dir = sys_get_temp_dir().'/teme-git-'.bin2hex(random_bytes(4));
+    mkdir($dir.'/refs/tags', 0777, true);
+    mkdir($dir.'/refs/heads', 0777, true);
+    file_put_contents($dir.'/HEAD', $head."\n");
+
+    foreach ($loose as $path => $content) {
+        file_put_contents($dir.'/'.$path, $content."\n");
+    }
+
+    if ($packed !== '') {
+        file_put_contents($dir.'/packed-refs', $packed);
+    }
+
+    return $dir;
+}
+
+it('reads the release tag a detached HEAD sits on, from a lightweight tag', function (): void {
+    $commit = str_repeat('a', 40);
+    $dir = fakeGit($commit, ['refs/tags/v1.2.3' => $commit, 'refs/tags/v1.0.0' => str_repeat('b', 40)]);
+
+    expect(TemeVersion::fromEnvironment(null, $dir))->toBe('1.2.3')
+        ->and(TemeVersion::release(null, $dir))->toBe('1.2.3');
+});
+
+it('reads an annotated tag in packed-refs by its peeled line', function (): void {
+    $commit = str_repeat('c', 40);
+    $packed = "# pack-refs with: peeled fully-peeled sorted\n".str_repeat('d', 40)." refs/tags/v1.3.0-rc.1\n^{$commit}\n".str_repeat('e', 40)." refs/tags/v0.9.0\n^".str_repeat('f', 40)."\n";
+    $dir = fakeGit($commit, packed: $packed);
+
+    expect(TemeVersion::fromEnvironment(null, $dir))->toBe('1.3.0-rc.1');
+});
+
+it('follows a branch ref to its commit, and stays untagged when no tag is there', function (): void {
+    $commit = str_repeat('1', 40);
+    $dir = fakeGit('ref: refs/heads/main', ['refs/heads/main' => $commit, 'refs/tags/v1.0.0' => str_repeat('2', 40)]);
+
+    expect(TemeVersion::fromEnvironment(null, $dir))->toBe(TemeVersion::UNTAGGED);
+
+    file_put_contents($dir.'/refs/tags/v1.1.0', $commit);
+
+    expect(TemeVersion::fromEnvironment(null, $dir))->toBe('1.1.0');
+});
+
+it('finds a branch tip in packed-refs, and ignores tags that are not releases', function (): void {
+    $commit = str_repeat('3', 40);
+    $dir = fakeGit('ref: refs/heads/main', ['refs/tags/nightly' => $commit, 'refs/tags/1.0.0' => $commit, 'refs/tags/v1.0' => $commit], "{$commit} refs/heads/main\n");
+
+    expect(TemeVersion::fromEnvironment(null, $dir))->toBe(TemeVersion::UNTAGGED);
+});
+
+it('stays untagged with no .git folder', function (): void {
+    expect(TemeVersion::fromEnvironment(null, sys_get_temp_dir().'/teme-no-git-'.bin2hex(random_bytes(4))))->toBe(TemeVersion::UNTAGGED);
+});
+
+it('lets a set TEME_VERSION win over the checkout', function (): void {
+    $commit = str_repeat('a', 40);
+    $dir = fakeGit($commit, ['refs/tags/v1.2.3' => $commit]);
+
+    expect(TemeVersion::fromEnvironment('0.5.0', $dir))->toBe('0.5.0')
+        ->and(TemeVersion::fromEnvironment('nonsense', $dir))->toBe('1.2.3');
+});

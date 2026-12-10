@@ -27,6 +27,7 @@ use App\Domain\Deployment\Health\Checks\SiteAddress;
 use App\Domain\Deployment\Health\Checks\StartConfiguration;
 use App\Domain\Deployment\Health\Checks\Storage;
 use App\Domain\Deployment\Health\Checks\TrustedProxyList;
+use App\Domain\Deployment\Health\Checks\WorkerMemory;
 use Illuminate\Database\QueryException;
 use LogicException;
 use Throwable;
@@ -46,6 +47,7 @@ final class Doctor
         'trusted-proxies' => TrustedProxyList::class,
         'email' => Mailer::class,
         'password-hashing' => PasswordHashing::class,
+        'worker-memory' => WorkerMemory::class,
         'storage' => Storage::class,
         'page-cache-folder' => PageCacheFolder::class,
         'user' => RunningUser::class,

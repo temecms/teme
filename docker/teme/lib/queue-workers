@@ -1,6 +1,8 @@
 #!/bin/bash
 # Runs the default queue's worker command as many times side by side as
-# TEME_QUEUE_WORKERS says, 1 to 8, or once when it is unset. Once, it simply
+# TEME_QUEUE_WORKERS says, 1 to 8. Unset, it is as many 512 MB workers as the
+# container's memory limit holds (docker/teme/lib/size-from-memory), or one
+# with no limit. Once, it simply
 # becomes the command, as before there was a choice. Several, it starts each,
 # starts a new one in place of any that ends (each ends after its hour, or at
 # its memory limit), and on SIGTERM or SIGINT passes the signal to them all
@@ -9,7 +11,13 @@
 # (docs/architecture/import.md).
 set -u
 
-count="${TEME_QUEUE_WORKERS:-1}"
+if [ -z "${TEME_QUEUE_WORKERS:-}" ]; then
+    . "$(dirname "$0")/size-from-memory"
+    count="$(teme_queue_workers_for_limit)"
+    [ "$count" -gt 1 ] && echo "$(teme_memory_limit_mib) MB: ${count} queue workers (set TEME_QUEUE_WORKERS to choose)" >&2
+else
+    count="$TEME_QUEUE_WORKERS"
+fi
 
 case "$count" in
     [1-8]) ;;

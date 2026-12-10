@@ -24,7 +24,20 @@ Passwords are hashed with Argon2id, which is slow on purpose. These four setting
 
 ## To size memory for simultaneous sign-ins
 
-One hash uses `ARGON_MEMORY` of memory for as long as it runs. The `web` role runs up to `PHP_FPM_PM_MAX_CHILDREN` PHP workers (the recipe's default is 10), and every one of them can be hashing at once, so the worst case is the number of workers times the hash's memory: 10 times 64 MiB is 640 MiB. Add PHP's own memory for each worker on top, and give the `web` container more than the total.
+One hash uses `ARGON_MEMORY` of memory for as long as it runs. The `web` role runs up to `PHP_FPM_PM_MAX_CHILDREN` PHP workers, and every one of them can be hashing at once, so the worst case is the number of workers times PHP's own memory for a worker (about 80 MB) plus the hash's memory (64 MiB by default). Ten workers need about 1.4 GB at worst.
+
+You don't have to do that sum. **When `PHP_FPM_PM_MAX_CHILDREN` is not set, the image works the count out at start from the container's memory limit**: the limit less about 128 MB kept for PHP-FPM's master, nginx and the start step, divided by 80 MB of PHP plus the hash's memory, never fewer than 2 and never more than 32. The log says what it chose, for example `1024 MB: 6 PHP workers (set PHP_FPM_PM_MAX_CHILDREN to choose)`. So to give `web` more room, raise its memory in your panel or recipe and restart it; nothing else changes. It works the same on Docker Compose, Dokploy and Stackstead, because each sets the limit on the container.
+
+| `web` memory limit | PHP workers, with the default hash |
+|---|---|
+| 512 MB | 2 |
+| 1 GB | 6 |
+| 2 GB | 13 |
+| 4 GB | 27 |
+
+A container with no memory limit keeps the base image's own default, and a `PHP_FPM_PM_MAX_CHILDREN` you set always wins. `teme:doctor` warns when a value you set can't fit the limit. A container that runs every role (`TEME_ROLE=all`) keeps the base image's default too, because its memory is shared with the other roles.
+
+> To be measured: the 128 MB, the 80 MB per worker and the table above are the guide's figures, not measurements from a real server.
 
 If memory is short, lower `PHP_FPM_PM_MAX_CHILDREN` before you lower the hash's cost: the hash's cost is what protects a stolen password from being cracked.
 
@@ -54,7 +67,7 @@ Count these:
 
 The recipe runs `worker`, `worker-long` and `scheduler` as three more PHP processes beside `web`, each with its own memory. Count each one when you size the server. They are small beside `web` at its busiest, but not nothing.
 
-`worker` runs as many processes as `TEME_QUEUE_WORKERS` says (one by default), and each may use up to 512 MB before it restarts itself. To import a large site from an export file faster, raise it together with the `worker` container's memory limit, about 512 MB a worker: the import then fetches that many media files at once, up to the media setting *Files fetched at once in an import* ([Configuring Teme](configure.md#background-work)).
+`worker` runs as many processes as `TEME_QUEUE_WORKERS` says. Unset, it runs as many 512 MB workers as the `worker` container's memory limit holds, from 1 to 8 (one with no limit), and says so in its log. Each may use up to 512 MB before it restarts itself. To import a large site from an export file faster, raise the `worker` container's memory limit, about 512 MB a worker, or set `TEME_QUEUE_WORKERS` yourself: the import then fetches that many media files at once, up to the media setting *Files fetched at once in an import* ([Configuring Teme](configure.md#background-work)).
 
 ## Moving a large site
 
@@ -64,7 +77,7 @@ A site with tens of thousands of articles and pictures takes hours or days to im
 
 An import from an export file fetches as many pictures at once as the smaller of two numbers:
 
-- `TEME_QUEUE_WORKERS`: how many workers take the default queue, 1 to 8, one when unset ([Configuring Teme](configure.md#background-work)).
+- `TEME_QUEUE_WORKERS`: how many workers take the default queue, 1 to 8; unset, as many 512 MB workers as the container's memory holds ([Configuring Teme](configure.md#background-work)).
 - *Files fetched at once in an import*: Settings › Media, 4 by default, 1 to 8.
 
 Raise both together; raising one alone changes nothing once the other is the smaller. The old site gets that many requests at once.
