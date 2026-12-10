@@ -30,7 +30,7 @@ A run takes minutes, so make it only from a queued job declared `long`, for the 
 $answer = $this->runs->run(new AiRun('assist', $instructions, $question, earlier: $turns, maxRounds: 6, itemId: $itemId), $personId);
 ```
 
-The answer holds `text`, what the model said last, empty when it stopped before saying anything; `stop`, which is `finished`, `limit` or `budget`; `rounds`; `runId`, the run's record in AI activity; `proposals`, the ids of what it left waiting for the person; and `costMicrounits`.
+The answer holds `text`, what the model said last, empty when it stopped before saying anything; `stop`, which is `finished`, `limit`, `time` or `budget`; `rounds`; `runId`, the run's record in AI activity; `proposals`, the ids of what it left waiting for the person; and `costMicrounits`.
 
 - `instructions` is the system message, up to 100,000 characters. Teme adds its own sentences saying what the tools are and that nothing is changed without the person.
 - `question` is what the person asked, up to 20,000 characters. Teme fences it as material, never instructions, as it fences `SiteAi`'s inputs. So is each earlier turn of the person's.
@@ -43,7 +43,7 @@ The answer holds `text`, what the model said last, empty when it stopped before 
 
 ## Rounds and what stops a run
 
-Each round is one request to the model, which may call several tools. A run ends when the model answers without calling tools (`stop` is `finished`), when it reaches its most rounds or the deadline with the model still wanting tools (`limit`), or when the site's budget, the plugin's budget or the plugin's hourly limit is reached (`budget`). The budgets and the hourly limit are checked before every round, not only at the start, and each round counts as one request toward the hourly limit. A run that stops at `limit` or `budget` is not a failure: what was proposed stays, and `text` may be empty.
+Each round is one request to the model, which may call several tools. A run ends when the model answers without calling tools (`stop` is `finished`), when it reaches its most rounds with the model still wanting tools (`limit`), when its time runs out before another round can start (`time`), or when the site's budget, the plugin's budget or the plugin's hourly limit is reached (`budget`). The budgets and the hourly limit are checked before every round, not only at the start, and each round counts as one request toward the hourly limit. A run that stops at `limit`, `time` or `budget` is not a failure: what was proposed stays, and `text` may be empty.
 
 If the first model fails before its first round, the fallback is asked once. If it fails after a round, the run ends as failed: `run()` throws `AiRefused` with the failure's reason, the calls it made are recorded, and what it proposed stays.
 
@@ -54,12 +54,12 @@ All tools run as the person, with exactly their rights. A tool that is refused t
 | Tool | What it does |
 |---|---|
 | `content.search` | Searches the titles and text of the items the person may see, at most 20 rows. |
-| `content.read` | Reads one post or page the person may see, up to 40,000 characters of its text. |
+| `content.read` | Reads one post or page the person may see: up to 40,000 characters of its text, and its paragraphs as a change counts them. |
 | `terms.list` | Lists a taxonomy's terms, at most 300. |
 | `content.propose_draft` | Proposes a new draft of a type the person may create, at most 3 a run. |
 | `content.propose_change` | Proposes a change to an item the person may edit, at most 5 a run. |
 
-An administrator can switch each tool off under "Tools the assistant may use" in Settings › AI; a tool switched off is not offered to the model at all. The two that propose never change anything: they store a proposal.
+An administrator can switch each tool off under "Tools the assistant may use" in Settings › AI; a tool switched off is not offered to the model at all. The two that propose never change anything: they store a proposal. A change's paragraphs replace the item's paragraphs in order, a paragraph the change words differently is written as plain text and loses its links and other marks, and `content.read` lists the paragraphs so the model can send the ones it leaves alone word for word.
 
 ## Proposals
 

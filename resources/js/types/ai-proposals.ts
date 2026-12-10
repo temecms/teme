@@ -20,6 +20,8 @@ export type ProposalView = {
         removed: ProposalTerm[];
     };
     paragraphs: string[];
+    /** For a change: the blocks of text that differ, now and as proposed. */
+    text: { before: string; after: string; note: string | null }[];
 };
 
 export type Proposal = {
@@ -37,6 +39,7 @@ export type Proposal = {
     baseRevisionId: string | null;
     createdAt: string;
     settledAt: string | null;
+    undoneAt: string | null;
     expiresAt: string;
     view: ProposalView | null;
     outOfDate: boolean;
@@ -59,7 +62,7 @@ export type ProposalRun = {
     id: string;
     createdAt: string;
     rounds: number;
-    stop: 'finished' | 'limit' | 'budget' | null;
+    stop: 'finished' | 'limit' | 'time' | 'budget' | null;
     costMicrounits: number | null;
     calls: RunStep[];
     proposals: Proposal[];

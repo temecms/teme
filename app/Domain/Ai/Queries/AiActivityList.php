@@ -50,7 +50,7 @@ final readonly class AiActivityList
     private const array COLUMNS = [
         'a.id', 'a.user_id', 'a.task', 'a.variant', 'a.provider', 'a.model', 'a.prompt_key', 'a.prompt_version',
         'a.subject_type', 'a.subject_id', 'a.outcome', 'a.error_type', 'a.input_tokens', 'a.output_tokens',
-        'a.cache_read_tokens', 'a.cache_write_tokens', 'a.cost_microunits', 'a.latency_ms', 'a.created_at', 'a.plugin', 'a.searches', 'a.rounds', 'a.stop',
+        'a.cache_read_tokens', 'a.cache_write_tokens', 'a.cost_microunits', 'a.latency_ms', 'a.created_at', 'a.plugin', 'a.searches', 'a.rounds', 'a.max_rounds', 'a.stop',
     ];
 
     /**

@@ -236,3 +236,19 @@ it('links each used proposal of a run to the item\'s history, and the link opens
 
     $page->assertPathIs("/admin/content/{$this->item->id}/edit");
 });
+
+it('says a run that ran out of time stopped for time, not at its round limit', function (): void {
+    actvRow($this->editor, [
+        'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered, 'variant' => null, 'task' => 'assist',
+        'plugin' => 'scribe', 'rounds' => 3, 'stop' => 'time',
+        'toolCalls' => [new ToolCallRecord(1, 1, 'content.search', 'answered', null, null, 3)],
+    ]);
+    $this->actingAs($this->admin)->get(route('tools.ai-activity.index', ['runs' => 1]))->assertOk();
+
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/tools/ai-activity');
+    ($this->textShown)($page, '3 rounds · 1 tool');
+
+    $page->assertSee('Stopped')
+        ->assertSee('It ran out of time')
+        ->assertDontSee('-round limit');
+});
