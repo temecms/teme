@@ -234,6 +234,40 @@ it('puts plain paragraphs in the paragraph blocks and leaves the other blocks wh
         ->and($texts)->toBe(['New one.', 'A heading', 'New two.', 'New three.']);
 });
 
+it('leaves the paragraphs it sent nothing for as they are', function (): void {
+    $item = aiDraft($this->author, 'Old one.');
+    docSave($item, $this->author, docWith(docText('Old one.'), docText('Old two.'), docText('Old three.')));
+    $session = toolsSession($this->author);
+
+    $session->call('content.propose_change', ['id' => $item->id, 'body' => 'New one.']);
+    $texts = array_map(fn (array $block): string => $block['content'][0]['text'], $session->proposals()[0]->changes['document']['content']);
+
+    expect($texts)->toBe(['New one.', 'Old two.', 'Old three.']);
+});
+
+it('keeps the marks of a paragraph it sends with the words it already has', function (): void {
+    $item = aiDraft($this->author, 'Old one.');
+    $marked = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Bold words', 'marks' => [['type' => 'bold']]], ['type' => 'text', 'text' => ' and plain.']]];
+    docSave($item, $this->author, docWith($marked, docText('Old two.')));
+    $session = toolsSession($this->author);
+
+    $session->call('content.propose_change', ['id' => $item->id, 'body' => "Bold words and plain.\n\nNew two."]);
+    $content = $session->proposals()[0]->changes['document']['content'];
+
+    expect($content[0]['content'][0]['marks'])->toBe([['type' => 'bold']])
+        ->and($content[1]['content'][0]['text'])->toBe('New two.');
+});
+
+it('refuses a change that sends a whole Teme document, leaving the item as it is', function (): void {
+    $item = aiDraft($this->author, 'Mine.');
+    $session = toolsSession($this->author);
+
+    $session->call('content.propose_change', ['id' => $item->id, 'body' => json_encode(docWith(docText('Replaced.')))]);
+
+    expect($session->proposals())->toBe([])
+        ->and($session->calls()[0]->refusal)->toBe('invalid');
+});
+
 it('refuses a change to someone else’s post, a region and a change that changes nothing', function (): void {
     $theirs = aiDraft($this->other, 'Theirs.');
     $mine = aiDraft($this->author, 'Mine.');
@@ -264,6 +298,56 @@ it('allows five changes a run, the sixth refused as over the limit', function ()
     }
 
     expect($session->proposals())->toHaveCount(5)->and($session->calls()[5]->refusal)->toBe('limit');
+});
+
+it('lists the item\'s paragraphs, as the change counts them, leaving out empty ones', function (): void {
+    $item = aiDraft($this->author, 'Old one.');
+    docSave($item, $this->author, docWith(docText('First  one.'), ['type' => 'paragraph'], ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'A heading']]], docText('Second.')));
+    $session = toolsSession($this->author);
+
+    expect($session->call('content.read', ['id' => $item->id]))->toContain('paragraphs: ["First one.","Second."]');
+
+    // The second slot is "Second.", not the empty paragraph before it.
+    $session->call('content.propose_change', ['id' => $item->id, 'body' => "First one.\n\nChanged."]);
+    $blocks = $session->proposals()[0]->changes['document']['content'];
+
+    expect($blocks[0]['content'][0]['text'])->toBe('First  one.')
+        ->and($blocks[3]['content'][0]['text'])->toBe('Changed.');
+});
+
+it('keeps a paragraph with a line break or a double space exactly as it was when its words are resent', function (): void {
+    $item = aiDraft($this->author, 'Old one.');
+    $broken = ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Line one', 'marks' => [['type' => 'italic']]], ['type' => 'hardBreak'], ['type' => 'text', 'text' => 'line  two', 'marks' => [['type' => 'bold']]]]];
+    docSave($item, $this->author, docWith($broken, docText('Old two.')));
+    $session = toolsSession($this->author);
+
+    $session->call('content.propose_change', ['id' => $item->id, 'body' => "Line one line two\n\nNew two."]);
+    $blocks = $session->proposals()[0]->changes['document']['content'];
+
+    expect($blocks[0])->toEqual($broken)
+        ->and($blocks[1]['content'][0]['text'])->toBe('New two.');
+});
+
+it('keeps a long item\'s paragraphs and text within one answer, each saying when it is cut', function (): void {
+    $categories = array_map(fn (int $n): string => taxonomyTerm('category', str_repeat('Long name ', 18)." {$n}")->id, range(1, 50));
+    $item = typesDraft($this->author, 'post', 'Long one', $categories);
+    docSave($item, $this->author, docWith(...array_map(fn (int $n): array => docText(str_repeat('word ', 20)." {$n}"), range(1, 900))));
+
+    $answer = toolsSession($this->author)->call('content.read', ['id' => $item->id]);
+
+    expect(mb_strlen($answer))->toBeLessThan(RunSession::MOST_ANSWER)
+        ->and($answer)->toContain('more paragraphs not listed')->toContain('(Cut at ')
+        ->and($answer)->toContain('more fields and categories not listed')->toContain('paragraphs: ["word word');
+});
+
+it('refuses a plain-text change that a save would refuse', function (): void {
+    $item = aiDraft($this->author, 'Mine.');
+    $session = toolsSession($this->author);
+
+    $session->call('content.propose_change', ['id' => $item->id, 'body' => str_repeat("a\n\n", 10_001)]);
+
+    expect($session->proposals())->toBe([])
+        ->and($session->calls()[0]->refusal)->toBe('invalid');
 });
 
 it('refuses a change that a save would refuse', function (): void {

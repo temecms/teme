@@ -3,8 +3,9 @@
 /**
  * The record of a person's AI requests: what was asked for and its figures,
  * never a prompt or an answer, which aren't kept, and the proposals a run
- * made for them, with no text. Exported, and kept on
- * erasure, since it is unlinked when the account is deleted.
+ * made for them, with no text. Exported, and kept on erasure, since it is
+ * unlinked when the account is deleted, but for the proposals, which hold
+ * words and which erasure deletes.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -87,7 +88,7 @@ final class AiActivityHolder implements PersonalDataHolder
             ->orderBy('id')
             ->offset(($page - 1) * self::EXPORT_PAGE)
             ->limit(self::EXPORT_PAGE + 1)
-            ->get(['plugin', 'kind', 'content_type', 'state', 'created_at', 'settled_at']);
+            ->get(['plugin', 'kind', 'content_type', 'state', 'created_at', 'settled_at', 'undone_at']);
 
         $groups = [];
 
@@ -104,6 +105,10 @@ final class AiActivityHolder implements PersonalDataHolder
                 $values[__('Settled')] = CarbonImmutable::parse((string) $row->settled_at)->toIso8601String();
             }
 
+            if ($row->undone_at !== null) {
+                $values[__('Undone')] = CarbonImmutable::parse((string) $row->undone_at)->toIso8601String();
+            }
+
             $groups[] = new ExportGroup(__('AI proposal'), $values);
         }
 
@@ -112,16 +117,22 @@ final class AiActivityHolder implements PersonalDataHolder
 
     public function erase(PersonalDataSubject $subject, int $page): ErasePage
     {
-        $kept = $subject->accountId === null ? 0 : DB::table('ai_activity')->where('user_id', (int) $subject->accountId)->count();
-
-        $proposals = $subject->accountId === null ? 0 : DB::table('ai_proposals')->where('user_id', (int) $subject->accountId)->count();
-        $notes = $kept === 0 ? [] : [__('This is unlinked from the account when the account is deleted.')];
-
-        if ($proposals > 0) {
-            $notes[] = __('The proposals AI made for this account are deleted with the account.');
+        if ($subject->accountId === null) {
+            return new ErasePage(0, 0, [], true);
         }
 
-        return new ErasePage(0, $kept, $notes, true);
+        $userId = (int) $subject->accountId;
+        $kept = DB::table('ai_activity')->where('user_id', $userId)->count();
+        $notes = $kept === 0 ? [] : [__('This is unlinked from the account when the account is deleted.')];
+
+        // A proposal holds words (its text, and its title in the summary), so every one of them is deleted, whatever its state.
+        $deleted = DB::table('ai_proposals')->where('user_id', $userId)->delete();
+
+        if ($deleted > 0) {
+            $notes[] = __('The proposals AI made for this account are deleted.');
+        }
+
+        return new ErasePage($deleted, $kept, $notes, true);
     }
 
     /**

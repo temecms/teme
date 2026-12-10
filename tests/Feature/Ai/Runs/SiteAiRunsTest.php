@@ -15,6 +15,7 @@ use App\Domain\Ai\Plugins\PluginAiSection;
 use App\Domain\Ai\Plugins\PluginAiStanding;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Ai\Plugins\PluginSiteAiRuns;
+use App\Domain\Ai\Queries\AiRunSteps;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\PluginWords;
@@ -170,6 +171,23 @@ it('lets the run ask for fewer rounds than the site allows', function (): void {
     $answer = scribeRuns()->run(($this->run)(['maxRounds' => 1]), (string) $this->admin->id);
 
     expect($answer->stop)->toBe('limit')->and($answer->rounds)->toBe(1)->and($this->echo->ran)->toBe([]);
+});
+
+it('records the most rounds the run was held to, and shows it after the site setting changes', function (): void {
+    cmSettings(['max_rounds' => 6], AiSettings::KEY);
+    $this->fake->run(new RunScript([
+        ['calls' => [['test.echo', ['text' => 'one']]]],
+        ['text' => 'Never reached.'],
+    ]));
+
+    scribeRuns()->run(($this->run)(['maxRounds' => 1]), (string) $this->admin->id);
+    cmSettings(['max_rounds' => 12], AiSettings::KEY);
+
+    $row = AiActivity::query()->sole();
+    $shown = app(AiRunSteps::class)->of([DB::table('ai_activity')->where('id', $row->id)->first()], false);
+
+    expect($row->max_rounds)->toBe(1)
+        ->and($shown[$row->id]['max'])->toBe(1);
 });
 
 it('ends the run with budget when the site’s budget is reached after a round, keeping what was done', function (): void {

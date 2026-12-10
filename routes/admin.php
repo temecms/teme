@@ -675,6 +675,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::middleware('can:ai.use')->prefix('ai/proposals')->name('ai.proposals.')->group(function (): void {
             Route::get('/', [AiProposalController::class, 'index'])->name('index');
             Route::post('{proposal}/use', [AiProposalController::class, 'use'])->whereUlid('proposal')->name('use');
+            Route::post('{proposal}/undo', [AiProposalController::class, 'undo'])->whereUlid('proposal')->name('undo');
             Route::delete('{proposal}', [AiProposalController::class, 'destroy'])->whereUlid('proposal')->name('destroy');
         });
 

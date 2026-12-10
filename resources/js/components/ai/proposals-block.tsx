@@ -27,9 +27,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { formatDateTime } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
-import { index as proposalsIndex, destroy, use } from '@/routes/ai/proposals';
+import {
+    index as proposalsIndex,
+    destroy,
+    undo,
+    use,
+} from '@/routes/ai/proposals';
 import { index as activityIndex } from '@/routes/tools/ai-activity';
-import { index as revisions, restore } from '@/routes/content/revisions';
 import type {
     Proposal,
     ProposalList,
@@ -181,46 +185,18 @@ export function ProposalsBlock({
         return null;
     }
 
-    const undoUse = async (
-        proposal: Proposal,
-        contentId: string | null,
-        revisionId: string | null,
-    ) => {
-        if (
-            contentId === null ||
-            revisionId === null ||
-            proposal.baseRevisionId === null
-        ) {
-            return;
-        }
-
-        // Only while nothing else was saved since: the newest revision is still the one it wrote.
-        const history = await send(revisions(contentId));
-        const rows = Array.isArray(history.body.rows)
-            ? (history.body.rows as { id: string }[])
-            : [];
-
-        if (rows[0]?.id !== revisionId) {
-            showToast({
-                type: 'error',
-                message: __(
-                    'This was saved again since, so it can’t be undone here.',
-                ),
-            });
-
-            return;
-        }
-
-        const restored = await send(
-            restore({ content: contentId, revision: proposal.baseRevisionId }),
-        );
+    const undoUse = async (proposal: Proposal) => {
+        // The server restores only while nothing else was saved since.
+        const restored = await send(undo(proposal.id));
 
         showToast({
             type: restored.status < 400 ? 'success' : 'error',
             message:
                 restored.status < 400
                     ? __('The change is undone.')
-                    : __('The change couldn’t be undone.'),
+                    : typeof restored.body.message === 'string'
+                      ? restored.body.message
+                      : __('The change couldn’t be undone.'),
         });
         await load();
     };
@@ -244,14 +220,6 @@ export function ProposalsBlock({
         }
 
         const state = answer.body.state;
-        const contentId =
-            typeof answer.body.contentId === 'string'
-                ? answer.body.contentId
-                : null;
-        const revisionId =
-            typeof answer.body.revisionId === 'string'
-                ? answer.body.revisionId
-                : null;
 
         if (state === 'used') {
             showToast({
@@ -264,8 +232,7 @@ export function ProposalsBlock({
                     proposal.kind === 'change'
                         ? {
                               label: __('Undo'),
-                              onClick: () =>
-                                  void undoUse(proposal, contentId, revisionId),
+                              onClick: () => void undoUse(proposal),
                           }
                         : undefined,
             });
@@ -422,7 +389,7 @@ export function ProposalsBlock({
                 <p className="text-small text-ink-3 flex items-center gap-2">
                     <CircleCheck aria-hidden="true" className="size-3.5" />
                     {__(
-                        'A proposal waits 7 days. Nothing changes until you use it.',
+                        'A proposal changes nothing until you use it. It waits here for 7 days, then Teme discards it.',
                     )}
                 </p>
             </PanelBody>
