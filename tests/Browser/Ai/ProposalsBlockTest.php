@@ -142,6 +142,20 @@ it('puts a proposal aside after the Undo window, and Undo keeps it waiting', fun
     expect(($this->state)($kept))->toBe('discarded');
 });
 
+it('takes a used change back with Undo, restoring the item and saying so on the card', function (): void {
+    $before = Content::query()->findOrFail($this->item->id)->title;
+    $id = ($this->propose)();
+
+    $page = ($this->open)();
+    $page->click('[data-test="proposal-use"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="proposal-state"]\')?.innerText.includes("Used")');
+    $page->click('text="Undo"');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="proposal-used"]\')?.innerText.includes("undone")');
+
+    expect(Content::query()->findOrFail($this->item->id)->title)->toBe($before)
+        ->and(($this->state)($id))->toBe('used');
+});
+
 it('warns when the item was saved since, names who saved it, and offers no Use', function (): void {
     $id = ($this->propose)();
     $other = User::factory()->create(['name' => 'Eze Editor'])->assignRole('editor');

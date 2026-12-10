@@ -88,7 +88,7 @@ final class AiActivityHolder implements PersonalDataHolder
             ->orderBy('id')
             ->offset(($page - 1) * self::EXPORT_PAGE)
             ->limit(self::EXPORT_PAGE + 1)
-            ->get(['plugin', 'kind', 'content_type', 'state', 'created_at', 'settled_at']);
+            ->get(['plugin', 'kind', 'content_type', 'state', 'created_at', 'settled_at', 'undone_at']);
 
         $groups = [];
 
@@ -103,6 +103,10 @@ final class AiActivityHolder implements PersonalDataHolder
 
             if ($row->settled_at !== null) {
                 $values[__('Settled')] = CarbonImmutable::parse((string) $row->settled_at)->toIso8601String();
+            }
+
+            if ($row->undone_at !== null) {
+                $values[__('Undone')] = CarbonImmutable::parse((string) $row->undone_at)->toIso8601String();
             }
 
             $groups[] = new ExportGroup(__('AI proposal'), $values);

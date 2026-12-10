@@ -137,6 +137,7 @@ final class AiProposalList
             'baseRevisionId' => $row->base_revision_id === null ? null : (string) $row->base_revision_id,
             'createdAt' => CarbonImmutable::parse((string) $row->created_at)->toIso8601String(),
             'settledAt' => $row->settled_at === null ? null : CarbonImmutable::parse((string) $row->settled_at)->toIso8601String(),
+            'undoneAt' => $row->undone_at === null ? null : CarbonImmutable::parse((string) $row->undone_at)->toIso8601String(),
             'expiresAt' => CarbonImmutable::parse((string) $row->expires_at)->toIso8601String(),
             // Only a waiting proposal still has its text to show.
             'view' => $waiting && $changes !== null ? $this->view($row, $changes) : null,

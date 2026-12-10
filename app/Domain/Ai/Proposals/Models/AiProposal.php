@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $revision_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable|null $settled_at
+ * @property CarbonImmutable|null $undone_at
  * @property CarbonImmutable $expires_at
  */
 final class AiProposal extends Model
@@ -54,6 +55,7 @@ final class AiProposal extends Model
             'state' => ProposalState::class,
             'created_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
+            'undone_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
         ];
     }
