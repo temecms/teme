@@ -36,6 +36,7 @@ export type Proposal = {
     baseRevisionId: string | null;
     createdAt: string;
     settledAt: string | null;
+    undoneAt: string | null;
     expiresAt: string;
     view: ProposalView | null;
     outOfDate: boolean;

@@ -13,18 +13,24 @@ use App\Domain\Ai\Proposals\Operations\DiscardAiProposal;
 use App\Domain\Ai\Proposals\Operations\ExpireAiProposals;
 use App\Domain\Ai\Proposals\Operations\Input\DiscardAiProposalInput;
 use App\Domain\Ai\Proposals\Operations\Input\ExpireAiProposalsInput;
+use App\Domain\Ai\Proposals\Operations\Input\UndoAiProposalInput;
 use App\Domain\Ai\Proposals\Operations\Input\UseAiProposalInput;
+use App\Domain\Ai\Proposals\Operations\UndoAiProposal;
 use App\Domain\Ai\Proposals\Operations\UseAiProposal;
 use App\Domain\Ai\Proposals\ProposalState;
+use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentAutosave;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Privacy\PersonalDataSubject;
 
 // What a run proposed, and the three Operations that settle it (issue 976).
@@ -304,6 +310,56 @@ it('uses and puts aside over HTTP, as the person only', function (): void {
     $this->actingAs($this->author)->postJson(route('ai.proposals.use', $id))->assertStatus(409);
 });
 
+it('undoes a used change by restoring the base revision as a new one, keeping the person’s later autosaves', function (): void {
+    $base = (string) $this->item->working_revision_id;
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $used = ($this->use)($id);
+
+    ContentAutosave::create([
+        'content_id' => $this->item->id, 'user_id' => $this->author->id, 'title' => 'Typing on',
+        'document' => docWith(docText('Later')), 'fields' => [], 'terms' => [],
+        'based_on_revision_id' => $used->revisionId, 'word_count' => 1, 'saved_at' => now(),
+    ]);
+
+    $undone = app(UndoAiProposal::class)->execute(new UndoAiProposalInput($id, (string) $this->author->id));
+    $item = $this->item->refresh();
+    $revision = ContentRevision::query()->findOrFail($item->working_revision_id);
+
+    expect($undone->id)->toBe($item->id)
+        ->and($revision->id)->not->toBe($used->revisionId)
+        ->and($revision->kind)->toBe('restore')
+        ->and($revision->restored_from_id)->toBe($base)
+        ->and($revision->title)->toBe(ContentRevision::query()->findOrFail($base)->title)
+        ->and(ContentAutosave::query()->where('content_id', $item->id)->count())->toBe(1);
+});
+
+it('refuses to undo after another save, changing nothing', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+    docSave($this->item, $this->author, docWith(docText('Meanwhile.')));
+    $working = $this->item->refresh()->working_revision_id;
+    $count = ContentRevision::query()->where('content_id', $this->item->id)->count();
+
+    expect(fn () => app(UndoAiProposal::class)->execute(new UndoAiProposalInput($id, (string) $this->author->id)))
+        ->toThrow(StaleRevisionException::class)
+        ->and($this->item->refresh()->working_revision_id)->toBe($working)
+        ->and(ContentRevision::query()->where('content_id', $this->item->id)->count())->toBe($count);
+});
+
+it('undoes over HTTP as the person only, and answers 409 once the item was saved again', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+
+    $this->actingAs($this->other)->postJson(route('ai.proposals.undo', $id))->assertNotFound();
+    $this->actingAs($this->author)->postJson(route('ai.proposals.undo', $id))->assertOk()->assertJson(['contentId' => $this->item->id]);
+
+    $again = proposalFor($this->author, 'change', $this->item->refresh(), proposedTitle($this->item, 'Again'));
+    ($this->use)($again);
+    docSave($this->item, $this->author, docWith(docText('Meanwhile.')));
+
+    $this->actingAs($this->author)->postJson(route('ai.proposals.undo', $again))->assertStatus(409);
+});
+
 it('keeps the proposals routes to those who may use AI, and signed-in people', function (): void {
     $contributor = User::factory()->create()->assignRole('contributor');
     $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
@@ -413,4 +469,100 @@ it('keeps the title of an item the person was refused out of the proposals list'
     $steps = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.calls');
 
     expect(collect($steps)->firstWhere('outcome', 'refused')['itemTitle'])->toBeNull();
+});
+
+/** Undoes a used proposal, as this person. */
+function undoAs(string $id, User $person): mixed
+{
+    return app(UndoAiProposal::class)->execute(new UndoAiProposalInput($id, (string) $person->id));
+}
+
+it('refuses to undo for someone who lost ai.use or the right to update the item, writing nothing', function (string $loss): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+
+    if ($loss === 'ai.use') {
+        $this->author->syncPermissions([]);
+        $this->author->removeRole('author');
+        $this->author->assignRole('contributor');
+    } else {
+        Content::query()->whereKey($this->item->id)->update(['author_id' => $this->other->id]);
+    }
+
+    $working = $this->item->refresh()->working_revision_id;
+    $count = ContentRevision::query()->where('content_id', $this->item->id)->count();
+
+    expect(fn () => undoAs($id, $this->author))->toThrow(AuthorizationException::class)
+        ->and($this->item->refresh()->working_revision_id)->toBe($working)
+        ->and(ContentRevision::query()->where('content_id', $this->item->id)->count())->toBe($count)
+        ->and(AiProposal::query()->sole()->undone_at)->toBeNull();
+})->with(['ai.use', 'the item']);
+
+it('refuses to undo a draft, a waiting proposal and a discarded one, writing nothing', function (string $case): void {
+    if ($case === 'draft') {
+        $id = proposalFor($this->author, 'draft', null, proposedTitle($this->item, 'New'));
+        ($this->use)($id);
+    } else {
+        $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+        if ($case === 'discarded') {
+            app(DiscardAiProposal::class)->execute(new DiscardAiProposalInput($id, (string) $this->author->id));
+        }
+    }
+
+    $count = ContentRevision::query()->where('content_id', $this->item->id)->count();
+
+    expect(fn () => undoAs($id, $this->author))->toThrow(ValidationException::class)
+        ->and(ContentRevision::query()->where('content_id', $this->item->id)->count())->toBe($count);
+
+    $this->actingAs($this->author)->postJson(route('ai.proposals.undo', $id))->assertStatus(422);
+})->with(['draft', 'waiting', 'discarded']);
+
+it('refuses a second undo as already undone, and a use after the undo', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+    undoAs($id, $this->author);
+    $working = $this->item->refresh()->working_revision_id;
+
+    expect(AiProposal::query()->sole()->undone_at)->not->toBeNull()
+        ->and(fn () => undoAs($id, $this->author))->toThrow(ValidationException::class, 'already undone')
+        ->and(fn () => ($this->use)($id))->toThrow(ProposalAlreadySettled::class)
+        ->and($this->item->refresh()->working_revision_id)->toBe($working);
+
+    $this->actingAs($this->author)->postJson(route('ai.proposals.undo', $id))->assertStatus(422);
+    $listed = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.proposals.0');
+    expect($listed['undoneAt'])->not->toBeNull();
+});
+
+it('exports when a used change was undone', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+    undoAs($id, $this->author);
+
+    $groups = [];
+
+    foreach ([1, 2] as $page) {
+        $export = app(AiActivityHolder::class)->export(new PersonalDataSubject((string) $this->author->email, (string) $this->author->id), $page);
+        $groups = [...$groups, ...$export->groups];
+
+        if ($export->done) {
+            break;
+        }
+    }
+
+    $proposal = collect($groups)->first(fn ($group) => $group->title === 'AI proposal');
+
+    expect($proposal->values['Undone'])->toBe(AiProposal::query()->sole()->undone_at->toIso8601String());
+});
+
+it('keeps an undone time to a used change, refusing it on a waiting proposal or a used draft in the database', function (): void {
+    $waiting = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $draft = proposalFor($this->author, 'draft', null, proposedTitle($this->item, 'New'));
+    $used = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Again'));
+    ($this->use)($draft);
+    ($this->use)($used);
+    $set = fn (string $id) => fn () => DB::transaction(fn () => DB::table('ai_proposals')->where('id', $id)->update(['undone_at' => now()]));
+
+    expect($set($waiting))->toThrow(QueryException::class, 'ai_proposals_undone_check')
+        ->and($set($draft))->toThrow(QueryException::class, 'ai_proposals_undone_check')
+        ->and($set($used)())->toBe(1);
 });

@@ -247,6 +247,9 @@ export function ProposalCard({
                     {__('Used at :time.', {
                         time: formatDateTime(proposal.settledAt),
                     })}{' '}
+                    {proposal.undoneAt !== null ? (
+                        <>{__('The change is undone.')} </>
+                    ) : null}
                     {editor !== null && (
                         <Link
                             href={editor}
