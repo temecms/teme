@@ -73,7 +73,7 @@ it('refuses a key registered twice', function (): void {
 });
 
 it('holds core\'s checks, in a fixed order, when the container makes it', function (): void {
-    expect((new Doctor)->keys())->toBe(['database-role', 'configuration', 'site-address', 'debug-mode', 'trusted-proxies', 'email', 'password-hashing', 'storage', 'page-cache-folder', 'user', 'scheduler', 'queue-worker']);
+    expect((new Doctor)->keys())->toBe(['database-role', 'configuration', 'site-address', 'debug-mode', 'trusted-proxies', 'email', 'password-hashing', 'worker-memory', 'storage', 'page-cache-folder', 'user', 'scheduler', 'queue-worker']);
 });
 
 it('makes what only production needs an error there and a warning elsewhere, in Drupal\'s order', function (): void {

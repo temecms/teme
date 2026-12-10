@@ -22,8 +22,8 @@ beforeEach(function (): void {
         SH);
     chmod($this->folder.'/worker', 0755);
 
-    $this->launch = function (string|false $workers): Process {
-        $process = new Process([base_path('docker/teme/lib/queue-workers'), $this->folder.'/worker'], $this->folder, ['TEME_QUEUE_WORKERS' => $workers]);
+    $this->launch = function (string|false $workers, ?string $cgroup = null): Process {
+        $process = new Process([base_path('docker/teme/lib/queue-workers'), $this->folder.'/worker'], $this->folder, ['TEME_QUEUE_WORKERS' => $workers, 'TEME_CGROUP_DIR' => $cgroup ?? $this->folder.'/no-cgroup']);
         $process->start();
 
         return $process;
@@ -56,6 +56,23 @@ it('starts the worker once when TEME_QUEUE_WORKERS is unset, as before (#701)', 
 
     $process->signal(SIGTERM);
     $process->wait();
+});
+
+it('starts as many 512 MB workers as the memory limit holds when TEME_QUEUE_WORKERS is unset', function (): void {
+    $cgroup = sys_get_temp_dir().'/teme-queue-cgroup-'.bin2hex(random_bytes(4));
+    mkdir($cgroup);
+    file_put_contents($cgroup.'/memory.max', (1024 * 1048576)."\n");
+
+    $process = ($this->launch)(false, $cgroup);
+    ($this->waitFor)(fn (): bool => count(($this->lines)('start')) === 2);
+
+    expect(($this->lines)('start'))->toHaveCount(2)
+        ->and($process->getErrorOutput())->toContain('1024 MB: 2 queue workers (set TEME_QUEUE_WORKERS to choose)');
+
+    $process->signal(SIGTERM);
+    $process->wait();
+    unlink($cgroup.'/memory.max');
+    rmdir($cgroup);
 });
 
 it('starts as many workers as TEME_QUEUE_WORKERS asks, starts one again when it ends, and stops them all cleanly (#701)', function (): void {

@@ -154,7 +154,7 @@ Set `TEME_UPDATES_CHECK` and `TEME_UPDATES_CHANNEL` the same on every role: `web
 
 | Setting | Default | What it does |
 |---|---|---|
-| `TEME_QUEUE_WORKERS` | `1` | How many workers take the default queue, from 1 to 8: in the `worker` role, or in the one container that runs every role. Each takes one job at a time, so more of them do more at once; an import from an export file then fetches that many media files at once, up to the media setting *Files fetched at once in an import* (Settings › Media › Imports, 4 by default). Each worker needs about 512 MB of memory: raise the `worker` container's memory limit with it, or the one container's. A value outside 1 to 8 stops the container from starting, saying so. |
+| `TEME_QUEUE_WORKERS` | as many 512 MB workers as the container's memory limit holds, 1 to 8 (1 with no limit) | How many workers take the default queue, from 1 to 8: in the `worker` role, or in the one container that runs every role. Each takes one job at a time, so more of them do more at once; an import from an export file then fetches that many media files at once, up to the media setting *Files fetched at once in an import* (Settings › Media › Imports, 4 by default). Each worker needs about 512 MB of memory: raise the `worker` container's memory limit with it, or the one container's. The one container that runs every role uses 1 when it is unset. A value outside 1 to 8 stops the container from starting, saying so. |
 
 ## Sessions
 
@@ -294,7 +294,7 @@ The image is built on a PHP and nginx base that has its own settings. These are 
 
 | Variable | Default | What it does |
 |---|---|---|
-| `PHP_FPM_PM_MAX_CHILDREN` | `10` in the recipe | How many PHP workers the `web` role runs at once. |
+| `PHP_FPM_PM_MAX_CHILDREN` | worked out from the container's memory limit | How many PHP workers the `web` role runs at once. Unset, the image takes the limit less a reserve, divided by the memory one worker and one password hash can use, from 2 to 32 ([Sizing a server](sizing.md)). Set, it always wins, and `teme:doctor` warns when it can't fit. |
 | `NGINX_CLIENT_MAX_BODY_SIZE` | `100M` | The largest request nginx accepts. |
 | `PHP_UPLOAD_MAX_FILE_SIZE` | `100M` | The largest file PHP accepts. |
 | `PHP_POST_MAX_SIZE` | `100M` | The largest request body PHP accepts. |
@@ -310,7 +310,6 @@ The recipe sets these for every role, and you do not normally change them. They 
 | `TEME_IMAGE` | The image and its exact tag. |
 | `APP_URL` | The site's address, as above. |
 | `PAGE_CACHE_DRIVER` | The page cache's driver, as above. |
-| `PHP_FPM_PM_MAX_CHILDREN` | The `web` role's worker count, as above. |
 | `DB_HOST` | The database's host: the recipe's own `postgres`. |
 | `DB_PORT` | Its port. |
 | `DB_DATABASE` | The database's name. |
