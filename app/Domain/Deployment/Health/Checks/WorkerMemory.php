@@ -8,7 +8,7 @@
  * (docs/guides/operators/sizing.md).
  *
  * @package Teme
- * @since   next
+ * @since   1.23.1
  * @license MIT
  */
 

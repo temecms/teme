@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.23.1] — 2026-12-10
+
+Fixes for running Teme: the version it reports, the PHP workers it starts, and a confirmation for plugin buttons. The contracts stay at 1.23.0.
+
+### Changed
+
+- **PHP and queue workers follow the container's memory.** When `PHP_FPM_PM_MAX_CHILDREN` isn't set, the image works out how many PHP workers fit in the container's memory limit (6 in 1 GB, from 2 to 32) and says so in its log; when `TEME_QUEUE_WORKERS` isn't set, it starts as many queue workers as fit (1 to 8). A value you set still wins. The Docker Compose recipe gives `web` a 1 GB limit and no longer pins 10 PHP workers, and `teme:doctor` warns when a worker count you set can't fit in the memory limit (#1054).
+
+### Fixed
+
+- **The version on a site run from a checkout.** When `TEME_VERSION` isn't set, Teme reads the version from the release tag the checkout is on, so Tools › Updates and the update notices know which release is running. Images are unchanged (#1058).
+- **Plugin buttons that ask first.** A plugin's settings and area buttons that declare a confirmation now ask before they run, as row actions already did, and the server refuses them without it (#1059).
+- **The guides' screenshots are retaken again** at each release (#1060), and four browser tests no longer fail on a slow machine (#964, #923, #1044).
+
 ## [1.23.0] — 2026-12-10
 
 Connected accounts, uninstalling from the admin, a live preview for theme settings, ready-made theme blocks, and views and visitors from a figures source. The contracts are at 1.23.0.

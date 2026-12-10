@@ -28,7 +28,7 @@ final readonly class RunPluginActionInput implements OperationInput
         public ?string $recordId = null,
         /** The record kind for that row, so core can re-read unavailable. @since 1.9.0 */
         public ?string $recordKind = null,
-        /** Whether the person confirmed, for an action that declares a confirm and acts on no row. @since next */
+        /** Whether the person confirmed, for an action that declares a confirm and acts on no row. @since 1.23.1 */
         public bool $confirmed = false,
     ) {}
 
