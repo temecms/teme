@@ -121,6 +121,7 @@ final class RecordAiActivity extends BaseOperation
             'plugin' => $input->plugin,
             'rounds' => $input->rounds,
             'stop' => $input->stop,
+            'max_rounds' => $input->rounds > 0 ? $input->maxRounds : null,
             'created_at' => $now,
         ]);
 
