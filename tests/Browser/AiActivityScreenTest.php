@@ -135,12 +135,14 @@ it('opens a request\'s drawer from its address, and closes it back to the list',
 it('follows a revision in the History pane to its request', function (): void {
     DB::table('content_revisions')->where('id', $this->item->working_revision_id)->update(['origin' => 'ai']);
 
-    $page = cmEditorSettled(cmSignIn($this->admin)->navigate("/admin/content/{$this->item->id}/edit"))
-        ->click('[aria-label="History"]')
-        // The pane's list is fetched; hover() waits for the link to the request.
-        ->hover('[aria-label="Assistant · Shorter, in AI activity"]')
-        ->assertSee('Assistant · Shorter')
-        ->click('[aria-label="Assistant · Shorter, in AI activity"]');
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->admin), "/admin/content/{$this->item->id}/edit"));
+
+    // Each click and hover allows the plugin's whole timeout in one attempt (issue 964).
+    cmClick($page, '[aria-label="History"]');
+    // The pane's list is fetched; hover() waits for the link to the request.
+    cmHover($page, '[aria-label="Assistant · Shorter, in AI activity"]');
+    $page->assertSee('Assistant · Shorter');
+    cmClick($page, '[aria-label="Assistant · Shorter, in AI activity"]');
 
     ($this->drawerShows)($page, 'Tidy request');
 

@@ -2882,6 +2882,30 @@ function cmNavigate(mixed $page, string $url): mixed
 }
 
 /**
+ * Clicks the element $selector matches, in one attempt allowed the plugin's
+ * whole timeout. The plugin's click() runs in one-second attempts, and on a
+ * slow machine an element still arriving makes an attempt end with "Timeout
+ * 1000ms exceeded" (issue 964). $selector is a CSS or Playwright selector.
+ */
+function cmClick(mixed $page, string $selector): mixed
+{
+    Playwright::usingTimeout(Playwright::timeout(), fn (): mixed => $page->page()->locator($selector)->click());
+
+    return $page;
+}
+
+/**
+ * Moves the pointer over the element $selector matches, in one attempt
+ * allowed the plugin's whole timeout, as cmClick() does.
+ */
+function cmHover(mixed $page, string $selector): mixed
+{
+    Playwright::usingTimeout(Playwright::timeout(), fn (): mixed => $page->page()->locator($selector)->hover());
+
+    return $page;
+}
+
+/**
  * Waits until the editor has arrived: its writing surface is up and the admin
  * sidebar has finished folding, the width transition the editor starts on
  * mounting. A pointer that meets the header while it moves is delivered twice,
