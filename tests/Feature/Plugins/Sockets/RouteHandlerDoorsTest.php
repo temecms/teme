@@ -25,6 +25,7 @@ uses(RefreshDatabase::class);
  * asks for and Teme offers plugins, by the same capability rules.
  */
 beforeEach(function (): void {
+    PluginFixtures::loadFromOriginal('hub');
     $this->seed(RoleSeeder::class);
     app()->instance(Elevation::class, new OperatorElevation);
     $this->routes = fn (array $routes, array $capabilities = ['http', 'feeds.links', 'routes.public']): string => PluginFixtures::copy('hub', [
