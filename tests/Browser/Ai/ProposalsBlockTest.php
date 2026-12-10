@@ -110,7 +110,8 @@ it('draws the plugin\'s part and core\'s part side by side, and shows the change
         ->assertSee('1 waiting')
         ->assertSee('Waiting for you')
         ->assertSee('Harbour opening times')
-        ->assertSee('Written by AI, through tests/adminpage, for you');
+        ->assertSee('Written by AI, through tests/adminpage, for you')
+        ->assertSee('A proposal changes nothing until you use it. It waits here for 7 days, then Teme discards it.');
 });
 
 it('saves a change as a new revision when it is used', function (): void {

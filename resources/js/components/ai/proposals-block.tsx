@@ -412,7 +412,7 @@ export function ProposalsBlock({
                 <p className="text-small text-ink-3 flex items-center gap-2">
                     <CircleCheck aria-hidden="true" className="size-3.5" />
                     {__(
-                        'A proposal waits 7 days. Nothing changes until you use it.',
+                        'A proposal changes nothing until you use it. It waits here for 7 days, then Teme discards it.',
                     )}
                 </p>
             </PanelBody>
