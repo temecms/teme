@@ -83,6 +83,16 @@ export type PluginActionOffer = {
     id: string;
     label: string;
     description: string | null;
+    /** The words of core's confirmation dialog; null when it runs at once. */
+    confirm: PluginActionConfirm | null;
+};
+
+/** A declared action's confirmation words, defaults already applied. */
+export type PluginActionConfirm = {
+    title: string;
+    text: string | null;
+    button: string;
+    cancel: string;
 };
 
 /** A plugin's list, as its settings page shows it (round 1, A6). */

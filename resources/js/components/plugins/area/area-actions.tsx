@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
+import { ConfirmAction } from '@/components/confirm-action';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/ui/panel';
 import { __ } from '@/lib/i18n';
@@ -19,10 +20,27 @@ export function AreaActions({
     block: AreaActionsBlock;
 }) {
     const [running, setRunning] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState<
+        AreaActionsBlock['actions'][number] | null
+    >(null);
 
     if (block.actions.length === 0) {
         return null;
     }
+
+    const run = (action: AreaActionsBlock['actions'][number]) =>
+        router.post(
+            PluginAreaController.action.url({
+                code: plugin.code,
+                action: action.id,
+            }),
+            action.confirm === null ? {} : { confirmed: true },
+            {
+                preserveScroll: true,
+                onStart: () => setRunning(action.id),
+                onFinish: () => setRunning(null),
+            },
+        );
 
     return (
         <Panel data-test="area-actions" aria-label={__('Actions')}>
@@ -48,18 +66,9 @@ export function AreaActions({
                             loading={running === action.id}
                             data-test={`area-action-${action.id}`}
                             onClick={() =>
-                                router.post(
-                                    PluginAreaController.action.url({
-                                        code: plugin.code,
-                                        action: action.id,
-                                    }),
-                                    {},
-                                    {
-                                        preserveScroll: true,
-                                        onStart: () => setRunning(action.id),
-                                        onFinish: () => setRunning(null),
-                                    },
-                                )
+                                action.confirm === null
+                                    ? run(action)
+                                    : setConfirming(action)
                             }
                         >
                             {action.label}
@@ -67,6 +76,17 @@ export function AreaActions({
                     </li>
                 ))}
             </ul>
+            {confirming?.confirm != null && (
+                <ConfirmAction
+                    open
+                    onOpenChange={(open) => !open && setConfirming(null)}
+                    title={confirming.confirm.title}
+                    description={confirming.confirm.text}
+                    confirmLabel={confirming.confirm.button}
+                    cancelLabel={confirming.confirm.cancel}
+                    onConfirm={() => run(confirming)}
+                />
+            )}
         </Panel>
     );
 }

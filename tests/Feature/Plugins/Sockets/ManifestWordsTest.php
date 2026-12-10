@@ -101,7 +101,8 @@ it('shows a Spanish-speaking administrator the plugin’s settings, Tools link, 
     expect($link['label'])->toBe('Estado del servicio')
         ->and($link['description'])->toBe('Si el servicio funciona.');
 
-    expect(app(PluginActions::class)->forGroup('plugin.workbench'))->toBe([['id' => 'test-ping', 'label' => 'Enviar un ping de prueba', 'description' => 'Avisa al servicio de la portada ahora.']]);
+    expect(app(PluginActions::class)->forGroup('plugin.workbench'))->toHaveCount(2)
+        ->and(app(PluginActions::class)->forGroup('plugin.workbench')[0])->toBe(['id' => 'test-ping', 'label' => 'Enviar un ping de prueba', 'description' => 'Avisa al servicio de la portada ahora.', 'confirm' => null]);
 
     $list = app(PluginLists::class)->forGroup('plugin.workbench')[0];
     expect($list['label'])->toBe('Pings recientes')

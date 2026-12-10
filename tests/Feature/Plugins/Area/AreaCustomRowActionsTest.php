@@ -182,7 +182,7 @@ it('refuses, queuing nothing, a custom row action for a person without the area�
 it('leaves row-only actions off the settings group and refuses the wrong record shape, queuing nothing', function (): void {
     expect(app(PluginActions::class)->forGroup('plugin.placard'))
         ->toBe([
-            ['id' => 'prune-now', 'label' => 'Prune now', 'description' => 'Removes statistics older than a year.'],
+            ['id' => 'prune-now', 'label' => 'Prune now', 'description' => 'Removes statistics older than a year.', 'confirm' => ['title' => 'Run “Prune now”?', 'text' => 'This removes the old statistics for good.', 'button' => 'Prune now', 'cancel' => 'Cancel']],
         ]);
 
     expect(fn () => app(RunPluginAction::class)->execute(new RunPluginActionInput(

@@ -1,3 +1,4 @@
+import type { PluginActionConfirm } from '@/types/settings';
 import type { VisibleWhenRule } from '@/lib/visible-when';
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import type { PluginCellValue } from '@/types/plugin-columns';
@@ -74,7 +75,13 @@ export type AreaTableBlock = {
 export type AreaActionsBlock = {
     id: string;
     type: 'actions';
-    actions: { id: string; label: string; description: string | null }[];
+    actions: {
+        id: string;
+        label: string;
+        description: string | null;
+        /** The confirmation dialog's words; null when it runs at once. */
+        confirm: PluginActionConfirm | null;
+    }[];
 };
 
 export type AreaNoticeBlock = {
