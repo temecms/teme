@@ -5,7 +5,8 @@
  * separated) become paragraph blocks, and a Teme document given as JSON is
  * taken as it is, then held to the schema by the same checks as any save.
  * A change in plain paragraphs puts them in the item's paragraph blocks in
- * order and leaves every other block where it stands.
+ * order and leaves every other block, and every paragraph it sent nothing
+ * for, where it stands; a paragraph whose words are unchanged keeps its marks.
  *
  * @package Teme
  * @since   next
@@ -32,20 +33,20 @@ final class ProposalText
     }
 
     /**
-     * The item's document with the text put in: a Teme document replaces it
-     * whole; plain paragraphs replace its paragraph blocks, in order, extra
-     * ones coming after the last, and blocks of any other kind stay.
+     * The item's document with the text put in: plain paragraphs replace its
+     * paragraph blocks, in order, extra ones coming after the last; blocks of
+     * any other kind, and paragraphs past the ones sent, stay as they are, and
+     * a paragraph sent with the words it already has keeps its marks. A change
+     * can not replace the whole document, so a Teme document gives null.
      *
      * @param  array<mixed>  $base  the item's working document
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
-    public static function into(array $base, string $text): array
+    public static function into(array $base, string $text): ?array
     {
-        $given = self::given($text);
-
-        if ($given !== null) {
-            return $given;
+        if (self::given($text) !== null) {
+            return null;
         }
 
         $paragraphs = self::paragraphs($text);
@@ -54,16 +55,21 @@ final class ProposalText
         $lastSlot = null;
 
         foreach ($content as $block) {
-            if (! is_array($block) || ($block['type'] ?? null) !== 'paragraph') {
+            if (! is_array($block) || ($block['type'] ?? null) !== 'paragraph' || self::wordsOf($block) === '') {
                 $result[] = $block;
 
                 continue;
             }
 
-            if ($paragraphs !== []) {
-                $result[] = self::paragraph((string) array_shift($paragraphs));
-                $lastSlot = count($result);
+            if ($paragraphs === []) {
+                $result[] = $block;
+
+                continue;
             }
+
+            $new = (string) array_shift($paragraphs);
+            $result[] = self::wordsOf($block) === $new ? $block : self::paragraph($new);
+            $lastSlot = count($result);
         }
 
         // What did not fit in a slot follows the last paragraph, or the end.
@@ -71,6 +77,28 @@ final class ProposalText
         array_splice($result, $lastSlot ?? count($result), 0, $extra);
 
         return ['type' => 'doc', 'content' => $result];
+    }
+
+    /**
+     * The item's paragraphs a change can replace, in order: the top-level
+     * paragraph blocks that hold words, as the words `into` matches them by.
+     * Empty paragraphs are not counted.
+     *
+     * @param  array<mixed>  $document
+     *
+     * @return list<string>
+     */
+    public static function slots(array $document): array
+    {
+        $slots = [];
+
+        foreach (is_array($document['content'] ?? null) ? $document['content'] : [] as $block) {
+            if (is_array($block) && ($block['type'] ?? null) === 'paragraph' && self::wordsOf($block) !== '') {
+                $slots[] = self::wordsOf($block);
+            }
+        }
+
+        return $slots;
     }
 
     /**
@@ -98,7 +126,24 @@ final class ProposalText
     {
         $parts = preg_split('/\R{2,}/u', trim($text)) ?: [];
 
-        return array_values(array_filter(array_map(fn (string $part): string => trim((string) preg_replace('/\s*\R\s*/u', ' ', $part)), $parts), fn (string $part): bool => $part !== ''));
+        return array_values(array_filter(array_map(fn (string $part): string => trim((string) preg_replace('/\s+/u', ' ', $part)), $parts), fn (string $part): bool => $part !== ''));
+    }
+
+    /**
+     * The words of a paragraph block, its text nodes joined (any other inline
+     * node, a line break among them, as a space), all whitespace collapsed.
+     *
+     * @param  array<mixed>  $block
+     */
+    private static function wordsOf(array $block): string
+    {
+        $words = '';
+
+        foreach (is_array($block['content'] ?? null) ? $block['content'] : [] as $node) {
+            $words .= is_array($node) && is_string($node['text'] ?? null) ? $node['text'] : ' ';
+        }
+
+        return trim((string) preg_replace('/\s+/u', ' ', $words));
     }
 
     /**

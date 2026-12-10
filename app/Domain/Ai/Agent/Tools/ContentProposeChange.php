@@ -52,7 +52,7 @@ final class ContentProposeChange implements AgentTool
 
     public function description(): string
     {
-        return 'Proposes a change to one post or page, at most five a run. The person reads it and chooses whether to use it; nothing is saved.';
+        return 'Proposes a change to one post or page, at most five a run. The person reads it and chooses whether to use it; nothing is saved. A paragraph you change is written as plain text and loses its links and other marks; one you send word for word keeps them.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -60,7 +60,7 @@ final class ContentProposeChange implements AgentTool
         return [
             'id' => $schema->string()->description('The item\'s id.')->required(),
             'title' => $schema->string()->description('A new title.'),
-            'body' => $schema->string()->description('New text: plain paragraphs separated by a blank line, which replace the item\'s paragraphs and leave its other blocks as they are, or a whole Teme document as JSON.'),
+            'body' => $schema->string()->description('New text: plain paragraphs separated by a blank line. The Nth paragraph sent replaces the item\'s Nth paragraph (see `paragraphs` in content.read); to change paragraph 3, send paragraphs 1 and 2 word for word, then the new 3. Paragraphs after the last one sent stay as they are, and so do the item\'s other blocks. Only the paragraphs content.read lists can be changed: one sent past that list replaces the next unlisted paragraph, it is not added.'),
             'excerpt' => $schema->string()->description('A new excerpt.'),
             'meta_description' => $schema->string()->description('A new meta description.'),
             'add_terms' => $schema->array()->items($schema->string())->description('Ids of categories or tags to add, from terms.list.'),
@@ -105,6 +105,12 @@ final class ContentProposeChange implements AgentTool
             return ToolOutcome::refused('invalid', __('A new title or text can not be empty.'), $id);
         }
 
+        $changed = $body === null ? null : ProposalText::into((array) $base->document, $body);
+
+        if ($body !== null && $changed === null) {
+            return ToolOutcome::refused('invalid', __('A change can not replace the whole text. Send the paragraphs to change.'), $id);
+        }
+
         $newFields = ProposalChecks::fields((string) $content->type, $input);
 
         if ($newFields === null) {
@@ -112,7 +118,7 @@ final class ContentProposeChange implements AgentTool
         }
 
         $title = isset($input['title']) ? trim((string) $input['title']) : (string) $base->title;
-        $document = $body === null ? (array) $base->document : DocumentNormaliser::normalise(ProposalText::into((array) $base->document, $body));
+        $document = $changed === null ? (array) $base->document : DocumentNormaliser::normalise($changed);
         $fields = [...(array) $base->fields, ...$newFields];
         $terms = $this->terms($input, (array) $base->terms, (string) $content->type, $content->language);
         $parts = $this->parts((string) $content->type, $base, $title, $document, $newFields, $terms);
