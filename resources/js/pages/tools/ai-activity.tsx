@@ -338,7 +338,8 @@ function RunItems({ run }: { run: AiRunSummary }) {
 
 /** How a run ended, and the limit it hit when it did not finish. */
 function RunResult({ run }: { run: AiRunSummary }) {
-    const stopped = run.stop === 'limit' || run.stop === 'time' || run.stop === 'budget';
+    const stopped =
+        run.stop === 'limit' || run.stop === 'time' || run.stop === 'budget';
 
     return (
         <>
