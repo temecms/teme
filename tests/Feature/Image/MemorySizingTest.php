@@ -57,17 +57,31 @@ it('reads cgroup v1 when there is no v2 file', function (): void {
     expect(($this->run)('teme_size_php_workers; echo "$PHP_FPM_PM_MAX_CHILDREN"')[0])->toBe('6');
 });
 
-it('keeps the default with no limit, and lets a set value win', function (string $file, string $content): void {
+it('keeps the base image’s default of 20 with no limit, never an empty value (#1073)', function (string $file, string $content): void {
     if ($file !== '') {
         file_put_contents($this->cgroup.'/'.$file, $content."\n");
     }
 
-    expect(($this->run)('teme_size_php_workers; echo "[$PHP_FPM_PM_MAX_CHILDREN]"'))->toBe(['[]', '']);
+    expect(($this->run)('teme_size_php_workers; echo "[$PHP_FPM_PM_MAX_CHILDREN]"'))->toBe(['[20]', ''])
+        ->and(($this->run)('teme_size_php_workers; echo "[$PHP_FPM_PM_MAX_CHILDREN]"', ['PHP_FPM_PM_MAX_CHILDREN' => ''])[0])->toBe('[20]');
 })->with([
     'max' => ['memory.max', 'max'],
     'no file' => ['', ''],
     'a huge v1 number' => ['memory/memory.limit_in_bytes', '9223372036854771712'],
 ]);
+
+it('sizes from the limit when PHP_FPM_PM_MAX_CHILDREN is empty, as Teme’s image leaves it (#1073)', function (): void {
+    file_put_contents($this->cgroup.'/memory.max', (1024 * 1048576)."\n");
+
+    expect(($this->run)('teme_size_php_workers; echo "$PHP_FPM_PM_MAX_CHILDREN"', ['PHP_FPM_PM_MAX_CHILDREN' => ''])[0])->toBe('6');
+});
+
+it('gives a container that runs every role the default of 20, and leaves a set value alone (#1073)', function (): void {
+    file_put_contents($this->cgroup.'/memory.max', (1024 * 1048576)."\n");
+
+    expect(($this->run)('teme_php_workers_default; echo "$PHP_FPM_PM_MAX_CHILDREN"', ['PHP_FPM_PM_MAX_CHILDREN' => '']))->toBe(['20', ''])
+        ->and(($this->run)('teme_php_workers_default; echo "$PHP_FPM_PM_MAX_CHILDREN"', ['PHP_FPM_PM_MAX_CHILDREN' => '7']))->toBe(['7', '']);
+});
 
 it('lets a set PHP_FPM_PM_MAX_CHILDREN win', function (): void {
     file_put_contents($this->cgroup.'/memory.max', (512 * 1048576)."\n");

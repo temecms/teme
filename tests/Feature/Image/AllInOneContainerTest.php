@@ -432,6 +432,17 @@ it('runs one role as www-data with no role named, as every compose service alway
     expect($result->getOutput())->toEndWith("www-data\n/var/www\n");
 });
 
+it('works web’s PHP workers out from its memory limit, whatever the base image sets (#1073)', function (): void {
+    $sized = aioDocker(['run', '--rm', '--memory', '1g', '--env', 'LOG_OUTPUT_LEVEL=error', AIO_IMAGE, 'sh', '-c', 'echo "[$PHP_FPM_PM_MAX_CHILDREN]"']);
+    $unlimited = aioDocker(['run', '--rm', '--env', 'LOG_OUTPUT_LEVEL=error', AIO_IMAGE, 'sh', '-c', 'echo "[$PHP_FPM_PM_MAX_CHILDREN]"']);
+    $chosen = aioDocker(['run', '--rm', '--memory', '1g', '--env', 'LOG_OUTPUT_LEVEL=error', '--env', 'PHP_FPM_PM_MAX_CHILDREN=3', AIO_IMAGE, 'sh', '-c', 'echo "[$PHP_FPM_PM_MAX_CHILDREN]"']);
+
+    expect($sized->getOutput())->toEndWith("[6]\n")
+        ->and($sized->getErrorOutput())->toContain('1024 MB: 6 PHP workers')
+        ->and($unlimited->getOutput())->toEndWith("[20]\n")
+        ->and($chosen->getOutput())->toEndWith("[3]\n");
+});
+
 it('starts web with no role named: PHP-FPM and nginx, dropped to www-data, can open the container’s output', function (): void {
     $name = ($this->start)(['TEME_ROLE' => null]);
 
