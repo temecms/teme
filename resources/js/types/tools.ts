@@ -143,7 +143,7 @@ export type AiRunSummary = {
     rounds: number;
     /** The most rounds a run may take now. */
     max: number;
-    stop: 'finished' | 'limit' | 'budget' | null;
+    stop: 'finished' | 'limit' | 'time' | 'budget' | null;
     tools: number;
     items: { id: string; title: string | null }[];
     moreItems: number;

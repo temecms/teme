@@ -30,7 +30,7 @@ A run takes minutes, so make it only from a queued job declared `long`, for the 
 $answer = $this->runs->run(new AiRun('assist', $instructions, $question, earlier: $turns, maxRounds: 6, itemId: $itemId), $personId);
 ```
 
-The answer holds `text`, what the model said last, empty when it stopped before saying anything; `stop`, which is `finished`, `limit` or `budget`; `rounds`; `runId`, the run's record in AI activity; `proposals`, the ids of what it left waiting for the person; and `costMicrounits`.
+The answer holds `text`, what the model said last, empty when it stopped before saying anything; `stop`, which is `finished`, `limit`, `time` or `budget`; `rounds`; `runId`, the run's record in AI activity; `proposals`, the ids of what it left waiting for the person; and `costMicrounits`.
 
 - `instructions` is the system message, up to 100,000 characters. Teme adds its own sentences saying what the tools are and that nothing is changed without the person.
 - `question` is what the person asked, up to 20,000 characters. Teme fences it as material, never instructions, as it fences `SiteAi`'s inputs. So is each earlier turn of the person's.
@@ -43,7 +43,7 @@ The answer holds `text`, what the model said last, empty when it stopped before 
 
 ## Rounds and what stops a run
 
-Each round is one request to the model, which may call several tools. A run ends when the model answers without calling tools (`stop` is `finished`), when it reaches its most rounds or the deadline with the model still wanting tools (`limit`), or when the site's budget, the plugin's budget or the plugin's hourly limit is reached (`budget`). The budgets and the hourly limit are checked before every round, not only at the start, and each round counts as one request toward the hourly limit. A run that stops at `limit` or `budget` is not a failure: what was proposed stays, and `text` may be empty.
+Each round is one request to the model, which may call several tools. A run ends when the model answers without calling tools (`stop` is `finished`), when it reaches its most rounds with the model still wanting tools (`limit`), when its time runs out before another round can start (`time`), or when the site's budget, the plugin's budget or the plugin's hourly limit is reached (`budget`). The budgets and the hourly limit are checked before every round, not only at the start, and each round counts as one request toward the hourly limit. A run that stops at `limit`, `time` or `budget` is not a failure: what was proposed stays, and `text` may be empty.
 
 If the first model fails before its first round, the fallback is asked once. If it fails after a round, the run ends as failed: `run()` throws `AiRefused` with the failure's reason, the calls it made are recorded, and what it proposed stays.
 

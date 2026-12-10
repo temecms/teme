@@ -32,7 +32,7 @@ final readonly class RecordAiActivityInput implements OperationInput
     /**
      * @param  int  $rounds  the rounds a run with tools took; 0 for any other request
      * @param  int|null  $maxRounds  the most rounds a run with tools was held to; null for any other request
-     * @param  string|null  $stop  how a run ended when it didn't simply finish: finished, limit or budget; only for a run that ended
+     * @param  string|null  $stop  how a run ended when it didn't simply finish: finished, limit, time or budget; only for a run that ended
      * @param  list<ToolCallRecord>  $toolCalls  a run's calls, figures only
      * @param  list<PendingProposal>  $proposals  what a run proposed, stored waiting for the person
      */
