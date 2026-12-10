@@ -25,6 +25,7 @@ It does not cover running a server or writing content. Those have their own guid
 
 - [Plugins writing content](plugins/content-write.md)
 - [Reading content](plugins/content-read.md)
+- [Connected accounts](plugins/connected-accounts.md)
 - [What visitors send from a public form](plugins/submissions.md)
 - [Reading Teme's directory](plugins/directory.md)
 - [Adding redirects from a plugin](plugins/redirects.md)

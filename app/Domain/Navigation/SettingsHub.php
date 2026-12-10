@@ -51,6 +51,7 @@ final readonly class SettingsHub implements NavHub
         'people' => ['heading' => 'People and services', 'icon' => 'users', 'line' => 'How everyone with an account signs in.'],
         'ai' => ['heading' => 'People and services', 'icon' => 'wand-sparkles', 'line' => 'The AI services Teme may use, and the limits.'],
         'management_api' => ['heading' => 'People and services', 'icon' => 'boxes', 'line' => 'Tokens for programs that manage the site.'],
+        'connected_accounts' => ['heading' => 'People and services', 'icon' => 'plug', 'line' => 'Accounts on other services that plugins post to or send through.'],
     ];
 
     public function __construct(private SettingsNavigation $settings, private SettingsRegistry $registry, private PluginRegistry $plugins) {}

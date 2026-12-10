@@ -57,3 +57,6 @@ Schedule::command('teme:fediverse:prune')->daily();
 
 Schedule::command('teme:updates:check')->hourly()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:directory:refresh')->hourly()->withoutOverlapping(10)->onOneServer();
+
+// Connected accounts' keys, renewed before they expire.
+Schedule::command('teme:accounts:renew')->hourly()->withoutOverlapping(10)->onOneServer();

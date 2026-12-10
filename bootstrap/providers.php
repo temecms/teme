@@ -10,6 +10,7 @@ use App\Providers\AppServiceProvider;
 use App\Providers\BackupServiceProvider;
 use App\Providers\CardServiceProvider;
 use App\Providers\CommentServiceProvider;
+use App\Providers\ConnectedAccountsServiceProvider;
 use App\Providers\ContentServiceProvider;
 use App\Providers\CrawlersServiceProvider;
 use App\Providers\DashboardServiceProvider;
@@ -113,4 +114,6 @@ return [
     MeaningIndexServiceProvider::class,
 
     FiguresServiceProvider::class,
+    // Connected accounts (lane A).
+    ConnectedAccountsServiceProvider::class,
 ];

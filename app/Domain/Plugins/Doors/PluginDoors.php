@@ -15,7 +15,8 @@
  * RedirectWriter when it was granted redirects, and TermWriter when it was
  * granted terms.write, and GateRules when it was granted requests.gate,
  * and SitemapPartsReader when it was granted sitemaps, and SecurityReader
- * when it was granted security.read.
+ * when it was granted security.read, and ConnectedAccounts when it was
+ * granted accounts.use.
  * Bound as the loader's PluginServices.
  *
  * @package Teme
@@ -27,6 +28,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Doors;
 
+use App\Domain\Accounts\AccountSender;
+use App\Domain\Accounts\DeclaredAccounts;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Ai\Plugins\PluginSiteAi;
 use App\Domain\Ai\Plugins\PluginSiteEmbeddings;
@@ -63,6 +66,7 @@ use App\Domain\Site\Insertions\Scripts\PluginInlineScripts;
 use App\Domain\Site\Insertions\Websites\PluginWebsiteSuggestions;
 use App\Domain\Sitemaps\SitemapPartsOnSite;
 use App\Domain\Users\Queries\AuthorOptions;
+use Teme\Contracts\Accounts\ConnectedAccounts;
 use Teme\Contracts\Ai\SiteAi;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
@@ -280,6 +284,11 @@ final readonly class PluginDoors implements PluginServices
         // It asks other plugins to act, only for the actions its manifest lists and a person agreed to (docs/guides/developers/plugins/plugin-actions.md).
         if (in_array(Capability::PluginsAsk->value, $capabilities, true)) {
             $offered[PluginActions::class] = new PluginActionDoor($name, $code);
+        }
+
+        // The accounts of the providers it declared, signed and renewed by Teme (docs/guides/developers/plugins/connected-accounts.md).
+        if ($manifest !== null && in_array(Capability::AccountsUse->value, $capabilities, true)) {
+            $offered[ConnectedAccounts::class] = new PluginConnectedAccounts($code, array_keys(DeclaredAccounts::of($manifest)), app(AccountSender::class));
         }
 
         // Nearest in meaning; a text goes through its own embeddings door, when it has one (issue 948).

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Operations;
 
+use App\Domain\Accounts\DeclaredAccounts;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cards\Attributes\CardAttributeDeclarations;
@@ -260,6 +261,8 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
                 ...(Consent::declaredRequires($manifest) === [] ? [] : ['requires' => Consent::declaredRequires($manifest)]),
                 // So an action it asks another plugin to do, added in an update, waits for a new yes.
                 ...(DeclaredActions::consentLines($manifest) === [] ? [] : ['asks' => DeclaredActions::consentLines($manifest)]),
+                // So a provider's accounts it starts to use in an update ask again (docs/guides/developers/plugins/connected-accounts.md).
+                ...(DeclaredAccounts::of($manifest) === [] ? [] : ['accounts' => array_keys(DeclaredAccounts::of($manifest))]),
                 // So a larger file limit in an update asks again (docs/guides/developers/plugins/outbound-files.md).
                 ...(DeclaredDownloads::declared($manifest) === null ? [] : ['downloads' => ['maxBytes' => DeclaredDownloads::declared($manifest)]]),
                 // people.read stamp: invites, joins and owner names. Older grants keep running without it.

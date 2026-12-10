@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Contributions;
 
+use App\Domain\Accounts\DeclaredAccountProviders;
+use App\Domain\Accounts\DeclaredAccounts;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cards\Attributes\CardAttributeDeclarations;
 use App\Domain\Comments\Checks\CommentField;
@@ -266,6 +268,16 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...DeclaredSecurityKinds::errors($contributes['securityLog']));
+            } elseif ($surface === 'accounts') {
+                // Uses of the site's connected accounts need accounts.use (docs/guides/developers/plugins/connected-accounts.md).
+                if ($capabilities !== null && ! in_array(Capability::AccountsUse->value, $capabilities, true)) {
+                    $errors[] = __('It declares uses of connected accounts, but the plugin doesn’t ask for accounts.use.');
+                }
+
+                array_push($errors, ...DeclaredAccounts::errors($contributes['accounts']));
+            } elseif ($surface === 'accountProviders') {
+                // A service accounts can be connected on, signed in and kept by Teme (docs/guides/developers/plugins/connected-accounts.md).
+                array_push($errors, ...DeclaredAccountProviders::errors($contributes['accountProviders']));
             } elseif ($surface === 'commands') {
                 array_push($errors, ...DeclaredCommands::errors($contributes['commands']));
             } elseif ($surface === 'pluginActions') {

@@ -209,4 +209,11 @@ enum Capability: string
 
     /** @since next */
     case FiguresProvide = 'figures.provide';
+
+    /**
+     * Use the site's connected accounts on the providers it declares, without ever seeing a key.
+     *
+     * @since next
+     */
+    case AccountsUse = 'accounts.use';
 }

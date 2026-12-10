@@ -49,6 +49,8 @@ use Teme\Contracts\People\PersonInvited;
 use Teme\Contracts\People\PersonJoined;
 use Teme\Contracts\People\PersonSignedIn;
 use Teme\Contracts\People\PersonSignedOut;
+use Teme\Contracts\Accounts\AccountReconnectNeeded;
+use Teme\Contracts\Accounts\AccountRemoved;
 use Teme\Contracts\People\SignInFailed;
 use Teme\Contracts\Privacy\CollectPersonalDataHolders;
 use Teme\Contracts\Settings\SettingsChanged;
@@ -98,6 +100,9 @@ final class HookCatalogue
         PersonSignedIn::class,
         SignInFailed::class,
         PersonSignedOut::class,
+        // Connected accounts (lane A).
+        AccountReconnectNeeded::class,
+        AccountRemoved::class,
         PluginHookEvent::class,
     ];
 

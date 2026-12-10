@@ -47,6 +47,7 @@ final class PermissionLabels
         'settings.security.manage' => 'Manage sign-in rules',
         'settings.addresses.manage' => 'Manage addresses',
         'settings.ai.manage' => 'Manage AI settings',
+        'settings.accounts.manage' => 'Manage connected accounts',
         'terms.manage' => 'Manage categories and tags',
         'users.manage' => 'Manage people',
         'navigation.manage' => 'Manage menus',
