@@ -23,6 +23,7 @@ uses(RefreshDatabase::class);
  * neither core nor an earlier plugin holds, and never re-word core's.
  */
 beforeEach(function (): void {
+    PluginFixtures::loadFromOriginal('hub');
     PluginFixtures::use('hub');
     app()->instance(Elevation::class, new OperatorElevation);
     app()->instance(LoadedPlugins::class, new LoadedPlugins);

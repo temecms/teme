@@ -30,6 +30,7 @@ uses(RefreshDatabase::class);
  * only while it runs and was granted feeds.links.
  */
 beforeEach(function (): void {
+    PluginFixtures::loadFromOriginal('hub');
     $this->seed(RoleSeeder::class);
     config(['teme.theme_paths' => []]);
     themeActivate('default');
