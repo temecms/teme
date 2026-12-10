@@ -393,3 +393,24 @@ it('opens a run with every call in order, a refused call\'s reason, and only fig
         ->and(array_keys($calls[1]))->not->toContain('arguments', 'result')
         ->and($page['details']['run']['max'])->toBeInt();
 });
+
+it('refuses its own owner once they no longer hold ai.use, writing nothing', function (string $operation): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $this->author->syncPermissions([]);
+    $this->author->removeRole('author');
+    $this->author->assignRole('contributor');
+    $input = $operation === 'use' ? new UseAiProposalInput($id, (string) $this->author->id) : new DiscardAiProposalInput($id, (string) $this->author->id);
+
+    expect(fn () => app($operation === 'use' ? UseAiProposal::class : DiscardAiProposal::class)->execute($input))->toThrow(AuthorizationException::class)
+        ->and(AiProposal::query()->sole()->state)->toBe(ProposalState::Waiting);
+})->with(['use', 'discard']);
+
+it('keeps the title of an item the person was refused out of the proposals list', function (): void {
+    $private = aiDraft($this->other, 'Private.');
+    proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    DB::table('ai_tool_calls')->insert(['activity_id' => (string) DB::table('ai_activity')->value('id'), 'position' => 2, 'round' => 2, 'tool' => 'content.read', 'item_id' => $private->id, 'outcome' => 'refused', 'refusal' => 'not-allowed']);
+
+    $steps = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.calls');
+
+    expect(collect($steps)->firstWhere('outcome', 'refused')['itemTitle'])->toBeNull();
+});

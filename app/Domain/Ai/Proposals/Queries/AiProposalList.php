@@ -76,7 +76,7 @@ final class AiProposalList
                     'refusal' => $call->refusal,
                     'count' => $call->count === null ? null : (int) $call->count,
                     'itemId' => $call->item_id === null ? null : (string) $call->item_id,
-                    'itemTitle' => $call->item_id === null ? null : ($titles[$call->item_id] ?? null),
+                    'itemTitle' => $call->item_id === null || $call->outcome === 'refused' ? null : ($titles[$call->item_id] ?? null),
                 ];
             }
 

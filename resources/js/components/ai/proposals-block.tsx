@@ -281,6 +281,13 @@ export function ProposalsBlock({
                     'You can no longer make this change, so nothing was changed.',
                 ),
             });
+        } else if (answer.status === 409) {
+            showToast({
+                type: 'error',
+                message: __(
+                    'That was already settled, so nothing was changed.',
+                ),
+            });
         } else {
             showToast({
                 type: 'error',

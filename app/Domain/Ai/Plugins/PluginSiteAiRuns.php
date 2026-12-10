@@ -159,8 +159,8 @@ final readonly class PluginSiteAiRuns implements SiteAiRuns
             return new AiRequest($asked->model, $messages, $run->maxOutputTokens, min($seconds, self::ROUND_SECONDS), long: true, run: $session);
         };
 
-        // The fallback only before the first round: after one, the run's own work stands.
-        $call = app(ModelCall::class)->ask($choice, $request, self::DEADLINE_SECONDS, self::DEADLINE_SECONDS, fn (): bool => $session->rounds === 0);
+        // The fallback only while no round has finished: after one, the run's own work stands.
+        $call = app(ModelCall::class)->ask($choice, $request, self::DEADLINE_SECONDS, self::DEADLINE_SECONDS, fn (): bool => $session->mayRestart());
 
         $failed = $call->failure !== null || $call->result === null;
 

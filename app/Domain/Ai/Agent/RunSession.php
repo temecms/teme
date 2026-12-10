@@ -32,6 +32,9 @@ final class RunSession
 
     public int $rounds = 0;
 
+    /** Rounds that ended with an answer from the model. */
+    private int $finished = 0;
+
     /** How the run ended when it did not simply finish: limit or budget. */
     public ?string $stop = null;
 
@@ -89,10 +92,27 @@ final class RunSession
     }
 
     /**
+     * Whether the run may start over on another model: true, and the round
+     * its failed first attempt began is given back, only while no round has
+     * finished, so nothing the run did is thrown away.
+     */
+    public function mayRestart(): bool
+    {
+        if ($this->finished > 0) {
+            return false;
+        }
+
+        $this->rounds = 0;
+
+        return true;
+    }
+
+    /**
      * Adds a round's tokens to the run's.
      */
     public function spent(AiUsage $round): void
     {
+        $this->finished++;
         $this->usage = new AiUsage(
             $this->usage->input + $round->input,
             $this->usage->output + $round->output,
