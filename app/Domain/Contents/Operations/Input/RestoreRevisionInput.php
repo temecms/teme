@@ -1,7 +1,9 @@
 <?php
 
 /**
- * An older revision to bring back as the article's working version.
+ * An older revision to bring back as the article's working version. When
+ * an expected revision is given, it is brought back only while that one is
+ * still the working version; the person's autosaves can be kept.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -20,6 +22,8 @@ final readonly class RestoreRevisionInput implements OperationInput
         public string $contentId,
         public string $revisionId,
         public ?string $actorId,
+        public ?string $expectedRevisionId = null,
+        public bool $keepAutosaves = false,
     ) {}
 
     public function actorId(): ?string

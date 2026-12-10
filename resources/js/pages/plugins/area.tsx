@@ -9,6 +9,7 @@ import {
 import { Plus } from 'lucide-react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
+import { ProposalsBlock } from '@/components/ai/proposals-block';
 import { AreaActions } from '@/components/plugins/area/area-actions';
 import { AreaChart } from '@/components/plugins/area/area-chart';
 import { AreaFigures } from '@/components/plugins/area/area-figures';
@@ -332,6 +333,18 @@ export default function PluginArea(props: PluginAreaPageProps) {
                                     key={block.id}
                                     plugin={plugin}
                                     block={block}
+                                />
+                            );
+                        }
+
+                        if (block.type === 'proposals') {
+                            return (
+                                <ProposalsBlock
+                                    key={block.id}
+                                    plugin={{
+                                        code: plugin.code,
+                                        name: plugin.name,
+                                    }}
                                 />
                             );
                         }

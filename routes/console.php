@@ -27,6 +27,7 @@ Schedule::call(fn (Heartbeats $heartbeats) => $heartbeats->beat(Heartbeats::SCHE
 
 Schedule::command('teme:security-log:prune')->daily();
 Schedule::command('teme:ai-activity:prune')->daily();
+Schedule::command('teme:ai-proposals:expire')->daily();
 Schedule::command('teme:figures:sync')->everyFifteenMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:figures:prune')->daily();
 Schedule::command('teme:counts:rebuild')->weekly();

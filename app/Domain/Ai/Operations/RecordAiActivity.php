@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Operations;
 
+use App\Domain\Ai\Agent\PendingProposal;
+use App\Domain\Ai\Agent\ToolCallRecord;
 use App\Domain\Ai\AiFailureType;
 use App\Domain\Ai\AiKeys;
 use App\Domain\Ai\AiOutcome;
@@ -73,6 +75,8 @@ final class RecordAiActivity extends BaseOperation
             $input->failure !== null && ($input->outcome === AiOutcome::Refused) !== ($input->failure === AiFailureType::Refused) => 'A refused request\'s type is refused; a failed one\'s is any other.',
             ($input->costMicrounits ?? 0) < 0 || $input->latencyMs < 0 => 'An AI activity\'s cost and latency can\'t be negative.',
             preg_match(AiKeys::PATTERN, $input->task) !== 1 || ($input->variant !== null && preg_match(AiKeys::PATTERN, $input->variant) !== 1) => 'An AI activity\'s task and variant are lower-case words joined by hyphens.',
+            $input->rounds < 0 || $input->rounds > 20 || ($input->rounds === 0 && ($input->stop !== null || $input->toolCalls !== [] || $input->proposals !== [])) || ($input->rounds > 0 && $input->plugin === null) => 'A run with tools is a plugin\'s, with 1 to 20 rounds; only a run has a stop or tool calls.',
+            $input->stop !== null && ! in_array($input->stop, ['finished', 'limit', 'time', 'budget'], true) => 'A run stops as finished, limit, time or budget.',
             $input->subjectId !== null && ! Str::isUlid($input->subjectId) => "An AI activity's subject [{$input->subjectId}] isn't a ULID.",
             mb_strlen($input->provider ?? '') > 64 || mb_strlen($input->model ?? '') > 200 => 'An AI activity\'s provider or model name is too long.',
             default => null,
@@ -115,8 +119,45 @@ final class RecordAiActivity extends BaseOperation
             'cost_microunits' => $cost,
             'latency_ms' => $input->latencyMs,
             'plugin' => $input->plugin,
+            'rounds' => $input->rounds,
+            'stop' => $input->stop,
+            'max_rounds' => $input->rounds > 0 ? $input->maxRounds : null,
             'created_at' => $now,
         ]);
+
+        // After the activity row they belong to, before the calls that name them.
+        if ($input->proposals !== []) {
+            DB::table('ai_proposals')->insert(array_map(fn (PendingProposal $proposal): array => [
+                'id' => $proposal->id,
+                'activity_id' => $input->id,
+                'user_id' => (int) $input->actorId(),
+                'plugin' => (string) $input->plugin,
+                'kind' => $proposal->kind,
+                'content_type' => $proposal->contentType,
+                'content_id' => $proposal->contentId,
+                'base_revision_id' => $proposal->baseRevisionId,
+                'changes' => json_encode($proposal->changes, JSON_THROW_ON_ERROR),
+                'summary' => json_encode($proposal->summary, JSON_THROW_ON_ERROR),
+                'state' => 'waiting',
+                'created_at' => $now,
+                'expires_at' => $now->addDays(7),
+            ], $input->proposals));
+        }
+
+        // Figures only: never a call's arguments or what it returned.
+        if ($input->toolCalls !== []) {
+            DB::table('ai_tool_calls')->insert(array_map(fn (ToolCallRecord $call): array => [
+                'activity_id' => $input->id,
+                'position' => $call->position,
+                'round' => $call->round,
+                'tool' => $call->tool,
+                'item_id' => $call->itemId,
+                'outcome' => $call->outcome,
+                'refusal' => $call->refusal,
+                'count' => $call->count,
+                'proposal_id' => $call->proposalId,
+            ], $input->toolCalls));
+        }
 
         // Only additions, so the proposed row passes the table's checks as it stands.
         DB::statement(<<<'SQL'

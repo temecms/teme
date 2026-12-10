@@ -78,7 +78,7 @@ final class RestoreRevision extends BaseOperation
             (string) $revision->title,
             (array) $revision->document,
             $fields,
-            $content->working_revision_id,
+            $input->expectedRevisionId ?? $content->working_revision_id,
             $input->actorId(),
             $terms,
             kind: 'restore',
@@ -87,9 +87,11 @@ final class RestoreRevision extends BaseOperation
 
         // The actor's own unsaved work was based on the revision this replaces;
         // left in place, it would come back over the restore.
-        ContentAutosave::query()->where('content_id', $content->id)
-            ->where('user_id', (int) $input->actorId())
-            ->delete();
+        if (! $input->keepAutosaves) {
+            ContentAutosave::query()->where('content_id', $content->id)
+                ->where('user_id', (int) $input->actorId())
+                ->delete();
+        }
 
         return $restored;
     }

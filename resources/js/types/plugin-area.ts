@@ -91,12 +91,19 @@ export type AreaNoticeBlock = {
     tone: 'ok' | 'neutral' | 'info' | 'warn' | 'danger';
 };
 
+/** Core's approval block for the plugin's AI proposals: it takes no data from the plugin. */
+export type AreaProposalsBlock = {
+    id: string;
+    type: 'proposals';
+};
+
 export type AreaBlock =
     | AreaFiguresBlock
     | AreaChartBlock
     | AreaTableBlock
     | AreaActionsBlock
-    | AreaNoticeBlock;
+    | AreaNoticeBlock
+    | AreaProposalsBlock;
 
 export type AreaFiguresData = {
     items: {

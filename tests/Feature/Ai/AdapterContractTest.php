@@ -118,7 +118,7 @@ it('says what a model can do, from the eight capabilities a model may declare', 
         ->and($model->can())->toBeTrue()
         ->and(fn () => new AiModel('bare', 'Bare', []))->toThrow(InvalidArgumentException::class, 'AI model [bare] needs a capability.')
         ->and(array_map(fn (AiCapability $capability): string => $capability->value, AiCapability::cases()))
-        ->toBe(['text', 'images-in', 'structured-output', 'embeddings', 'rerank', 'images-out', 'decide', 'web-search']);
+        ->toBe(['text', 'images-in', 'structured-output', 'embeddings', 'rerank', 'images-out', 'decide', 'web-search', 'tools']);
 });
 
 it('reads a model choice as provider:model, the model keeping its own slashes and colons', function (string $value, ?string $expected): void {

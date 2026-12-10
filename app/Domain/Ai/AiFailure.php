@@ -37,6 +37,17 @@ final class AiFailure extends RuntimeException
         });
     }
 
+    /**
+     * The same failure, carrying the tokens a run's finished rounds used, which
+     * the service billed.
+     *
+     * @since next
+     */
+    public function withUsage(AiUsage $usage): self
+    {
+        return new self($this->type, $this->retryAfterSeconds, $usage);
+    }
+
     public static function unavailable(): self
     {
         return new self(AiFailureType::Unavailable, null);

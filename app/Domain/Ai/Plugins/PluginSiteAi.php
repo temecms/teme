@@ -85,6 +85,12 @@ final readonly class PluginSiteAi implements SiteAi
 
         $task = app(PluginAiTasks::class)->declared($this->code, $ask->task)
             ?? throw $this->undeclared($ask->task);
+
+        // A task that needs tools is run through SiteAiRuns, with core's tools, never asked.
+        if ($task->runs()) {
+            throw new AiRefused('needs-tools', __(':task needs tools, so it is run through SiteAiRuns and never asked.', ['task' => $task->label]));
+        }
+
         $this->checkBounds($ask, $task);                            // tokens, schema, too-long
 
         $standing = app(PluginAiStanding::class)->of($this->code, $task);

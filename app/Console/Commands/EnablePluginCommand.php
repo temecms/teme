@@ -133,7 +133,7 @@ final class EnablePluginCommand extends Command
 
             if ($capability === Capability::Ai->value) {
                 foreach ($aiTasks as $task) {
-                    $this->line('    '.PluginWords::aiTask($task));
+                    $this->line('    '.PluginWords::aiTask($task, $manifest->label()));
                 }
             }
 

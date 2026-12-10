@@ -24,6 +24,7 @@ use App\Http\Admin\Account\SecurityController;
 use App\Http\Admin\Account\TwoFactorController;
 use App\Http\Admin\AdminErrorPage;
 use App\Http\Admin\AdminScreenController;
+use App\Http\Admin\Ai\AiProposalController;
 use App\Http\Admin\Ai\AiRequestController;
 use App\Http\Admin\Auth\FirstRunController;
 use App\Http\Admin\Auth\InvitationController;
@@ -668,6 +669,14 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::get('{activity}', [AiRequestController::class, 'show'])->whereUlid('activity')->name('show');
             Route::delete('{activity}', [AiRequestController::class, 'destroy'])->whereUlid('activity')->name('destroy');
             Route::post('{activity}/use', [AiRequestController::class, 'apply'])->whereUlid('activity')->name('apply');
+        });
+
+        // What a run with tools proposed: a person's own, the list for a plugin, using one and putting one aside.
+        Route::middleware('can:ai.use')->prefix('ai/proposals')->name('ai.proposals.')->group(function (): void {
+            Route::get('/', [AiProposalController::class, 'index'])->name('index');
+            Route::post('{proposal}/use', [AiProposalController::class, 'use'])->whereUlid('proposal')->name('use');
+            Route::post('{proposal}/undo', [AiProposalController::class, 'undo'])->whereUlid('proposal')->name('undo');
+            Route::delete('{proposal}', [AiProposalController::class, 'destroy'])->whereUlid('proposal')->name('destroy');
         });
 
         // Tools (I-467): the hub, then each tool behind its own ability.

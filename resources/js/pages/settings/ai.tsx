@@ -5,6 +5,7 @@ import { MeaningPanel } from '@/components/ai-settings/meaning-panel';
 import { MonthFigures } from '@/components/ai-settings/month-figures';
 import { ServiceTabs } from '@/components/ai-settings/service-panel';
 import { TaskRow } from '@/components/ai-settings/task-row';
+import { ToolsSection } from '@/components/ai-settings/tools-section';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
 import { SettingsPanel } from '@/components/fields/settings-panel';
@@ -318,6 +319,41 @@ function AiForm(props: Extract<AiSettingsPage, { enabled: true }>) {
                                             ))}
                                         </div>
                                     )}
+                                    <div
+                                        data-test="ai-runs-row"
+                                        className="mt-4 grid gap-1"
+                                    >
+                                        <TaskRow
+                                            task={section.runs}
+                                            values={props.values}
+                                            errors={errors}
+                                        />
+                                    </div>
+                                    <p
+                                        className="text-caption text-ink-3 mt-2"
+                                        data-test="ai-runs-hint"
+                                    >
+                                        {__(
+                                            'A plugin’s runs with tools use the model above, not the model chosen for the plugin’s own tasks.',
+                                        )}
+                                    </p>
+                                </SettingsPanel>
+                            );
+                        }
+
+                        if (section.kind === 'tools') {
+                            return (
+                                <SettingsPanel
+                                    key={`tools-${section.key}`}
+                                    as="section"
+                                    title={section.label}
+                                >
+                                    <ToolsSection
+                                        section={section}
+                                        values={props.values}
+                                        errors={errors}
+                                        activityUrl={props.activityUrl}
+                                    />
                                 </SettingsPanel>
                             );
                         }

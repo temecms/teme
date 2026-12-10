@@ -6,6 +6,7 @@ use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Area\DeclaredArea;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Editor\PanelValidator;
+use App\Domain\Plugins\Pages\DeclaredPages;
 use Illuminate\Support\Arr;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -63,7 +64,7 @@ it('refuses an area out of bounds, in one plain sentence each', function (array 
     'a page called records' => [[['pages.0.id', 'records']], 'A page’s id must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter, and not records or settings.'],
     'a page called settings' => [[['pages.0.id', 'settings']], 'A page’s id must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter, and not records or settings.'],
     'nine blocks' => [[['pages.0.blocks', array_map(fn (int $n): array => ['type' => 'notice', 'id' => "note-{$n}", 'text' => 'Hello.'], range(1, 9))]], 'A page needs 1 to 8 blocks.'],
-    'an unknown block' => [[['pages.0.blocks.0.type', 'map']], 'A block’s type must be figures, chart, table, actions or notice.'],
+    'an unknown block' => [[['pages.0.blocks.0.type', 'map']], 'A block’s type must be figures, chart, table, actions, notice or proposals.'],
     'nine figures' => [[['pages.0.blocks.0.items', array_map(fn (int $n): array => ['id' => "f{$n}", 'label' => "F{$n}", 'format' => 'number'], range(1, 9))]], 'A figures block holds 1 to 8 figures.'],
     'an unknown format' => [[['pages.0.blocks.0.items.0.format', 'money']], 'A figure’s format must be number, percent or text.'],
     'a pie chart' => [[['pages.0.blocks.1.kind', 'pie']], 'A chart’s kind must be line or bar.'],
@@ -128,4 +129,27 @@ it('carries a terms field’s storeAs from the manifest into the declared field,
     $field = collect($declared->fields($area['records'][0]['id']))->firstWhere('key', 'tag_rule');
 
     expect($field['storeAs'] ?? null)->toBe('slug');
+});
+
+it('accepts a proposals block, and refuses one that carries anything but its type and id', function (): void {
+    $area = $this->area;
+    $area['pages'][0]['blocks'][] = ['type' => 'proposals', 'id' => 'waiting'];
+    $contributes = [...$this->contributes, 'area' => $area];
+
+    expect(app(ContributionsValidator::class)->errors($contributes, '1.0.0', ['jobs']))->toBe([]);
+
+    $area['pages'][0]['blocks'][count($area['pages'][0]['blocks']) - 1]['text'] = 'Hello.';
+
+    expect(app(ContributionsValidator::class)->errors([...$this->contributes, 'area' => $area], '1.0.0', ['jobs']))->not->toBe([]);
+});
+
+it('accepts an own page that draws the proposals block, and refuses a flag that is not true or false', function (): void {
+    $contributes = ['pages' => [['id' => 'review', 'label' => 'Review', 'place' => 'tools', 'entry' => 'dist/page.js', 'proposals' => true]]];
+
+    expect(DeclaredPages::errors($contributes, ['admin.code']))->toBe([])
+        ->and(DeclaredPages::entries($contributes)[0]['proposals'])->toBeTrue();
+
+    $contributes['pages'][0]['proposals'] = 'yes';
+
+    expect(DeclaredPages::errors($contributes, ['admin.code']))->toContain('The page review’s proposals must be true or false.');
 });
