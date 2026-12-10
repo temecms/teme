@@ -69,6 +69,14 @@ use Teme\Contracts\Editor\HasEditorPanels;
 use Teme\Contracts\Editor\PanelView;
 use Teme\Contracts\Editor\SuggestedChange;
 use Teme\Contracts\Editor\Suggestion;
+use Teme\Contracts\Figures\FigureHit;
+use Teme\Contracts\Figures\FiguresAnswer;
+use Teme\Contracts\Figures\FiguresFreshness;
+use Teme\Contracts\Figures\FiguresItem;
+use Teme\Contracts\Figures\FiguresQuery;
+use Teme\Contracts\Figures\HandlesFigureHits;
+use Teme\Contracts\Figures\HasFigures;
+use Teme\Contracts\Figures\ItemFigures;
 use Teme\Contracts\Head\HasHeadMeta;
 use Teme\Contracts\Head\HeadMeta;
 use Teme\Contracts\Head\HeadPage;
@@ -345,6 +353,14 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ActionAnswer::class, '1.20.0'],
     [PluginHookEvent::class, '1.20.0'],
     [ReportsOptions::class, '1.20.0'],
+    [HasFigures::class, '1.23.0'],
+    [FiguresQuery::class, '1.23.0'],
+    [FiguresItem::class, '1.23.0'],
+    [FiguresAnswer::class, '1.23.0'],
+    [FiguresFreshness::class, '1.23.0'],
+    [ItemFigures::class, '1.23.0'],
+    [HandlesFigureHits::class, '1.23.0'],
+    [FigureHit::class, '1.23.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {
@@ -394,6 +410,8 @@ it('names the capabilities a plugin can ask for in the first release', function 
         'security.read',
         'pages.headers',
         'site.consent',
+        'figures.provide',
+        'accounts.use',
     ]);
 });
 

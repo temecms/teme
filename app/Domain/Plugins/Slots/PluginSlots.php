@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Slots;
 
 use Teme\Contracts\Comments\HasCommentCheck;
+use Teme\Contracts\Figures\HasFigures;
 use Teme\Contracts\Media\HasImageService;
 use Teme\Contracts\Search\HasSearchEngine;
 
@@ -29,6 +30,9 @@ final class PluginSlots
 
     /** The comment check's slot: a plugin judges each comment before it is saved. */
     public const string COMMENT_CHECK = 'comment-check';
+
+    /** The figures slot: a plugin supplies the site's views and visitors. Core has no default, so none chosen means not collecting. */
+    public const string FIGURES = 'figures';
 
     /** Most slots a plugin may fill in one manifest. */
     public const int MAX_PER_PLUGIN = 3;
@@ -44,6 +48,7 @@ final class PluginSlots
             self::IMAGE_SERVICE => ['label' => 'Image service', 'contract' => HasImageService::class, 'default' => true],
             self::SEARCH => ['label' => 'Search', 'contract' => HasSearchEngine::class, 'default' => true],
             self::COMMENT_CHECK => ['label' => 'Comment check', 'contract' => HasCommentCheck::class, 'default' => false],
+            self::FIGURES => ['label' => 'Figures (views and visitors)', 'contract' => HasFigures::class, 'default' => false],
         ];
     }
 

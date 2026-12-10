@@ -22,6 +22,7 @@ use App\Domain\Cache\RenderRecord;
 use App\Domain\Contents\ContentCounts;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Figures\ListSorts;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Site\ViewModels\LatestView;
 use App\Domain\Site\ViewModels\ListingItem;
@@ -76,9 +77,8 @@ final readonly class LatestViews
         $shown = array_values(array_filter([$lead === null ? null : (string) $lead, ...$featured]));
 
         $perPage = $this->listings->perPage();
-        $feed = ListingViews::inLanguage(ListingViews::archive($types), $language)
-            ->whereNotIn('contents.id', $shown)
-            ->orderByDesc('contents.published_at')->orderByDesc('contents.id')
+        $feed = ListSorts::order(ListingViews::inLanguage(ListingViews::archive($types), $language)
+            ->whereNotIn('contents.id', $shown), 'latest')
             ->offset(($page - 1) * $perPage)->limit($perPage)
             ->pluck('contents.id')->map(fn (mixed $id): string => (string) $id)->all();
 
@@ -94,7 +94,7 @@ final readonly class LatestViews
         return new LatestView(
             $page === 1 && $lead !== null ? ($items[(string) $lead] ?? null) : null,
             $page === 1 ? self::pick($items, $featured) : [],
-            new ListingView($subject, self::pick($items, $feed), $this->listings->pagination($page, $count, $base), total: $exact ? $all : null),
+            new ListingView($subject, self::pick($items, $feed), $this->listings->pagination($page, $count, $base, ListSorts::query('latest')), total: $exact ? $all : null, sorts: ListSorts::view('latest', $base)),
             breadcrumbs: ! $this->trail->wanted() ? null : ($subject === null ? [$this->trail->home()] : $this->trail->to($subject->title, $base)),
         );
     }

@@ -48,6 +48,7 @@ final class RoleSeeder extends Seeder
         'settings.modules.manage',
         'settings.seo.manage',
         'settings.ai.manage',
+        'settings.accounts.manage',
         'settings.fediverse.manage',
         'terms.manage',
         'users.manage',

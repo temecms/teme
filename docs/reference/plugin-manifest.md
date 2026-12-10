@@ -16,7 +16,7 @@
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |
 | `plugin` | string | yes | The class that implements the Plugin contract. |  |
-| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read", "plugins.ask", "hooks.listen-plugins", "media.sources", "cards.attributes", "content.statuses", "admin.code", "people.signins", "security.read", "pages.headers", "site.consent" |
+| `capabilities` | array | no | What the plugin asks to be allowed to do. | "content.read", "content.write", "media.read", "media.write", "content.insert", "http", "jobs", "routes.public", "import.wordpress", "fediverse.read", "fediverse.send", "feeds.links", "pages.insert", "ai", "people.read", "notices.send", "content.links", "pages.head", "sitemaps", "directory.read", "content.submissions", "redirects", "comments.check", "search.read", "import.read", "security.log", "terms.write", "site.scripts", "requests.gate", "tools", "meaning.read", "plugins.ask", "hooks.listen-plugins", "media.sources", "cards.attributes", "content.statuses", "admin.code", "people.signins", "security.read", "pages.headers", "site.consent", "figures.provide", "accounts.use" |
 | `jobs` | array | no | Background jobs the plugin declares; each needs the jobs capability and a handler the plugin class answers for its key. |  |
 | `jobs[].key` | string | yes | The job's key, which the plugin queues it by: lower-case letters, digits and hyphens, starting with a letter, at most 48 characters. | ^[a-z][a-z0-9-]{0,47}$ |
 | `jobs[].label` | string | yes | The name people see for its runs, up to 80 characters. |  |
@@ -229,7 +229,9 @@
 | `contributes.structuredData` | object | no | The schema.org terms the plugin's graph nodes use beyond the graph's own list. Needs pages.head. |  |
 | `contributes.structuredData.types` | array | no | schema.org types, such as FAQPage. |  |
 | `contributes.structuredData.properties` | array | no | schema.org properties, such as acceptedAnswer. |  |
-| `contributes.provides` | array | no | The provider slots the plugin fills: the administrator picks one plugin per slot in Plugins > Provider choices (docs/guides/developers/plugins/provider-slots.md). A slot names what the plugin implements; the image service slot also needs imageService. | "image-service", "search", "comment-check" |
+| `contributes.provides` | array | no | The provider slots the plugin fills: the administrator picks one plugin per slot in Plugins > Provider choices (docs/guides/developers/plugins/provider-slots.md). A slot names what the plugin implements; the image service slot also needs imageService. | "image-service", "search", "comment-check", "figures" |
+| `contributes.figures` | object | no | How the plugin that fills the figures slot gets its numbers (docs/guides/developers/plugins/figures.md). |  |
+| `contributes.figures.beacon` | boolean | no | Whether the plugin counts page views itself: core then prints a small script on public pages that reports each view, and hands the plugin each one (docs/guides/developers/plugins/figures.md). Needs figures.provide and the figures slot in provides. |  |
 | `contributes.commentField` | object | no | One hidden field the comment form carries for the comment-check plugin, whose check is given its value as a signal. Needs comments.check and the comment-check slot in provides; the field is drawn only for the plugin the administrator chose for that slot (docs/guides/developers/plugins/comment-check.md). |  |
 | `contributes.commentField.name` | string | yes | The field's name, which the check's signals are keyed by. Not a name core's comment form uses. | ^[a-z][a-z0-9-]{2,39}$ |
 | `contributes.commentField.make` | string | yes | static: a fixed value; time: the browser's time, filled in when the form is first touched; trap: an off-screen field no person sees. | "static", "time", "trap" |
@@ -290,6 +292,26 @@
 | `contributes.securityLog` | array | no | Kinds of line the plugin writes into the security log, with security.log; never required. |  |
 | `contributes.securityLog[].id` | string | yes | Its id within the plugin. | ^[a-z][a-z0-9_]{1,31}$ |
 | `contributes.securityLog[].label` | string | yes | What an administrator reads for this kind. |  |
+| `contributes.accountProviders` | array | no | Services people can connect an account on, which Teme signs in to and keeps the keys of; never required. The plugin never sees a key. |  |
+| `contributes.accountProviders[].key` | string | yes | The provider's id, such as example-social. Teme's own, mastodon, can't be declared. | ^[a-z][a-z0-9-]{1,31}$ |
+| `contributes.accountProviders[].name` | string | yes | What people read, such as Example Social. |  |
+| `contributes.accountProviders[].signIn` | enum | yes | How a person signs in: oauth2 with the site's app client id and secret, or oauth2-pkce with a proof key. | "oauth2", "oauth2-pkce" |
+| `contributes.accountProviders[].authorizeUrl` | string | yes | Where the person signs in: an https address, or a path on the person's server when serverField is true. |  |
+| `contributes.accountProviders[].tokenUrl` | string | yes | Where Teme trades the code for keys, in the same form. |  |
+| `contributes.accountProviders[].scopes` | array | no | What Teme asks the service for, by the service's own names. |  |
+| `contributes.accountProviders[].refresh` | boolean | no | Whether the key expires and is renewed with a renewal key. |  |
+| `contributes.accountProviders[].serverField` | boolean | no | Whether the person names their own server, as Mastodon needs; every address is then a path on it. |  |
+| `contributes.accountProviders[].apiBase` | string | no | Where requests go when there is no server: an https address. |  |
+| `contributes.accountProviders[].registration` | enum | no | keys: the site owner makes the app on the service and keeps its client id and secret under App keys. dynamic: Teme registers its app on the service itself (OAuth dynamic client registration), once for each server, and keeps what it is given. | "keys", "dynamic" |
+| `contributes.accountProviders[].registrationUrl` | string | no | Where Teme registers its app, with registration dynamic: in the same form as tokenUrl. |  |
+| `contributes.accountProviders[].profile` | object | no | How Teme learns who signed in, so it can name the account. |  |
+| `contributes.accountProviders[].profile.url` | string | yes |  |  |
+| `contributes.accountProviders[].profile.label` | string | yes | A template over the answer, such as {display_name}. |  |
+| `contributes.accountProviders[].profile.handle` | string | yes | A template, such as @{acct}@{server}. |  |
+| `contributes.accounts` | array | no | Providers whose connected accounts the plugin uses, with accounts.use; never required. |  |
+| `contributes.accounts[].provider` | string | yes | The provider's id: one Teme has, such as mastodon, or one a plugin declares. | ^[a-z][a-z0-9-]{1,31}$ |
+| `contributes.accounts[].scopes` | array | no | Which of the provider's scopes it needs. |  |
+| `contributes.accounts[].why` | string | yes | What it does with the accounts, in plain words, shown when someone connects an account and when it is disconnected. |  |
 | `contributes.notices` | array | no | Kinds of notice the plugin sends through Notices, with notices.send; never required. |  |
 | `contributes.notices[].id` | string | yes | Its id within the plugin. | ^[a-z][a-z0-9_]{1,31}$ |
 | `contributes.notices[].label` | string | yes | The choice as Account › Notifications words it. |  |

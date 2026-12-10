@@ -15,10 +15,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Contributions;
 
+use App\Domain\Accounts\DeclaredAccountProviders;
+use App\Domain\Accounts\DeclaredAccounts;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cards\Attributes\CardAttributeDeclarations;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Comments\Checks\CommentFields;
+use App\Domain\Figures\FiguresDeclaration;
 use App\Domain\Media\Sources\MediaSourceDeclaration;
 use App\Domain\Plugins\Actions\DeclaredActions;
 use App\Domain\Plugins\Area\AreaValidator;
@@ -265,6 +268,16 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...DeclaredSecurityKinds::errors($contributes['securityLog']));
+            } elseif ($surface === 'accounts') {
+                // Uses of the site's connected accounts need accounts.use (docs/guides/developers/plugins/connected-accounts.md).
+                if ($capabilities !== null && ! in_array(Capability::AccountsUse->value, $capabilities, true)) {
+                    $errors[] = __('It declares uses of connected accounts, but the plugin doesn’t ask for accounts.use.');
+                }
+
+                array_push($errors, ...DeclaredAccounts::errors($contributes['accounts']));
+            } elseif ($surface === 'accountProviders') {
+                // A service accounts can be connected on, signed in and kept by Teme (docs/guides/developers/plugins/connected-accounts.md).
+                array_push($errors, ...DeclaredAccountProviders::errors($contributes['accountProviders']));
             } elseif ($surface === 'commands') {
                 array_push($errors, ...DeclaredCommands::errors($contributes['commands']));
             } elseif ($surface === 'pluginActions') {
@@ -318,7 +331,7 @@ final class ContributionsValidator implements ContributionsCheck
                 }
 
                 array_push($errors, ...StageDeclarations::errors($contributes['statuses'], $declaredIds));
-            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages', 'pageHeaders', 'consent'], true)) {
+            } elseif (! in_array($surface, ['csp', 'settings', 'admin', 'columns', 'feedLinks', 'actions', 'lists', 'aiTasks', 'permissions', 'area', 'settingsSections', 'editorPanels', 'editorChecks', 'searchSection', 'sitemaps', 'structuredData', 'imageService', 'exports', 'provides', 'listActions', 'styles', 'homePanels', 'importReaders', 'securityLog', 'downloads', 'commentField', 'commentFields', 'scripts', 'listFilters', 'tools', 'pluginActions', 'mediaSources', 'settingsTransfer', 'importedBlocks', 'pages', 'pageHeaders', 'consent', 'figures'], true)) {
                 $errors[] = __('Teme doesn’t offer the :surface surface to plugins yet.', ['surface' => $surface]);
             }
         }
@@ -427,6 +440,9 @@ final class ContributionsValidator implements ContributionsCheck
 
         // Its visible comment fields, given to the comment check the same way.
         $errors = [...$errors, ...CommentFields::errors($contributes, $capabilities)];
+
+        // Its figures source's beacon (docs/guides/developers/plugins/figures.md).
+        $errors = [...$errors, ...FiguresDeclaration::errors($contributes, $capabilities)];
 
         // Its import readers (docs/guides/developers/plugins/import-readers.md).
         $errors = [...$errors, ...ImportReaderDeclaration::errors($contributes, $capabilities)];

@@ -27,7 +27,7 @@ final readonly class DashboardPanel
      *
      * @since 0.8.0-alpha.1
      */
-    public const array KINDS = ['rows', 'quick-draft', 'site-status', 'plugin'];
+    public const array KINDS = ['rows', 'quick-draft', 'site-status', 'plugin', 'figures'];
 
     /**
      * @param  class-string<DashboardPanelQuery>|null  $query  the one bounded query that fills a rows panel; none for quick draft or site status

@@ -27,6 +27,8 @@ Schedule::call(fn (Heartbeats $heartbeats) => $heartbeats->beat(Heartbeats::SCHE
 
 Schedule::command('teme:security-log:prune')->daily();
 Schedule::command('teme:ai-activity:prune')->daily();
+Schedule::command('teme:figures:sync')->everyFifteenMinutes()->withoutOverlapping(10)->onOneServer();
+Schedule::command('teme:figures:prune')->daily();
 Schedule::command('teme:counts:rebuild')->weekly();
 
 Schedule::command('teme:backup:due')->everyMinute()->withoutOverlapping(10)->onOneServer();
@@ -55,3 +57,6 @@ Schedule::command('teme:fediverse:prune')->daily();
 
 Schedule::command('teme:updates:check')->hourly()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:directory:refresh')->hourly()->withoutOverlapping(10)->onOneServer();
+
+// Connected accounts' keys, renewed before they expire.
+Schedule::command('teme:accounts:renew')->hourly()->withoutOverlapping(10)->onOneServer();

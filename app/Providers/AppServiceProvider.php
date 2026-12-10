@@ -86,6 +86,9 @@ class AppServiceProvider extends ServiceProvider
         // bounds only what is drawn, per address.
         RateLimiter::for('suggest', fn (Request $request): Limit => Limit::perMinute(60)->by('suggest:'.$request->ip()));
 
+        // The counting beacon sends one request a page view; this bounds an address that sends more than a person reads.
+        RateLimiter::for('figure-hits', fn (Request $request): Limit => Limit::perMinute(120)->by('figure-hits:'.$request->ip()));
+
         // A page links a sheet per plugin output it draws, each cached by its address; this bounds a script asking for them.
         RateLimiter::for('plugin-styles', fn (Request $request): Limit => Limit::perMinute(300)->by('plugin-styles:'.$request->ip()));
         RateLimiter::for('plugin-scripts', fn (Request $request): Limit => Limit::perMinute(300)->by('plugin-scripts:'.$request->ip()));

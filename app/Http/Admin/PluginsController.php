@@ -30,8 +30,10 @@ use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\Operations\Input\ForgetPluginInput;
 use App\Domain\Plugins\Operations\Input\MigratePluginInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginDataInput;
+use App\Domain\Plugins\Operations\Input\UninstallPluginInput;
 use App\Domain\Plugins\Operations\MigratePlugin;
 use App\Domain\Plugins\Operations\RemovePluginData;
+use App\Domain\Plugins\Operations\UninstallPlugin;
 use App\Domain\Plugins\PluginPlaces;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginSentences;
@@ -39,6 +41,7 @@ use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Queries\PluginList;
 use App\Domain\Plugins\Queries\PluginRow;
 use App\Domain\Plugins\Queries\PluginsScreen;
+use App\Domain\Plugins\Queries\UninstallPreview;
 use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\SettingHosts;
 use App\Http\Admin\Requests\EnablePluginRequest;
@@ -139,6 +142,37 @@ final class PluginsController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name disabled. Everything it added to the admin is gone until you enable it; its data is kept.', ['name' => $row->label])]);
 
         return to_route('plugins.index');
+    }
+
+    /**
+     * What the Uninstall dialog lists for a plugin: what goes, what stays
+     * and what still depends on it. Changes nothing.
+     *
+     * @since 1.23.0
+     */
+    public function uninstallPreview(string $code, UninstallPreview $preview): JsonResponse
+    {
+        return response()->json($preview->for($code) ?? abort(404));
+    }
+
+    /**
+     * Uninstalls a disabled plugin and everything it brought. The Operation
+     * needs a fresh password: without one it answers 423 and nothing changes,
+     * and the dialog asks for it in place, then posts again.
+     *
+     * @since 1.23.0
+     */
+    public function uninstall(Request $request, string $code, PluginList $list, UninstallPlugin $uninstall): JsonResponse
+    {
+        $row = $this->row($list, $code);
+
+        try {
+            $uninstall->execute(new UninstallPluginInput($row->name, (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            return response()->json(['message' => (string) collect($refused->errors())->flatten()->first(), 'errors' => $refused->errors()], 422);
+        }
+
+        return response()->json(['uninstalled' => true]);
     }
 
     /**

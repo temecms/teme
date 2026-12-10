@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Accounts\AccountProviders;
+use App\Domain\Accounts\DeclaredAccounts;
 use App\Domain\Ai\Plugins\DeclaredAiTask;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Plugins\Area\PluginPermissions;
@@ -122,6 +124,7 @@ final class EnablePluginCommand extends Command
                 Capability::PeopleRead->value => PluginWords::capability($capability),
                 Capability::NoticesSend->value => PluginWords::capability($capability, notices: array_column(DeclaredNotices::of($manifest), 'label')),
                 Capability::SecurityLog->value => PluginWords::capability($capability, securityKinds: array_values(DeclaredSecurityKinds::of($manifest))),
+                Capability::AccountsUse->value => PluginWords::capability($capability, accounts: array_map(fn (string $key): string => app(AccountProviders::class)->find($key)->name ?? $key, array_keys(DeclaredAccounts::of($manifest)))),
                 Capability::ImportWordPress->value => __('Receive the data it declares from the WordPress site you import'),
                 Capability::Http->value => $fromSettings !== [] ? $http : PluginWords::capability(Capability::Http->value, $hosts, downloadBytes: DeclaredDownloads::declared($manifest)),
                 Capability::Ai->value => PluginWords::capability($capability, aiTasks: array_map(fn (DeclaredAiTask $task): string => $task->label, $aiTasks)),

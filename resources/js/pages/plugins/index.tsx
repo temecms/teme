@@ -9,6 +9,7 @@ import { ConsentDialog } from '@/components/plugins/consent-dialog';
 import { DetailsDialog } from '@/components/plugins/details-dialog';
 import { ImportedBlockConversions } from '@/components/plugins/imported-block-conversions';
 import { ForgetDialog } from '@/components/plugins/forget-dialog';
+import { UninstallDialog } from '@/components/plugins/uninstall-dialog';
 import { PluginRow } from '@/components/plugins/plugin-row';
 import { RemoveDataDialog } from '@/components/plugins/remove-data-dialog';
 import { Button } from '@/components/ui/button';
@@ -218,6 +219,10 @@ export default function Plugins({
     const [details, setDetails] = useState<PluginRowPage | null>(null);
     const [removing, setRemoving] = useState<PluginRowPage | null>(null);
     const [forgetting, setForgetting] = useState<PluginRowPage | null>(null);
+    const [uninstalling, setUninstalling] = useState<PluginRowPage | null>(
+        null,
+    );
+    const [uninstalled, setUninstalled] = useState<string[]>([]);
     /** A disable refused because another enabled plugin needs it. */
     const [blocked, setBlocked] = useState<{
         plugin: PluginRowPage;
@@ -240,11 +245,12 @@ export default function Plugins({
             details === null &&
             removing === null &&
             forgetting === null &&
+            uninstalling === null &&
             opener !== null
         ) {
             opener.focus();
         }
-    }, [asking, details, removing, forgetting, opener]);
+    }, [asking, details, removing, forgetting, uninstalling, opener]);
 
     // Back from the password screen: the request is made again, once.
     useEffect(() => {
@@ -445,6 +451,11 @@ export default function Plugins({
         setRemoving(row);
     };
 
+    const onUninstall = (row: PluginRowPage, button: HTMLElement | null) => {
+        setOpener(button);
+        setUninstalling(row);
+    };
+
     const onForget = (row: PluginRowPage, button: HTMLElement | null) => {
         setOpener(button);
         setForgetting(row);
@@ -598,6 +609,12 @@ export default function Plugins({
                                                                 onForget={
                                                                     onForget
                                                                 }
+                                                                onUninstall={
+                                                                    onUninstall
+                                                                }
+                                                                uninstalled={uninstalled.includes(
+                                                                    plugin.name,
+                                                                )}
                                                                 onShowPlugin={
                                                                     showPlugin
                                                                 }
@@ -643,6 +660,13 @@ export default function Plugins({
                     onConfirm={removeData}
                 />
                 {installer.sheets}
+                <UninstallDialog
+                    plugin={uninstalling}
+                    onClose={() => setUninstalling(null)}
+                    onUninstalled={(row) =>
+                        setUninstalled((names) => [...names, row.name])
+                    }
+                />
                 <ForgetDialog
                     plugin={forgetting}
                     onClose={() => setForgetting(null)}

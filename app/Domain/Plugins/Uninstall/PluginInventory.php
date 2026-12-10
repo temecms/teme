@@ -84,16 +84,37 @@ final readonly class PluginInventory
      */
     public function blockers(PluginRecord $record): array
     {
-        $blockers = [];
+        return array_map(fn (array $dependent): string => $dependent['text'], $this->dependents($record));
+    }
+
+    /**
+     * The same dependents as blockers(), each with where in the admin its
+     * user can go to deal with it: the first item that holds a card, the
+     * type's or the plugin's own screen. Empty when nothing depends on it.
+     *
+     * @return list<array{text: string, route: string, params: array<string, string>}>
+     *
+     * @since 1.23.0
+     */
+    public function dependents(PluginRecord $record): array
+    {
+        $found = [];
 
         foreach ($this->enabledDependents($record->name) as $name) {
-            $blockers[] = __(':plugin requires it and is enabled. Disable that plugin first.', ['plugin' => $name]);
+            $found[] = ['text' => __(':plugin requires it and is enabled. Disable that plugin first.', ['plugin' => $name]), 'route' => 'plugins.index', 'params' => []];
         }
 
         $cards = $this->cardItems($record->code);
 
-        if ($cards > 0) {
-            $blockers[] = trans_choice('{1} Its cards are placed in 1 item or region. Remove them first.|[2,*] Its cards are placed in :count items or regions. Remove them first.', $cards, ['count' => $cards]);
+        if ($cards['ids'] !== []) {
+            $count = count($cards['ids']);
+            $trashed = DB::table('contents')->whereIn('id', $cards['ids'])->whereNotNull('deleted_at')->count();
+            $text = trans_choice('{1} Its cards are placed in 1 item or region. Remove them first.|[2,*] Its cards are placed in :count items or regions. Remove them first.', $count, ['count' => $count]);
+            $found[] = [
+                'text' => $trashed > 0 ? $text.' '.trans_choice('{1} 1 is in the trash.|[2,*] :count are in the trash.', $trashed, ['count' => $trashed]) : $text,
+                'route' => 'content.edit',
+                'params' => ['content' => (string) $cards['ids'][0]],
+            ];
         }
 
         $owned = TypeOwners::ownedBy($record->name);
@@ -102,15 +123,15 @@ final readonly class PluginInventory
             $items = DB::table('contents')->where('type', $type)->count();
 
             if ($items > 0) {
-                $blockers[] = __('The type :type has :count items, the trash included. Delete them first.', ['type' => $type, 'count' => $items]);
+                $found[] = ['text' => __('The type :type has :count items, the trash included. Delete them first.', ['type' => $type, 'count' => $items]), 'route' => 'types.fields.index', 'params' => ['key' => $type]];
             }
         }
 
         foreach ($this->heldFields($owned['fields']) as $field => $items) {
-            $blockers[] = __('Its field :field holds values in :count items, the trash included.', ['field' => $field, 'count' => $items]);
+            $found[] = ['text' => __('Its field :field holds values in :count items, the trash included.', ['field' => $field, 'count' => $items]), 'route' => 'types.fields.index', 'params' => ['key' => explode('.', $field)[0]]];
         }
 
-        return $blockers;
+        return $found;
     }
 
     /**
@@ -135,8 +156,11 @@ final readonly class PluginInventory
      * How many items hold a card of the plugin in their working or
      * published document, or in an unsaved draft, the trash included. Older
      * revisions don't count: only what the item shows or would show now.
+     * Returns their ids.
+     *
+     * @return array{ids: list<string>}
      */
-    private function cardItems(string $code): int
+    private function cardItems(string $code): array
     {
         $path = '$.** ? (@.type == "'.(new PluginCardNode)->name().'" && @.attrs.card starts with $prefix)';
         $vars = json_encode(['prefix' => $code.':'], JSON_THROW_ON_ERROR);
@@ -149,7 +173,7 @@ final readonly class PluginInventory
 
         $drafts = DB::table('content_autosaves as r')->whereRaw($has, [$path, $vars])->pluck('r.content_id');
 
-        return $ids->merge($drafts)->unique()->count();
+        return ['ids' => $ids->merge($drafts)->unique()->map(fn ($id): string => (string) $id)->values()->all()];
     }
 
     /**

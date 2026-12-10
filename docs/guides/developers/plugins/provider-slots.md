@@ -8,7 +8,7 @@ rests_on: [app/Domain/Plugins/Slots, app/Domain/Plugins/Operations/ChooseSlotPro
 
 # Provider slots
 
-Some services need exactly one active provider: the image service, and later search and comment checks. Core declares each of these as a slot. A plugin says which slots it fills, and the administrator picks one plugin per slot. Core's own provider stays the default where core has one.
+Some services need exactly one active provider: the image service, search, comment checks and the site's views and visitors figures. Core declares each of these as a slot. A plugin says which slots it fills, and the administrator picks one plugin per slot. Core's own provider stays the default where core has one.
 
 ## Declaring it
 

@@ -27,6 +27,9 @@ final class CreateDesignPreview extends BaseOperation
     /** The query parameter that asks for the drafts, which DesignPreviewLink checks. */
     public const string PARAMETER = 'teme_design_preview';
 
+    /** Unsigned, so a frame's link may carry it: asks the page to leave its preview bar out. */
+    public const string EMBED = 'teme_embed';
+
     private const int MINUTES = 60;
 
     /** One leading slash, not two, and no scheme, backslash, space, query or fragment. */
@@ -66,6 +69,8 @@ final class CreateDesignPreview extends BaseOperation
         $query = http_build_query(['expires' => now()->addMinutes(self::MINUTES)->getTimestamp(), self::PARAMETER => 1]);
         $signature = hash_hmac('sha256', rtrim($address, '/').'?'.$query, (string) config('app.key'));
 
-        return $address.'?'.$query.'&signature='.$signature;
+        // Added after signing, and ignored when the signature is checked
+        // (DesignPreviewLink): it changes how the page is framed, not what it shows.
+        return $address.'?'.$query.'&signature='.$signature.($input->embed ? '&'.self::EMBED.'=1' : '');
     }
 }

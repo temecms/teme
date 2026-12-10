@@ -250,6 +250,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('/', [PluginsController::class, 'index'])->name('index');
                 Route::get('slots', [PluginSlotsController::class, 'index'])->name('slots');
                 Route::post('slots/search/reindex', [PluginSlotsController::class, 'reindex'])->name('slots.reindex');
+                // Home's Try again when the figures source didn't answer (issue 609).
+                Route::post('slots/figures/sync', [PluginSlotsController::class, 'syncFigures'])->name('slots.figures-sync');
                 Route::post('slots/{slot}', [PluginSlotsController::class, 'choose'])
                     ->where('slot', '[a-z][a-z-]{1,39}')
                     ->name('slots.choose');
@@ -274,6 +276,12 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{code}/forget', [PluginsController::class, 'forget'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('forget');
+                Route::get('{code}/uninstall-preview', [PluginsController::class, 'uninstallPreview'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('uninstall-preview');
+                Route::post('{code}/uninstall', [PluginsController::class, 'uninstall'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('uninstall');
                 Route::post('{code}/disable', [PluginsController::class, 'disable'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('disable');
@@ -480,6 +488,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         require __DIR__.'/admin/languages.php';
         require __DIR__.'/admin/translations.php';
         require __DIR__.'/admin/management-api.php';
+        // Connected accounts (lane A).
+        require __DIR__.'/admin/connected-accounts.php';
 
         // A group's words in other languages (I-3360); TranslateSettings asks the group's own ability.
         Route::put('settings/{group}/words', [SettingsController::class, 'words'])

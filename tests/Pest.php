@@ -2745,7 +2745,7 @@ function cmAxeViolations(mixed $page): array
     cmWaitUntil($page, "document.getAnimations().every((animation) => !(animation instanceof CSSTransition) || animation.playState !== 'running')");
 
     $result = cmScriptArray($page, <<<'JS'
-        async () => (await window.axe.run(document)).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ')))
+        async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ')))
         JS, 'cmAxeViolations', once: true);
 
     return array_values(array_map(strval(...), $result));

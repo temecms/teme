@@ -3,8 +3,19 @@ import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import ThemesController from '@/actions/App/Http/Admin/ThemesController';
 import { FormPage } from '@/components/patterns/form-page';
+import { Workspace } from '@/components/patterns/workspace';
 import { DesignDraftBar } from '@/components/themes/design-draft-bar';
+import {
+    CloseWithChangesDialog,
+    LiveSettingsSide,
+} from '@/components/themes/split-theme-settings';
 import { SwitchWarning } from '@/components/themes/switch-warning';
+import {
+    PreviewFootBar,
+    PreviewFrame,
+    PreviewTopBar,
+} from '@/components/themes/theme-live-preview';
+import { useLivePreview } from '@/components/themes/use-live-preview';
 import { ThemePreviewPanel } from '@/components/themes/theme-preview-panel';
 import { ThemeSettings } from '@/components/themes/theme-settings';
 import { useDesignDraft } from '@/components/themes/use-design-draft';
@@ -12,19 +23,23 @@ import { Button } from '@/components/ui/button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
 import { index as themesIndex } from '@/routes/themes';
-import type { DesignSettingsPage } from '@/types';
+import type { LiveSettingsPage } from '@/types';
 
 /** One of the form's sections for the side list. */
 type NavSection = { id: string; label: string };
 
 /**
- * One theme's own settings page: crumbs Site / Themes / name, Back to
- * themes, a left list of sections like Settings, and the fields on the
- * right with the same draft bar as Themes (issue 714).
+ * One theme's own settings page. The active theme's is a split view: its
+ * settings beside the live site, drafted as they change (issue 757). A theme
+ * only being previewed for a switch keeps the page with its activation
+ * panel: crumbs Site / Themes / name, Back to themes, a left list of
+ * sections like Settings, and the fields on the right with the same draft
+ * bar as Themes (issue 714).
  */
-export default function ThemeSettingsPage(page: DesignSettingsPage) {
+export default function ThemeSettingsPage(page: LiveSettingsPage) {
     const { errors: pageErrors } = usePage().props;
     const design = useDesignDraft(page);
+    const live = useLivePreview(page, design, page.preview === null);
     const theme = page.themes.find((row) => row.code === page.theme);
     const name = theme?.name ?? page.theme;
     const active = page.themes.find((row) => row.state === 'active');
@@ -120,6 +135,60 @@ export default function ThemeSettingsPage(page: DesignSettingsPage) {
 
         void design.activateTheme(code);
     };
+
+    if (live.enabled) {
+        return (
+            <Workspace
+                top={
+                    <PreviewTopBar
+                        name={name}
+                        active={theme?.state === 'active'}
+                        status={live.status}
+                        pages={live.pages}
+                        pageKey={live.pageKey}
+                        onPage={live.changePage}
+                        width={live.width}
+                        onWidth={live.setWidth}
+                        onClose={live.close}
+                    />
+                }
+                side={
+                    <LiveSettingsSide
+                        page={page}
+                        design={design}
+                        live={live}
+                        name={name}
+                    />
+                }
+                foot={
+                    <PreviewFootBar
+                        count={live.count}
+                        saving={
+                            live.publishing || design.saveState === 'saving'
+                        }
+                        onDiscard={live.discard}
+                        onSave={live.publish}
+                    />
+                }
+            >
+                <Head title={__(':name settings', { name })} />
+                <PreviewFrame
+                    url={live.frame?.url ?? null}
+                    reloads={live.frame?.n ?? 0}
+                    width={live.width}
+                    covered={live.covered}
+                    onLoaded={() => live.setCovered(false)}
+                    sameOrigin={live.sameOrigin}
+                    onOpenTab={() => void design.preview('site')}
+                />
+                <CloseWithChangesDialog
+                    open={live.asking}
+                    onOpenChange={live.setAsking}
+                    onClose={live.leave}
+                />
+            </Workspace>
+        );
+    }
 
     return (
         <FormPage

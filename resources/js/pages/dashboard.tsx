@@ -385,7 +385,7 @@ export default function Dashboard({
                 return canQuickDraft;
             }
 
-            if (entry.kind === 'site-status') {
+            if (entry.kind === 'site-status' || entry.kind === 'figures') {
                 return true;
             }
 

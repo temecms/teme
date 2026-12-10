@@ -2,13 +2,13 @@
 title: Overriding core's components
 type: how-to
 audience: theme
-summary: How a theme replaces one of the six pieces core draws on every page, which data each one hands its view, what a comment-form override must keep, and how the contract number keeps an override in step with core.
+summary: How a theme replaces one of the pieces core draws, which data each one hands its view, what a comment-form override must keep, and how the contract number keeps an override in step with core.
 rests_on: [app/Domain/Themes/ComponentOverrides.php, app/Domain/Themes/ManifestValidator.php, app/Domain/Themes/Manifest.php, app/Console/Commands/CheckTheme.php, app/View/Components/Teme, resources/views/teme/components, packages/teme-contracts/schema/teme-theme.schema.json]
 ---
 
 # Overriding core's components
 
-Core draws six pieces of every page with a view of its own: the site's regions, the navigation menus, the language links, images, the lines that plugins place between a list's items, and the comment form. A theme can draw any of them itself. It ships a view for the piece and declares that it does, and core uses the theme's view in place of its own.
+Core draws these pieces of every page with a view of its own: the site's regions, the navigation menus, the language links, images, the lines that plugins place between a list's items, and the comment form. The five theme blocks (menu toggle, search overlay, scheme switch, load more and share) can be overridden the same way: see [Theme blocks](blocks.md). A theme can draw any of them itself. It ships a view for the piece and declares that it does, and core uses the theme's view in place of its own.
 
 The document, which holds the page's head, its policy and the sign-in marker, is never on the list, and neither are the two script helpers. A theme's views of those names are never drawn.
 
@@ -26,7 +26,7 @@ Then ship the view at `views/components/navigation.blade.php`. The file's name i
 
 Core uses the theme's view only when both are there. A view the manifest doesn't declare is ignored, and `teme:theme:check` warns about it. These are errors, and the theme isn't used until they are fixed:
 
-- a declared name that isn't one of the six components;
+- a declared name that isn't one of the components;
 - a declared override whose view is missing;
 - a contract number higher than core's own.
 

@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.23.0] — 2026-12-10
+
+Connected accounts, uninstalling from the admin, a live preview for theme settings, ready-made theme blocks, and views and visitors from a figures source. The contracts are at 1.23.0.
+
+### Added
+
+- **Connected accounts.** Settings › Connected accounts lists every account on another service that plugins post to or send through, with which plugins use each one. Connect signs in to the service and comes back; Teme keeps the keys and never shows them, and a plugin never sees them either: it asks Teme to send for it (`contributes.accounts`, `ConnectedAccounts`). Mastodon is built in and registers Teme on each server by itself; a plugin can declare other services (`contributes.accountProviders`). Keys are renewed before they run out, and an account that needs signing in again says so (#455).
+- **Uninstall a plugin from the admin.** A disabled plugin's menu offers Uninstall…, which lists everything the plugin brought and what stays, refuses while anything still uses it (naming each, with a link), and asks for the password before removing it all (#990).
+- **Theme settings beside a live preview.** The active theme's settings sit beside the live site, with a page chooser and phone, tablet and desktop widths. Changes show as you make them, and nothing reaches visitors until you save (#757).
+- **Theme blocks.** Five ready-made, accessible blocks for themes: a menu toggle, a search box with suggestions, a light, dark or system switch, "load more" for lists, and share. Each works without JavaScript, and core keeps its script while a theme can restyle the markup (#822).
+- **Views and visitors.** A plugin can supply figures (`HasFigures`), chosen on Plugins › Provider choices as "Figures (views and visitors)". Teme shows them in a Views column in the content lists, a Views line in the editor, and a "This week" panel on Home, saying how fresh they are; with no source, nothing is collected. Sites choose which sorts readers may use on lists (Newest, Most read, A to Z), and themes draw them (`$listing->sorts`). A figures plugin can switch on a cookie-free counting signal from public pages (#609).
+
+### Theme view data
+
+- `$listing`: gains `sorts`, the sorts readers may choose on this list (empty when the site offers only one). Existing keys are unchanged.
+
+### Database
+
+- New tables: `connected_accounts`, `account_app_keys` and `account_app_registrations` for connected accounts; `item_figures` and `figures_sources`, a cache of a figures source's numbers. No existing data changes.
+
 ## [1.22.0] — 2026-12-09
 
 The gaps plugins and themes still hit. The contracts are at 1.22.0.

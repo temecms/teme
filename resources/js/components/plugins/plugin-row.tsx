@@ -124,12 +124,14 @@ function RowMenu({
     onRemoveData,
     onChange,
     onForget,
+    onUninstall,
 }: {
     plugin: PluginRowPage;
     onDetails: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onRemoveData: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onChange?: (change: Change) => void;
     onForget: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
+    onUninstall: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
 }) {
     const change = (action: Change['action']) =>
         onChange?.({
@@ -214,6 +216,28 @@ function RowMenu({
                         </DropdownMenuItem>
                     </>
                 )}
+                {plugin.canUninstall && (
+                    <DropdownMenuItem
+                        data-test="plugin-uninstall-data"
+                        variant="destructive"
+                        disabled={plugin.enabled}
+                        onSelect={() =>
+                            onUninstall(
+                                plugin,
+                                document.querySelector<HTMLElement>(
+                                    `[data-plugin-menu="${plugin.name}"]`,
+                                ),
+                            )
+                        }
+                    >
+                        {__('Uninstall…')}
+                        {plugin.enabled && (
+                            <span className="text-ink-3 text-caption block">
+                                {__('Disable it first to uninstall')}
+                            </span>
+                        )}
+                    </DropdownMenuItem>
+                )}
                 {plugin.canForget && (
                     <DropdownMenuItem
                         data-test="plugin-forget"
@@ -250,6 +274,8 @@ export function PluginRow({
     onRemoveData,
     onChange,
     onForget,
+    onUninstall,
+    uninstalled = false,
     onShowPlugin,
 }: {
     plugin: PluginRowPage;
@@ -261,6 +287,9 @@ export function PluginRow({
     /** Asks for an update or a removal; only for someone who may install. */
     onChange?: (change: Change) => void;
     onForget: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
+    onUninstall: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
+    /** Uninstalled in this visit: the row reads Uninstalled and offers nothing. */
+    uninstalled?: boolean;
     /** Scrolls to a dependent plugin named under the row. */
     onShowPlugin?: (label: string) => void;
 }) {
@@ -444,23 +473,28 @@ export function PluginRow({
                     data-test="plugin-state-cell"
                 >
                     <StatusPill tone={tone} data-test="plugin-state">
-                        {plugin.badge}
+                        {uninstalled ? __('Uninstalled') : plugin.badge}
                     </StatusPill>
                 </div>
                 <div className="flex w-40 shrink-0 flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start max-md:ps-16">
-                    <RowAction
-                        plugin={plugin}
-                        onAsk={onAsk}
-                        onDisable={onDisable}
-                        onMigrate={onMigrate}
-                    />
-                    <RowMenu
-                        plugin={plugin}
-                        onDetails={onDetails}
-                        onRemoveData={onRemoveData}
-                        onChange={onChange}
-                        onForget={onForget}
-                    />
+                    {!uninstalled && (
+                        <>
+                            <RowAction
+                                plugin={plugin}
+                                onAsk={onAsk}
+                                onDisable={onDisable}
+                                onMigrate={onMigrate}
+                            />
+                            <RowMenu
+                                plugin={plugin}
+                                onDetails={onDetails}
+                                onRemoveData={onRemoveData}
+                                onChange={onChange}
+                                onForget={onForget}
+                                onUninstall={onUninstall}
+                            />
+                        </>
+                    )}
                 </div>
             </div>
         </li>

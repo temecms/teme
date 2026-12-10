@@ -23,6 +23,7 @@ namespace App\Http\Site;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\CardUsage;
+use App\Domain\Design\Operations\CreateDesignPreview;
 use App\Domain\Design\SiteDesign;
 use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
@@ -200,7 +201,8 @@ final class PublicPage
      */
     private static function pushDesignPreviewBar(): void
     {
-        if (! app(DesignPreview::class)->active()) {
+        // A frame on the theme's settings screen has its own bar around it.
+        if (! app(DesignPreview::class)->active() || request()->query->has(CreateDesignPreview::EMBED)) {
             return;
         }
 

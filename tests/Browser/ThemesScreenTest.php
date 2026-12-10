@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use Teme\Contracts\Settings\SettingsReader;
 
 uses(RefreshDatabase::class);
 
@@ -171,7 +172,7 @@ it('takes the active theme\'s card to its settings page, headed by its name, wit
 
     cmWaitUntil($page, "location.pathname === '/admin/themes/good/settings'");
 
-    $page->assertScript("document.querySelector('main h1')?.textContent === 'Fixture Good settings'")
+    $page->assertScript("document.querySelector('[data-test=\"live-preview-top\"] h1')?.textContent === 'Fixture Good'")
         ->assertSeeIn('[data-test="design-menus"]', 'A menu you choose here shows once you publish')
         ->assertScript("!document.body.innerText.includes('Appearance')")
         ->assertSeeIn('[data-test="theme-settings-regions-list"]', 'Open Regions')
@@ -304,4 +305,70 @@ it('asks before discarding the unpublished design changes, and discards on Disca
     ($this->textShown)($page, 'Unpublished design changes discarded.');
 
     expect(DB::table('settings')->whereNotNull('draft_values')->exists())->toBeFalse();
+});
+
+it('shows the site beside the active theme\'s settings, and the frame changes when a setting does', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-frame\"]')?.contentDocument?.documentElement?.dataset?.scheme === 'auto'");
+
+    // The signed link's bar is left out of the frame, which has its own bar around it.
+    $page->assertScript("!document.querySelector('[data-test=\"live-preview-frame\"]').contentDocument.body.innerText.includes('Previewing unpublished design changes')")
+        ->assertSeeIn('[data-test="live-preview-foot"]', 'No changes waiting');
+
+    $page->click('[data-setting="color_scheme"] [data-slot="segmented-item"]:nth-child(3)');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-frame\"]')?.contentDocument?.documentElement?.dataset?.scheme === 'dark'");
+
+    $page->assertSeeIn('[data-test="live-preview-foot"]', '1 change not saved')
+        ->assertSeeIn('[data-test="live-preview-status"]', 'Unsaved changes')
+        ->assertPresent('[data-setting="color_scheme"][data-changed="true"]');
+
+    // Nothing reached visitors.
+    expect(app(SettingsReader::class)->string('theme.good', 'color_scheme'))->toBe('auto');
+});
+
+it('publishes from the foot bar, and discards with an Undo that brings the changes back', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-frame\"]')?.contentDocument?.documentElement?.dataset?.scheme === 'auto'");
+
+    $page->click('[data-setting="color_scheme"] [data-slot="segmented-item"]:nth-child(3)');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"design-publish\"]') !== null && !document.querySelector('[data-test=\"design-publish\"]').disabled");
+
+    $page->click('[data-test="design-discard"]');
+
+    ($this->textShown)($page, 'Unpublished design changes discarded.');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-foot\"]').innerText.includes('No changes waiting')");
+
+    expect(DB::table('settings')->whereNotNull('draft_values')->exists())->toBeFalse();
+
+    cmWaitUntil($page, "[...document.querySelectorAll('[data-test=\"flash-toast\"] button')].some((button) => button.textContent === 'Undo')");
+    $page->click('[data-test="flash-toast"] button:not([data-test="flash-toast-dismiss"])');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-foot\"]').innerText.includes('1 change not saved')");
+
+    $page->click('[data-test="design-publish"]');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-foot\"]').innerText.includes('No changes waiting')");
+
+    expect(app(SettingsReader::class)->string('theme.good', 'color_scheme'))->toBe('dark');
+});
+
+it('asks before closing with changes that are not saved', function (): void {
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['theme.good' => ['feed_layout' => 'grid']], (string) $this->admin->id));
+
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"theme-settings-back\"]') !== null");
+
+    $page->click('[data-test="theme-settings-back"]');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-close-dialog\"]') !== null");
+    shellSettled($page, '[data-test="live-preview-close-dialog"]');
+
+    $page->assertPathIs('/admin/themes/good/settings')->click('[data-test="live-preview-close-anyway"]');
+
+    cmWaitUntil($page, "location.pathname === '/admin/themes'");
 });

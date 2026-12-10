@@ -44,6 +44,7 @@ final class GenerateHandbookIndex extends Command
         'for-agents.md',
         'plugins/content-write.md',
         'plugins/content-read.md',
+        'plugins/connected-accounts.md',
         'plugins/submissions.md',
         'plugins/directory.md',
         'plugins/redirects.md',
@@ -86,6 +87,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/image-service.md',
         'plugins/provider-slots.md',
         'plugins/comment-check.md',
+        'plugins/figures.md',
         'plugins/search-engine.md',
         'plugins/exports.md',
         'plugins/content-types.md',
@@ -98,6 +100,7 @@ final class GenerateHandbookIndex extends Command
         'themes/archive-pages.md',
         'themes/tokens-and-styles.md',
         'themes/components.md',
+        'themes/blocks.md',
         'outside/management-api.md',
         'updater-drivers.md',
     ];

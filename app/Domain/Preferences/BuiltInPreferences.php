@@ -68,7 +68,7 @@ final class BuiltInPreferences
                 // Plugin columns join the same way. maxItems is null: the allowed set bounds the list,
                 // and a fixed number would have to know how many plugins run.
                 allowed: fn (): array => [
-                    'featured', 'languages', 'fields', ...self::columnsOf($typeKey),
+                    'featured', 'languages', 'fields', 'views', 'views-30', ...self::columnsOf($typeKey),
                     ...array_map(fn (array $field): string => "field-{$field['key']}", ListFields::columns($typeKey)),
                     ...app(PluginColumns::class)->keysFor($typeKey),
                 ],

@@ -20,8 +20,13 @@ use App\View\Components\Teme\BetweenItems;
 use App\View\Components\Teme\CommentForm;
 use App\View\Components\Teme\Image;
 use App\View\Components\Teme\Languages;
+use App\View\Components\Teme\LoadMore;
+use App\View\Components\Teme\MenuToggle;
 use App\View\Components\Teme\Navigation;
 use App\View\Components\Teme\Region;
+use App\View\Components\Teme\SchemeSwitch;
+use App\View\Components\Teme\SearchOverlay;
+use App\View\Components\Teme\Share;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -45,6 +50,11 @@ class ComponentOverrides
         'image' => Image::class,
         'between-items' => BetweenItems::class,
         'comment-form' => CommentForm::class,
+        'menu-toggle' => MenuToggle::class,
+        'search-overlay' => SearchOverlay::class,
+        'scheme-switch' => SchemeSwitch::class,
+        'load-more' => LoadMore::class,
+        'share' => Share::class,
     ];
 
     /** @var array<string, bool> whether each override file is there, by its path, read once per request */
@@ -54,10 +64,15 @@ class ComponentOverrides
 
     /**
      * The view a component draws: the theme's override file when the active theme declares
-     * and ships it, else core's view by its name.
+     * and ships it, else core's view by its name. A block's own script view, when given, is
+     * drawn either way, so a theme's markup never replaces core's script.
      */
-    public function render(string $name, string $core): View
+    public function render(string $name, string $core, ?string $script = null): View
     {
+        if ($script !== null) {
+            view($script)->render();
+        }
+
         $file = $this->overrideFile($name);
 
         return $file === null ? view($core) : view()->file($file);

@@ -26,6 +26,7 @@ use App\Domain\Cards\RenderContext;
 use App\Domain\Contents\ContentCounts;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\Types\MediaField;
+use App\Domain\Figures\ListSorts;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\People\Credit;
 use App\Domain\People\Credits;
@@ -86,10 +87,11 @@ final readonly class ListingViews
 
         return new ListingView(
             new Subject('term', (string) $term->name, self::text($term->description), url: $url, taxonomy: (string) $term->taxonomy, parent: $parent, children: $children),
-            $this->page($items, $page),
-            $this->pagination($page, $count, $url ?? '/'),
+            $this->page($items, $page, 'archives'),
+            $this->pagination($page, $count, $url ?? '/', ListSorts::query('archives')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->toTerm((string) $term->id) : null,
             total: $count,
+            sorts: ListSorts::view('archives', $url ?? '/'),
         );
     }
 
@@ -188,17 +190,18 @@ final readonly class ListingViews
         $heading = $definition->archiveHeading !== null && trim($definition->archiveHeading) !== '' ? trim($definition->archiveHeading) : $plural;
         $intro = $definition->archiveIntro === null ? '' : CardProse::html($definition->archiveIntro, new RenderContext(app(LinkResolver::class)));
         $items = self::inLanguage(self::archive([$type]), $language);
-        $listed = $this->page(clone $items, $page);
+        $listed = $this->page(clone $items, $page, 'archives');
         [$count, $exact] = $this->count(clone $items, [$type], $language);
 
         return new ListingView(
             new Subject('type', $heading, url: $url),
             $listed,
-            $this->pagination($page, $count, $url),
+            $this->pagination($page, $count, $url, ListSorts::query('archives')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->to($plural, $url) : null,
             total: $exact ? $count : null,
             heading: $heading,
             introHtml: $intro === '' ? null : $intro,
+            sorts: ListSorts::view('archives', $url),
         );
     }
 
@@ -243,10 +246,11 @@ final readonly class ListingViews
 
         return new ListingView(
             new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact),
-            $this->page(clone $items, $page),
-            $this->pagination($page, $count, $url ?? '/'),
+            $this->page(clone $items, $page, 'authors'),
+            $this->pagination($page, $count, $url ?? '/', ListSorts::query('authors')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->to($shown->name, $url ?? '') : null,
             total: $exact ? $count : null,
+            sorts: ListSorts::view('authors', $url ?? '/'),
         );
     }
 
@@ -272,15 +276,16 @@ final readonly class ListingViews
         $path = self::prefixed($language, implode('/', array_filter([sprintf('%04d', $year), $month === null ? null : sprintf('%02d', $month), $day === null ? null : sprintf('%02d', $day)])));
         $url = Addresses::toUrl($path);
 
-        $listed = $this->page(clone $items, $page);
+        $listed = $this->page(clone $items, $page, 'archives');
         [$count, $exact] = $this->capped(clone $items);
 
         return new ListingView(
             new Subject('date', $title, url: $url),
             $listed,
-            $this->pagination($page, $count, $url),
+            $this->pagination($page, $count, $url, ListSorts::query('archives')),
             breadcrumbs: $this->trail->wanted() ? $this->trail->to($title, $url) : null,
             total: $exact ? $count : null,
+            sorts: ListSorts::view('archives', $url),
         );
     }
 
@@ -299,16 +304,18 @@ final readonly class ListingViews
     /**
      * A listing's pages, from its item count and its address.
      */
-    public function pagination(int $page, int $count, string $base): Pagination
+    public function pagination(int $page, int $count, string $base, string $query = ''): Pagination
     {
         $total = max(1, (int) ceil($count / $this->perPage()));
 
+        // $query is the sort a reader chose, kept on every page of the list (ListSorts::query).
         return new Pagination(
             $page,
             $total,
-            $page > 1 ? Pagination::urlFor($base, $page - 1) : null,
-            $page < $total ? Pagination::urlFor($base, $page + 1) : null,
+            $page > 1 ? Pagination::urlFor($base, $page - 1).$query : null,
+            $page < $total ? Pagination::urlFor($base, $page + 1).$query : null,
             $base,
+            $query,
         );
     }
 
@@ -690,11 +697,11 @@ final readonly class ListingViews
      *
      * @return list<ListingItem>
      */
-    private function page(Builder $items, int $page): array
+    private function page(Builder $items, int $page, string $list = 'archives'): array
     {
         $perPage = $this->perPage();
 
-        return $this->items($items->orderByDesc('contents.published_at')->orderByDesc('contents.id')
+        return $this->items(ListSorts::order($items, $list)
             ->offset(($page - 1) * $perPage)->limit($perPage)
             ->pluck('contents.id')->map(fn (mixed $id): string => (string) $id)->all());
     }

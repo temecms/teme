@@ -19,6 +19,7 @@ use App\Domain\Comments\Queries\CommentScope;
 use App\Domain\Contents\ContentCounts;
 use App\Domain\Contents\Visibility;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Figures\FiguresSource;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Plugins\Stages\PluginStages;
@@ -35,6 +36,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use Teme\Contracts\Settings\SettingsReader;
 
 final class ContentList
 {
@@ -54,6 +56,9 @@ final class ContentList
         // The author's name folded for sorting (AuthorSort), not author_id,
         // which would order by who signed up first.
         'author' => ['author_sort', 'asc'],
+        // Views over 7 or 30 days from the figures cache (issue 609): not a column of contents, so it pages by number, never by cursor.
+        'views' => ['views', 'desc'],
+        'views-30' => ['views', 'desc'],
     ];
 
     /** @var array<string, string> Every tab, always shown, in this order (I-440). */
@@ -105,12 +110,13 @@ final class ContentList
         $perPage = in_array($request->perPage, self::PAGE_SIZES, true) ? $request->perPage : self::PAGE;
         $sort = $this->sortFor($tab, $request->sort, $request->authorId);
         [$column, $defaultDirection] = self::SORTS[$sort];
+        $byViews = str_starts_with($sort, 'views');
         $direction = in_array($request->direction, ['asc', 'desc'], true) ? $request->direction : $defaultDirection;
 
         // A before that does not decode (a hand-edited link) is no before: page one.
-        $before = Cursor::decode($request->before, 2);
+        $before = $byViews ? null : Cursor::decode($request->before, 2);
         $backwards = $before !== null;
-        $cursor = $before ?? Cursor::decode($request->after, 2);
+        $cursor = $before ?? ($byViews ? null : Cursor::decode($request->after, 2));
         $scanDirection = $backwards ? ($direction === 'asc' ? 'desc' : 'asc') : $direction;
 
         // Read before the rows, on every page whatever it holds, so a deep page
@@ -135,6 +141,11 @@ final class ContentList
             // rule as SQL (ContentAbilities), so fifty rows ask no policy.
             ->selectRaw("({$canEdit}) AS can_edit", $canEditBindings);
 
+        if ($byViews) {
+            // The sum of the cached days, the same expression for the sort and for the column.
+            $query->selectRaw('(SELECT COALESCE(SUM(item_figures.views), 0) FROM item_figures WHERE item_figures.item_id = contents.id AND item_figures.day >= ?::date) AS views', [$this->viewsFrom($sort)]);
+        }
+
         $this->applyTab($query, $tab, $request->viewerId);
         $filtered = $this->applyFilters($query, $request, $tab);
 
@@ -154,7 +165,7 @@ final class ContentList
 
         $rows = $this->fetch(
             $query
-                ->orderBy("contents.{$column}", $scanDirection)
+                ->when($byViews, fn (Builder $query): Builder => $query->orderBy('views', $scanDirection), fn (Builder $query): Builder => $query->orderBy("contents.{$column}", $scanDirection))
                 ->orderBy('contents.id', $scanDirection)
                 ->limit($perPage + 1),
             $request->type,
@@ -185,8 +196,8 @@ final class ContentList
         $languages = app(SiteLanguages::class);
         // Each stage on the page read once, as its plugin declares it, or as it was while the plugin is off (issue 972).
         $stages = app(PluginStages::class)->describe($rows->pluck('stage')->filter()->map(fn (mixed $stage): string => (string) $stage)->values()->all());
-        $newer = $first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([$first->{$column}, $first->id]) : null;
-        $older = $last !== null && ($backwards ? true : $hasMore) ? Cursor::encode([$last->{$column}, $last->id]) : null;
+        $newer = $byViews ? null : ($first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([$first->{$column}, $first->id]) : null);
+        $older = $byViews ? null : ($last !== null && ($backwards ? true : $hasMore) ? Cursor::encode([$last->{$column}, $last->id]) : null);
 
         return [
             'rows' => $rows->map(fn (object $row): array => [
@@ -416,7 +427,22 @@ final class ContentList
             return $tab === 'published' ? 'published' : 'updated';
         }
 
+        // Most viewed first, offered only while a figures source is chosen (issue 609).
+        if (in_array($requested, ['views', 'views-30'], true)) {
+            return app(FiguresSource::class)->collecting() ? $requested : 'updated';
+        }
+
         return in_array($requested, ['updated', 'title', 'author'], true) ? $requested : 'updated';
+    }
+
+    /**
+     * The first day of the period a views sort sums, on the site's clock.
+     */
+    private function viewsFrom(string $sort): string
+    {
+        $zone = app(SettingsReader::class)->string('general', 'timezone');
+
+        return CarbonImmutable::now($zone)->startOfDay()->subDays($sort === 'views-30' ? 29 : 6)->toDateString();
     }
 
     private function applyTab(Builder $query, string $tab, int $viewerId): void

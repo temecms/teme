@@ -166,4 +166,10 @@ export type ContentIndexPage = {
     pluginCells: Record<string, Record<string, PluginCellValue>>;
     /** Plugin labels whose columns couldn't be shown this time. */
     pluginColumnProblems: string[];
+    /** The Views columns' numbers from the figures cache, by row id; collecting is false with no source chosen. */
+    figures: {
+        collecting: boolean;
+        week: Record<string, number>;
+        month: Record<string, number>;
+    };
 };

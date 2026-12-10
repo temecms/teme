@@ -10,6 +10,7 @@ use App\Providers\AppServiceProvider;
 use App\Providers\BackupServiceProvider;
 use App\Providers\CardServiceProvider;
 use App\Providers\CommentServiceProvider;
+use App\Providers\ConnectedAccountsServiceProvider;
 use App\Providers\ContentServiceProvider;
 use App\Providers\CrawlersServiceProvider;
 use App\Providers\DashboardServiceProvider;
@@ -18,6 +19,7 @@ use App\Providers\ExtensionSourcesServiceProvider;
 use App\Providers\FediversePublishingServiceProvider;
 use App\Providers\FediverseServiceProvider;
 use App\Providers\FeedsServiceProvider;
+use App\Providers\FiguresServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HeadServiceProvider;
 use App\Providers\HookServiceProvider;
@@ -110,4 +112,8 @@ return [
     FediversePublishingServiceProvider::class,
 
     MeaningIndexServiceProvider::class,
+
+    FiguresServiceProvider::class,
+    // Connected accounts (lane A).
+    ConnectedAccountsServiceProvider::class,
 ];

@@ -45,6 +45,7 @@ export function ColumnChooser({
     shown,
     thumbnails,
     perPage,
+    hint,
 }: {
     /** The type's key, as the preference `lists.{list}.columns` names it. */
     list: string;
@@ -54,6 +55,8 @@ export function ColumnChooser({
     shown: string[];
     thumbnails: boolean;
     perPage: number;
+    /** A line under the columns, such as why a column is not offered. */
+    hint?: string;
 }) {
     const [open, setOpen] = useState(false);
     const [order, setOrder] = useState<ChooserColumn[]>(columns);
@@ -244,6 +247,14 @@ export function ColumnChooser({
                             {__('Thumbnails')}
                         </Label>
                     </div>
+                    {hint !== undefined && (
+                        <p
+                            className="text-small text-ink-3"
+                            data-test="columns-hint"
+                        >
+                            {hint}
+                        </p>
+                    )}
                     <div className="grid gap-2">
                         <Label htmlFor="rows-per-page">
                             {__('Rows per page')}

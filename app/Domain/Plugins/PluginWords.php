@@ -57,8 +57,9 @@ final readonly class PluginWords
      * @param  list<string>  $securityKinds  the labels of the kinds of security log line it declares
      * @param  int|null  $downloadBytes  the largest file its downloads may hold, when its manifest declares one
      * @param  int  $tools  how many tools it declares (issue 785)
+     * @param  list<string>  $accounts  the names of the providers whose connected accounts it uses
      */
-    public static function capability(string $capability, array $hosts = [], array $imports = [], array $aiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null, int $tools = 0): string
+    public static function capability(string $capability, array $hosts = [], array $imports = [], array $aiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null, int $tools = 0, array $accounts = []): string
     {
         return self::core(fn (): string => match ($capability) {
             Capability::Ai->value => __('Use your site’s AI connection (Settings › AI) for: :tasks. What it sends goes to the AI service chosen there, and it spends your site’s AI budget.', ['tasks' => implode(', ', $aiTasks)]),
@@ -90,6 +91,9 @@ final readonly class PluginWords
             Capability::ContentSubmissions->value => __('Keep what visitors send from its public forms, as items waiting for someone to review them'),
             Capability::Redirects->value => __('Add redirects from old addresses of your site, and remove the ones it added'),
             Capability::SecurityLog->value => __('Write lines into your site’s security log under its own name: :kinds', ['kinds' => implode('; ', $securityKinds)]),
+            Capability::AccountsUse->value => $accounts === []
+                ? __('Use the site’s connected accounts, without ever seeing their keys')
+                : __('Use the site’s connected :providers accounts, without ever seeing their keys', ['providers' => implode(', ', $accounts)]),
             Capability::SecurityRead->value => __('Read the security log’s lines about its own rules and notes'),
             Capability::PeopleSignins->value => __('Hear when people sign in, fail to sign in and sign out'),
             Capability::TermsWrite->value => __('Create, change and remove terms of the taxonomies it brings'),
@@ -103,6 +107,7 @@ final readonly class PluginWords
             Capability::ContentStatuses->value => __('Add stages of its own to your drafts, such as “Pitch” or “Assigned”, and let the people it names move drafts between them'),
             Capability::RequestsGate->value => __('Refuse visitors to your site, its API, sign-in and admin, by rules it gives Teme: by address, country, browser, path and how often they ask. The Plugins, Extensions and Updates pages are never refused'),
             Capability::PagesHeaders->value => __('Add security headers to every page'),
+            Capability::FiguresProvide->value => __('Tell you how many views and visitors your pages have, and, if it counts them itself, be told each page that is viewed (which page and when, never who)'),
             Capability::SiteConsent->value => __('Decide which scripts may run before a reader agrees'),
             default => $capability,
         });

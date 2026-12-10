@@ -131,7 +131,9 @@
                     "people.signins",
                     "security.read",
                     "pages.headers",
-                    "site.consent"
+                    "site.consent",
+                    "figures.provide",
+                    "accounts.use"
                 ]
             }
         },
@@ -1643,8 +1645,24 @@
                     "description": "The provider slots the plugin fills: the administrator picks one plugin per slot in Plugins > Provider choices (docs/guides/developers/plugins/provider-slots.md). A slot names what the plugin implements; the image service slot also needs imageService.",
                     "items": {
                         "type": "string",
-                        "enum": ["image-service", "search", "comment-check"]
+                        "enum": [
+                            "image-service",
+                            "search",
+                            "comment-check",
+                            "figures"
+                        ]
                     }
+                },
+                "figures": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "beacon": {
+                            "type": "boolean",
+                            "description": "Whether the plugin counts page views itself: core then prints a small script on public pages that reports each view, and hands the plugin each one (docs/guides/developers/plugins/figures.md). Needs figures.provide and the figures slot in provides."
+                        }
+                    },
+                    "description": "How the plugin that fills the figures slot gets its numbers (docs/guides/developers/plugins/figures.md)."
                 },
                 "commentField": {
                     "type": "object",
@@ -2074,6 +2092,140 @@
                                 "minLength": 1,
                                 "maxLength": 60,
                                 "description": "What an administrator reads for this kind."
+                            }
+                        }
+                    }
+                },
+                "accountProviders": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "description": "Services people can connect an account on, which Teme signs in to and keeps the keys of; never required. The plugin never sees a key.",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "key",
+                            "name",
+                            "signIn",
+                            "authorizeUrl",
+                            "tokenUrl"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                                "description": "The provider's id, such as example-social. Teme's own, mastodon, can't be declared."
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "What people read, such as Example Social."
+                            },
+                            "signIn": {
+                                "enum": ["oauth2", "oauth2-pkce"],
+                                "description": "How a person signs in: oauth2 with the site's app client id and secret, or oauth2-pkce with a proof key."
+                            },
+                            "authorizeUrl": {
+                                "type": "string",
+                                "maxLength": 300,
+                                "description": "Where the person signs in: an https address, or a path on the person's server when serverField is true."
+                            },
+                            "tokenUrl": {
+                                "type": "string",
+                                "maxLength": 300,
+                                "description": "Where Teme trades the code for keys, in the same form."
+                            },
+                            "scopes": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9:._/-]{1,80}$"
+                                },
+                                "description": "What Teme asks the service for, by the service's own names."
+                            },
+                            "refresh": {
+                                "type": "boolean",
+                                "description": "Whether the key expires and is renewed with a renewal key."
+                            },
+                            "serverField": {
+                                "type": "boolean",
+                                "description": "Whether the person names their own server, as Mastodon needs; every address is then a path on it."
+                            },
+                            "apiBase": {
+                                "type": "string",
+                                "maxLength": 300,
+                                "description": "Where requests go when there is no server: an https address."
+                            },
+                            "registration": {
+                                "enum": ["keys", "dynamic"],
+                                "description": "keys: the site owner makes the app on the service and keeps its client id and secret under App keys. dynamic: Teme registers its app on the service itself (OAuth dynamic client registration), once for each server, and keeps what it is given."
+                            },
+                            "registrationUrl": {
+                                "type": "string",
+                                "maxLength": 300,
+                                "description": "Where Teme registers its app, with registration dynamic: in the same form as tokenUrl."
+                            },
+                            "profile": {
+                                "type": "object",
+                                "required": ["url", "label", "handle"],
+                                "additionalProperties": false,
+                                "description": "How Teme learns who signed in, so it can name the account.",
+                                "properties": {
+                                    "url": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    },
+                                    "label": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "description": "A template over the answer, such as {display_name}."
+                                    },
+                                    "handle": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100,
+                                        "description": "A template, such as @{acct}@{server}."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "accounts": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "Providers whose connected accounts the plugin uses, with accounts.use; never required.",
+                    "items": {
+                        "type": "object",
+                        "required": ["provider", "why"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "provider": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                                "description": "The provider's id: one Teme has, such as mastodon, or one a plugin declares."
+                            },
+                            "scopes": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9:._/-]{1,80}$"
+                                },
+                                "description": "Which of the provider's scopes it needs."
+                            },
+                            "why": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "What it does with the accounts, in plain words, shown when someone connects an account and when it is disconnected."
                             }
                         }
                     }

@@ -25,6 +25,7 @@ It does not cover running a server or writing content. Those have their own guid
 
 - [Plugins writing content](plugins/content-write.md)
 - [Reading content](plugins/content-read.md)
+- [Connected accounts](plugins/connected-accounts.md)
 - [What visitors send from a public form](plugins/submissions.md)
 - [Reading Teme's directory](plugins/directory.md)
 - [Adding redirects from a plugin](plugins/redirects.md)
@@ -67,6 +68,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [An image service](plugins/image-service.md)
 - [Provider slots](plugins/provider-slots.md)
 - [A comment check](plugins/comment-check.md)
+- [Views and visitors figures](plugins/figures.md)
 - [A search engine](plugins/search-engine.md)
 - [Your plugin's data in the site export](plugins/exports.md)
 - [Content types from your plugin](plugins/content-types.md)
@@ -79,6 +81,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [Archive pages, author profiles and listing data](themes/archive-pages.md)
 - [Tokens, styles and fonts](themes/tokens-and-styles.md)
 - [Overriding core's components](themes/components.md)
+- [Theme blocks, five pieces core writes for you](themes/blocks.md)
 - [The management API](outside/management-api.md)
 - [Writing a driver for the updater](updater-drivers.md)
 

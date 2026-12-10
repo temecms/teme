@@ -55,6 +55,10 @@ final class PluginSlotDeclaration
             $errors[] = __('A plugin that fills the search slot must ask for search.read.');
         }
 
+        if ($capabilities !== null && in_array(PluginSlots::FIGURES, $provides, true) && ! in_array(Capability::FiguresProvide->value, $capabilities, true)) {
+            $errors[] = __('A plugin that fills the figures slot must ask for figures.provide.');
+        }
+
         return $errors;
     }
 
