@@ -75,7 +75,8 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [Scripts in a theme under the page policy](themes/scripts.md): What a theme's JavaScript may do under Teme's content security policy, the compressed script budget, and how the default theme stays small.
 - [Archive pages, author profiles and listing data](themes/archive-pages.md): What a theme reads on a type's archive page and an author's page, and how its script asks for search suggestions and for any listing's next page as data.
 - [Tokens, styles and fonts](themes/tokens-and-styles.md): How a theme declares core tokens, its own custom tokens, named style variations, fonts with face and unicode_range, and how the site brand colour becomes --teme-brand.
-- [Overriding core's components](themes/components.md): How a theme replaces one of the six pieces core draws on every page, which data each one hands its view, what a comment-form override must keep, and how the contract number keeps an override in step with core.
+- [Overriding core's components](themes/components.md): How a theme replaces one of the pieces core draws, which data each one hands its view, what a comment-form override must keep, and how the contract number keeps an override in step with core.
+- [Theme blocks, five pieces core writes for you](themes/blocks.md): The menu toggle, search overlay, scheme switch, load more and share blocks a theme can place instead of writing its own scripts, what each draws, what hooks its markup must keep, and what it does with no script.
 - [The management API](outside/management-api.md): For a service outside the site, not a plugin, with keys and abilities, the endpoints, the problems it answers, and its limits.
 - [Writing a driver for the updater](updater-drivers.md): How to write a driver that lets the admin's Update button move a site on another host, with the interface, the deployment states, what core does around them, and the tests to write.
 

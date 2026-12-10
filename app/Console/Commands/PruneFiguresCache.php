@@ -4,7 +4,7 @@
  * teme:figures:prune: deletes cached figures for days older than 400. Runs daily.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

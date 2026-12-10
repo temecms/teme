@@ -4,7 +4,7 @@
  * A figures provider's answer: its numbers by item, or for the site, and how current they are.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -15,7 +15,7 @@ namespace Teme\Contracts\Figures;
 /**
  * The answer to a FiguresQuery.
  *
- * @since next
+ * @since 1.23.0
  */
 final readonly class FiguresAnswer
 {
@@ -25,7 +25,7 @@ final readonly class FiguresAnswer
      * @param  string  $asOf  the moment the numbers are current to, as an ISO 8601 time
      * @param  FiguresFreshness  $freshness  how late numbers usually are
      *
-     * @since next
+     * @since 1.23.0
      */
     public function __construct(
         public array $items,

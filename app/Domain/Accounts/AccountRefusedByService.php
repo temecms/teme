@@ -5,7 +5,7 @@
  * words never carry a key, a code or the service's own text.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

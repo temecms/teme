@@ -4,7 +4,7 @@
  * What core asks a figures provider: which items, which days, with or without a figure for each day.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -15,7 +15,7 @@ namespace Teme\Contracts\Figures;
 /**
  * The question put to a figures provider.
  *
- * @since next
+ * @since 1.23.0
  */
 final readonly class FiguresQuery
 {
@@ -25,7 +25,7 @@ final readonly class FiguresQuery
      * @param  string  $to  the last day, as Y-m-d, on the site's clock
      * @param  bool  $daily  whether to answer for each day as well as the total
      *
-     * @since next
+     * @since 1.23.0
      */
     public function __construct(
         public array $items,

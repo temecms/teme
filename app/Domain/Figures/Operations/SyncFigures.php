@@ -4,7 +4,7 @@
  * Asks the chosen figures provider for the last days' numbers and keeps them in item_figures (issue 609): the operator's scheduled run, or a person who holds plugins.manage pressing Try again. A failed ask leaves the figures as they were and records when it failed.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

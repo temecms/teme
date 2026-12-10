@@ -6,7 +6,7 @@
  * the same account, so a plugin's posts never move to another one.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

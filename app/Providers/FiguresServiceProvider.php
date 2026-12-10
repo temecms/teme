@@ -5,7 +5,7 @@
  * pages, and the check that keeps Most read off without a source. Nothing is bound as a singleton; every class is built when asked.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

@@ -148,7 +148,7 @@ final class PluginsController extends Controller
      * What the Uninstall dialog lists for a plugin: what goes, what stays
      * and what still depends on it. Changes nothing.
      *
-     * @since next
+     * @since 1.23.0
      */
     public function uninstallPreview(string $code, UninstallPreview $preview): JsonResponse
     {
@@ -160,7 +160,7 @@ final class PluginsController extends Controller
      * needs a fresh password: without one it answers 423 and nothing changes,
      * and the dialog asks for it in place, then posts again.
      *
-     * @since next
+     * @since 1.23.0
      */
     public function uninstall(Request $request, string $code, PluginList $list, UninstallPlugin $uninstall): JsonResponse
     {

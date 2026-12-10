@@ -4,7 +4,7 @@
  * The counting beacon a figures provider may declare with contributes.figures.beacon (docs/guides/developers/plugins/figures.md): one constant script, a signed path for each page, and the hand-off of each hit to the provider after the response.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

@@ -8,7 +8,7 @@
  * no redirect, a size cap, and only the one host the provider names.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

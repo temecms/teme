@@ -4,7 +4,7 @@
  * What a sync of the figures cache is told: who asks, and what the provider answered, filled in before the transaction opens.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

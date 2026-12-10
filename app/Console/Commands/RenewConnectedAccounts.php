@@ -6,7 +6,7 @@
  * marked as needing its person to sign in again.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

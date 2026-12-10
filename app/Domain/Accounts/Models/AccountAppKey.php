@@ -5,7 +5,7 @@
  * is encrypted at rest and never shown or handed to a plugin.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

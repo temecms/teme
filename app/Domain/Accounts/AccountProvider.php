@@ -6,7 +6,7 @@
  * declares some, and plugins declare more in `contributes.accountProviders`.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

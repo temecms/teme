@@ -6,7 +6,7 @@
  * earlier survives a save made without a source (issue 609).
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

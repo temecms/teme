@@ -4,7 +4,7 @@
  * A plugin that supplies the site's views and visitors figures: fills the figures slot (docs/guides/developers/plugins/figures.md).
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -18,14 +18,14 @@ namespace Teme\Contracts\Figures;
  * plugin. Return only what the plugin knows: an item it has no figures for is
  * left out of the answer, not given zeros.
  *
- * @since next
+ * @since 1.23.0
  */
 interface HasFigures
 {
     /**
      * The figures for the items and days the query names; a query with no items asks for the whole site.
      *
-     * @since next
+     * @since 1.23.0
      */
     public function figures(FiguresQuery $query): FiguresAnswer;
 }

@@ -4,7 +4,7 @@
  * Picks the published items a sync asks the provider about, with every public path each has had, so a provider that reports by path can map its numbers back.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

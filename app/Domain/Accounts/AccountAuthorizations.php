@@ -7,7 +7,7 @@
  * of the service's sign-in page. It writes no table.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

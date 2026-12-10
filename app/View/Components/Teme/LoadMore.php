@@ -4,7 +4,7 @@
  * `<x-teme::load-more>`: a link to a listing's next page that, with script, adds that page's items in place.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

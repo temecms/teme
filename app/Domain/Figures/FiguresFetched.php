@@ -4,7 +4,7 @@
  * What one ask of the figures provider brought back, read before the sync's transaction opens so a slow provider never holds a lock.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

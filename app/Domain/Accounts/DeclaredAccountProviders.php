@@ -6,7 +6,7 @@
  * its keys are exchanged. Teme keeps the keys; the plugin never sees one.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

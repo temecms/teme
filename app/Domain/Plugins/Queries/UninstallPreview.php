@@ -6,7 +6,7 @@
  * on it, each with where to go. Reads only; removes nothing.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -35,7 +35,7 @@ final readonly class UninstallPreview
      *
      * @return Preview|null
      *
-     * @since next
+     * @since 1.23.0
      */
     public function for(string $code): ?array
     {

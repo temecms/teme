@@ -4,7 +4,7 @@
  * Prints the counting beacon at the end of the public pages a figures source counts: a hidden element with the page's signed path, and the one script.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

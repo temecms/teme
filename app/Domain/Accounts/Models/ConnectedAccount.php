@@ -6,7 +6,7 @@
  * Only the account Operations write it; the keys are never serialised out.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

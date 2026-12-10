@@ -4,7 +4,7 @@
  * Thrown when a plugin may not use an account, or the account can't be used now.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -19,6 +19,6 @@ use RuntimeException;
  * was disconnected, or needs its person to sign in again. The words are for
  * the plugin's log, never the account's keys.
  *
- * @since next
+ * @since 1.23.0
  */
 final class AccountRefused extends RuntimeException {}

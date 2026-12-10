@@ -4,7 +4,7 @@
  * What the callback of signing in again hands ReconnectAccount; the account is the one the session was waiting for.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

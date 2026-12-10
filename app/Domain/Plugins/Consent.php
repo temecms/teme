@@ -363,7 +363,7 @@ final readonly class Consent
      *
      * @return list<string>
      *
-     * @since next
+     * @since 1.23.0
      */
     public static function accountsAdded(array $consent, Manifest $manifest): array
     {

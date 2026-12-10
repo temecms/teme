@@ -353,14 +353,14 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ActionAnswer::class, '1.20.0'],
     [PluginHookEvent::class, '1.20.0'],
     [ReportsOptions::class, '1.20.0'],
-    [HasFigures::class, 'next'],
-    [FiguresQuery::class, 'next'],
-    [FiguresItem::class, 'next'],
-    [FiguresAnswer::class, 'next'],
-    [FiguresFreshness::class, 'next'],
-    [ItemFigures::class, 'next'],
-    [HandlesFigureHits::class, 'next'],
-    [FigureHit::class, 'next'],
+    [HasFigures::class, '1.23.0'],
+    [FiguresQuery::class, '1.23.0'],
+    [FiguresItem::class, '1.23.0'],
+    [FiguresAnswer::class, '1.23.0'],
+    [FiguresFreshness::class, '1.23.0'],
+    [ItemFigures::class, '1.23.0'],
+    [HandlesFigureHits::class, '1.23.0'],
+    [FigureHit::class, '1.23.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

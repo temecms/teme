@@ -7,7 +7,7 @@
  * waits on it.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

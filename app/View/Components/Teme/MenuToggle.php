@@ -4,7 +4,7 @@
  * `<x-teme::menu-toggle>`: a button that opens and folds a panel, such as a theme's menu on a phone.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

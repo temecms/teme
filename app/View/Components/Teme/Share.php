@@ -4,7 +4,7 @@
  * `<x-teme::share>`: the native share sheet, or a copied link where there is none.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

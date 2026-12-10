@@ -4,7 +4,7 @@
  * What an account's service answered to a request sent as that account.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -17,14 +17,14 @@ use JsonException;
 /**
  * The status, body and headers the service answered with.
  *
- * @since next
+ * @since 1.23.0
  */
 final readonly class OutboundAnswer
 {
     /**
      * @param  array<string, list<string>>  $headers
      *
-     * @since next
+     * @since 1.23.0
      */
     public function __construct(
         public int $status,
@@ -37,7 +37,7 @@ final readonly class OutboundAnswer
      *
      * @throws JsonException when the body is not JSON
      *
-     * @since next
+     * @since 1.23.0
      */
     public function json(): mixed
     {

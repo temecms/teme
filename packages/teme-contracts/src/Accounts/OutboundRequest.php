@@ -4,7 +4,7 @@
  * A request a plugin asks Teme to send as a connected account, by path on the account's service.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -18,11 +18,11 @@ use InvalidArgumentException;
  * A request to the account's own service. It names a path, never a host or
  * a key: Teme builds the address from the account and signs the request.
  *
- * @since next
+ * @since 1.23.0
  */
 final readonly class OutboundRequest
 {
-    /** The methods a request may use. @since next */
+    /** The methods a request may use. @since 1.23.0 */
     public const array METHODS = ['GET', 'POST'];
 
     /**
@@ -34,7 +34,7 @@ final readonly class OutboundRequest
      *
      * @throws InvalidArgumentException for another method, a path that doesn't start with a single slash, or a header Teme sets
      *
-     * @since next
+     * @since 1.23.0
      */
     public function __construct(
         public string $method,
@@ -63,7 +63,7 @@ final readonly class OutboundRequest
      *
      * @param  array<string, string>  $headers
      *
-     * @since next
+     * @since 1.23.0
      */
     public static function get(string $path, array $headers = []): self
     {
@@ -76,7 +76,7 @@ final readonly class OutboundRequest
      * @param  array<string, mixed>  $json
      * @param  array<string, string>  $headers
      *
-     * @since next
+     * @since 1.23.0
      */
     public static function postJson(string $path, array $json, array $headers = []): self
     {
@@ -89,7 +89,7 @@ final readonly class OutboundRequest
      * @param  array<string, string>  $fields
      * @param  array<string, string>  $headers
      *
-     * @since next
+     * @since 1.23.0
      */
     public static function postForm(string $path, array $fields, array $headers = []): self
     {

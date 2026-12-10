@@ -28,6 +28,10 @@ Changing these requires `settings.general.manage`. Since 0.1.0.
 | `reading.home_types` | multiselect | `["post"]` | The types whose newest items the home page lists (or the posts page, when the home page is a page) and the site’s main feed carries. An archive of a category, tag or other term lists every type filed under it, ticked or not. | 0.2.0 |
 | `reading.feed_items` | number | `10` | How many of the newest items each RSS feed holds, from 1 to 100. | 0.1.0 |
 | `reading.feed_content` | select | `"full"` | The full text can be read in an RSS feed reader; the excerpt sends readers to the site to read on. | 0.1.0 |
+| `reading.sorts_latest` | multiselect | `["newest"]` | The sorts readers may choose on the home page’s or the posts page’s list of the latest items. The first ticked of Newest, Most read and A to Z shows first. Most read needs a figures source, chosen in Plugins › Provider choices; without one it is ignored. | 1.23.0 |
+| `reading.sorts_archives` | multiselect | `["newest"]` | The sorts readers may choose on archives: a category, a tag, a date or a type’s own archive. The first ticked of Newest, Most read and A to Z shows first. Most read needs a figures source, chosen in Plugins › Provider choices; without one it is ignored. | 1.23.0 |
+| `reading.sorts_authors` | multiselect | `["newest"]` | The sorts readers may choose on an author’s page. The first ticked of Newest, Most read and A to Z shows first. Most read needs a figures source, chosen in Plugins › Provider choices; without one it is ignored. | 1.23.0 |
+| `reading.most_read_days` | select | `"days-7"` | How far back views are counted for the Most read sort. | 1.23.0 |
 
 ## Modules
 
@@ -355,4 +359,13 @@ Changing these requires `settings.fediverse.manage`. Since 1.0.0.
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
 | `fediverse.followable` | select | `"blog"` | The blog’s account shares every post. An author’s account shares only their own, once you turn it on below. | 1.0.0 |
+
+## Connected accounts
+
+Accounts on other services that plugins post to or send through. Each plugin lists the ones it uses.
+
+Changing these requires `settings.accounts.manage`. Since next.
+
+| Setting | Type | Default | Description | Since |
+|---|---|---|---|---|
 

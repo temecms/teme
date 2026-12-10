@@ -94,7 +94,7 @@ final readonly class PluginInventory
      *
      * @return list<array{text: string, route: string, params: array<string, string>}>
      *
-     * @since next
+     * @since 1.23.0
      */
     public function dependents(PluginRecord $record): array
     {

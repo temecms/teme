@@ -4,7 +4,7 @@
  * POST /_teme/hit: one counted page view from the beacon. It answers 204 to everyone and does its work after the response, and only for a path its page signed.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

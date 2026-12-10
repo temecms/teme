@@ -4,7 +4,7 @@
  * An account was disconnected.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Hooks\Notification;
  * change is saved. Carries the provider and the opaque id only, so a plugin
  * that doesn't use the provider ignores it. Needs accounts.use.
  *
- * @since next
+ * @since 1.23.0
  */
 #[HookContract(capability: 'accounts.use')]
 final readonly class AccountRemoved implements Notification
@@ -29,7 +29,7 @@ final readonly class AccountRemoved implements Notification
      * @param  string  $provider  the provider's key
      * @param  string  $accountId  the account's opaque id
      *
-     * @since next
+     * @since 1.23.0
      */
     public function __construct(
         public string $provider,

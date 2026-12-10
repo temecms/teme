@@ -4,7 +4,7 @@
  * `<x-teme::search-overlay>`: a search form whose suggestions open in a listbox as a visitor types.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

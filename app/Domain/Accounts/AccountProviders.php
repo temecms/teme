@@ -6,7 +6,7 @@
  * plugin's provider that takes a key Teme or an earlier plugin has is skipped.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

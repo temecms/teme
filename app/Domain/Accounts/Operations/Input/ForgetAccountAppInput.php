@@ -4,7 +4,7 @@
  * Which registration to forget: the provider and the server.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

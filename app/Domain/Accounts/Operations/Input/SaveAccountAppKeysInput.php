@@ -4,7 +4,7 @@
  * The provider's app keys: the client id, and the secret when it is changed.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

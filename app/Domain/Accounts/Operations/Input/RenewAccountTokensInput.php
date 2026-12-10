@@ -4,7 +4,7 @@
  * Which account's keys to renew, and on whose behalf: the operator's schedule, or a plugin whose request the service refused.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

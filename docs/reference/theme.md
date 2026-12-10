@@ -324,6 +324,7 @@ One page of a listing as its template sees it, as `$page`: what it is about (nul
 | `$total` | `?int` | how many items the listing holds in all, on every page: the exact number readers can see, in the page's language; null where core doesn't count them all, such as a listing deeper than its last page served |
 | `$heading` | `?string` | a type's archive page's heading, the type's plural unless its archive page sets its own; null for any other listing |
 | `$introHtml` | `?string` | a type's archive page's opening text, drawn and safe to print unescaped; null for none, and for any other listing |
+| `$sorts` | `array{current: string, options: list<array{key: string, label: string, url: string, current: bool}>}\|null` | the sorts a reader may choose here, each with its address, or null when the site allows only one |
 
 ### NotFoundView
 
@@ -590,6 +591,25 @@ No attributes.
 | `showNames` | `bool` | true | whether each link reads its language's own name, such as Français, rather than its short code, such as FR |
 | `hideCurrent` | `bool` | false | whether the page's own language is left out |
 
+### `<x-teme::load-more>`
+
+`<x-teme::load-more list="id" :next="$page->pagination->next" />`: a real link to the next page that, with script, fetches the page as JSON, adds its items to the list, moves the focus to the first one and says how many came.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `list` | `string` | — | the id of the element the items are added to |
+| `next` | `?string` | null | the listing's next page, as `$page->pagination->next`; nothing is drawn when null |
+| `label` | `string` | '' | the link's words; Load more by default |
+
+### `<x-teme::menu-toggle>`
+
+`<x-teme::menu-toggle controls="id" />`: a button that opens and folds the panel it names, moving the focus into the panel and back, and folding it on Escape. It is drawn hidden and shown by core's script, so with no script the panel stays open as drawn.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `controls` | `string` | — | the id of the panel the button opens: always in the page, so with no script it stays open as drawn |
+| `label` | `string` | '' | the button's words; the word Menu by default |
+
 ### `<x-teme::navigation>`
 
 `<x-teme::navigation slot="primary" label="Main" />`: the menu a theme's slot shows, as a labelled landmark with `aria-current` on the page being shown. A slot with no menu is loud outside production and silent in it. It reads the slot from SlotMenus, never the template's variables. Its view gets the slot as `$slotKey`: there, `$slot` is always Blade's default slot. A heading is drawn as a button that opens the list of its items.
@@ -614,6 +634,32 @@ No attributes.
 | Attribute | Type | Default | Description |
 |---|---|---|---|
 | `name` | `string` | — | the region's slug, as the theme's manifest declares it |
+
+### `<x-teme::scheme-switch>`
+
+`<x-teme::scheme-switch />`: choose light, dark or the reader's system, remembered in the browser. Drawn only where the theme's `color_scheme` is auto; a theme that fixes one scheme gets nothing.
+
+No attributes.
+
+### `<x-teme::search-overlay>`
+
+`<x-teme::search-overlay />`: a plain search form that, with script, lists suggestions from core's suggestions address in a listbox the arrow keys walk. With no script it is the ordinary search.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `action` | `string` | '/' | where the plain search goes; the site's home by default |
+| `value` | `string` | '' | what the field holds to begin with |
+| `id` | `string` | 'teme-search' | the field's id, which its list's is made from: give each search on a page its own |
+
+### `<x-teme::share>`
+
+`<x-teme::share />`: the browser's share sheet where it has one, else a button that copies the link. With no script it is a plain link to the page.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `title` | `string` | '' | what the share sheet is told the page is called |
+| `url` | `?string` | null | the address to share; this page's by default |
+| `label` | `string` | '' | the button's words; Share by default |
 
 ### `<x-teme::thread-script>`
 

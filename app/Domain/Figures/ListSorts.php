@@ -8,7 +8,7 @@
  * Newest, Most read, A to Z is the one a list shows without a choice.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

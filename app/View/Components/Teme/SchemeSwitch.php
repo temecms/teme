@@ -4,7 +4,7 @@
  * `<x-teme::scheme-switch>`: light, dark or system, remembered by the reader's browser.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

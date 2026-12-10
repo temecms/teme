@@ -4,7 +4,7 @@
  * Deletes one chunk of cached figures for days before a moment, as the operator. The cache is the provider's numbers, disposable; days older than 400 are not kept (issue 609).
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

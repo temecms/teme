@@ -5,7 +5,7 @@
  * Held for the length of one Operation; never logged and never shown.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

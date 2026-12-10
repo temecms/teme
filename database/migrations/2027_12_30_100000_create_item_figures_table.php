@@ -4,7 +4,7 @@
  * Migration: creates the item figures cache and the figures source's state.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

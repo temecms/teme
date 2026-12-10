@@ -4,7 +4,7 @@
  * teme:figures:sync: asks the chosen figures provider for the last days' numbers. Runs every 15 minutes.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

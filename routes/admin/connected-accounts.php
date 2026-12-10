@@ -6,7 +6,7 @@
  * app keys kept, or the apps Teme registered on a server forgotten.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

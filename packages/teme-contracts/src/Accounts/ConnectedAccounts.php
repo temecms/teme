@@ -4,7 +4,7 @@
  * The door a plugin granted accounts.use reaches the site's connected accounts through.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Http\RequestFailed;
  * that the service answers with 401 is tried once more after Teme renews the
  * key; if that fails the account is marked as needing sign-in again.
  *
- * @since next
+ * @since 1.23.0
  */
 interface ConnectedAccounts
 {
@@ -33,7 +33,7 @@ interface ConnectedAccounts
      *
      * @throws AccountRefused when the plugin didn't declare the provider
      *
-     * @since next
+     * @since 1.23.0
      */
     public function list(string $provider): array;
 
@@ -44,7 +44,7 @@ interface ConnectedAccounts
      * @throws HostRefused when the account's address may not be reached
      * @throws RequestFailed when the service gives no answer
      *
-     * @since next
+     * @since 1.23.0
      */
     public function send(string $accountId, OutboundRequest $request): OutboundAnswer;
 }

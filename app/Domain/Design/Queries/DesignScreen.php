@@ -162,7 +162,7 @@ final readonly class DesignScreen
      * page, the newest article and an archive, each with its site-relative
      * address, as previewPath() gives it.
      *
-     * @since next
+     * @since 1.23.0
      *
      * @return list<array{key: string, label: string, path: string}>
      */

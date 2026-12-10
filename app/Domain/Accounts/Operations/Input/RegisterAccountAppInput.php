@@ -5,7 +5,7 @@
  * app's name, redirect address and website as the service shows them.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

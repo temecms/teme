@@ -4,7 +4,7 @@
  * What the callback of a sign-in hands ConnectAccount: the code and state the service sent back, and what the session was waiting for.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

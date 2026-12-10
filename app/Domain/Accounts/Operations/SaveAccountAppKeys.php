@@ -6,7 +6,7 @@
  * that signs in as the site does. A plugin never receives either.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 

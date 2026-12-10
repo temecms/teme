@@ -4,7 +4,7 @@
  * What a plugin may know of one connected account: an opaque id, its label and handle, and its state. Never a token.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
@@ -16,17 +16,17 @@ namespace Teme\Contracts\Accounts;
  * One connected account as a plugin sees it. The id is opaque and only means
  * something to ConnectedAccounts; the access keys are never part of it.
  *
- * @since next
+ * @since 1.23.0
  */
 final readonly class AccountRef
 {
-    /** The account works. @since next */
+    /** The account works. @since 1.23.0 */
     public const string CONNECTED = 'connected';
 
-    /** The person must sign in to the service again before it works. @since next */
+    /** The person must sign in to the service again before it works. @since 1.23.0 */
     public const string RECONNECT = 'reconnect';
 
-    /** The account was disconnected. @since next */
+    /** The account was disconnected. @since 1.23.0 */
     public const string REVOKED = 'revoked';
 
     /**
@@ -36,7 +36,7 @@ final readonly class AccountRef
      * @param  string  $handle  the account's handle, such as @gardencityledger@mastodon.social
      * @param  string  $state  CONNECTED, RECONNECT or REVOKED
      *
-     * @since next
+     * @since 1.23.0
      */
     public function __construct(
         public string $id,

@@ -4,7 +4,7 @@
  * What a prune of the figures cache is told: how far back to keep, and how much to delete in one go.
  *
  * @package Teme
- * @since   next
+ * @since   1.23.0
  * @license MIT
  */
 
