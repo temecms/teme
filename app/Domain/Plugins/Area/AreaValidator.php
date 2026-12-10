@@ -26,8 +26,8 @@ final class AreaValidator
     /** The page-cache tags a write in an area may purge. */
     public const array PURGES = ['insertions', 'page-insertions'];
 
-    /** The blocks a page may hold. */
-    public const array BLOCKS = ['figures', 'chart', 'table', 'actions', 'notice'];
+    /** The blocks a page may hold; `proposals` is core's own approval block, which takes no data. */
+    public const array BLOCKS = ['figures', 'chart', 'table', 'actions', 'notice', 'proposals'];
 
     /** A figure's formats. */
     public const array FORMATS = ['number', 'percent', 'text'];
@@ -393,7 +393,8 @@ final class AreaValidator
                 'table' => $this->tableErrors($block, $records, $rowMarked),
                 'actions' => $this->actionsErrors($block, $actions),
                 'notice' => $this->noticeErrors($block),
-                default => [__('A block’s type must be figures, chart, table, actions or notice.')],
+                'proposals' => $this->unknownKeys($block, ['type', 'id']),
+                default => [__('A block’s type must be figures, chart, table, actions, notice or proposals.')],
             });
         }
 

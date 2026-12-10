@@ -119,6 +119,9 @@ final class AiProposalList
         $summary = (array) json_decode((string) $row->summary, true);
         $waiting = $row->state === ProposalState::Waiting->value;
         $changes = $row->changes === null ? null : (array) json_decode((string) $row->changes, true);
+        // Saved since it was proposed: using it would settle it as out of date.
+        $current = $row->content_id === null || $row->kind !== 'change' ? null : DB::table('contents')->where('id', $row->content_id)->value('working_revision_id');
+        $outOfDate = $waiting && $current !== null && $row->base_revision_id !== null && (string) $current !== (string) $row->base_revision_id;
 
         return [
             'id' => (string) $row->id,
@@ -131,13 +134,15 @@ final class AiProposalList
             'parts' => array_values((array) ($summary['parts'] ?? [])),
             'words' => (int) ($summary['words'] ?? 0),
             'revisionId' => $row->revision_id === null ? null : (string) $row->revision_id,
+            'baseRevisionId' => $row->base_revision_id === null ? null : (string) $row->base_revision_id,
             'createdAt' => CarbonImmutable::parse((string) $row->created_at)->toIso8601String(),
             'settledAt' => $row->settled_at === null ? null : CarbonImmutable::parse((string) $row->settled_at)->toIso8601String(),
             'expiresAt' => CarbonImmutable::parse((string) $row->expires_at)->toIso8601String(),
             // Only a waiting proposal still has its text to show.
             'view' => $waiting && $changes !== null ? $this->view($row, $changes) : null,
+            'outOfDate' => $outOfDate,
             // Who saved the item since, for the out-of-date notice.
-            'newer' => $row->state === ProposalState::Stale->value && $row->content_id !== null ? $this->newer((string) $row->content_id) : null,
+            'newer' => ($row->state === ProposalState::Stale->value || $outOfDate) && $row->content_id !== null ? $this->newer((string) $row->content_id) : null,
         ];
     }
 

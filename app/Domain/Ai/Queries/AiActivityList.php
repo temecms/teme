@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * @phpstan-type ActivityRow array{id: string, at: string, person: array{id: int|null, name: string|null}, task: array{key: string, label: string}, variant: array{key: string, label: string}|null, plugin: array{code: string, label: string}|null, subject: array{kind: string, id: string, title: string|null, kindLabel: string, state: string}, outcome: array{key: string, label: string}, why: string|null, provider: string|null, model: string|null, prompt: array{key: string, version: int}, tokens: array{input: int, output: int, cacheRead: int, cacheWrite: int}, costMicrounits: int|null, latencyMs: int, searches: int}
+ * @phpstan-type ActivityRow array{id: string, at: string, person: array{id: int|null, name: string|null}, task: array{key: string, label: string}, variant: array{key: string, label: string}|null, plugin: array{code: string, label: string}|null, subject: array{kind: string, id: string, title: string|null, kindLabel: string, state: string}, outcome: array{key: string, label: string}, why: string|null, provider: string|null, model: string|null, prompt: array{key: string, version: int}, tokens: array{input: int, output: int, cacheRead: int, cacheWrite: int}, costMicrounits: int|null, latencyMs: int, searches: int, run: array<string, mixed>|null}
  */
 final readonly class AiActivityList
 {
@@ -50,7 +50,7 @@ final readonly class AiActivityList
     private const array COLUMNS = [
         'a.id', 'a.user_id', 'a.task', 'a.variant', 'a.provider', 'a.model', 'a.prompt_key', 'a.prompt_version',
         'a.subject_type', 'a.subject_id', 'a.outcome', 'a.error_type', 'a.input_tokens', 'a.output_tokens',
-        'a.cache_read_tokens', 'a.cache_write_tokens', 'a.cost_microunits', 'a.latency_ms', 'a.created_at', 'a.plugin', 'a.searches',
+        'a.cache_read_tokens', 'a.cache_write_tokens', 'a.cost_microunits', 'a.latency_ms', 'a.created_at', 'a.plugin', 'a.searches', 'a.rounds', 'a.stop',
     ];
 
     /**
@@ -60,7 +60,7 @@ final readonly class AiActivityList
      */
     public const string TEME = 'teme';
 
-    public function __construct(private AiTasks $tasks, private AiProviders $providers, private ContentTypeRegistry $types, private PluginAiTasks $pluginTasks) {}
+    public function __construct(private AiTasks $tasks, private AiProviders $providers, private ContentTypeRegistry $types, private PluginAiTasks $pluginTasks, private AiRunSteps $steps) {}
 
     /**
      * Returns a page of the record, newest first, at most the request's page
@@ -146,7 +146,8 @@ final readonly class AiActivityList
             ->when($request->task !== null, fn (Builder $found): Builder => $found->where('a.task', $request->task))
             ->when($request->month !== null, fn (Builder $found): Builder => self::within($found, (string) $request->month))
             ->when($request->plugin === self::TEME, fn (Builder $found): Builder => $found->whereNull('a.plugin'))
-            ->when($request->plugin !== null && $request->plugin !== self::TEME, fn (Builder $found): Builder => $found->where('a.plugin', $request->plugin));
+            ->when($request->plugin !== null && $request->plugin !== self::TEME, fn (Builder $found): Builder => $found->where('a.plugin', $request->plugin))
+            ->when($request->runsOnly, fn (Builder $found): Builder => $found->where('a.rounds', '>', 0));
     }
 
     /**
@@ -157,7 +158,7 @@ final readonly class AiActivityList
      */
     public function find(string $id): ?array
     {
-        return $this->shown(DB::table('ai_activity as a')->select(self::COLUMNS)->where('a.id', $id)->get())[0] ?? null;
+        return $this->shown(DB::table('ai_activity as a')->select(self::COLUMNS)->where('a.id', $id)->get(), full: true)[0] ?? null;
     }
 
     /**
@@ -213,10 +214,11 @@ final readonly class AiActivityList
      * point at read in one statement each.
      *
      * @param  Collection<int, stdClass>  $found
+     * @param  bool  $full  whether a run carries every call, for the details
      *
      * @return list<ActivityRow>
      */
-    private function shown(Collection $found): array
+    private function shown(Collection $found, bool $full = false): array
     {
         if ($found->isEmpty()) {
             return [];
@@ -239,6 +241,7 @@ final readonly class AiActivityList
             $providers[(string) $key] = $this->providers->find((string) $key)?->label() ?? (string) $key;
         }
 
+        $runs = $this->steps->of($found->filter(fn (stdClass $row): bool => (int) $row->rounds > 0)->all(), $full);
         $rows = [];
 
         foreach ($found as $row) {
@@ -280,6 +283,7 @@ final readonly class AiActivityList
                 'costMicrounits' => $row->cost_microunits === null ? null : (int) $row->cost_microunits,
                 'latencyMs' => (int) $row->latency_ms,
                 'searches' => (int) $row->searches,
+                'run' => $runs[(string) $row->id] ?? null,
             ];
         }
 

@@ -1782,6 +1782,10 @@
                                 "type": "string",
                                 "pattern": "^[a-z][a-z0-9_.-]{1,63}$",
                                 "description": "The permission a person needs to open the page. Defaults to plugins.manage."
+                            },
+                            "proposals": {
+                                "type": "boolean",
+                                "description": "True to have Teme draw the approval block for this plugin's AI proposals beside the page, so the page doesn't."
                             }
                         }
                     }

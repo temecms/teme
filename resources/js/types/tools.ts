@@ -103,6 +103,57 @@ export type NotFoundPage = {
     settingsUrl: string | null;
 };
 
+/** One line under a run: a proposal it made, where it stands, or a proposal it was refused. */
+export type AiRunLine = {
+    state:
+        | 'waiting'
+        | 'used'
+        | 'discarded'
+        | 'stale'
+        | 'denied'
+        | 'expired'
+        | 'refused';
+    title: string | null;
+};
+
+/** One call a run made, as figures: never its arguments or its answer. */
+export type AiRunCall = {
+    position: number;
+    tool: string;
+    kind: 'reads' | 'proposes';
+    round: number;
+    itemId: string | null;
+    itemTitle: string | null;
+    count: number | null;
+    outcome: 'answered' | 'refused' | 'proposed';
+    refusal: 'not-allowed' | 'not-found' | 'limit' | 'invalid' | null;
+    proposal: {
+        id: string;
+        kind: 'draft' | 'change';
+        state: Exclude<AiRunLine['state'], 'refused'>;
+        title: string;
+        contentId: string | null;
+        madeTitle: string | null;
+        revisionId: string | null;
+    } | null;
+};
+
+/** What a run with tools did, for the list's row and the drawer. */
+export type AiRunSummary = {
+    rounds: number;
+    /** The most rounds a run may take now. */
+    max: number;
+    stop: 'finished' | 'limit' | 'budget' | null;
+    tools: number;
+    items: { id: string; title: string | null }[];
+    moreItems: number;
+    looked: number;
+    lines: AiRunLine[];
+    /** In the drawer only: every call in order, and where the person sees the proposals. */
+    calls?: AiRunCall[];
+    where?: string | null;
+};
+
 /** One AI request as Tools › AI activity draws it (I-1307). */
 export type AiActivityRow = {
     id: string;
@@ -144,6 +195,8 @@ export type AiActivityRow = {
     latencyMs: number;
     /** How many web searches the AI service ran for it; never what they looked for. */
     searches: number;
+    /** A run with tools: its rounds, calls and proposals; null for any other request. */
+    run: AiRunSummary | null;
     /** In the drawer's details only: the alt text from before and after a used alt-text suggestion (I-1312), or null. */
     altText?: { before: string | null; after: string } | null;
 };
@@ -189,6 +242,8 @@ export type AiActivityPage = {
         task: string | null;
         month: string | null;
         plugin: string | null;
+        /** Only runs with tools. */
+        runs: boolean;
     };
     people: { value: number; label: string }[];
     tasks: { value: string; label: string }[];

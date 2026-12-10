@@ -1,5 +1,7 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
+import { ShieldCheck } from 'lucide-react';
 import { type ComponentType, useEffect, useState } from 'react';
+import { ProposalsBlock } from '@/components/ai/proposals-block';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { ErrorState } from '@/components/ui/error-state';
 import { __ } from '@/lib/i18n';
@@ -15,6 +17,8 @@ type OwnPageProps = {
         script: string;
         style: string | null;
         actUrl: string;
+        /** Whether core draws its approval block for the plugin's AI proposals beside the plugin's part. */
+        proposals: boolean;
     };
     data: Record<string, unknown>;
     failed: boolean;
@@ -88,16 +92,57 @@ export default function OwnPage({ plugin, ownPage, failed }: OwnPageProps) {
                 title={ownPage.label}
                 showTitle={false}
             >
-                {loadFailed || failed ? (
-                    <ErrorState
-                        className="pt-5"
-                        message={__(
-                            'Couldn’t show this page of :name. The rest of the admin is unaffected.',
-                            { name: plugin.name },
-                        )}
-                    />
-                ) : null}
-                {Drawn !== null ? <Drawn /> : null}
+                <div
+                    className={
+                        ownPage.proposals
+                            ? 'grid gap-6 lg:grid-cols-2'
+                            : undefined
+                    }
+                    data-test="own-page-columns"
+                >
+                    <div
+                        className="grid content-start gap-3"
+                        data-test="own-page-plugin-part"
+                    >
+                        {ownPage.proposals ? (
+                            <p className="text-small text-ink-3">
+                                {__(':name draws this part', {
+                                    name: plugin.name,
+                                })}
+                            </p>
+                        ) : null}
+                        {loadFailed || failed ? (
+                            <ErrorState
+                                className="pt-5"
+                                message={__(
+                                    'Couldn’t show this page of :name. The rest of the admin is unaffected.',
+                                    { name: plugin.name },
+                                )}
+                            />
+                        ) : null}
+                        {Drawn !== null ? <Drawn /> : null}
+                    </div>
+                    {ownPage.proposals ? (
+                        <div
+                            className="grid content-start gap-3"
+                            data-test="own-page-core-part"
+                        >
+                            <p className="text-small text-ink-3 flex items-center gap-2">
+                                <ShieldCheck
+                                    aria-hidden="true"
+                                    className="size-3.5"
+                                />
+                                {__('Teme draws this part')}
+                            </p>
+                            <ProposalsBlock
+                                plugin={{
+                                    code: plugin.code,
+                                    name: plugin.name,
+                                }}
+                            />
+                        </div>
+                    ) : null}
+                </div>
             </PluginAreaPage>
         </>
     );

@@ -45,7 +45,7 @@ final class DeclaredPages
      *
      * @param  array<string, mixed>  $contributes
      *
-     * @return list<array{id: string, label: string, icon: string, place: string, entry: string, style: string|null, permission: string|null}>
+     * @return list<array{id: string, label: string, icon: string, place: string, entry: string, style: string|null, permission: string|null, proposals: bool}>
      */
     public static function entries(array $contributes): array
     {
@@ -68,6 +68,8 @@ final class DeclaredPages
                 'entry' => $page['entry'],
                 'style' => is_string($page['style'] ?? null) ? $page['style'] : null,
                 'permission' => is_string($page['permission'] ?? null) ? $page['permission'] : null,
+                // Whether core draws its approval block beside the plugin's part.
+                'proposals' => ($page['proposals'] ?? false) === true,
             ];
         }
 
@@ -136,6 +138,10 @@ final class DeclaredPages
 
             if (! is_string($page['entry'] ?? null) || preg_match(self::SCRIPT, $page['entry']) !== 1) {
                 $errors[] = __('The page :id needs an entry: a .js file inside the plugin’s package.', ['id' => $page['id']]);
+            }
+
+            if (array_key_exists('proposals', $page) && ! is_bool($page['proposals'])) {
+                $errors[] = __('The page :id’s proposals must be true or false.', ['id' => $page['id']]);
             }
 
             if (array_key_exists('style', $page) && (! is_string($page['style']) || preg_match(self::STYLE, $page['style']) !== 1)) {

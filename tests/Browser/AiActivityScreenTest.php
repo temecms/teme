@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Ai\Agent\ToolCallRecord;
 use App\Domain\Ai\AiFailureType;
 use App\Domain\Ai\AiOutcome;
 use App\Domain\Ai\AiSettings;
+use App\Domain\Ai\AiSubjectType;
 use App\Domain\Ai\AiUsage;
 use App\Domain\Ai\Operations\Input\SettleAiActivityInput;
 use App\Domain\Ai\Operations\SettleAiActivity;
@@ -16,6 +18,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -169,5 +172,43 @@ it('tells where a page sits at 1440, and drops the range but keeps the pager onc
     $page->assertPresent('[data-test="ai-activity-pager"]')
         ->assertMissing('[data-test="ai-activity-range"]')
         ->assertSee('Older')
+        ->assertNoAccessibilityIssues(3);
+});
+
+it('draws a run as one row, narrows to runs with tools, and opens its calls in the drawer', function (): void {
+    $run = actvRow($this->editor, [
+        'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered, 'variant' => null, 'task' => 'assist',
+        'plugin' => 'scribe', 'rounds' => 8, 'stop' => 'limit',
+        'toolCalls' => [
+            new ToolCallRecord(1, 1, 'content.search', 'answered', null, null, 3),
+            new ToolCallRecord(2, 2, 'content.read', 'answered', $this->item->id),
+            new ToolCallRecord(3, 3, 'content.read', 'refused', strtolower((string) Str::ulid()), 'not-allowed'),
+        ],
+    ]);
+    $this->actingAs($this->admin)->get(route('tools.ai-activity.index', ['runs' => 1]))->assertOk();
+
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/tools/ai-activity');
+    ($this->textShown)($page, '8 rounds · 3 tools');
+
+    $page->assertSee('Stopped')
+        ->assertSee('At the 8-round limit')
+        ->assertSee('Harbour news');
+
+    $page->click('#ai-runs');
+    ($this->queryHas)($page, 'runs');
+    ($this->textShown)($page, 'Shorter', false);
+
+    $page->assertSee('8 rounds · 3 tools')
+        ->assertSee('Clear filters')
+        ->assertNoAccessibilityIssues(3);
+
+    $page->click("[data-test=\"ai-row-details-{$run}\"]");
+    ($this->drawerShows)($page, 'Tools it called');
+
+    $page->assertSee('Scribe run')
+        ->assertSee('8 of 8 allowed')
+        ->assertSee('content.search')
+        ->assertSee('Refused')
+        ->assertSee('You aren’t allowed to do that, so it wasn’t done.')
         ->assertNoAccessibilityIssues(3);
 });

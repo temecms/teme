@@ -335,3 +335,61 @@ it('is exported with the person’s figures and never its words', function (): v
 
     expect($proposal)->not->toBeNull()->and($proposal->values['Plugin'])->toBe('scribe')->and($encoded)->not->toContain('A private idea');
 });
+
+it('marks a waiting change out of date as soon as the item is saved, before it is used', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+
+    $before = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.proposals.0');
+    docSave($this->item, $this->author, docWith(docText('Meanwhile.')));
+    $after = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.proposals.0');
+
+    expect($before['outOfDate'])->toBeFalse()->and($before['baseRevisionId'])->toBe($this->item->working_revision_id)
+        ->and($after['outOfDate'])->toBeTrue()
+        ->and($after['state'])->toBe('waiting')
+        ->and($after['newer']['name'])->toBe($this->author->name)
+        ->and($after['id'])->toBe($id);
+});
+
+it('lists a run as one row with its rounds, tools, items and a line for its proposal, and narrows to runs with tools', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+    $second = aiDraft($this->author, 'Second.');
+    proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'), ['title' => 'Better', 'parts' => ['title'], 'words' => 2]);
+    actvRow($this->author);
+
+    $all = $this->actingAs($admin)->get(route('tools.ai-activity.index'))->assertOk()->original->getData()['page']['props']['rows'];
+    $only = $this->actingAs($admin)->get(route('tools.ai-activity.index', ['runs' => 1]))->assertOk()->original->getData()['page']['props'];
+
+    $run = collect($all)->firstWhere('run', '!=', null);
+
+    expect($all)->toHaveCount(2)
+        ->and($run['run']['rounds'])->toBe(2)
+        ->and($run['run']['stop'])->toBe('finished')
+        ->and($run['run']['tools'])->toBe(1)
+        ->and($run['run']['items'][0]['id'])->toBe($this->item->id)
+        ->and($run['run']['lines'])->toBe([['state' => 'waiting', 'title' => 'Better']])
+        ->and($run['run'])->not->toHaveKey('calls')
+        ->and($only['rows'])->toHaveCount(1)
+        ->and($only['filters']['runs'])->toBeTrue()
+        ->and($second->id)->not->toBe($this->item->id);
+});
+
+it('opens a run with every call in order, a refused call\'s reason, and only figures', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $activity = (string) DB::table('ai_proposals')->where('id', $id)->value('activity_id');
+    DB::table('ai_tool_calls')->insert(['activity_id' => $activity, 'position' => 2, 'round' => 2, 'tool' => 'content.read', 'item_id' => strtolower((string) Str::ulid()), 'outcome' => 'refused', 'refusal' => 'not-allowed']);
+
+    $page = $this->actingAs($admin)->get(route('tools.ai-activity.index', ['row' => $activity]))->assertOk()->original->getData()['page']['props'];
+    $calls = $page['details']['run']['calls'];
+
+    expect($calls)->toHaveCount(2)
+        ->and($calls[0]['tool'])->toBe('content.propose_change')
+        ->and($calls[0]['kind'])->toBe('proposes')
+        ->and($calls[0]['proposal']['id'])->toBe($id)
+        ->and($calls[0]['proposal']['state'])->toBe('waiting')
+        ->and($calls[1]['outcome'])->toBe('refused')
+        ->and($calls[1]['refusal'])->toBe('not-allowed')
+        ->and($calls[1]['kind'])->toBe('reads')
+        ->and(array_keys($calls[1]))->not->toContain('arguments', 'result')
+        ->and($page['details']['run']['max'])->toBeInt();
+});

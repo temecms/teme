@@ -33,7 +33,7 @@ it('shows an administrator the record, the filters\' options and the month\'s fi
         ->where('from', 1)
         ->where('to', 2)
         ->where('total', null)
-        ->where('filters', ['person' => null, 'task' => null, 'month' => null, 'plugin' => null])
+        ->where('filters', ['person' => null, 'task' => null, 'month' => null, 'plugin' => null, 'runs' => false])
         ->where('people.0.label', 'Ada Admin')
         ->where('tasks', fn ($tasks): bool => $tasks->contains(['value' => 'tidy', 'label' => 'Tidy']))
         ->where('months.0.value', now()->utc()->format('Y-m'))
@@ -65,7 +65,7 @@ it('reads the person, the task and the month from the address, and narrows the r
     actvRow($this->admin);
 
     ($this->screen)(['person' => $this->editor->id, 'task' => 'tidy', 'month' => '2026-11'])->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('filters', ['person' => $this->editor->id, 'task' => 'tidy', 'month' => '2026-11', 'plugin' => null])
+        ->where('filters', ['person' => $this->editor->id, 'task' => 'tidy', 'month' => '2026-11', 'plugin' => null, 'runs' => false])
         ->has('rows', 1)
         ->where('rows.0.id', $mine)
         ->where('summary.label', 'November 2026')
@@ -83,7 +83,7 @@ it('ignores a filter it can\'t read, and lists everything', function (string $ca
     };
 
     ($this->screen)($query)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('filters', ['person' => null, 'task' => null, 'month' => null, 'plugin' => null])
+        ->where('filters', ['person' => null, 'task' => null, 'month' => null, 'plugin' => null, 'runs' => false])
         ->has('rows', 1));
 })->with(['a person that isn\'t a number', 'a task that isn\'t a key', 'a month that doesn\'t exist', 'a month in words']);
 
