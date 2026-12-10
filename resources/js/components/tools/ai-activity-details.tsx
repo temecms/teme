@@ -168,10 +168,13 @@ function CallOutcome({
                               )
                             : proposal.contentId !== null && (
                                   <Link
-                                      href={edit(proposal.contentId)}
+                                      href={edit(proposal.contentId, {
+                                          query: { history: 1 },
+                                      })}
                                       className="underline-offset-2 hover:underline"
+                                      data-test="ai-run-call-history"
                                   >
-                                      {__('Open its history')}
+                                      {__('In the item’s history')}
                                   </Link>
                               )}
                     </span>
