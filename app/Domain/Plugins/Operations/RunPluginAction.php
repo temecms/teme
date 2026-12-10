@@ -82,6 +82,10 @@ final class RunPluginAction extends BaseOperation
             throw ValidationException::withMessages(['record' => __('This action doesn’t run on a row.')]);
         }
 
+        if ($action['row'] !== true && $action['confirm'] !== null && ! $input->confirmed) {
+            throw ValidationException::withMessages(['confirmed' => __('Confirm that you want to run “:action”.', ['action' => $action['label']])]);
+        }
+
         if ($hasRecord && mb_strlen((string) $input->recordId) > self::MOST_RECORD) {
             throw ValidationException::withMessages(['record' => __('That record id is too long.')]);
         }

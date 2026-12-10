@@ -37,22 +37,24 @@ final class RowActionWords
      *
      * @param  array{title?: mixed, text?: mixed, button?: mixed, cancel?: mixed}|string|null  $confirm
      * @param  callable(string): string  $words
+     * @param  bool  $onRow  false for a button that acts on no row, whose default title names no row
      *
      * @return array{title: string, text: string|null, button: string, cancel: string}|null
      */
-    public static function confirm(string $label, array|string|null $confirm, callable $words): ?array
+    public static function confirm(string $label, array|string|null $confirm, callable $words, bool $onRow = true): ?array
     {
         if ($confirm === null) {
             return null;
         }
 
         $button = self::buttonLabel($label);
+        $defaultTitle = $onRow ? __('Run “{action}” on “{name}”?') : __('Run “{action}”?');
 
         if (is_string($confirm)) {
             $text = trim($confirm);
 
             return [
-                'title' => self::fill(__('Run “{action}” on “{name}”?'), ['action' => $label]),
+                'title' => self::fill($defaultTitle, ['action' => $label]),
                 'text' => $text === '' ? null : $words($text),
                 'button' => $button,
                 'cancel' => __('Cancel'),
@@ -61,7 +63,7 @@ final class RowActionWords
 
         $title = is_string($confirm['title'] ?? null) && trim($confirm['title']) !== ''
             ? self::fill($words(trim($confirm['title'])), ['action' => $label])
-            : self::fill(__('Run “{action}” on “{name}”?'), ['action' => $label]);
+            : self::fill($defaultTitle, ['action' => $label]);
         $text = is_string($confirm['text'] ?? null) && trim($confirm['text']) !== ''
             ? $words(trim($confirm['text']))
             : null;

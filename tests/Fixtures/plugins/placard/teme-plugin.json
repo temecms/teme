@@ -145,7 +145,8 @@
                 "id": "prune-now",
                 "label": "Prune now",
                 "description": "Removes statistics older than a year.",
-                "job": "prune"
+                "job": "prune",
+                "confirm": "This removes the old statistics for good."
             },
             {
                 "id": "check-code",

@@ -62,7 +62,32 @@ afterEach(function (): void {
 it('offers the plugin’s actions on its settings page', function (): void {
     $this->actingAs($this->admin)->get(route('settings.show', ['group' => 'plugin.workbench']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('pluginActions', [['id' => 'test-ping', 'label' => 'Send a test ping', 'description' => 'Tells the service about the home page now.']]));
+            ->where('pluginActions', [
+                ['id' => 'test-ping', 'label' => 'Send a test ping', 'description' => 'Tells the service about the home page now.', 'confirm' => null],
+                ['id' => 'wipe-counts', 'label' => 'Delete all counts', 'description' => null, 'confirm' => ['title' => 'Delete all counts?', 'text' => 'This cannot be undone.', 'button' => 'Delete counts', 'cancel' => 'Cancel']],
+            ]));
+});
+
+it('refuses a declared-confirm action that arrives without the confirmation, queuing nothing', function (): void {
+    ($this->click)($this->admin, 'wipe-counts')
+        ->assertRedirect(route('settings.show', ['group' => 'plugin.workbench']))
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Confirm that you want to run “Delete all counts”.']);
+
+    expect(TrackedJob::query()->count())->toBe(0);
+});
+
+it('queues a declared-confirm action once the confirmation comes with it', function (): void {
+    $this->actingAs($this->admin)
+        ->post(route('plugins.actions.run', ['code' => 'workbench', 'action' => 'wipe-counts']), ['confirmed' => true])
+        ->assertInertiaFlash('toast.type', 'success');
+
+    expect(TrackedJob::query()->count())->toBe(1);
+});
+
+it('queues an action that declares no confirm without one, as before', function (): void {
+    ($this->click)($this->admin)->assertInertiaFlash('toast.type', 'success');
+
+    expect(TrackedJob::query()->count())->toBe(1);
 });
 
 it('queues the action’s job as the person who clicked, with the action in its payload, and says where to follow it', function (): void {

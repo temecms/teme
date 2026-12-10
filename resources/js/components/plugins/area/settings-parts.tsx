@@ -1,3 +1,4 @@
+import { ConfirmAction } from '@/components/confirm-action';
 import { router } from '@inertiajs/react';
 import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -309,10 +310,24 @@ export function PluginActionsPanel({
     actions: PluginActionOffer[];
 }) {
     const [running, setRunning] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState<PluginActionOffer | null>(
+        null,
+    );
 
     if (actions.length === 0) {
         return null;
     }
+
+    const run = (action: PluginActionOffer) =>
+        router.post(
+            PluginActionController.run.url({ code, action: action.id }),
+            action.confirm === null ? {} : { confirmed: true },
+            {
+                preserveScroll: true,
+                onStart: () => setRunning(action.id),
+                onFinish: () => setRunning(null),
+            },
+        );
 
     return (
         <SettingsPanel as="section" title={__('Actions')} bare>
@@ -341,18 +356,9 @@ export function PluginActionsPanel({
                             loading={running === action.id}
                             data-test={`plugin-action-${action.id}`}
                             onClick={() =>
-                                router.post(
-                                    PluginActionController.run.url({
-                                        code,
-                                        action: action.id,
-                                    }),
-                                    {},
-                                    {
-                                        preserveScroll: true,
-                                        onStart: () => setRunning(action.id),
-                                        onFinish: () => setRunning(null),
-                                    },
-                                )
+                                action.confirm === null
+                                    ? run(action)
+                                    : setConfirming(action)
                             }
                         >
                             {action.label}
@@ -360,6 +366,17 @@ export function PluginActionsPanel({
                     </li>
                 ))}
             </ul>
+            {confirming?.confirm != null && (
+                <ConfirmAction
+                    open
+                    onOpenChange={(open) => !open && setConfirming(null)}
+                    title={confirming.confirm.title}
+                    description={confirming.confirm.text}
+                    confirmLabel={confirming.confirm.button}
+                    cancelLabel={confirming.confirm.cancel}
+                    onConfirm={() => run(confirming)}
+                />
+            )}
         </SettingsPanel>
     );
 }
