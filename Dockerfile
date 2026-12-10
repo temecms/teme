@@ -83,6 +83,11 @@ ENV APP_NAME=Teme \
     NGINX_FASTCGI_BUFFERS="16 16k" \
     PHP_UPLOAD_MAX_FILE_SIZE=100M \
     PHP_POST_MAX_SIZE=100M
+# The base image sets PHP_FPM_PM_MAX_CHILDREN=20 itself. Cleared here, so the
+# start step can tell a value an operator set from the base image's: left
+# empty, web's PHP workers follow its memory limit, and with no limit 20 stays
+# (docker/teme/lib/size-from-memory, #1073).
+ENV PHP_FPM_PM_MAX_CHILDREN=""
 COPY --from=code /var/www/html /var/www/html
 COPY --from=assets /var/www/html/public/build /var/www/html/public/build
 COPY --from=assets /var/www/html/themes /var/www/html/themes

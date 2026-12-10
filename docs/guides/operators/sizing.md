@@ -35,7 +35,7 @@ You don't have to do that sum. **When `PHP_FPM_PM_MAX_CHILDREN` is not set, the 
 | 2 GB | 13 |
 | 4 GB | 27 |
 
-A container with no memory limit keeps the base image's own default, and a `PHP_FPM_PM_MAX_CHILDREN` you set always wins. `teme:doctor` warns when a value you set can't fit the limit. A container that runs every role (`TEME_ROLE=all`) keeps the base image's default too, because its memory is shared with the other roles.
+A container with no memory limit runs 20 PHP workers, and a `PHP_FPM_PM_MAX_CHILDREN` you set always wins. Set to an empty value, it counts as not set. `teme:doctor` warns when a value you set can't fit the limit. A container that runs every role (`TEME_ROLE=all`) runs 20 too, because its memory is shared with the other roles.
 
 > To be measured: the 128 MB, the 80 MB per worker and the table above are the guide's figures, not measurements from a real server.
 

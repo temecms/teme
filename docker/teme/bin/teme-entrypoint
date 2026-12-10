@@ -26,10 +26,13 @@ esac
 # The web role's PHP workers follow the container's memory limit unless
 # PHP_FPM_PM_MAX_CHILDREN is set. Done here, before the base entrypoint runs,
 # so that PHP-FPM inherits it. A container that runs every role keeps the base
-# image's default: its memory is shared with the other roles.
+# image's default (20): its memory is shared with the other roles. Either way
+# the value is never empty, since the image clears the base image's own.
+. /usr/local/lib/teme/size-from-memory
 if [ -z "$role" ]; then
-    . /usr/local/lib/teme/size-from-memory
     teme_size_php_workers
+else
+    teme_php_workers_default
 fi
 
 if [ "$(id -u)" != 0 ]; then

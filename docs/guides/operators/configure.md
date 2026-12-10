@@ -294,7 +294,7 @@ The image is built on a PHP and nginx base that has its own settings. These are 
 
 | Variable | Default | What it does |
 |---|---|---|
-| `PHP_FPM_PM_MAX_CHILDREN` | worked out from the container's memory limit | How many PHP workers the `web` role runs at once. Unset, the image takes the limit less a reserve, divided by the memory one worker and one password hash can use, from 2 to 32 ([Sizing a server](sizing.md)). Set, it always wins, and `teme:doctor` warns when it can't fit. |
+| `PHP_FPM_PM_MAX_CHILDREN` | worked out from the container's memory limit | How many PHP workers the `web` role runs at once. Unset, the image takes the limit less a reserve, divided by the memory one worker and one password hash can use, from 2 to 32, or 20 with no limit ([Sizing a server](sizing.md)). Empty counts as unset. Set, it always wins, and `teme:doctor` warns when it can't fit. |
 | `NGINX_CLIENT_MAX_BODY_SIZE` | `100M` | The largest request nginx accepts. |
 | `PHP_UPLOAD_MAX_FILE_SIZE` | `100M` | The largest file PHP accepts. |
 | `PHP_POST_MAX_SIZE` | `100M` | The largest request body PHP accepts. |
