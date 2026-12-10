@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Plugins;
 
+use App\Domain\Ai\Agent\PendingProposal;
 use App\Domain\Ai\Agent\RunSession;
 use App\Domain\Ai\Agent\RunTools;
 use App\Domain\Ai\AiCapability;
@@ -181,6 +182,7 @@ final readonly class PluginSiteAiRuns implements SiteAiRuns
             rounds: max(1, $session->rounds),
             stop: $failed ? null : ($session->stop ?? 'finished'),
             toolCalls: $session->calls(),
+            proposals: $session->proposals(),
         ));
 
         if ($failed) {
@@ -189,7 +191,7 @@ final readonly class PluginSiteAiRuns implements SiteAiRuns
             throw new AiRefused($failure->value, __($failure->sentence()));   // core's words, never the service's
         }
 
-        return new AiRunAnswer($id, (string) $call->result->text, $session->stop ?? 'finished', max(1, $session->rounds), [], $call->cost);
+        return new AiRunAnswer($id, (string) $call->result->text, $session->stop ?? 'finished', max(1, $session->rounds), array_map(fn (PendingProposal $proposal): string => $proposal->id, $session->proposals()), $call->cost);
     }
 
     /**

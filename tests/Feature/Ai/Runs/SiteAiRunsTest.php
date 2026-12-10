@@ -13,6 +13,7 @@ use App\Domain\Ai\Models\AiActivity;
 use App\Domain\Ai\Plugins\PluginAiSection;
 use App\Domain\Ai\Plugins\PluginAiStanding;
 use App\Domain\Ai\Plugins\PluginAiTasks;
+use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\PluginWords;
 use App\Models\User;
@@ -66,7 +67,8 @@ beforeEach(function (): void {
     app()->instance('test.ai.tool.echo', $this->echo);
     app()->tag(['test.ai.tool.echo'], RunTools::TAG);
     scribeEnable(PluginFixtures::copy('scribe', ['contributes' => ['aiTasks' => toolTasks()]]));
-    cmSettings(['runs_model' => 'fake:fake-tools', 'runs_fallback' => ''], AiSettings::KEY);
+    // Core's own tools have their own tests; here only the fixture's are on.
+    cmSettings(['runs_model' => 'fake:fake-tools', 'runs_fallback' => '', 'tool_content_search' => false, 'tool_content_read' => false, 'tool_terms_list' => false, 'tool_content_propose_draft' => false, 'tool_content_propose_change' => false], AiSettings::KEY);
     scribeChoose('article', 'fake:fake-text');
     scribeRunAs($this->admin);
 
@@ -370,4 +372,57 @@ it('offers no SiteAiRuns door to a plugin with no task that needs tools', functi
     scribeEnable('scribe');
 
     expect(app(PluginDoors::class)->for('tests/scribe', 'scribe', ['ai', 'jobs'], [], long: true))->not->toHaveKey(SiteAiRuns::class);
+});
+
+it('stores what the run proposed with its record, naming each proposal in the answer, and refuses what the person may not do', function (): void {
+    cmSettings(['tool_content_propose_change' => true, 'tool_content_propose_draft' => true], AiSettings::KEY);
+    $author = User::factory()->create()->assignRole('author');
+    $mine = aiDraft($author, 'Mine.');
+    $theirs = aiDraft($this->admin, 'Theirs.');
+    scribeRunAs($author);
+
+    $this->fake->run(new RunScript([
+        ['calls' => [
+            ['content.propose_change', ['id' => $mine->id, 'title' => 'Better title']],
+            ['content.propose_change', ['id' => $theirs->id, 'title' => 'Not allowed']],
+            ['content.propose_draft', ['type' => 'post', 'title' => 'An idea', 'body' => 'Some words.']],
+        ]],
+        ['text' => 'I proposed two things.'],
+    ]));
+
+    $answer = scribeRuns()->run(($this->run)(), (string) $author->id);
+    $proposals = DB::table('ai_proposals')->orderBy('created_at')->orderBy('kind')->get();
+    $calls = DB::table('ai_tool_calls')->orderBy('position')->get();
+
+    expect($answer->proposals)->toHaveCount(2)
+        ->and($proposals->pluck('id')->sort()->values()->all())->toBe(collect($answer->proposals)->sort()->values()->all())
+        ->and($proposals->pluck('user_id')->unique()->all())->toBe([$author->id])
+        ->and($proposals->pluck('state')->unique()->all())->toBe(['waiting'])
+        ->and($calls->map(fn ($call): array => [$call->tool, $call->outcome, $call->refusal])->all())->toBe([
+            ['content.propose_change', 'proposed', null],
+            ['content.propose_change', 'refused', 'not-allowed'],
+            ['content.propose_draft', 'proposed', null],
+        ])
+        ->and($calls->whereNotNull('proposal_id')->pluck('proposal_id')->sort()->values()->all())->toBe(collect($answer->proposals)->sort()->values()->all())
+        // Nothing reached the site until the person uses a proposal.
+        ->and(ContentRevision::query()->where('content_id', $mine->id)->count())->toBe(2);
+});
+
+it('keeps what a run proposed when the model fails after a round', function (): void {
+    cmSettings(['tool_content_propose_draft' => true], AiSettings::KEY);
+
+    $this->fake->run(new RunScript([
+        ['calls' => [['content.propose_draft', ['type' => 'post', 'title' => 'Kept', 'body' => 'Words.']]]],
+        ['fail' => AiFailure::unavailable()],
+    ]));
+
+    try {
+        scribeRuns()->run(($this->run)(), (string) $this->admin->id);
+        $this->fail('The run didn’t fail.');
+    } catch (AiRefused) {
+        // The run failed, its proposal stayed.
+    }
+
+    expect(AiActivity::query()->sole()->outcome)->toBe(AiOutcome::Failed)
+        ->and(DB::table('ai_proposals')->where('state', 'waiting')->count())->toBe(1);
 });

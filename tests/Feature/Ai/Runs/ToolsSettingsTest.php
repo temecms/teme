@@ -43,11 +43,15 @@ it('draws the tools section between the plugins and the limits, each tool as a s
     expect(array_search('tools', $keys, true))->toBe(array_search('limits', $keys, true) - 1)
         ->and($tools['kind'])->toBe('tools')
         ->and($tools['label'])->toBe('Tools the assistant may use')
-        ->and(array_column($tools['tools'], 'kind', 'id'))->toBe(['test.reads' => 'reads', 'test.proposes' => 'proposes'])
-        ->and($tools['tools'][0]['field'])->toBe('tool_test_reads')
-        ->and($tools['tools'][0]['description'])->toBe('Gives back what it is given.')
+        ->and(array_column($tools['tools'], 'kind', 'id'))->toBe([
+            'content.search' => 'reads', 'content.read' => 'reads', 'terms.list' => 'reads',
+            'content.propose_draft' => 'proposes', 'content.propose_change' => 'proposes',
+            'test.reads' => 'reads', 'test.proposes' => 'proposes',
+        ])
+        ->and(collect($tools['tools'])->firstWhere('id', 'test.reads')['field'])->toBe('tool_test_reads')
+        ->and(collect($tools['tools'])->firstWhere('id', 'test.reads')['description'])->toBe('Gives back what it is given.')
         ->and($tools['roundsField'])->toBe('max_rounds')
-        ->and(array_column($tools['fields'], 'key'))->toBe(['tool_test_reads', 'tool_test_proposes', 'max_rounds'])
+        ->and(array_column($tools['fields'], 'key'))->toBe(['tool_content_search', 'tool_content_read', 'tool_terms_list', 'tool_content_propose_draft', 'tool_content_propose_change', 'tool_test_reads', 'tool_test_proposes', 'max_rounds'])
         ->and($data['values']['tool_test_reads'])->toBeTrue()
         ->and($data['values']['max_rounds'])->toBe(8)
         ->and($data['activityUrl'])->toBe(route('tools.ai-activity.index'));

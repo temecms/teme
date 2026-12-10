@@ -1,0 +1,337 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Ai\Agent\PendingProposal;
+use App\Domain\Ai\Agent\ToolCallRecord;
+use App\Domain\Ai\AiOutcome;
+use App\Domain\Ai\AiSubjectType;
+use App\Domain\Ai\Privacy\AiActivityHolder;
+use App\Domain\Ai\Proposals\Exceptions\ProposalAlreadySettled;
+use App\Domain\Ai\Proposals\Models\AiProposal;
+use App\Domain\Ai\Proposals\Operations\DiscardAiProposal;
+use App\Domain\Ai\Proposals\Operations\ExpireAiProposals;
+use App\Domain\Ai\Proposals\Operations\Input\DiscardAiProposalInput;
+use App\Domain\Ai\Proposals\Operations\Input\ExpireAiProposalsInput;
+use App\Domain\Ai\Proposals\Operations\Input\UseAiProposalInput;
+use App\Domain\Ai\Proposals\Operations\UseAiProposal;
+use App\Domain\Ai\Proposals\ProposalState;
+use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentRevision;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Teme\Contracts\Privacy\PersonalDataSubject;
+
+// What a run proposed, and the three Operations that settle it (issue 976).
+
+uses(RefreshDatabase::class);
+
+/**
+ * A run for this person with one proposal, recorded as a run records it. Returns the proposal's ID.
+ *
+ * @param  array<string, mixed>  $changes
+ */
+function proposalFor(User $person, string $kind, ?Content $item, array $changes, array $summary = ['title' => 'Proposed', 'parts' => ['title'], 'words' => 2]): string
+{
+    $id = strtolower((string) Str::ulid());
+    $revision = $item === null ? null : (string) $item->working_revision_id;
+
+    actvRow($person, [
+        'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered, 'variant' => null, 'task' => 'assist',
+        'plugin' => 'scribe', 'rounds' => 2, 'stop' => 'finished',
+        'toolCalls' => [new ToolCallRecord(1, 1, 'content.propose_change', 'proposed', $item?->id, null, null, $id)],
+        'proposals' => [new PendingProposal($id, $kind, $item->type ?? 'post', $item?->id, $revision, $changes, $summary)],
+    ]);
+
+    return $id;
+}
+
+/**
+ * The changes a proposal to this item carries: a new title and the same everything else.
+ *
+ * @return array<string, mixed>
+ */
+function proposedTitle(Content $item, string $title): array
+{
+    $base = ContentRevision::query()->findOrFail($item->working_revision_id);
+
+    return ['title' => $title, 'document' => (array) $base->document, 'fields' => (array) $base->fields, 'terms' => (array) $base->terms];
+}
+
+beforeEach(function (): void {
+    $this->seed(RoleSeeder::class);
+    $this->author = User::factory()->create()->assignRole('author');
+    $this->other = User::factory()->create()->assignRole('author');
+    $this->item = aiDraft($this->author, 'First.');
+    $this->use = fn (string $id, ?User $as = null): mixed => app(UseAiProposal::class)->execute(new UseAiProposalInput($id, (string) ($as ?? $this->author)->id));
+});
+
+it('is stored with its run, waiting seven days, and every call names the proposal it made', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $row = AiProposal::query()->sole();
+
+    expect($row->id)->toBe($id)
+        ->and($row->state)->toBe(ProposalState::Waiting)
+        ->and($row->user_id)->toBe($this->author->id)
+        ->and($row->plugin)->toBe('scribe')
+        ->and($row->content_id)->toBe($this->item->id)
+        ->and($row->base_revision_id)->toBe($this->item->working_revision_id)
+        ->and($row->changes['title'])->toBe('Better')
+        ->and((int) $row->created_at->diffInDays($row->expires_at))->toBe(7)
+        ->and(DB::table('ai_tool_calls')->value('proposal_id'))->toBe($id);
+});
+
+it('uses a change as one new revision, the assistant’s, attributed to the person, and drops its text', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+
+    $used = ($this->use)($id);
+    $row = AiProposal::query()->sole();
+    $revision = ContentRevision::query()->findOrFail($used->revisionId);
+
+    expect($used->state)->toBe(ProposalState::Used)
+        ->and(ContentRevision::query()->where('content_id', $this->item->id)->count())->toBe(3)
+        ->and($revision->origin)->toBe('ai')
+        ->and($revision->kind)->toBe('ai')
+        ->and((string) $revision->author_id)->toBe((string) $this->author->id)
+        ->and($revision->title)->toBe('Better')
+        ->and($this->item->refresh()->working_revision_id)->toBe($revision->id)
+        ->and($row->state)->toBe(ProposalState::Used)
+        ->and($row->revision_id)->toBe($revision->id)
+        ->and($row->changes)->toBeNull()
+        ->and($row->settled_at)->not->toBeNull()
+        ->and($row->summary['title'])->toBe('Proposed');
+});
+
+it('uses a new draft through CreateDraft, its first revision the assistant’s', function (): void {
+    $id = proposalFor($this->author, 'draft', null, ['title' => 'Fresh idea', 'document' => ['type' => 'doc', 'content' => [docText('New words.')]], 'fields' => [], 'terms' => []]);
+
+    $used = ($this->use)($id);
+    $made = Content::query()->findOrFail($used->contentId);
+    $first = ContentRevision::query()->where('content_id', $made->id)->sole();
+
+    expect($used->state)->toBe(ProposalState::Used)
+        ->and($made->status)->toBe('draft')
+        ->and($made->title)->toBe('Fresh idea')
+        ->and((string) $made->author_id)->toBe((string) $this->author->id)
+        ->and($first->origin)->toBe('ai')
+        ->and(AiProposal::query()->sole()->only(['state', 'content_id', 'revision_id']))->toEqual(['state' => ProposalState::Used, 'content_id' => $made->id, 'revision_id' => $first->id]);
+});
+
+it('settles out of date, changing nothing, when the item was saved since it was proposed', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    docSave($this->item, $this->author, docWith(docText('Written meanwhile.')));
+    $count = ContentRevision::query()->count();
+
+    $used = ($this->use)($id);
+
+    expect($used->state)->toBe(ProposalState::Stale)
+        ->and(ContentRevision::query()->count())->toBe($count)
+        ->and(AiProposal::query()->sole()->changes)->toBeNull()
+        ->and(AiProposal::query()->sole()->state)->toBe(ProposalState::Stale);
+});
+
+it('settles as not permitted when the person may no longer make the change', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    // Someone else's now: an author may not edit it.
+    Content::query()->whereKey($this->item->id)->update(['author_id' => $this->other->id]);
+    $count = ContentRevision::query()->count();
+
+    expect(($this->use)($id)->state)->toBe(ProposalState::Denied)
+        ->and(ContentRevision::query()->count())->toBe($count)
+        ->and(AiProposal::query()->sole()->changes)->toBeNull();
+});
+
+it('settles a draft as not permitted when the person may no longer create that type', function (): void {
+    $id = proposalFor($this->author, 'draft', null, ['title' => 'A page', 'document' => ['type' => 'doc', 'content' => [docText('Words.')]], 'fields' => [], 'terms' => []]);
+    AiProposal::query()->whereKey($id)->update(['content_type' => 'page']);
+    $count = Content::query()->count();
+
+    expect(($this->use)($id)->state)->toBe(ProposalState::Denied)->and(Content::query()->count())->toBe($count);
+});
+
+it('is used once: a second use is refused as settled and writes nothing', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+    $count = ContentRevision::query()->count();
+
+    expect(fn () => ($this->use)($id))->toThrow(ProposalAlreadySettled::class)
+        ->and(ContentRevision::query()->count())->toBe($count);
+});
+
+it('puts a proposal aside, dropping its text', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+
+    app(DiscardAiProposal::class)->execute(new DiscardAiProposalInput($id, (string) $this->author->id));
+
+    expect(AiProposal::query()->sole()->only(['state', 'changes']))->toEqual(['state' => ProposalState::Discarded, 'changes' => null])
+        ->and(AiProposal::query()->sole()->settled_at)->not->toBeNull()
+        ->and(fn () => app(DiscardAiProposal::class)->execute(new DiscardAiProposalInput($id, (string) $this->author->id)))->toThrow(ProposalAlreadySettled::class);
+});
+
+it('refuses another person, someone without ai.use and nobody, writing nothing', function (string $who, string $operation): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $contributor = User::factory()->create()->assignRole('contributor');
+    $actor = match ($who) {
+        'another person' => (string) $this->other->id,
+        'without ai.use' => (string) $contributor->id,
+        'nobody' => null,
+    };
+    $count = ContentRevision::query()->count();
+    $input = $operation === 'use' ? new UseAiProposalInput($id, $actor) : new DiscardAiProposalInput($id, $actor);
+
+    expect(fn () => app($operation === 'use' ? UseAiProposal::class : DiscardAiProposal::class)->execute($input))->toThrow(AuthorizationException::class)
+        ->and(AiProposal::query()->sole()->state)->toBe(ProposalState::Waiting)
+        ->and(AiProposal::query()->sole()->changes)->not->toBeNull()
+        ->and(ContentRevision::query()->count())->toBe($count);
+})->with([
+    'use by another person' => ['another person', 'use'],
+    'use without ai.use' => ['without ai.use', 'use'],
+    'use by nobody' => ['nobody', 'use'],
+    'discard by another person' => ['another person', 'discard'],
+    'discard without ai.use' => ['without ai.use', 'discard'],
+    'discard by nobody' => ['nobody', 'discard'],
+]);
+
+it('lapses after seven days, by the operator’s daily run alone', function (): void {
+    $old = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Old'));
+    $new = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'New'));
+    AiProposal::query()->whereKey($old)->update(['expires_at' => now()->subMinute()]);
+
+    expect(fn () => app(ExpireAiProposals::class)->execute(new ExpireAiProposalsInput(CarbonImmutable::now())))->toThrow(AuthorizationException::class)
+        ->and(AiProposal::query()->whereKey($old)->value('state'))->toBe(ProposalState::Waiting);
+
+    $this->artisan('teme:ai-proposals:expire')->expectsOutputToContain('Expired 1 AI proposal.')->assertSuccessful();
+
+    expect(AiProposal::query()->findOrFail($old)->only(['state', 'changes']))->toEqual(['state' => ProposalState::Expired, 'changes' => null])
+        ->and(AiProposal::query()->findOrFail($new)->state)->toBe(ProposalState::Waiting)
+        ->and(AiProposal::query()->findOrFail($new)->changes)->not->toBeNull();
+
+    $this->artisan('schedule:list')->expectsOutputToContain('teme:ai-proposals:expire')->assertSuccessful();
+});
+
+it('settles a proposal that lapsed before the daily run reached it as expired when it is used', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Late'));
+    AiProposal::query()->whereKey($id)->update(['expires_at' => now()->subMinute()]);
+    $count = ContentRevision::query()->count();
+
+    expect(($this->use)($id)->state)->toBe(ProposalState::Expired)->and(ContentRevision::query()->count())->toBe($count);
+});
+
+it('goes with its run when the activity record is pruned, and with the person when they are deleted', function (): void {
+    proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Gone'));
+    DB::table('ai_activity')->update(['created_at' => now()->subMonths(13)]);
+
+    $this->artisan('teme:ai-activity:prune')->assertSuccessful();
+
+    expect(AiProposal::query()->count())->toBe(0)->and(DB::table('ai_tool_calls')->count())->toBe(0);
+
+    // A person with no content of their own (an author's items keep them from being deleted).
+    $editor = User::factory()->create()->assignRole('editor');
+    proposalFor($editor, 'draft', null, ['title' => 'Gone too', 'document' => [], 'fields' => [], 'terms' => []]);
+
+    expect(AiProposal::query()->count())->toBe(1);
+
+    $editor->delete();
+
+    expect(AiProposal::query()->count())->toBe(0);
+});
+
+it('lists a person’s own proposals by run, with what each would change set beside what the item holds', function (): void {
+    $category = taxonomyTerm('category', 'Boats');
+    $changes = [...proposedTitle($this->item, 'Better'), 'terms' => [$category->id], 'fields' => ['01K5Z0F1ED00000000000000E3' => 'A summary.']];
+    $id = proposalFor($this->author, 'change', $this->item, $changes, ['title' => 'Better', 'parts' => ['title', 'excerpt', 'terms'], 'words' => 1]);
+    proposalFor($this->other, 'change', aiDraft($this->other, 'Theirs.'), ['title' => 'x', 'document' => [], 'fields' => [], 'terms' => []]);
+
+    $json = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->assertOk()->json();
+    $proposal = $json['runs'][0]['proposals'][0];
+
+    expect($json['waiting'])->toBe(1)
+        ->and($json['runs'])->toHaveCount(1)
+        ->and($json['runs'][0]['rounds'])->toBe(2)
+        ->and($json['runs'][0]['calls'][0]['tool'])->toBe('content.propose_change')
+        ->and($proposal['id'])->toBe($id)
+        ->and($proposal['state'])->toBe('waiting')
+        ->and($proposal['view']['title'])->toBe(['before' => 'Harbour news', 'after' => 'Better'])
+        ->and($proposal['view']['fields']['excerpt'])->toBe(['before' => '', 'after' => 'A summary.'])
+        ->and($proposal['view']['terms']['added'])->toBe([['id' => $category->id, 'name' => 'Boats']]);
+
+    $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'another']))->assertOk()->assertJson(['waiting' => 0, 'runs' => []]);
+});
+
+it('keeps a settled proposal on the list for seven days, without its text', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    ($this->use)($id);
+
+    $proposal = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.proposals.0');
+
+    expect($proposal['state'])->toBe('used')->and($proposal['view'])->toBeNull()->and($proposal['revisionId'])->not->toBeNull();
+
+    AiProposal::query()->update(['settled_at' => now()->subDays(8)]);
+
+    expect($this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs'))->toBe([]);
+});
+
+it('names who saved the item since, on a proposal that is out of date', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    docSave($this->item, $this->author, docWith(docText('Meanwhile.')));
+    ($this->use)($id);
+
+    $newer = $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.proposals.0.newer');
+
+    expect($newer['name'])->toBe($this->author->name)->and($newer['at'])->toBeString();
+});
+
+it('uses and puts aside over HTTP, as the person only', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $gone = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Other'));
+
+    // Someone else's is as good as none; nothing changes.
+    $this->actingAs($this->other)->postJson(route('ai.proposals.use', $id))->assertNotFound();
+    $this->actingAs($this->other)->deleteJson(route('ai.proposals.destroy', $id))->assertNotFound();
+    expect(AiProposal::query()->where('state', 'waiting')->count())->toBe(2);
+
+    $this->actingAs($this->author)->deleteJson(route('ai.proposals.destroy', $gone))->assertNoContent();
+    $this->actingAs($this->author)->deleteJson(route('ai.proposals.destroy', $gone))->assertStatus(409);
+
+    $response = $this->actingAs($this->author)->postJson(route('ai.proposals.use', $id))->assertOk()->assertJson(['state' => 'used']);
+
+    expect($response->json('revisionId'))->toBe($this->item->refresh()->working_revision_id);
+    $this->actingAs($this->author)->postJson(route('ai.proposals.use', $id))->assertStatus(409);
+});
+
+it('keeps the proposals routes to those who may use AI, and signed-in people', function (): void {
+    $contributor = User::factory()->create()->assignRole('contributor');
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+
+    $this->actingAs($contributor)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->assertForbidden();
+    $this->actingAs($contributor)->postJson(route('ai.proposals.use', $id))->assertForbidden();
+    auth()->logout();
+    $this->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->assertUnauthorized();
+});
+
+it('is exported with the person’s figures and never its words', function (): void {
+    proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'A private idea'));
+
+    $holder = app(AiActivityHolder::class);
+    $subject = new PersonalDataSubject((string) $this->author->email, (string) $this->author->id);
+    $groups = [];
+
+    foreach ([1, 2] as $page) {
+        $export = $holder->export($subject, $page);
+        $groups = [...$groups, ...$export->groups];
+
+        if ($export->done) {
+            break;
+        }
+    }
+
+    $proposal = collect($groups)->first(fn ($group) => $group->title === 'AI proposal');
+    $encoded = json_encode($groups, JSON_THROW_ON_ERROR);
+
+    expect($proposal)->not->toBeNull()->and($proposal->values['Plugin'])->toBe('scribe')->and($encoded)->not->toContain('A private idea');
+});

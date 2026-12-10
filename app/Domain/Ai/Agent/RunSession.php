@@ -43,6 +43,9 @@ final class RunSession
     /** @var array<string, int> */
     private array $counted = [];
 
+    /** @var list<PendingProposal> */
+    private array $proposals = [];
+
     /**
      * @param  array<string, AgentTool>  $tools  by id; only the tools switched on
      * @param  Closure(int): ?string  $standing  given the rounds run so far, why another may not start (budget), or null
@@ -162,5 +165,23 @@ final class RunSession
     public function calls(): array
     {
         return $this->calls;
+    }
+
+    /**
+     * Holds a proposal until the run ends and is recorded.
+     */
+    public function hold(PendingProposal $proposal): void
+    {
+        $this->proposals[] = $proposal;
+    }
+
+    /**
+     * The proposals made, in order.
+     *
+     * @return list<PendingProposal>
+     */
+    public function proposals(): array
+    {
+        return $this->proposals;
     }
 }
