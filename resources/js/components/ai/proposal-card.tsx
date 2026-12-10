@@ -227,7 +227,21 @@ export function ProposalCard({
                                               <p key={index}>{paragraph}</p>
                                           ),
                                       )
-                                    : null}
+                                    : view.text.map((change, index) => (
+                                          <div
+                                              key={index}
+                                              data-test="proposal-text"
+                                          >
+                                              {change.note !== null ? (
+                                                  <p>{change.note}</p>
+                                              ) : (
+                                                  <Diff
+                                                      before={change.before}
+                                                      after={change.after}
+                                                  />
+                                              )}
+                                          </div>
+                                      ))}
                                 <span className="text-small text-ink-3">
                                     {proposal.words === 1
                                         ? __('1 word')
