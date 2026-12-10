@@ -58,7 +58,7 @@ export type ProposalRun = {
     id: string;
     createdAt: string;
     rounds: number;
-    stop: 'finished' | 'limit' | 'budget' | null;
+    stop: 'finished' | 'limit' | 'time' | 'budget' | null;
     costMicrounits: number | null;
     calls: RunStep[];
     proposals: Proposal[];

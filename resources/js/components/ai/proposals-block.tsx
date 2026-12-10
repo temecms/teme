@@ -384,6 +384,16 @@ export function ProposalsBlock({
                                         )}
                                     </Notice>
                                 ) : null}
+                                {run.stop === 'time' ? (
+                                    <Notice
+                                        tone="warn"
+                                        data-test="proposal-run-time"
+                                    >
+                                        {__(
+                                            'This run stopped because it ran out of time. What it found so far is below.',
+                                        )}
+                                    </Notice>
+                                ) : null}
                                 {run.stop === 'budget' ? (
                                     <Notice
                                         tone="warn"

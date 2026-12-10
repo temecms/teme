@@ -35,7 +35,7 @@ final class RunSession
     /** Rounds that ended with an answer from the model. */
     private int $finished = 0;
 
-    /** How the run ended when it did not simply finish: limit or budget. */
+    /** How the run ended when it did not simply finish: limit, time or budget. */
     public ?string $stop = null;
 
     private AiUsage $usage;
@@ -68,14 +68,20 @@ final class RunSession
 
     /**
      * Starts the next round, or says no and records why the run stops: the
-     * round limit or the deadline is `limit`, the site's or the plugin's
+     * round limit is `limit`, the deadline is `time`, the site's or the plugin's
      * budget or hourly limit is `budget`. The first round was checked when
      * the run was accepted.
      */
     public function beginRound(): bool
     {
-        if ($this->rounds >= $this->maxRounds || CarbonImmutable::now()->greaterThanOrEqualTo($this->deadline)) {
+        if ($this->rounds >= $this->maxRounds) {
             $this->stop ??= 'limit';
+
+            return false;
+        }
+
+        if (CarbonImmutable::now()->greaterThanOrEqualTo($this->deadline)) {
+            $this->stop ??= 'time';
 
             return false;
         }

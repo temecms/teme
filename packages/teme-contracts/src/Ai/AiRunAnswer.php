@@ -15,7 +15,7 @@ namespace Teme\Contracts\Ai;
 
 /**
  * What a run came to: the id of its record in AI activity, the model's final
- * text (empty when it stopped before one), why it stopped (finished, limit or
+ * text (empty when it stopped before one), why it stopped (finished, limit, time or
  * budget), the rounds taken, the ids of the proposals it left waiting for the
  * person, and its cost when known.
  *
@@ -24,7 +24,7 @@ namespace Teme\Contracts\Ai;
 final readonly class AiRunAnswer
 {
     /**
-     * @param  string  $stop  finished, limit (the rounds or the time ran out) or budget (the site's or the plugin's budget or hourly limit was reached)
+     * @param  string  $stop  finished, limit (the round limit was reached), time (the run ran out of time) or budget (the site's or the plugin's budget or hourly limit was reached)
      * @param  list<string>  $proposals  proposal ids, in the order they were made
      * @param  int|null  $costMicrounits  millionths of a dollar; null when the model has no price
      *

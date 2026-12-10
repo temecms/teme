@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Ai\Agent\RunTools;
+use App\Domain\Ai\Agent\ToolOutcome;
 use App\Domain\Ai\AiFailure;
 use App\Domain\Ai\AiFailureType;
 use App\Domain\Ai\AiOutcome;
@@ -13,12 +14,14 @@ use App\Domain\Ai\Models\AiActivity;
 use App\Domain\Ai\Plugins\PluginAiSection;
 use App\Domain\Ai\Plugins\PluginAiStanding;
 use App\Domain\Ai\Plugins\PluginAiTasks;
+use App\Domain\Ai\Plugins\PluginSiteAiRuns;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\PluginWords;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 use Teme\Contracts\Ai\AiAsk;
@@ -136,6 +139,26 @@ it('stops at the most rounds the site allows, recording limit', function (): voi
         ->and($answer->rounds)->toBe(2)
         ->and(count($this->echo->ran))->toBe(1)
         ->and(AiActivity::query()->sole()->only(['rounds', 'stop']))->toBe(['rounds' => 2, 'stop' => 'limit']);
+});
+
+it('stops at the deadline, recording time and not the round limit', function (): void {
+    app()->instance('test.ai.tool.echo', new EchoTool(answer: function (): ToolOutcome {
+        // The run's time runs out while its first tool call is made.
+        Carbon::setTestNow(now()->addSeconds(PluginSiteAiRuns::DEADLINE_SECONDS + 1));
+
+        return ToolOutcome::answered('echo: one', count: 1);
+    }));
+    $this->fake->run(new RunScript([
+        ['calls' => [['test.echo', ['text' => 'one']]]],
+        ['text' => 'Never reached.'],
+    ]));
+
+    $answer = scribeRuns()->run(($this->run)(), (string) $this->admin->id);
+    Carbon::setTestNow();
+
+    expect($answer->stop)->toBe('time')
+        ->and($answer->rounds)->toBe(1)
+        ->and(AiActivity::query()->sole()->only(['rounds', 'stop']))->toBe(['rounds' => 1, 'stop' => 'time']);
 });
 
 it('lets the run ask for fewer rounds than the site allows', function (): void {
