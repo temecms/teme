@@ -56,7 +56,9 @@ beforeEach(function (): void {
     // The pictures are served from public/storage, as on a real server, and removed afterwards.
     $this->mediaRoot = storage_path('app/public/demo-media');
     File::deleteDirectory($this->mediaRoot);
-    config(['filesystems.disks.media.root' => $this->mediaRoot, 'filesystems.disks.media.url' => '/storage/demo-media']);
+    // The address stays under /storage/media, where the site makes a size the first time it is asked for;
+    // a file that is not under public/storage's own media folder is answered by that route too.
+    config(['filesystems.disks.media.root' => $this->mediaRoot, 'filesystems.disks.media.url' => '/storage/media']);
     Storage::forgetDisk('media');
     Storage::fake('media-originals');
 
