@@ -54,12 +54,12 @@ All tools run as the person, with exactly their rights. A tool that is refused t
 | Tool | What it does |
 |---|---|
 | `content.search` | Searches the titles and text of the items the person may see, at most 20 rows. |
-| `content.read` | Reads one post or page the person may see, up to 40,000 characters of its text. |
+| `content.read` | Reads one post or page the person may see: up to 40,000 characters of its text, and its paragraphs as a change counts them. |
 | `terms.list` | Lists a taxonomy's terms, at most 300. |
 | `content.propose_draft` | Proposes a new draft of a type the person may create, at most 3 a run. |
 | `content.propose_change` | Proposes a change to an item the person may edit, at most 5 a run. |
 
-An administrator can switch each tool off under "Tools the assistant may use" in Settings › AI; a tool switched off is not offered to the model at all. The two that propose never change anything: they store a proposal.
+An administrator can switch each tool off under "Tools the assistant may use" in Settings › AI; a tool switched off is not offered to the model at all. The two that propose never change anything: they store a proposal. A change's paragraphs replace the item's paragraphs in order, a paragraph the change words differently is written as plain text and loses its links and other marks, and `content.read` lists the paragraphs so the model can send the ones it leaves alone word for word.
 
 ## Proposals
 
