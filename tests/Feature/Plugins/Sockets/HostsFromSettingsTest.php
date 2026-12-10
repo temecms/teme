@@ -39,6 +39,7 @@ uses(RefreshDatabase::class);
  * setting still names them.
  */
 beforeEach(function (): void {
+    PluginFixtures::loadFromOriginal('hub');
     $this->seed(RoleSeeder::class);
     $this->admin = User::factory()->create()->assignRole('administrator');
     PluginFixtures::use('hub');
