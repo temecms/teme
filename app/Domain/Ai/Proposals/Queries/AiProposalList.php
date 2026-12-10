@@ -28,8 +28,20 @@ final class AiProposalList
     /** The days a settled proposal stays on the list. */
     public const int DAYS = 7;
 
+    /** Past this many pairs of blocks, a change's blocks are matched by position. */
+    public const int MOST_PAIRS = 250_000;
+
+    /** Past this many pairs within one run of changed blocks, the run is matched by position. */
+    public const int MOST_RUN_PAIRS = 2_500;
+
     /** The paragraphs of a new draft shown before it is made. */
     private const int PARAGRAPHS = 3;
+
+    /**
+     * @param  int  $mostPairs  the pairs of blocks past which a change's blocks are matched by position
+     * @param  int  $mostRunPairs  the pairs within one run of blocks past which the run is matched by position
+     */
+    public function __construct(private readonly int $mostPairs = self::MOST_PAIRS, private readonly int $mostRunPairs = self::MOST_RUN_PAIRS) {}
 
     /**
      * Returns the person's proposals for the plugin by run, newest first, and how many wait.
@@ -156,7 +168,7 @@ final class AiProposalList
      */
     private function view(object $row, array $changes): array
     {
-        $base = $row->base_revision_id === null ? null : DB::table('content_revisions')->where('id', $row->base_revision_id)->first(['title', 'fields', 'terms']);
+        $base = $row->base_revision_id === null ? null : DB::table('content_revisions')->where('id', $row->base_revision_id)->first(['title', 'fields', 'terms', 'document']);
         $handles = $this->handles((string) $row->content_type);
         $before = $base === null ? [] : (array) json_decode((string) $base->fields, true);
         $after = (array) ($changes['fields'] ?? []);
@@ -182,6 +194,7 @@ final class AiProposalList
                 'removed' => array_map($term, array_values(array_diff($kept, $new))),
             ],
             'paragraphs' => $this->paragraphs((array) ($changes['document'] ?? [])),
+            'text' => $row->kind === 'change' && $base !== null ? $this->textChanges((array) json_decode((string) $base->document, true), (array) ($changes['document'] ?? [])) : [],
         ];
     }
 
@@ -213,6 +226,276 @@ final class AiProposalList
         }
 
         return $paragraphs;
+    }
+
+    /**
+     * What a change would do to the item's blocks, beside what it holds: the
+     * blocks that differ, in order, found by their longest common run so one
+     * block added or taken away does not move the rest. A block with words
+     * gives its words now and as proposed ('' where it is added or taken
+     * away); any other block, or a change of formatting alone, gives a short
+     * note instead.
+     *
+     * @param  array<mixed>  $before  the item's document
+     * @param  array<mixed>  $after  the document the change would save
+     *
+     * @return list<array{before: string, after: string, note: string|null}>
+     */
+    private function textChanges(array $before, array $after): array
+    {
+        $old = $this->blocks($before);
+        $new = $this->blocks($after);
+
+        if ($old === [] && $new === []) {
+            return [];
+        }
+
+        // The runs of blocks between common ones: those taken away, and those added.
+        $runs = [];
+        $removed = [];
+        $added = [];
+
+        $rows = count($old);
+        $columns = count($new);
+
+        // Past this many pairs the blocks are matched by position instead.
+        if ($rows * $columns > $this->mostPairs) {
+            return $this->runChanges($old, $new, true);
+        }
+
+        // common[i][j]: the longest common run of old from i and new from j.
+        $common = array_fill(0, $rows + 1, array_fill(0, $columns + 1, 0));
+
+        for ($i = $rows - 1; $i >= 0; $i--) {
+            for ($j = $columns - 1; $j >= 0; $j--) {
+                $common[$i][$j] = $old[$i]['sig'] === $new[$j]['sig']
+                    ? $common[$i + 1][$j + 1] + 1
+                    : max($common[$i + 1][$j], $common[$i][$j + 1]);
+            }
+        }
+
+        $i = 0;
+        $j = 0;
+
+        while ($i < $rows && $j < $columns) {
+            if ($old[$i]['sig'] === $new[$j]['sig']) {
+                $runs[] = [$removed, $added];
+                $removed = [];
+                $added = [];
+                $i++;
+                $j++;
+            } elseif ($common[$i + 1][$j] >= $common[$i][$j + 1]) {
+                $removed[] = $old[$i++];
+            } else {
+                $added[] = $new[$j++];
+            }
+        }
+
+        array_push($removed, ...array_slice($old, $i));
+        array_push($added, ...array_slice($new, $j));
+        $runs[] = [$removed, $added];
+
+        return array_merge(...array_map(fn (array $run): array => $this->runChanges($run[0], $run[1]), $runs));
+    }
+
+    /**
+     * What a run of blocks between two common ones shows: each block taken
+     * away is paired with the added block it shares most words with (best
+     * pairs first), and the rest are shown as removed or added. By position
+     * when asked, or when the run has too many pairs to score.
+     *
+     * @param  list<array{sig: string, type: string, text: string}>  $removed
+     * @param  list<array{sig: string, type: string, text: string}>  $added
+     *
+     * @return list<array{before: string, after: string, note: string|null}>
+     */
+    private function runChanges(array $removed, array $added, bool $byPosition = false): array
+    {
+        if ($removed === [] && $added === []) {
+            return [];
+        }
+
+        $partner = [];
+        $taken = [];
+
+        if ($byPosition || count($removed) * count($added) > $this->mostRunPairs) {
+            foreach (range(0, min(count($removed), count($added)) - 1) as $i) {
+                $partner[$i] = $i;
+                $taken[$i] = true;
+            }
+        } else {
+            // Each block's distinct words, found once.
+            $was = array_map($this->wordSet(...), $removed);
+            $now = array_map($this->wordSet(...), $added);
+            $scores = [];
+
+            foreach ($removed as $i => $one) {
+                foreach ($added as $j => $two) {
+                    $score = $one['text'] === '' || $two['text'] === ''
+                        ? ($one['text'] === $two['text'] && $one['type'] === $two['type'] ? 1 : 0)
+                        : count(array_intersect_key($was[$i], $now[$j]));
+
+                    if ($score > 0) {
+                        $scores[] = [$score, $i, $j];
+                    }
+                }
+            }
+
+            // Best first; ties go to the earlier blocks.
+            usort($scores, fn (array $a, array $b): int => [$b[0], $a[1], $a[2]] <=> [$a[0], $b[1], $b[2]]);
+
+            foreach ($scores as [, $i, $j]) {
+                if (! isset($partner[$i]) && ! isset($taken[$j])) {
+                    $partner[$i] = $j;
+                    $taken[$j] = true;
+                }
+            }
+        }
+
+        $changes = [];
+        $next = 0;
+
+        foreach ($removed as $i => $was) {
+            if (! isset($partner[$i])) {
+                array_push($changes, ...$this->blockChange($was, null));
+
+                continue;
+            }
+
+            // Blocks added before its partner come first.
+            for (; $next < $partner[$i]; $next++) {
+                if (! isset($taken[$next])) {
+                    array_push($changes, ...$this->blockChange(null, $added[$next]));
+                }
+            }
+
+            array_push($changes, ...$this->blockChange($was, $added[$partner[$i]]));
+            $next = max($next, $partner[$i] + 1);
+        }
+
+        for (; $next < count($added); $next++) {
+            if (! isset($taken[$next])) {
+                array_push($changes, ...$this->blockChange(null, $added[$next]));
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The distinct words of a block, as keys.
+     *
+     * @param  array{sig: string, type: string, text: string}  $block
+     *
+     * @return array<string, true>
+     */
+    private function wordSet(array $block): array
+    {
+        preg_match_all('/[\p{L}\p{N}]+/u', mb_strtolower($block['text']), $found);
+
+        return array_fill_keys($found[0], true);
+    }
+
+    /**
+     * What one block, or the block that took its place, shows.
+     *
+     * @param  array{sig: string, type: string, text: string}|null  $was
+     * @param  array{sig: string, type: string, text: string}|null  $now
+     *
+     * @return list<array{before: string, after: string, note: string|null}>
+     */
+    private function blockChange(?array $was, ?array $now): array
+    {
+        if ($was !== null && $now !== null && $was['sig'] === $now['sig']) {
+            return [];
+        }
+
+        if ($was !== null && $now !== null && $was['type'] === $now['type'] && ($was['text'] === '') === ($now['text'] === '')) {
+            if ($was['text'] === '') {
+                return [['before' => '', 'after' => '', 'note' => __(':block is changed', ['block' => $this->blockName($now['type'])])]];
+            }
+
+            return [$was['text'] === $now['text']
+                ? ['before' => '', 'after' => '', 'note' => __('Formatting changes')]
+                : ['before' => $was['text'], 'after' => $now['text'], 'note' => null]];
+        }
+
+        $changes = [];
+
+        if ($was !== null) {
+            $changes[] = $was['text'] !== ''
+                ? ['before' => $was['text'], 'after' => '', 'note' => null]
+                : ['before' => '', 'after' => '', 'note' => __(':block is removed', ['block' => $this->blockName($was['type'])])];
+        }
+
+        if ($now !== null) {
+            $changes[] = $now['text'] !== ''
+                ? ['before' => '', 'after' => $now['text'], 'note' => null]
+                : ['before' => '', 'after' => '', 'note' => __(':block is added', ['block' => $this->blockName($now['type'])])];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * What a block with no words is called in a note.
+     */
+    private function blockName(string $type): string
+    {
+        return $type === 'image' ? __('An image') : __('A block');
+    }
+
+    /**
+     * A document's blocks, in order: what makes each one the same as another,
+     * its kind, and its words as plain text. Empty paragraphs and headings
+     * are left out.
+     *
+     * @param  array<mixed>  $document
+     *
+     * @return list<array{sig: string, type: string, text: string}>
+     */
+    private function blocks(array $document): array
+    {
+        $blocks = [];
+
+        foreach ((array) ($document['content'] ?? []) as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $type = (string) ($block['type'] ?? '');
+            $text = trim($this->words($block));
+
+            if ($text === '' && in_array($type, ['paragraph', 'heading'], true)) {
+                continue;
+            }
+
+            $blocks[] = ['sig' => (string) json_encode($block), 'type' => $type, 'text' => $text];
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * All the text under a node, joined, with a space between blocks and at breaks.
+     *
+     * @param  array<mixed>  $node
+     */
+    private function words(array $node): string
+    {
+        if (($node['type'] ?? '') === 'hardBreak') {
+            return ' ';
+        }
+
+        $text = (string) ($node['text'] ?? '');
+        $children = array_filter((array) ($node['content'] ?? []), 'is_array');
+        $inline = array_filter($children, fn (array $child): bool => isset($child['text']) || ($child['type'] ?? '') === 'hardBreak');
+
+        // A node of inline pieces runs them together; one of blocks (a list, an item) keeps them apart.
+        $parts = array_map(fn (array $child): string => $this->words($child), array_values($children));
+        $text .= count($inline) === count($children) ? implode('', $parts) : implode(' ', array_filter($parts, fn (string $part): bool => trim($part) !== ''));
+
+        return $text;
     }
 
     /**

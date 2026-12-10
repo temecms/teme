@@ -114,6 +114,47 @@ it('draws the plugin\'s part and core\'s part side by side, and shows the change
         ->assertSee('A proposal changes nothing until you use it. It waits here for 7 days, then Teme discards it.');
 });
 
+it('shows the text a change would make beside what the item holds, before it is used', function (): void {
+    $id = strtolower((string) Str::ulid());
+    $base = ContentRevision::query()->findOrFail($this->item->working_revision_id);
+
+    actvRow($this->admin, [
+        'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered, 'variant' => null, 'task' => 'assist',
+        'plugin' => 'adminpage', 'rounds' => 1, 'stop' => 'finished',
+        'toolCalls' => [new ToolCallRecord(1, 1, 'content.propose_change', 'proposed', $this->item->id, null, null, $id)],
+        'proposals' => [new PendingProposal($id, 'change', $this->item->type, $this->item->id, (string) $this->item->working_revision_id, ['title' => (string) $this->item->title, 'document' => docWith(docText('The harbour opens at ten.')), 'fields' => (array) $base->fields, 'terms' => (array) $base->terms], ['title' => (string) $this->item->title, 'parts' => ['text'], 'words' => 5])],
+    ]);
+
+    $page = ($this->open)();
+
+    $page->assertSee('Text changes');
+
+    expect($page->script('() => document.querySelector(\'[data-test="proposal-text"] del\')?.innerText'))->toBe('nine.')
+        ->and($page->script('() => document.querySelector(\'[data-test="proposal-text"] ins\')?.innerText'))->toBe('ten.')
+        ->and(($this->state)($id))->toBe('waiting');
+});
+
+it('shows only the paragraph a change inserts in the middle, not every one after it', function (): void {
+    $item = docSave($this->item, $this->admin, docWith(docText('The harbour opens at nine.'), docText('Boats leave at noon.'), docText('Tea is at four.')));
+    $id = strtolower((string) Str::ulid());
+    $base = ContentRevision::query()->findOrFail($item->working_revision_id);
+
+    actvRow($this->admin, [
+        'subjectType' => AiSubjectType::None, 'subjectId' => null, 'outcome' => AiOutcome::Answered, 'variant' => null, 'task' => 'assist',
+        'plugin' => 'adminpage', 'rounds' => 1, 'stop' => 'finished',
+        'toolCalls' => [new ToolCallRecord(1, 1, 'content.propose_change', 'proposed', $item->id, null, null, $id)],
+        'proposals' => [new PendingProposal($id, 'change', $item->type, $item->id, (string) $item->working_revision_id, ['title' => (string) $item->title, 'document' => docWith(docText('The harbour opens at nine.'), docText('Bring a coat.'), docText('Boats leave at noon.'), docText('Tea is at four.')), 'fields' => (array) $base->fields, 'terms' => (array) $base->terms], ['title' => (string) $item->title, 'parts' => ['text'], 'words' => 3])],
+    ]);
+
+    $page = ($this->open)();
+
+    $page->assertSee('Text changes');
+
+    expect($page->script('() => document.querySelectorAll(\'[data-test="proposal-text"]\').length'))->toBe(1)
+        ->and($page->script('() => document.querySelector(\'[data-test="proposal-text"]\')?.innerText'))->toContain('Bring a coat.')
+        ->and($page->script('() => document.querySelector(\'[data-test="proposal-text"]\')?.innerText'))->not->toContain('Boats');
+});
+
 it('saves a change as a new revision when it is used', function (): void {
     $id = ($this->propose)();
 

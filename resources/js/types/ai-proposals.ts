@@ -20,6 +20,8 @@ export type ProposalView = {
         removed: ProposalTerm[];
     };
     paragraphs: string[];
+    /** For a change: the blocks of text that differ, now and as proposed. */
+    text: { before: string; after: string; note: string | null }[];
 };
 
 export type Proposal = {
