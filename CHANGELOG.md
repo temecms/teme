@@ -14,7 +14,7 @@ Fixes for running Teme: the version it reports, the PHP workers it starts, and a
 
 - **The version on a site run from a checkout.** When `TEME_VERSION` isn't set, Teme reads the version from the release tag the checkout is on, so Tools › Updates and the update notices know which release is running. Images are unchanged (#1058).
 - **Plugin buttons that ask first.** A plugin's settings and area buttons that declare a confirmation now ask before they run, as row actions already did, and the server refuses them without it (#1059).
-- **The guides' screenshots are retaken again** at each release (#1060), and four browser tests no longer fail on a slow machine (#964, #923, #1044).
+- **The guides' screenshots are retaken again** at each release (#1060), four browser tests no longer fail on a slow machine (#964, #923, #1044), and a test worker no longer crashes on a shared test plugin (#1066).
 
 ## [1.23.0] — 2026-12-10
 
