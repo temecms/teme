@@ -124,6 +124,26 @@ it('saves a change as a new revision when it is used', function (): void {
         ->and(Content::query()->findOrFail($this->item->id)->title)->toBe('Harbour opening times');
 });
 
+it('links a used change to the item\'s history, and the link opens the History pane', function (): void {
+    ($this->propose)();
+
+    $page = ($this->open)();
+    $page->click('[data-test="proposal-use"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="proposal-used-history"]\') !== null');
+
+    $page->assertSee('Open the post')
+        ->assertSee('In its history');
+
+    cmClick($page, '[data-test="proposal-used-history"]');
+    cmEditorSettled($page);
+    cmWaitUntil($page, 'document.body.innerText.includes("Compare with the version before")');
+
+    $page->assertPathIs("/admin/content/{$this->item->id}/edit")
+        ->assertSee('Compare with the version before');
+
+    cmWaitUntil($page, "!window.location.search.includes('history')");
+});
+
 it('puts a proposal aside after the Undo window, and Undo keeps it waiting', function (): void {
     $kept = ($this->propose)();
     $page = ($this->open)();

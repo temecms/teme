@@ -20,6 +20,7 @@ use App\Domain\Ai\Proposals\ProposalChecks;
 use App\Domain\Ai\Proposals\ProposalState;
 use App\Domain\Contents\Queries\RevisionAuthor;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\Types\ContentTypeRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -128,6 +129,8 @@ final class AiProposalList
             'kind' => (string) $row->kind,
             'state' => (string) $row->state,
             'contentType' => (string) $row->content_type,
+            // The type's singular name in lower case, for "Open the page"; null when the type is gone.
+            'contentLabel' => $this->label((string) $row->content_type),
             'contentId' => $row->content_id === null ? null : (string) $row->content_id,
             'title' => (string) ($summary['title'] ?? ''),
             'itemTitle' => $row->content_id === null ? null : ($titles[$row->content_id] ?? null),
@@ -144,6 +147,16 @@ final class AiProposalList
             // Who saved the item since, for the out-of-date notice.
             'newer' => ($row->state === ProposalState::Stale->value || $outOfDate) && $row->content_id !== null ? $this->newer((string) $row->content_id) : null,
         ];
+    }
+
+    /**
+     * A type's singular name in lower case, or null when no such type is registered.
+     */
+    private function label(string $type): ?string
+    {
+        $types = app(ContentTypeRegistry::class);
+
+        return $types->has($type) ? mb_strtolower($types->get($type)->singular) : null;
     }
 
     /**

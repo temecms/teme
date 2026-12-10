@@ -27,6 +27,7 @@ export type Proposal = {
     kind: 'draft' | 'change';
     state: ProposalState;
     contentType: string;
+    contentLabel: string | null;
     contentId: string | null;
     title: string;
     itemTitle: string | null;

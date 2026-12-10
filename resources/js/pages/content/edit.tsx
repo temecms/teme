@@ -1389,6 +1389,24 @@ export default function ContentEdit(page: ContentEditPage) {
         hasAssistantRef.current = ai !== null;
     });
 
+    // A link to the item's history (?history=1) opens the History pane on arrival.
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+
+        if (params.get('history') === '1') {
+            openToolRef.current('history');
+            params.delete('history');
+            const query = params.toString();
+            window.history.replaceState(
+                window.history.state,
+                '',
+                window.location.pathname +
+                    (query === '' ? '' : `?${query}`) +
+                    window.location.hash,
+            );
+        }
+    }, []);
+
     const paletteCommands = useMemo<PaletteCommand[]>(
         () => [
             {

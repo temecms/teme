@@ -255,8 +255,27 @@ export function ProposalCard({
                         >
                             {draft
                                 ? __('Open the draft')
-                                : __('See it in the editor, with its history')}
+                                : proposal.contentLabel === null
+                                  ? __('Open it')
+                                  : __('Open the :type', {
+                                        type: proposal.contentLabel,
+                                    })}
                         </Link>
+                    )}
+                    {!draft && editor !== null && (
+                        <>
+                            {' · '}
+                            <Link
+                                href={edit.url(
+                                    { content: proposal.contentId ?? '' },
+                                    { query: { history: 1 } },
+                                )}
+                                className="text-accent-ink underline"
+                                data-test="proposal-used-history"
+                            >
+                                {__('In its history')}
+                            </Link>
+                        </>
                     )}
                 </p>
             ) : null}

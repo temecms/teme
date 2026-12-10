@@ -263,6 +263,21 @@ it('lists a person’s own proposals by run, with what each would change set bes
     $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'another']))->assertOk()->assertJson(['waiting' => 0, 'runs' => []]);
 });
 
+it('names the proposal’s type in lower case for its link, and none when the type is gone', function (): void {
+    $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
+    $list = fn (): array => $this->actingAs($this->author)->getJson(route('ai.proposals.index', ['plugin' => 'scribe']))->json('runs.0.proposals.0');
+
+    expect($list()['contentLabel'])->toBe('post');
+
+    AiProposal::query()->whereKey($id)->update(['content_type' => 'page']);
+
+    expect($list()['contentLabel'])->toBe('page');
+
+    AiProposal::query()->whereKey($id)->update(['content_type' => 'gone_type']);
+
+    expect($list()['contentLabel'])->toBeNull();
+});
+
 it('keeps a settled proposal on the list for seven days, without its text', function (): void {
     $id = proposalFor($this->author, 'change', $this->item, proposedTitle($this->item, 'Better'));
     ($this->use)($id);
