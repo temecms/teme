@@ -146,6 +146,8 @@ The AI services Teme may use, the model each task uses, and how much people may 
 
 A plugin whose AI tasks search the web has a "Web search for" switch here, under its name. It is on once you agree to the plugin, and switching it off stops those tasks. The AI service picks its search words from what the task sends, so a search may quote a draft, and each search adds a fee that counts against the AI budgets.
 
+**Runs with tools** under Models is the model a plugin's runs with tools use. Only models that can use tools are offered, and with none chosen no run can use tools. **Tools the assistant may use** has a switch for each tool a run may offer the model: three read the site (search, read one item, list categories and tags) and two only propose (a new draft, a change), so nothing is ever changed without the person it is for. Every tool runs as that person, with exactly their rights. **Most rounds in one run** caps how many times a run may go back to the model. When every tool is off, no run can start. Tools › AI activity shows each run as one row, with its rounds, the tools it called and what it proposed, never what it was asked or answered.
+
 ### Languages
 
 The language your site is written in, and the other languages it publishes in. **Default language** names the language every item is in unless it says otherwise; change it on **General**. **Other languages** lists each one with its address prefix, whether readers see it, and how much is written in it: **Add a language** adds another, **Change** changes its prefix or hides it from readers while it is translated, and **Remove** removes it once nothing is written in it. **Translated content** says which content types and taxonomies have versions in other languages. Administrators change it.

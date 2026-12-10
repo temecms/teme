@@ -77,6 +77,7 @@ final class GenerateHandbookIndex extends Command
         'plugins/list-actions.md',
         'plugins/feeds-and-site.md',
         'plugins/ai.md',
+        'plugins/ai-tools.md',
         'plugins/your-own-hooks.md',
         'plugins/before-save.md',
         'plugins/notices.md',

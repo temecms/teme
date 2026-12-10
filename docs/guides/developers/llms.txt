@@ -53,6 +53,7 @@ Guides for people and agents who build Teme plugins and themes. Reference under 
 - [List actions](plugins/list-actions.md): How a plugin adds row and bulk actions to the admin's content lists.
 - [Feeds and the site](plugins/feeds-and-site.md): How a plugin adds links to the site's feeds, reads the site's address, name, language, feeds and time zone, hears which feeds a change touched, and posts a form to a service outside the site.
 - [The site's AI connection](plugins/ai.md): How a plugin asks the site's own AI connection for the tasks it declares, and what Teme records and limits for it.
+- [Running a task with tools](plugins/ai-tools.md): How a plugin runs an AI task that may look through the site and propose changes, through SiteAiRuns, and what Teme records, limits and leaves for the person to approve.
 - [Your own hooks, and plugins that need other plugins](plugins/your-own-hooks.md): How a plugin declares hooks of its own for other plugins, sends them through HookSender, and how an add-on requires the plugin it extends and listens to those hooks.
 - [Check or change an item before it is saved](plugins/before-save.md): How a plugin is asked before an item is saved or published, how it refuses a save with a reason, how it changes a draft's title or fields first, and what happens when its check fails or runs too long.
 - [Notices from plugins](plugins/notices.md): How a plugin with notices.send declares kinds of notice, who each reaches, and what Teme lets a notice say and how many it sends.

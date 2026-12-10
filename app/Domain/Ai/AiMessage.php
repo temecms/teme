@@ -2,7 +2,8 @@
 
 /**
  * One message in a request: the system's instructions or the user's fenced
- * material (AiPrompt). Teme sends no assistant turns: there is no conversation.
+ * material (AiPrompt). Teme keeps no conversation; only a run with tools sends
+ * assistant turns, the plugin's own earlier ones.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -20,6 +21,16 @@ final readonly class AiMessage
     public static function system(string $text): self
     {
         return new self('system', $text);
+    }
+
+    /**
+     * An earlier answer of the assistant's, which only a run with tools sends.
+     *
+     * @since next
+     */
+    public static function assistant(string $text): self
+    {
+        return new self('assistant', $text);
     }
 
     public static function user(string $text): self

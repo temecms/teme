@@ -23,6 +23,15 @@ use UnexpectedValueException;
 
 final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
 {
+    /**
+     * The stem of the model chosen for runs with tools: runs_model and
+     * runs_fallback. One choice serves every plugin's runs, which a plugin's
+     * own task model never does.
+     *
+     * @since next
+     */
+    public const string RUNS = 'runs';
+
     public function __construct(
         private AiTasks $tasks,
         private AiProviders $providers,
@@ -53,6 +62,9 @@ final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
             $settings[] = Setting::text(self::modelKey($task->key()), "Model for {$label}", "The provider and model that answer, written provider:model. Empty switches {$label} off.", '0.1.0')->maxLength(200);
             $settings[] = Setting::text(self::fallbackKey($task->key()), "Fallback for {$label}", 'Asked once when the first model can’t be reached or is busy, written provider:model. Optional.', '0.1.0')->maxLength(200);
         }
+
+        $settings[] = Setting::text(self::modelKey(self::RUNS), 'Runs with tools: model', 'The provider and model a plugin’s runs with tools use, written provider:model. Only models that can use tools are offered. Empty switches runs with tools off.', '1.24.0')->maxLength(200);
+        $settings[] = Setting::text(self::fallbackKey(self::RUNS), 'Runs with tools: fallback', 'Asked once when the first model can’t be reached or is busy before its first round, written provider:model. Optional.', '1.24.0')->maxLength(200);
 
         return $settings;
     }
@@ -117,7 +129,7 @@ final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
             $fallback = $this->value($values, $fallbackKey);
 
             if (array_key_exists($modelKey, $values) && $model !== '') {
-                $problem = $this->problem($model, $task);
+                $problem = $this->problem($model, $task->capabilities(), $task->label());
 
                 if ($problem !== null) {
                     $problems["values.{$modelKey}"] = $problem;
@@ -130,12 +142,40 @@ final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
                 $problem = match (true) {
                     $model === '' => 'Choose a model before its fallback.',
                     $same !== null && $same === ModelRef::parse($model)?->toString() => 'Choose a fallback that differs from the model.',
-                    default => $this->problem($fallback, $task),
+                    default => $this->problem($fallback, $task->capabilities(), $task->label()),
                 };
 
                 if ($problem !== null) {
                     $problems["values.{$fallbackKey}"] = $problem;
                 }
+            }
+        }
+
+        $modelKey = self::modelKey(self::RUNS);
+        $fallbackKey = self::fallbackKey(self::RUNS);
+        $model = $this->value($values, $modelKey);
+        $fallback = $this->value($values, $fallbackKey);
+        $needs = [AiCapability::Text, AiCapability::Tools];
+
+        if (array_key_exists($modelKey, $values) && $model !== '') {
+            $problem = $this->problem($model, $needs, 'runs with tools');
+
+            if ($problem !== null) {
+                $problems["values.{$modelKey}"] = $problem;
+            }
+        }
+
+        if (array_key_exists($fallbackKey, $values) && $fallback !== '') {
+            $same = ModelRef::parse($fallback)?->toString();
+
+            $problem = match (true) {
+                $model === '' => 'Choose a model before its fallback.',
+                $same !== null && $same === ModelRef::parse($model)?->toString() => 'Choose a fallback that differs from the model.',
+                default => $this->problem($fallback, $needs, 'runs with tools'),
+            };
+
+            if ($problem !== null) {
+                $problems["values.{$fallbackKey}"] = $problem;
             }
         }
 
@@ -155,7 +195,10 @@ final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
         return is_string($value) ? trim($value) : '';
     }
 
-    private function problem(string $value, AiTask $task): ?string
+    /**
+     * @param  list<AiCapability>  $needs
+     */
+    private function problem(string $value, array $needs, string $label): ?string
     {
         $ref = ModelRef::parse($value);
 
@@ -175,6 +218,6 @@ final readonly class ModelChoices implements AiSettingsSection, SettingsCheck
             return "{$provider->label()} has no model called {$ref->model}.";
         }
 
-        return $model->can(...$task->capabilities()) ? null : "{$model->label} can’t do everything {$task->label()} needs.";
+        return $model->can(...$needs) ? null : "{$model->label} can’t do everything {$label} needs.";
     }
 }

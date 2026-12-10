@@ -11,6 +11,7 @@ use App\Domain\Ai\AiPrice;
 use App\Domain\Ai\AiProvider;
 use App\Domain\Ai\AiRequest;
 use App\Domain\Ai\AiResult;
+use App\Domain\Ai\AiUsage;
 use App\Domain\Ai\AiVectors;
 use App\Domain\Ai\MakesEmbeddings;
 use LogicException;
@@ -43,7 +44,7 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
     /** @var list<AiRequest> */
     public array $requests = [];
 
-    /** @var list<AiResult|AiFailure> */
+    /** @var list<AiResult|AiFailure|RunScript> */
     private array $script = [];
 
     public function key(): string
@@ -71,6 +72,7 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
             new AiModel('fake-vision', 'Fake vision', [AiCapability::Text, AiCapability::ImagesIn, AiCapability::StructuredOutput], $price),
             new AiModel('fake-unpriced', 'Fake unpriced', [AiCapability::Text]),
             new AiModel('fake-embed', 'Fake embeddings', [AiCapability::Embeddings]),
+            new AiModel('fake-tools', 'Fake tools', [AiCapability::Text, AiCapability::Tools], $price),
             // Searches the web at $10 a thousand searches (issue 862).
             new AiModel('fake-search', 'Fake search', [AiCapability::Text, AiCapability::StructuredOutput, AiCapability::WebSearch], new AiPrice(input: 1_000_000, output: 2_000_000, search: 10_000)),
         ];
@@ -81,6 +83,16 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
         foreach ($results as $result) {
             $this->script[] = $result;
         }
+
+        return $this;
+    }
+
+    /**
+     * Scripts the next run with tools.
+     */
+    public function run(RunScript $script): self
+    {
+        $this->script[] = $script;
 
         return $this;
     }
@@ -103,7 +115,50 @@ final class FakeAiProvider implements AiProvider, MakesEmbeddings
             throw $next;
         }
 
-        return $next;
+        return $next instanceof RunScript ? $this->play($request, $next) : $next;
+    }
+
+    /**
+     * Plays a run the way the library's loop does: a round is asked of the
+     * session first, a round that calls tools has them run through it unless
+     * it is the last the run may take, and a round that answers ends it.
+     */
+    private function play(AiRequest $request, RunScript $script): AiResult
+    {
+        $session = $request->run ?? throw new LogicException('A run script needs a request that carries a run.');
+        $text = '';
+
+        foreach ($script->rounds as $round) {
+            if (! $session->beginRound()) {
+                break;
+            }
+
+            if (isset($round['fail'])) {
+                throw $session->rounds > 1 ? $round['fail']->withUsage($session->usage()) : $round['fail'];
+            }
+
+            $session->spent($round['usage'] ?? new AiUsage(100, 20));
+            $calls = $round['calls'] ?? [];
+
+            if ($calls === []) {
+                $text = $round['text'] ?? '';
+
+                break;
+            }
+
+            // The last round the run may take asks for tools that are never run.
+            if ($session->rounds >= $session->maxRounds) {
+                $session->stop ??= 'limit';
+
+                break;
+            }
+
+            foreach ($calls as [$tool, $input]) {
+                $session->call($tool, $input);
+            }
+        }
+
+        return new AiResult('fake-tools-2026-12', $session->usage(), 700, text: $text);
     }
 
     /**

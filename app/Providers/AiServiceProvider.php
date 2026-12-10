@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Ai\Agent\AiToolsSection;
 use App\Domain\Ai\AiSettings;
 use App\Domain\Ai\ModelChoices;
 use App\Domain\Ai\Plugins\PluginAiSection;
@@ -29,7 +30,7 @@ final class AiServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag([ModelChoices::class, UsageLimits::class, PluginAiSection::class], AiSettings::SECTIONS);
+        $this->app->tag([ModelChoices::class, AiToolsSection::class, UsageLimits::class, PluginAiSection::class], AiSettings::SECTIONS);
         $this->app->tag([ModelChoices::class, PluginAiSection::class], SettingsCheck::TAG);
     }
 

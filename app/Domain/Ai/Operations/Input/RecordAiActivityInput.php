@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Operations\Input;
 
+use App\Domain\Ai\Agent\ToolCallRecord;
 use App\Domain\Ai\AiFailureType;
 use App\Domain\Ai\AiOutcome;
 use App\Domain\Ai\AiPrompt;
@@ -27,6 +28,11 @@ use Teme\Contracts\Operations\OperationInput;
 
 final readonly class RecordAiActivityInput implements OperationInput
 {
+    /**
+     * @param  int  $rounds  the rounds a run with tools took; 0 for any other request
+     * @param  string|null  $stop  how a run ended when it didn't simply finish: finished, limit or budget; only for a run that ended
+     * @param  list<ToolCallRecord>  $toolCalls  a run's calls, figures only
+     */
     public function __construct(
         public string $id,
         public string $task,
@@ -44,6 +50,9 @@ final readonly class RecordAiActivityInput implements OperationInput
         public ?string $actorId = null,
         public ?string $plugin = null,
         public bool $background = false,
+        public int $rounds = 0,
+        public ?string $stop = null,
+        public array $toolCalls = [],
     ) {}
 
     public function actorId(): ?string

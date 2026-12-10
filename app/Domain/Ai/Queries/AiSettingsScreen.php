@@ -16,6 +16,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Queries;
 
+use App\Domain\Ai\Agent\AgentTool;
+use App\Domain\Ai\Agent\AiToolsSection;
+use App\Domain\Ai\Agent\RunTools;
 use App\Domain\Ai\AiAvailability;
 use App\Domain\Ai\AiCapability;
 use App\Domain\Ai\AiModel;
@@ -108,6 +111,22 @@ final readonly class AiSettingsScreen
                     'key' => $section->key(),
                     'label' => $section->label(),
                     'tasks' => array_map(fn (AiTask $task): array => $this->task($task, $catalogue), $this->tasks->all()),
+                    // The one choice every plugin's runs with tools use: only models that can use tools are offered.
+                    'runs' => $this->runs($catalogue),
+                ],
+                $section instanceof AiToolsSection => [
+                    'kind' => 'tools',
+                    'key' => $section->key(),
+                    'label' => $section->label(),
+                    'tools' => array_map(fn (AgentTool $tool): array => [
+                        'id' => $tool->id(),
+                        'name' => AiToolsSection::nameOf($tool->id()),
+                        'kind' => $tool->kind()->value,
+                        'description' => $tool->description(),
+                        'field' => RunTools::switchKey($tool->id()),
+                    ], app(RunTools::class)->all()),
+                    'roundsField' => 'max_rounds',
+                    'fields' => $this->fieldsOf($section, $fields),
                 ],
                 default => [
                     'kind' => $section instanceof UsageLimits ? 'limits' : 'other',
@@ -320,6 +339,39 @@ final readonly class AiSettingsScreen
      * "On", or the first reason the task can't run, checked in the order
      * AiAvailability::taskReady() needs them.
      */
+    /**
+     * The row for the model plugins' runs with tools use: as a task's row,
+     * but only models that can use tools are offered.
+     *
+     * @param  list<array{provider: AiProvider, ready: bool, models: list<AiModel>}>  $catalogue
+     *
+     * @return array<string, mixed>
+     */
+    private function runs(array $catalogue): array
+    {
+        $choice = $this->choices->forStem(ModelChoices::RUNS);
+        $model = $choice === null ? null : $this->providers->model($choice->primary);
+        $provider = $choice === null ? null : $this->providers->find($choice->primary->provider);
+        $status = match (true) {
+            $choice === null => 'Off: no model is chosen.',
+            $provider === null || $model === null => 'Off: the model chosen for it is no longer offered. Choose another model.',
+            ! $model->can(AiCapability::Text, AiCapability::Tools) => "Off: {$model->label} can’t use tools. Choose another model.",
+            ! $provider->ready() => "Off: {$provider->label()} has no key. Set one under AI services.",
+            default => 'On',
+        };
+
+        return [
+            'key' => ModelChoices::RUNS,
+            'label' => 'Runs with tools',
+            'note' => 'A plugin’s runs with tools use this model, not the model chosen for the plugin’s own tasks.',
+            'modelField' => ModelChoices::modelKey(ModelChoices::RUNS),
+            'fallbackField' => ModelChoices::fallbackKey(ModelChoices::RUNS),
+            'on' => $status === 'On',
+            'status' => $status,
+            'options' => $this->options([AiCapability::Text, AiCapability::Tools], $catalogue),
+        ];
+    }
+
     private function status(AiTask $task): string
     {
         $label = $task->label();

@@ -48,6 +48,28 @@ export type AiModelsBlock = {
     key: string;
     label: string;
     tasks: AiTaskRow[];
+    /** The one model every plugin's runs with tools use; only models that can use tools are offered. */
+    runs: AiTaskRow;
+};
+
+/** One tool the assistant may call in a run: it reads the site, or only proposes (never changes). */
+export type AiToolRow = {
+    id: string;
+    name: string;
+    kind: 'reads' | 'proposes';
+    description: string;
+    /** The key of its switch in the group. */
+    field: string;
+};
+
+/** Settings › AI's "Tools the assistant may use". */
+export type AiToolsBlock = {
+    kind: 'tools';
+    key: string;
+    label: string;
+    tools: AiToolRow[];
+    roundsField: string;
+    fields: FieldDefinition[];
 };
 
 export type AiFieldsBlock = {
@@ -94,6 +116,7 @@ export type AiPluginsBlock = {
 export type AiSettingsBlock =
     | AiServiceBlock
     | AiModelsBlock
+    | AiToolsBlock
     | AiFieldsBlock
     | AiPluginsBlock;
 
