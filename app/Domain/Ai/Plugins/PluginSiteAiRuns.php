@@ -181,6 +181,7 @@ final readonly class PluginSiteAiRuns implements SiteAiRuns
             plugin: $this->code,
             rounds: max(1, $session->rounds),
             stop: $failed ? null : ($session->stop ?? 'finished'),
+            maxRounds: $rounds,
             toolCalls: $session->calls(),
             proposals: $session->proposals(),
         ));

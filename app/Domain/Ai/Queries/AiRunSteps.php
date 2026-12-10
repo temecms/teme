@@ -28,7 +28,7 @@ final readonly class AiRunSteps
 
     /**
      * Returns each run's summary by its row's id: its rounds and the most
-     * allowed now, how it stopped, how many tools it called, up to two of the
+     * it was held to, how it stopped, how many tools it called, up to two of the
      * items it read or proposed for, how many items it looked at, and a line
      * a proposal or refused proposal; with $full, every call in order and
      * where the person sees the proposals.
@@ -53,7 +53,7 @@ final readonly class AiRunSteps
             $kinds[$tool->id()] = $tool->kind();
         }
 
-        $max = PluginSiteAiRuns::mostRounds();
+        $now = PluginSiteAiRuns::mostRounds();   // only for a row from before the limit was recorded
         $summary = [];
 
         foreach ($rows as $row) {
@@ -108,7 +108,7 @@ final readonly class AiRunSteps
             $itemIds = array_keys($items);
             $summary[$id] = [
                 'rounds' => (int) $row->rounds,
-                'max' => $max,
+                'max' => $row->max_rounds === null ? $now : (int) $row->max_rounds,
                 'stop' => $row->stop === null ? null : (string) $row->stop,
                 'tools' => count($calls[$id] ?? []),
                 'items' => array_map(fn (string $item): array => ['id' => $item, 'title' => $titles[$item] ?? null], array_slice($itemIds, 0, 2)),
