@@ -25,6 +25,8 @@ sources:
   - resources/js/components/editor/cards/site-code-card.tsx
   - resources/js/components/media/regenerate-copies.tsx
   - app/Domain/Ai
+  - resources/js/components/ai
+  - resources/js/pages/tools/ai-activity.tsx
   - app/Providers/SettingsServiceProvider.php
 ---
 
