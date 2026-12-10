@@ -1,0 +1,93 @@
+# Maintaining TemeCMS
+
+How changes land, how a release is made and checked, and how a live site is fixed. It is written so that a maintainer, or an agent working for one, can do each step without anything else to go on. [CONTRIBUTING.md](CONTRIBUTING.md) covers sending a change; the coding rules are in [AGENTS.md](AGENTS.md) and [docs/architecture/coding-standards.md](docs/architecture/coding-standards.md).
+
+## Standing rules
+
+- **Only the maintainer decides a release.** Nothing is tagged or published without the maintainer's word for that version.
+- **`main` is always deployable.** Work reaches it only through a join pull request whose checks are green.
+- **A Security section in a changelog flags the release** to every site ("It fixes a security problem. Update soon."). Add one only when the maintainer agrees that the release fixes a security problem.
+- **Fixes ship as patches** (1.23.1); the middle number changes for a batch of new features (1.24.0).
+- **Every change has an issue,** and its commit or pull request says `Fixes #N`. Before a release, sweep the changelog against the open issues so nothing fixed is left open.
+- **Public text holds nothing private:** no keys, tokens or passwords, no private site names, folder paths or chat links, in issues, commits, pull requests or files.
+- **Never delete a branch you didn't create,** and only by its exact name. Never run `git gc`, prune or mass-delete in a shared checkout.
+- **Screens are drawn before they are built.** A new admin screen or field is built only from a picture the maintainer approved. Core provides building blocks and the places they go; plugins and themes build their own screens from them.
+- **Never weaken a test to pass it.** A test fails for a reason: find it.
+
+## How work lands
+
+| Branch | What it is |
+|---|---|
+| `main` | Released code. Tagged `v<version>` at each release. |
+| `slice/<version>` | One release being built, cut from `main`. |
+| `lane/<version>-<letter>` | One part of that release, cut from the slice, built separately from the other lanes. |
+| `join/<version>` | The slice plus the release's own changes (changelog, stamps, references), opened as a pull request into `main`. |
+
+1. **Cut the slice** from `main`: `git push origin main:refs/heads/slice/<version>`.
+2. **Each lane** opens a pull request into the slice, not `main`. Lanes touch separate files where they can; shared lists (the manifest schema, `ContributionsValidator`, `PluginContractsTest`, `PluginWords`, `Capability`, `bootstrap/providers.php`) take each lane's own entries.
+3. **Merge each lane with a merge commit** (`gh pr merge <n> --merge`) once its checks are green. The generated reference pages may be red on a lane: they are regenerated once in the join (below), so a lane whose only failures are "keeps the reference" tests can merge.
+4. **When a lane conflicts with the slice,** two lanes almost always added entries to the same list. Merge the lane into the slice locally, keep both sides' entries, check the file (`php -l`, `json` loads), and push the merge to the slice. Never drop either side.
+5. **A flaky test** (a browser test timing out on something the lane didn't touch) is rerun once (`gh run rerun <run> --failed`). If it fails again it is real: find the cause.
+
+## Releasing
+
+### 1. Prepare the join
+
+On a branch `join/<version>` from the slice:
+
+1. **Contracts version, for a minor release only.** In `composer.json`, `repositories` → the `packages/teme-contracts` entry → `options.versions.teme/contracts`, set the new version, then `composer update teme/contracts --no-scripts` to write the lock. A patch keeps the contracts' version.
+2. **Stamp the version:** `php scripts/file-headers.php release <version>`. It replaces every `@since next` and "since next" in Teme's own files.
+3. **Stamp the contract tests by hand:** `tests/Unit/Contracts/PluginContractsTest.php` (and any test a lane added that names a version) still says `'next'` for the new symbols; change those rows to the version. `grep -n "'next'" tests/Unit/Contracts/PluginContractsTest.php` finds them.
+4. **Refresh the public suffix list:** copy <https://publicsuffix.org/list/public_suffix_list.dat> into `resources/data/public_suffix_list.dat`.
+5. **Regenerate every reference page.** These need a migrated database (any empty PostgreSQL test database; run `php artisan migrate --force` against it first):
+   ```sh
+   for c in contracts hooks manifest cards handbook-index settings fields export theme; do
+     php artisan teme:docs:$c --no-interaction
+   done
+   ```
+6. **Write the changelog section** `## [<version>] — <date>` at the top of `CHANGELOG.md`, in plain words for site owners, under these headings as needed:
+   - `### Added`, `### Changed`, `### Fixed`: each item names its issue (`(#455)`).
+   - `### Security`: only with the maintainer's agreement (see Standing rules).
+   - `### Theme view data`: required whenever a value themes read gained, lost or changed a key; it must name the value in backticks (`$listing`), or `ThemeReferenceTest` fails.
+   - `### Database`: every added table or column, and "No existing data changes" when true.
+   Say only what changed: no "not in this release", no empty sections.
+7. **Run the checks that the join touches** (`php artisan test` on the reference, contract, guide and console suites at least), then `vendor/bin/pint --dirty`, commit as `chore(release): <version>`, push `join/<version>` and open its pull request into `main`, with `Fixes #N` for every issue the release closes.
+
+### 2. Merge and publish
+
+1. Wait for every check on the join pull request to pass. GitHub's full run decides; rerun a flaky share once.
+2. **Only with the maintainer's word for this version,** merge it: `gh pr merge <n> --merge`.
+3. **Publish:** pushing the tag `v<version>` to `main`'s new commit starts everything. Either push the tag, or create the release, which creates the tag:
+   ```sh
+   php scripts/release-notes.php CHANGELOG.md <version> <each added migration file> > notes.md
+   gh release create v<version> --target <full commit of main> --title "Teme <version>" --notes-file notes.md
+   ```
+   Strip a byte-order mark from `notes.md` if your editor adds one. The image workflow writes the same notes itself from the changelog and updates the release, so the two agree.
+
+### 3. What the tag starts
+
+- **image** (`.github/workflows/image.yml`): stops if any `@since next` is left, builds and publishes the Docker image, then writes the release notes from the changelog (with the migrations added since the previous tag) and creates or updates the GitHub release.
+- **contracts split**: publishes `packages/teme-contracts` to its own repository at the same version.
+- **Screenshots** (on the release being published): retakes the guides' pictures.
+- **The installers** (TemeCMS for Dokploy, TemeCMS for Stackstead): each has a scheduled "follow Teme's latest release" workflow that opens a pull request moving the installer to the new version; it merges itself when its checks pass.
+
+### 4. After a release
+
+Check, and fix what isn't right:
+
+- `gh run list --branch v<version>`: **image** and **contracts split** succeeded (rerun a failed one once if the failure is the registry or the network).
+- Every issue the changelog names is closed.
+- The installers' follow-release pull requests merged.
+- Test sites are updated to the new version.
+
+## Fixing a live site
+
+1. **Back up first,** before touching anything: Tools › Backups (or `php artisan teme:backup:run`), or a database dump. Confirm the backup's size is plausible for the site.
+2. **Find the cause before changing anything:** Tools › Status, `php artisan teme:doctor`, the application log, the web server's log. A 502 is the web server not reaching PHP; a 500 is in the log.
+3. **Fix in Teme, not on the server.** Code is never edited on a running site. The fix is an issue, a patch release, and an update.
+4. **Roll back** to the previous image tag when an update breaks a site ([docs/guides/operators/updates.md](docs/guides/operators/updates.md)).
+5. **Never on someone's site:** `migrate:fresh`, `db:wipe`, `db:seed`, running the test suite, or caching configuration on a development checkout. Migrations only ever run forward.
+
+## Secrets the workflows use
+
+Stored as GitHub Actions secrets, never in files: `CONTRACTS_SPLIT_TOKEN` (pushes the split packages), and in each installer repository `FOLLOW_TEME_TOKEN` (opens the follow-release pull requests so their checks run). A maintainer renews them before they expire. Never print, copy or commit a value.
