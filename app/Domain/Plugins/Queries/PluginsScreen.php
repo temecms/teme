@@ -136,7 +136,7 @@ final readonly class PluginsScreen
                 'settings' => array_map(fn (string $label): string => $words->text($label, $locale), $this->labels($manifest?->contributes()['settings'] ?? null)),
                 'agreedVersion' => $record?->version,
                 'agreed' => [
-                    ...$this->accessLines($row->consent['capabilities'] ?? [], $row->consent['hosts'] ?? [], [], [], $row->consent['routes'] ?? [], [], Consent::agreedImports($row->consent), false, array_values(array_filter($aiTasks, fn (DeclaredAiTask $task): bool => array_key_exists($task->id, is_array($row->consent['aiTasks'] ?? null) ? $row->consent['aiTasks'] : []))), notices: $notices, securityKinds: $securityKinds, downloadBytes: isset($row->consent['downloads']) ? $row->consent['downloads']['maxBytes'] : null, tools: count($tools), accounts: $accountNames),
+                    ...$this->accessLines($row->consent['capabilities'] ?? [], $row->consent['hosts'] ?? [], [], [], $row->consent['routes'] ?? [], [], Consent::agreedImports($row->consent), false, array_values(array_filter($aiTasks, fn (DeclaredAiTask $task): bool => array_key_exists($task->id, is_array($row->consent['aiTasks'] ?? null) ? $row->consent['aiTasks'] : []))), notices: $notices, securityKinds: $securityKinds, downloadBytes: isset($row->consent['downloads']) ? $row->consent['downloads']['maxBytes'] : null, tools: count($tools), accounts: $accountNames, plugin: $words->text($row->label, $locale)),
                     ...$this->insertionHostsLine($this->agreedInsertionHosts($row->consent), false),
                     ...$this->permissionLines($manifest, (array) ($row->consent['permissions'] ?? []), false),
                     ...$this->panelLines($manifest, $row->consent['capabilities'] ?? []),
@@ -160,6 +160,7 @@ final readonly class PluginsScreen
                     downloadBytes: $downloadBytes,
                     tools: count($tools),
                     accounts: $accountNames,
+                    plugin: $words->text($row->label, $locale),
                 ), ...$this->insertionHostsLine(
                     $manifest === null ? [] : array_merge(...array_values(Consent::declaredInsertionHosts($manifest))),
                     $row->consent !== [] && ($row->added['insertionHosts'] ?? []) !== [],
@@ -525,7 +526,7 @@ final readonly class PluginsScreen
      *
      * @return list<array{words: string, new: bool}>
      */
-    private function accessLines(array $capabilities, array $hosts, array $newCapabilities, array $newHosts = [], array $routes = [], array $newRoutes = [], array $imports = [], bool $newImports = false, array $aiTasks = [], array $newAiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null, int $tools = 0, array $accounts = []): array
+    private function accessLines(array $capabilities, array $hosts, array $newCapabilities, array $newHosts = [], array $routes = [], array $newRoutes = [], array $imports = [], bool $newImports = false, array $aiTasks = [], array $newAiTasks = [], array $notices = [], array $securityKinds = [], ?int $downloadBytes = null, int $tools = 0, array $accounts = [], string $plugin = ''): array
     {
         $labels = array_map(fn (DeclaredAiTask $task): string => $task->label, $aiTasks);
         $lines = array_map(fn (string $capability): array => [
@@ -535,7 +536,7 @@ final readonly class PluginsScreen
 
         if (in_array(Capability::Ai->value, $capabilities, true)) {
             foreach ($aiTasks as $task) {
-                $lines[] = ['words' => PluginWords::aiTask($task), 'new' => in_array($task->id, $newAiTasks, true)];
+                $lines[] = ['words' => PluginWords::aiTask($task, $plugin), 'new' => in_array($task->id, $newAiTasks, true)];
             }
         }
 

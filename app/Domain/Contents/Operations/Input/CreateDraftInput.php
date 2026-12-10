@@ -23,6 +23,7 @@ final readonly class CreateDraftInput implements OperationInput
      * @param  list<string>  $terms  term IDs, in the editor's order
      * @param  string|null  $language  a site language's tag; null for the default (I-3360)
      * @param  string|null  $via  the plugin code that wrote this, or null for a person
+     * @param  string  $kind  `save` for a person's own draft; `ai` for the assistant's, which a person made by using it (its first revision's origin is `ai`)
      */
     public function __construct(
         public string $type,
@@ -33,6 +34,7 @@ final readonly class CreateDraftInput implements OperationInput
         public array $terms = [],
         public ?string $language = null,
         public ?string $via = null,
+        public string $kind = 'save',
     ) {}
 
     public function actorId(): ?string
@@ -50,6 +52,6 @@ final readonly class CreateDraftInput implements OperationInput
      */
     public function with(string $title, array $fields): self
     {
-        return new self($this->type, $title, $this->document, $fields, $this->actorId, $this->terms, $this->language, $this->via);
+        return new self($this->type, $title, $this->document, $fields, $this->actorId, $this->terms, $this->language, $this->via, $this->kind);
     }
 }

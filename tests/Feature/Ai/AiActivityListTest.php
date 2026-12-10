@@ -86,6 +86,7 @@ it('shows a request as one row: who, which task and option, which item, how it e
             'costMicrounits' => 1_400,
             'latencyMs' => 2_300,
             'searches' => 2,
+            'run' => null,
         ])
         ->and($page['newer'])->toBeNull()
         ->and($page['older'])->toBeNull();

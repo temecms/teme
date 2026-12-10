@@ -25,6 +25,8 @@ sources:
   - resources/js/components/editor/cards/site-code-card.tsx
   - resources/js/components/media/regenerate-copies.tsx
   - app/Domain/Ai
+  - resources/js/components/ai
+  - resources/js/pages/tools/ai-activity.tsx
   - app/Providers/SettingsServiceProvider.php
 ---
 
@@ -145,6 +147,10 @@ Code added to every public page. Administrators change it.
 The AI services Teme may use, the model each task uses, and how much people may ask. Administrators change it.
 
 A plugin whose AI tasks search the web has a "Web search for" switch here, under its name. It is on once you agree to the plugin, and switching it off stops those tasks. The AI service picks its search words from what the task sends, so a search may quote a draft, and each search adds a fee that counts against the AI budgets.
+
+**Runs with tools** under Models is the model a plugin's runs with tools use. Only models that can use tools are offered, and with none chosen no run can use tools. **Tools the assistant may use** has a switch for each tool a run may offer the model: three read the site (search, read one item, list categories and tags) and two only propose (a new draft, a change), so nothing is ever changed without the person it is for. Every tool runs as that person, with exactly their rights. **Most rounds in one run** caps how many times a run may go back to the model. When every tool is off, no run can start. Tools › AI activity shows each run as one row, with its rounds, the tools it called and what it proposed, never what it was asked or answered. **Runs with tools only** narrows that list to them, and a run's **Details** list every tool it called, in order, with what each came to.
+
+What a run proposes waits for you in a **Proposals** block that Teme itself draws, on the plugin's page. Each proposal shows what it would change beside what the item holds now. **Use** saves a change as a new revision (or makes the draft), **Discard** puts it aside, and Discard, or Use on a change, can be undone for a few seconds. If someone saved the item after it was proposed, the proposal says who and when, and can no longer be used. A proposal nobody uses within 7 days lapses.
 
 ### Languages
 

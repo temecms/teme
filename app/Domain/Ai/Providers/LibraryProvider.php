@@ -18,9 +18,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai\Providers;
 
+use App\Domain\Ai\Agent\RunSession;
 use App\Domain\Ai\AiCapability;
 use App\Domain\Ai\AiFailure;
 use App\Domain\Ai\AiImage;
+use App\Domain\Ai\AiMessage;
 use App\Domain\Ai\AiModel;
 use App\Domain\Ai\AiPrice;
 use App\Domain\Ai\AiProvider;
@@ -46,6 +48,8 @@ use Laravel\Ai\Exceptions\AiException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Files\Base64Image;
+use Laravel\Ai\Messages\AssistantMessage;
+use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Providers\Tools\WebSearch;
 use Laravel\Ai\Responses\AgentResponse;
@@ -81,6 +85,7 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
         'images-out' => 'Making images',
         'decide' => 'Decisions',
         'web-search' => 'Web search',
+        'tools' => 'Use tools',
     ];
 
     public function __construct(
@@ -254,24 +259,28 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
         }
 
         $system = '';
-        $users = [];
+        $turns = [];
 
         foreach ($request->messages as $message) {
             if ($message->role === 'system') {
                 $system = $message->text;
             } else {
-                $users[] = $message->text;
+                $turns[] = $message;
             }
         }
 
-        $last = array_pop($users) ?? '';
-        $earlier = array_map(fn (string $text): UserMessage => new UserMessage($text), $users);
+        $last = $turns === [] ? '' : array_pop($turns)->text;
+        $earlier = array_map(fn (AiMessage $turn): Message => $turn->role === 'assistant' ? new AssistantMessage($turn->text) : new UserMessage($turn->text), $turns);
         $reasoning = $this->reasoning($request->model);
         $limit = $request->maxOutputTokens + ($reasoning === Reasoning::Lowest ? self::REASONING_ALLOWANCE : 0);
         $options = $this->reasoningOptions($reasoning);
 
         if ($request->maxSearches > 0 && ! $this->searchesTheWeb()) {
             throw AiFailure::refused();
+        }
+
+        if ($request->run !== null) {
+            return $this->run($request, $request->run, $key, $system, $last, $earlier, $limit, $options);
         }
 
         $tools = $request->maxSearches > 0 ? [new WebSearch($request->maxSearches)] : [];
@@ -290,6 +299,52 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
         }
 
         return $this->result($request, $response, intdiv(hrtime(true) - $started, 1_000_000));
+    }
+
+    /**
+     * A run with tools: the library takes the rounds, each tool call goes
+     * through the run's session. A run that stops at its limit or its budget
+     * is not a failure: what it did stands, with whatever text it had. One
+     * that fails after a round carries the tokens the finished rounds used.
+     *
+     * @param  list<Message>  $earlier
+     * @param  array<string, mixed>  $options
+     */
+    private function run(AiRequest $request, RunSession $session, string $key, string $system, string $last, array $earlier, int $limit, array $options): AiResult
+    {
+        $agent = new ToolRunAgent($system, $earlier, $limit, $options, $session);
+        $started = hrtime(true);
+
+        try {
+            $provider = Ai::build(['name' => 'teme-'.$this->key(), 'driver' => $this->driver(), 'key' => $key]);
+            $response = $agent->prompt($last, provider: $provider->name(), model: $request->model, timeout: $request->timeoutSeconds);
+        } catch (AiException|HttpClientException|JsonException $exception) {
+            $failure = $this->failure($exception, false);
+
+            throw $session->rounds > 0 ? $failure->withUsage($session->usage()) : $failure;
+        }
+
+        $final = $response->steps->last();
+        $finish = $final instanceof Step ? $final->finishReason : null;
+
+        if ($finish === FinishReason::ContentFilter) {
+            throw AiFailure::refused($session->usage());
+        }
+
+        // The model still wanted tools when its last round came: the round limit.
+        if ($session->stop === null && $final instanceof Step && $final->toolCalls !== []) {
+            $session->stop = 'limit';
+        }
+
+        $text = trim($response->text);
+
+        if ($text === '' && $session->stop === null && $session->calls() === []) {
+            throw AiFailure::invalidOutput($session->usage());
+        }
+
+        $model = $response->meta->model !== null && $response->meta->model !== '' ? $response->meta->model : $request->model;
+
+        return new AiResult($model, $session->usage(), intdiv(hrtime(true) - $started, 1_000_000), text: $text);
     }
 
     public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors

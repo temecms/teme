@@ -58,6 +58,7 @@ It does not cover running a server or writing content. Those have their own guid
 - [List actions](plugins/list-actions.md)
 - [Feeds and the site](plugins/feeds-and-site.md)
 - [The site's AI connection](plugins/ai.md)
+- [Running a task with tools](plugins/ai-tools.md)
 - [Your own hooks, and plugins that need other plugins](plugins/your-own-hooks.md)
 - [Check an item before it is saved](plugins/before-save.md)
 - [Notices from plugins](plugins/notices.md)

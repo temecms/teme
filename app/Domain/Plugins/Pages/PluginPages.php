@@ -33,7 +33,7 @@ final class PluginPages
     /**
      * The page as the admin draws it, or null when it can't be drawn.
      *
-     * @return array{name: string, pluginLabel: string, id: string, label: string, icon: string, place: string, script: string, style: string|null, permission: string}|null
+     * @return array{name: string, pluginLabel: string, id: string, label: string, icon: string, place: string, script: string, style: string|null, permission: string, proposals: bool}|null
      */
     public function find(string $code, string $page): ?array
     {
@@ -60,6 +60,7 @@ final class PluginPages
             'script' => '/admin/_plugins/'.$code.'/'.$declared['entry'].'?v='.$script['hash'],
             'style' => $style === null ? null : '/admin/_plugins/'.$code.'/'.$declared['style'].'?v='.$style['hash'],
             'permission' => $declared['permission'],
+            'proposals' => $declared['proposals'],
         ];
     }
 
@@ -68,7 +69,7 @@ final class PluginPages
      * name and label, the page's own words and place, and the permission a person needs,
      * which defaults to plugins.manage. Null when the page isn't declared or the plugin isn't enabled.
      *
-     * @return array{name: string, pluginLabel: string, id: string, label: string, icon: string, place: string, entry: string, style: string|null, permission: string}|null
+     * @return array{name: string, pluginLabel: string, id: string, label: string, icon: string, place: string, entry: string, style: string|null, permission: string, proposals: bool}|null
      */
     public function declaration(string $code, string $page): ?array
     {
@@ -94,6 +95,7 @@ final class PluginPages
                 'entry' => $declared['entry'],
                 'style' => $declared['style'],
                 'permission' => $declared['permission'] ?? PluginAccess::MANAGE,
+                'proposals' => $declared['proposals'],
             ];
         }
 

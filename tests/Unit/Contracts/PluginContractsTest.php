@@ -29,9 +29,13 @@ use Teme\Contracts\Ai\AiAsk;
 use Teme\Contracts\Ai\AiEmbed;
 use Teme\Contracts\Ai\AiEmbeddings;
 use Teme\Contracts\Ai\AiRefused;
+use Teme\Contracts\Ai\AiRun;
+use Teme\Contracts\Ai\AiRunAnswer;
 use Teme\Contracts\Ai\AiSource;
 use Teme\Contracts\Ai\AiStanding;
+use Teme\Contracts\Ai\AiTurn;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Content\ArticleLinks;
 use Teme\Contracts\Content\BeforeSaveChange;
@@ -361,6 +365,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ItemFigures::class, '1.23.0'],
     [HandlesFigureHits::class, '1.23.0'],
     [FigureHit::class, '1.23.0'],
+    [SiteAiRuns::class, '1.24.0'],
+    [AiRun::class, '1.24.0'],
+    [AiTurn::class, '1.24.0'],
+    [AiRunAnswer::class, '1.24.0'],
 ]);
 
 it('does not accept a language on ItemChanges or via on publish and schedule inputs', function (): void {

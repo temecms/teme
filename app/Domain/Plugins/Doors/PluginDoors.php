@@ -10,7 +10,7 @@
  * content reader when it was granted content.read, Submissions when it was
  * granted content.submissions, the people reader
  * when it was granted people.read, SiteAi when it was granted ai and
- * declares AI tasks, and SiteEmbeddings beside it (issue 948), HookSender when it declares hooks of its own, and
+ * declares AI tasks, and SiteEmbeddings beside it (issue 948), and SiteAiRuns when one of its tasks needs tools, HookSender when it declares hooks of its own, and
  * Notices for its declared kinds when it was granted notices.send, and
  * RedirectWriter when it was granted redirects, and TermWriter when it was
  * granted terms.write, and GateRules when it was granted requests.gate,
@@ -30,8 +30,10 @@ namespace App\Domain\Plugins\Doors;
 
 use App\Domain\Accounts\AccountSender;
 use App\Domain\Accounts\DeclaredAccounts;
+use App\Domain\Ai\Plugins\DeclaredAiTask;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Ai\Plugins\PluginSiteAi;
+use App\Domain\Ai\Plugins\PluginSiteAiRuns;
 use App\Domain\Ai\Plugins\PluginSiteEmbeddings;
 use App\Domain\Cards\Plugin\CoreCardsChanged;
 use App\Domain\Contents\Queries\ItemCards;
@@ -68,6 +70,7 @@ use App\Domain\Sitemaps\SitemapPartsOnSite;
 use App\Domain\Users\Queries\AuthorOptions;
 use Teme\Contracts\Accounts\ConnectedAccounts;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
@@ -270,6 +273,11 @@ final readonly class PluginDoors implements PluginServices
         if ($manifest !== null && in_array(Capability::Ai->value, $capabilities, true) && PluginAiTasks::of($manifest) !== []) {
             $offered[SiteAi::class] = new PluginSiteAi($code, $long || $httpSeconds !== null);
             $offered[SiteEmbeddings::class] = new PluginSiteEmbeddings($code);
+
+            // Beside it, only for a plugin with a task that needs tools: a run is made from a queued job alone.
+            if (array_any(PluginAiTasks::of($manifest), fn (DeclaredAiTask $task): bool => $task->runs())) {
+                $offered[SiteAiRuns::class] = new PluginSiteAiRuns($code, $long || $httpSeconds !== null);
+            }
         }
 
         if (in_array(Capability::NoticesSend->value, $capabilities, true)) {

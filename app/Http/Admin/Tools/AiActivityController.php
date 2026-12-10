@@ -37,6 +37,7 @@ final class AiActivityController extends Controller
         $task = self::task($request);
         $month = self::month($request);
         $plugin = self::plugin($request);
+        $runs = $request->boolean('runs');
         $id = $request->string('row')->toString();
 
         // A row's ID is 26 lower-case letters and digits (I-418); anything else is no address of ours.
@@ -52,7 +53,7 @@ final class AiActivityController extends Controller
         $page = null;
 
         // One read serves the rows and both cursors, and none when only the drawer is asked for again.
-        $read = function () use (&$page, $list, $request, $person, $task, $month, $plugin): array {
+        $read = function () use (&$page, $list, $request, $person, $task, $month, $plugin, $runs): array {
             return $page ??= $list->page(new AiActivityRequest(
                 person: $person,
                 task: $task,
@@ -61,6 +62,7 @@ final class AiActivityController extends Controller
                 before: self::optional($request, 'before'),
                 perPage: (int) PreferencesFor::user($request->user())['lists.per_page'],
                 plugin: $plugin,
+                runsOnly: $runs,
             ));
         };
 
@@ -71,7 +73,7 @@ final class AiActivityController extends Controller
             'from' => fn (): ?int => $read()['from'],
             'to' => fn (): ?int => $read()['to'],
             'total' => fn (): ?int => $read()['total'],
-            'filters' => fn (): array => ['person' => $person, 'task' => $task, 'month' => $month === null ? null : substr($month, 0, 7), 'plugin' => $plugin],
+            'filters' => fn (): array => ['person' => $person, 'task' => $task, 'month' => $month === null ? null : substr($month, 0, 7), 'plugin' => $plugin, 'runs' => $runs],
             'people' => fn (): array => $filters->people($person),
             'tasks' => fn (): array => $filters->tasks($task),
             'months' => fn (): array => $filters->months($month),

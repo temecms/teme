@@ -170,7 +170,7 @@
 | `contributes.aiTasks[].id` | string | yes | The task's id, as SiteAi::ask() names it. | ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$ |
 | `contributes.aiTasks[].label` | string | yes | The task's name in the consent and on Settings › AI. |  |
 | `contributes.aiTasks[].description` | string | no | What the task does. |  |
-| `contributes.aiTasks[].needs` | array | yes | What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. embeddings (since 1.19.0) lets the plugin turn texts into vectors through SiteEmbeddings, or find items near a text through SiteMeaning. | "text", "images-in", "structured-output", "web-search", "embeddings" |
+| `contributes.aiTasks[].needs` | array | yes | What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. embeddings (since 1.19.0) lets the plugin turn texts into vectors through SiteEmbeddings, or find items near a text through SiteMeaning. tools (since 1.24.0) lets the plugin run the task with Teme's own tools through SiteAiRuns, never SiteAi: the model may search and read the site's items as the person using the plugin and propose changes that person must approve; the task needs text and nothing else but tools. | "text", "images-in", "structured-output", "web-search", "embeddings", "tools" |
 | `contributes.aiTasks[].sends` | enum | yes | What it sends: only what the plugin writes itself, published text, or an item's unpublished text. | "brief", "published", "draft" |
 | `contributes.aiTasks[].maxOutputTokens` | integer | yes | The most tokens one answer may hold. |  |
 | `contributes.aiTasks[].maxSearches` | integer | no | The most web searches one request may run, only for a task that needs web-search. 5 when left out. |  |
@@ -249,6 +249,7 @@
 | `contributes.pages[].entry` | string | yes | The built script inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.js$ |
 | `contributes.pages[].style` | string | no | The built stylesheet inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |
 | `contributes.pages[].permission` | string | no | The permission a person needs to open the page. Defaults to plugins.manage. | ^[a-z][a-z0-9_.-]{1,63}$ |
+| `contributes.pages[].proposals` | boolean | no | True to have Teme draw the approval block for this plugin's AI proposals beside the page, so the page doesn't. |  |
 | `contributes.styles` | array | no | Built stylesheets, one per card or page insertion. Linked only on a page that draws that output, in the plugins cascade layer. |  |
 | `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id>, insertion:<id>, insertions for every insertion the plugin draws, or group:<name> for the insertions it puts in that group in code (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions\|group:[a-z][a-z0-9-]{1,40})$ |
 | `contributes.styles[].file` | string | yes | A .css file inside the plugin's package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |

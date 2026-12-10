@@ -1222,10 +1222,11 @@
                                         "images-in",
                                         "structured-output",
                                         "web-search",
-                                        "embeddings"
+                                        "embeddings",
+                                        "tools"
                                     ]
                                 },
-                                "description": "What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. embeddings (since 1.19.0) lets the plugin turn texts into vectors through SiteEmbeddings, or find items near a text through SiteMeaning."
+                                "description": "What a model must be able to do for this task. web-search lets the AI service search the web inside a long job's request, and asks the administrator again when an update adds it. embeddings (since 1.19.0) lets the plugin turn texts into vectors through SiteEmbeddings, or find items near a text through SiteMeaning. tools (since 1.24.0) lets the plugin run the task with Teme's own tools through SiteAiRuns, never SiteAi: the model may search and read the site's items as the person using the plugin and propose changes that person must approve; the task needs text and nothing else but tools."
                             },
                             "sends": {
                                 "enum": ["brief", "published", "draft"],
@@ -1781,6 +1782,10 @@
                                 "type": "string",
                                 "pattern": "^[a-z][a-z0-9_.-]{1,63}$",
                                 "description": "The permission a person needs to open the page. Defaults to plugins.manage."
+                            },
+                            "proposals": {
+                                "type": "boolean",
+                                "description": "True to have Teme draw the approval block for this plugin's AI proposals beside the page, so the page doesn't."
                             }
                         }
                     }

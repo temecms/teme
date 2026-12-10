@@ -195,6 +195,7 @@ final class CreateDraft extends BaseOperation
             (string) $input->actorId(),
             $language,
             via: $input->via,
+            origin: $input->kind === 'ai' ? 'ai' : 'human',
         );
     }
 
@@ -283,8 +284,9 @@ final class CreateDraft extends BaseOperation
      * @param  string|null  $sourceRevisionId  the revision a translation was copied from, kept on its first revision
      * @param  string|null  $actorId  the person it is written for, or null when the site itself writes it, as for a visitor's submission
      * @param  string|null  $via  the plugin code that wrote this revision, or null for a person
+     * @param  string  $origin  `human`, or `ai` for a draft the assistant wrote that a person used
      */
-    public static function start(string $type, string $slug, string $title, array $document, array $fields, array $terms, ?string $actorId, ?string $language = null, ?string $group = null, ?string $sourceRevisionId = null, ?string $via = null): Content
+    public static function start(string $type, string $slug, string $title, array $document, array $fields, array $terms, ?string $actorId, ?string $language = null, ?string $group = null, ?string $sourceRevisionId = null, ?string $via = null, string $origin = 'human'): Content
     {
         $content = Content::create([
             'type' => $type,
@@ -310,7 +312,7 @@ final class CreateDraft extends BaseOperation
             'fields' => $fields,
             'title' => $title,
             'author_id' => $actorId,
-            'origin' => 'human',
+            'origin' => $origin,
             'terms' => array_values(array_unique($terms)),
             'source_revision_id' => $sourceRevisionId,
             'via' => $via,

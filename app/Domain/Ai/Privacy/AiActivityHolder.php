@@ -2,8 +2,10 @@
 
 /**
  * The record of a person's AI requests: what was asked for and its figures,
- * never a prompt or an answer, which aren't kept. Exported, and kept on
- * erasure, since it is unlinked when the account is deleted.
+ * never a prompt or an answer, which aren't kept, and the proposals a run
+ * made for them, with no text. Exported, and kept on erasure, since it is
+ * unlinked when the account is deleted, but for the proposals, which hold
+ * words and which erasure deletes.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -42,6 +44,14 @@ final class AiActivityHolder implements PersonalDataHolder
             return new ExportPage([], true);
         }
 
+        $total = DB::table('ai_activity')->where('user_id', (int) $subject->accountId)->count();
+        $activityPages = max(1, (int) ceil($total / self::EXPORT_PAGE));
+
+        // After the requests, the proposals a run made for the person, figures only.
+        if ($page > $activityPages) {
+            return $this->proposals((int) $subject->accountId, $page - $activityPages);
+        }
+
         $rows = DB::table('ai_activity')
             ->where('user_id', (int) $subject->accountId)
             ->orderBy('id')
@@ -66,14 +76,63 @@ final class AiActivityHolder implements PersonalDataHolder
             $groups[] = new ExportGroup(__('AI request'), array_filter($values, fn (string $value): bool => $value !== ''));
         }
 
+        $last = $rows->count() <= self::EXPORT_PAGE;
+
+        return new ExportPage($groups, $last && ! DB::table('ai_proposals')->where('user_id', (int) $subject->accountId)->exists());
+    }
+
+    private function proposals(int $userId, int $page): ExportPage
+    {
+        $rows = DB::table('ai_proposals')
+            ->where('user_id', $userId)
+            ->orderBy('id')
+            ->offset(($page - 1) * self::EXPORT_PAGE)
+            ->limit(self::EXPORT_PAGE + 1)
+            ->get(['plugin', 'kind', 'content_type', 'state', 'created_at', 'settled_at', 'undone_at']);
+
+        $groups = [];
+
+        foreach ($rows->take(self::EXPORT_PAGE) as $row) {
+            $values = [
+                __('Plugin') => (string) $row->plugin,
+                __('Kind') => (string) $row->kind,
+                __('Type') => (string) $row->content_type,
+                __('State') => (string) $row->state,
+                __('Date') => CarbonImmutable::parse((string) $row->created_at)->toIso8601String(),
+            ];
+
+            if ($row->settled_at !== null) {
+                $values[__('Settled')] = CarbonImmutable::parse((string) $row->settled_at)->toIso8601String();
+            }
+
+            if ($row->undone_at !== null) {
+                $values[__('Undone')] = CarbonImmutable::parse((string) $row->undone_at)->toIso8601String();
+            }
+
+            $groups[] = new ExportGroup(__('AI proposal'), $values);
+        }
+
         return new ExportPage($groups, $rows->count() <= self::EXPORT_PAGE);
     }
 
     public function erase(PersonalDataSubject $subject, int $page): ErasePage
     {
-        $kept = $subject->accountId === null ? 0 : DB::table('ai_activity')->where('user_id', (int) $subject->accountId)->count();
+        if ($subject->accountId === null) {
+            return new ErasePage(0, 0, [], true);
+        }
 
-        return new ErasePage(0, $kept, $kept === 0 ? [] : [__('This is unlinked from the account when the account is deleted.')], true);
+        $userId = (int) $subject->accountId;
+        $kept = DB::table('ai_activity')->where('user_id', $userId)->count();
+        $notes = $kept === 0 ? [] : [__('This is unlinked from the account when the account is deleted.')];
+
+        // A proposal holds words (its text, and its title in the summary), so every one of them is deleted, whatever its state.
+        $deleted = DB::table('ai_proposals')->where('user_id', $userId)->delete();
+
+        if ($deleted > 0) {
+            $notes[] = __('The proposals AI made for this account are deleted.');
+        }
+
+        return new ErasePage($deleted, $kept, $notes, true);
     }
 
     /**

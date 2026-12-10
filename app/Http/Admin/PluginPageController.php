@@ -64,6 +64,7 @@ final class PluginPageController
                 'script' => $found['script'],
                 'style' => $found['style'],
                 'actUrl' => '/admin/plugin/'.$code.'/page/'.$page.'/actions/',
+                'proposals' => $found['proposals'],
             ],
             'data' => $data,
             'failed' => $failed,

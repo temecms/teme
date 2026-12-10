@@ -22,5 +22,7 @@ final readonly class AiActivityRequest
         public ?string $before = null,
         public int $perPage = 50,
         public ?string $plugin = null,
+        /** Only runs with tools: the rows that took rounds. */
+        public bool $runsOnly = false,
     ) {}
 }

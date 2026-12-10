@@ -57,6 +57,16 @@ final readonly class AiPrompt
     }
 
     /**
+     * One field in its own element, its < and > written as entities.
+     *
+     * @since 1.24.0
+     */
+    public static function fence(string $name, string $value): string
+    {
+        return '<input name="'.$name.'">'.str_replace(['<', '>'], ['&lt;', '&gt;'], $value).'</input>';
+    }
+
+    /**
      * The messages a model is sent: the system message, then one user message
      * holding every field in its own element, in the order given. A field's
      * < and > are written as entities, so no text can close its element or
@@ -76,7 +86,7 @@ final readonly class AiPrompt
                 throw new InvalidArgumentException("An AI prompt's field name [{$name}] isn't one: lower-case letters and underscores.");
             }
 
-            $parts[] = '<input name="'.$name.'">'.str_replace(['<', '>'], ['&lt;', '&gt;'], $value).'</input>';
+            $parts[] = self::fence((string) $name, $value);
         }
 
         return [AiMessage::system($this->system()), AiMessage::user(implode("\n", $parts))];

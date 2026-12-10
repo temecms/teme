@@ -1,5 +1,5 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { Download, WandSparkles } from 'lucide-react';
+import { Download, RefreshCw, WandSparkles } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
@@ -14,12 +14,15 @@ import {
     OutcomeBadge,
 } from '@/components/tools/ai-activity-details';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { Progress } from '@/components/ui/progress';
 import { SelectField } from '@/components/ui/select-field';
 import { SoonTag } from '@/components/ui/soon-tag';
+import { StatusPill } from '@/components/ui/status-pill';
 import {
     costWords,
     formatCost,
@@ -34,6 +37,8 @@ import { index } from '@/routes/tools/ai-activity';
 import type {
     AiActivityPage,
     AiActivityRow,
+    AiRunLine,
+    AiRunSummary,
     AiMonthSummary,
     AiPluginMonth,
 } from '@/types';
@@ -304,6 +309,120 @@ function ByPlugin({
     );
 }
 
+/** What a run looked at: up to two items, how many more, and how many it read in all; or that it only searched. */
+function RunItems({ run }: { run: AiRunSummary }) {
+    if (run.items.length === 0) {
+        return <span className="text-ink-2">{__('Search results only')}</span>;
+    }
+
+    return (
+        <>
+            {run.items.map((item) => (
+                <span key={item.id} className="block">
+                    {item.title === null || item.title === ''
+                        ? __('Untitled')
+                        : item.title}
+                </span>
+            ))}
+            {run.moreItems > 0 && (
+                <span className="text-ink-2 text-caption block">
+                    {__('and :count more · :looked items it looked at', {
+                        count: run.moreItems,
+                        looked: run.looked,
+                    })}
+                </span>
+            )}
+        </>
+    );
+}
+
+/** How a run ended, and the limit it hit when it did not finish. */
+function RunResult({ run }: { run: AiRunSummary }) {
+    const stopped =
+        run.stop === 'limit' || run.stop === 'time' || run.stop === 'budget';
+
+    return (
+        <>
+            <StatusPill tone={stopped ? 'warn' : 'ok'}>
+                {stopped ? __('Stopped') : __('Finished')}
+            </StatusPill>
+            {stopped && (
+                <span className="text-ink-2 text-caption mt-1 block">
+                    {run.stop === 'limit'
+                        ? __('At the :count-round limit', { count: run.max })
+                        : run.stop === 'time'
+                          ? __('It ran out of time')
+                          : __('The budget ran out')}
+                </span>
+            )}
+        </>
+    );
+}
+
+/** One line under a run's result for each proposal it made, with a dot in the colour of its state. */
+function RunLines({ run }: { run: AiRunSummary }) {
+    return (
+        <>
+            {run.lines.map((line, index) => {
+                const words =
+                    line.state === 'refused'
+                        ? { label: __('Proposal refused'), tone: 'danger' }
+                        : proposalDot(line.state);
+
+                return (
+                    <span
+                        key={index}
+                        className="text-small mt-1 flex items-center gap-2"
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={`size-2 shrink-0 rounded-full ${DOTS[words.tone] ?? 'bg-neutral-dot'}`}
+                        />
+                        <span>
+                            {words.label}
+                            {line.title !== null && line.title !== '' && (
+                                <span className="text-ink-2">
+                                    {' · '}
+                                    {line.title}
+                                </span>
+                            )}
+                        </span>
+                    </span>
+                );
+            })}
+        </>
+    );
+}
+
+const DOTS: Record<string, string> = {
+    info: 'bg-info',
+    ok: 'bg-ok',
+    warn: 'bg-warn',
+    danger: 'bg-danger',
+    neutral: 'bg-neutral-dot',
+};
+
+/** The word and tone of a proposal line's state in the list. */
+function proposalDot(state: AiRunLine['state']): {
+    label: string;
+    tone: string;
+} {
+    switch (state) {
+        case 'waiting':
+            return { label: __('Proposal waiting'), tone: 'info' };
+        case 'used':
+            return { label: __('Proposal used'), tone: 'ok' };
+        case 'discarded':
+            return { label: __('Proposal discarded'), tone: 'neutral' };
+        case 'stale':
+            return { label: __('Proposal out of date'), tone: 'warn' };
+        case 'expired':
+            return { label: __('Proposal expired'), tone: 'neutral' };
+        default:
+            return { label: __('Proposal refused'), tone: 'danger' };
+    }
+}
+
 /**
  * Tools › AI activity (I-1307): every AI request in the record, newest first,
  * a page at a time, narrowed by person, task and month, with the month's
@@ -340,19 +459,21 @@ export default function AiActivity(page: AiActivityPage) {
         filters.person !== null ||
         filters.task !== null ||
         filters.month !== null ||
-        filters.plugin !== null;
+        filters.plugin !== null ||
+        filters.runs;
     const keep: Record<string, string> = {
         ...(filters.person === null ? {} : { person: String(filters.person) }),
         ...(filters.task === null ? {} : { task: filters.task }),
         ...(filters.month === null ? {} : { month: filters.month }),
         ...(filters.plugin === null ? {} : { plugin: filters.plugin }),
+        ...(filters.runs ? { runs: '1' } : {}),
     };
     // Teme only is no choice until a plugin has asked.
     const askedBy = plugins.length > 1 || filters.plugin !== null;
 
     // A filter starts a list afresh: no cursor, no drawer.
     const filter = (
-        name: 'person' | 'task' | 'month' | 'plugin',
+        name: 'person' | 'task' | 'month' | 'plugin' | 'runs',
         value: string,
     ) => {
         const query: Record<string, string> = { ...keep };
@@ -413,6 +534,18 @@ export default function AiActivity(page: AiActivityPage) {
             cell: (row) => (
                 <>
                     {row.task.label}
+                    {row.run !== null && (
+                        <span
+                            className="text-ink-2 text-caption flex items-center gap-2"
+                            data-test={`ai-row-run-${row.id}`}
+                        >
+                            <RefreshCw aria-hidden="true" className="size-3" />
+                            {__(':rounds rounds · :tools tools', {
+                                rounds: row.run.rounds,
+                                tools: row.run.tools,
+                            })}
+                        </span>
+                    )}
                     {row.plugin !== null && (
                         <span
                             className="block"
@@ -433,7 +566,12 @@ export default function AiActivity(page: AiActivityPage) {
             id: 'on',
             owner: 'core',
             header: __('On'),
-            cell: (row) => <AiSubject subject={row.subject} />,
+            cell: (row) =>
+                row.run === null ? (
+                    <AiSubject subject={row.subject} />
+                ) : (
+                    <RunItems run={row.run} />
+                ),
         },
         {
             id: 'result',
@@ -441,12 +579,17 @@ export default function AiActivity(page: AiActivityPage) {
             header: __('Result'),
             cell: (row) => (
                 <>
-                    <OutcomeBadge outcome={row.outcome} />
+                    {row.run !== null && row.outcome.key !== 'failed' ? (
+                        <RunResult run={row.run} />
+                    ) : (
+                        <OutcomeBadge outcome={row.outcome} />
+                    )}
                     {row.why !== null && (
                         <span className="text-ink-2 text-caption mt-1 block max-w-64 whitespace-normal">
                             {row.why}
                         </span>
                     )}
+                    {row.run !== null && <RunLines run={row.run} />}
                 </>
             ),
         },
@@ -621,6 +764,19 @@ export default function AiActivity(page: AiActivityPage) {
                         className="w-44"
                         onValueChange={(next) => filter('month', next)}
                     />
+                    <div className="flex items-center gap-2">
+                        <Checkbox
+                            id="ai-runs"
+                            checked={filters.runs}
+                            data-test="ai-runs-filter"
+                            onCheckedChange={(next) =>
+                                filter('runs', next === true ? '1' : '')
+                            }
+                        />
+                        <Label htmlFor="ai-runs" className="text-small">
+                            {__('Runs with tools only')}
+                        </Label>
+                    </div>
                     {filtered && (
                         <Button variant="ghost" asChild>
                             <Link href={index().url}>

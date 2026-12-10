@@ -311,9 +311,14 @@ final readonly class PluginWords
      *
      * @since 1.0.0
      * @since 1.11.0 Says when the task searches the web.
+     * @since 1.24.0 Says when the task runs with tools, naming the plugin.
      */
-    public static function aiTask(DeclaredAiTask $task): string
+    public static function aiTask(DeclaredAiTask $task, string $plugin = ''): string
     {
+        if ($task->runs()) {
+            return __('Let AI look through your site’s posts, pages and categories for the person using :plugin, and propose changes that person must approve.', ['plugin' => $plugin === '' ? $task->label : $plugin]);
+        }
+
         if ($task->searches()) {
             return $task->sends === 'draft'
                 ? __(':label: sends :what, and lets the AI service search the web. The service picks its search words from what the task sends, so a search may quote a draft.', ['label' => $task->label, 'what' => self::aiSends($task->sends)])

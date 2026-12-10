@@ -7,7 +7,8 @@
  * under the queue worker's 60 seconds (I-320); a long request, made only
  * inside a long job whose worker allows 1,800, may wait up to 600. A request
  * may let the service search the web up to a number of times, only as a long
- * request (issue 862).
+ * request (issue 862). A run with tools carries its session: the model may
+ * call the session's tools for several rounds, only as a long request.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -18,6 +19,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Ai;
 
+use App\Domain\Ai\Agent\RunSession;
 use InvalidArgumentException;
 
 final readonly class AiRequest
@@ -46,6 +48,8 @@ final readonly class AiRequest
         public ?array $schema = null,
         public bool $long = false,
         public int $maxSearches = 0,
+        /** @since 1.24.0 */
+        public ?RunSession $run = null,
     ) {
         if (trim($model) === '') {
             throw new InvalidArgumentException('An AI request\'s model needs a name.');
@@ -69,6 +73,10 @@ final readonly class AiRequest
 
         if ($schema !== null && ($schema['type'] ?? null) !== 'object') {
             throw new InvalidArgumentException('An AI request\'s schema must describe an object.');
+        }
+
+        if ($run !== null && (! $long || $schema !== null || $maxSearches > 0 || $images !== [])) {
+            throw new InvalidArgumentException('A run with tools is a long request with no schema, no images and no web search.');
         }
 
         if ($maxSearches < 0 || $maxSearches > 20 || ($maxSearches > 0 && ! $long)) {
