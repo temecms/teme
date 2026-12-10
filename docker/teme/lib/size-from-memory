@@ -2,7 +2,9 @@
 # can hold, for whichever of PHP_FPM_PM_MAX_CHILDREN and TEME_QUEUE_WORKERS
 # isn't set (docs/guides/operators/sizing.md). Sourced, never run: the start
 # step (teme-entrypoint) and queue-workers read the functions below. A value
-# that is set always wins, and with no limit the base image's own default stays.
+# that is set always wins, and with no limit the base image's default (20)
+# stays. Teme's image clears the base image's own PHP_FPM_PM_MAX_CHILDREN, so
+# empty here means no one chose: an empty value never reaches PHP-FPM.
 #
 # The figures are the sizing guide's, not yet measured on a real server:
 # the same ones teme:doctor checks a set value against.
@@ -15,6 +17,8 @@ TEME_RESERVE_MIB=128
 TEME_PHP_WORKER_MIB=80
 TEME_PHP_WORKERS_MIN=2
 TEME_PHP_WORKERS_MAX=32
+# The base image's own PHP_FPM_PM_MAX_CHILDREN, which Teme's image clears.
+TEME_PHP_WORKERS_DEFAULT=20
 # MiB one default-queue worker may use before it restarts itself (--memory=512).
 TEME_QUEUE_WORKER_MIB=512
 TEME_QUEUE_WORKERS_MAX=8
@@ -43,10 +47,22 @@ teme_memory_limit_mib() {
     return 1
 }
 
-# Sets PHP_FPM_PM_MAX_CHILDREN from the limit when it isn't set, and says so.
+# Sets PHP_FPM_PM_MAX_CHILDREN to the base image's default when it isn't set:
+# for a container with no limit, and one that runs every role.
+teme_php_workers_default() {
+    [ -n "${PHP_FPM_PM_MAX_CHILDREN:-}" ] && return 0
+    PHP_FPM_PM_MAX_CHILDREN="$TEME_PHP_WORKERS_DEFAULT"
+    export PHP_FPM_PM_MAX_CHILDREN
+}
+
+# Sets PHP_FPM_PM_MAX_CHILDREN from the limit when it isn't set, and says so;
+# with no limit, the default.
 teme_size_php_workers() {
     [ -n "${PHP_FPM_PM_MAX_CHILDREN:-}" ] && return 0
-    teme_limit="$(teme_memory_limit_mib)" || return 0
+    teme_limit="$(teme_memory_limit_mib)" || {
+        teme_php_workers_default
+        return 0
+    }
 
     teme_argon="${ARGON_MEMORY:-65536}"
     case "$teme_argon" in

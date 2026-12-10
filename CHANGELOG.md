@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.23.2] — 2026-12-10
+
+A fix for the PHP workers the image starts. The contracts stay at 1.23.0.
+
+### Fixed
+
+- **PHP workers follow the container's memory.** In 1.23.1 the image was meant to work out web's PHP workers from its memory limit, but the base image's own setting of 20 counted as a value you had set, so every install started 20 workers whatever its memory. The image now sizes them from the limit (6 in 1 GB) and says so in its log; with no memory limit it starts 20, and a value you set for `PHP_FPM_PM_MAX_CHILDREN` still wins. An empty value counts as not set (#1073).
+
 ## [1.23.1] — 2026-12-10
 
 Fixes for running Teme: the version it reports, the PHP workers it starts, and a confirmation for plugin buttons. The contracts stay at 1.23.0.

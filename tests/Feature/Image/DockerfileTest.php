@@ -172,6 +172,8 @@ it('sets the production environment every role starts from', function (string $n
     ['HEALTHCHECK_PATH', '/up'],
     ['PHP_OPCACHE_ENABLE', '1'],
     ['PHP_OPCACHE_VALIDATE_TIMESTAMPS', '0'],
+    // The base image's own 20, cleared so the start step sizes web's workers (#1073).
+    ['PHP_FPM_PM_MAX_CHILDREN', ''],
 ]);
 
 it('never migrates as a container starts, and runs none of serversideup\'s Laravel steps', function (): void {

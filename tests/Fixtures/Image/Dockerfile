@@ -30,6 +30,8 @@ RUN mkdir -p /run/aio-secrets && echo file-user > /run/aio-secrets/db_username &
 WORKDIR /var/www/html
 ENV APP_ENV=production AUTORUN_ENABLED=false SHOW_WELCOME_MESSAGE=false HEALTHCHECK_PATH=/up \
     APP_CONFIG_CACHE=/var/www/html/storage/framework/cache/config.php
+# As the Dockerfile does: the base image's own PHP_FPM_PM_MAX_CHILDREN cleared (#1073).
+ENV PHP_FPM_PM_MAX_CHILDREN=""
 ENTRYPOINT ["teme-entrypoint"]
 CMD ["/init"]
 STOPSIGNAL SIGTERM
