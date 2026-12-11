@@ -133,7 +133,10 @@ final readonly class ImportAnalysis
      */
     private static function ofFile(FileReader $reader): SiteAnalysis
     {
-        return SiteAnalysis::fromReport($reader->report(), claimedMeta: PluginLeftovers::claimedByPlugins());
+        // A reader's file names its taxonomies as the terms step reads them: by WordPress's name, else by Teme's key.
+        $fromReader = DB::table('import_files')->where('id', $reader->fileId)->whereNotNull('reader')->exists();
+
+        return SiteAnalysis::fromReport($reader->report(), claimedMeta: PluginLeftovers::claimedByPlugins(), reader: $fromReader);
     }
 
     /**

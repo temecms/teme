@@ -244,15 +244,7 @@ final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
      */
     private function taxonomyFor(string $name, bool $reader): ?Taxonomy
     {
-        foreach ($this->taxonomies->all() as $taxonomy) {
-            $known = $reader ? ($taxonomy->wordpress ?? $taxonomy->key) : $taxonomy->wordpress;
-
-            if ($name !== '' && $known === $name) {
-                return $taxonomy;
-            }
-        }
-
-        return null;
+        return $this->taxonomies->forWordpress($name, $reader);
     }
 
     /**
