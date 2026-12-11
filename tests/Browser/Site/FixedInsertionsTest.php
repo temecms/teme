@@ -55,8 +55,8 @@ it('fixes a bar to the bottom that closes and stays closed on the next page in t
     $page->assertScript("getComputedStyle(document.querySelector('[data-teme-fixed=\"billboard.bar\"]')).position === 'fixed'")
         ->assertScript("Math.round(document.querySelector('[data-teme-fixed=\"billboard.bar\"]').getBoundingClientRect().bottom) === window.innerHeight")
         ->assertScript("getComputedStyle(document.querySelector('[data-teme-fixed=\"billboard.rail\"]')).display !== 'none'")
-        ->assertScript('parseFloat(getComputedStyle(document.body).paddingBlockEnd) > 0')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('parseFloat(getComputedStyle(document.body).paddingBlockEnd) > 0');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->click('[data-teme-fixed="billboard.bar"] [data-teme-fixed-close]')
         ->assertScript("document.querySelector('[data-teme-fixed=\"billboard.bar\"]') === null")
@@ -69,9 +69,9 @@ it('fixes a bar to the bottom that closes and stays closed on the next page in t
 });
 
 it('hides the rail on a phone and keeps the bar', function (): void {
-    visit('/')->resize(375, 812)
+    $page = visit('/')->resize(375, 812)
         ->assertScript("getComputedStyle(document.querySelector('[data-teme-fixed=\"billboard.rail\"]')).display === 'none'")
         ->assertScript("getComputedStyle(document.querySelector('[data-teme-fixed=\"billboard.bar\"]')).display !== 'none'")
-        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    cmNoAccessibilityIssues($page, 3);
 });

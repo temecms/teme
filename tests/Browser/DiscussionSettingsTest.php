@@ -36,8 +36,8 @@ it('passes axe on Settings › Discussion, every target 24 pixels or more, in th
     $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/discussion')
         ->assertSee('Comments on this site')
-        ->assertSee('Privacy')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Privacy');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

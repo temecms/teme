@@ -142,7 +142,7 @@ it('places Featured posts and Custom HTML after the article, asks for the passwo
 
     expect($shown)->toBe(['after' => true, 'listed' => 3, 'code' => 'Fresh bread at the harbour bakery', 'ran' => true])
         ->and(($this->blocked)($article))->toBe([]);
-    $article->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($article, 3);
     cmNoJavaScriptErrors($article);
 });
 

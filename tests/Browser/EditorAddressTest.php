@@ -51,8 +51,8 @@ it('opens the Address popover headed with close and copy, and keeps a typed addr
         ->assertSee("The last part of this post's address.")
         ->assertPresent('[data-test="address-close"]')
         ->assertPresent('[data-test="address-copy"]')
-        ->assertDontSee('Change address')
-        ->assertNoAccessibilityIssues(3);
+        ->assertDontSee('Change address');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->type('[data-test="editor-slug"]', 'harbour-2026')
         ->keys('[data-test="editor-slug"]', 'Enter');
@@ -97,5 +97,5 @@ it('gives an emptied address the title\'s on Save draft, then nothing is pending
     cmWaitUntil($page, 'document.querySelector(\'[data-test="editor-address"]\')?.innerText.includes(\'harbour-news\') === true');
     $page->click('[data-slot="sidebar"] a[href$="/admin/posts"]');
     cmWaitUntil($page, '!location.pathname.endsWith(\'/edit\') && document.querySelector(\'[data-test="leave-dialog"]\') === null');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
