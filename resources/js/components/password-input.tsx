@@ -102,8 +102,8 @@ export default function PasswordInput({
                     data-test="password-count"
                     aria-live="polite"
                     className={cn(
-                        'text-small mt-1.5 empty:hidden',
-                        tooShort ? 'text-danger' : 'text-ink-3',
+                        'text-small mt-2 empty:hidden',
+                        tooShort ? 'text-danger-ink' : 'text-ink-3',
                     )}
                 >
                     {typed > 0
