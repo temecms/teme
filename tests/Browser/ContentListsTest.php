@@ -254,3 +254,35 @@ it('passes axe on the posts list with its language marks, at 1440 and 375, in bo
         ->and($page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)'))->toBe(0);
     cmNoJavaScriptErrors($page);
 })->with(['light', 'dark'])->with([1440, 375]);
+
+it('keeps Columns and the list/tree switch at the right end of the filter row at 1440 when the filters wrap (issue 672)', function (string $type): void {
+    $tag = taxonomyTerm('tag', 'Harbour');
+    typesDraft($this->editor, 'post', 'Tagged news', [$this->roads->id, $tag->id]);
+    typesDraft($this->editor, 'page', 'About us');
+
+    // Every filter on at once, tags included, so they fill the row and wrap.
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), "/admin/{$type}?search=a&author={$this->editor->id}&tag={$tag->id}&category={$this->roads->id}");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"columns\"]') !== null");
+
+    $rect = "document.querySelector('[data-test=\"list-filters\"]').getBoundingClientRect()";
+    $page->assertScript("Math.abs({$rect}.right - document.querySelector('[data-test=\"columns\"]').getBoundingClientRect().right) < 2");
+
+    if ($type === 'posts') {
+        // The filters did wrap: Clear filters sits on a second line, below the search.
+        $page->assertScript("document.querySelector('[data-test=\"clear-filters\"]').getBoundingClientRect().top > document.querySelector('[data-test=\"list-filters\"] form').getBoundingClientRect().top + 10");
+    } else {
+        $page->assertScript("document.querySelector('[data-test=\"list-tree-switch\"]').getBoundingClientRect().right <= document.querySelector('[data-test=\"columns\"]').getBoundingClientRect().left");
+    }
+
+    cmNoJavaScriptErrors($page);
+})->with(['posts', 'pages']);
+
+it('does not show Columns on an empty list (issue 672)', function (): void {
+    Content::query()->forceDelete();
+
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/posts');
+    cmWaitUntil($page, "document.body.innerText.includes('No posts here yet')");
+
+    $page->assertScript("document.querySelector('[data-test=\"columns\"]') === null");
+    cmNoJavaScriptErrors($page);
+});

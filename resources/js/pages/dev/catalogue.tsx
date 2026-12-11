@@ -369,6 +369,7 @@ function MediaPickerDemo() {
                                 caller: each.caller,
                                 multi: each.multi ?? false,
                                 action: each.action,
+                                uploadedFor: { id: 'demo', noun: __('post') },
                                 onInsert: (ids) => setChosen(ids),
                                 onClose: () => setClosed((count) => count + 1),
                             })
