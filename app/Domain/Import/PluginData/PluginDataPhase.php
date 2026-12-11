@@ -60,9 +60,28 @@ final readonly class PluginDataPhase implements ListPhase
 
     public function lists(ImportContext $context): array
     {
-        // An export file has none of this (docs/architecture/import.md).
+        // An export file holds each post's meta but no options, people's meta or terms' meta (docs/architecture/import.md).
         if ($context->readsFile()) {
-            return [];
+            // A plugin's reader keeps no post meta rows: it has none of this either.
+            if (PluginDataLists::readsWithReader((string) $context->fileId)) {
+                return [];
+            }
+
+            $lists = [];
+
+            foreach ($this->imports->all() as $import) {
+                // A file read without a plugin's keys has nothing true to hand it: PluginOptionsStep says so.
+                if (PluginDataLists::notKept((string) $context->fileId, $import) !== []) {
+                    continue;
+                }
+
+                array_push($lists, ...array_filter(
+                    PluginDataLists::of($import),
+                    fn (ImportList $list): bool => PluginDataLists::kindOf($list) === WordPressRecord::POST && ! in_array($list->query['type'] ?? null, PluginDataLists::FILE_UNREAD_TYPES, true),
+                ));
+            }
+
+            return $lists;
         }
 
         if (! PluginDataLists::answered($context->sourceId)) {
@@ -120,6 +139,12 @@ final readonly class PluginDataPhase implements ListPhase
         };
         $objects = is_array($item['objects'] ?? null) ? array_values(array_intersect(array_filter($item['objects'], is_string(...)), $declared)) : [];
 
-        return $objects === [] ? $result : $result->withWarning(PluginRecordMessages::objects($import, $objects));
+        $unreadable = is_array($item['unreadable'] ?? null) ? array_values(array_intersect(array_filter($item['unreadable'], is_string(...)), $declared)) : [];
+
+        if ($objects !== []) {
+            $result = $result->withWarning(PluginRecordMessages::objects($import, $objects));
+        }
+
+        return $unreadable === [] ? $result : $result->withWarning(PluginRecordMessages::unreadable($import, $unreadable));
     }
 }

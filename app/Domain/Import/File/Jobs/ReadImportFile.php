@@ -30,6 +30,7 @@ use App\Domain\Import\Operations\Input\ResolveImportReaderRowsInput;
 use App\Domain\Import\Operations\RecordImportFileRows;
 use App\Domain\Import\Operations\RefuseImportFile;
 use App\Domain\Import\Operations\ResolveImportReaderRows;
+use App\Domain\Import\PluginData\PluginDataLists;
 use App\Domain\Import\Reader\ReaderRows;
 use App\Domain\Import\Reader\ReaderSite;
 use App\Domain\Languages\SiteLanguages;
@@ -106,11 +107,13 @@ final class ReadImportFile implements ShouldQueue
             $facts = ['siteAddress' => ChannelRows::siteAddress($channel), 'version' => $channel['version'], 'madeAt' => $channel['pubDate']];
             [$authors, $terms, $lowest] = $this->readSoFar($file->id);
             $start = ChannelRows::read($channel, $authors, $terms, $lowest);
-            $reader = new ItemRows($start['lookups'], $this->blocks(), (string) parse_url((string) $facts['siteAddress'], PHP_URL_HOST));
-
             $from = $file->read_items;
+            // The keys are those of the first part, so a plugin enabled while the file is read doesn't leave it half kept.
+            $declared = $from === 0 ? PluginDataLists::declaredPostMeta() : PluginDataLists::keptFor($file->id) ?? [];
+            $reader = new ItemRows($start['lookups'], $this->blocks(), (string) parse_url((string) $facts['siteAddress'], PHP_URL_HOST), $declared);
+
             $at = $from;
-            $rows = $from === 0 ? $start['rows'] : [];
+            $rows = $from === 0 ? [...$start['rows'], ['list' => ItemRows::PLUGIN_META, 'id' => 0, 'payload' => ['declared' => (object) $declared]]] : [];
             $counted = self::noFacts();
             $bytes = 0;
 
