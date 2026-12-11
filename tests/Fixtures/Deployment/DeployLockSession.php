@@ -20,13 +20,16 @@ final class DeployLockSession
     private const string NAME = 'deploy_lock_session';
 
     /**
-     * Takes the deploy lock, as a deploy in another process holds it.
+     * Takes the deploy lock, as a deploy in another process holds it, or
+     * as $as names (DeployLock::RESTORE) a restore does.
      */
-    public static function hold(): void
+    public static function hold(string $as = DeployLock::DEPLOY): void
     {
         if (! (bool) self::connection()->selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS taken', [DeployLock::KEY])->taken) {
             throw new RuntimeException('Another session already holds the deploy lock.');
         }
+
+        self::connection()->select("SELECT set_config('application_name', ?, false)", [$as]);
     }
 
     /**

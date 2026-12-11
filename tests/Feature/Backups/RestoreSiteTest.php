@@ -365,6 +365,54 @@ it('refuses while teme:deploy holds the deploy lock, before anything is written'
         ->and(MediaDisks::originals()->get("{$this->image}/1/original.jpg"))->toBe('changed after the backup');
 });
 
+it('refuses, naming the restore, while another restore holds the deploy lock', function (): void {
+    ($this->backedUp)();
+    $runs = DB::table('backup_runs')->count();
+    DeployLockSession::hold(DeployLock::RESTORE);
+
+    expect(fn () => app(RestoreSite::class)->run(new RestoreRequest))->toThrow(RestoreRefused::class, RestoreSite::RESTORE_RUNNING)
+        ->and(DB::table('backup_runs')->count())->toBe($runs);
+});
+
+it('stops before pg_restore when the deploy lock is lost, the database unchanged', function (): void {
+    ($this->backedUp)();
+    ($this->changeIt)();
+
+    $result = app(RestoreSite::class)->run(new RestoreRequest(withoutSafetyBackup: true), function (string $step): void {
+        if ($step === 'Clearing the page cache.') {
+            // The restore's own lock session ends, as a killed backend's does; the backup lock's stays.
+            $pid = DB::connection(DeployLock::CONNECTION)->scalar('SELECT pg_backend_pid()');
+            DB::select('SELECT pg_terminate_backend(?)', [$pid]);
+        }
+    });
+
+    expect($result->succeeded)->toBeFalse()
+        ->and($result->stage)->toBe(RestoreStage::SiteUntouched)
+        ->and($result->sentence)->toContain(RestoreSite::DEPLOY_LOCK_LOST_BEFORE_DATABASE)
+        ->and($result->siteOpen)->toBeTrue()
+        ->and(app()->maintenanceMode()->active())->toBeFalse()
+        ->and(DB::table('users')->pluck('name')->all())->toBe(['After the backup']);
+});
+
+it('stops before dropping the tables the backup lacks when the deploy lock is lost, the site open again', function (): void {
+    ($this->backedUp)();
+    DB::statement('CREATE TABLE newer_things (id bigint PRIMARY KEY)');
+
+    $result = app(RestoreSite::class)->run(new RestoreRequest(withoutSafetyBackup: true), function (string $step): void {
+        if ($step === 'Clearing the page cache.') {
+            $pid = DB::connection(DeployLock::CONNECTION)->scalar('SELECT pg_backend_pid()');
+            DB::select('SELECT pg_terminate_backend(?)', [$pid]);
+        }
+    });
+
+    expect($result->succeeded)->toBeFalse()
+        ->and($result->stage)->toBe(RestoreStage::SiteUntouched)
+        ->and($result->sentence)->toContain(RestoreSite::DEPLOY_LOCK_LOST_BEFORE_DATABASE)
+        ->and($result->siteOpen)->toBeTrue()
+        ->and(app()->maintenanceMode()->active())->toBeFalse()
+        ->and(Schema::hasTable('newer_things'))->toBeTrue();
+});
+
 it('holds the deploy lock from the safety backup through the database, and lets go when it ends', function (): void {
     ($this->backedUp)();
     ($this->changeIt)();
