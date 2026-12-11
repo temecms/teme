@@ -62,8 +62,8 @@ it('lists the tools a plugin offers in its consent dialog, and passes axe in bot
         ->assertScript('document.querySelector(\'[data-test="consent-tool-add-note"]\').innerText.includes("Needs the permission: Keep notes")', true)
         ->assertScript('document.querySelector(\'[data-test="consent-tool-draft-post"]\').innerText.includes("Needs the permission: Write posts")', true)
         // It sits between what the plugin asks to do and what it adds.
-        ->assertScript('(() => { const text = document.querySelector(\'[data-test="consent-dialog"]\').innerText; return text.indexOf("It asks to") < text.indexOf("Tools it offers") && (text.indexOf("What it adds") === -1 || text.indexOf("Tools it offers") < text.indexOf("What it adds")); })()', true)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('(() => { const text = document.querySelector(\'[data-test="consent-dialog"]\').innerText; return text.indexOf("It asks to") < text.indexOf("Tools it offers") && (text.indexOf("What it adds") === -1 || text.indexOf("Tools it offers") < text.indexOf("What it adds")); })()', true);
+    cmNoAccessibilityIssues($page, 3);
 
     cmNoJavaScriptErrors($page);
 })->with(['light', 'dark']);
@@ -86,8 +86,8 @@ it('offers Run plugin tools with its hint when making a key, and passes axe in b
     $page->assertScript('document.querySelector(\'label[for="api-ability-tools.run"]\').textContent', 'Run plugin tools')
         ->assertScript('document.getElementById(document.getElementById("api-ability-tools.run").getAttribute("aria-describedby")).textContent', 'This key may run plugin tools, with a preview first.')
         // The hint sits on the tick box's line, beside its label.
-        ->assertScript('Math.abs(document.querySelector(\'label[for="api-ability-tools.run"]\').getBoundingClientRect().top - document.getElementById("api-ability-tools.run-hint").getClientRects()[0].top) < 6', true)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('Math.abs(document.querySelector(\'label[for="api-ability-tools.run"]\').getBoundingClientRect().top - document.getElementById("api-ability-tools.run-hint").getClientRects()[0].top) < 6', true);
+    cmNoAccessibilityIssues($page, 3);
 
     cmNoJavaScriptErrors($page);
 })->with(['light', 'dark']);

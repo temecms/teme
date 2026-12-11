@@ -70,7 +70,7 @@ it('passes axe with a plugin’s kinds, every target 24 pixels or more, in both 
 
     $page = cmNavigate(cmSignIn($this->admin), '/admin/account/notifications');
     cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-notices\"]') !== null");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

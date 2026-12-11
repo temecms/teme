@@ -107,12 +107,12 @@ it('passes axe on Discussion and General, every target 24 pixels or more, in the
 
     $page = cmSignIn($this->admin)->navigate('/admin/settings/discussion');
     cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 6");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $discussion = cmSmallTargets($page);
 
     $page->navigate('/admin/settings/general');
     cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $general = cmSmallTargets($page);
 
     expect($discussion['small'])->toBe([])

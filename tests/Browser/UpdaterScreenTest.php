@@ -86,7 +86,7 @@ it('passes axe in the light and dark schemes, every target 24 pixels or more, in
         'failed' => 'The update to Teme 0.1.0-rc.15 stopped:',
     });
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $screen = cmSmallTargets($page);
 
     expect($screen['small'])->toBe([])->and($screen['checked'])->toBeGreaterThan(0);

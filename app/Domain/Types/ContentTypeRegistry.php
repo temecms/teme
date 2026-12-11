@@ -189,7 +189,7 @@ final class ContentTypeRegistry
      * The listed type an import brings WordPress's post type $name into, or
      * null when Teme has none: the one rule the plan and the content step share.
      *
-     * @since next
+     * @since 1.24.1
      */
     public function forWordpress(string $name): ?ContentType
     {

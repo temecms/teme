@@ -250,7 +250,7 @@ final class TaxonomyRegistry
      * the one rule the plan and the terms step share. A reader's term names
      * its taxonomy by WordPress's name when Teme has one, else by the key.
      *
-     * @since next
+     * @since 1.24.1
      */
     public function forWordpress(string $name, bool $reader = false): ?Taxonomy
     {

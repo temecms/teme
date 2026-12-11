@@ -72,9 +72,9 @@ it('passes axe with a heading folded and open, in both schemes', function (strin
 
     cmWaitUntil($page, $this->folded);
 
-    $page->assertNoAccessibilityIssues(3)->click('.nav-wide [data-teme-heading]');
+    cmNoAccessibilityIssues($page, 3)->click('.nav-wide [data-teme-heading]');
 
     cmWaitUntil($page, "{$this->open} && {$this->linkShown}");
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);

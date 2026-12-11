@@ -96,8 +96,8 @@ it('passes axe on Settings › Management API, every target 24 pixels or more, a
     $page = cmNavigate(cmSignIn($this->admin)->resize($width, $width === 375 ? 812 : 900), '/admin/settings/management_api');
     ($this->seen)($page, 'Importer');
 
-    $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

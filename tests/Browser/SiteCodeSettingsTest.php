@@ -42,8 +42,8 @@ it('passes axe on Settings › Site code, every target 24 pixels or more, in the
     ($this->textShown)($page, 'added “Organization”');
 
     $page->assertSee('Code here runs in every reader’s browser.')
-        ->assertSee('This code holds structured data.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('This code holds structured data.');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -139,8 +139,8 @@ it('saves the hosts the code also connects to, shows what it found, and shows a 
 
     $page->assertValue('#site-code-websites-script', 'plausible.io')
         ->assertSeeIn('[data-test="site-code-found"] code', 'https://stats.example.org')
-        ->assertAttributeContains('#site-code-websites-script', 'aria-describedby', 'site-code-found')
-        ->assertNoAccessibilityIssues(3);
+        ->assertAttributeContains('#site-code-websites-script', 'aria-describedby', 'site-code-found');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->clear('#site-code-websites-script')
         ->type('#site-code-websites-script', 'plausible.io/js')
