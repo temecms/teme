@@ -2730,6 +2730,67 @@ function cmSmallTargets(mixed $page): array
 }
 
 /**
+ * Waits until no animation on the page is running, then returns the page.
+ * Transitions and entrance animations alike (a save bar fades in): an element
+ * read halfway is half transparent. Endless ones, such as a spinner, never
+ * end, so they are let be.
+ */
+function cmWaitForAnimations(mixed $page): mixed
+{
+    // First let the page paint what the last action was about to show: an
+    // element React mounts a moment later, such as the save bar, starts its
+    // fade-in only then, and would be missed (issue 1145).
+    cmSettled($page);
+
+    return cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
+}
+
+/**
+ * Runs $check with CSS transitions off on the page, then puts them back, even
+ * when the check throws. The pointer stays where the last click or keystroke
+ * left it, so a button can appear under it and start a hover fade after the
+ * wait for animations; axe then reads a colour halfway (issue 1126). With
+ * transitions off the hover and focus states show their final colour at once,
+ * which is still a real contrast check of that state. Keyframe animations are
+ * left alone: cmWaitForAnimations waits for those. The style goes in first, so
+ * a cancelled transition no longer counts as running.
+ */
+function cmWithoutTransitions(mixed $page, Closure $check): mixed
+{
+    $page->page()->evaluate(<<<'JS'
+        () => {
+            if (document.getElementById('cm-no-transitions')) {
+                return;
+            }
+
+            const style = document.createElement('style');
+            style.id = 'cm-no-transitions';
+            style.textContent = '*,*::before,*::after{transition:none !important}';
+            document.head.appendChild(style);
+        }
+        JS);
+
+    try {
+        cmWaitForAnimations($page);
+
+        return $check();
+    } finally {
+        $page->page()->evaluate("() => { document.getElementById('cm-no-transitions')?.remove(); }");
+    }
+}
+
+/**
+ * The Browser plugin's assertNoAccessibilityIssues($level), run once nothing
+ * on the page is mid-transition: axe doesn't retry, and it reads a fading
+ * colour halfway as the page's own (issue 1120). Returns the page, so a chain
+ * goes on from it.
+ */
+function cmNoAccessibilityIssues(mixed $page, int $level = 1): mixed
+{
+    return cmWithoutTransitions($page, fn (): mixed => $page->assertNoAccessibilityIssues($level));
+}
+
+/**
  * axe's violations on the whole page, of every impact, as the Browser
  * plugin's assertNoAccessibilityIssues(3) finds them, read once nothing on the
  * page is mid-transition. The plugin's own check waits first for the network
@@ -2742,13 +2803,9 @@ function cmSmallTargets(mixed $page): array
  */
 function cmAxeViolations(mixed $page): array
 {
-    // Transitions and entrance animations alike (a save bar fades in): an element read halfway is half
-    // transparent. Endless ones, such as a spinner, never end, so they are let be.
-    cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
-
-    $result = cmScriptArray($page, <<<'JS'
+    $result = cmWithoutTransitions($page, fn (): array => cmScriptArray($page, <<<'JS'
         async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ') + (node.any?.[0]?.message ? ' (' + node.any[0].message + ')' : '')))
-        JS, 'cmAxeViolations', once: true);
+        JS, 'cmAxeViolations', once: true));
 
     return array_values(array_map(strval(...), $result));
 }
@@ -2945,7 +3002,7 @@ function cmEditorSettled(mixed $page): mixed
  */
 function cmOpenSearch(mixed $page): mixed
 {
-    $page->click('[data-test="search-toggle"]');
+    cmClick($page, '[data-test="search-toggle"]');
 
     return cmWaitUntil($page, "document.querySelector('[data-test=\"search-toggle\"]')?.getAttribute('aria-expanded') === 'true' && document.getElementById('editor-search-fields')?.hidden === false");
 }

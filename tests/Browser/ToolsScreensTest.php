@@ -43,15 +43,15 @@ it('passes axe on Tools and Tools › Page cache, every target 24 pixels or more
 
     $page = cmSignIn($this->admin)
         ->navigate('/admin/tools')
-        ->assertSee('Teme’s tools, then the pages plugins add.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Teme’s tools, then the pages plugins add.');
+    cmNoAccessibilityIssues($page, 3);
 
     $hub = cmSmallTargets($page);
 
     $page->click('[data-test="tool-page-cache"]')
         ->assertSee('You rarely need to clear it.')
-        ->assertSee('Files on this server')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Files on this server');
+    cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
 
@@ -79,12 +79,13 @@ it('keeps Tools hub, Redirects search and panel titles at 1440', function (): vo
 
     // From plugins only draws when a plugin added a tool; the line sits beside its heading when it does.
     $page->navigate('/admin/tools/redirects');
-    $hasMagnifier = $page->script('() => document.querySelector(\'[data-slot="search-field"] svg\') !== null');
-    expect($hasMagnifier)->toBeTrue();
+    // Waits for the search field's magnifier, which fails the test if it never draws (issue 1142).
+    cmWaitUntil($page, 'document.querySelector(\'[data-slot="search-field"] svg\') !== null');
 
     $page->navigate('/admin/tools/page-cache');
     $page->assertSee('Now');
     $page->navigate('/admin/tools/updates');
+    cmWaitUntil($page, 'document.querySelector(\'[data-slot="panel-header"]\') !== null');
     $titles = $page->script(<<<'JS'
         () => [...document.querySelectorAll('[data-slot="panel-header"]')].map((h) => h.textContent.trim()).filter(Boolean)
     JS);

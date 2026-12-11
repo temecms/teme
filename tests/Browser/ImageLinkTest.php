@@ -147,6 +147,6 @@ it('passes axe on the card with its link box open, in both schemes', function (s
     cmWaitUntil($page, "document.querySelector('[data-test=\"image-link-chip\"]')?.textContent === 'Links to shop.example.com · Sponsored'");
 
     ($this->ilOpen)($page);
-    $page->assertScript("document.querySelector('{$this->ilTrigger}').textContent.includes('https://shop.example.com/boats')")
-        ->assertNoAccessibilityIssues(3);
+    $page->assertScript("document.querySelector('{$this->ilTrigger}').textContent.includes('https://shop.example.com/boats')");
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);

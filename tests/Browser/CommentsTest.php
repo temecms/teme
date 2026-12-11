@@ -38,16 +38,16 @@ it('passes axe on the answer to a comment posted without JavaScript, and on the 
 
     // Axe needs page scripts, which the plugin injects and javaScriptEnabled: false turns off (B-360): the same
     // answer pages, reached from the reply page, a page of its own whose form posts the ordinary way (1.8b′'s D9).
-    visit(dtUrl($this->site, 'replyPage'))
+    $page = visit(dtUrl($this->site, 'replyPage'))
         ->type('#c-text', 'A reader answers from the quay.')
         ->type('#c-name', 'Ada Reader')
         ->type('#c-email', 'ada.reader@example.com')
         ->pressAndWaitFor('Post reply')
-        ->assertSee('Your comment is awaiting moderation')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Your comment is awaiting moderation');
+    cmNoAccessibilityIssues($page, 3);
 
-    visit(dtUrl($this->site, 'replyPage'))
+    $page = visit(dtUrl($this->site, 'replyPage'))
         ->pressAndWaitFor('Post reply')
-        ->assertSee('There’s a problem')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('There’s a problem');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);

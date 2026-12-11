@@ -173,6 +173,17 @@ it('narrows to one task', function (): void {
         ->and(($this->list)(['task' => 'describe'])['rows'])->toBe([]);
 });
 
+it('narrows the Task filter to Teme\'s own requests, so a plugin task with the same id never mixes in', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00:00', 'UTC'));
+    $core = actvRow($this->eze);
+    $this->travelTo(CarbonImmutable::parse('2026-11-12 10:01:00', 'UTC'));
+    $plugin = actvRow($this->eze, ['plugin' => 'acme-tools']);
+
+    expect(($this->ids)(($this->list)(['task' => 'tidy'])))->toBe([$core])
+        ->and(($this->ids)(($this->list)(['plugin' => 'acme-tools'])))->toBe([$plugin])
+        ->and(($this->ids)(($this->list)([])))->toBe([$plugin, $core]);
+});
+
 it('lists a month\'s rows between its first instant and the next month\'s, the month the total counts (I-320)', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-31 23:59:59.999999', 'UTC'));
     $october = actvRow($this->eze);

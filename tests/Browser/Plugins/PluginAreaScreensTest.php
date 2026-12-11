@@ -130,8 +130,8 @@ it('crumbs the area root as Ads alone, keeps the menu current on records and Set
                 .some((el) => el.getAttribute('aria-current') === 'page');
             return text.includes('Ads') && text.includes('Settings') && current;
         }
-        JS)
-        ->assertNoAccessibilityIssues(3);
+        JS);
+    cmNoAccessibilityIssues($settings, 3);
 });
 
 it('opens the area from its menu entry, switches pages in place, and draws each block', function (int $width): void {
@@ -352,6 +352,17 @@ it('keeps the chart in the order the plugin gave and draws no dashed series, at 
     $page->click('[data-test="area-chart-table-toggle"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="area-chart-table"]\')?.getBoundingClientRect().height > 40');
     expect(cmAxeViolations($page))->toBe([]);
+});
+
+it('keeps a series named label apart from the row\'s own label', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1440, 900), '/admin/plugin/placard');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="area-chart-legend"]\') !== null');
+
+    // Each row still reads its day, and the series named label keeps its own numbers.
+    $page->assertScript('[...document.querySelectorAll(\'[data-test="area-chart-table"] [role="rowheader"]\')].map((one) => one.textContent).join("|")', '1 Nov|2 Nov|3 Nov');
+    $page->click('[data-test="area-chart-table-toggle"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="area-chart-table"]\')?.getBoundingClientRect().height > 40');
+    $page->assertScript('[...document.querySelectorAll(\'[data-test="area-chart-table"] [role="row"]\')].slice(1).map((row) => [...row.querySelectorAll(\'[role="rowheader"], [role="cell"]\')].map((one) => one.textContent).join(",")).join("|")', '1 Nov,10,1,7|2 Nov,20,3,8|3 Nov,15,2,9');
 });
 
 it('names a repeater\'s buttons from their visible words and its group by a legend', function (): void {

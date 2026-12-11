@@ -13,6 +13,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Tests\Fixtures\Backups\FixedRecoveryKeys;
 use Tests\Fixtures\Backups\ReadyBackups;
 use Tests\Fixtures\Backups\RunnableBackups;
@@ -58,20 +59,20 @@ it('passes axe on Tools › Backups and the setup page, every target 24 pixels o
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
     ($this->seen)($page, 'Nothing on this site is backed up yet.');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $first = cmSmallTargets($page);
 
     $page->click('[data-test="backup-set-up"]');
     ($this->seen)($page, 'Confirm password');
     $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
     ($this->seen)($page, 'Where should backups be kept?');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $setup = cmSmallTargets($page);
 
     ($this->seedScreen)();
     $page->navigate('/admin/tools/backups');
     ($this->seen)($page, 'the bucket answered that the access key ID doesn’t exist');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $screen = cmSmallTargets($page);
 
     expect($first['small'])->toBe([])->and($setup['small'])->toBe([])->and($screen['small'])->toBe([])
@@ -120,6 +121,36 @@ it('asks for the password in place on the key page, and keeps the key there', fu
     ($this->seen)($page, 'Backups are set up at This server. The first backup starts within a minute.');
 });
 
+it('says in words why the in-place password prompt did not carry on, for a 419, a 429 and a lost connection', function (string $target, string $line): void {
+    Route::any('/_session-expired', fn () => abort(419));
+    Route::any('/_too-many', fn () => response()->json(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '45']));
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/backups')->click('[data-test="backup-set-up"]');
+    ($this->seen)($page, 'Confirm password');
+    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
+    ($this->seen)($page, 'Where should backups be kept?');
+    $page->type('#setup-path', $this->folder)->click('[data-test="setup-submit"]');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="key-group"]\').length === 8');
+
+    $this->travel(16)->minutes();
+
+    $page->click('[data-test="key-continue"]')->type('#group-3', '9HTR')->type('#group-7', 'YA8G')->click('[data-test="key-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    shellSettled($page, '[data-slot="dialog-content"]');
+
+    calmReroute($page, $target, '/admin/user/confirm-password');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+
+    ($this->seen)($page, $line);
+    // The prompt stays open, the button is free again, and nothing is left unhandled.
+    $page->assertScript('document.querySelector(\'[data-test="fresh-password-input"]\') !== null')
+        ->assertScript('document.querySelector(\'[data-test="fresh-password-confirm"]\').disabled === false');
+})->with([
+    'the page expired' => ['/_session-expired', 'The page expired. Reload it and try again.'],
+    'too many tries' => ['/_too-many', 'Too many tries. Wait 45 seconds, then try again.'],
+    'a lost connection' => ['http://127.0.0.1:9/', 'The password could not be checked. Check your connection and try again.'],
+]);
+
 it('draws setup’s three steps on the step bar, the first current', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups')->click('[data-test="backup-set-up"]');
     ($this->seen)($page, 'Confirm password');
@@ -137,7 +168,7 @@ it('draws the screen at 375 pixels with nothing scrolling sideways', function ()
     ($this->seen)($page, 'Where backups are kept');
 
     expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue();
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('adds a folder place with the recovery key typed once', function (): void {
@@ -225,7 +256,7 @@ it('passes axe while Back up now waits, every target 24 pixels or more, in both 
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
     ($this->seen)($page, 'Back up now is waiting to start. It starts within a minute, once nothing else is running.');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     expect(cmSmallTargets($page)['small'])->toBe([]);
 })->with(['light', 'dark']);

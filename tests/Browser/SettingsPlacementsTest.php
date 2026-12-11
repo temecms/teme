@@ -41,8 +41,8 @@ it('opens Writing and People from the Settings menu, each under its own heading,
 
     $page->assertPathIs('/admin/settings/writing')
         ->assertScript('document.querySelector("main h1")?.textContent === "Writing"', true)
-        ->assertAttribute('nav[aria-label="Settings"] a[aria-current="page"]', 'href', '/admin/settings/writing')
-        ->assertNoAccessibilityIssues(3);
+        ->assertAttribute('nav[aria-label="Settings"] a[aria-current="page"]', 'href', '/admin/settings/writing');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->click('nav[aria-label="Settings"] a[href="/admin/settings/people"]');
 
@@ -51,8 +51,8 @@ it('opens Writing and People from the Settings menu, each under its own heading,
     $page->assertPathIs('/admin/settings/people')
         ->assertScript('document.querySelector("main h1")?.textContent === "People"', true)
         // Each panel names its heading with an id of its own, so the heading is found by its words.
-        ->assertScript('[...document.querySelectorAll("main h2")].some((heading) => heading.textContent === "Passwords")', true)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('[...document.querySelectorAll("main h2")].some((heading) => heading.textContent === "Passwords")', true);
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
 it('finds Keep trash for, and lands on its field on Writing', function (): void {
@@ -107,7 +107,7 @@ it('chooses a page as the home page on Reading, and keeps it', function (): void
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="home-page"]\')?.textContent.includes("Chosen: Welcome")');
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('draws Reading\'s default-number note straight after Items per page, before the types on the home page (I-3306)', function (): void {
@@ -156,7 +156,7 @@ it('draws General with its Brand colour, passing axe and the target size, in bot
 
     cmWaitUntil($page, '[...document.querySelectorAll("main h2")].some((heading) => heading.textContent === "Brand colour")');
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -169,5 +169,5 @@ it('says on Media which image widths Teme makes, passing axe', function (): void
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="image-widths"]\')?.textContent.includes("320, 640, 960, 1280, 1920 and 2560 pixels wide")');
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });

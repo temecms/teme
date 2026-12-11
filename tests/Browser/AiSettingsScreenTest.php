@@ -56,8 +56,8 @@ it('passes axe on Settings › AI, every target 24 pixels or more, in the light 
         ->assertSee('Fixture: model')
         ->assertSee('Chosen model (no longer offered)')
         ->assertSee('$0.0014')
-        ->assertSee('Spent this month')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Spent this month');
+    cmNoAccessibilityIssues($page, 3);
 
     // Model and fallback sit side by side at the same level on a wide screen.
     $page->assertScript(<<<'JS'
@@ -130,12 +130,12 @@ it('removes a key only when saved, and Keep key takes the removal back (I-315)',
 it('shows the server’s notice and nothing else while AI is switched off (I-1308)', function (): void {
     config(['teme.ai.enabled' => false]);
 
-    cmSignIn($this->admin)
+    $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/ai')
         ->assertSee('AI is switched off on this server.')
         ->assertPresent('[data-test="ai-off"]')
         ->assertNotPresent('[data-test="ai-settings-save"]')
         ->assertNotPresent('[data-test="ai-key-set-anthropic"]')
-        ->assertDontSee('AI services')
-        ->assertNoAccessibilityIssues(3);
+        ->assertDontSee('AI services');
+    cmNoAccessibilityIssues($page, 3);
 });

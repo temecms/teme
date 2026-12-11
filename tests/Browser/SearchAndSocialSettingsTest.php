@@ -62,8 +62,8 @@ it('passes axe on Home\'s warning and on Settings › Search and social, every t
         ->assertSee('This copy isn’t the live site.')
         ->assertSee('Search engines are asked to keep away.')
         ->assertPresent('[data-test="pairs-row"]')
-        ->assertSee('What readers’ robots will see')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('What readers’ robots will see');
+    cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
 

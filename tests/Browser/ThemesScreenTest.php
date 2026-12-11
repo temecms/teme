@@ -101,8 +101,8 @@ it('passes axe on Themes in both schemes: the active theme in its own card, the 
 
     $page->assertScript("document.querySelector('[data-test=\"theme-good\"] [data-test=\"theme-state\"]')?.textContent === 'Active on this site'")
         ->assertScript("[...document.querySelectorAll('[data-test=\"theme-list\"] [data-test=\"theme-state\"]')].map((chip) => chip.textContent).join(', ') === 'Available, Available, Incompatible'")
-        ->assertSeeIn('[data-test="theme-good"]', 'region')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="theme-good"]', 'region');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -121,8 +121,8 @@ it('passes axe while previewing in both schemes, with the previewed theme\'s reg
 
     cmWaitUntil($page, "document.activeElement?.id === 'theme-preview-heading' && document.querySelector('[data-test=\"theme-preview-regions\"]') !== null");
 
-    $page->assertSeeIn('[data-test="theme-preview-regions"]', 'Fixture Quiet declares no regions.')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSeeIn('[data-test="theme-preview-regions"]', 'Fixture Quiet declares no regions.');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -371,4 +371,38 @@ it('asks before closing with changes that are not saved', function (): void {
     $page->assertPathIs('/admin/themes/good/settings')->click('[data-test="live-preview-close-anyway"]');
 
     cmWaitUntil($page, "location.pathname === '/admin/themes'");
+});
+
+it('shows Activate working on the previewed theme\'s card while it is sent, and no other card', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/themes');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"theme-default\"] [data-test=\"theme-preview\"]') !== null");
+    cmClick($page, '[data-test="theme-default"] [data-test="theme-preview"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"theme-default\"] [data-test=\"theme-card-activate\"]') !== null");
+
+    // Going live takes two seconds, as on a slow server.
+    DB::listen(function ($query): void {
+        if (str_starts_with($query->sql, 'update "settings"')) {
+            sleep(2);
+        }
+    });
+
+    cmClick($page, '[data-test="theme-default"] [data-test="theme-card-activate"]');
+
+    // One look, while the request is still out: the card's own button and the panel's are busy, no other card's is.
+    $page->assertScript(<<<'JS'
+        (() => {
+            const card = document.querySelector('[data-test="theme-default"] [data-test="theme-card-activate"]');
+            const panel = document.querySelector('[data-test="theme-preview-panel"] [data-test="theme-activate"]');
+            const others = [...document.querySelectorAll('[data-test="theme-list"] [data-test="theme-preview"]')];
+
+            return card?.getAttribute('aria-busy') === 'true'
+                && card.querySelector('[data-slot=spinner]') !== null
+                && panel?.getAttribute('aria-busy') === 'true'
+                && others.length > 0
+                && others.every((button) => button.getAttribute('aria-busy') !== 'true');
+        })()
+        JS, true);
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"theme-preview-panel\"]') === null");
 });
