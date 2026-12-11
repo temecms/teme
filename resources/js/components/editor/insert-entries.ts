@@ -92,14 +92,17 @@ export function insertDeclaredCard(
 /**
  * The running plugins' cards, each where its manifest says it may go: in a
  * theme's region, in an article, or both. Each sits under one "From plugins"
- * group, its second line naming the plugin (docs/guides/developers/plugins/cards.md).
+ * group, its second line the card's own description and the plugin (docs/guides/developers/plugins/cards.md).
  */
 export function pluginCardEntries(cards: PluginCardEntry[]): RegionEntry[] {
     return cards.map((card, index): RegionEntry => ({
         id: `plugin-card:${card.key}`,
         owner: card.code,
         label: card.label,
-        description: __('· from :plugin', { plugin: card.plugin }),
+        description:
+            card.description === ''
+                ? __('From :plugin', { plugin: card.plugin })
+                : `${card.description} ${__('· from :plugin', { plugin: card.plugin })}`,
         icon: card.icon,
         group: PLUGIN_GROUP,
         order: 500 + index,
