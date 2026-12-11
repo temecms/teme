@@ -164,6 +164,7 @@ final readonly class RestoreSite
         $files = RestoreFiles::make();
         $stage = RestoreStage::SiteUntouched;
         [$window, $restoreId, $removed, $ran, $secrets, $checked, $extensions] = [null, null, [], 0, [], null, null];
+        $unreadable = 0;
         [$safety, $safetyPlace, $missing] = [$unfinished['safety'] ?? null, $unfinished['safety_place'] ?? null, $unfinished['safety_missing'] ?? 0];
 
         try {
@@ -202,7 +203,7 @@ final readonly class RestoreSite
                 }
             }
 
-            $this->lock->during(function () use ($point, $plan, $files, $window, $lacking, $safety, $say, $began, &$stage, &$removed, &$ran, &$restoreId, &$secrets, &$checked, &$extensions): void {
+            $this->lock->during(function () use ($point, $plan, $files, $window, $lacking, $safety, $say, $began, &$stage, &$removed, &$ran, &$restoreId, &$secrets, &$unreadable, &$checked, &$extensions): void {
                 $say('Clearing the page cache.');
                 // While this database's page-cache tables still name the stored files (docs/architecture/page-cache.md).
                 $this->purgePages();
@@ -246,7 +247,9 @@ final readonly class RestoreSite
                 // Every restore, after the migrations, before anything reads a secret (I-119).
                 $this->stillLocked();
                 $say('Re-encrypting the site’s secrets for this server’s APP_KEY.');
-                $secrets = $this->reencrypt->execute(new ReencryptSecretsInput(OldKeys::fromAppKeyJson($point->appKey->json())))->lines();
+                $reencrypted = $this->reencrypt->execute(new ReencryptSecretsInput(OldKeys::fromAppKeyJson($point->appKey->json())));
+                $secrets = $reencrypted->lines();
+                $unreadable = $reencrypted->unopenedCount();
 
                 $this->stillLocked();
                 $say('Recording the restore, and pausing backups until you say whether this server is now the site.');
@@ -308,7 +311,7 @@ final readonly class RestoreSite
             'tables_removed' => count($removed),
             'places_forgotten' => $forgotten,
             'variants_to_remake' => ImagesNeedingVariants::after(null, 1) !== [],
-            'secrets_unreadable' => count($secrets),
+            'secrets_unreadable' => $unreadable,
             ...($checked['counts'] ?? ['originals_missing' => 0, 'originals_changed' => 0, 'variants_missing' => 0]),
         ]));
 
