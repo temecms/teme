@@ -2997,7 +2997,7 @@ function cmEditorSettled(mixed $page): mixed
  */
 function cmOpenSearch(mixed $page): mixed
 {
-    $page->click('[data-test="search-toggle"]');
+    cmClick($page, '[data-test="search-toggle"]');
 
     return cmWaitUntil($page, "document.querySelector('[data-test=\"search-toggle\"]')?.getAttribute('aria-expanded') === 'true' && document.getElementById('editor-search-fields')?.hidden === false");
 }
