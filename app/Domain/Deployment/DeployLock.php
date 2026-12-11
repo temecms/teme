@@ -150,7 +150,7 @@ final class DeployLock
     /**
      * Who holds the lock now, as that session named itself (DEPLOY or RESTORE), read from pg_locks and never taking it. Null when nobody does, or it can't be read.
      *
-     * @since next
+     * @since 1.24.5
      */
     public function holder(): ?string
     {

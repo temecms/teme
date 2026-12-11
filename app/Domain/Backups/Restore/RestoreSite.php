@@ -75,10 +75,10 @@ final readonly class RestoreSite
 
     public const string DEPLOY_RUNNING = 'teme:deploy is running on this database, so nothing was changed. Run the restore again once it has finished.';
 
-    /** @since next */
+    /** @since 1.24.5 */
     public const string RESTORE_RUNNING = 'Another restore is running on this database, so nothing was changed. Run the restore again once it has finished.';
 
-    /** @since next */
+    /** @since 1.24.5 */
     public const string DEPLOY_LOCK_LOST_BEFORE_DATABASE = 'The deploy lock was lost, so the restore stopped before restoring the database: a deploy may have started beside it.';
 
     public const string DEPLOY_LOCK_LOST = 'The deploy lock was lost, so the restore stopped before running migrations: a deploy may have started beside it.';

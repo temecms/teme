@@ -6,7 +6,7 @@
  * for them and a change that adds one refreshes the stored index.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.5
  * @license MIT
  */
 
