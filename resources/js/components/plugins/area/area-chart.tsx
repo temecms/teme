@@ -30,6 +30,15 @@ const COLOURS = ['var(--chart-1)', 'var(--chart-2)', 'var(--ink-3)'];
 const SWATCH = ['bg-chart-1', 'bg-chart-2', 'bg-ink-3'] as const;
 
 /**
+ * The row key a series' numbers sit under: its position, never its id, so a
+ * plugin's series can be called anything (even `label`, `raw` or `total`)
+ * without overwriting the row's own keys.
+ */
+function seriesKey(index: number): string {
+    return `series-${index}`;
+}
+
+/**
  * A chart label as people read it: an hour (`Y-m-d H:i`) as "14:00", a day
  * as "18 Oct", a month (`Y-m`) as "Oct 2026", else the label as given.
  */
@@ -97,8 +106,8 @@ export function AreaChart({
             label: dayLabel(label),
             raw: label,
             ...Object.fromEntries(
-                data.series.map((series) => [
-                    series.id,
+                data.series.map((series, at) => [
+                    seriesKey(at),
                     series.values[index] ?? 0,
                 ]),
             ),
@@ -192,13 +201,13 @@ export function AreaChart({
                                     >
                                         {row.label}
                                     </span>
-                                    {data.series.map((series) => (
+                                    {data.series.map((series, at) => (
                                         <span
                                             key={series.id}
                                             role="cell"
                                             className="min-w-16 flex-1 text-end tabular-nums"
                                         >
-                                            {row[series.id] ?? 0}
+                                            {row[seriesKey(at)] ?? 0}
                                         </span>
                                     ))}
                                 </div>
@@ -298,7 +307,7 @@ export function AreaChart({
                                         block.kind === 'bar' ? (
                                             <Bar
                                                 key={series.id}
-                                                dataKey={series.id}
+                                                dataKey={seriesKey(index)}
                                                 name={series.label}
                                                 fill={
                                                     COLOURS[
@@ -313,7 +322,7 @@ export function AreaChart({
                                         ) : (
                                             <Line
                                                 key={series.id}
-                                                dataKey={series.id}
+                                                dataKey={seriesKey(index)}
                                                 name={series.label}
                                                 stroke={
                                                     COLOURS[
