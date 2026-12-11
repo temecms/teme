@@ -84,3 +84,16 @@ it('gives three tries at the groups, then stops without finishing', function ():
 
     expect(app(BackupSetup::class)->isFinished())->toBeFalse();
 });
+
+it('names the prompt that waits for the SFTP public key to be added', function (): void {
+    $this->artisan('teme:backup:setup')
+        ->expectsChoice('Where should backups be kept?', 'An SFTP server', BSC_KINDS)
+        ->expectsQuestion('Name this place', 'Off-site storage')
+        ->expectsQuestion('Server', 'not a host')
+        ->expectsQuestion('Port', '22')
+        ->expectsQuestion('User', 'backup')
+        ->expectsQuestion('Folder on the server', '/backups')
+        ->expectsQuestion('Press Enter once the key is added', '')
+        ->expectsOutputToContain('Give the server’s name or IP address')
+        ->assertExitCode(1);
+});

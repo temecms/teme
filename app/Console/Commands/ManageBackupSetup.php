@@ -149,7 +149,7 @@ final class ManageBackupSetup extends Command
 
         $this->line("Add this public key to {$user}’s authorized_keys on {$host}, then press Enter:");
         $this->line($pair->publicKey());
-        $this->ask('');
+        $this->ask('Press Enter once the key is added');
 
         $hostKey = $keyscan->hostKey($host, $port);
 
