@@ -6,6 +6,10 @@ use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
 use App\Domain\Import\Planning\SiteAnalysis;
 use App\Domain\Import\Source\SourceRefused;
+use App\Domain\Types\ContentType;
+use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\Taxonomy;
+use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,6 +79,34 @@ it('warns only when public custom types hold most of the published items (study 
 
     expect($warning)->toBe($case === 'most' ? ['custom' => 500, 'total' => 628] : null);
 })->with(['most', 'as many as the posts and pages']);
+
+it('counts a custom type and taxonomy Teme has with what comes across, and only the rest stay behind or count towards the warning (#1099)', function (): void {
+    app(ContentTypeRegistry::class)->register(new ContentType('movie', 'Movie', 'Movies', 'movies', wordpress: 'idb_movie'));
+    app(TaxonomyRegistry::class)->register(new Taxonomy('genre', 'Genre', 'Genres', 'genres', wordpress: 'idb_genre'));
+    $this->fake->items('analyze', tiReport(['content_types' => ['post_types' => ['idb_movie' => ['counts' => ['publish' => '500']]]]]));
+
+    $analysis = ($this->analysis)()->toArray();
+
+    expect(array_column($analysis['stays'], 'key'))->toBe(['type.ap_outbox', 'subscribers', 'revisions', 'widgets', 'other-comments'])
+        ->and(array_slice($analysis['comes'], -2))->toBe([
+            ['key' => 'type.idb_movie', 'label' => 'Movies', 'count' => 502],
+            ['key' => 'taxonomy.idb_genre', 'label' => 'Genres', 'count' => 9],
+        ])
+        // Its 500 published movies come across, so no address is left to answer "not found".
+        ->and($analysis['warning'])->toBeNull()
+        ->and(app(ImportChoices::class)->customTypes(($this->analysis)()))->toContain(['key' => 'idb_movie', 'label' => 'Movies', 'count' => 502, 'type' => 'movie', 'typeLabel' => 'Movies']);
+});
+
+it('matches a taxonomy by Teme’s key only for a reader’s file, as the terms step does (#1099)', function (): void {
+    app(TaxonomyRegistry::class)->register(new Taxonomy('topic', 'Topic', 'Topics', 'topics'));
+    $report = tiReport(['content_types' => ['taxonomies' => ['topic' => ['label' => 'Topics', 'builtin' => false, 'public' => true, 'terms' => 3]]]])['report'];
+
+    $own = fn (SiteAnalysis $analysis): array => array_column(array_filter($analysis->toArray()['comes'], fn (array $row): bool => $row['key'] === 'taxonomy.topic'), 'count');
+
+    expect($own(SiteAnalysis::fromReport($report, reader: true)))->toBe([3])
+        ->and($own(SiteAnalysis::fromReport($report)))->toBe([])
+        ->and(array_column(SiteAnalysis::fromReport($report)->toArray()['stays'], 'key'))->toContain('taxonomy.topic');
+});
 
 it('says when WordPress has made no site report yet', function (): void {
     $this->fake->items('analyze', ['api' => 1, 'report' => null, 'message' => 'No report yet. Run Tools › Teme site report first.']);

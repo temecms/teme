@@ -89,7 +89,7 @@ final readonly class ImportChoices
             // Where the old attachment pages lead, as the site's SEO plugin sent them: Rank Math to the post, else the file.
             'attachmentPages' => $analysis->attachmentPagesDefault(),
             'pauses' => array_map(fn (int $value, string $label): array => ['value' => $value, 'label' => $label], array_keys(self::PAUSES), self::PAUSES),
-            'kinds' => self::kindRows($analysis, LeftBehind::LIVE),
+            'kinds' => self::kindRows($analysis, LeftBehind::LIVE, true),
             'left' => [],
             'drafts' => true,
         ];
@@ -378,22 +378,18 @@ final readonly class ImportChoices
     {
         $types = [];
 
-        foreach ($analysis->toArray()['stays'] as $stay) {
-            if (! str_starts_with($stay['key'], 'type.') || $stay['wordpressKey'] === null) {
+        $arrays = $analysis->toArray();
+
+        // The ones Teme has a type for are counted with what comes across; the rest stay behind.
+        foreach ([...$arrays['comes'], ...$arrays['stays']] as $row) {
+            if (! str_starts_with($row['key'], 'type.')) {
                 continue;
             }
 
-            $teme = null;
+            $wordpress = substr($row['key'], strlen('type.'));
+            $teme = $this->types->forWordpress($wordpress);
 
-            foreach ($this->types->all() as $type) {
-                if ($type->listed && $type->wordpress === $stay['wordpressKey']) {
-                    $teme = $type;
-
-                    break;
-                }
-            }
-
-            $types[] = ['key' => $stay['wordpressKey'], 'label' => $stay['label'], 'count' => $stay['count'], 'type' => $teme?->key, 'typeLabel' => $teme?->plural];
+            $types[] = ['key' => $wordpress, 'label' => $row['label'], 'count' => (int) $row['count'], 'type' => $teme?->key, 'typeLabel' => $teme?->plural];
         }
 
         return $types;
@@ -477,22 +473,28 @@ final readonly class ImportChoices
      * The kinds the plan draws, each with its count from the analysis.
      *
      * @param  list<string>  $allowed
+     * @param  bool  $withCustom  whether to add the custom types and taxonomies Teme has, which a live import always brings and so cannot leave behind
      *
      * @return list<array{key: string, label: string, count: int|null}>
      */
-    private static function kindRows(SiteAnalysis $analysis, array $allowed): array
+    private static function kindRows(SiteAnalysis $analysis, array $allowed, bool $withCustom = false): array
     {
         $counts = [];
+        $custom = [];
 
         foreach ($analysis->toArray()['comes'] as $row) {
             $counts[$row['key']] = $row['count'];
+
+            if ($withCustom && ! in_array($row['key'], $allowed, true) && preg_match('/^(type|taxonomy)\./', $row['key']) === 1) {
+                $custom[] = $row;
+            }
         }
 
-        return array_map(fn (string $kind): array => [
+        return [...array_map(fn (string $kind): array => [
             'key' => $kind,
             'label' => LeftBehind::label($kind),
             'count' => $counts[$kind] ?? null,
-        ], $allowed);
+        ], $allowed), ...$custom];
     }
 
     /**

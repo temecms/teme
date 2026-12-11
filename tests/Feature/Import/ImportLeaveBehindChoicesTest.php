@@ -6,6 +6,10 @@ use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
 use App\Domain\Import\Planning\LeftBehind;
 use App\Domain\Import\Planning\SiteAnalysis;
+use App\Domain\Types\ContentType;
+use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\Taxonomy;
+use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +45,18 @@ it('offers every live kind with a tick on by default, including redirects and si
         ->and($form['left'])->toBe([])
         ->and($form['drafts'])->toBeTrue()
         ->and($form['media'])->toBe('download');
+});
+
+it('lists a custom type and taxonomy Teme has on Choose with its count and no tick to leave it behind (#1099)', function (): void {
+    app(ContentTypeRegistry::class)->register(new ContentType('movie', 'Movie', 'Movies', 'movies', wordpress: 'idb_movie'));
+    app(TaxonomyRegistry::class)->register(new Taxonomy('genre', 'Genre', 'Genres', 'genres', wordpress: 'idb_genre'));
+    $form = app(ImportChoices::class)->form(($this->analysis)(), (string) $this->admin->id);
+
+    expect(array_column($form['kinds'], 'key'))->toBe([...LeftBehind::LIVE, 'type.idb_movie', 'taxonomy.idb_genre'])
+        ->and(array_slice($form['kinds'], -2))->toBe([
+            ['key' => 'type.idb_movie', 'label' => 'Movies', 'count' => 42],
+            ['key' => 'taxonomy.idb_genre', 'label' => 'Genres', 'count' => 9],
+        ]);
 });
 
 it('keeps a live import’s left kinds and counts, and allows media as links', function (): void {

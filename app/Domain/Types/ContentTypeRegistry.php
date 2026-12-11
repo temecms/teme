@@ -186,6 +186,23 @@ final class ContentTypeRegistry
     }
 
     /**
+     * The listed type an import brings WordPress's post type $name into, or
+     * null when Teme has none: the one rule the plan and the content step share.
+     *
+     * @since next
+     */
+    public function forWordpress(string $name): ?ContentType
+    {
+        foreach ($this->all() as $type) {
+            if ($type->listed && $type->wordpress !== null && $type->wordpress === $name) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The listed type whose admin list lives at /admin/{$segment}, or null.
      */
     public function bySegment(string $segment): ?ContentType

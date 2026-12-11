@@ -42,6 +42,11 @@ function effectOf(key: string): string {
     }
 }
 
+/** A custom type or taxonomy Teme has: always brought, so it has no tick. */
+function isFixed(key: string): boolean {
+    return key.startsWith('type.') || key.startsWith('taxonomy.');
+}
+
 /**
  * Shared list of kinds for the plan and Choose: ticks when selectable,
  * yellow lines under unticked rows, and a summary of what is left behind.
@@ -107,14 +112,15 @@ export function KindList({
         >
             <ul className="grid gap-2">
                 {kinds.map((row) => {
-                    const behind = effective.includes(row.key);
+                    const fixed = isFixed(row.key);
+                    const behind = !fixed && effective.includes(row.key);
                     const locked =
                         selectable && row.key === 'comments' && forcedComments;
 
                     return (
                         <li key={row.key} className="grid gap-1">
                             <div className="flex items-center gap-3">
-                                {selectable ? (
+                                {selectable && !fixed ? (
                                     <Checkbox
                                         id={`import-kind-${row.key}`}
                                         checked={!behind}
@@ -132,7 +138,7 @@ export function KindList({
                                 )}
                                 <label
                                     htmlFor={
-                                        selectable
+                                        selectable && !fixed
                                             ? `import-kind-${row.key}`
                                             : undefined
                                     }
