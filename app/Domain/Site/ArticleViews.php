@@ -97,8 +97,9 @@ final readonly class ArticleViews
     public function headline(Content $content): array
     {
         $revision = ContentRevision::query()->findOrFail($content->published_revision_id);
+        $termIds = array_map('strval', (array) $revision->terms);
 
-        return ['title' => (string) $revision->title, 'kicker' => $this->terms((string) $content->type, array_map('strval', (array) $revision->terms), ((array) $revision->fields)[BuiltInFields::PRIMARY_CATEGORY] ?? null)[0]];
+        return ['title' => (string) $revision->title, 'kicker' => $this->terms((string) $content->type, $termIds, $this->listings->termLinks($termIds), ((array) $revision->fields)[BuiltInFields::PRIMARY_CATEGORY] ?? null)[0]];
     }
 
     private function build(Content $content, ContentRevision $revision, bool $withComments, bool $drawInsertions): ArticleView
@@ -107,13 +108,16 @@ final readonly class ArticleViews
         $fields = (array) $revision->fields;
         $document = (array) $revision->document;
         $language = $this->language->forContent($content);
+        // Read once: the insertion plan and the kicker and tags below both need these links.
+        $termIds = array_map('strval', (array) $revision->terms);
+        $termLinks = $this->listings->termLinks($termIds);
 
         // No featured lead when the theme's featured_image_style is hidden.
         $lead = $this->leads->for($content, $document, $this->design->showsFeaturedImage(), $fields);
         // One read of the credits serves the byline, the comments' author mark and insertion facts (I-3366, I-064).
         $credits = app(Credits::class)->shown([(string) $content->id])[(string) $content->id] ?? [];
         $url = Addresses::relativeUrl($content) ?? '';
-        $plan = $this->insertionPlan($content, $revision, $document, $language, $credits, $fields, $drawInsertions, $url);
+        $plan = $this->insertionPlan($content, $revision, $document, $language, $credits, $fields, $drawInsertions, $url, $termLinks);
         $links = app(LinkResolver::class);
         // Plugins are asked about links only where they may insert: published renders, never a preview.
         $linkAttributes = $drawInsertions ? app(ArticleLinkAttributes::class)->for($document, $links) : [];
@@ -132,7 +136,7 @@ final readonly class ArticleViews
         $saved = SiteDates::inSite($revision->created_at);
         $updated = $saved->greaterThanOrEqualTo($published->addHours(self::UPDATED_AFTER_HOURS)) ? $saved : null;
 
-        [$kicker, $tags, $section] = $this->terms((string) $content->type, array_map('strval', (array) $revision->terms), $fields[BuiltInFields::PRIMARY_CATEGORY] ?? null);
+        [$kicker, $tags, $section] = $this->terms((string) $content->type, $termIds, $termLinks, $fields[BuiltInFields::PRIMARY_CATEGORY] ?? null);
         [$ancestors, $parent, $children] = $this->family($content);
 
         return new ArticleView(
@@ -178,8 +182,9 @@ final readonly class ArticleViews
      * @param  list<object>  $credits
      * @param  array<string, mixed>  $fields
      * @param  string  $url  the article's address, relative
+     * @param  array<string, TermLink>  $termLinks  the revision's terms, by ID
      */
-    private function insertionPlan(Content $content, ContentRevision $revision, array $document, string $language, array $credits, array $fields, bool $drawInsertions, string $url): ?InsertionPlan
+    private function insertionPlan(Content $content, ContentRevision $revision, array $document, string $language, array $credits, array $fields, bool $drawInsertions, string $url, array $termLinks): ?InsertionPlan
     {
         if (! $drawInsertions || ($fields[BuiltInFields::INSERTIONS_OFF] ?? false) === true) {
             return null;
@@ -188,10 +193,9 @@ final readonly class ArticleViews
         // Tagged before any contributor is asked, drawn or not: a plugin enabled, or rules changed, later purges it too.
         app(RenderRecord::class)->tag(PageTags::INSERTIONS);
 
-        $termIds = array_map('strval', (array) $revision->terms);
         $byTaxonomy = [];
 
-        foreach ($this->listings->termLinks($termIds) as $id => $link) {
+        foreach ($termLinks as $id => $link) {
             $byTaxonomy[$link->taxonomy][] = $id;
         }
 
@@ -261,12 +265,12 @@ final readonly class ArticleViews
      * kicker's term ID, for its trail; terms deleted since are left out.
      *
      * @param  list<string>  $termIds
+     * @param  array<string, TermLink>  $links  those terms, by ID
      *
      * @return array{0: TermLink|null, 1: list<TermLink>, 2: string|null}
      */
-    private function terms(string $type, array $termIds, mixed $primary): array
+    private function terms(string $type, array $termIds, array $links, mixed $primary): array
     {
-        $links = $this->listings->termLinks($termIds);
         $kickerTaxonomy = $this->listings->kickerTaxonomy($type);
         $flat = $this->listings->flatTaxonomies($type);
         $sections = [];

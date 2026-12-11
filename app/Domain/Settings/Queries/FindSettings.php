@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Settings\Queries;
 
+use App\Domain\Plugins\ManifestText;
 use App\Domain\Settings\SettingsPlacement;
 use App\Domain\Settings\SettingsRegistry;
 use App\Models\User;
@@ -44,6 +45,7 @@ final readonly class FindSettings
             return ['screens' => [], 'settings' => []];
         }
 
+        $locale = app()->getLocale();
         $entries = $this->navigation->forUser($actor->getKey());
         $byKey = array_column($entries, null, 'key');
         $places = array_flip(array_column($entries, 'key'));
@@ -51,6 +53,9 @@ final readonly class FindSettings
 
         foreach ($entries as $entry) {
             $line = SettingsPlacement::RENAMED[$entry['key']]['description'] ?? $this->registry->find($entry['key'])->description ?? '';
+
+            // A plugin's page is searched in its words in the person's language, from its own lang folder.
+            $line = str_starts_with($entry['key'], 'plugin.') ? ManifestText::for(substr($entry['key'], strlen('plugin.')))->text($line, $locale) : $line;
 
             if ($this->holds($entry['label'].' '.$line, $words)) {
                 $screens[] = ['key' => $entry['key'], 'label' => $entry['label'], 'href' => $entry['href']];
@@ -69,18 +74,24 @@ final readonly class FindSettings
                 continue;
             }
 
+            // A plugin's settings are found by the words it gave in the person's language, as its page shows them.
+            $pluginWords = str_starts_with($group->key, 'plugin.') ? ManifestText::for(substr($group->key, strlen('plugin.'))) : null;
+
             foreach ($group->settings as $setting) {
+                $label = $pluginWords?->text($setting->label, $locale) ?? $setting->label;
+                $description = $pluginWords?->text($setting->description, $locale) ?? $setting->description;
+
                 // A setting drawn on another group's page is found there, as
                 // the home page is on Reading.
                 $entry = $byKey[SettingsPlacement::PLACED[$group->key.'.'.$setting->key] ?? $home] ?? null;
 
-                if ($entry === null || ! $this->holds($setting->label.' '.$setting->description, $words)) {
+                if ($entry === null || ! $this->holds($label.' '.$description, $words)) {
                     continue;
                 }
 
                 $found[] = [$places[$entry['key']], [
                     'key' => $group->key.'.'.$setting->key,
-                    'label' => $setting->label,
+                    'label' => $label,
                     'screen' => $entry['label'],
                     'href' => $entry['href'].'#field-'.$setting->key,
                 ]];

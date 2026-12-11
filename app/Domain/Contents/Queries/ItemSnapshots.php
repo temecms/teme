@@ -6,7 +6,8 @@
  * taxonomy, slug, the accounts it credits, its other language versions, and
  * its owner (id always; display name only when people.read was granted),
  * and the reading plugin's own values (issue 864), never another plugin's.
- * It reads only, and never checks who asks: the reader does.
+ * It reads only; the reader names who asks, and the other language
+ * versions are then only those that person may see (issue 407).
  *
  * @package Teme
  * @since   1.0.0
@@ -19,13 +20,16 @@ namespace App\Domain\Contents\Queries;
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Contents\Visibility;
 use App\Domain\Fields\FieldRegistry;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\SiteCode\RegionCode;
 use App\Domain\Types\CoreTypes;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Content\ItemSnapshot;
 
@@ -37,8 +41,10 @@ final readonly class ItemSnapshots
      * Returns the item's working revision as plain values. The owner's
      * display name is filled only when $nameOwner is true (people.read),
      * and `own` holds the values of the plugin $ownCode names, when one does.
+     * Given $viewer, the other language versions are the published public
+     * ones and those $viewer may update, as the editor's list opens them.
      */
-    public function of(Content $content, bool $nameOwner = false, ?string $ownCode = null): ItemSnapshot
+    public function of(Content $content, bool $nameOwner = false, ?string $ownCode = null, ?User $viewer = null): ItemSnapshot
     {
         /** @var ContentRevision $revision */
         $revision = ContentRevision::query()->findOrFail($content->working_revision_id);
@@ -61,7 +67,7 @@ final readonly class ItemSnapshots
             $this->byHandle((string) $content->type, $fields),
             self::terms(array_map(strval(...), (array) $revision->terms)),
             self::credits((string) $content->id),
-            self::translations($content),
+            self::translations($content, $viewer),
             $content->scheduled_for === null ? null : Payloads::date(CarbonImmutable::parse($content->scheduled_for)),
             $ownerId,
             $ownerName,
@@ -137,11 +143,12 @@ final readonly class ItemSnapshots
     }
 
     /**
-     * The item's other language versions, not in the trash.
+     * The item's other language versions, not in the trash; given $viewer,
+     * only the published public ones and those $viewer may update.
      *
      * @return list<ItemRef>
      */
-    private static function translations(Content $content): array
+    private static function translations(Content $content, ?User $viewer): array
     {
         if ($content->translation_group === null) {
             return [];
@@ -152,6 +159,9 @@ final readonly class ItemSnapshots
             ->whereKeyNot($content->id)
             ->orderBy('id')
             ->get()
+            ->filter(fn (Content $version): bool => $viewer === null
+                || ($version->status === 'published' && $version->visibility === Visibility::Public)
+                || Gate::forUser($viewer)->allows('update', $version))
             ->map(fn (Content $version): ItemRef => Payloads::item($version))
             ->values()
             ->all();

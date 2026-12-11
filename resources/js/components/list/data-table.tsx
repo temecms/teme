@@ -308,7 +308,7 @@ export function DataTable<Row>({
                         aria-describedby={describedBy}
                     >
                         <caption className="sr-only">{caption}</caption>
-                        <thead>
+                        <thead className="relative z-(--z-sticky)">
                             <tr>
                                 {columns.map((column) => {
                                     const place = placed(column);
@@ -332,10 +332,8 @@ export function DataTable<Row>({
                                                     'translateY(var(--head-shift, 0px))',
                                             }}
                                             className={cn(
-                                                'bg-surface text-small text-ink-3 top-0 z-(--z-sticky) h-11 px-4 text-start align-middle font-medium whitespace-nowrap',
-                                                place.className === ''
-                                                    ? 'sticky'
-                                                    : place.className,
+                                                'bg-surface text-small text-ink-3 sticky top-0 h-11 px-4 text-start align-middle font-medium whitespace-nowrap',
+                                                place.className,
                                                 widths(column),
                                                 column.className,
                                             )}
@@ -354,7 +352,7 @@ export function DataTable<Row>({
                                 })}
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="isolate">
                             {rows.map((row, index) => {
                                 const extra = rowProps?.(row, index);
                                 const key = rowKey(row);

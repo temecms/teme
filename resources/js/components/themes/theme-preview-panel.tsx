@@ -68,7 +68,7 @@ export function ThemePreviewPanel({
                     <Button
                         type="button"
                         size="sm"
-                        disabled={busy}
+                        loading={busy}
                         onClick={onActivate}
                         data-test="theme-activate"
                     >
