@@ -2742,7 +2742,9 @@ function cmSmallTargets(mixed $page): array
  */
 function cmAxeViolations(mixed $page): array
 {
-    cmWaitUntil($page, "document.getAnimations().every((animation) => !(animation instanceof CSSTransition) || animation.playState !== 'running')");
+    // Transitions and entrance animations alike (a save bar fades in): an element read halfway is half
+    // transparent. Endless ones, such as a spinner, never end, so they are let be.
+    cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
 
     $result = cmScriptArray($page, <<<'JS'
         async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ')))
