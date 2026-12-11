@@ -84,6 +84,10 @@ it('gives an emptied address the title\'s on Save draft, then nothing is pending
     $page->clear('[data-test="editor-slug"]')
         ->keys('[data-test="editor-slug"]', 'Enter');
 
+    // Enter commits the emptied address into the editor's unsaved changes, then closes the popover.
+    // Save draft sends what the editor holds when it is clicked, so wait for both before clicking.
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="address-popover"]\') === null && document.querySelector(\'[data-test="editor-address"]\')?.innerText.trim() === \'/\'');
+
     $page->click('[data-test="editor-save"]');
 
     $deadline = microtime(true) + 15;
