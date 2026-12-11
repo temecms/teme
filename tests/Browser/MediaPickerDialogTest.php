@@ -302,6 +302,15 @@ it('calls onClose once on Cancel, on Esc and on the close button, and not on ins
         ->assertScript($closed, '3');
 });
 
+it('keeps the filter row on one line at 1280 pixels, with all three toggles', function (): void {
+    $page = mpOpen(mpCatalogue($this->editor, 1280, 900), 'featured');
+
+    // Every control in the row is centred on the same line: none has wrapped under the search.
+    $row = $page->script("(() => { const row = document.querySelector('[role=\"dialog\"] [data-test=\"media-filters\"]'); const boxes = [...row.children].map((child) => child.getBoundingClientRect()); const toggles = [...row.querySelectorAll('button[aria-pressed]')].map((button) => button.textContent.trim()); return { tops: new Set(boxes.map((box) => Math.round((box.top + box.bottom) / 2))).size, toggles: toggles.length, right: Math.round(Math.max(...boxes.map((box) => box.right))) <= Math.round(row.getBoundingClientRect().right) }; })()");
+
+    expect($row)->toBe(['tops' => 1, 'toggles' => 3, 'right' => true]);
+});
+
 it('passes axe on both tabs, every target 24 pixels or more, and fills the screen at 375 pixels, in both schemes', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
 
