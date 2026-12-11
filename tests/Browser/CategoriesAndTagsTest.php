@@ -161,16 +161,16 @@ it('passes axe on Categories, and with the edit sheet open, every target 24 pixe
 
     $page = cmSignIn($this->editor)
         ->navigate('/admin/categories')
-        ->assertScript("document.querySelectorAll('[data-test=\"term-count\"]').length", 2)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("document.querySelectorAll('[data-test=\"term-count\"]').length", 2);
+    cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
 
     $page->click('[aria-label="Actions for Roads"] >> text="Edit"');
 
     // The sheet and its overlay slide and fade in, and axe doesn't retry.
-    shellSettled($page, '[data-slot="sheet-content"], [data-slot="sheet-overlay"]')
-        ->assertNoAccessibilityIssues(3);
+    shellSettled($page, '[data-slot="sheet-content"], [data-slot="sheet-overlay"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $sheet = cmSmallTargets($page);
 

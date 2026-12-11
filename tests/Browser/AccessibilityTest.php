@@ -22,11 +22,11 @@ beforeEach(function (): void {
 });
 
 it('passes axe on every template in the light scheme', function (string $what): void {
-    visit(dtUrl($this->site, $what))->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues(visit(dtUrl($this->site, $what)), 3);
 })->with('templates');
 
 it('passes axe on every template in the dark scheme', function (string $what): void {
     designPublish(['theme.default' => ['color_scheme' => 'dark']]);
 
-    visit(dtUrl($this->site, $what))->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues(visit(dtUrl($this->site, $what)), 3);
 })->with('templates');

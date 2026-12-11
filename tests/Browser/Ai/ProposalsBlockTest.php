@@ -263,7 +263,8 @@ it('passes axe in the light and dark schemes, and at 375 pixels', function (stri
     ($this->propose)();
 
     $page = ($this->open)($width);
-    $page->assertSee('Waiting for you')->assertNoAccessibilityIssues(3);
+    $page->assertSee('Waiting for you');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

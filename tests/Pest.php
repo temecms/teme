@@ -2730,6 +2730,30 @@ function cmSmallTargets(mixed $page): array
 }
 
 /**
+ * Waits until no animation on the page is running, then returns the page.
+ * Transitions and entrance animations alike (a save bar fades in): an element
+ * read halfway is half transparent. Endless ones, such as a spinner, never
+ * end, so they are let be.
+ */
+function cmWaitForAnimations(mixed $page): mixed
+{
+    return cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
+}
+
+/**
+ * The Browser plugin's assertNoAccessibilityIssues($level), run once nothing
+ * on the page is mid-transition: axe doesn't retry, and it reads a fading
+ * colour halfway as the page's own (issue 1120). Returns the page, so a chain
+ * goes on from it.
+ */
+function cmNoAccessibilityIssues(mixed $page, int $level = 1): mixed
+{
+    cmWaitForAnimations($page);
+
+    return $page->assertNoAccessibilityIssues($level);
+}
+
+/**
  * axe's violations on the whole page, of every impact, as the Browser
  * plugin's assertNoAccessibilityIssues(3) finds them, read once nothing on the
  * page is mid-transition. The plugin's own check waits first for the network
@@ -2742,9 +2766,7 @@ function cmSmallTargets(mixed $page): array
  */
 function cmAxeViolations(mixed $page): array
 {
-    // Transitions and entrance animations alike (a save bar fades in): an element read halfway is half
-    // transparent. Endless ones, such as a spinner, never end, so they are let be.
-    cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
+    cmWaitForAnimations($page);
 
     $result = cmScriptArray($page, <<<'JS'
         async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ') + (node.any?.[0]?.message ? ' (' + node.any[0].message + ')' : '')))

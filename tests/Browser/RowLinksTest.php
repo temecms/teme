@@ -206,8 +206,8 @@ it('passes axe with every row\'s line shown, every target 24 pixels or more, in 
     $page = ($this->drawn)(cmSignIn($this->editor)->navigate('/admin/posts'));
 
     cmWaitUntil($page, "getComputedStyle(document.querySelector('[aria-label=\"Actions for Market day\"]')).opacity === '1'")
-        ->assertScript("[...document.querySelectorAll('[aria-label=\"Actions for Market day\"] [data-action]')].every((action) => action.getBoundingClientRect().height >= 24)")
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[aria-label=\"Actions for Market day\"] [data-action]')].every((action) => action.getBoundingClientRect().height >= 24)");
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
