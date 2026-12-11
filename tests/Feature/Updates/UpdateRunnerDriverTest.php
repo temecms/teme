@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Deployment\DeployLock;
 use App\Domain\Updates\Operations\Input\RequestTemeUpdateInput;
 use App\Domain\Updates\Operations\RequestTemeUpdate;
 use App\Domain\Updates\Requests\UpdateKind;
@@ -338,4 +339,112 @@ it('marks the deployment the host lists first when it switches back from a succe
 
     expect(($this->row)()->status)->toBe('switched_back')
         ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15', 'start 0.1.0-rc.14 again, undo the file the deploy replaces']);
+});
+
+/*
+ * The deploy writes its record only at its end, and the deploy's parts may start together, so the new release answering
+ * stands in for a missing record only when it has answered PROBES times, the step is old enough, and no deploy holds the lock.
+ */
+$holdDeployLock = function (): Closure {
+    $config = DB::connection()->getConfig();
+    $other = DB::connectUsing('test_lock_holder', [...$config, 'name' => 'test_lock_holder'], force: true);
+    $other->select('SELECT pg_advisory_lock(hashtext(?))', [DeployLock::KEY]);
+
+    return function (): void {
+        DB::purge('test_lock_holder');
+    };
+};
+
+it('takes the new release answering as proof the deploy ran when its record is missing, once it answered enough times, long enough after the ask, with no deploy holding the lock', function (): void {
+    ($this->request)();
+    ($this->tick)();
+
+    expect(($this->states)()['deploy'])->toBe('started');
+
+    // No deploy_runs row, but the site already answers with the new release.
+    $this->site = '0.1.0-rc.15';
+    $this->travel(UpdateRunner::DEPLOY_PROOF_AFTER + 1)->seconds();
+    ($this->ticks)(20);
+
+    expect(($this->row)()->status)->toBe('done')
+        ->and(($this->entry)('deploy')['state'])->toBe('done')
+        ->and(($this->entry)('deploy')['detail'])->toContain('record is missing')
+        ->and(DB::table('deploy_runs')->where('version', '0.1.0-rc.15')->exists())->toBeFalse();
+});
+
+it('keeps waiting while a deploy holds the lock, however often the new release answers, and asks for no switch back', function () use ($holdDeployLock): void {
+    ($this->request)();
+    ($this->tick)();
+    $this->site = '0.1.0-rc.15';
+    $this->travel(UpdateRunner::DEPLOY_PROOF_AFTER + 1)->seconds();
+    $release = $holdDeployLock();
+
+    ($this->ticks)(10);
+
+    expect(($this->states)()['deploy'])->toBe('started')
+        ->and(($this->row)()->status)->toBe('running')
+        ->and($this->platform->calls)->toBe(['start 0.1.0-rc.15']);
+
+    // The deploy lets go: the next answers settle it.
+    $release();
+    ($this->ticks)(20);
+
+    expect(($this->row)()->status)->toBe('done');
+});
+
+it('keeps waiting for the deploy’s record until the new release has answered several times in a row', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    $this->travel(UpdateRunner::DEPLOY_PROOF_AFTER + 1)->seconds();
+    $this->site = '0.1.0-rc.15';
+    ($this->ticks)(UpdateRunner::PROBES - 1);
+
+    expect(($this->states)()['deploy'])->toBe('started');
+
+    // One answer from the old release starts the count again.
+    $this->site = '0.1.0-rc.14';
+    ($this->tick)();
+    $this->site = '0.1.0-rc.15';
+    ($this->ticks)(UpdateRunner::PROBES - 1);
+
+    expect(($this->states)()['deploy'])->toBe('started');
+});
+
+it('keeps waiting for the deploy’s record until the deploy step is five minutes old', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    $this->site = '0.1.0-rc.15';
+    ($this->ticks)(10);
+
+    expect(($this->states)()['deploy'])->toBe('started');
+});
+
+it('keeps waiting for the deploy’s record while the site still answers with the old release', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    $this->travel(UpdateRunner::DEPLOY_PROOF_AFTER + 1)->seconds();
+    ($this->ticks)(10);
+
+    expect(($this->row)()->status)->toBe('running')
+        ->and(($this->states)()['deploy'])->toBe('started');
+});
+
+it('still ends the deploy step after the hour when nothing proves the deploy ran', function (): void {
+    ($this->request)();
+    ($this->tick)();
+    $this->travel(3601)->seconds();
+    ($this->ticks)(3);
+
+    expect(($this->entry)('check')['state'])->toBe('failed')
+        ->and(($this->entry)('check')['detail'])->toContain('within an hour');
+});
+
+it('sees a deploy lock another session holds, and none once it lets go', function () use ($holdDeployLock): void {
+    expect(app(DeployLock::class)->heldByAnyone())->toBeFalse();
+
+    $release = $holdDeployLock();
+    expect(app(DeployLock::class)->heldByAnyone())->toBeTrue();
+
+    $release();
+    expect(app(DeployLock::class)->heldByAnyone())->toBeFalse();
 });

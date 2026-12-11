@@ -117,6 +117,24 @@ final class DeployLock
     }
 
     /**
+     * Whether any session holds the lock now, read from pg_locks and never taking it. False when it can't be read.
+     *
+     * @since next
+     */
+    public function heldByAnyone(): bool
+    {
+        try {
+            // pg_locks splits the bigint key into two 32-bit halves; a negative hashtext() sign-extends into classid.
+            return (bool) DB::selectOne(
+                "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_catalog.pg_database WHERE datname = current_database()) AND classid = ((hashtext(?)::bigint >> 32) & 4294967295)::oid AND objid = (hashtext(?)::bigint & 4294967295)::oid AND objsubid = 1 AND granted) AS held",
+                [self::KEY, self::KEY],
+            )->held;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
      * A new session on the database the default connection names now.
      */
     private function session(): ConnectionInterface
