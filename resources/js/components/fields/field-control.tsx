@@ -27,6 +27,8 @@ type Props = {
     media?: CardMedia | null;
     /** Shown but not changeable; a disabled control sends nothing (1.8d). */
     disabled?: boolean;
+    /** A select's chosen value, told as it is chosen, for a form that keeps it without waiting on the control's hidden input. */
+    onSelect?: (value: string) => void;
 };
 
 export function FieldControl({
@@ -36,6 +38,7 @@ export function FieldControl({
     secret,
     media,
     disabled,
+    onSelect,
 }: Props) {
     const id = `field-${field.key}`;
     // SettingsField draws the hint and the error under these ids.
@@ -129,6 +132,7 @@ export function FieldControl({
                     name={name}
                     options={choices}
                     defaultValue={text}
+                    onValueChange={onSelect}
                     disabled={disabled}
                     className="w-80 max-w-full"
                 />

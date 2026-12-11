@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
+    lazy,
+    Suspense,
     useCallback,
     useEffect,
     useId,
@@ -226,6 +228,8 @@ const ICONS: Record<string, LucideIcon> = {
     faq: CircleHelp,
     steps: Footprints,
 };
+
+const LazyEntryIcon = lazy(() => import('./entry-icon'));
 
 /** The cards that hold a picture, a sound or a film, which the picker lists under Media. */
 const MEDIA = new Set(['image', 'gallery', 'audio', 'video', 'embed']);
@@ -603,8 +607,13 @@ export function BlockPicker({
                                 {inGroup.map((entry) => {
                                     index += 1;
                                     const at = index;
-                                    const Icon =
-                                        ICONS[entry.icon ?? ''] ?? Square;
+                                    const named = entry.icon ?? '';
+                                    // Core's own icons are drawn at once; only a name of a plugin card's loads the Lucide set.
+                                    const Icon = Object.hasOwn(ICONS, named)
+                                        ? ICONS[named]
+                                        : named === ''
+                                          ? Square
+                                          : undefined;
                                     const typed = (entry as TextEntry).keys;
 
                                     return (
@@ -621,7 +630,21 @@ export function BlockPicker({
                                             className="aria-selected:bg-surface-3 flex min-h-11 cursor-default items-center gap-3 rounded-md px-2"
                                         >
                                             <span className="bg-surface-2 text-ink-2 grid size-8 shrink-0 place-items-center rounded-md">
-                                                <Icon className="size-4" />
+                                                {Icon !== undefined ? (
+                                                    <Icon className="size-4" />
+                                                ) : (
+                                                    // A plugin card's Lucide icon: the whole set loads as one file the first time one is drawn.
+                                                    <Suspense
+                                                        fallback={
+                                                            <Square className="size-4" />
+                                                        }
+                                                    >
+                                                        <LazyEntryIcon
+                                                            name={named}
+                                                            className="size-4"
+                                                        />
+                                                    </Suspense>
+                                                )}
                                             </span>
                                             <span className="grid min-w-0 flex-1">
                                                 <span className="text-body truncate font-medium">

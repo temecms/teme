@@ -25,6 +25,7 @@ use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Queries\SettingsForm;
 use App\Domain\Themes\ActiveTheme;
+use Teme\Contracts\Settings\Setting;
 
 final class CardManifest
 {
@@ -107,6 +108,7 @@ final class CardManifest
                 $shaped = $form->fieldOf($field);
                 $shaped['label'] = $words->text($field->label, $locale);
                 $shaped['description'] = $words->text($field->description, $locale);
+                $shaped['default'] = $field->default;
 
                 if (in_array($field->key, $definition->choiceKeys, true)) {
                     $shaped['type'] = 'choice';
@@ -192,7 +194,7 @@ final class CardManifest
                 'description' => $definition->description,
                 'icon' => $definition->icon,
                 'keywords' => $definition->keywords,
-                'fields' => array_map($form->fieldOf(...), $definition->fields),
+                'fields' => array_map(fn (Setting $field): array => [...$form->fieldOf($field), 'default' => $field->default], $definition->fields),
             ];
         }
 

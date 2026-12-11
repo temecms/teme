@@ -3,7 +3,7 @@
 /**
  * teme:backup:destinations: lists, adds, changes, tests and removes the places
  * backups are kept, as the operator (I-360). Adding and changing ask for a
- * recovery key or a password, so a person must run them.
+ * recovery key or the place's details, so a person must run them.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -56,8 +56,14 @@ final class ManageBackupDestinations extends Command
             return self::FAILURE;
         }
 
-        if (in_array($action, ['add', 'change'], true) && ! $this->input->isInteractive()) {
-            $this->error('This needs a person at the terminal: it asks for a recovery key or a password.');
+        if ($action === 'add' && ! $this->input->isInteractive()) {
+            $this->error('Adding a place needs a person at the terminal: it asks for a recovery key and for where the place is.');
+
+            return self::FAILURE;
+        }
+
+        if ($action === 'change' && ! $this->input->isInteractive()) {
+            $this->error('Changing a place needs a person at the terminal: it asks for the place’s new details.');
 
             return self::FAILURE;
         }
@@ -146,10 +152,17 @@ final class ManageBackupDestinations extends Command
     private function actOnPlace(string $action, BackupSetup $setup, SshKeyscan $keyscan): int
     {
         $name = (string) $this->argument('place');
+
+        if ($name === '') {
+            $this->error("Say which place to {$action}: php artisan teme:backup:destinations {$action} <name>.");
+
+            return self::FAILURE;
+        }
+
         $place = $setup->placesInUse()->first(fn (BackupDestination $each): bool => $each->id === $name || mb_strtolower($each->name) === mb_strtolower($name));
 
         if ($place === null) {
-            $this->error($name === '' ? 'There’s no place called that in use.' : "There’s no place called {$name} in use.");
+            $this->error("There’s no place called {$name} in use.");
 
             return self::FAILURE;
         }
@@ -265,7 +278,7 @@ final class ManageBackupDestinations extends Command
 
         $this->line("Add this public key to {$user}’s authorized_keys on {$host}, then press Enter:");
         $this->line($pair->publicKey());
-        $this->ask('');
+        $this->ask('Press Enter once the key is added');
 
         $hostKey = $keyscan->hostKey($host, $port);
 

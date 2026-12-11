@@ -71,6 +71,7 @@ final readonly class FieldsScreen
         ]);
         $positions = DB::table(StoredFields::TABLE)->where('content_type', $type)->pluck('position', 'key')->all();
         $owners = TypeOwners::of('fields');
+        $removers = $this->removerNames($removed);
 
         return [
             'type' => [
@@ -83,7 +84,7 @@ final readonly class FieldsScreen
             'locked' => TypeAccess::locked(),
             'fields' => array_map(fn (Field $field): array => $this->row($field, $holding[$field->key] ?? 0, (int) ($positions[$field->key] ?? 0), $owners[$field->key] ?? null), $live),
             'fromTeme' => $this->fromTeme($type),
-            'removed' => array_map(fn (FieldDefinition $field): array => $this->removedRow($field, $holding[$field->key] ?? 0), $removed),
+            'removed' => array_map(fn (FieldDefinition $field): array => $this->removedRow($field, $holding[$field->key] ?? 0, $removers), $removed),
             'unreadable' => array_map(fn (array $row): array => [
                 'key' => $row['key'],
                 'handle' => $row['handle'],
@@ -228,11 +229,31 @@ final readonly class FieldsScreen
     }
 
     /**
+     * The names of the people who removed these fields, by user id, in one query.
+     *
+     * @param  list<FieldDefinition>  $removed
+     *
+     * @return array<int, string>
+     */
+    private function removerNames(array $removed): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(fn (FieldDefinition $field): ?int => $field->removedBy, $removed))));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('users')->whereIn('id', $ids)->pluck('name', 'id')->map(fn (mixed $name): string => (string) $name)->all();
+    }
+
+    /**
+     * @param  array<int, string>  $removers  Names by user id, from removerNames().
+     *
      * @return array<string, mixed>
      */
-    private function removedRow(FieldDefinition $field, int $holding): array
+    private function removedRow(FieldDefinition $field, int $holding, array $removers): array
     {
-        $by = $field->removedBy === null ? null : DB::table('users')->where('id', $field->removedBy)->value('name');
+        $by = $field->removedBy === null ? null : ($removers[$field->removedBy] ?? null);
 
         return [
             'key' => $field->key,
@@ -241,7 +262,7 @@ final readonly class FieldsScreen
             'fieldType' => $field->fieldType,
             'holding' => $holding,
             'removedAt' => $field->removedAt === null ? '' : $this->day($field->removedAt),
-            'removedBy' => is_string($by) ? $by : null,
+            'removedBy' => $by,
             'clearing' => null,
         ];
     }

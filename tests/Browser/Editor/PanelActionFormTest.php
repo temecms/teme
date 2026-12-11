@@ -120,3 +120,28 @@ it('draws the post picker of a panel action as a list in the flow of the rail, n
 
     cmNoJavaScriptErrors($page);
 });
+
+it('says nothing about a saved message above fields that start from defaults, or that have no values', function (): void {
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    // Saved values without a date are defaults, not something saved for this article.
+    Linkfinder::$view = fn (): PanelView => new PanelView(status: '2 links found', tone: 'ok', saved: ['note' => 'Site-wide default.']);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-panel\"]')?.innerText.includes('2 links found') === true");
+
+    $page->assertValue($this->focus, 'Site-wide default.')
+        ->assertDontSeeIn($this->panel, 'no saved message')
+        ->assertDontSeeIn($this->panel, 'Nothing saved');
+
+    // No saved values at all.
+    Linkfinder::$view = fn (): PanelView => new PanelView(status: '3 links found', tone: 'ok');
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-panel\"]')?.innerText.includes('3 links found') === true");
+
+    $page->assertDontSeeIn($this->panel, 'no saved message');
+});

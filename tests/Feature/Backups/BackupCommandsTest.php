@@ -76,7 +76,6 @@ it('refuses to show or ask for a key without a person at the terminal', function
         ->expectsOutputToContain('This needs a person at the terminal: it asks for a recovery key or a password.')
         ->assertExitCode(1);
 })->with([
-    'adding a place' => ['teme:backup:destinations', ['action' => 'add']],
     'replacing a key' => ['teme:backup:key', ['action' => 'replace', 'label' => 'Recovery key']],
     'checking a key' => ['teme:backup:key', ['action' => 'check']],
 ]);
@@ -85,4 +84,32 @@ it('refuses an action or a place it doesn’t know', function (): void {
     $this->artisan('teme:backup:destinations', ['action' => 'frobnicate'])->expectsOutputToContain('Choose list, add, change, test or remove.')->assertExitCode(1);
     $this->artisan('teme:backup:destinations', ['action' => 'test', 'place' => 'Nowhere'])->expectsOutputToContain('There’s no place called Nowhere in use.')->assertExitCode(1);
     $this->artisan('teme:backup:key', ['action' => 'frobnicate'])->expectsOutputToContain('Choose check, add, extend or replace.')->assertExitCode(1);
+});
+
+it('says what adding or changing a place asks for when no person is at the terminal', function (string $action, string $sentence): void {
+    $this->artisan('teme:backup:destinations', ['action' => $action, '--no-interaction' => true])
+        ->expectsOutputToContain($sentence)
+        ->assertExitCode(1);
+})->with([
+    'adding' => ['add', 'Adding a place needs a person at the terminal: it asks for a recovery key and for where the place is.'],
+    'changing' => ['change', 'Changing a place needs a person at the terminal: it asks for the place’s new details.'],
+]);
+
+it('asks which place when changing, testing or removing without a name', function (string $action): void {
+    $this->artisan('teme:backup:destinations', ['action' => $action])
+        ->expectsOutputToContain("Say which place to {$action}: php artisan teme:backup:destinations {$action} <name>.")
+        ->assertExitCode(1);
+})->with(['change', 'test', 'remove']);
+
+it('names the prompt that waits for the SFTP public key to be added', function (): void {
+    $this->artisan('teme:backup:destinations', ['action' => 'add'])
+        ->expectsChoice('Where should backups be kept?', 'An SFTP server', ['A folder on this server', 'S3-compatible storage', 'An SFTP server'])
+        ->expectsQuestion('Name this place', 'Off-site storage')
+        ->expectsQuestion('Server', 'not a host')
+        ->expectsQuestion('Port', '22')
+        ->expectsQuestion('User', 'backup')
+        ->expectsQuestion('Folder on the server', '/backups')
+        ->expectsQuestion('Press Enter once the key is added', '')
+        ->expectsOutputToContain('Give the server’s name or IP address')
+        ->assertExitCode(1);
 });

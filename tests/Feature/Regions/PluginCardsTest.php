@@ -214,5 +214,7 @@ it('sends the editor the plugin’s cards with their fields, a choice as a choic
         ->where('manifest.pluginCards.0.plugin', 'Cardbox')
         ->where('manifest.pluginCards.0.fields.0.key', 'body')
         ->where('manifest.pluginCards.0.fields.1.type', 'choice')
+        ->where('manifest.pluginCards.0.fields.2.key', 'style')
+        ->where('manifest.pluginCards.0.fields.2.default', 'compact')
         ->where('themeRegion.size', '300x600'));
 });
