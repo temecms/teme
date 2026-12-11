@@ -7,7 +7,7 @@ import {
     usePage,
 } from '@inertiajs/react';
 import { ArrowLeft, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import NavigationController from '@/actions/App/Http/Admin/NavigationController';
 import { ConfirmAction } from '@/components/confirm-action';
 import InputError from '@/components/input-error';
@@ -84,6 +84,17 @@ export default function NavigationEdit({
     const [placeError, setPlaceError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [adding, setAdding] = useState(false);
+    // Removing the last item takes the list away: focus goes to the Add an item button that replaces it.
+    const hadItems = useRef(tree.length > 0);
+    const addItem = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (hadItems.current && tree.length === 0) {
+            addItem.current?.focus();
+        }
+
+        hadItems.current = tree.length > 0;
+    }, [tree.length]);
     const [renaming, setRenaming] = useState(false);
     const errors = usePage().props.errors as Record<string, string>;
     // The last save's errors name items by place, so a later edit may move
@@ -415,6 +426,7 @@ export default function NavigationEdit({
                                     <Button
                                         variant="neutral"
                                         type="button"
+                                        ref={addItem}
                                         onClick={() => setAdding(true)}
                                     >
                                         Add an item
