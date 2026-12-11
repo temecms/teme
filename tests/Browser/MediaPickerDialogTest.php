@@ -109,13 +109,20 @@ function mpCatalogue(User $user, int $width = 1280, int $height = 900): mixed
     return cmWaitUntil($page, "document.querySelector('[data-test=\"catalogue-picker-featured\"]') !== null");
 }
 
-/** Opens the picker from the catalogue's button for a caller, and waits for its tiles. */
+/**
+ * Opens the picker from the catalogue's button for a caller, and waits for its tiles, and for
+ * their pictures to be settled: each tile's thumbnail loaded, or replaced by its kind's icon
+ * after the request failed (issue 1171). A thumbnail that fails while a click is on it swaps
+ * its image for the icon between the press and the release, and the browser sends that click
+ * to no tile, so a choice goes missing.
+ */
 function mpOpen(mixed $page, string $caller): mixed
 {
     $page->click('[data-test="catalogue-picker-'.$caller.'"]');
     shellSettled($page, '[data-slot="dialog-content"]');
+    cmWaitUntil($page, "document.querySelectorAll('[role=\"dialog\"] [role=\"option\"]').length === 3");
 
-    return cmWaitUntil($page, "document.querySelectorAll('[role=\"dialog\"] [role=\"option\"]').length === 3");
+    return cmWaitUntil($page, "[...document.querySelectorAll('[role=\"dialog\"] [role=\"option\"]')].every((tile) => { const image = tile.querySelector('img'); return image === null || (image.complete && image.naturalWidth > 0); })");
 }
 
 /** The picker's tile for a file. */
