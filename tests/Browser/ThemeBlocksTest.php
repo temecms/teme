@@ -31,8 +31,8 @@ function blocksKey(mixed $page, string $key): void
 it('opens and folds a menu from its toggle, moving the focus in and back, and passes axe', function (): void {
     $page = visit('/')
         ->assertScript("document.querySelector('#site-menu').hidden === true")
-        ->assertScript("document.querySelector('[data-teme-menu-toggle]').getAttribute('aria-expanded') === 'false'")
-        ->assertNoAccessibilityIssues(3)
+        ->assertScript("document.querySelector('[data-teme-menu-toggle]').getAttribute('aria-expanded') === 'false'");
+    cmNoAccessibilityIssues($page, 3)
         ->click('[data-teme-menu-toggle]')
         ->assertScript("document.querySelector('#site-menu').hidden === false && document.querySelector('#site-menu').contains(document.activeElement)");
 
@@ -45,8 +45,8 @@ it('lists suggestions in a listbox the arrow keys walk, and closes it on Escape'
     $page = visit('/')->type('#teme-search', 'Heron');
     cmWaitUntil($page, "document.querySelectorAll('#teme-search-list [role=option]').length > 0");
 
-    $page->assertScript("document.querySelector('#teme-search').getAttribute('aria-expanded') === 'true'")
-        ->assertNoAccessibilityIssues(3);
+    $page->assertScript("document.querySelector('#teme-search').getAttribute('aria-expanded') === 'true'");
+    cmNoAccessibilityIssues($page, 3);
 
     $page->script("document.querySelector('#teme-search').focus()");
     blocksKey($page, 'ArrowDown');
@@ -76,8 +76,8 @@ it('adds the next page in place, with the focus on the first new item and the co
     cmWaitUntil($page, "document.querySelectorAll('#posts li').length > 2");
 
     $page->assertScript("document.activeElement === document.querySelectorAll('#posts li')[2]")
-        ->assertScript("/\\d+ more loaded/.test(document.querySelector('[data-teme-load-more] [role=status]')?.textContent ?? 'gone') || document.querySelector('[data-teme-load-more]') === null")
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("/\\d+ more loaded/.test(document.querySelector('[data-teme-load-more] [role=status]')?.textContent ?? 'gone') || document.querySelector('[data-teme-load-more]') === null");
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('swaps the share link for a button', function (): void {

@@ -116,26 +116,26 @@ it('passes axe on the Meaning section off, running and on, in the light and dark
     $page = cmSignIn($this->admin)
         ->resize(1440, 900)
         ->navigate('/admin/settings/ai')
-        ->assertPresent('[data-test="meaning-off"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[data-test="meaning-off"]');
+    cmNoAccessibilityIssues($page, 3);
 
     MeaningFixtures::switchOn();
 
     $page->navigate('/admin/settings/ai')
-        ->assertPresent('[data-test="meaning-running"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[data-test="meaning-running"]');
+    cmNoAccessibilityIssues($page, 3);
 
     MeaningFixtures::runBuilds();
 
     $page->navigate('/admin/settings/ai')
-        ->assertPresent('[data-test="meaning-on"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[data-test="meaning-on"]');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
 it('says it can’t start yet where no AI service makes embeddings, with the helper lines and a way to AI services (issue 948)', function (): void {
     $this->texts->offered = [];
 
-    cmSignIn($this->admin)
+    $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-no-provider"]')
         ->assertSeeIn('[data-test="meaning-status"]', 'Can’t start yet')
@@ -144,15 +144,15 @@ it('says it can’t start yet where no AI service makes embeddings, with the hel
         ->assertSeeIn('[data-test="meaning-start-help"]', 'Start works once a key that can do this is saved.')
         ->assertDontSee('You can leave this page once it has started.')
         ->assertPresent('[data-test="meaning-go-to-services"][href="#section-ai-services"]')
-        ->assertPresent('#section-ai-services')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('#section-ai-services');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('says it can’t start yet where the database has no pgvector, with the approved helper lines and the guide (issue 948)', function (string $scheme): void {
     $this->store->isAvailable = false;
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
-    cmSignIn($this->admin)
+    $page = cmSignIn($this->admin)
         ->navigate('/admin/settings/ai')
         ->assertPresent('[data-test="meaning-no-extension"]')
         ->assertSeeIn('[data-test="meaning-status"]', 'Can’t start yet')
@@ -161,6 +161,6 @@ it('says it can’t start yet where the database has no pgvector, with the appro
         ->assertSee('Read the guide: adding pgvector')
         ->assertSee('Models appear here once the database is ready.')
         ->assertSeeIn('[data-test="meaning-start-help"]', 'Start works once the extension is there.')
-        ->assertDontSee('You can leave this page once it has started.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertDontSee('You can leave this page once it has started.');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);

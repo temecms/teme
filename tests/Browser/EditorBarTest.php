@@ -266,7 +266,7 @@ it('passes axe with a time being set and with the Share pane open, in the light 
     ($this->listboxGone)($page);
     cmWaitUntil($page, "document.querySelector('#editor-when-at') !== null");
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $setting = cmSmallTargets($page);
 
@@ -274,7 +274,7 @@ it('passes axe with a time being set and with the Share pane open, in the light 
 
     ($this->textShown)($page, 'Make a preview link', '[aria-label="Post settings"]');
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $sharing = cmSmallTargets($page);
 

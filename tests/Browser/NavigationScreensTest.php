@@ -51,15 +51,15 @@ it('passes axe on Navigation and on a menu\'s editor, every target 24 pixels or 
 
     $page = cmSignIn($this->editor)
         ->navigate('/admin/navigation')
-        ->assertPresent('[aria-label="Actions for Main"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[aria-label="Actions for Main"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $list = cmSmallTargets($page);
 
     $page->navigate("/admin/navigation/{$this->menu->id}")
         ->assertSee('https://example.org/')
-        ->assertSeeIn('[data-test="crumbs"] a', 'Navigation')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="crumbs"] a', 'Navigation');
+    cmNoAccessibilityIssues($page, 3);
 
     $editor = cmSmallTargets($page);
 

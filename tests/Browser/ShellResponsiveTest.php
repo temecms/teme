@@ -50,7 +50,7 @@ it('shows the rail between 768 and 1023 pixels, and slides the whole menu over t
     $page->click('[data-test="open-menu"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="menu-overlay"]\') !== null && document.querySelector(\'[data-test="menu-overlay"]\').contains(document.activeElement)');
     shellSettled($page, '[data-test="menu-overlay"]');
-    $page->assertNoAccessibilityIssues(3)
+    cmNoAccessibilityIssues($page, 3)
         ->keys('[data-test="menu-overlay"]', 'Escape');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="menu-overlay"]\') === null && document.activeElement === document.querySelector(\'[data-test="open-menu"]\')');
 });
@@ -61,8 +61,8 @@ it('gathers jobs, the site status and the inbox behind one button under 768 pixe
 
     $page->click('[data-test="status-button"]');
     shellSettled($page, '[data-test="status-sheet"]');
-    $page->assertSeeIn('[data-test="status-sheet"]', 'Site status')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSeeIn('[data-test="status-sheet"]', 'Site status');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -94,8 +94,8 @@ it('shows the site status in the top bar, the theme that cannot be used as a pro
     $page->click('[data-test="site-status-button"]');
     shellSettled($page, '[data-test="site-status-panel"]');
     $page->assertSeeIn('[data-test="site-status-row"]:first-child', 'Problem')
-        ->assertSeeIn('[data-test="site-status-row"]:first-child', '"broken"')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="site-status-row"]:first-child', '"broken"');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
 it('turns dark at once when a person who chose the dark scheme signs in, with no color fading in', function (): void {

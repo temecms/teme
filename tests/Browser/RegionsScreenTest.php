@@ -42,8 +42,8 @@ it('passes axe on Regions in both schemes, each region showing its cards by thei
         ->assertSee('At most 5 blocks')
         // Card labels, not the manifest's names: assertSee would match either case.
         ->assertScript("[...document.querySelectorAll('[data-test=\"region-cards\"] [data-slot=\"term-chip\"]')].map((chip) => chip.textContent).join(', ')", 'Callout, Button')
-        ->assertNotPresent('[data-test="unplaced"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertNotPresent('[data-test="unplaced"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -62,8 +62,8 @@ it('lists a region kept from a theme not in use under Unplaced, passing axe in b
         ->assertSeeIn('[data-test="unplaced"]', 'From other themes')
         ->assertSeeIn('[data-test="unplaced"]', 'After the article')
         ->assertSeeIn('[data-test="unplaced"]', 'Fixture Good')
-        ->assertSeeIn('[data-test="unplaced"]', 'Kept as they were from themes you aren’t using. Each shows again if you switch back to its theme.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="unplaced"]', 'Kept as they were from themes you aren’t using. Each shows again if you switch back to its theme.');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -80,8 +80,8 @@ it('heads a region\'s editor with its name, its theme and what it takes, passing
         ->assertScript("document.querySelectorAll('h1').length", 1)
         ->assertScript("document.querySelector('h1')?.textContent", 'Region: After the article, used by Fixture Good')
         // The editor folds the admin sidebar as it opens; axe reads its labels once they have faded.
-        ->assertScript("[...document.querySelectorAll('[data-sidebar=\"group-label\"]')].flatMap((element) => element.getAnimations()).filter((animation) => animation.playState === 'running').length", 0)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-sidebar=\"group-label\"]')].flatMap((element) => element.getAnimations()).filter((animation) => animation.playState === 'running').length", 0);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
