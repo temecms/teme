@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.4] — 2026-12-11
+
+Fixes to plugin cards and panels in the editor, the Fields page and the backup commands.
+
+### Fixed
+
+- **Plugin cards in the insert menu** show their own icon instead of a square (#1149), and their own description followed by the plugin's name, without a stray dot (#1148).
+- **A plugin card's select** shows its default until something is chosen, and a choice made in the card or in its side panel sticks (#1151).
+- **Editor panels:** a plugin's action no longer says it "has no saved message for this article yet" above fields its defaults fill in (#1159).
+- **The Fields page** reads who removed each removed field in one query, not one per field (#178).
+- **Backup commands:** `teme:backup:destinations add` and `change` each say why they need a person at the terminal, `change`, `test` and `remove` say to name a place when none is given, and the SFTP step shows its "Press Enter" prompt (#222).
+
 ## [1.24.3] — 2026-12-11
 
 Fixes to updates, deploys and the daily clean-ups.
