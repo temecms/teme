@@ -228,6 +228,8 @@ export default function Plugins({
         plugin: PluginRowPage;
         dependents: PluginRowPage[];
     } | null>(null);
+    /** The name of the plugin a disable or a database change is being sent for. */
+    const [working, setWorking] = useState<string | null>(null);
     // What opened a dialog, so closing it puts focus back there.
     const [opener, setOpener] = useState<HTMLElement | null>(null);
 
@@ -269,6 +271,9 @@ export default function Plugins({
         // Removed first, so a second mount can never send it twice.
         removePending();
 
+        const workingName =
+            plugins.find((row) => row.code === pending.code)?.name ?? null;
+
         router.post(
             pendingUrl(pending),
             pending.kind === 'enable'
@@ -280,6 +285,8 @@ export default function Plugins({
                     : {},
             {
                 headers: { 'X-Teme-Ask-In-Place': '1' },
+                onStart: () => setWorking(workingName),
+                onFinish: () => setWorking(null),
                 onHttpException: (response) => {
                     if (response.status === 423) {
                         return false;
@@ -297,6 +304,8 @@ export default function Plugins({
             settingHosts: settingHosts[plugin.name]?.hosts ?? [],
         };
         router.post(PluginsController.enable.url({ code: plugin.code }), post, {
+            onStart: () => setWorking(plugin.name),
+            onFinish: () => setWorking(null),
             onBefore: () =>
                 writePending({
                     kind: 'enable',
@@ -317,6 +326,8 @@ export default function Plugins({
             PluginsController.migrate.url({ code: plugin.code }),
             {},
             {
+                onStart: () => setWorking(plugin.name),
+                onFinish: () => setWorking(null),
                 onBefore: () =>
                     writePending({
                         kind: 'migrate',
@@ -338,6 +349,8 @@ export default function Plugins({
             PluginsController.removeData.url({ code: plugin.code }),
             { delete_values: deleteValues },
             {
+                onStart: () => setWorking(plugin.name),
+                onFinish: () => setWorking(null),
                 onBefore: () =>
                     writePending({
                         kind: 'remove-data',
@@ -360,6 +373,8 @@ export default function Plugins({
             PluginsController.forget.url({ code: plugin.code }),
             { name: plugin.name },
             {
+                onStart: () => setWorking(plugin.name),
+                onFinish: () => setWorking(null),
                 onBefore: () =>
                     writePending({
                         kind: 'forget',
@@ -387,7 +402,14 @@ export default function Plugins({
             return;
         }
 
-        router.post(PluginsController.disable.url({ code: plugin.code }), {});
+        router.post(
+            PluginsController.disable.url({ code: plugin.code }),
+            {},
+            {
+                onStart: () => setWorking(plugin.name),
+                onFinish: () => setWorking(null),
+            },
+        );
     };
 
     const showPlugin = (label: string) => {
@@ -611,6 +633,10 @@ export default function Plugins({
                                                                 }
                                                                 onUninstall={
                                                                     onUninstall
+                                                                }
+                                                                working={
+                                                                    working ===
+                                                                    plugin.name
                                                                 }
                                                                 uninstalled={uninstalled.includes(
                                                                     plugin.name,

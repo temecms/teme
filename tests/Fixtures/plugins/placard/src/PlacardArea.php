@@ -81,7 +81,7 @@ class PlacardArea implements HasAreaCounts, HasRecordHeader, OffersFieldChoices,
     {
         return $this->called(__FUNCTION__, func_get_args(), fn (): Chart => new Chart(
             ['2026-11-01', '2026-11-02', '2026-11-03'],
-            ['impressions' => [10, 20, 15], 'clicks' => [1, 3, 2], 'unknown' => [0, 0, 0]],
+            ['impressions' => [10, 20, 15], 'clicks' => [1, 3, 2], 'label' => [7, 8, 9], 'unknown' => [0, 0, 0]],
         ));
     }
 

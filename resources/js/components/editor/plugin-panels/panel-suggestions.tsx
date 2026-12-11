@@ -37,6 +37,8 @@ export type PanelApply = {
 const WORDS = {
     used: 'Suggestion used as one change.',
     phraseGone: 'The phrase isn’t in the article any more.',
+    matchGone:
+        'That match of the phrase isn’t in the article any more. Find suggestions again to refresh them.',
     termsFailed:
         'Some of these terms couldn’t be added, so nothing was changed.',
 };
@@ -155,20 +157,24 @@ export function PanelSuggestions({
             return;
         }
 
-        if (
-            apply.editor !== null &&
-            applyLink(
-                apply.editor,
-                change.phrase,
-                change.itemId,
-                change.occurrence,
-            )
-        ) {
+        const result =
+            apply.editor === null
+                ? 'missing'
+                : applyLink(
+                      apply.editor,
+                      change.phrase,
+                      change.itemId,
+                      change.occurrence,
+                  );
+
+        if (result === 'linked') {
             used(suggestion, editorUndo);
         } else {
             setProblems((was) => ({
                 ...was,
-                [suggestion.id]: __(WORDS.phraseGone),
+                [suggestion.id]: __(
+                    result === 'fewer' ? WORDS.matchGone : WORDS.phraseGone,
+                ),
             }));
         }
     };

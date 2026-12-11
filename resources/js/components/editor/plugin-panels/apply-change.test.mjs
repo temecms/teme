@@ -63,7 +63,7 @@ function check(name, ok) {
     ]);
     check(
         '#536 skips the match inside a code block',
-        applyLink(skip, 'roses', itemId, 2) === false,
+        applyLink(skip, 'roses', itemId, 2) === 'fewer',
     );
     skip.destroy();
 
@@ -79,7 +79,7 @@ function check(name, ok) {
     ]);
     check(
         '#536 still links the prose match',
-        applyLink(prose, 'roses', itemId, 1) === true &&
+        applyLink(prose, 'roses', itemId, 1) === 'linked' &&
             linkedText(prose) === 'roses',
     );
     prose.destroy();
@@ -98,7 +98,7 @@ function check(name, ok) {
     const linked = applyLink(editor, 'cat', itemId, 1);
     check(
         '#537 links the first whole word cat',
-        linked === true && linkedText(editor) === 'cat',
+        linked === 'linked' && linkedText(editor) === 'cat',
     );
     // After linking the first "cat" (in "cat food"), the document still has "category" intact.
     check('#537 left category unlinked', editor.getText().includes('category'));
@@ -113,7 +113,7 @@ function check(name, ok) {
     ]);
     check(
         '#537 second occurrence is the last cat',
-        applyLink(second, 'cat', itemId, 2) === true &&
+        applyLink(second, 'cat', itemId, 2) === 'linked' &&
             second
                 .getJSON()
                 .content[0].content.filter((n) =>
@@ -123,7 +123,7 @@ function check(name, ok) {
     // A third whole-word match does not exist (category does not count).
     check(
         '#537 no third whole-word match',
-        applyLink(second, 'cat', itemId, 3) === false,
+        applyLink(second, 'cat', itemId, 3) === 'fewer',
     );
     editor.destroy();
     second.destroy();
@@ -142,7 +142,7 @@ function check(name, ok) {
     ]);
     check(
         '#538 cannot match a phrase split by formatting (documented limit)',
-        applyLink(editor, 'natural antacids', itemId, 1) === false,
+        applyLink(editor, 'natural antacids', itemId, 1) === 'missing',
     );
     editor.destroy();
 }
@@ -157,9 +157,33 @@ function check(name, ok) {
     ]);
     check(
         '#539 links İstanbul without shifting characters',
-        applyLink(editor, 'İstanbul', itemId, 1) === true &&
+        applyLink(editor, 'İstanbul', itemId, 1) === 'linked' &&
             linkedText(editor) === 'İstanbul',
     );
+    editor.destroy();
+}
+
+// #1144: say why nothing changed — phrase missing vs. fewer matches than asked
+{
+    const editor = editorWith([
+        {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'One car here, and a carpet.' }],
+        },
+    ]);
+    check(
+        '#1144 a match past the last whole-word match is "fewer"',
+        applyLink(editor, 'car', itemId, 2) === 'fewer',
+    );
+    check(
+        '#1144 a phrase that is not there is "missing"',
+        applyLink(editor, 'bicycle', itemId, 1) === 'missing',
+    );
+    check(
+        '#1144 a phrase found only inside a longer word is "missing"',
+        applyLink(editor, 'pet', itemId, 1) === 'missing',
+    );
+    check('#1144 nothing was linked', linkedText(editor) === '');
     editor.destroy();
 }
 
