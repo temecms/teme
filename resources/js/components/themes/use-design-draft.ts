@@ -25,7 +25,10 @@ export function useDesignDraft(page: DesignSettingsPage) {
     const [saveState, setSaveState] = useState<SaveState>('idle');
     const [shown, setShown] = useState(page);
     const [pressed, setPressed] = useState<string | null>(null);
-    const [activating, setActivating] = useState(false);
+    /** The code of the theme whose Activate is on its way. */
+    const [activating, setActivating] = useState<string | null>(null);
+    /** The theme whose Preview is on its way. */
+    const [previewing, setPreviewing] = useState<string | null>(null);
     const pending = useRef<Values>({});
     const timer = useRef<number | undefined>(undefined);
     const inFlight = useRef<Promise<void> | null>(null);
@@ -179,12 +182,14 @@ export function useDesignDraft(page: DesignSettingsPage) {
     /** Previews a theme: changes waiting are saved first, the switch is drafted, and the panel opens with focus on its heading. */
     const previewTheme = async (code: string) => {
         setPressed(code);
+        setPreviewing(code);
         await save();
         router.post(
             ThemesController.startPreview.url({ code }),
             {},
             {
                 preserveScroll: true,
+                onFinish: () => setPreviewing(null),
                 onSuccess: () => {
                     settled();
                     requestAnimationFrame(() =>
@@ -213,7 +218,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
      */
     const activateTheme = async (code: string) => {
         setPressed(null);
-        setActivating(true);
+        setActivating(code);
         await save();
         router.post(
             ThemesController.activate.url({ code }),
@@ -221,7 +226,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
             {
                 preserveScroll: true,
                 onSuccess: settled,
-                onFinish: () => setActivating(false),
+                onFinish: () => setActivating(null),
             },
         );
     };
@@ -261,6 +266,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
         saveState,
         pressed,
         activating,
+        previewing,
         themeValues,
         designValues,
         errorOf,

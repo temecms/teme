@@ -116,6 +116,7 @@ it('hands the figures and the chart to the page, cleaned', function (): void {
             ->where('block_daily', ['labels' => ['2026-11-01', '2026-11-02', '2026-11-03'], 'series' => [
                 ['id' => 'impressions', 'label' => 'Impressions', 'values' => [10, 20, 15], 'dashed' => false],
                 ['id' => 'clicks', 'label' => 'Clicks', 'values' => [1, 3, 2], 'dashed' => false],
+                ['id' => 'label', 'label' => 'Labelled', 'values' => [7, 8, 9], 'dashed' => false],
             ], 'failed' => null])));
 });
 

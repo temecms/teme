@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { post, refusalLine } from '@/components/editor/editor-http';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -37,13 +37,14 @@ function firstError(body: Record<string, unknown>, key: string): string {
  * typed.
  */
 function FreshPasswordFields({
+    open,
     onOpenChange,
     text,
     confirmLabel,
     onConfirmed,
     Footer,
     Text,
-}: Omit<FreshPasswordProps, 'open' | 'title'> & {
+}: Omit<FreshPasswordProps, 'title'> & {
     Footer: typeof DialogFooter;
     Text: typeof DialogDescription | 'p';
 }) {
@@ -51,10 +52,25 @@ function FreshPasswordFields({
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const sending = useRef(false);
+
+    // A prompt that opens again, asked for by a second 423, takes presses afresh.
+    useEffect(() => {
+        if (open) {
+            sending.current = false;
+        }
+    }, [open]);
 
     const confirm = async () => {
+        // Enter, or a second press, while the first is being answered, sends nothing.
+        if (sending.current) {
+            return;
+        }
+
+        sending.current = true;
         setBusy(true);
         setError('');
+        let confirmed = false;
 
         try {
             const answer = await post(confirmPassword.url(), { password });
@@ -66,6 +82,8 @@ function FreshPasswordFields({
             }
 
             if (answer.status >= 200 && answer.status < 300) {
+                // The prompt is closing: until it is gone, a further press sends nothing.
+                confirmed = true;
                 setPassword('');
                 onOpenChange(false);
                 onConfirmed();
@@ -86,6 +104,10 @@ function FreshPasswordFields({
                 ),
             );
         } finally {
+            if (!confirmed) {
+                sending.current = false;
+            }
+
             setBusy(false);
         }
     };
@@ -156,6 +178,7 @@ export function FreshPasswordDialog({
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
                 <FreshPasswordFields
+                    open={open}
                     onOpenChange={onOpenChange}
                     Footer={DialogFooter}
                     Text={DialogDescription}
@@ -192,6 +215,7 @@ export function FreshPasswordInline({
                 {title}
             </h3>
             <FreshPasswordFields
+                open={open}
                 onOpenChange={onOpenChange}
                 Footer={DialogFooter}
                 Text="p"

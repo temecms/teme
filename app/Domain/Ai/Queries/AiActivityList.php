@@ -137,13 +137,15 @@ final readonly class AiActivityList
 
     /**
      * The record narrowed by the request's person, task, month and plugin,
-     * with no order or limit: for the page's rows and for its range.
+     * with no order or limit: for the page's rows and for its range. A task
+     * names Teme's own tasks only, so a plugin task with the same ID stays
+     * out; a plugin's requests are found by the plugin filter.
      */
     private function filtered(AiActivityRequest $request): Builder
     {
         return DB::table('ai_activity as a')
             ->when($request->person !== null, fn (Builder $found): Builder => $found->where('a.user_id', $request->person))
-            ->when($request->task !== null, fn (Builder $found): Builder => $found->where('a.task', $request->task))
+            ->when($request->task !== null, fn (Builder $found): Builder => $found->where('a.task', $request->task)->whereNull('a.plugin'))
             ->when($request->month !== null, fn (Builder $found): Builder => self::within($found, (string) $request->month))
             ->when($request->plugin === self::TEME, fn (Builder $found): Builder => $found->whereNull('a.plugin'))
             ->when($request->plugin !== null && $request->plugin !== self::TEME, fn (Builder $found): Builder => $found->where('a.plugin', $request->plugin))
