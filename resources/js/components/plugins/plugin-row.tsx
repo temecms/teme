@@ -54,11 +54,14 @@ function RowAction({
     onAsk,
     onDisable,
     onMigrate,
+    working = false,
 }: {
     plugin: PluginRowPage;
     onAsk: (plugin: PluginRowPage, opener: HTMLElement) => void;
     onDisable: (plugin: PluginRowPage) => void;
     onMigrate: (plugin: PluginRowPage) => void;
+    /** A change to this plugin (enable, disable, database changes, data or forgetting it) is being sent. */
+    working?: boolean;
 }) {
     if (plugin.action === 'disable') {
         return (
@@ -66,6 +69,7 @@ function RowAction({
                 type="button"
                 variant="neutral"
                 size="sm"
+                loading={working}
                 data-test="plugin-disable"
                 onClick={() => onDisable(plugin)}
             >
@@ -81,6 +85,7 @@ function RowAction({
                 type="button"
                 variant="neutral"
                 size="sm"
+                loading={working}
                 data-test="plugin-migrate"
                 onClick={() => onMigrate(plugin)}
             >
@@ -99,6 +104,7 @@ function RowAction({
             type="button"
             variant="primary"
             size="sm"
+            loading={working}
             data-test="plugin-enable"
             onClick={(event) => onAsk(plugin, event.currentTarget)}
         >
@@ -125,8 +131,11 @@ function RowMenu({
     onChange,
     onForget,
     onUninstall,
+    working = false,
 }: {
     plugin: PluginRowPage;
+    /** A change to this plugin is being sent: its menu waits. */
+    working?: boolean;
     onDetails: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onRemoveData: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onChange?: (change: Change) => void;
@@ -150,6 +159,7 @@ function RowMenu({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={working}
                     aria-label={__('Actions for :name', { name: plugin.label })}
                     data-test="plugin-menu"
                 >
@@ -276,6 +286,7 @@ export function PluginRow({
     onForget,
     onUninstall,
     uninstalled = false,
+    working = false,
     onShowPlugin,
 }: {
     plugin: PluginRowPage;
@@ -290,6 +301,8 @@ export function PluginRow({
     onUninstall: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     /** Uninstalled in this visit: the row reads Uninstalled and offers nothing. */
     uninstalled?: boolean;
+    /** A change to this plugin (enable, disable, database changes, data or forgetting it) is being sent. */
+    working?: boolean;
     /** Scrolls to a dependent plugin named under the row. */
     onShowPlugin?: (label: string) => void;
 }) {
@@ -484,9 +497,11 @@ export function PluginRow({
                                 onAsk={onAsk}
                                 onDisable={onDisable}
                                 onMigrate={onMigrate}
+                                working={working}
                             />
                             <RowMenu
                                 plugin={plugin}
+                                working={working}
                                 onDetails={onDetails}
                                 onRemoveData={onRemoveData}
                                 onChange={onChange}
