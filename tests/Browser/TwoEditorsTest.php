@@ -49,14 +49,9 @@ it('shows two editors each other, and loses neither text when one saves over the
     $article = searchPublished($this->ada, 'Harbour notes', 'The ferry runs at dawn.');
     $edit = '/admin/content/'.$article->id.'/edit';
 
-    // Each visit opens its own browser context: two people, two sessions.
+    // cmSignIn() starts with visit(), which opens its own browser context: two people, two sessions.
     $open = fn (User $person) => cmWaitUntil(
-        visit('/admin/login')
-            ->type('email', $person->email)
-            ->type('password', 'password')
-            ->click('[data-test="login-button"]')
-            ->assertPathIs('/admin')
-            ->navigate($edit),
+        cmNavigate(cmSignIn($person), $edit),
         "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'",
     );
 
@@ -64,15 +59,19 @@ it('shows two editors each other, and loses neither text when one saves over the
     $bea = $open($this->bea);
 
     // Presence comes from an autosave: Bea's is in, then Ada's own names her.
-    $bea->type('.teme-prose', 'Bea writes about the tide.')->assertSee('Saved');
-    $ada->type('.teme-prose', 'Ada writes about the ferry.')->assertSee('Bea Eze is also editing.');
+    cmWaitUntil($bea, "document.querySelector('.teme-prose') !== null")
+        ->type('.teme-prose', 'Bea writes about the tide.')->assertSee('Saved');
+    cmWaitUntil($ada, "document.querySelector('.teme-prose') !== null")
+        ->type('.teme-prose', 'Ada writes about the ferry.')->assertSee('Bea Eze is also editing.');
 
     // Bea saves a checkpoint; Ada's next autosave comes back stale.
-    $bea->keys('.teme-prose', 'Control+s');
-    $ada->type('.teme-prose', 'Ada writes about the ferry, and the tide.')
-        ->assertSee('Someone else changed this post')
-        // The button, not the same words in bold in the dialog's explanation.
-        ->click('button:has-text("Save mine as a new draft")')
+    cmWaitUntil($bea, "document.querySelector('.teme-prose') !== null")
+        ->keys('.teme-prose', 'Control+s');
+    cmWaitUntil($ada, "document.querySelector('.teme-prose') !== null")
+        ->type('.teme-prose', 'Ada writes about the ferry, and the tide.')
+        ->assertSee('Someone else changed this post');
+    // The button, not the same words in bold in the dialog's explanation.
+    cmClick($ada, 'button:has-text("Save mine as a new draft")')
         ->assertPathIsNot($edit);
 
     $working = fn (string $contentId): string => (string) DB::table('content_revisions')
@@ -97,25 +96,24 @@ it('shows a plugin’s warning on the new draft page that Ada’s save as a new 
     $edit = '/admin/content/'.$article->id.'/edit';
 
     $open = fn (User $person) => cmWaitUntil(
-        visit('/admin/login')
-            ->type('email', $person->email)
-            ->type('password', 'password')
-            ->click('[data-test="login-button"]')
-            ->assertPathIs('/admin')
-            ->navigate($edit),
+        cmNavigate(cmSignIn($person), $edit),
         "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'",
     );
 
     $ada = $open($this->ada);
     $bea = $open($this->bea);
 
-    $bea->type('.teme-prose', 'Bea writes about the tide.')->assertSee('Saved');
-    $ada->type('.teme-prose', 'Ada writes about the ferry.')->assertSee('Bea Eze is also editing.');
+    cmWaitUntil($bea, "document.querySelector('.teme-prose') !== null")
+        ->type('.teme-prose', 'Bea writes about the tide.')->assertSee('Saved');
+    cmWaitUntil($ada, "document.querySelector('.teme-prose') !== null")
+        ->type('.teme-prose', 'Ada writes about the ferry.')->assertSee('Bea Eze is also editing.');
 
-    $bea->keys('.teme-prose', 'Control+s');
-    $ada->type('.teme-prose', 'Ada writes about the ferry, and the tide.')
-        ->assertSee('Someone else changed this post')
-        ->click('button:has-text("Save mine as a new draft")')
+    cmWaitUntil($bea, "document.querySelector('.teme-prose') !== null")
+        ->keys('.teme-prose', 'Control+s');
+    cmWaitUntil($ada, "document.querySelector('.teme-prose') !== null")
+        ->type('.teme-prose', 'Ada writes about the ferry, and the tide.')
+        ->assertSee('Someone else changed this post');
+    cmClick($ada, 'button:has-text("Save mine as a new draft")')
         ->assertPathIsNot($edit)
         ->assertSee('This ad code looks incomplete.');
 });
