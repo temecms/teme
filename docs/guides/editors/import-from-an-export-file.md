@@ -45,6 +45,8 @@ To bring these too, [connect the live site](import-from-a-live-site.md) with Tem
 
 What the file holds but Teme doesn't bring is under **Not brought from this file**. That list ends with the data plugins keep on posts that Teme doesn't have a place for yet: one line per plugin, named by the plugin it most likely belongs to (**Probably** means Teme guessed from names), and one for settings no plugin matched, with counts only. An export file holds no plugin tables, so none are counted. Nothing in them is deleted: it stays on the old site. The finished import's report lists the same.
 
+A plugin installed on Teme that says it imports another plugin's data brings what it can from the file: the settings that plugin kept on posts. An export file doesn't hold a plugin's options, or what it kept on people and on categories and tags, so the report says when a plugin needed those; import from the live site to bring them. Teme reads a plugin's settings when it reads the file, so if you turn such a plugin on after uploading the file, upload the file again before you import; the report says so too.
+
 If the plan has the wrong file, choose **Use another file**.
 
 A very large site takes longer and needs more of the server. Ask the operator to read "Moving a large site" in the operators' guide to sizing a server.
