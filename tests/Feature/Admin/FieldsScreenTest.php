@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Fields\FieldRegistry;
+use App\Domain\Fields\Queries\FieldsScreen;
 use App\Domain\Fields\Stored\StoredFields;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Models\User;
@@ -72,6 +73,35 @@ it('shows Movies’ fields in order, then Teme’s, then removed ones, to a pers
             ->where('removed.0.handle', 'trailer_url')->where('removed.0.holding', 1)
             ->where('unreadable', [])
             ->has('catalogue', 9)->where('locked', false));
+});
+
+it('names who removed each field with one query for all of them (#178)', function (): void {
+    $other = User::factory()->create(['name' => 'Remy Mover']);
+
+    foreach (['one' => 'FB1', 'two' => 'FB2', 'three' => 'FB3'] as $handle => $suffix) {
+        $key = '01K9F1E1D00000000000000'.$suffix;
+        StoredFieldRows::store(StoredFieldRows::entry($key, $handle), 10);
+        StoredFieldRows::remove($key);
+        DB::table(StoredFields::TABLE)->where('key', $key)->update(['removed_by' => $handle === 'two' ? $other->id : $this->admin->id]);
+    }
+
+    app(StoredFields::class)->remember();
+    app(FieldRegistry::class)->refreshStored();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $page = app(FieldsScreen::class)->page('movie');
+    $statements = array_column(DB::getQueryLog(), 'query');
+    DB::disableQueryLog();
+
+    $byUsers = array_filter($statements, fn (string $sql): bool => str_contains($sql, '"users"'));
+    $names = collect($page['removed'])->pluck('removedBy', 'handle');
+
+    expect($byUsers)->toHaveCount(1)
+        ->and($names['one'])->toBe($this->admin->name)
+        ->and($names['two'])->toBe('Remy Mover')
+        ->and($names['three'])->toBe($this->admin->name)
+        ->and($names['trailer_url'])->toBeNull();
 });
 
 it('shows Posts’ page too, with the built-ins as Teme’s', function (): void {
