@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import RecoveryKeyController from '@/actions/App/Http/Admin/Tools/Backups/RecoveryKeyController';
-import { post } from '@/components/editor/editor-http';
+import { post, refusalLine } from '@/components/editor/editor-http';
 import InputError from '@/components/input-error';
 import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
 import { Button } from '@/components/ui/button';
@@ -74,8 +74,19 @@ export function TypedBack({
             } else if (answer.status >= 200 && answer.status < 300) {
                 router.visit(String(answer.body.redirect));
             } else {
-                setError(__('The groups could not be checked. Try again.'));
+                setError(
+                    refusalLine(
+                        answer,
+                        __('The groups could not be checked. Try again.'),
+                    ),
+                );
             }
+        } catch {
+            setError(
+                __(
+                    'The groups could not be checked. Check your connection and try again.',
+                ),
+            );
         } finally {
             setBusy(false);
         }

@@ -85,6 +85,36 @@ export async function send(
     }
 }
 
+/**
+ * The line for a refused answer a form has no field for: the page expired
+ * (419), the wait (429), the server's own words for another refusal, or the
+ * form's own plain line for a server error.
+ */
+export function refusalLine(answer: Answer, plain: string): string {
+    const message = answer.body.message;
+    const given = typeof message === 'string' ? message : '';
+
+    if (answer.status === 419) {
+        return __('The page expired. Reload it and try again.');
+    }
+
+    if (answer.status === 429) {
+        const seconds = Math.ceil(Number(answer.retryAfter));
+
+        return seconds > 0
+            ? __('Too many tries. Wait :seconds seconds, then try again.', {
+                  seconds,
+              })
+            : __('Too many tries. Wait a minute, then try again.');
+    }
+
+    if (answer.status < 500 && given !== '') {
+        return given;
+    }
+
+    return plain;
+}
+
 /** The first validation message in a 422 answer, for the save state to show. */
 export function reasonOf(body: Record<string, unknown>): string {
     const errors = body.errors as Record<string, string[]> | undefined;
