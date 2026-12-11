@@ -72,8 +72,8 @@ it('passes axe on the Comments screen and its drawer, every target 24 pixels or 
     $page = cmSignIn($this->editor)
         ->navigate('/admin/comments?view=all')
         ->assertSee('Readers’ comments, newest first.')
-        ->assertSee('Pingback')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Pingback');
+    cmNoAccessibilityIssues($page, 3);
 
     $list = cmSmallTargets($page);
 
@@ -81,8 +81,8 @@ it('passes axe on the Comments screen and its drawer, every target 24 pixels or 
         ->assertSee('Comment by Bola Ade');
 
     // The drawer slides in, and axe doesn't retry.
-    shellSettled($page, '[data-slot="sheet-content"], [data-slot="sheet-overlay"]')
-        ->assertNoAccessibilityIssues(3);
+    shellSettled($page, '[data-slot="sheet-content"], [data-slot="sheet-overlay"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $drawer = cmSmallTargets($page);
 
@@ -182,15 +182,15 @@ it('passes axe with a reply, Quick edit and Empty spam\'s confirmation open, eve
         ->navigate('/admin/comments?view=all')
         ->click('[aria-label="Actions for the comment by Bola Ade"] >> text="Reply"')
         ->assertSee('Reply to Bola Ade')
-        ->assertNotPresent('[role="menu"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertNotPresent('[role="menu"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $reply = cmSmallTargets($page);
 
     $page->click('[aria-label="Actions for the comment by Ada Guest"] >> text="Quick edit"')
         ->assertSee('Quick edit: comment by Ada Guest')
-        ->assertNotPresent('[role="menu"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertNotPresent('[role="menu"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $quickEdit = cmSmallTargets($page);
 
@@ -198,8 +198,8 @@ it('passes axe with a reply, Quick edit and Empty spam\'s confirmation open, eve
         ->click('Empty spam')
         ->assertSee('Delete 1 spam comment permanently?')
         // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    cmNoAccessibilityIssues($page, 3);
 
     $empty = cmSmallTargets($page);
 

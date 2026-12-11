@@ -53,8 +53,8 @@ it('passes axe on Tools › Jobs, every target 24 pixels or more, in the light a
         ->navigate('/admin/tools/jobs?whose=everyone')
         ->assertSee('Imports, bulk changes and other long tasks.')
         ->assertSee('47% done')
-        ->assertSee('Retry all failed (1)')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Retry all failed (1)');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -100,10 +100,10 @@ it('draws a plugin mark beside a plugin-owned job, and passes axe in light and d
 
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
-    cmSignIn($this->admin)
+    $page = cmSignIn($this->admin)
         ->navigate('/admin/tools/jobs?whose=everyone')
         ->assertSee('Write a line')
         ->assertSee('Jobs')
-        ->assertPresent('[data-slot="plugin-mark"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[data-slot="plugin-mark"]');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);

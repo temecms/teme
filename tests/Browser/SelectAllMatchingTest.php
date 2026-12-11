@@ -52,7 +52,7 @@ it('selects every post across the pages and moves them to the trash once confirm
         document.querySelector('[data-test="confirm-matching"][role="dialog"]')?.textContent.includes('Move all 30 posts to the trash?')
             && document.querySelector('[data-test="confirm-matching"]').getAnimations().every((animation) => animation.playState !== 'running')
         JS);
-    $page->assertNoAccessibilityIssues(3)
+    cmNoAccessibilityIssues($page, 3)
         ->click('[data-test="confirm-matching-go"]');
     cmWaitUntil($page, <<<'JS'
         document.body.textContent.includes('Started: Move all posts to the trash.')

@@ -32,7 +32,7 @@ beforeEach(function (): void {
 it('passes axe at a phone\'s width, and its sidebar\'s drawer holds the title that names it', function (): void {
     $page = cmSignIn($this->admin)->resize(375, 812);
 
-    $page->assertNoAccessibilityIssues(3)
+    cmNoAccessibilityIssues($page, 3)
         ->assertScript('document.querySelectorAll(\'[data-slot="sheet-header"]\').length', 0);
 
     // Read with a script: the plugin's assertVisible() never answered on this drawer.
