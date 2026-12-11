@@ -93,3 +93,19 @@ it('reuses a category the site already has', function (): void {
 
     expect(Term::query()->where('name', 'News')->count())->toBe(1);
 });
+
+it('keeps the body it was given: the published revision reads back with every paragraph and heading (issue 857)', function (): void {
+    $item = $this->publish('Body kept', options: [
+        'body' => ['First paragraph.', 'Second paragraph.'],
+        'headings' => ['A heading'],
+    ]);
+
+    $content = Content::query()->findOrFail($item->id);
+    $revision = ContentRevision::query()->findOrFail($content->published_revision_id);
+    $document = json_encode($revision->document);
+
+    expect($revision->document['content'] ?? [])->not->toBeEmpty()
+        ->and($document)->toContain('First paragraph.')->toContain('Second paragraph.')->toContain('A heading');
+
+    $this->fetch('/body-kept/')->assertOk()->assertSee('First paragraph.')->assertSee('Second paragraph.');
+});
