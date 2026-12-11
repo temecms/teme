@@ -130,8 +130,8 @@ it('crumbs the area root as Ads alone, keeps the menu current on records and Set
                 .some((el) => el.getAttribute('aria-current') === 'page');
             return text.includes('Ads') && text.includes('Settings') && current;
         }
-        JS)
-        ->assertNoAccessibilityIssues(3);
+        JS);
+    cmNoAccessibilityIssues($settings, 3);
 });
 
 it('opens the area from its menu entry, switches pages in place, and draws each block', function (int $width): void {

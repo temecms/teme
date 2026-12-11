@@ -198,7 +198,7 @@ it('passes axe with the Advanced fold open and with the confirmation open, in th
     ($this->textShown)($page, 'Publish this post?');
     ($this->dialogOpen)($page);
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $confirmation = cmSmallTargets($page);
 

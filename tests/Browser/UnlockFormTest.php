@@ -26,16 +26,16 @@ it('asks for the password, says when it is wrong, opens the page with the right 
     designPublish(['theme.default' => ['color_scheme' => $scheme]]);
 
     $page = visit('/members-update/')
-        ->assertSee('This post is protected by a password. Enter it to read on.')
-        ->assertNoAccessibilityIssues(3)
+        ->assertSee('This post is protected by a password. Enter it to read on.');
+    cmNoAccessibilityIssues($page, 3)
         ->type('#teme-password', 'harbour 2024')
         ->press('Unlock');
     cmWaitUntil($page, "document.querySelector('#teme-password')?.getAttribute('aria-invalid') === 'true'");
-    $page->assertSee('That isn’t the password. Check it and try again.')
-        ->assertNoAccessibilityIssues(3)
+    $page->assertSee('That isn’t the password. Check it and try again.');
+    cmNoAccessibilityIssues($page, 3)
         ->type('#teme-password', 'Harbour 2024')
         ->press('Unlock');
     cmWaitUntil($page, "document.body.textContent.includes('zqprotectedbody')");
-    $page->assertDontSee('This post is protected by a password.')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertDontSee('This post is protected by a password.');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);

@@ -110,8 +110,8 @@ it('draws regions at 1440 with slots in the head, short description, tabs and ax
         ->assertScript("document.querySelector('[data-slot=\"tabs-list\"]')?.getAttribute('data-variant') === 'underline' || [...document.querySelectorAll('[role=\"tablist\"]')].some((list) => list.className.includes('underline') || getComputedStyle(list).borderBottomStyle !== 'none')", true)
         ->assertSeeIn('[data-test="region-publish"]', 'Publish region')
         ->assertScript("(() => { const edit = [...document.querySelectorAll('[data-test=\"region-card-row\"] button')].find((b) => b.textContent.trim() === 'Edit'); return edit !== undefined && edit.querySelector('svg') === null; })()", true)
-        ->assertSee('Remove')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Remove');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
     expect($targets['small'])->toBe([])
@@ -140,7 +140,7 @@ it('orders the media library’s fields and Edit image at 1440 with axe', functi
     expect($order)->toBe('alt|caption|credit|title|licence')
         ->and($page->script("document.querySelector('[data-test=\"media-edit-image\"]')?.className.includes('bg-surface-3')"))->toBeTrue();
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $targets = cmSmallTargets($page);
     expect($targets['small'])->toBe([])
         ->and($targets['checked'])->toBeGreaterThan(0);
@@ -169,7 +169,7 @@ it('keeps Title first in the media picker’s details', function (): void {
     JS);
 
     expect($order)->toStartWith('title|');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     cmNoJavaScriptErrors($page);
 });
 
@@ -184,8 +184,8 @@ it('shows a thumbnail mark on every custom-type list row', function (): void {
     cmWaitUntil($page, "document.querySelector('[data-test=\"row-title\"]') !== null")
         ->assertSee('Everything of this kind on the site.')
         ->assertScript("document.querySelectorAll('[data-test=\"featured-thumb\"], [data-test=\"featured-none\"]').length >= 1", true)
-        ->assertScript("[...document.querySelectorAll('tbody tr')].every((row) => row.querySelector('[data-test^=\"featured-\"]') !== null)", true)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('tbody tr')].every((row) => row.querySelector('[data-test^=\"featured-\"]') !== null)", true);
+    cmNoAccessibilityIssues($page, 3);
     cmNoJavaScriptErrors($page);
 });
 

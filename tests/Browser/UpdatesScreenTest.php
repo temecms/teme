@@ -55,8 +55,8 @@ it('passes axe on Tools › Updates, every target 24 pixels or more, in the ligh
 
     $page = cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('2 releases after yours · Teme 0.1.0-rc.15 is the newest')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('2 releases after yours · Teme 0.1.0-rc.15 is the newest');
+    cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
 

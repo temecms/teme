@@ -59,15 +59,15 @@ it('lists the directory’s plugins first on Add plugin, shows one’s permissio
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
     $page->assertSee('Link suggestions')
         ->assertSee('Teme’s pick')
-        ->assertDontSee('Quiet')
-        ->assertNoAccessibilityIssues(3)
+        ->assertDontSee('Quiet');
+    cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
 
     $page->click('[data-test="directory-choose"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="directory-permissions"]\') !== null');
     $page->assertSee('Read your posts, pages and other content, including drafts')
-        ->assertSee('Connects to api.example.org')
-        ->assertNoAccessibilityIssues(3)
+        ->assertSee('Connects to api.example.org');
+    cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
 
     $page->click('[data-test="extension-ask"]');
@@ -85,7 +85,8 @@ it('lists the directory’s themes on Add theme, apart from its plugins', functi
     $page->click('[data-test="themes-add"]');
     shellSettled($page, '[data-test="extension-add-sheet"]');
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
-    $page->assertSee('Quiet')->assertDontSee('Link suggestions')->assertNoAccessibilityIssues(3);
+    $page->assertSee('Quiet')->assertDontSee('Link suggestions');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('shows no Directory tab once the site switches the directory off', function (): void {

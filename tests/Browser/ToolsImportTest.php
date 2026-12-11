@@ -75,8 +75,8 @@ it('passes axe on Tools › Import and a site’s first steps, every target 24 p
     tiWaitUntil($page, tiPresent('[data-test="import-way-connect"]'));
     $page->click('[data-test="import-way-connect-button"]');
     tiWaitUntil($page, tiPresent('[data-test="import-connect"]'));
-    $page->assertSee('Install and activate the Teme Companion plugin')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSee('Install and activate the Teme Companion plugin');
+    cmNoAccessibilityIssues($page, 3);
     $connect = cmSmallTargets($page);
 
     // The warning drawn too, so axe reads it in both schemes.
@@ -86,8 +86,8 @@ it('passes axe on Tools › Import and a site’s first steps, every target 24 p
     tiWaitUntil($page, tiPresent('[data-test="import-start"]'));
     $page->assertSeeIn('[data-test="import-analysis"]', 'What comes across')
         ->assertSeeIn('[data-test="import-kinds"]', 'Posts')
-        ->assertSeeIn('[data-test="import-warning"]', 'Most of this site’s addresses belong to custom types: 500 of 628 published items.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="import-warning"]', 'Most of this site’s addresses belong to custom types: 500 of 628 published items.');
+    cmNoAccessibilityIssues($page, 3);
     $site = cmSmallTargets($page);
 
     expect($connect['small'])->toBe([])
@@ -167,8 +167,8 @@ it('passes axe on a finished import’s report, every target 24 pixels or more, 
     // The report folds its three errors (a failed download, a refused post, an address answering "not found")
     // into one Failed group; the two warnings keep a plain-named group of their own.
     $page->assertPresent('[data-test="import-message-groups"] [data-test^="import-message-"]')
-        ->assertScript("[...document.querySelectorAll('[data-test=\"import-message-groups\"] > li button')].map((row) => row.textContent.replace(/\s+/g, ' ').trim()).some((row) => row.includes('Error') && row.includes('Failed') && row.endsWith('3'))", true)
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-test=\"import-message-groups\"] > li button')].map((row) => row.textContent.replace(/\s+/g, ' ').trim()).some((row) => row.includes('Error') && row.includes('Failed') && row.endsWith('3'))", true);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -196,11 +196,12 @@ it('saves a suggested other address of this site, and passes axe at 1280 and 375
     tiWaitUntil($page, tiPresent('[data-test="import-other-hosts"]'));
     $page->resize(1280, 800)
         ->assertSee('Other addresses of this site')
-        ->assertSee('stage.old.example')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('stage.old.example');
+    cmNoAccessibilityIssues($page, 3);
     $wide = cmSmallTargets($page);
 
-    $page->resize(375, 800)->assertNoAccessibilityIssues(3);
+    $page->resize(375, 800);
+    cmNoAccessibilityIssues($page, 3);
     $narrow = cmSmallTargets($page);
 
     $page->resize(1280, 800)
@@ -293,8 +294,8 @@ it('imports a site from its export file, from the upload to the report', functio
         ->assertSee('Export file small.xml')
         ->assertSee('What comes across')
         ->assertSee('Not in an export file')
-        ->assertSee('To bring these too, connect the live site with Teme Companion instead.')
-        ->assertNoAccessibilityIssues(3)
+        ->assertSee('To bring these too, connect the live site with Teme Companion instead.');
+    cmNoAccessibilityIssues($page, 3)
         ->click('[data-test="import-start"]');
 
     tiWaitUntil($page, tiPresent('#password'));
@@ -314,7 +315,7 @@ it('imports a site from its export file, from the upload to the report', functio
     // Once more without the start's toast, which fades in over the page.
     $page->navigate("/admin/tools/import/{$run->source_id}");
     tiWaitUntil($page, tiPresent('[data-test="import-delete-file"]'));
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     expect($run->state)->toBe(ImportRunState::Finished)
         ->and($run->file_id)->toBe(ImportFile::query()->sole()->id);
@@ -435,8 +436,8 @@ it('shows a finished run’s timeline above its report at 1440, the four figures
 
     $page->assertSeeIn('[data-test="import-counts"]', 'Imported')
         ->assertSeeIn('[data-test="import-counts"]', 'Left')
-        ->assertSeeIn('[data-test="timeline-heading"]', 'finished in')
-        ->assertNoAccessibilityIssues(3)
+        ->assertSeeIn('[data-test="timeline-heading"]', 'finished in');
+    cmNoAccessibilityIssues($page, 3)
         ->assertNoJavaScriptErrors();
 });
 
