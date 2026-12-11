@@ -6,7 +6,7 @@
  * (issue 927).
  *
  * @package Teme
- * @since   next
+ * @since   1.24.1
  * @license MIT
  */
 

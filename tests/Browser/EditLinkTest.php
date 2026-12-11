@@ -43,8 +43,8 @@ it('gives a signed-in editor core\'s Edit link on an article: second in the tab 
         ->assertPathIs('/admin')
         ->navigate($article)
         ->assertSee('Edit post')
-        ->assertAttribute('a.teme-edit-link', 'href', route('content.edit', ['content' => $this->site['longRead']->id]))
-        ->assertNoAccessibilityIssues(3);
+        ->assertAttribute('a.teme-edit-link', 'href', route('content.edit', ['content' => $this->site['longRead']->id]));
+    cmNoAccessibilityIssues($page, 3);
 
     // The skip link, then the Edit link.
     $page->keys('.teme-skip-link', 'Tab')
@@ -57,7 +57,8 @@ it('gives a signed-in editor core\'s Edit link on an article: second in the tab 
 
     designPublish(['theme.default' => ['color_scheme' => 'dark']]);
 
-    $page->navigate($article)->assertSee('Edit post')->assertNoAccessibilityIssues(3);
+    $page->navigate($article)->assertSee('Edit post');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('gives a reader no link and no room, and asks /_teme/session nothing', function (): void {

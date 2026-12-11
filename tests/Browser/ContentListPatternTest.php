@@ -319,26 +319,26 @@ it('passes axe with the chooser, a row menu and a filter open, every target 24 p
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
 
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1280, 900)->navigate('/admin/posts'));
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $list = cmSmallTargets($page);
 
     $page->click('[data-test="columns"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"column-chooser\"]')?.getAnimations().length === 0");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $chooser = cmSmallTargets($page);
     $page->keys('[data-test="column-chooser"]', 'Escape');
     cmWaitUntil($page, "document.querySelector('[data-test=\"column-chooser\"]') === null");
 
     ($this->open)($page, 'Post 30');
     cmWaitUntil($page, "document.querySelector('[role=\"menu\"]')?.getAnimations().length === 0");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $menu = cmSmallTargets($page);
     $page->keys('[role="menu"]', 'Escape');
     cmWaitUntil($page, "document.querySelector('[role=\"menu\"]') === null");
 
     $page->click('[data-test="filter-author"] [data-slot="combobox-trigger"]');
     cmWaitUntil($page, "document.querySelector('[data-slot=\"popover-content\"]')?.getAnimations().length === 0");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $filter = cmSmallTargets($page);
 
     foreach ([$list, $chooser, $menu, $filter] as $targets) {
@@ -590,5 +590,5 @@ it('lets the keyboard reach a wide table by its name and scroll it sideways with
 
     $page->keys(':focus', 'ArrowRight');
     cmWaitUntil($page, "{$area}.scrollLeft > 0");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });

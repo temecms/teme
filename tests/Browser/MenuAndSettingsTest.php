@@ -116,8 +116,8 @@ it('draws the Settings menu beside each Settings screen, the current one marked,
         ->assertAttribute('nav[aria-label="Settings"] a[aria-current="page"]', 'href', $media)
         // The current page opens to its sections, under it.
         ->assertSeeIn('[data-test="settings-sections"]', 'Uploads')
-        ->assertSeeIn('[data-test="settings-sections"]', 'Image widths')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="settings-sections"]', 'Image widths');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -210,7 +210,7 @@ it('at a phone\'s width, opens the Settings menu from one button, never scrollin
 
     expect($sizes)->toBe(['expanded' => 'true', 'shown' => true, 'stacked' => true, 'page' => 0]);
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('offers every Settings and Tools page under Go to, each with its icon, matching every word typed', function (): void {
@@ -299,8 +299,8 @@ it('passes axe with the palette open on Recent and Go to, every target 24 pixels
         ->click('[data-test="palette-button"]');
     shellSettled($page, '[data-slot="dialog-content"]');
 
-    $page->assertScript('document.querySelector(\'[role="group"][aria-label="Recent"]\') !== null', true)
-        ->assertNoAccessibilityIssues(3);
+    $page->assertScript('document.querySelector(\'[role="group"][aria-label="Recent"]\') !== null', true);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

@@ -6,7 +6,7 @@
  * keeps in the cache, as every admin page asks every check.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.1
  * @license MIT
  */
 
