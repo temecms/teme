@@ -216,13 +216,13 @@ it('passes axe on the library’s chip, the drawer’s line and the modal’s bo
 
     $page = cmSignIn($this->editor)->navigate("/admin/media?uploaded_for={$this->draft->id}");
     cmWaitUntil($page, "document.querySelector('[data-test=\"media-uploaded-for-chip\"]') !== null");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $chip = cmSmallTargets($page);
 
     $page->click('[role="option"]:has-text("harbour")');
     ufSettled($page, '[data-test="media-detail"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"media-uploaded-for\"] a') !== null");
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $drawer = cmSmallTargets($page);
 
     $page->navigate("/admin/content/{$this->draft->id}/edit");

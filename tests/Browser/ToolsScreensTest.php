@@ -43,15 +43,15 @@ it('passes axe on Tools and Tools › Page cache, every target 24 pixels or more
 
     $page = cmSignIn($this->admin)
         ->navigate('/admin/tools')
-        ->assertSee('Teme’s tools, then the pages plugins add.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Teme’s tools, then the pages plugins add.');
+    cmNoAccessibilityIssues($page, 3);
 
     $hub = cmSmallTargets($page);
 
     $page->click('[data-test="tool-page-cache"]')
         ->assertSee('You rarely need to clear it.')
-        ->assertSee('Files on this server')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Files on this server');
+    cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
 

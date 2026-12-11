@@ -80,8 +80,8 @@ it('sits the inserted block between the right paragraphs and passes axe', functi
                 const three = text.indexOf('Paragraph three.');
                 return two !== -1 && insert !== -1 && three !== -1 && two < insert && insert < three;
             })()
-            JS)
-        ->assertNoAccessibilityIssues(3);
+            JS);
+    cmNoAccessibilityIssues($page, 3);
 })->with([1280, 375]);
 
 it('keeps the ads.txt box editable while the host disallows site code, since ads.txt is text, not code', function (): void {
