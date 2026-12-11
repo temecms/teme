@@ -36,9 +36,9 @@ it('makes a post private from the Publish panel at once, says what that means, a
     // later call reads as its own, "Timeout 1000ms exceeded" (issue 415).
     $page = cmNavigate(cmSignIn($this->editor), "/admin/content/{$this->harbour->id}/edit");
 
-    cmEditorSettled($page)
-        ->click('#editor-visibility')
-        ->click('[role="option"] >> text="Private"');
+    cmEditorSettled($page);
+    cmClick($page, '#editor-visibility');
+    cmClick($page, '[role="option"] >> text="Private"');
     // The options close before axe or the next look: assertNotPresent never waits. The field is
     // enabled again once the save has answered, so the reload reads what was saved.
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"]') === null && document.querySelector('#editor-visibility-meaning')?.textContent.includes('here in the admin') && document.querySelector('#editor-visibility')?.disabled === false");
@@ -55,18 +55,17 @@ it('protects a post only when Protect is pressed, shows a refusal under the fiel
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     $page = cmNavigate(cmSignIn($this->editor), "/admin/content/{$this->harbour->id}/edit");
 
-    cmEditorSettled($page)
-        ->click('#editor-visibility')
-        ->click('[role="option"] >> text="Password protected"');
+    cmEditorSettled($page);
+    cmClick($page, '#editor-visibility');
+    cmClick($page, '[role="option"] >> text="Password protected"');
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"]') === null && document.querySelector('#editor-password') !== null");
 
     expect(Content::query()->findOrFail($this->harbour->id)->visibility)->toBe(Visibility::Public);
 
-    $page->click('[data-test="visibility-protect"]');
-    cmWaitUntil($page, "document.querySelector('#editor-password')?.getAttribute('aria-invalid') === 'true'");
-    $page->assertSee('Enter a password of up to 255 characters.')
-        ->type('#editor-password', 'Harbour 2024')
-        ->click('[data-test="visibility-protect"]');
+    cmClick($page, '[data-test="visibility-protect"]');
+    cmWaitUntil($page, "document.querySelector('#editor-password')?.getAttribute('aria-invalid') === 'true' && document.body.textContent.includes('Enter a password of up to 255 characters.')");
+    $page->type('#editor-password', 'Harbour 2024');
+    cmClick($page, '[data-test="visibility-protect"]');
     cmWaitUntil($page, "document.querySelector('#editor-password')?.getAttribute('aria-invalid') !== 'true' && document.querySelector('[data-test=\"visibility-protect\"]') === null");
     // In one attempt: a timed-out attempt's answer, read by the calls after it, shifts each script()'s
     // answer one call back, and axe's read the wait's true, "axe did not answer".
