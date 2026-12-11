@@ -46,7 +46,7 @@ it('asks from Search and social and puts each proposal under its field, the exce
     lscrPrefer($this->author, ['appearance.mode' => $scheme]);
     $this->fake->answer(mdAnswer());
 
-    cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->author), $this->edit)))
+    $page = cmOpenSearch(cmEditorSettled(cmNavigate(cmSignIn($this->author), $this->edit)))
         ->assertSee('AI proposes an SEO title')
         ->click('[data-test="metadata-suggest"]')
         ->waitForText(mdValues()['seo_title'])
@@ -60,8 +60,8 @@ it('asks from Search and social and puts each proposal under its field, the exce
         ->assertScript('(() => { const field = document.querySelector("#editor-excerpt"); const proposal = document.querySelector("[data-ai-proposal=excerpt]"); const body = document.querySelector("[data-slot=editor-body]"); return Boolean(field.compareDocumentPosition(proposal) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(proposal.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING); })()')
         ->assertValue('#editor-seo-title', 'Fares')
         ->assertValue('#editor-excerpt', 'Dearer crossings.')
-        ->assertSee('The proposals are under their fields.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('The proposals are under their fields.');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
 it('uses one proposal as the assistant\'s revision, which Undo puts back as an ordinary edit, then all the rest as one change (I-1313, I-317)', function (): void {

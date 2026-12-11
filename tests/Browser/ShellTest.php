@@ -39,13 +39,13 @@ it('passes axe on Home, with the account menu open and with the menu collapsed, 
     $page = cmSignIn($this->admin)->assertSee('The Garden City Ledger');
     // The scheme is applied once the page has loaded, and the header's buttons fade their colours to it.
     shellSettled($page, 'header[data-slot="app-header"] button');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $closed = cmSmallTargets($page);
 
     $page->click('[data-test="account-menu-button"]')->assertVisible('[role="menu"]');
     shellSettled($page, '[role="menu"]');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $open = cmSmallTargets($page);
 
@@ -54,7 +54,7 @@ it('passes axe on Home, with the account menu open and with the menu collapsed, 
         ->click('[data-test="collapse-menu"]')
         ->assertAttribute('[data-test="collapse-menu"]', 'aria-pressed', 'true');
     shellSettled($page, '[data-slot="sidebar"] > div');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $collapsed = cmSmallTargets($page);
 
@@ -89,7 +89,8 @@ it('tells a guest the product and the environment on the sign-in screen, and not
 it('passes axe on the sign-in screen, every target 24 pixels or more, in both schemes', function (string $scheme): void {
     $page = $scheme === 'dark' ? visit('/admin/login')->inDarkMode() : visit('/admin/login')->inLightMode();
 
-    $page->assertSee('Sign in')->assertNoAccessibilityIssues(3);
+    $page->assertSee('Sign in');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -108,7 +109,7 @@ it('does not draw a follow-you banner under the header; site status stays in the
         ->assertVisible('[data-test="site-status-button"]');
 
     shellSettled($page, 'header[data-slot="app-header"] button');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -128,7 +129,7 @@ it('shows a result as a toast with a Dismiss, passing axe and the target size, i
         // Sonner keeps a toast while the pointer is over it; the run outlasts six seconds.
         ->hover('[data-test="flash-toast"]');
     shellSettled($page, '[data-test="flash-toast"]');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -160,8 +161,8 @@ it('opens the menu as a drawer under 768 pixels from a button named Open menu, p
         ->click('[data-sidebar="trigger"]')
         ->assertScript("document.querySelector('[data-mobile=\"true\"]') !== null");
     shellSettled($page, '[data-mobile="true"]');
-    $page->assertSee('The Garden City Ledger')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSee('The Garden City Ledger');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -176,8 +177,8 @@ it('frames Account with one h1 and the segmented Colors control, passing axe and
         ->navigate('/admin/account/preferences')
         ->assertSee('How the admin looks and behaves for you. Each choice saves as you make it.')
         ->assertSeeIn('#appearance-mode-label', 'Colours')
-        ->assertVisible('[data-test="appearance-mode"] >> text="Match my computer"')
-        ->assertNoAccessibilityIssues(3);
+        ->assertVisible('[data-test="appearance-mode"] >> text="Match my computer"');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->assertScript('document.querySelectorAll("h1").length === 1');
 
@@ -244,7 +245,7 @@ it('shows Themes crumbs as Site / Themes, jobs idle, the bell count weight, Fold
         }
         JS);
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('applies a Customise menu tick at once and keeps the entry out of the sidebar', function (): void {
@@ -263,7 +264,7 @@ it('applies a Customise menu tick at once and keeps the entry out of the sidebar
         ->keys('[data-test="personalise-menu-panel"]', 'Escape')
         ->assertNotPresent('[role="menu"]');
     shellSettled($page, 'header[data-slot="app-header"] button');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('draws Account and Plugins crumbs, and opens Tools screens from the hub chevron', function (): void {
@@ -292,8 +293,8 @@ it('draws Account and Plugins crumbs, and opens Tools screens from the hub chevr
             const text = document.querySelector('[data-test="crumbs"]')?.innerText ?? '';
             return text.includes('Account') && text.includes('Profile');
         }
-        JS)
-        ->assertNoAccessibilityIssues(3);
+        JS);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('marks Home current on Home only, not on every other admin page', function (): void {
@@ -348,8 +349,8 @@ it('draws the menu count as an accent pill, the bell count by its weight and the
             const box = document.querySelector('[data-test="account-menu-button"] [data-slot="avatar"]')?.getBoundingClientRect();
             return box !== undefined && Math.round(box.width) === 32 && Math.round(box.height) === 32;
         }
-        JS)
-        ->assertNoAccessibilityIssues(3);
+        JS);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('opens the account menu at 1440 and passes axe', function (): void {
@@ -358,8 +359,8 @@ it('opens the account menu at 1440 and passes axe', function (): void {
 
     $page->click('[data-test="account-menu-button"]')->assertVisible('[role="menu"]');
     shellSettled($page, '[role="menu"]');
-    $page->assertSeeIn('[role="menu"]', 'Ada Admin · Administrator')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSeeIn('[role="menu"]', 'Ada Admin · Administrator');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('keeps the Customise menu open after a tick', function (): void {
