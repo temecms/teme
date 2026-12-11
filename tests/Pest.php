@@ -2737,6 +2737,11 @@ function cmSmallTargets(mixed $page): array
  */
 function cmWaitForAnimations(mixed $page): mixed
 {
+    // First let the page paint what the last action was about to show: an
+    // element React mounts a moment later, such as the save bar, starts its
+    // fade-in only then, and would be missed (issue 1145).
+    cmSettled($page);
+
     return cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
 }
 
@@ -2997,7 +3002,7 @@ function cmEditorSettled(mixed $page): mixed
  */
 function cmOpenSearch(mixed $page): mixed
 {
-    $page->click('[data-test="search-toggle"]');
+    cmClick($page, '[data-test="search-toggle"]');
 
     return cmWaitUntil($page, "document.querySelector('[data-test=\"search-toggle\"]')?.getAttribute('aria-expanded') === 'true' && document.getElementById('editor-search-fields')?.hidden === false");
 }
