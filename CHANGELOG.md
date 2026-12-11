@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.5] — 2026-12-11
+
+Fixes to backups and restores, sitemaps and the menu editor.
+
+### Fixed
+
+- **A restore and a deploy say which one is running.** A second restore was told a deploy was running, and a deploy that met a restore said another deploy was running. Each now names what it met. A restore also checks that it still holds the deploy lock before it drops tables the backup lacks and again before it restores the database, and stops safely if it doesn't (#231).
+- **A restore's report counts the secrets that would not open**, not the number of kinds of secret Teme keeps (#225).
+- **The sitemap index shows a new part at once.** A type's first published item, or a site's first archive, term or author, now refreshes the stored index instead of waiting for it to expire (#136).
+- **Menus:** after Remove, keyboard focus moves to the next item, else the one before, else its parent, and to Add an item once the last item is gone (#153).
+
 ## [1.24.4] — 2026-12-11
 
 Fixes to plugin cards and panels in the editor, the Fields page and the backup commands.

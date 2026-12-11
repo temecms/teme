@@ -65,7 +65,7 @@ it('restores a backup made under another APP_KEY, its secrets re-encrypted for t
         ->and(app(BackupKeys::class)->machineKey())->toBe(TemporaryRepository::KEY)
         ->and(decrypt((string) DB::table('users')->where('id', $person->id)->value('two_factor_secret')))->toBe('JBSWY3DPEHPK3PXP')
         ->and((string) DB::table('users')->where('id', $person->id)->value('two_factor_recovery_codes'))->toBe($lost)
-        ->and(BackupRun::query()->where('kind', BackupRunKind::Restore->value)->sole()->figures['secrets_unreadable'])->toBeGreaterThanOrEqual(1)
+        ->and(BackupRun::query()->where('kind', BackupRunKind::Restore->value)->sole()->figures['secrets_unreadable'])->toBe(1)
         ->and(count($result->notes))->toBeGreaterThanOrEqual(1);
 });
 

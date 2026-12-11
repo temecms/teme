@@ -69,8 +69,8 @@ final readonly class DeploySite
 
             return $this->lock->during(
                 $waitSeconds,
-                function () use ($say): void {
-                    $say('Another deploy is running on this database. Waiting for it to finish.');
+                function (?string $holder) use ($say): void {
+                    $say(($holder === DeployLock::RESTORE ? 'A restore' : 'Another deploy').' is running on this database. Waiting for it to finish.');
                 },
                 fn (?float $waited): DeployReport => $this->underLock($report->lockTaken($waited), $waitSeconds, $say, $commands),
             );

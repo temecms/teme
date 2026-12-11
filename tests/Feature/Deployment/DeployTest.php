@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Deployment\DeployLock;
 use App\Domain\Deployment\Health\Doctor;
 use App\Domain\Deployment\Health\Finding;
 use App\Domain\Deployment\Health\Severity;
@@ -144,6 +145,21 @@ it('waits for another deploy, and gives up after --wait seconds, changing nothin
     $lines = [
         'Another deploy is running on this database. Waiting for it to finish.',
         'Another deploy still held the lock after 1 second, so nothing was changed. Run php artisan teme:deploy again once it has finished.',
+    ];
+
+    expect($run->status)->toBe(7)
+        ->and(Schema::hasTable('deploy_probe'))->toBeFalse()
+        ->and($run->inOrder($lines))->toBe($lines);
+});
+
+it('names a restore that holds the lock, when it waits for one and gives up', function (): void {
+    app('migrator')->path(DeployRun::migrations('probe'));
+    DeployLockSession::hold(DeployLock::RESTORE);
+
+    $run = DeployRun::here(['--wait' => 1]);
+    $lines = [
+        'A restore is running on this database. Waiting for it to finish.',
+        'A restore still held the lock after 1 second, so nothing was changed. Run php artisan teme:deploy again once it has finished.',
     ];
 
     expect($run->status)->toBe(7)

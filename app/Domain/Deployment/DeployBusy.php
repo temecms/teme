@@ -17,9 +17,11 @@ use RuntimeException;
 
 final class DeployBusy extends RuntimeException
 {
-    public static function lock(int $seconds): self
+    public static function lock(int $seconds, ?string $holder = null): self
     {
-        return new self('Another deploy still held the lock after '.self::seconds($seconds).', so nothing was changed. Run php artisan teme:deploy again once it has finished.');
+        $who = $holder === DeployLock::RESTORE ? 'A restore' : 'Another deploy';
+
+        return new self($who.' still held the lock after '.self::seconds($seconds).', so nothing was changed. Run php artisan teme:deploy again once it has finished.');
     }
 
     public static function backup(int $seconds): self

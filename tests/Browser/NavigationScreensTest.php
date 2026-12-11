@@ -361,6 +361,28 @@ it('puts focus on the next item\'s menu button after Remove from an item\'s menu
     cmWaitUntil($page, 'document.activeElement?.getAttribute("aria-label") === "More actions for About"');
 });
 
+it('puts focus on the next item\'s label after Remove, else the one before, else Add an item', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor), "/admin/navigation/{$this->menu->id}");
+
+    cmWaitUntil($page, 'document.querySelector(\'[data-control="remove"]\') !== null');
+
+    // Home goes: focus lands on About's label, now first.
+    $page->click('[aria-label="Remove Home"]');
+    cmWaitUntil($page, '/^Label for .*About$/.test(document.activeElement?.getAttribute("aria-label") ?? "")');
+
+    // Visit is last, with Harbour under it: removing it leaves About before.
+    $page->click('[aria-label="Remove Visit"]');
+    cmWaitUntil($page, '/^Label for .*About$/.test(document.activeElement?.getAttribute("aria-label") ?? "")');
+
+    // About's child Partners goes: nothing after or before it, so its parent.
+    $page->click('[aria-label="Remove Partners"]');
+    cmWaitUntil($page, '/^Label for .*About$/.test(document.activeElement?.getAttribute("aria-label") ?? "")');
+
+    // The last item goes: focus lands on Add an item.
+    $page->click('[aria-label="Remove About"]');
+    cmWaitUntil($page, 'document.activeElement?.textContent?.trim() === "Add an item"');
+});
+
 it('shows a French menu in a place for French readers, and adds the language switcher, both kept on reload', function (): void {
     siteSetLanguage(User::factory()->create()->assignRole('administrator'), 'en-GB');
     Languages::set(['fr']);
