@@ -543,7 +543,7 @@ export function TreeEditor({
         onChange(tree);
     };
 
-    /** Removes the item; from its menu, focus goes to the item now in its place, else the one before, else its parent. */
+    /** Removes the item; focus goes to the item now in its place, else the one before, else its parent (its menu button from the menu, its label otherwise). */
     const remove = (path: number[], fromMenu = false) => {
         const tree = structuredClone(items);
         const siblings = listAt(tree, path.slice(0, -1));
@@ -551,17 +551,19 @@ export function TreeEditor({
         const [item] = siblings.splice(index, 1);
         onChange(tree);
 
-        if (fromMenu) {
-            const next =
-                siblings[index] ??
-                siblings[index - 1] ??
-                (path.length > 1
-                    ? listAt(tree, path.slice(0, -2))[path[path.length - 2]]
-                    : undefined);
+        const next =
+            siblings[index] ??
+            siblings[index - 1] ??
+            (path.length > 1
+                ? listAt(tree, path.slice(0, -2))[path[path.length - 2]]
+                : undefined);
 
-            if (next !== undefined) {
-                setFocus({ key: next.key, control: 'more', later: true });
-            }
+        if (next !== undefined) {
+            setFocus(
+                fromMenu
+                    ? { key: next.key, control: 'more', later: true }
+                    : { key: next.key, control: 'label' },
+            );
         }
 
         setAnnouncement(
