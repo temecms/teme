@@ -244,7 +244,7 @@ it('refuses an appName Dokploy’s own rule wouldn’t take', function (): void 
 it('never puts the token or the environment’s secrets in an exception, the log or a row, whatever Dokploy answers', function (string $case): void {
     $echo = 'echoing '.DP_TOKEN.' and '.DP_KEY.' and planted password';
     $answer = match ($case) {
-        '401' => fn () => Http::response(['message' => $echo], 401),
+        '401' => fn () => Http::response(['message' => $echo, 'code' => 'UNAUTHORIZED'], 401),
         '500' => fn () => Http::response($echo, 500),
         '302' => fn () => Http::response($echo, 302, ['Location' => 'https://evil.example/?'.DP_TOKEN]),
         'no connection' => fn () => throw new ConnectionException('cURL error 7: '.$echo),
@@ -297,13 +297,27 @@ it('says what each answer means', function (callable $answer, string $sentence):
 
     expect(fn () => app(DokployPlatform::class)->image(ImageSetting::Site))->toThrow(PlatformRefused::class, $sentence);
 })->with([
-    '401' => [fn () => Http::response('', 401), 'Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'],
-    '403' => [fn () => Http::response('', 403), 'Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'],
+    '401' => [fn () => Http::response(['message' => 'Unauthorized', 'code' => 'UNAUTHORIZED', 'issues' => []], 401), 'Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'],
+    '403' => [fn () => Http::response(['message' => 'Forbidden', 'code' => 'FORBIDDEN', 'issues' => []], 403), 'Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'],
+    // Dokploy's own answer to a refused key, before any route runs (its OpenAPI handler, issue 241).
+    'a refused key' => [fn () => Http::response(['message' => 'Unauthorized'], 401), 'Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'],
+    'a refused key behind Cloudflare' => [fn () => Http::response(['message' => 'Unauthorized'], 401, ['Server' => 'cloudflare', 'CF-RAY' => '8a1b2c3d4e5f-AMS']), 'Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'],
     '404' => [fn () => Http::response('', 404), 'Dokploy can’t find this site’s Compose service.'],
     '302' => [fn () => Http::response('', 302, ['Location' => 'https://elsewhere.example']), 'Dokploy answered 302, sending Teme elsewhere; Teme doesn’t follow it.'],
     '500' => [fn () => Http::response('', 500), 'Dokploy answered 500 to compose.one.'],
     'an unreadable body' => [fn () => Http::response('not json', 200), 'Dokploy answered 200 to compose.one.'],
     'no connection' => [fn () => throw new ConnectionException('refused'), 'Teme couldn’t reach Dokploy at TEME_DOKPLOY_URL.'],
+]);
+
+it('says something in front of Dokploy answered, not Dokploy, when a 401 or 403 isn’t Dokploy’s own', function (callable $answer, string $sentence): void {
+    Http::fake([DP_BASE.'/api/*' => $answer]);
+
+    expect(fn () => app(DokployPlatform::class)->image(ImageSetting::Site))->toThrow(PlatformRefused::class, $sentence);
+})->with([
+    'a proxy’s HTML page' => [fn () => Http::response('<html><body>403 Forbidden</body></html>', 403, ['Content-Type' => 'text/html']), 'Something in front of Dokploy, such as a proxy or firewall, answered 403, not Dokploy, so this isn’t the API key. Let Teme’s server through it, or set TEME_DOKPLOY_URL to an address that skips it.'],
+    'a plain-text 401' => [fn () => Http::response('Unauthorized', 401), 'Something in front of Dokploy, such as a proxy or firewall, answered 401, not Dokploy, so this isn’t the API key. Let Teme’s server through it, or set TEME_DOKPLOY_URL to an address that skips it.'],
+    'JSON that isn’t Dokploy’s' => [fn () => Http::response(['error' => 'blocked'], 403), 'Something in front of Dokploy, such as a proxy or firewall, answered 403, not Dokploy, so this isn’t the API key. Let Teme’s server through it, or set TEME_DOKPLOY_URL to an address that skips it.'],
+    'Cloudflare’s headers' => [fn () => Http::response('<html>Attention Required</html>', 403, ['Server' => 'cloudflare', 'CF-RAY' => '8a1b2c3d4e5f-AMS']), 'Cloudflare answered 403 before the request reached Dokploy, so this isn’t the API key. Let Teme’s server through Cloudflare, or set TEME_DOKPLOY_URL to an address that skips it.'],
 ]);
 
 it('refuses an address that isn’t https, and allows http only to a name on Docker’s network', function (string $url, bool $allowed): void {

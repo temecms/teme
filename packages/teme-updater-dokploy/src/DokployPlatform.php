@@ -372,7 +372,9 @@ final class DokployPlatform implements DokployService
         // Words built here alone: Dokploy's body may echo what it was sent, and compose.one carries every secret.
         return match (true) {
             $response->successful() => $this->readable($response->json(), $response->body(), $response->status(), $procedure),
-            in_array($response->status(), [401, 403], true) => throw new PlatformRefused('Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'),
+            in_array($response->status(), [401, 403], true) => throw Sentences::isDokploysRefusal($response)
+                ? new PlatformRefused(__('Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.'))
+                : Sentences::blocked($response),
             $response->status() === 404 => throw new PlatformRefused('Dokploy can’t find this site’s Compose service.'),
             $response->redirect() => throw new PlatformRefused("Dokploy answered {$response->status()}, sending Teme elsewhere; Teme doesn’t follow it."),
             default => throw new PlatformRefused("Dokploy answered {$response->status()} to {$procedure}."),

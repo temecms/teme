@@ -73,7 +73,9 @@ final class DokployApi
 
         return match (true) {
             $response->successful() => $this->readable($response->json(), $response->body(), $response->status(), $procedure),
-            in_array($response->status(), [401, 403], true) => throw new PlatformRefused('Dokploy refused the API key. Check it in Settings › Updates.'),
+            in_array($response->status(), [401, 403], true) => throw Sentences::isDokploysRefusal($response)
+                ? new PlatformRefused(__('Dokploy refused the API key. Check it in Settings › Updates.'))
+                : Sentences::blocked($response),
             $response->redirect() => throw new PlatformRefused("Dokploy answered {$response->status()}, sending Teme elsewhere; Teme doesn’t follow it."),
             default => throw new PlatformRefused("Dokploy answered {$response->status()} to {$procedure}."),
         };
