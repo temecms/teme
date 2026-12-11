@@ -171,6 +171,24 @@ it('draws a link the reader can’t follow as plain text', function (): void {
     ]);
 });
 
+it('deletes at most one chunk of inbox items a run, whatever plan the database picks', function (): void {
+    $this->app->instance(Elevation::class, new OperatorElevation);
+    DB::insert(
+        "INSERT INTO inbox_items (id, user_id, kind, owner, body, created_at) SELECT lpad(g::text, 26, '0'), ?, 'job.finished', 'core', ?::jsonb, now() - interval '100 days' - g * interval '1 minute' FROM generate_series(1, 150) g",
+        [$this->ada->id, json_encode(['title' => 'Finished: Import from WordPress'])],
+    );
+    // Under load PostgreSQL may run a chunk's subquery again for each row it
+    // changes; the plan that does so is forced here, so the chunk must hold.
+    foreach (['enable_hashjoin', 'enable_mergejoin', 'enable_hashagg', 'enable_sort', 'enable_material'] as $setting) {
+        DB::statement("SET LOCAL {$setting} = off");
+    }
+
+    $deleted = app(PruneInbox::class)->execute(new PruneInboxInput(CarbonImmutable::now()->subDays(90), 50));
+
+    expect($deleted)->toBe(50)
+        ->and(DB::table('inbox_items')->count())->toBe(100);
+});
+
 it('counts a person’s unread items up to 100, so the count costs the same however many there are', function (): void {
     DB::insert(
         "INSERT INTO inbox_items (id, user_id, kind, owner, body, created_at) SELECT lpad(g::text, 26, '0'), ?, 'job.finished', 'core', ?::jsonb, now() - g * interval '1 minute' FROM generate_series(1, 120) g",

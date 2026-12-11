@@ -221,6 +221,28 @@ it('prunes rows older than 12 months, a chunk at a time, as the operator, keepin
         ->and(DB::table('ai_monthly_spend')->count())->toBe(2);
 });
 
+it('deletes at most one chunk of AI activity rows a run, whatever plan the database picks', function (): void {
+    $this->app->instance(Elevation::class, new OperatorElevation);
+    $this->travelTo(CarbonImmutable::parse('2025-10-01 12:00', 'UTC'));
+
+    foreach (range(1, 150) as $count) {
+        ($this->record)();
+    }
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00', 'UTC'));
+
+    // Under load PostgreSQL may run a chunk's subquery again for each row it
+    // changes; the plan that does so is forced here, so the chunk must hold.
+    foreach (['enable_hashjoin', 'enable_mergejoin', 'enable_hashagg', 'enable_sort', 'enable_material'] as $setting) {
+        DB::statement("SET LOCAL {$setting} = off");
+    }
+
+    $deleted = app(PruneAiActivity::class)->execute(new PruneAiActivityInput(now()->subMonths(12), 50));
+
+    expect($deleted)->toBe(50)
+        ->and(DB::table('ai_activity')->count())->toBe(100);
+});
+
 it('prunes for the operator alone, writing nothing for a person', function (): void {
     $this->travelTo(CarbonImmutable::parse('2025-01-01 12:00', 'UTC'));
     ($this->record)();

@@ -50,14 +50,18 @@ final class EraseCommentAddresses extends BaseOperation
         // chunk reads new rows; a row another transaction holds is skipped,
         // never waited on, and the next run takes it. updated_at stays:
         // erasing isn't an edit, and no public page shows an address.
+        // The chunk is picked once, as its own materialised step: a subquery
+        // the planner may run again for each row would skip the rows this
+        // statement already changed and take more than a chunk.
         return DB::update(<<<'SQL'
-            UPDATE comments SET ip = NULL, user_agent = NULL
-            WHERE id IN (
+            WITH chunk AS MATERIALIZED (
                 SELECT id FROM comments
                 WHERE created_at <= ?::timestamptz AND (ip IS NOT NULL OR user_agent IS NOT NULL)
                 LIMIT ?
                 FOR UPDATE SKIP LOCKED
             )
+            UPDATE comments SET ip = NULL, user_agent = NULL
+            WHERE id IN (SELECT id FROM chunk)
             SQL, [$input->arrivedBefore->format('Y-m-d H:i:s.uP'), $input->limit]);
     }
 }

@@ -50,12 +50,22 @@ final class Tally
     /**
      * Counts a statement about to be sent, when it writes: anything but a
      * read, a SET or an EXPLAIN, as the runner's own count of queries has it.
+     * A WITH that ends in an INSERT, UPDATE or DELETE writes too.
      */
     public function statement(string $sql): void
     {
-        if ($this->counting && ! $this->aside && preg_match('/^\s*(select|with|set|explain)\b/i', $sql) !== 1) {
+        if ($this->counting && ! $this->aside && self::isWrite($sql)) {
             $this->writes++;
         }
+    }
+
+    private static function isWrite(string $sql): bool
+    {
+        if (preg_match('/^\s*with\b/i', $sql) === 1) {
+            return preg_match('/\)\s*(insert\s+into|update\s+\S+\s+set|delete\s+from)\b/i', $sql) === 1;
+        }
+
+        return preg_match('/^\s*(select|set|explain)\b/i', $sql) !== 1;
     }
 
     /**

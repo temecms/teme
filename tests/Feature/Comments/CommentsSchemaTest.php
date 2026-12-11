@@ -138,7 +138,7 @@ it('finds the addresses to erase from comments_addresses, never by reading every
     $sent = [];
 
     DB::listen(function (QueryExecuted $query) use (&$sent): void {
-        if (preg_match('/^\s*update\s+comments\b/i', $query->sql) === 1) {
+        if (preg_match('/^\s*(with\b.*\)\s*)?update\s+comments\b/is', $query->sql) === 1) {
             $sent[] = [$query->sql, $query->bindings];
         }
     });
