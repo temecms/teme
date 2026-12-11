@@ -18,6 +18,8 @@ type Props = {
     disabled?: boolean;
     /** A change to it asks for the person's password, and the field says so. */
     sensitive?: boolean;
+    /** A select's chosen value, told as it is chosen. */
+    onSelect?: (value: string) => void;
 };
 
 /** A field, and the mark Find a setting puts on the one it lands on. */
@@ -38,6 +40,7 @@ export function SettingsField({
     name,
     disabled,
     sensitive = false,
+    onSelect,
 }: Props) {
     const controlName =
         name ??
@@ -126,6 +129,7 @@ export function SettingsField({
             secret={secret}
             media={media}
             disabled={disabled}
+            onSelect={onSelect}
         />
     );
 

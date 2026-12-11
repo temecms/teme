@@ -37,6 +37,8 @@ export type FieldDefinition = {
     maxLength: number | null;
     required: boolean;
     example: string | null;
+    /** A card field's declared default, which a select shows until a value is chosen (cards only). */
+    default?: unknown;
     /** The unit a number counts in, shown beside its field; null for none. */
     unit: string | null;
     /** A person setting's choices: who may write, by name, and the chosen person while they have an account. */

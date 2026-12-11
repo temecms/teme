@@ -295,6 +295,20 @@ function CardFields({
 }) {
     const form = useRef<HTMLFormElement>(null);
 
+    // The latest values, so a deferred read never writes back a choice made since its render.
+    // It follows the card's values only when they change, so a render of the old ones doesn't undo a choice.
+    const latest = useRef(values);
+    const seen = useRef(values);
+
+    if (seen.current !== values) {
+        seen.current = values;
+        latest.current = values;
+    }
+
+    // A select shows its declared default until a value is chosen; only what was chosen is kept.
+    const selected = (field: CardField): unknown =>
+        values[field.key] ?? field.default ?? null;
+
     // Controls write into the form; after each change, the card keeps what the form holds.
     const sync = (): void => {
         window.setTimeout(() => {
@@ -307,8 +321,8 @@ function CardFields({
 
             for (const field of fields) {
                 const value =
-                    field.type === 'choice'
-                        ? values[field.key]
+                    field.type === 'choice' || field.type === 'select'
+                        ? latest.current[field.key]
                         : readField(data, field);
 
                 if (value !== null && value !== undefined && value !== '') {
@@ -357,8 +371,19 @@ function CardFields({
                     <SettingsField
                         key={field.key}
                         field={field as FieldDefinition}
-                        value={values[field.key] ?? null}
+                        value={
+                            field.type === 'select'
+                                ? selected(field)
+                                : (values[field.key] ?? null)
+                        }
                         name={`values[${field.key}]`}
+                        onSelect={(value) => {
+                            latest.current = {
+                                ...latest.current,
+                                [field.key]: value,
+                            };
+                            update({ values: latest.current });
+                        }}
                     />
                 ),
             )}

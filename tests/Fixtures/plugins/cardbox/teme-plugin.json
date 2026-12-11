@@ -19,7 +19,8 @@
                 "keywords": ["note", "message"],
                 "fields": [
                     { "key": "body", "type": "text", "label": "Text", "description": "What the note says.", "maxLength": 120 },
-                    { "key": "pick", "type": "choice", "label": "Pick", "description": "One of the plugin's picks." }
+                    { "key": "pick", "type": "choice", "label": "Pick", "description": "One of the plugin's picks." },
+                    { "key": "style", "type": "select", "label": "Style", "description": "How the note looks.", "default": "compact", "options": { "compact": "Compact", "full": "Full" } }
                 ]
             },
             {
