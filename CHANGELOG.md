@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.3] — 2026-12-11
+
+Fixes to updates, deploys and the daily clean-ups.
+
+### Fixed
+
+- **An update no longer waits an hour when the deploy ran but its record is missing.** The deploy step finishes once the site has answered with the new version three times in a row, the step is at least five minutes old and no deploy is still running. The step then says that the record is missing and no backup is named (#242).
+- **Updates on Dokploy say what refused them.** A refused key, and a proxy or Cloudflare blocking the request, each get their own message instead of all reading "Dokploy refused the token" (#241).
+- **The first `teme:deploy` on an empty database no longer prints a database error** about the request gates. The error named the database's host. A real failure to compile the gates still says so, with the address hidden (#1160).
+- **The daily clean-ups each take one chunk a run**, as meant, for AI activity, the inbox, jobs and erasing old comment addresses (#266).
+
 ## [1.24.2] — 2026-12-11
 
 Fixes to the admin screens, the editor's plugin panels and plugin data.
