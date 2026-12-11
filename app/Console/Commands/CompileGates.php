@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Deployment\DatabaseAddress;
+use App\Domain\Deployment\Health\Doctor;
 use App\Domain\Security\Gates\GateCompiler;
 use Illuminate\Console\Command;
 use Throwable;
@@ -32,7 +34,12 @@ final class CompileGates extends Command
         try {
             $written = $compiler->compile();
         } catch (Throwable $failure) {
-            $this->warn(__('The request gates weren’t compiled: :reason', ['reason' => $failure->getMessage()]));
+            // Before the migrations ran, the plugins tables aren't there and there is nothing to compile yet.
+            if (Doctor::waitsForMigrations($failure)) {
+                return self::SUCCESS;
+            }
+
+            $this->warn(__('The request gates weren’t compiled: :reason', ['reason' => DatabaseAddress::masked($failure->getMessage())]));
 
             return self::SUCCESS;
         }
