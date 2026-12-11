@@ -85,6 +85,7 @@ it('names People in the menu and on its screen, the menu passing axe and the tar
     $page->navigate(route('terms.index', ['taxonomy' => 'tags'], false));
     shellSettled($page, '[data-sidebar="menu-sub"]');
 
+    cmInjectAxe($page);
     $found = $page->script(<<<'JS'
         async () => {
             const menu = document.querySelector('nav[aria-label="Main"]');

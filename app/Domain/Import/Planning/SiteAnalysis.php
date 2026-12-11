@@ -17,6 +17,8 @@ namespace App\Domain\Import\Planning;
 
 use App\Domain\Import\OtherStatuses;
 use App\Domain\Import\WordPressRecords;
+use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\TaxonomyRegistry;
 use Carbon\CarbonImmutable;
 use Throwable;
 
@@ -77,8 +79,9 @@ final readonly class SiteAnalysis
      *
      * @param  array<mixed>  $report
      * @param  list<string>  $claimedMeta  post meta names a Teme plugin takes, so none of them is left behind
+     * @param  bool  $reader  whether an import reader's file made the report, which names a taxonomy by Teme's key when Teme has no WordPress name for it
      */
-    public static function fromReport(array $report, bool $live = false, array $claimedMeta = [], ?string $companionVersion = null): self
+    public static function fromReport(array $report, bool $live = false, array $claimedMeta = [], ?string $companionVersion = null, bool $reader = false): self
     {
         $sections = self::map($report['sections'] ?? null);
         $contentTypes = self::map($sections['content_types'] ?? null);
@@ -125,6 +128,9 @@ final readonly class SiteAnalysis
 
         $stays = [];
         $customPublished = 0;
+        $customBrought = 0;
+        $content = app(ContentTypeRegistry::class);
+        $registry = app(TaxonomyRegistry::class);
 
         foreach ($types as $key => $type) {
             $type = self::map($type);
@@ -134,13 +140,20 @@ final readonly class SiteAnalysis
                 continue;
             }
 
+            // A type Teme has comes across, by the same rule the content step maps each item by.
+            $has = $content->forWordpress((string) $key) !== null;
+
             if (($type['public'] ?? false) === true) {
-                $customPublished += self::count(self::map($type['counts'] ?? null)['publish'] ?? null);
+                $published = self::count(self::map($type['counts'] ?? null)['publish'] ?? null);
+
+                $has ? $customBrought += $published : $customPublished += $published;
             }
 
             $count = self::items($type);
 
-            if ($count > 0) {
+            if ($count > 0 && $has) {
+                $comes[] = ['key' => 'type.'.$key, 'label' => self::label($type, (string) $key), 'count' => $count];
+            } elseif ($count > 0) {
                 $stays[] = ['key' => 'type.'.$key, 'wordpressKey' => (string) $key, 'label' => self::label($type, (string) $key), 'count' => $count, 'why' => 'A custom type. Teme can’t import these yet.'];
             }
         }
@@ -150,7 +163,12 @@ final readonly class SiteAnalysis
             $count = self::count($taxonomy['terms'] ?? null);
 
             if (($taxonomy['builtin'] ?? true) === false && ($taxonomy['public'] ?? false) === true && $count > 0) {
-                $stays[] = ['key' => 'taxonomy.'.$key, 'wordpressKey' => (string) $key, 'label' => self::label($taxonomy, (string) $key), 'count' => $count, 'why' => 'A custom taxonomy. Teme can’t import these yet.'];
+                // A taxonomy Teme has comes across, by the same rule the terms step maps each term by.
+                if ($registry->forWordpress((string) $key, $reader) !== null) {
+                    $comes[] = ['key' => 'taxonomy.'.$key, 'label' => self::label($taxonomy, (string) $key), 'count' => $count];
+                } else {
+                    $stays[] = ['key' => 'taxonomy.'.$key, 'wordpressKey' => (string) $key, 'label' => self::label($taxonomy, (string) $key), 'count' => $count, 'why' => 'A custom taxonomy. Teme can’t import these yet.'];
+                }
             }
         }
 
@@ -171,14 +189,14 @@ final readonly class SiteAnalysis
             }
         }
 
-        $builtinPublished = self::count(self::map($post['counts'] ?? null)['publish'] ?? null) + self::count(self::map($page['counts'] ?? null)['publish'] ?? null);
+        $acrossPublished = self::count(self::map($post['counts'] ?? null)['publish'] ?? null) + self::count(self::map($page['counts'] ?? null)['publish'] ?? null) + $customBrought;
 
         return new self(
             true,
             self::moment($report['generated_at'] ?? null),
             $comes,
             $stays,
-            $customPublished > $builtinPublished ? ['custom' => $customPublished, 'total' => $customPublished + $builtinPublished] : null,
+            $customPublished > $acrossPublished ? ['custom' => $customPublished, 'total' => $customPublished + $acrossPublished] : null,
             self::seo(self::map(self::map($sections['seo'] ?? null)['plugins'] ?? null)),
             self::roles(self::map($users['custom_roles'] ?? null)),
             self::hosts(self::map($images['external_hosts'] ?? null)),

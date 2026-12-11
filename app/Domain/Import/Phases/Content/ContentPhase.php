@@ -144,7 +144,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
 
         foreach ($this->types->all() as $type) {
             // Posts and pages left behind on Choose are never asked for; reusable blocks and custom types still are.
-            if ($type->listed && $type->wordpress !== null && ! $left->hasContentType($type->key)) {
+            if ($this->types->forWordpress((string) $type->wordpress) === $type && ! $left->hasContentType($type->key)) {
                 $types[] = $type->wordpress;
             }
         }
@@ -841,13 +841,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
      */
     private function typeOf(array $item): ?ContentType
     {
-        foreach ($this->types->all() as $type) {
-            if ($type->listed && $type->wordpress !== null && $type->wordpress === ($item['type'] ?? null)) {
-                return $type;
-            }
-        }
-
-        return null;
+        return is_string($item['type'] ?? null) ? $this->types->forWordpress($item['type']) : null;
     }
 
     /**

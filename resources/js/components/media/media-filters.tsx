@@ -119,7 +119,8 @@ export function MediaFilters({
             <SearchField
                 key={values.search}
                 id={`${idPrefix}-search`}
-                className="w-full sm:w-70"
+                // Up to 280px, shrinking to 160px so the row stays on one line in the modal.
+                className="w-full sm:max-w-70 sm:min-w-40 sm:flex-1"
                 defaultValue={values.search}
                 placeholder={__('Search names, alt text, credits')}
                 aria-label={__('Search media')}

@@ -113,7 +113,7 @@ export function SiteAnalysis({
                         <Notice tone="warn" data-test="import-warning">
                             <p>
                                 {__(
-                                    'Most of this site’s addresses belong to custom types: :custom of :total published items. Teme can’t import custom types yet, so those addresses would answer “not found” after the switch. Move this site once Teme can import them.',
+                                    'Most of this site’s addresses belong to custom types: :custom of :total published items. Teme doesn’t have these custom types, so those addresses would answer “not found” after the switch.',
                                     {
                                         custom: analysis.warning.custom.toLocaleString(),
                                         total: analysis.warning.total.toLocaleString(),

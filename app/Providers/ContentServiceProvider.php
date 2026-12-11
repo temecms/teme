@@ -27,6 +27,7 @@ use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\FieldRegistry;
 use App\Domain\Jobs\JobKinds;
 use App\Domain\Settings\Events\SettingsChanged;
+use App\Domain\Status\Checks\AddressRebuildStalled;
 use App\Domain\Status\Checks\SearchLanguageRebuilding;
 use App\Domain\Status\StatusChecks;
 use App\Domain\Support\Security\JobActor;
@@ -92,6 +93,7 @@ final class ContentServiceProvider extends ServiceProvider
         });
 
         $this->app->make(StatusChecks::class)->register(SearchLanguageRebuilding::class);
+        $this->app->make(StatusChecks::class)->register(AddressRebuildStalled::class);
 
         $this->app->tag([BulkRunJobKind::class, SubtreeJobKind::class], JobKinds::TAG);
     }

@@ -17,12 +17,14 @@ use App\Domain\Import\File\FileAddresses;
 use App\Domain\Import\File\ItemRows;
 use App\Domain\Import\Models\ImportFile;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\PluginData\PluginDataLists;
 use App\Domain\Import\WordPressRecords;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Teme\Contracts\Import\WordPressRecord;
 
 /**
  * An export file read as a source: a list is a keyset page of the file's
@@ -66,6 +68,7 @@ final class FileReader implements SourceReader
             ItemRows::TERMS => $this->termPage($afterId, $limit),
             ItemRows::CONTENT => $this->content($query, $afterId, $limit),
             'urls' => $this->urls((string) ($query['kind'] ?? ''), $afterId, $limit),
+            PluginDataLists::ROUTE => $this->pluginPosts($query, $afterId, $limit),
             default => throw SourceRefused::notCompanion(),
         };
     }
@@ -434,6 +437,51 @@ final class FileReader implements SourceReader
         }
 
         return $item;
+    }
+
+    /**
+     * A page of the posts of one type a plugin declared, each with the meta
+     * keys it declared, as the companion's extension route answers. A file
+     * holds no person's or term's meta, so those lists are empty.
+     *
+     * @param  array<string, scalar>  $query
+     */
+    private function pluginPosts(array $query, int $afterId, int $limit): SourcePage
+    {
+        if (PluginDataLists::kindOfQuery($query) !== WordPressRecord::POST) {
+            return new SourcePage([], null);
+        }
+
+        $asked = self::words($query['meta'] ?? '');
+        $rows = DB::table('import_file_rows')
+            ->where('file_id', $this->fileId)
+            ->where('list', ItemRows::CONTENT)
+            ->whereRaw("payload->>'type' = ?", [(string) ($query['type'] ?? '')])
+            ->whereNotIn(DB::raw("payload->>'status'"), [WordPressRecords::AUTO_DRAFT, 'trash'])
+            ->when($afterId !== 0, fn ($q) => $q->where('object_id', '>', $afterId))
+            ->orderBy('object_id')
+            ->limit($limit)
+            ->get(['object_id', 'payload']);
+        $kept = DB::table('import_file_rows')->where('file_id', $this->fileId)->where('list', ItemRows::PLUGIN_META)
+            ->whereIn('object_id', $rows->pluck('object_id')->all())->pluck('payload', 'object_id');
+        $items = [];
+
+        foreach ($rows as $row) {
+            $post = self::decoded($row->payload);
+            $stored = self::decoded($kept[$row->object_id] ?? null);
+            $meta = is_array($stored['meta'] ?? null) ? array_intersect_key($stored['meta'], array_flip($asked)) : [];
+            $objects = is_array($stored['objects'] ?? null) ? array_values(array_intersect($stored['objects'], $asked)) : [];
+            $unreadable = is_array($stored['unreadable'] ?? null) ? array_values(array_intersect($stored['unreadable'], $asked)) : [];
+            $items[] = [
+                ...array_intersect_key($post, array_flip(['id', 'type', 'status', 'title', 'content', 'date_gmt', 'author', 'parent'])),
+                'guid' => (string) ($stored['guid'] ?? ''),
+                'meta' => $meta,
+                ...($objects === [] ? [] : ['objects' => $objects]),
+                ...($unreadable === [] ? [] : ['unreadable' => $unreadable]),
+            ];
+        }
+
+        return self::paged($items, $limit);
     }
 
     /**

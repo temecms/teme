@@ -2742,13 +2742,26 @@ function cmSmallTargets(mixed $page): array
  */
 function cmAxeViolations(mixed $page): array
 {
-    cmWaitUntil($page, "document.getAnimations().every((animation) => !(animation instanceof CSSTransition) || animation.playState !== 'running')");
+    // Transitions and entrance animations alike (a save bar fades in): an element read halfway is half
+    // transparent. Endless ones, such as a spinner, never end, so they are let be.
+    cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
 
     $result = cmScriptArray($page, <<<'JS'
-        async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ')))
+        async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ') + (node.any?.[0]?.message ? ' (' + node.any[0].message + ')' : '')))
         JS, 'cmAxeViolations', once: true);
 
     return array_values(array_map(strval(...), $result));
+}
+
+/**
+ * Loads the Browser plugin's axe into the page, and its frames, unless it is
+ * there already. From version 5.2 the plugin loads axe only for its own
+ * assertNoAccessibilityIssues(), no longer into every page, so a script that
+ * calls window.axe itself loads it first (issue 954).
+ */
+function cmInjectAxe(mixed $page): void
+{
+    $page->page()->injectAxe();
 }
 
 /**
@@ -2764,6 +2777,10 @@ function cmAxeViolations(mixed $page): array
  */
 function cmAnswer(mixed $page, string $script, string $helper = 'cmAnswer', bool $once = false): mixed
 {
+    if (str_contains($script, 'window.axe')) {
+        cmInjectAxe($page);
+    }
+
     $wrong = null;
 
     for ($ask = 1; $ask <= 2; $ask++) {
@@ -2819,13 +2836,14 @@ function cmReadOffAnswers(mixed $page): void
 
 /**
  * Asserts there were no JavaScript errors on the page, as the plugin's
- * assertNoJavaScriptErrors() does, reading them through cmScriptArray(): the
- * plugin's own reader takes whatever answer comes first, and failed with
- * "Return value must be of type array, true returned".
+ * assertNoJavaScriptErrors() does. From version 5.2 the plugin collects them
+ * on its own side, through a binding, instead of in window.__pestBrowser, so
+ * reading them asks the browser nothing and can't take another call's answer
+ * (issue 954).
  */
 function cmNoJavaScriptErrors(mixed $page): mixed
 {
-    $errors = cmScriptArray($page, 'window.__pestBrowser.jsErrors || []', 'cmNoJavaScriptErrors');
+    $errors = $page->page()->javaScriptErrors();
 
     expect($errors)->toBeEmpty(sprintf(
         'Expected no JavaScript errors on the page, but found %s: %s',

@@ -46,6 +46,7 @@ it('passes axe on Home\'s warning and on Settings › Search and social, every t
         JS);
 
     // No test has held Home as a whole to axe yet; the warning is this part's, so axe reads it alone.
+    cmInjectAxe($page);
     $home = $page->script(<<<'JS'
         async () => {
             const run = await window.axe.run(document.querySelector('[data-test="home-search-engines"]'), {

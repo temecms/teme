@@ -31,6 +31,8 @@ Schedule::command('teme:ai-proposals:expire')->daily();
 Schedule::command('teme:figures:sync')->everyFifteenMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:figures:prune')->daily();
 Schedule::command('teme:counts:rebuild')->weekly();
+// An address rebuild a killed worker left without its next part, queued again (issue 927).
+Schedule::command('teme:addresses:resume')->everyFiveMinutes()->withoutOverlapping(10)->onOneServer();
 
 Schedule::command('teme:backup:due')->everyMinute()->withoutOverlapping(10)->onOneServer();
 // Host-run test restores leave a temporary database only when a run dies; drop it daily (TEME_BACKUPS=host).

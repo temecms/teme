@@ -19,10 +19,10 @@ require_once __DIR__.'/../Feature/Extensions/Admin/support.php';
 uses(RefreshDatabase::class);
 
 /**
- * A plugin ZIP of the fixture package, kept free of any byte above 0x7F. The browser tests' own server reads an
- * upload's multipart body as text and turns every other byte into a question mark, which no real web server
- * does (UploadKeepsBytesTest sends a full binary archive); so this one is padded in its description until
- * its checksum and sizes are all ASCII too.
+ * A plugin ZIP of the fixture package, kept free of any byte above 0x7F: padded in its description until its
+ * checksum and sizes are all ASCII too. Before version 5.2 of the browser plugin, its test server read an
+ * upload's multipart body as text and turned every byte above 0x7F into a question mark (issue 954). The binary
+ * archive below checks that is fixed; this one keeps the older test as it was.
  */
 function uploadAsciiZip(): string
 {
@@ -47,6 +47,24 @@ function uploadAsciiZip(): string
     }
 
     throw new RuntimeException('No ASCII-only archive found.');
+}
+
+/**
+ * A plugin ZIP of the fixture package plus a stored entry of random bytes, so the archive holds many bytes above 0x7F.
+ */
+function uploadBinaryZip(): string
+{
+    $path = sys_get_temp_dir().'/teme-upload-binary-'.bin2hex(random_bytes(4)).'.zip';
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('hello-extension/composer.json', (string) json_encode([
+        'name' => 'tests/hello', 'version' => '1.1.0', 'type' => 'teme-plugin',
+    ], JSON_UNESCAPED_SLASHES));
+    $zip->addFromString('hello-extension/noise.bin', random_bytes(4096)."\xff\xfe\x00\x80");
+    $zip->setCompressionName('hello-extension/noise.bin', ZipArchive::CM_STORE);
+    $zip->close();
+
+    return $path;
 }
 
 beforeEach(function (): void {
@@ -131,4 +149,23 @@ it('keeps the chosen ZIP byte for byte and reads it back, asking for the passwor
     expect(DB::table('extension_uploads')->count())->toBe(2)
         ->and(DB::table('extension_uploads')->pluck('sha256')->unique()->all())->toBe([$sha])
         ->and(DB::selectOne('SELECT count(*) AS total FROM extension_uploads WHERE encode(sha256(bytes), \'hex\') = ? AND size = ?', [$sha, filesize($this->archive)])->total)->toBe(2);
+});
+
+it('reads a real binary ZIP, with bytes above 0x7F, unchanged', function (): void {
+    $archive = uploadBinaryZip();
+    $page = cmSignIn($this->admin)->resize(1280, 900);
+
+    expect(preg_match_all('/[\x80-\xff]/', (string) file_get_contents($archive)))->toBeGreaterThan(1000);
+
+    uploadChoose($page, $archive);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    shellSettled($page, '[data-slot="dialog-content"]');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
+
+    uploadReadBack($page);
+
+    expect(DB::selectOne('SELECT encode(sha256(bytes), \'hex\') AS hash FROM extension_uploads')->hash)->toBe(hash_file('sha256', $archive));
+
+    @unlink($archive);
 });

@@ -29,4 +29,17 @@ final readonly class PluginRecordMessages
 
         return new ImportMessage('plugin-data.object', "WordPress kept a PHP object in {$listed}, which Teme can’t read, so {$import->label} was given nothing there.", ['plugin' => $import->code, 'names' => $names]);
     }
+
+    /**
+     * WordPress kept a value under these names that couldn't be read safely
+     * (an enum, nested too deep, or damaged), so the plugin was given null.
+     *
+     * @param  list<string>  $names
+     */
+    public static function unreadable(PluginImport $import, array $names): ImportMessage
+    {
+        $listed = implode(', ', $names);
+
+        return new ImportMessage('plugin-data.unreadable', "WordPress kept a value in {$listed} that Teme couldn’t read safely, so {$import->label} was given nothing there.", ['plugin' => $import->code, 'names' => $names]);
+    }
 }

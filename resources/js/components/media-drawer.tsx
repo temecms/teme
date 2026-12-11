@@ -254,16 +254,18 @@ export function MediaDetailPanel({
     useEffect(() => {
         let cancelled = false;
 
+        // The details and the usages are asked for together: the details
+        // draw as soon as they arrive, and Trash waits only for the usages.
         void (async () => {
             const details = (await submit(
                 showMedia({ media: id }),
             )) as MediaDetailsData;
 
-            if (cancelled) {
-                return;
+            if (!cancelled) {
+                setItem(details);
             }
-
-            setItem(details);
+        })();
+        void (async () => {
             const found = (await submit(mediaUsages({ media: id }))) as Usages;
 
             if (!cancelled) {

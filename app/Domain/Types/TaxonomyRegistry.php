@@ -246,6 +246,28 @@ final class TaxonomyRegistry
     }
 
     /**
+     * The taxonomy whose WordPress name is $name, or null when Teme has none:
+     * the one rule the plan and the terms step share. A reader's term names
+     * its taxonomy by WordPress's name when Teme has one, else by the key.
+     *
+     * @since 1.24.1
+     */
+    public function forWordpress(string $name, bool $reader = false): ?Taxonomy
+    {
+        $this->load();
+
+        foreach ($this->taxonomies as $taxonomy) {
+            $known = $reader ? ($taxonomy->wordpress ?? $taxonomy->key) : $taxonomy->wordpress;
+
+            if ($name !== '' && $known === $name) {
+                return $taxonomy;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The taxonomy whose admin screen lives at /admin/{$segment}, or null.
      */
     public function bySegment(string $segment): ?Taxonomy
