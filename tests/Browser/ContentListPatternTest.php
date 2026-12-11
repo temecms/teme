@@ -592,3 +592,29 @@ it('lets the keyboard reach a wide table by its name and scroll it sideways with
     cmWaitUntil($page, "{$area}.scrollLeft > 0");
     cmNoAccessibilityIssues($page, 3);
 });
+
+it('keeps the pinned title heading and cells above the headings and cells that scroll beneath them (#1134)', function (): void {
+    lscrPrefer($this->editor, ['lists.post.columns' => [...app(PreferenceRegistry::class)->get('lists.post.columns')->default, 'taxonomy-tag', 'comments', 'languages']]);
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1440, 900)->navigate('/admin/posts'));
+    $area = "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]')";
+
+    $page->script("(() => { {$area}.scrollLeft = 600; })()");
+    cmWaitUntil($page, "{$area}.scrollLeft > 100");
+
+    // A point inside the title column, near its trailing edge: what is painted there, in the heading and in a row.
+    $painted = cmScriptArray($page, <<<'JS'
+        (() => {
+            const head = document.querySelector('thead th[data-column="title"]');
+            const cell = document.querySelector('tbody td[data-column="title"]');
+            const x = head.getBoundingClientRect().right - 12;
+            const at = (box) => document.elementFromPoint(x, box.top + box.height / 2);
+
+            return {
+                head: head.contains(at(head.getBoundingClientRect())),
+                cell: cell.contains(at(cell.getBoundingClientRect())),
+            };
+        })()
+        JS, 'ContentListPatternTest');
+
+    expect($painted)->toBe(['head' => true, 'cell' => true]);
+});
