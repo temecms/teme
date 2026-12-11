@@ -44,11 +44,20 @@ it('says the key is missing on Settings › Updates itself, pointing to the fiel
 
 it('says Dokploy refused the key', function (): void {
     dpKey('dkp_wrong');
-    Http::fake([KC_BASE.'/api/*' => Http::response('', 401)]);
+    Http::fake([KC_BASE.'/api/*' => Http::response(['message' => 'Unauthorized', 'code' => 'UNAUTHORIZED', 'issues' => []], 401)]);
 
     ($this->pass)();
 
     expect(($this->notice)())->toBe('Dokploy refused Teme’s API key. Make a new key in Dokploy and paste it in Settings › Updates.');
+});
+
+it('says a proxy answered, not Dokploy, when the 403 isn’t Dokploy’s own', function (): void {
+    dpKey('dkp_right');
+    Http::fake([KC_BASE.'/api/*' => Http::response('<html>Forbidden</html>', 403, ['Content-Type' => 'text/html'])]);
+
+    ($this->pass)();
+
+    expect(($this->notice)())->toBe('Something in front of Dokploy, such as a proxy or firewall, answered 403, not Dokploy, so this isn’t the API key. Let Teme’s server through it, or set TEME_DOKPLOY_URL to an address that skips it.');
 });
 
 it('says nothing once the key works', function (): void {

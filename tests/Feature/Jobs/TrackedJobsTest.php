@@ -268,6 +268,21 @@ it('deletes jobs 90 days after they ended, and never one under way', function ()
     expect(DB::table('tracked_jobs')->pluck('id')->sort()->values()->all())->toBe(collect([$recent, $running])->sort()->values()->all());
 });
 
+it('deletes at most one chunk of jobs a run, whatever plan the database picks', function (): void {
+    $this->app->instance(Elevation::class, new OperatorElevation);
+    DB::insert("INSERT INTO tracked_jobs (id, kind, owner, label, starter, state, total, done, message, created_at, updated_at, ended_at) SELECT lpad(g::text, 26, '0'), 'fixture', 'core', 'Import', 'operator', 'finished', 1, 1, 'Done', now() - interval '200 days', now() - interval '200 days', now() - interval '100 days' - g * interval '1 minute' FROM generate_series(1, 150) g");
+    // Under load PostgreSQL may run a chunk's subquery again for each row it
+    // changes; the plan that does so is forced here, so the chunk must hold.
+    foreach (['enable_hashjoin', 'enable_mergejoin', 'enable_hashagg', 'enable_sort', 'enable_material'] as $setting) {
+        DB::statement("SET LOCAL {$setting} = off");
+    }
+
+    $deleted = app(PruneJobs::class)->execute(new PruneJobsInput(CarbonImmutable::now()->subDays(90), 50));
+
+    expect($deleted)->toBe(50)
+        ->and(DB::table('tracked_jobs')->count())->toBe(100);
+});
+
 it('prunes jobs only as the operator, and writes nothing otherwise', function (): void {
     JobsFixtures::job(['state' => 'finished', 'done' => 400, 'ended_at' => now()->subDays(91)]);
 

@@ -45,15 +45,19 @@ final class PruneAiActivity extends BaseOperation
         /** @var PruneAiActivityInput $input */
         // One chunk, oldest first; a row another transaction holds is
         // skipped, never waited on, and the next run takes it.
+        // The chunk is picked once, as its own materialised step: a subquery
+        // the planner may run again for each row would skip the rows this
+        // statement already changed and take more than a chunk.
         return DB::delete(<<<'SQL'
-            DELETE FROM ai_activity
-            WHERE id IN (
+            WITH chunk AS MATERIALIZED (
                 SELECT id FROM ai_activity
                 WHERE created_at < ?::timestamptz
                 ORDER BY created_at
                 LIMIT ?
                 FOR UPDATE SKIP LOCKED
             )
+            DELETE FROM ai_activity
+            WHERE id IN (SELECT id FROM chunk)
             SQL, [$input->createdBefore->format('Y-m-d H:i:s.uP'), $input->limit]);
     }
 }

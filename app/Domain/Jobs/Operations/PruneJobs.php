@@ -41,15 +41,19 @@ final class PruneJobs extends BaseOperation
         /** @var PruneJobsInput $input */
         // One chunk, oldest first; a row another transaction holds is
         // skipped, never waited on, and the next run takes it.
+        // The chunk is picked once, as its own materialised step: a subquery
+        // the planner may run again for each row would skip the rows this
+        // statement already changed and take more than a chunk.
         return DB::delete(<<<'SQL'
-            DELETE FROM tracked_jobs
-            WHERE id IN (
+            WITH chunk AS MATERIALIZED (
                 SELECT id FROM tracked_jobs
                 WHERE ended_at IS NOT NULL AND ended_at < ?::timestamptz
                 ORDER BY ended_at
                 LIMIT ?
                 FOR UPDATE SKIP LOCKED
             )
+            DELETE FROM tracked_jobs
+            WHERE id IN (SELECT id FROM chunk)
             SQL, [$input->endedBefore->format('Y-m-d H:i:s.uP'), $input->limit]);
     }
 }

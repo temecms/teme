@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates\Updater;
 
+use App\Domain\Deployment\DeployLock;
 use App\Domain\Updates\GitHubReleases;
 use App\Domain\Updates\Operations\BeginTemeUpdate;
 use App\Domain\Updates\Operations\EndTemeUpdate;
@@ -51,6 +52,9 @@ final readonly class UpdateRunner
     /** Seconds a step waits for the platform to list a deployment before asking again. */
     public const int LIST_GRACE_SECONDS = 30;
 
+    /** Seconds the deploy step must be old before the new release answering stands in for its missing record. */
+    public const int DEPLOY_PROOF_AFTER = 300;
+
     /** What the deploy step says while it waits for a backup or a job to finish. */
     private const string WAITING = 'Waiting for a backup or a job to finish first.';
 
@@ -67,6 +71,7 @@ final readonly class UpdateRunner
         private RecordTemeUpdateStep $record,
         private EndTemeUpdate $end,
         private SiteQuiet $quiet,
+        private DeployLock $lock,
     ) {}
 
     /**
@@ -186,7 +191,7 @@ final readonly class UpdateRunner
     }
 
     /**
-     * The one step that moves the site: asks for the deploy once nothing is in flight, then waits for the deploy's own record.
+     * The one step that moves the site: asks for the deploy once nothing is in flight, then waits for the deploy's own record, or the new release answering.
      */
     private function advanceDeploy(TemeUpdate $update): void
     {
@@ -233,6 +238,10 @@ final readonly class UpdateRunner
             return;
         }
 
+        if ($this->answeredInPlaceOfRecord($update, $entry)) {
+            return;
+        }
+
         $deployment = $this->counted($entry);
 
         if ($deployment?->state === DeploymentState::Failed && $this->age($entry) >= self::LIST_GRACE_SECONDS) {
@@ -245,6 +254,31 @@ final readonly class UpdateRunner
             // A crash after the record, a job the platform lost, or one still queued: ask once more, and only once.
             $this->askAgain($update, UpdateStep::Deploy, $entry);
         }
+    }
+
+    /**
+     * Counts the new release answering, and takes it as proof the deploy ran when its record is missing: it answered
+     * PROBES times in a row, the step is at least DEPLOY_PROOF_AFTER seconds old, and no deploy holds the lock, since
+     * the deploy's parts may start together and the site may answer while it still migrates. Returns whether it did.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    private function answeredInPlaceOfRecord(TemeUpdate $update, array $entry): bool
+    {
+        $before = self::answers($entry['detail'] ?? null);
+        $now = $this->probe->version() === $update->to ? $before + 1 : 0;
+
+        if ($now >= self::PROBES && $this->age($entry) >= self::DEPLOY_PROOF_AFTER && ! $this->lock->heldByAnyone()) {
+            $this->record($update, UpdateStep::Deploy, UpdateStep::DONE, "The site answers with Teme {$update->to}, but the deploy’s record is missing, so no backup is named. See the service’s log.");
+
+            return true;
+        }
+
+        if ($now !== $before) {
+            $this->record($update, UpdateStep::Deploy, UpdateStep::STARTED, $now === 0 ? null : "{$now} of ".self::PROBES." answers with Teme {$update->to}");
+        }
+
+        return false;
     }
 
     /**

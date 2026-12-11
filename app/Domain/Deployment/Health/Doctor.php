@@ -144,14 +144,25 @@ final class Doctor
      */
     private function couldNotRun(Throwable $exception): Finding
     {
-        if ($exception instanceof QueryException && in_array((string) $exception->getCode(), self::NOT_MIGRATED_YET, true) && $this->migrationsWait()) {
+        if (self::waitsForMigrations($exception)) {
             return new Finding(Severity::Warning, self::NOT_YET, 'Run php artisan teme:deploy, which runs the migrations.');
         }
 
         return new Finding(Severity::Error, "The check couldn't run: ".DatabaseAddress::masked($exception->getMessage()));
     }
 
-    private function migrationsWait(): bool
+    /**
+     * Whether $exception is a read of a table or a column that a migration
+     * which hasn't run yet makes.
+     */
+    public static function waitsForMigrations(Throwable $exception): bool
+    {
+        return $exception instanceof QueryException
+            && in_array((string) $exception->getCode(), self::NOT_MIGRATED_YET, true)
+            && self::migrationsWait();
+    }
+
+    private static function migrationsWait(): bool
     {
         try {
             return app(PendingMigrations::class)->names() !== [];
