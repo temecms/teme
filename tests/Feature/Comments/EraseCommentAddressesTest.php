@@ -7,6 +7,7 @@ use App\Domain\Comments\Operations\EraseCommentAddresses;
 use App\Domain\Comments\Operations\Input\EraseCommentAddressesInput;
 use App\Domain\Support\Security\DeniedElevation;
 use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -81,6 +82,24 @@ it('erases only as the operator: a person, or the queue\'s DeniedElevation, is r
     expect(fn () => $erase(null))->toThrow(AuthorizationException::class)
         ->and(fn () => $erase((string) $this->editor->id))->toThrow(AuthorizationException::class)
         ->and(($this->addresses)($old)['ip'])->toBe('203.0.113.7');
+});
+
+it('erases at most one chunk of comments a run, whatever plan the database picks', function (): void {
+    $this->app->instance(Elevation::class, new OperatorElevation);
+    foreach (range(1, 150) as $count) {
+        ($this->arrived)(90);
+    }
+
+    // Under load PostgreSQL may run a chunk's subquery again for each row it
+    // changes; the plan that does so is forced here, so the chunk must hold.
+    foreach (['enable_hashjoin', 'enable_mergejoin', 'enable_hashagg', 'enable_sort', 'enable_material'] as $setting) {
+        DB::statement("SET LOCAL {$setting} = off");
+    }
+
+    $erased = app(EraseCommentAddresses::class)->execute(new EraseCommentAddressesInput(now()->subDays(60), 50));
+
+    expect($erased)->toBe(50)
+        ->and(DB::table('comments')->whereNotNull('ip')->count())->toBe(100);
 });
 
 it('is on the schedule (D13)', function (): void {
