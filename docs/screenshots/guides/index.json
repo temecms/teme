@@ -70,7 +70,7 @@
         "dark": "regions.index-dark.png"
     },
     "security.edit": {
-        "label": "Security",
+        "label": "Confirm your password",
         "light": "security.edit.png",
         "dark": "security.edit-dark.png"
     },
