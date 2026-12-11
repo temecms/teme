@@ -179,21 +179,8 @@ export function PanelActionForm({
                 }
             }}
         >
-            {savedAt === null &&
-                Object.keys(saved).length > 0 &&
-                action.fields.length > 0 && (
-                    <p className="text-ink-2 text-small">
-                        {__(
-                            ':plugin has no saved message for this article yet.',
-                            {
-                                plugin: panel.plugin,
-                            },
-                        )}
-                    </p>
-                )}
-
             {action.fields.map((field) => {
-                // A message saved without a date has no "Started from" note: the form shows the "no saved message yet" line instead.
+                // Values given without a date are defaults, not saved for this article: no "Started from" note, and no line about them.
                 const hasSaved = savedAt !== null && field.key in saved;
                 const changed =
                     hasSaved && values[field.key] !== saved[field.key];
