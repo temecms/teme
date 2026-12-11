@@ -196,21 +196,23 @@ it('narrows the library by type, date, the boxes and a search, clears them, and 
 it('moves a file to the trash after naming the live page that shows it, and Undo restores it (I-166, I-1316)', function (): void {
     listsPublish(refsDraft($this->editor, refsFeatured($this->harbour)), $this->editor);
 
-    $page = cmSignIn($this->editor)->navigate('/admin/media');
-    cmWaitUntil($page->click('[role="option"]:has-text("harbour")'), "document.querySelector('[data-test=\"media-detail\"]')?.innerText.includes('harbour') === true && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
-        ->assertPresent('[data-test="media-trash"]')
-        ->click('[data-test="media-trash"]');
+    $page = cmNavigate(cmSignIn($this->editor), '/admin/media');
+    // Each click allows the plugin's whole timeout in one attempt (issues 964, 1069): the Trash button
+    // is disabled until the usages arrive, the dialog fades in, and the toast slides in under its Undo.
+    cmClick($page, '[role="option"]:has-text("harbour")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-detail\"]')?.innerText.includes('harbour') === true && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false");
+    cmClick($page, '[data-test="media-trash"]');
     shellSettled($page, '[data-slot="dialog-content"]')
         ->assertSeeIn('[data-slot="dialog-content"]', 'Move “harbour” to the trash?')
-        ->assertSeeIn('[data-slot="dialog-content"]', 'It appears on “Pictured”, which is live. That item shows nothing in its place until you restore it.')
-        ->click('[data-slot="dialog-content"] button:text-is("Move to trash")')
-        ->assertSee('Moved “harbour” to the trash.')
+        ->assertSeeIn('[data-slot="dialog-content"]', 'It appears on “Pictured”, which is live. That item shows nothing in its place until you restore it.');
+    cmClick($page, '[data-slot="dialog-content"] button:text-is("Move to trash")');
+    $page->assertSee('Moved “harbour” to the trash.')
         ->assertNotPresent('[data-test="media-detail"]');
 
     expect(Media::onlyTrashed()->whereKey($this->harbour->id)->exists())->toBeTrue();
 
-    $page->click('button:text-is("Undo")')
-        ->assertSee('Restored. Every item that uses it shows it again.');
+    cmClick($page, 'button:text-is("Undo")');
+    $page->assertSee('Restored. Every item that uses it shows it again.');
 
     expect(Media::query()->whereKey($this->harbour->id)->exists())->toBeTrue();
 });

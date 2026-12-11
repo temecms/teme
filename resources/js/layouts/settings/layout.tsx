@@ -131,7 +131,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                             className="bg-surface shadow-raised w-full justify-between lg:hidden"
                         >
                             <span className="flex min-w-0 items-center gap-2">
-                                <span className="text-ink-3">
+                                <span className="text-ink-2">
                                     {__('Settings groups')}
                                 </span>
                                 <span className="truncate">
