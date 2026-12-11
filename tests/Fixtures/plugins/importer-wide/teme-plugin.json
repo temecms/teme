@@ -1,0 +1,18 @@
+{
+    "manifest": 1,
+    "name": "tests/importer-wide",
+    "code": "importerwide",
+    "label": "Importer",
+    "description": "A plugin the tests enable that declares more than an export file can give: terms' meta and the types a file holds apart.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\ImporterWide\\WideImporterPlugin",
+    "capabilities": ["import.wordpress"],
+    "imports": {
+        "importer": "Tests\\Fixtures\\Plugins\\ImporterWide\\WideImporter",
+        "options": [],
+        "postTypes": { "ap_actor": ["_importer_inbox"], "attachment": ["_importer_alt"], "nav_menu_item": ["_importer_icon"] },
+        "userMeta": [],
+        "termMeta": ["importer_colour"]
+    }
+}

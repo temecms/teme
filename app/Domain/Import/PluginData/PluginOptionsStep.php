@@ -59,9 +59,9 @@ final readonly class PluginOptionsStep implements StepPhase
 
     public function run(ImportContext $context, SourceReader $reader, ?string $cursor): StepResult
     {
-        // An export file has none of this (docs/architecture/import.md).
+        // An export file holds no options, people's meta or terms' meta (docs/architecture/import.md): each plugin that declared them says so.
         if ($context->readsFile()) {
-            return StepResult::done();
+            return StepResult::done($this->fromFile($context));
         }
 
         $imports = $this->imports->all();
@@ -83,6 +83,51 @@ final readonly class PluginOptionsStep implements StepPhase
         }
 
         return StepResult::done($messages);
+    }
+
+    /**
+     * What a file can't give, said once for each plugin that declared any of
+     * it, and which plugin's post meta the file was read without.
+     *
+     * @return list<ImportMessage>
+     */
+    private function fromFile(ImportContext $context): array
+    {
+        // A file a plugin's reader read has none of this: no word of plugin data.
+        if (PluginDataLists::readsWithReader((string) $context->fileId)) {
+            return [];
+        }
+
+        $messages = [];
+
+        foreach ($this->imports->all() as $import) {
+            $names = array_keys(array_filter([
+                'options' => $import->imports['options'] !== [],
+                'people’s meta' => $import->imports['userMeta'] !== [],
+                'terms’ meta' => $import->imports['termMeta'] !== [],
+            ]));
+
+            if ($names !== []) {
+                $list = count($names) === 1 ? $names[0] : implode(', ', array_slice($names, 0, -1)).' and '.end($names);
+                $messages[] = new ImportMessage('plugin-data.live-only', "An export file doesn’t hold the {$list} that {$import->label} reads from WordPress, so they weren’t brought across. To bring them, import from the live site.", ['plugin' => $import->code]);
+            }
+
+            $unread = array_values(array_intersect(array_map(strval(...), array_keys($import->imports['postTypes'])), PluginDataLists::FILE_UNREAD_TYPES));
+
+            if ($unread !== []) {
+                $types = implode(', ', $unread);
+                $messages[] = new ImportMessage('plugin-data.file-type', "An export file doesn’t hold {$import->label}’s data for {$types} where Teme can read it, so it wasn’t brought across. To bring it, import from the live site.", ['plugin' => $import->code, 'types' => $unread]);
+            }
+
+            $unkept = PluginDataLists::notKept((string) $context->fileId, $import);
+
+            if ($unkept !== []) {
+                $types = implode(', ', $unkept);
+                $messages[] = new ImportMessage('plugin-data.file-read-before', "This export file was read before {$import->label} asked for its data ({$types}), so none of it was brought across. Upload the file again, then import.", ['plugin' => $import->code, 'types' => $unkept]);
+            }
+        }
+
+        return $messages;
     }
 
     /**

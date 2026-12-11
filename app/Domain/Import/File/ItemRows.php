@@ -40,6 +40,9 @@ final readonly class ItemRows
 
     public const string OTHER_TERMS = 'file-terms';
 
+    /** The file's own list of the post meta the enabled plugins declared, decoded, for the plugins' data step: each post's guid, meta and objects, and at ID zero the keys kept by type. */
+    public const string PLUGIN_META = 'file-plugin-meta';
+
     /** The file's one row of what its report counts as it is read, at ID zero. */
     public const string FACTS = 'file-facts';
 
@@ -47,6 +50,8 @@ final readonly class ItemRows
         private FileLookups $lookups,
         private ContentBlocks $blocks,
         private string $siteHost,
+        /** @var array<string, list<string>> the post meta keys the enabled plugins declare, by post type */
+        private array $declared = [],
     ) {}
 
     /**
@@ -100,7 +105,7 @@ final readonly class ItemRows
                 'status' => trim($item['fields']['wp:status'] ?? ''),
                 'blocks' => $this->blocks->parsed($item['fields']['content:encoded'] ?? ''),
             ]]],
-            default => $this->content($item, $meta, $serialized, $facts),
+            default => [...$this->content($item, $meta, $serialized, $facts), ...$this->pluginMeta($item, $id)],
         };
 
         return ['rows' => [...$rows, ...$this->lookups->takeAdded()], 'facts' => $facts];
@@ -129,6 +134,36 @@ final readonly class ItemRows
             ['list' => self::CONTENT, 'id' => (int) $payload['id'], 'payload' => $payload],
             ...CommentRows::rows((int) $payload['id'], $item['comments']),
         ];
+    }
+
+    /**
+     * The meta keys the enabled plugins declare for this post's type, decoded
+     * (no serialized text is kept), with the guid, for the plugin data step.
+     * A type no plugin declares keeps nothing.
+     *
+     * @param  array{fields: array<string, string>, meta: list<array{key: string, value: string}>}  $item
+     *
+     * @return list<array{list: string, id: int, payload: array<string, mixed>}>
+     */
+    private function pluginMeta(array $item, int $id): array
+    {
+        $keys = $this->declared[trim($item['fields']['wp:post_type'] ?? 'post')] ?? [];
+
+        if ($keys === []) {
+            return [];
+        }
+
+        $raw = [];
+
+        foreach ($item['meta'] as $pair) {
+            if (in_array($pair['key'], $keys, true)) {
+                $raw[$pair['key']][] = $pair['value'];
+            }
+        }
+
+        $read = PluginMeta::read($raw, $keys);
+
+        return [['list' => self::PLUGIN_META, 'id' => $id, 'payload' => ['guid' => trim($item['fields']['guid'] ?? ''), 'meta' => (object) $read['meta'], 'objects' => $read['objects'], 'unreadable' => $read['unreadable']]]];
     }
 
     /**

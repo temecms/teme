@@ -16,9 +16,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\PluginData;
 
+use App\Domain\Import\File\ItemRows;
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\SourceRef;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Teme\Contracts\Import\WordPressRecord;
 
@@ -39,6 +41,75 @@ final readonly class PluginDataLists
         ['usermeta', WordPressRecord::USER, 500],
         ['termmeta', WordPressRecord::TERM, 500],
     ];
+
+    /** The types a file holds in lists of their own, not among its posts, so a plugin's data for them can't be read from it. */
+    public const array FILE_UNREAD_TYPES = ['attachment', 'nav_menu_item', 'wp_navigation'];
+
+    /**
+     * Returns the post meta keys the enabled plugins declare, by post type:
+     * what a file's read keeps, so nothing else of a post's meta is stored.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function declaredPostMeta(): array
+    {
+        $declared = [];
+
+        foreach (app(PluginImports::class)->all() as $import) {
+            foreach ($import->imports['postTypes'] as $type => $keys) {
+                $declared[(string) $type] = array_values(array_unique([...($declared[(string) $type] ?? []), ...$keys]));
+            }
+        }
+
+        return $declared;
+    }
+
+    /**
+     * Returns whether a plugin's import reader read the file, which keeps none of a WordPress export's post meta.
+     */
+    public static function readsWithReader(string $fileId): bool
+    {
+        return DB::table('import_files')->where('id', $fileId)->whereNotNull('reader')->exists();
+    }
+
+    /**
+     * Returns the post meta keys a file's read kept, by post type; null for a
+     * file read before it kept any.
+     *
+     * @return array<string, list<string>>|null
+     */
+    public static function keptFor(string $fileId): ?array
+    {
+        $stored = DB::table('import_file_rows')->where(['file_id' => $fileId, 'list' => ItemRows::PLUGIN_META, 'object_id' => 0])->value('payload');
+        $kept = is_string($stored) ? json_decode($stored, true) : null;
+
+        return is_array($kept) && is_array($kept['declared'] ?? null) ? $kept['declared'] : null;
+    }
+
+    /**
+     * Returns the types this plugin declared that the file's read kept no
+     * meta for (all of them, for a file read before it kept any), apart from
+     * the types a file can't give.
+     *
+     * @return list<string>
+     */
+    public static function notKept(string $fileId, PluginImport $import): array
+    {
+        $kept = self::keptFor($fileId);
+        $lacking = [];
+
+        foreach ($import->imports['postTypes'] as $type => $keys) {
+            if (in_array((string) $type, self::FILE_UNREAD_TYPES, true)) {
+                continue;
+            }
+
+            if ($kept === null || array_diff($keys, $kept[(string) $type] ?? []) !== []) {
+                $lacking[] = (string) $type;
+            }
+        }
+
+        return $lacking;
+    }
 
     /**
      * Returns whether the source's companion answers the extension route.
@@ -117,8 +188,18 @@ final readonly class PluginDataLists
      */
     public static function kindOf(ImportList $list): string
     {
+        return self::kindOfQuery($list->query);
+    }
+
+    /**
+     * Returns the record kind a list's query asks for, as the contract names it.
+     *
+     * @param  array<string, scalar>  $query
+     */
+    public static function kindOfQuery(array $query): string
+    {
         foreach (self::LISTS as [$route, $kind]) {
-            if (($list->query['kind'] ?? null) === $route) {
+            if (($query['kind'] ?? null) === $route) {
                 return $kind;
             }
         }
