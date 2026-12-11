@@ -273,31 +273,31 @@ it('passes axe with no file chosen, the panel open, the list, and the sheet, eve
     cmNavigate($page, '/admin/media');
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null")
         // The details panel shows only once a file is chosen.
-        ->assertNotPresent('[aria-label="File details"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertNotPresent('[aria-label="File details"]');
+    cmNoAccessibilityIssues($page, 3);
     $small['empty'] = cmSmallTargets($page);
 
     $page->click('[role="option"]:has-text("harbour")');
-    cmWaitUntil($page, mlPanelHolds('harbour.jpg')." && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
-        ->assertNoAccessibilityIssues(3);
+    cmWaitUntil($page, mlPanelHolds('harbour.jpg')." && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false");
+    cmNoAccessibilityIssues($page, 3);
     $small['panel'] = cmSmallTargets($page);
 
     cmNavigate($page, '/admin/media?view=list');
-    cmWaitUntil($page, "document.querySelector('table') !== null")
-        ->assertNoAccessibilityIssues(3);
+    cmWaitUntil($page, "document.querySelector('table') !== null");
+    cmNoAccessibilityIssues($page, 3);
     $small['list'] = cmSmallTargets($page);
 
     $page->resize(375, 812);
     cmNavigate($page, '/admin/media');
-    cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null")
-        ->assertNoAccessibilityIssues(3);
+    cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null");
+    cmNoAccessibilityIssues($page, 3);
     $small['phone'] = cmSmallTargets($page);
 
     $page->click('[role="option"]:has-text("harbour")');
     shellSettled($page, '[data-slot="sheet-content"]');
     shellSettled($page, '[data-slot="sheet-overlay"]');
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]')?.innerText.includes('harbour.jpg') === true && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
-        ->assertNoAccessibilityIssues(3);
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]')?.innerText.includes('harbour.jpg') === true && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false");
+    cmNoAccessibilityIssues($page, 3);
     $small['sheet'] = cmSmallTargets($page);
 
     foreach ($small as $state => $targets) {

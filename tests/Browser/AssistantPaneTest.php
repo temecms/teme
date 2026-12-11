@@ -53,8 +53,8 @@ it('opens the assistant from its icon and with Ctrl+J, says where text goes, and
 
     $page->assertSee('What you ask about is sent to Fake AI.')
         ->assertSee('Ctrl + J or ⌘ J opens and closes this pane.')
-        ->assertDontSee('Change this in Settings › AI')
-        ->assertNoAccessibilityIssues(3);
+        ->assertDontSee('Change this in Settings › AI');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->keys('.teme-prose', 'Control+j');
     ($this->textShown)($page, 'Ask for a suggestion and it appears here.', false);
@@ -85,8 +85,8 @@ it('asks, shows the proposal with its changes marked and where it went, and uses
         ->assertSee('Fixture: the first paragraph')
         ->assertSeeIn('[aria-labelledby="assistant-request"] del', 'ferry')
         ->assertSeeIn('[aria-labelledby="assistant-request"] ins', 'boat')
-        ->assertSeeIn('[aria-labelledby="assistant-request"]', 'Sent to Fake AI')
-        ->assertNoAccessibilityIssues(3)
+        ->assertSeeIn('[aria-labelledby="assistant-request"]', 'Sent to Fake AI');
+    cmNoAccessibilityIssues($page, 3)
         ->click('[data-test="ai-use"]');
 
     ($this->textShown)($page, 'The boat is late.', within: '.teme-prose');
@@ -123,8 +123,8 @@ it('says plainly when AI fails, and puts a proposal aside with Discard, in the d
     $page->script($this->ask);
 
     $page->hover('[data-test="ai-use"]')
-        ->assertSeeIn('[aria-labelledby="assistant-request"] ins', 'boat')
-        ->assertNoAccessibilityIssues(3)
+        ->assertSeeIn('[aria-labelledby="assistant-request"] ins', 'boat');
+    cmNoAccessibilityIssues($page, 3)
         ->click('[data-test="ai-discard"]');
     ($this->textShown)($page, 'Ask for a suggestion and it appears here.');
 

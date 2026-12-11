@@ -293,14 +293,14 @@ it('passes axe with the Date list open and with Columns open, every target 24 pi
     cmWaitUntil($page, "document.querySelector('[data-test=\"filter-date-panel\"] [data-test=\"date-month\"]') !== null");
     // The popover fades in; axe must read its colours once the fade is over.
     shellSettled($page, '[data-slot="popover-content"]');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $date = cmSmallTargets($page);
 
     $page->keys('[data-test="date-all"]', 'Escape')->click('[data-test="columns"]');
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"column-chooser\"]') !== null && document.querySelector('[data-test=\"filter-date-panel\"]') === null");
     shellSettled($page, '[data-slot="popover-content"]');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $screen = cmSmallTargets($page);
 
     expect($date['small'])->toBe([])

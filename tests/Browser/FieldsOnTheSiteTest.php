@@ -97,7 +97,7 @@ function fosMovie(bool $served): string
 it('passes axe on a movie’s page with its fields, light and dark', function (string $scheme): void {
     designPublish(['theme.default' => ['color_scheme' => $scheme]]);
 
-    visit(fosMovie(true))->assertNoAccessibilityIssues(3)->assertSee('Release date')->assertSee('1 March 2024');
+    cmNoAccessibilityIssues(visit(fosMovie(true)), 3)->assertSee('Release date')->assertSee('1 March 2024');
 })->with(['light', 'dark']);
 
 it('keeps the page from scrolling sideways and the list in one column, with a real poster and a missing one', function (bool $served, int $width): void {

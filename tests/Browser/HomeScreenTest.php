@@ -86,8 +86,8 @@ it('shows the Site status panel summary for someone who can act, and a quiet lin
                     // "All checks pass" only while every row does.
                     && (!text('cache').includes('Page cache is off') || !text('all').includes('All checks pass'));
             }
-            JS)
-        ->assertNoAccessibilityIssues(3);
+            JS);
+    cmNoAccessibilityIssues($adminPage, 3);
 
     $authorPage = cmSignIn($author)->resize(1440, 900);
     shellSettled($authorPage, '[data-test="home-site-status"]');
@@ -259,7 +259,7 @@ it('passes axe in both schemes at 1280 and 375, with no target under 24px', func
     foreach ([1280, 375] as $width) {
         $page = cmSignIn($this->editor)->resize($width, 900);
         shellSettled($page, '[data-slot="page-header"]');
-        $page->assertNoAccessibilityIssues(3);
+        cmNoAccessibilityIssues($page, 3);
         $targets = cmSmallTargets($page);
         expect($targets['small'])->toBe([])
             ->and($targets['checked'])->toBeGreaterThan(0);
