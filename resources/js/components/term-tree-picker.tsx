@@ -180,7 +180,7 @@ export function TermTreePicker({
                 />
             )}
             <ScrollArea className="max-h-44">
-                <ul className="p-1">
+                <ul className={rows.length === 0 ? 'py-1' : 'p-1'}>
                     {rows.map(({ term, depth }) => (
                         <li
                             key={term.id}
@@ -297,7 +297,7 @@ export function TermTreePicker({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="justify-self-start"
+                        className="justify-self-start px-0"
                         onClick={() => setAdding(true)}
                     >
                         {__('+ Add')}

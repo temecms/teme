@@ -168,3 +168,19 @@ it('still adds a category from Content bulk edit', function (): void {
         ->where('id', Content::query()->whereKey($item->id)->value('working_revision_id'))
         ->value('terms'), true))->toContain($news->id);
 });
+
+it('lines the empty Categories list and its Add button up with the Categories label', function (): void {
+    $item = lifecycleDraft($this->editor, 'Harbour notes');
+    $page = etsEditor($this->editor, $item);
+
+    $left = fn (string $selector, bool $text = false): string => $text
+        ? "(() => { const el = document.querySelector('{$selector}'); const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().left; })()"
+        : "document.querySelector('{$selector}').getBoundingClientRect().left";
+    $label = "(() => { const button = document.querySelector('[data-test=\"rail-section-category\"] button[aria-expanded]'); const range = document.createRange(); range.selectNodeContents([...button.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent.trim() === 'Categories')); return range.getBoundingClientRect().left; })()";
+    $empty = '[data-test="rail-terms-category"] li';
+    $add = "[...document.querySelectorAll('[data-test=\"rail-terms-category\"] button')].find((el) => el.textContent.trim() === '+ Add').getBoundingClientRect().left";
+
+    $page->assertScript("Math.abs({$left($empty, true)} - {$label}) <= 1")
+        ->assertScript("Math.abs({$add} - {$label}) <= 1")
+        ->assertNoJavaScriptErrors();
+});
