@@ -142,6 +142,7 @@ export default function AcceptInvitation({
                                 autoComplete="new-password"
                                 autoFocus
                                 passwordrules={passwordRules}
+                                minimum={minimum}
                             />
                         </Field>
 

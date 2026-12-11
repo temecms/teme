@@ -145,6 +145,7 @@ function OtherCard({
     onPreview,
     onActivate,
     activating,
+    previewing,
     onChange,
 }: {
     theme: DesignTheme;
@@ -152,7 +153,8 @@ function OtherCard({
     error: { code: string; message: string } | null;
     onPreview: (code: string) => void;
     onActivate: (code: string) => void;
-    activating: boolean;
+    activating: string | null;
+    previewing: string | null;
     onChange?: (change: Change) => void;
 }) {
     return (
@@ -261,6 +263,7 @@ function OtherCard({
                                 type="button"
                                 variant="neutral"
                                 size="sm"
+                                loading={previewing === theme.code}
                                 onClick={() => onPreview(theme.code)}
                                 data-test="theme-preview"
                             >
@@ -272,7 +275,8 @@ function OtherCard({
                             <Button
                                 type="button"
                                 size="sm"
-                                disabled={activating}
+                                loading={activating === theme.code}
+                                disabled={activating !== null}
                                 onClick={() => onActivate(theme.code)}
                                 data-test="theme-card-activate"
                             >
@@ -318,6 +322,7 @@ export function ThemeList({
     onPreviewSite,
     onActivate,
     activating,
+    previewing,
     onChange,
 }: {
     themes: DesignTheme[];
@@ -333,8 +338,10 @@ export function ThemeList({
     /** Opens the public site with the active theme (and any draft). */
     onPreviewSite: () => void;
     onActivate: (code: string) => void;
-    /** Whether Activate is on its way. */
-    activating: boolean;
+    /** The code of the theme whose Activate is on its way. */
+    activating: string | null;
+    /** The theme whose Preview is on its way. */
+    previewing: string | null;
     /** Asks for an update or a removal; only for someone who may install. */
     onChange?: (change: Change) => void;
 }) {
@@ -524,6 +531,7 @@ export function ThemeList({
                                 onPreview={onPreview}
                                 onActivate={onActivate}
                                 activating={activating}
+                                previewing={previewing}
                                 onChange={onChange}
                             />
                         ))}

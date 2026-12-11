@@ -6,6 +6,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\ChangeVisibility;
 use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Domain\Fields\BuiltInFields;
+use App\Domain\Languages\TranslationGroups;
 use App\Domain\People\Operations\Input\SetBylinesInput;
 use App\Domain\People\Operations\SetBylines;
 use App\Domain\Plugins\Doors\CurrentJobActor;
@@ -271,6 +272,29 @@ it('reads a draft’s fields by handle, and its other language versions', functi
         ->and(array_map(fn (ItemRef $version): string => $version->title, $draft->translations))->toEqualCanonicalizing(['Bonjour', 'Hola'])
         ->and(array_map(fn (ItemRef $version): string => $version->language, $draft->translations))->toEqualCanonicalizing(['fr', 'es'])
         ->and($draft->credits)->toBe([]);
+});
+
+it('names in a draft’s other language versions only the published ones and those the person may edit', function (): void {
+    $site = LanguageSite::build();
+    $author = User::factory()->create()->assignRole('author');
+    $group = TranslationGroups::newId();
+    $mine = lifecycleDraft($author, 'Mon brouillon');
+    DB::table('contents')->where('id', $mine->id)->update(['language' => 'es', 'translation_group' => $group]);
+    $live = LanguageSite::version($site->editor, 'Live', 'fr', $group, [], publish: true);
+    $editorsDraft = LanguageSite::version($site->editor, 'Brouillon', null, $group, [], publish: false);
+    $hidden = LanguageSite::version($site->editor, 'Privé', 'de', $group, [], publish: true);
+    DB::table('contents')->where('id', $hidden)->update(['visibility' => 'private']);
+    app(CurrentJobActor::class)->set(JobActor::person($author->id));
+
+    $draft = ($this->reader)()->draft($mine->id, (string) $author->id);
+
+    // The editor's draft and the private item are not the author's to see.
+    expect(array_map(fn (ItemRef $version): string => $version->id, $draft->translations))->toBe([$live]);
+
+    app(CurrentJobActor::class)->set(JobActor::person($site->editor->id));
+    $all = ($this->reader)()->draft($mine->id, (string) $site->editor->id);
+
+    expect(array_map(fn (ItemRef $version): string => $version->id, $all->translations))->toEqualCanonicalizing([$live, $editorsDraft, $hidden]);
 });
 
 it('refuses a draft for another person, the operator, and a person who can’t edit it', function (Closure $actor, string $words): void {

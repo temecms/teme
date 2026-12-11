@@ -99,6 +99,7 @@ export default function Security({
                                     name="password"
                                     autoComplete="new-password"
                                     passwordrules={passwordRules}
+                                    minimum={minimum}
                                 />
                             </Field>
 

@@ -64,6 +64,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 autoComplete="new-password"
                                 autoFocus
                                 passwordrules={passwordRules}
+                                minimum={minimum}
                             />
                         </Field>
 

@@ -70,7 +70,7 @@ final readonly class PluginContentReader implements ContentReader, ItemBodyReade
             throw new ReadRefused(__('You can’t edit this item, so its draft can’t be read for you.'));
         }
 
-        return $this->snapshots->of($content, $this->nameOwners, $this->code);
+        return $this->snapshots->of($content, $this->nameOwners, $this->code, $person);
     }
 
     public function queue(QueueQuery $query, string $actingPersonId): QueuePage
