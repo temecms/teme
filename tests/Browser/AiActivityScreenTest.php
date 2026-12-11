@@ -73,16 +73,16 @@ it('passes axe on Tools › AI activity and on a request\'s drawer, every target
         ->assertSee('Monthly budget')
         ->assertSee('$50.00')
         ->assertSee('The AI service took too long to answer.')
-        ->assertSee('1 request used a model with no price, so its cost is left out.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('1 request used a model with no price, so its cost is left out.');
+    cmNoAccessibilityIssues($page, 3);
 
     $list = cmSmallTargets($page);
 
     $page->click("[data-test=\"ai-row-details-{$this->used}\"]");
     ($this->drawerShows)($page, 'The suggestion was used.');
 
-    $page->assertSee('Tidy request')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSee('Tidy request');
+    cmNoAccessibilityIssues($page, 3);
 
     $drawer = cmSmallTargets($page);
 
@@ -159,8 +159,8 @@ it('tells where a page sits at 1440, and drops the range but keeps the pager onc
     $page->resize(1440, 900);
     cmWaitUntil($page, "document.querySelector('[data-test=\"ai-activity-range\"]') !== null");
 
-    $page->assertSeeIn('[data-test="ai-activity-range"]', '1 to 3, requests, newest first.')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSeeIn('[data-test="ai-activity-range"]', '1 to 3, requests, newest first.');
+    cmNoAccessibilityIssues($page, 3);
 
     actvFiller($this->editor, 10100);
     $row = DB::table('ai_activity')->orderByDesc('created_at')->orderByDesc('id')->skip(10050)->first();
@@ -172,8 +172,8 @@ it('tells where a page sits at 1440, and drops the range but keeps the pager onc
 
     $page->assertPresent('[data-test="ai-activity-pager"]')
         ->assertMissing('[data-test="ai-activity-range"]')
-        ->assertSee('Older')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Older');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('draws a run as one row, narrows to runs with tools, and opens its calls in the drawer', function (): void {
@@ -200,8 +200,8 @@ it('draws a run as one row, narrows to runs with tools, and opens its calls in t
     ($this->textShown)($page, 'Shorter', false);
 
     $page->assertSee('8 rounds · 3 tools')
-        ->assertSee('Clear filters')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Clear filters');
+    cmNoAccessibilityIssues($page, 3);
 
     $page->click("[data-test=\"ai-row-details-{$run}\"]");
     ($this->drawerShows)($page, 'Tools it called');
@@ -210,8 +210,8 @@ it('draws a run as one row, narrows to runs with tools, and opens its calls in t
         ->assertSee('8 of 8 allowed')
         ->assertSee('content.search')
         ->assertSee('Refused')
-        ->assertSee('You aren’t allowed to do that, so it wasn’t done.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('You aren’t allowed to do that, so it wasn’t done.');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('links each used proposal of a run to the item\'s history, and the link opens the History pane', function (): void {

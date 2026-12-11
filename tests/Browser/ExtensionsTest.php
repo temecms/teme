@@ -55,22 +55,22 @@ it('asks for the password, records a Packagist install, and follows it in the re
     $page = cmSignIn($this->admin)->resize($width, $width === 375 ? 812 : 900)->navigate('/admin/plugins');
     $page->click('[data-test="plugins-add"]');
     shellSettled($page, '[data-test="extension-add-sheet"]');
-    $page->assertSee('Teme asks for your password, records the request, and the installer carries it out. Nothing is enabled until you enable it.')
-        ->assertNoAccessibilityIssues(3)
+    $page->assertSee('Teme asks for your password, records the request, and the installer carries it out. Nothing is enabled until you enable it.');
+    cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
 
     foreach (['git', 'composer', 'upload', 'packagist'] as $tab) {
         $page->click("[data-test=\"extension-tab-{$tab}\"]");
         cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-{$tab}\"]').dataset.state === 'active'");
-        $page->assertNoAccessibilityIssues(3)->assertScript($fits, true);
+        cmNoAccessibilityIssues($page, 3)->assertScript($fits, true);
     }
 
     $page->type('#extension-search', 'links');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-result"]\') !== null');
     $page->click('[data-test="extension-choose"]');
     cmWaitUntil($page, 'document.querySelector("#extension-version")?.textContent.includes("The newest that fits (1.4.0 now)") === true');
-    $page->assertSee('1,234 installs')
-        ->assertNoAccessibilityIssues(3)
+    $page->assertSee('1,234 installs');
+    cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
 
     if ($width === 375) {
@@ -86,8 +86,8 @@ it('asks for the password, records a Packagist install, and follows it in the re
     cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-request-status"]\')?.textContent === "Waiting for the installer"');
     shellSettled($page, '[data-test="extension-request-sheet"]');
     $page->assertSee('You can close this sheet: the installer carries on.')
-        ->assertPresent('[data-test="extension-commands"]')
-        ->assertNoAccessibilityIssues(3)
+        ->assertPresent('[data-test="extension-commands"]');
+    cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
 
     expect(DB::table('extension_requests')->where('package', 'acme/link-suggestions')->value('constraint'))->toBe('^1.4.0');
@@ -151,8 +151,8 @@ it('shows a drop zone for a ZIP, and then the name and size of the chosen file',
 
     $page->assertSee('Drop a ZIP file here')
         ->assertSee('Choose a ZIP file')
-        ->assertSee('A plugin made for Teme, up to 32 MB.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('A plugin made for Teme, up to 32 MB.');
+    cmNoAccessibilityIssues($page, 3);
 
     // Issue 665: the readout (the package and version) waits on the upload fault reported to the
     // maintainers, where the archive's bytes arrive altered. This checks what is on the page only.
