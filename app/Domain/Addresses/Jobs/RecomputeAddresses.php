@@ -170,6 +170,11 @@ final class RecomputeAddresses implements ShouldBeUnique, ShouldQueue
      */
     private function keep(string $key, array $state, bool $shown = false): void
     {
+        // When the rebuild last moved, and what a part needs to be queued again if a worker dies before queueing it,
+        // for the check that finds a stalled one (issue 927). A cursor kept by an earlier release gets it here.
+        $state['moved'] = now()->getTimestamp();
+        $state['resume'] ??= ['actor' => $this->actor->userId, 'term' => $this->termId, 'language' => $this->language];
+
         Cache::put($key, $state, now()->addDay());
 
         $showing = (array) Cache::get(self::PROGRESS, []);
@@ -199,6 +204,30 @@ final class RecomputeAddresses implements ShouldBeUnique, ShouldQueue
             'done' => $total > 0 ? min($done, $total) : $done,
             'running' => ! $last,
         ], now()->addDay());
+    }
+
+    /**
+     * The part a rebuild's cursor says comes next, as a job to queue again, or null when the cursor has no next part
+     * or no one to run it as (a cursor kept by an earlier release).
+     *
+     * @param  array<string, mixed>  $state  the rebuild's cursor
+     */
+    public static function resuming(string $rebuild, array $state): ?self
+    {
+        $resume = $state['resume'] ?? null;
+        $next = $state['next'] ?? null;
+
+        if (! is_array($resume) || ! is_string($next) || $next === '') {
+            return null;
+        }
+
+        [$kind, $afterId] = explode('|', $next, 2) + [1 => ''];
+        $term = is_string($resume['term'] ?? null) ? $resume['term'] : null;
+        $language = is_string($resume['language'] ?? null) ? $resume['language'] : null;
+        $actor = is_string($resume['actor'] ?? null) ? JobActor::person($resume['actor']) : JobActor::operator();
+
+        // Only the first kind of a rebuild with a term is filed under it, as nextPart() makes it.
+        return new self($actor, $kind === 'content' ? $term : null, $afterId, $kind, $language, $rebuild);
     }
 
     /**

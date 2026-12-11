@@ -53,6 +53,15 @@ The banner says a proxy in front of the site passes visitors' addresses along, b
 
 The banner says that uploaded images' sizes and other background work are waiting, because no worker is taking jobs. It has no button. Tell whoever runs the server, and give them the banner's words: it names the jobs that are waiting.
 
+## What to do when the banner says rebuilding addresses has stopped
+
+<!-- banner: AddressRebuildStalled -->
+
+After you change how addresses are made, Teme rebuilds them in the background, part by part. This banner says a rebuild hasn't moved for 15 minutes, so some addresses are still the old ones. It has no button.
+
+- When it says the scheduler queues it again, wait: Teme picks the rebuild up where it stopped within a few minutes. If the banner stays, tell whoever runs the server that the scheduler may not be running.
+- When it says an administrator needs to start a new rebuild, a part of the rebuild failed or was retried three times. Start it again from Settings › Addresses.
+
 ## What to do when the banner says some changes can show late
 
 <!-- banner: PageCacheCdnPurges -->
