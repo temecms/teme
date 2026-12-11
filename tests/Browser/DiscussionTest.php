@@ -51,18 +51,16 @@ it('sets Discussion from the editor\'s Publish section at once, and keeps it aft
 });
 
 it('sets Discussion from Quick edit, its meaning under the select (I-688)', function (): void {
-    cmSignIn($this->editor)
-        ->navigate('/admin/posts')
-        ->click('[aria-label="Actions for Harbour news"] [data-action="quick-edit"]')
-        // The menu fades out as the sheet slides in; a click before both have
-        // settled can land on neither.
-        ->assertNotPresent('[role="menu"]')
-        ->assertScript("(() => { const sheet = [...document.querySelectorAll('[data-slot=\"sheet-content\"], [data-slot=\"sheet-overlay\"]')]; return sheet.length === 0 ? -1 : sheet.flatMap((element) => element.getAnimations()).filter((animation) => animation.playState === 'running').length; })()", 0)
-        ->click("#discussion-{$this->harbour->id}")
-        ->click('[role="option"] >> text="Hidden"')
-        ->assertSee('Readers see no comments and no comment form.')
-        ->press('Save')
-        ->assertSee('Saved');
+    $page = cmNavigate(cmSignIn($this->editor), '/admin/posts');
+    cmClick($page, '[aria-label="Actions for Harbour news"] [data-action="quick-edit"]');
+    // The menu fades out as the sheet slides in; a click before both have settled can land on neither.
+    cmWaitUntil($page, "document.querySelector('[role=\"menu\"]') === null && document.querySelector('[data-slot=\"sheet-content\"]') !== null");
+    cmWaitForAnimations($page);
+    cmClick($page, "#discussion-{$this->harbour->id}");
+    cmClick($page, '[role="option"] >> text="Hidden"');
+    cmWaitUntil($page, "document.body.textContent.includes('Readers see no comments and no comment form.')");
+    cmClick($page, '[role="dialog"] button:text-is("Save")');
+    cmWaitUntil($page, "document.body.textContent.includes('Saved')");
 
     expect(($this->discussionOf)($this->harbour))->toBe(Discussion::Hidden);
 });

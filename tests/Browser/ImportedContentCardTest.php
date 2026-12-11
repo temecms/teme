@@ -77,14 +77,11 @@ it('shows the locked box with its words, keeps it, then converts it to paragraph
     $page->assertSeeIn('.node-imported', 'Imported from WordPress: a table Teme couldn’t convert')
         ->assertSeeIn('.node-imported', 'It came from the [table] shortcode, as its plugin drew it on the old site.')
         ->assertSeeIn('.node-imported [role="region"]', 'High water, this week')
-        ->assertSeeIn('.node-imported', 'Needs a decision')
-        ->click('.node-imported button:text-is("Keep as it is")')
-        ->assertSeeIn('.node-imported', 'Kept as readers see it. The import’s report no longer lists it.')
-        ->assertNotPresent('.node-imported button:text-is("Keep as it is")')
-        ->click('.node-imported button:text-is("Convert to paragraphs")')
-        ->assertNotPresent('.node-imported')
-        ->assertSeeIn('.tiptap', 'Day | Time')
-        ->assertScript($this->saved, true);
+        ->assertSeeIn('.node-imported', 'Needs a decision');
+    cmClick($page, '.node-imported button:text-is("Keep as it is")');
+    cmWaitUntil($page, "document.querySelector('.node-imported')?.textContent.includes('Kept as readers see it. The import’s report no longer lists it.') && ![...document.querySelectorAll('.node-imported button')].some((button) => button.textContent.trim() === 'Keep as it is')");
+    cmClick($page, '.node-imported button:text-is("Convert to paragraphs")');
+    cmWaitUntil($page, "document.querySelector('.node-imported') === null && document.querySelector('.tiptap')?.textContent.includes('Day | Time') && {$this->saved}");
 
     retry(20, fn () => expect(($this->autosaved)($draft->id))->not->toContain('imported')->toContain('paragraph'), 250);
 });
@@ -92,10 +89,8 @@ it('shows the locked box with its words, keeps it, then converts it to paragraph
 it('deletes the box, and the autosave holds the article without it (I-329)', function (): void {
     [$draft, $page] = ($this->openDraft)();
 
-    $page->click('.node-imported button[aria-label="Delete imported content"]')
-        ->assertNotPresent('.node-imported')
-        ->assertSeeIn('.tiptap', 'This week’s tides.')
-        ->assertScript($this->saved, true);
+    cmClick($page, '.node-imported button[aria-label="Delete imported content"]');
+    cmWaitUntil($page, "document.querySelector('.node-imported') === null && document.querySelector('.tiptap')?.textContent.includes('This week’s tides.') && {$this->saved}");
 
     // The editor keeps an empty paragraph after a last card it no longer has: the article's own paragraph, then that one.
     retry(20, fn () => expect(($this->autosaved)($draft->id))->toBe(['paragraph', 'paragraph']), 250);
