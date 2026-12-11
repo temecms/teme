@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { post } from '@/components/editor/editor-http';
+import { post, refusalLine } from '@/components/editor/editor-http';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -87,7 +87,22 @@ function FreshPasswordFields({
                 setPassword('');
                 onOpenChange(false);
                 onConfirmed();
+
+                return;
             }
+
+            setError(
+                refusalLine(
+                    answer,
+                    __('The password could not be checked. Try again.'),
+                ),
+            );
+        } catch {
+            setError(
+                __(
+                    'The password could not be checked. Check your connection and try again.',
+                ),
+            );
         } finally {
             if (!confirmed) {
                 sending.current = false;

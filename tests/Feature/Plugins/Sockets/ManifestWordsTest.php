@@ -16,6 +16,7 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginRecordForm;
 use App\Domain\Plugins\Queries\PluginsScreen;
+use App\Domain\Settings\Queries\FindSettings;
 use App\Domain\Settings\Queries\SettingsForm;
 use App\Domain\Settings\Queries\SettingsNavigation;
 use App\Domain\Support\Security\Elevation;
@@ -115,6 +116,23 @@ it('shows a Spanish-speaking administrator the plugin’s settings, Tools link, 
         ->and($row['description'])->toBe('Un plugin de las pruebas.')
         ->and($row['settings'])->toContain('Clave del sitio')
         ->and($row['adds'])->toContain('A Tools card, Estado del servicio');
+});
+
+it('finds a plugin’s setting in the settings search by its Spanish words, shows them, and not the English ones', function (): void {
+    app()->setLocale('es');
+    $search = app(FindSettings::class);
+
+    $found = $search->run('clave comprueba', $this->admin)['settings'];
+    $screens = $search->run('banco', $this->admin)['screens'];
+
+    expect(array_column($found, 'key'))->toContain('plugin.workbench.site_key')
+        ->and(collect($found)->firstWhere('key', 'plugin.workbench.site_key')['label'])->toBe('Clave del sitio')
+        ->and(collect($screens)->firstWhere('key', 'plugin.workbench')['label'])->toBe('Banco de trabajo')
+        ->and(array_column($search->run('site key', $this->admin)['settings'], 'key'))->not->toContain('plugin.workbench.site_key');
+
+    app()->setLocale('en');
+
+    expect(collect($search->run('site key', $this->admin)['settings'])->firstWhere('key', 'plugin.workbench.site_key')['label'])->toBe('Site key');
 });
 
 it('falls back to English for a word the plugin’s file lacks, and never takes core’s line for it', function (): void {
