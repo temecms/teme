@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Domain\Import\Convert\ConversionReport;
 use App\Domain\Import\Planning\SiteAnalysis;
 use App\Domain\Import\Source\SourceRefused;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+// SiteAnalysis asks the type registry which custom types this site has, and the registry reads the stored types.
+uses(RefreshDatabase::class);
 
 /**
  * Words the site's language has a translation for, as a language file holds them.
