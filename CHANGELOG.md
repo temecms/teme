@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.1] — 2026-12-11
+
+Fixes to imports, address rebuilds and a few admin screens.
+
+### Fixed
+
+- **Import from an export file brings plugins' data.** A Teme plugin that imports another plugin's data now brings what it kept on posts from the export file too, as it does from a live site. The report says what only the live site can give, and when the file must be uploaded again because the plugin was turned on after it was read (#969).
+- **The import plan counts custom types Teme has as coming across.** A custom type or taxonomy Teme has a type for was listed under Not imported, and counted in the warning about custom-type addresses, though it comes across. The live-site import guide now says which custom types come across (#1099, #971).
+- **An address rebuild that a stopped worker left stalled carries on.** Teme picks it up again where it stopped within a few minutes, and Status shows a banner when a rebuild hasn't moved for 15 minutes, saying whether it carries on by itself or needs starting again from Settings › Addresses (#927).
+- **The media details open faster.** A file's details and the pages that use it are asked for at once (#1069).
+- **Settings at a phone's width:** the Settings groups label keeps enough contrast while its button is hovered (#1108).
+- **Content lists** no longer show Columns on an empty list (#672).
+- **Choose an image:** the filters stay on one line beside the details (#673).
+- **Editor side panel:** with no categories yet, "None yet." and + Add line up with the Categories label (#675).
+
 ## [1.24.0] — 2026-12-10
 
 AI that can use tools: a plugin's assistant can look through the site and propose new drafts and changes, and nothing changes until the person uses them. The contracts are at 1.24.0.
