@@ -2737,6 +2737,11 @@ function cmSmallTargets(mixed $page): array
  */
 function cmWaitForAnimations(mixed $page): mixed
 {
+    // First let the page paint what the last action was about to show: an
+    // element React mounts a moment later, such as the save bar, starts its
+    // fade-in only then, and would be missed (issue 1145).
+    cmSettled($page);
+
     return cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity)");
 }
 
