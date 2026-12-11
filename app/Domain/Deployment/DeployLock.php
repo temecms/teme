@@ -132,7 +132,7 @@ final class DeployLock
     /**
      * Whether any session holds the lock now, read from pg_locks and never taking it. False when it can't be read.
      *
-     * @since next
+     * @since 1.24.3
      */
     public function heldByAnyone(): bool
     {
