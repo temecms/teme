@@ -2741,6 +2741,40 @@ function cmWaitForAnimations(mixed $page): mixed
 }
 
 /**
+ * Runs $check with CSS transitions off on the page, then puts them back, even
+ * when the check throws. The pointer stays where the last click or keystroke
+ * left it, so a button can appear under it and start a hover fade after the
+ * wait for animations; axe then reads a colour halfway (issue 1126). With
+ * transitions off the hover and focus states show their final colour at once,
+ * which is still a real contrast check of that state. Keyframe animations are
+ * left alone: cmWaitForAnimations waits for those. The style goes in first, so
+ * a cancelled transition no longer counts as running.
+ */
+function cmWithoutTransitions(mixed $page, Closure $check): mixed
+{
+    $page->page()->evaluate(<<<'JS'
+        () => {
+            if (document.getElementById('cm-no-transitions')) {
+                return;
+            }
+
+            const style = document.createElement('style');
+            style.id = 'cm-no-transitions';
+            style.textContent = '*,*::before,*::after{transition:none !important}';
+            document.head.appendChild(style);
+        }
+        JS);
+
+    try {
+        cmWaitForAnimations($page);
+
+        return $check();
+    } finally {
+        $page->page()->evaluate("() => { document.getElementById('cm-no-transitions')?.remove(); }");
+    }
+}
+
+/**
  * The Browser plugin's assertNoAccessibilityIssues($level), run once nothing
  * on the page is mid-transition: axe doesn't retry, and it reads a fading
  * colour halfway as the page's own (issue 1120). Returns the page, so a chain
@@ -2748,9 +2782,7 @@ function cmWaitForAnimations(mixed $page): mixed
  */
 function cmNoAccessibilityIssues(mixed $page, int $level = 1): mixed
 {
-    cmWaitForAnimations($page);
-
-    return $page->assertNoAccessibilityIssues($level);
+    return cmWithoutTransitions($page, fn (): mixed => $page->assertNoAccessibilityIssues($level));
 }
 
 /**
@@ -2766,11 +2798,9 @@ function cmNoAccessibilityIssues(mixed $page, int $level = 1): mixed
  */
 function cmAxeViolations(mixed $page): array
 {
-    cmWaitForAnimations($page);
-
-    $result = cmScriptArray($page, <<<'JS'
+    $result = cmWithoutTransitions($page, fn (): array => cmScriptArray($page, <<<'JS'
         async () => (await window.axe.run({ exclude: ['[data-test="live-preview-frame"]'] })).violations.flatMap((violation) => violation.nodes.map((node) => violation.id + ': ' + node.target.join(' ') + (node.any?.[0]?.message ? ' (' + node.any[0].message + ')' : '')))
-        JS, 'cmAxeViolations', once: true);
+        JS, 'cmAxeViolations', once: true));
 
     return array_values(array_map(strval(...), $result));
 }
