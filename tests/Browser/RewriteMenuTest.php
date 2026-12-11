@@ -97,8 +97,8 @@ it('offers the seven presets for text within one paragraph, asks with the one ch
         ->assertSee('Rewrite · Shorter: the selected text')
         ->assertSeeIn('[aria-labelledby="assistant-request"] del', 'ferry')
         ->assertSeeIn('[aria-labelledby="assistant-request"] ins', 'boat')
-        ->assertSee('To rewrite text, select it within one paragraph and choose Rewrite in the menu that appears.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('To rewrite text, select it within one paragraph and choose Rewrite in the menu that appears.');
+    cmNoAccessibilityIssues($page, 3);
 
     expect(AiActivity::query()->sole()->variant)->toBe('shorter');
 })->with(['light', 'dark']);

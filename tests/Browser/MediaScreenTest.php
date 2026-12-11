@@ -327,21 +327,21 @@ it('passes axe on the grid, the list, the details panel and sheet with the confi
 
     // The grid: a listbox whose list items stand aside for its options.
     $page = cmSignIn($this->editor)->navigate('/admin/media')
-        ->assertPresent('[role="listbox"] [role="option"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[role="listbox"] [role="option"]');
+    cmNoAccessibilityIssues($page, 3);
     $grid = cmSmallTargets($page);
 
     $page->navigate('/admin/media?view=list')
-        ->assertScript("document.querySelector('table')?.innerText.includes('Used in') === true")
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("document.querySelector('table')?.innerText.includes('Used in') === true");
+    cmNoAccessibilityIssues($page, 3);
     $list = cmSmallTargets($page);
 
     cmWaitUntil($page->click('table button:text-is("harbour")'), "document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
         ->click('[data-test="media-trash"]');
     // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
     shellSettled($page, '[data-slot="dialog-content"]')
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    cmNoAccessibilityIssues($page, 3);
     $drawer = cmSmallTargets($page);
 
     // Below 1024 pixels the same details are a sheet.
@@ -353,8 +353,8 @@ it('passes axe on the grid, the list, the details panel and sheet with the confi
     cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"] [data-test=\"media-trash\"]')?.disabled === false")
         ->click('[data-slot="sheet-content"] [data-test="media-trash"]');
     shellSettled($page, '[data-slot="dialog-content"]')
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    cmNoAccessibilityIssues($page, 3);
     $sheet = cmSmallTargets($page);
     $page->resize(1280, 900);
 

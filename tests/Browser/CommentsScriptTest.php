@@ -183,15 +183,15 @@ it('posts a reply with Ctrl and Enter, in a list of replies the theme drew, and 
 it('passes axe with the form moved under a comment, and with a reply just posted in place, in light and dark (I-594)', function (string $scheme): void {
     designPublish(['theme.default' => ['color_scheme' => $scheme]]);
 
-    visit($this->story)
-        ->click('[data-teme-replies] [data-teme-reply]')
-        ->assertNoAccessibilityIssues(3)
+    $page = visit($this->story)
+        ->click('[data-teme-replies] [data-teme-reply]');
+    cmNoAccessibilityIssues($page, 3)
         ->type('#c-text', 'A word for the author.')
         ->type('#c-name', 'Ada Reader')
         ->type('#c-email', 'ada.reader@example.com')
         ->press('Post reply')
-        ->assertSeeIn('[data-teme-status]', 'Thanks. Your reply is awaiting moderation')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-teme-status]', 'Thanks. Your reply is awaiting moderation');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
 it('adds Edit to each comment an editor can edit, naming its writer, and to no ping or tombstone, on both pages of the thread, passing axe (I-651, D5 to D7)', function (string $scheme): void {
@@ -199,7 +199,7 @@ it('adds Edit to each comment an editor can edit, naming its writer, and to no p
     $ada = (string) Comment::query()->where('author_name', 'Ada Guest')->value('id');
     $jane = (string) Comment::query()->where('author_user_id', $this->author->id)->value('id');
 
-    visit('/admin/login')
+    $page = visit('/admin/login')
         ->type('email', $this->author->email)
         ->type('password', 'password')
         ->click('[data-test="login-button"]')
@@ -209,8 +209,8 @@ it('adds Edit to each comment an editor can edit, naming its writer, and to no p
         ->assertScript("document.querySelector('[data-teme-comment=\"{$ada}\"] > article [data-teme-edit]').textContent === 'Edit Ada Guest’s comment'")
         ->assertAttribute("[data-teme-comment=\"{$ada}\"] > article [data-teme-edit]", 'href', '/admin/comments?comment='.$ada)
         ->assertScript("document.querySelector('[data-teme-comment=\"{$jane}\"] [data-teme-edit]').textContent === 'Edit Jane Doe’s comment'")
-        ->assertScript("document.querySelector('[data-teme-comment] > .c-ping').closest('[data-teme-comment]').querySelector('[data-teme-edit]') === null")
-        ->assertNoAccessibilityIssues(3)
+        ->assertScript("document.querySelector('[data-teme-comment] > .c-ping').closest('[data-teme-comment]').querySelector('[data-teme-edit]') === null");
+    cmNoAccessibilityIssues($page, 3)
         ->navigate($this->site['commentsPage'])
         ->assertScript("document.querySelectorAll('[data-teme-edit]').length === 2")
         ->assertScript("[...document.querySelectorAll('[data-teme-edit]')].every((link) => link.closest('[data-teme-comment]').querySelector(':scope > .c-removed') === null)");

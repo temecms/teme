@@ -85,7 +85,7 @@ it('passes axe on Account › Profile with every target 24 pixels or more, at 12
 
     $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/account/profile');
     cmWaitUntil($page, 'document.querySelector(\'nav[aria-label="Account"]\') !== null');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -250,7 +250,7 @@ it('passes axe on Preferences and Two-factor sign-in, every target 24 pixels or 
     }
 
     cmWaitUntil($page, 'location.pathname === "'.$path.'" && document.querySelectorAll("h1").length === 1');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

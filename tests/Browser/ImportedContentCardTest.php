@@ -58,9 +58,9 @@ it('passes axe on an article holding imported content, in the light scheme (I-32
     ($this->bindMenus)();
     pageArticleFromDocument($this->editor, 'Tide tables', [docText('This week’s tides.'), $this->card]);
 
-    visit('/tide-tables/')
-        ->assertSeeIn('.card-imported caption', 'High water, this week')
-        ->assertNoAccessibilityIssues(3);
+    $page = visit('/tide-tables/')
+        ->assertSeeIn('.card-imported caption', 'High water, this week');
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('passes axe on the same article in the dark scheme (I-329)', function (): void {
@@ -68,7 +68,7 @@ it('passes axe on the same article in the dark scheme (I-329)', function (): voi
     pageArticleFromDocument($this->editor, 'Tide tables', [docText('This week’s tides.'), $this->card]);
     designPublish(['theme.default' => ['color_scheme' => 'dark']]);
 
-    visit('/tide-tables/')->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues(visit('/tide-tables/'), 3);
 });
 
 it('shows the locked box with its words, keeps it, then converts it to paragraphs the autosave holds (I-329)', function (): void {

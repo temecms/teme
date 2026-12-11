@@ -117,7 +117,7 @@ it('shows a 24-hour admin language\'s clock in a browser set to English (US), an
         ->and($page->script("() => document.querySelector('[data-test=\"time-field\"]').getAttribute('aria-label')"))->toBe('Window opens')
         ->and(($this->spins)($page))->toBe([['21', '0', '23', '21'], ['30', '0', '59', '30']]);
 
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $targets = cmSmallTargets($page);
 
     expect($targets['small'])->toBe([])
@@ -141,7 +141,7 @@ it('shows Hindi\'s own am and pm, 12-hour, when the admin is in Hindi', function
     expect(($this->shown)($page, '#field-opens'))->toBe("09 : 30 {$words[1]}")
         ->and($words[1])->not->toBe('PM')
         ->and(($this->spins)($page))->toBe([['9', '1', '12', '09'], ['30', '0', '59', '30'], ['1', '0', '1', $words[1]]]);
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     // The hour typed again keeps pm: 10:30 pm is 22:30.
     $page->typeSlowly('#field-opens', '10', 20);

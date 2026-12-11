@@ -205,8 +205,8 @@ it('passes axe on People, with the change-role dialog open, and on Invited, ever
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
     $page = cmSignIn($this->admin)
-        ->navigate('/admin/users')
-        ->assertNoAccessibilityIssues(3);
+        ->navigate('/admin/users');
+    cmNoAccessibilityIssues($page, 3);
 
     $list = cmSmallTargets($page);
 
@@ -216,13 +216,13 @@ it('passes axe on People, with the change-role dialog open, and on Invited, ever
 
     // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
     shellSettled($page, '[data-test="role-dialog"]')
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    cmNoAccessibilityIssues($page, 3);
 
     $dialog = cmSmallTargets($page);
 
-    $page->navigate('/admin/users?view=invited')
-        ->assertNoAccessibilityIssues(3);
+    $page->navigate('/admin/users?view=invited');
+    cmNoAccessibilityIssues($page, 3);
 
     $invited = cmSmallTargets($page);
 
@@ -292,8 +292,8 @@ it('draws people as cards at 375 pixels, passing axe with every target 24 pixels
 
     $page->assertScript('document.querySelector("table") === null')
         ->assertScript('document.querySelectorAll(\'ul[aria-label="People"] > li\').length', 3)
-        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

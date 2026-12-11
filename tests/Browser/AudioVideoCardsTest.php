@@ -62,8 +62,7 @@ beforeEach(function (): void {
 it('passes axe on an article with an audio card and a video card in the light scheme, and opens the transcript (I-446)', function (): void {
     ($this->publishBoth)();
 
-    visit('/harbour-sounds/')
-        ->assertNoAccessibilityIssues(3)
+    cmNoAccessibilityIssues(visit('/harbour-sounds/'), 3)
         ->click('.card-audio__transcript summary')
         ->assertSee('High water is at 6:12.');
 });
@@ -72,7 +71,7 @@ it('passes axe on the same article in the dark scheme (I-446)', function (): voi
     ($this->publishBoth)();
     designPublish(['theme.default' => ['color_scheme' => 'dark']]);
 
-    visit('/harbour-sounds/')->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues(visit('/harbour-sounds/'), 3);
 });
 
 it('places an audio card from Insert, plays the chosen file in the editor, and saves its transcript (I-446)', function (): void {

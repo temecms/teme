@@ -101,8 +101,8 @@ it('passes axe on Themes in both schemes: the active theme in its own card, the 
 
     $page->assertScript("document.querySelector('[data-test=\"theme-good\"] [data-test=\"theme-state\"]')?.textContent === 'Active on this site'")
         ->assertScript("[...document.querySelectorAll('[data-test=\"theme-list\"] [data-test=\"theme-state\"]')].map((chip) => chip.textContent).join(', ') === 'Available, Available, Incompatible'")
-        ->assertSeeIn('[data-test="theme-good"]', 'region')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[data-test="theme-good"]', 'region');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -121,8 +121,8 @@ it('passes axe while previewing in both schemes, with the previewed theme\'s reg
 
     cmWaitUntil($page, "document.activeElement?.id === 'theme-preview-heading' && document.querySelector('[data-test=\"theme-preview-regions\"]') !== null");
 
-    $page->assertSeeIn('[data-test="theme-preview-regions"]', 'Fixture Quiet declares no regions.')
-        ->assertNoAccessibilityIssues(3);
+    $page->assertSeeIn('[data-test="theme-preview-regions"]', 'Fixture Quiet declares no regions.');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
