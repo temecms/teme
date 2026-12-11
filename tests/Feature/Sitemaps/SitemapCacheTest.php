@@ -54,6 +54,13 @@ it('sets the index and a type\'s pages aside when an item of the type is publish
         ->and(smLocs((string) addrGet('/sitemap-items-post.xml')->getContent()))->toContain('http://localhost/another-story/');
 });
 
+it('tags the index for the children that may appear, so a type\'s first item refreshes it (#136)', function (): void {
+    $miss = addrGet('/sitemap.xml')->assertHeader('X-Teme-Cache', 'MISS');
+
+    expect(smLocs((string) $miss->getContent()))->not->toContain('http://localhost/sitemap-items-page.xml')
+        ->and(cacheEntry('/sitemap.xml')?->tags)->toContain('list:page');
+});
+
 it('removes every stored sitemap when Search and social changes, once the change commits, and none when it rolls back (I-291)', function (): void {
     $sitemaps = ['/sitemap.xml', '/sitemap-items-post.xml', '/sitemap.xsl'];
 

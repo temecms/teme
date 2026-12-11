@@ -23,7 +23,7 @@ use App\Domain\Seo\TitlesAndListing;
 use App\Domain\Sitemaps\Queries\ListedItems;
 use Illuminate\Support\Facades\DB;
 
-final readonly class AuthorsSitemap implements HidesFromSearch, SitemapProvider
+final readonly class AuthorsSitemap implements HidesFromSearch, MayAppear, SitemapProvider
 {
     public const string NAME = 'authors';
 
@@ -130,6 +130,11 @@ final readonly class AuthorsSitemap implements HidesFromSearch, SitemapProvider
             array_map(fn (object $row): SitemapAddress => new SitemapAddress($root.PublicRequestPath::encode(Addresses::toUrl((string) $row->path))), $rows),
             array_map(fn (object $row): string => PageTags::person((string) $row->id), $rows),
         );
+    }
+
+    public function mayAppear(): array
+    {
+        return [self::NAME];
     }
 
     public function tags(string $name): array

@@ -21,7 +21,7 @@ use App\Domain\Addresses\ListingTypes;
 use App\Domain\Cache\PageTags;
 use App\Domain\Sitemaps\Queries\ListedItems;
 
-final readonly class HomeSitemap implements SitemapProvider
+final readonly class HomeSitemap implements MayAppear, SitemapProvider
 {
     public const string NAME = 'home';
 
@@ -42,6 +42,11 @@ final readonly class HomeSitemap implements SitemapProvider
         $entry = $this->entry();
 
         return new SitemapPage($entry === null ? [] : [$entry]);
+    }
+
+    public function mayAppear(): array
+    {
+        return [self::NAME];
     }
 
     public function tags(string $name): array

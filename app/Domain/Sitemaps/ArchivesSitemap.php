@@ -26,7 +26,7 @@ use App\Domain\Sitemaps\Queries\ListedItems;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
 
-final readonly class ArchivesSitemap implements HidesFromSearch, SitemapProvider
+final readonly class ArchivesSitemap implements HidesFromSearch, MayAppear, SitemapProvider
 {
     public const string NAME = 'archives';
 
@@ -35,6 +35,11 @@ final readonly class ArchivesSitemap implements HidesFromSearch, SitemapProvider
     public function names(): array
     {
         return $this->entries() === [] ? [] : [self::NAME];
+    }
+
+    public function mayAppear(): array
+    {
+        return [self::NAME];
     }
 
     /**
