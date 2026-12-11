@@ -59,20 +59,20 @@ it('passes axe on Tools › Backups and the setup page, every target 24 pixels o
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
     ($this->seen)($page, 'Nothing on this site is backed up yet.');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $first = cmSmallTargets($page);
 
     $page->click('[data-test="backup-set-up"]');
     ($this->seen)($page, 'Confirm password');
     $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
     ($this->seen)($page, 'Where should backups be kept?');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $setup = cmSmallTargets($page);
 
     ($this->seedScreen)();
     $page->navigate('/admin/tools/backups');
     ($this->seen)($page, 'the bucket answered that the access key ID doesn’t exist');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
     $screen = cmSmallTargets($page);
 
     expect($first['small'])->toBe([])->and($setup['small'])->toBe([])->and($screen['small'])->toBe([])
@@ -168,7 +168,7 @@ it('draws the screen at 375 pixels with nothing scrolling sideways', function ()
     ($this->seen)($page, 'Where backups are kept');
 
     expect($page->script('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue();
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 });
 
 it('adds a folder place with the recovery key typed once', function (): void {
@@ -256,7 +256,7 @@ it('passes axe while Back up now waits, every target 24 pixels or more, in both 
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/backups');
     ($this->seen)($page, 'Back up now is waiting to start. It starts within a minute, once nothing else is running.');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     expect(cmSmallTargets($page)['small'])->toBe([]);
 })->with(['light', 'dark']);

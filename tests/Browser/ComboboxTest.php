@@ -268,7 +268,7 @@ it('passes axe with each one open, every target 24 pixels or more, at 1280 and 3
 
     foreach (['catalogue-combobox-single', 'catalogue-combobox-multi'] as $id) {
         cbOpen($page, $id);
-        $page->assertNoAccessibilityIssues(3);
+        cmNoAccessibilityIssues($page, 3);
 
         $targets = cmSmallTargets($page);
 

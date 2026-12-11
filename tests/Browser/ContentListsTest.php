@@ -142,8 +142,8 @@ it('passes axe on Posts with a row selected, and on the trash with the delete co
     $page = cmSignIn($this->editor)
         ->navigate('/admin/posts')
         ->click('[aria-label="Select Harbour news"]')
-        ->assertSeeIn('[role="region"][aria-label="Bulk actions"]', '1 post selected')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSeeIn('[role="region"][aria-label="Bulk actions"]', '1 post selected');
+    cmNoAccessibilityIssues($page, 3);
 
     $list = cmSmallTargets($page);
 
@@ -154,8 +154,8 @@ it('passes axe on Posts with a row selected, and on the trash with the delete co
 
     // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
     shellSettled($page, '[role="dialog"]')
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    cmNoAccessibilityIssues($page, 3);
 
     $dialog = cmSmallTargets($page);
 

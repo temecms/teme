@@ -34,7 +34,7 @@ it('passes axe on Account › Notifications, every target 24 pixels or more', fu
     cmWaitUntil($page, <<<'JS'
         document.querySelector('fieldset') !== null && document.body.textContent.includes('Open inbox')
         JS);
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

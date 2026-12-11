@@ -42,21 +42,21 @@ it('passes axe on Tools › Redirects, its drawer and its 404 log, every target 
     $page = cmSignIn($this->editor)
         ->navigate('/admin/tools/redirects')
         ->assertSee('Changed addresses need no redirect.')
-        ->assertSee('Another site')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Another site');
+    cmNoAccessibilityIssues($page, 3);
 
     $list = cmSmallTargets($page);
 
     $page->click('[data-test="redirect-add"]')
-        ->assertSee('An address on this site, and where readers who ask for it should go.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('An address on this site, and where readers who ask for it should go.');
+    cmNoAccessibilityIssues($page, 3);
 
     $drawer = cmSmallTargets($page);
 
     $page->navigate('/admin/tools/redirects?tab=not-found')
         ->assertSee('One row per address.')
-        ->assertPresent('[data-test="not-found-redirected"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[data-test="not-found-redirected"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $log = cmSmallTargets($page);
 
