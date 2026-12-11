@@ -124,7 +124,7 @@ export default function Design(page: DesignPage) {
                     onActivate={() =>
                         page.preview !== null && activate(page.preview.code)
                     }
-                    busy={design.activating}
+                    busy={design.activating !== null}
                     colourError={
                         design.pressed === null ? previewError : undefined
                     }
@@ -167,6 +167,7 @@ export default function Design(page: DesignPage) {
                 onPreviewSite={() => void design.preview('site')}
                 onActivate={activate}
                 activating={design.activating}
+                previewing={design.previewing}
                 onChange={
                     page.extensions === null ? undefined : installer.openChange
                 }

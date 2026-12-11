@@ -89,3 +89,25 @@ it('makes no request when the check is switched off', function (): void {
 
     Http::assertNothingSent();
 });
+
+it('refuses a password that is too short without asking the breach service', function (): void {
+    Http::fake();
+
+    expect(passwordPasses('too-short'))->toBeFalse();
+
+    Http::assertNothingSent();
+});
+
+it('gives the breach service a few seconds at most, so an unreachable one cannot run the request out of time', function (): void {
+    $timeouts = [];
+    Http::fake(function (ClientRequest $request, array $options) use (&$timeouts): void {
+        $timeouts[] = $options['timeout'] ?? null;
+
+        throw new ConnectionException('Connection refused');
+    });
+    Log::spy();
+
+    expect(passwordPasses('a-perfectly-long-passphrase-here'))->toBeTrue()
+        ->and($timeouts)->toHaveCount(1)
+        ->and($timeouts[0])->toBeGreaterThan(0)->toBeLessThanOrEqual(5);
+});
