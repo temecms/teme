@@ -217,6 +217,10 @@
                                 {
                                     "id": "clicks",
                                     "label": "Clicks"
+                                },
+                                {
+                                    "id": "label",
+                                    "label": "Labelled"
                                 }
                             ]
                         },

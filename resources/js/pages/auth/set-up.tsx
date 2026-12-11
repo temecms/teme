@@ -175,6 +175,7 @@ export default function SetUp({
                                 autoComplete="new-password"
                                 required
                                 passwordrules={passwordRules}
+                                minimum={minimum}
                             />
                         </Field>
 
