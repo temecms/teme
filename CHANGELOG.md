@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.3] — 2026-12-11
+
+Fixes to updates, deploys and the daily clean-ups.
+
+### Fixed
+
+- **An update no longer waits an hour when the deploy ran but its record is missing.** The deploy step finishes once the site has answered with the new version three times in a row, the step is at least five minutes old and no deploy is still running. The step then says that the record is missing and no backup is named (#242).
+- **Updates on Dokploy say what refused them.** A refused key, and a proxy or Cloudflare blocking the request, each get their own message instead of all reading "Dokploy refused the token" (#241).
+- **The first `teme:deploy` on an empty database no longer prints a database error** about the request gates. The error named the database's host. A real failure to compile the gates still says so, with the address hidden (#1160).
+- **The daily clean-ups each take one chunk a run**, as meant, for AI activity, the inbox, jobs and erasing old comment addresses (#266).
+
+## [1.24.2] — 2026-12-11
+
+Fixes to the admin screens, the editor's plugin panels and plugin data.
+
+### Fixed
+
+- **Request buttons show they are working the moment they are pressed.** A second press no longer sends the request again (#560).
+- **A password prompt says why the server refused**, when the reason isn't the password, instead of showing nothing (#260).
+- **A new password's length is counted as it is typed**, under the field, so its minimum is clear before saving (#544).
+- **Content lists:** scrolled sideways, the other headings no longer paint over the pinned Title heading (#1134).
+- **Settings search shows a plugin's settings in the site's language**, as the plugin translates them (#417).
+- **Tools › AI activity:** a plugin's task with the same name as one of Teme's no longer mixes into the Task filter (#404).
+- **A draft's snapshot for a plugin names only the translations the person may see** (#407).
+- **A plugin's chart series named "label"** is kept apart from the row's own label (#429).
+- **Editor:** plugin panels have padding inside their pane and their progress line isn't cut off (#507), and a plugin's suggestion no longer says its phrase is gone from the article while it is still there (#1144).
+- **A post's page reads its categories and tags once**, not twice (#1124).
+
 ## [1.24.1] — 2026-12-11
 
 Fixes to imports, address rebuilds and a few admin screens.
