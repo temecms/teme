@@ -138,6 +138,15 @@ final class Sitemaps
             }
         }
 
+        // A child that has no entries yet isn't in the index, but its first entry must refresh it.
+        foreach ($this->container->tagged(SitemapProvider::TAG) as $provider) {
+            if ($provider instanceof SitemapProvider && $provider instanceof MayAppear) {
+                foreach ($provider->mayAppear() as $name) {
+                    $this->record->tag(...$provider->tags($name));
+                }
+            }
+        }
+
         return array_slice($addresses, 0, self::MOST_CHILDREN);
     }
 

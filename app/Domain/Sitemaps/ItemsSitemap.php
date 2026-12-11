@@ -28,7 +28,7 @@ use App\Domain\Sitemaps\Queries\SitemapImages;
 use App\Domain\Types\ContentTypeRegistry;
 use Carbon\CarbonImmutable;
 
-final readonly class ItemsSitemap implements HidesFromSearch, SitemapProvider
+final readonly class ItemsSitemap implements HidesFromSearch, MayAppear, SitemapProvider
 {
     public const string PREFIX = 'items-';
 
@@ -50,6 +50,14 @@ final readonly class ItemsSitemap implements HidesFromSearch, SitemapProvider
         }
 
         return $names;
+    }
+
+    public function mayAppear(): array
+    {
+        return array_values(array_map(
+            fn (string $type): string => self::PREFIX.$type,
+            array_filter($this->addressed(), fn (string $type): bool => ! TitlesAndListing::hidesType($type)),
+        ));
     }
 
     public function hiddenFromSearch(): array

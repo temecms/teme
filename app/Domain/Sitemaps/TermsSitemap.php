@@ -26,7 +26,7 @@ use App\Domain\Sitemaps\Queries\ListedItems;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\DB;
 
-final readonly class TermsSitemap implements HidesFromSearch, SitemapProvider
+final readonly class TermsSitemap implements HidesFromSearch, MayAppear, SitemapProvider
 {
     public const string PREFIX = 'terms-';
 
@@ -80,6 +80,14 @@ final readonly class TermsSitemap implements HidesFromSearch, SitemapProvider
         }
 
         return $names;
+    }
+
+    public function mayAppear(): array
+    {
+        return array_values(array_map(
+            fn (string $taxonomy): string => self::PREFIX.$taxonomy,
+            array_filter(array_keys($this->addressed()), fn (string $taxonomy): bool => ! TitlesAndListing::hidesTaxonomy($taxonomy)),
+        ));
     }
 
     public function hiddenFromSearch(): array
