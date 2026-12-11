@@ -1806,40 +1806,49 @@ export default function ContentIndex(page: ContentIndexPage) {
                     </Button>
                 }
                 end={
-                    <>
-                        {page.hasParent && (
-                            <ListTreeSwitch
-                                listHref={contentIndex({ type: page.type }).url}
-                                treeHref={contentTree({ type: page.type }).url}
-                                current="list"
-                            />
-                        )}
-                        <ColumnChooser
-                            list={typeKey}
-                            columns={ordered.map((column) => ({
-                                id: column.id,
-                                label: column.label,
-                                width: column.width,
-                                plugin:
-                                    'plugin' in column &&
-                                    typeof column.plugin === 'string'
-                                        ? column.plugin
-                                        : undefined,
-                            }))}
-                            shown={ordered
-                                .filter((column) => isShown(column.id))
-                                .map((column) => column.id)}
-                            thumbnails={thumbnails}
-                            perPage={perPage}
-                            hint={
-                                page.figures.collecting
-                                    ? undefined
-                                    : __(
-                                          'Views aren’t offered because no figures source is chosen. An administrator can choose one in Plugins › Provider choices.',
-                                      )
-                            }
-                        />
-                    </>
+                    // Columns change the table, so an empty list has none to offer.
+                    page.hasParent || page.rows.length > 0 ? (
+                        <>
+                            {page.hasParent && (
+                                <ListTreeSwitch
+                                    listHref={
+                                        contentIndex({ type: page.type }).url
+                                    }
+                                    treeHref={
+                                        contentTree({ type: page.type }).url
+                                    }
+                                    current="list"
+                                />
+                            )}
+                            {page.rows.length > 0 && (
+                                <ColumnChooser
+                                    list={typeKey}
+                                    columns={ordered.map((column) => ({
+                                        id: column.id,
+                                        label: column.label,
+                                        width: column.width,
+                                        plugin:
+                                            'plugin' in column &&
+                                            typeof column.plugin === 'string'
+                                                ? column.plugin
+                                                : undefined,
+                                    }))}
+                                    shown={ordered
+                                        .filter((column) => isShown(column.id))
+                                        .map((column) => column.id)}
+                                    thumbnails={thumbnails}
+                                    perPage={perPage}
+                                    hint={
+                                        page.figures.collecting
+                                            ? undefined
+                                            : __(
+                                                  'Views aren’t offered because no figures source is chosen. An administrator can choose one in Plugins › Provider choices.',
+                                              )
+                                    }
+                                />
+                            )}
+                        </>
+                    ) : undefined
                 }
             />
 
