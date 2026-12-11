@@ -86,12 +86,11 @@ export default function NavigationEdit({
     const [adding, setAdding] = useState(false);
     // Removing the last item takes the list away: focus goes to the Add an item button that replaces it.
     const hadItems = useRef(tree.length > 0);
+    const addItem = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         if (hadItems.current && tree.length === 0) {
-            document
-                .querySelector<HTMLElement>('[data-control="add-item"]')
-                ?.focus();
+            addItem.current?.focus();
         }
 
         hadItems.current = tree.length > 0;
@@ -427,7 +426,7 @@ export default function NavigationEdit({
                                     <Button
                                         variant="neutral"
                                         type="button"
-                                        data-control="add-item"
+                                        ref={addItem}
                                         onClick={() => setAdding(true)}
                                     >
                                         Add an item
