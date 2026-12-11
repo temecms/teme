@@ -138,6 +138,35 @@ it('runs an action and shows its job’s progress as it moves', function (): voi
     $page->assertPresent('[data-test="plugin-panel-job"][data-state="running"] [role="progressbar"]');
 });
 
+it('keeps the panel’s text off the rail’s edges, with the last word of a finished job’s line whole', function (): void {
+    // Which plugin tools may be pinned depends on who is signed in.
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    ($this->shown)($page, '2 links found', within: $this->panel);
+
+    $page->click('[data-test="panel-action-find"] button:text-is("Find links")');
+    ($this->shown)($page, 'Waiting for a free worker', within: $this->panel);
+    DB::table('tracked_jobs')->update(['state' => JobState::Finished->value, 'done' => 5, 'total' => 5, 'ended_at' => now()]);
+    ($this->shown)($page, 'Done', within: '[data-test="plugin-panel-jobs"]');
+
+    // The pane's edges are its head's parent; the text keeps 12px from both, and "Done" is not clipped by its own box.
+    $gaps = $page->script("() => {
+        const pane = document.querySelector('[data-slot=\"pane-head\"]').parentElement.getBoundingClientRect();
+        const heading = document.querySelector('{$this->panel} h3').getBoundingClientRect();
+        const done = document.querySelector('[data-test=\"plugin-panel-job\"] span:last-child');
+        const box = done.getBoundingClientRect();
+
+        return { left: Math.round(heading.left - pane.left), right: Math.round(pane.right - box.right), clipped: done.scrollWidth > done.clientWidth };
+    }");
+
+    expect($gaps['left'])->toBeGreaterThanOrEqual(12)
+        ->and($gaps['right'])->toBeGreaterThanOrEqual(12)
+        ->and($gaps['clipped'])->toBeFalse();
+});
+
 it('uses a title, a field, a link (and undoes it) and a whole article, and discards one', function (): void {
     // Which plugin tools may be pinned depends on who is signed in.
     $this->actingAs($this->editor);
