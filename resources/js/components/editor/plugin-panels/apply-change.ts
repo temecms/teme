@@ -68,21 +68,22 @@ function inCodeBlock(editor: Editor, pos: number): boolean {
  * links and code (marks and code blocks), with an internal link to the
  * item (rule 9: its ID, never an address). Matches are whole words only,
  * counted with a locale-independent fold. Phrases split across formatting
- * marks are not matched (same limit as Teme SEO's own counter). False when
- * the phrase isn't there any more.
+ * marks are not matched (same limit as Teme SEO's own counter). Says why
+ * nothing changed: 'missing' when the phrase isn't there at all, 'fewer' when
+ * it is but has fewer matches than `occurrence` (issue 1144).
  */
 export function applyLink(
     editor: Editor,
     phrase: string,
     itemId: string,
     occurrence: number,
-): boolean {
+): 'linked' | 'missing' | 'fewer' {
     const wanted = fold(phrase);
     let seen = 0;
     let found: { from: number; to: number } | null = null;
 
     if (wanted === '' || occurrence < 1) {
-        return false;
+        return 'missing';
     }
 
     editor.state.doc.descendants((node: ProseNode, pos: number) => {
@@ -122,7 +123,7 @@ export function applyLink(
     });
 
     if (found === null) {
-        return false;
+        return seen === 0 ? 'missing' : 'fewer';
     }
 
     // No focus(): the panel already has the editor; focus() fails headless in tests.
@@ -130,7 +131,9 @@ export function applyLink(
         .chain()
         .setTextSelection(found)
         .setLink({ href: `teme:content/${itemId}` })
-        .run();
+        .run()
+        ? 'linked'
+        : 'missing';
 }
 
 /** Replaces the whole document as one change the person can undo. */

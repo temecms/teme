@@ -92,6 +92,36 @@ it('leads from the sign-in page to the setup page, makes the first administrator
     expect($page->script('() => document.querySelector("main[data-holding]") === null'))->toBeTrue();
 });
 
+it('names the site’s shortest password under the field, counts while typing and stops a short password before it is sent', function (): void {
+    $page = visit('/admin/setup');
+    ($this->seen)($page, 'Set up your site');
+
+    expect($page->script('() => document.body.innerText.includes("At least 15 characters.")'))->toBeTrue()
+        ->and($page->script('() => document.querySelector(\'[data-test="password-count"]\').textContent'))->toBe('');
+
+    $page->type('password', 'too-short');
+    ($this->seen)($page, '9 of at least 15 characters');
+
+    // The count sits under the field; the show button stays centred on the field itself.
+    expect($page->script(<<<'JS'
+        () => {
+            const input = document.querySelector('#password').getBoundingClientRect();
+            const button = document.querySelector('#password').parentElement.querySelector('button').getBoundingClientRect();
+
+            return Math.abs((input.top + input.height / 2) - (button.top + button.height / 2)) <= 1;
+        }
+        JS))->toBeTrue();
+
+    // The browser's own check refuses the submit, so no request is made.
+    expect($page->script('() => document.querySelector("#password").validity.valid'))->toBeFalse()
+        ->and($page->script('() => document.querySelector("#password").validationMessage'))->toBe('At least 15 characters.');
+
+    $page->type('password', 'a-brand-new-long-passphrase');
+    ($this->seen)($page, '27 of at least 15 characters');
+
+    expect($page->script('() => document.querySelector("#password").validity.valid'))->toBeTrue();
+});
+
 it('says a wrong code is wrong, under its field, and stays on the setup page', function (): void {
     $page = visit('/admin/setup');
     ($this->seen)($page, 'Set up your site');

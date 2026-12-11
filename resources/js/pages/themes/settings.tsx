@@ -232,7 +232,7 @@ export default function ThemeSettingsPage(page: LiveSettingsPage) {
                     onActivate={() =>
                         page.preview !== null && activate(page.preview.code)
                     }
-                    busy={design.activating}
+                    busy={design.activating !== null}
                     colourError={
                         design.pressed === null
                             ? pageErrors['groups.design.theme']

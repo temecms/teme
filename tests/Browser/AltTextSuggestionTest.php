@@ -38,7 +38,13 @@ beforeEach(function (): void {
     $this->actingAs($this->author)->get('/admin/media')->assertOk();
 
     // Opens the image's details beside the library and waits for them to settle before anything clicks inside them.
-    $this->open = fn (mixed $page): mixed => shellSettled($page->click('[role="option"]')->waitForText('Suggest alt text'), '[data-test="media-detail"]');
+    // Each click and wait allows the plugin's whole timeout, not its one-second attempts (issues 964, 1115).
+    $this->open = function (mixed $page): mixed {
+        cmClick($page, '[role="option"]');
+        cmWaitUntil($page, "document.body.innerText.includes('Suggest alt text')");
+
+        return shellSettled($page, '[data-test="media-detail"]');
+    };
 
     // axe on the suggestion's own block, target sizes included: the drawer around it is swept with the rest of Media (I-440).
     $this->axe = fn (mixed $page): array => cmScriptArray($page, <<<'JS'
@@ -56,9 +62,9 @@ it('suggests alt text in the library’s drawer, shows it beside what the field 
 
     $page = ($this->open)(cmNavigate(cmSignIn($this->author), '/admin/media'))
         ->assertSee('The image is sent to Fake AI.')
-        ->type(($this->field)('caption'), 'Saved on leaving')
-        ->click('[data-test="alt-text-suggest"]')
-        ->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
+        ->type(($this->field)('caption'), 'Saved on leaving');
+    cmClick($page, '[data-test="alt-text-suggest"]');
+    $page->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
         ->assertSeeIn('[data-test="alt-text-card"] ins', 'Fishing');
 
     expect(($this->axe)($page))->toBe([]);
@@ -66,8 +72,8 @@ it('suggests alt text in the library’s drawer, shows it beside what the field 
     // Changed by someone else after the caption was saved on leaving: Use must not write it back.
     $this->media->update(['caption' => 'Changed elsewhere']);
 
-    $page->click('[data-test="ai-use"]')
-        ->assertSee('Suggested alt text saved.')
+    cmClick($page, '[data-test="ai-use"]');
+    $page->assertSee('Suggested alt text saved.')
         ->assertNotPresent('[data-test="alt-text-card"]')
         ->assertValue(($this->field)('alt'), 'Fishing boats moored at dawn.')
         ->assertValue(($this->field)('caption'), 'Saved on leaving');
@@ -88,26 +94,26 @@ it('asks from the palette’s AI section for the image whose details are open, a
         ->assertNotPresent('[data-slot="dialog-content"]');
 
     ($this->open)($page)->keys(($this->field)('title'), 'Control+k');
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->click('Suggest alt text for this image')
-        ->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
+    shellSettled($page, '[data-slot="dialog-content"]');
+    cmClick($page, 'text=Suggest alt text for this image');
+    $page->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
         ->assertSeeIn('[data-test="alt-text-card"] ins', 'Fishing');
 });
 
 it('says plainly when AI fails, and Discard leaves the alt text and the form as they were', function (): void {
     $this->fake->fail(AiFailure::refused())->answer(altAnswer('Fishing boats moored at dawn.'));
 
-    ($this->open)(cmNavigate(cmSignIn($this->author), '/admin/media'))
-        ->type(($this->field)('caption'), 'Saved on leaving')
-        ->click('[data-test="alt-text-suggest"]')
-        ->waitForText('The AI service declined to answer.')
-        ->click('[data-test="ai-dismiss"]')
-        ->assertNotPresent('[data-test="alt-text-card"]')
-        ->click('[data-test="alt-text-suggest"]')
-        ->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
-        ->assertSeeIn('[data-test="alt-text-card"] ins', 'Fishing')
-        ->click('[data-test="ai-discard"]')
-        ->assertNotPresent('[data-test="alt-text-card"]')
+    $page = ($this->open)(cmNavigate(cmSignIn($this->author), '/admin/media'))
+        ->type(($this->field)('caption'), 'Saved on leaving');
+    cmClick($page, '[data-test="alt-text-suggest"]');
+    cmWaitUntil($page, "document.body.innerText.includes('The AI service declined to answer.')");
+    cmClick($page, '[data-test="ai-dismiss"]');
+    $page->assertNotPresent('[data-test="alt-text-card"]');
+    cmClick($page, '[data-test="alt-text-suggest"]');
+    $page->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
+        ->assertSeeIn('[data-test="alt-text-card"] ins', 'Fishing');
+    cmClick($page, '[data-test="ai-discard"]');
+    $page->assertNotPresent('[data-test="alt-text-card"]')
         ->assertValue(($this->field)('alt'), '')
         ->assertValue(($this->field)('caption'), 'Saved on leaving');
 
@@ -121,18 +127,19 @@ it('suggests alt text in the editor’s media window too, and a field saved afte
     $edit = '/admin/content/'.lifecycleDraft($this->author, 'Harbour news')->id.'/edit';
     $this->actingAs($this->author)->get($edit)->assertOk();
 
-    $page = cmNavigate(cmSignIn($this->author), $edit)->click('#editor-featured-choose');
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->click('[data-slot="dialog-content"] [role="option"]')
-        ->waitForText('Suggest alt text')
-        ->click('[data-test="alt-text-suggest"]')
-        ->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI')
-        ->click('[data-test="ai-use"]')
-        ->assertSee('Suggested alt text saved.')
+    $page = cmNavigate(cmSignIn($this->author), $edit);
+    cmClick($page, '#editor-featured-choose');
+    shellSettled($page, '[data-slot="dialog-content"]');
+    cmClick($page, '[data-slot="dialog-content"] [role="option"]');
+    cmWaitUntil($page, "document.body.innerText.includes('Suggest alt text')");
+    cmClick($page, '[data-test="alt-text-suggest"]');
+    $page->assertSeeIn('[data-test="alt-text-card"]', 'Sent to Fake AI');
+    cmClick($page, '[data-test="ai-use"]');
+    $page->assertSee('Suggested alt text saved.')
         ->assertValue(($this->field)('alt'), 'Fishing boats moored at dawn.')
         // The window saves a field when it's left, from its own copy of the image's details.
-        ->type(($this->field)('caption'), 'Boats at dawn')
-        ->click(($this->field)('title'));
+        ->type(($this->field)('caption'), 'Boats at dawn');
+    cmClick($page, ($this->field)('title'));
 
     // The save runs as the field is left: wait for it to land, never a fixed pause.
     retry(20, fn () => expect($this->media->refresh()->only(['alt', 'caption']))->toBe(['alt' => 'Fishing boats moored at dawn.', 'caption' => 'Boats at dawn']), 250);
