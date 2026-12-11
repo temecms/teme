@@ -75,6 +75,12 @@ final readonly class RestoreSite
 
     public const string DEPLOY_RUNNING = 'teme:deploy is running on this database, so nothing was changed. Run the restore again once it has finished.';
 
+    /** @since next */
+    public const string RESTORE_RUNNING = 'Another restore is running on this database, so nothing was changed. Run the restore again once it has finished.';
+
+    /** @since next */
+    public const string DEPLOY_LOCK_LOST_BEFORE_DATABASE = 'The deploy lock was lost, so the restore stopped before restoring the database: a deploy may have started beside it.';
+
     public const string DEPLOY_LOCK_LOST = 'The deploy lock was lost, so the restore stopped before running migrations: a deploy may have started beside it.';
 
     /** Content items a chunk, when derived values are filled in. */
@@ -137,14 +143,15 @@ final readonly class RestoreSite
             // Before the backup lock, as teme:deploy takes them, and never waited for: a deploy holding it waits on the backup lock (I-377).
             return $this->deployLock->during(
                 0,
-                function (): never {
-                    throw new RestoreRefused([self::DEPLOY_RUNNING]);
+                function (?string $holder): never {
+                    throw new RestoreRefused([$holder === DeployLock::RESTORE ? self::RESTORE_RUNNING : self::DEPLOY_RUNNING]);
                 },
                 function () use ($point, $unfinished, $say, $began): RestoreResult {
                     $this->begin->execute(new BeginRestoreInput($point->plan->runId, $point->plan->place, $point->plan->madeAt));
 
                     return $this->restore($point, $unfinished, $say, $began);
                 },
+                DeployLock::RESTORE,
             );
         });
     }
@@ -210,12 +217,17 @@ final readonly class RestoreSite
 
                 if ($lacking !== []) {
                     $this->stillLocked();
+                    // Before the first destructive step: a lost session lost the lock with it, and a deploy may be migrating now (I-377).
+                    $this->deployStillLocked();
                     $say(count($lacking) === 1 ? 'Removing 1 table the backup doesn’t have.' : 'Removing '.count($lacking).' tables the backup doesn’t have.');
                     $this->database->dropTables($lacking);
                     [$stage, $removed] = [RestoreStage::TablesDropped, $lacking];
                 }
 
                 $this->stillLocked();
+
+                $this->deployStillLocked();
+
                 $say('Restoring the database.');
 
                 try {
@@ -417,6 +429,13 @@ final readonly class RestoreSite
     /**
      * @throws RestoreStopped
      */
+    private function deployStillLocked(): void
+    {
+        if (! $this->deployLock->stillHeld()) {
+            throw new RestoreStopped(self::DEPLOY_LOCK_LOST_BEFORE_DATABASE);
+        }
+    }
+
     private function stillLocked(): void
     {
         if (! $this->lock->stillMine()) {
