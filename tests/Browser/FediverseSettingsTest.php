@@ -62,8 +62,8 @@ it('passes axe on Settings › Fediverse at 1280 pixels, every target 24 pixels 
 
     $page->assertSee('quiet.example')
         ->assertSee('spam.example')
-        ->assertSee('Nothing imported yet.')
-        ->assertNoAccessibilityIssues(3);
+        ->assertSee('Nothing imported yet.');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -81,8 +81,8 @@ it('fits on a phone at 375 pixels, nothing scrolling sideways, and passes axe th
     $page->assertPresent('[data-test="fediverse-accounts-table"]')
         ->assertPresent('[data-test="fediverse-unreachable-table"]')
         ->assertPresent('[data-test="fediverse-blocked-table"]')
-        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
 it('switches the fediverse on, blocks and unblocks a server, and turns an author on, each step saying so', function (): void {

@@ -55,7 +55,7 @@ beforeEach(function (): void {
 });
 
 it('warns of the work still running before the update is asked for, and points the button at the warning (issue 796)', function (): void {
-    cmSignIn($this->admin)
+    $page = cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
         ->assertSee('Work is still running')
         ->assertSee('1 import')
@@ -63,6 +63,6 @@ it('warns of the work still running before the update is asked for, and points t
         ->assertSee('An update waits up to 15 minutes for the jobs a worker has in hand, then goes ahead.')
         ->assertSee('2 kinds of work are still running: see below')
         ->assertScript("document.querySelector('[data-test=\"update-now\"]').getAttribute('aria-describedby')", 'update-running')
-        ->assertScript("document.querySelector('#update-running a').getAttribute('href')", '#update-running-work')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("document.querySelector('#update-running a').getAttribute('href')", '#update-running-work');
+    cmNoAccessibilityIssues($page, 3);
 });

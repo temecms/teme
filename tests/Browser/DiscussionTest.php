@@ -91,8 +91,8 @@ it('passes axe on Posts with Quick edit open, and with Bulk edit open, every tar
         ->click('[aria-label="Actions for Harbour news"] [data-action="quick-edit"]')
         ->assertSee('Readers see the comments and can add one.')
         // The Actions menu fades out as the sheet opens; axe reads a fading item's colours as the page's own.
-        ->assertNotPresent('[role="menu"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertNotPresent('[role="menu"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $quick = cmSmallTargets($page);
 
@@ -103,8 +103,8 @@ it('passes axe on Posts with Quick edit open, and with Bulk edit open, every tar
         ->assertSee('Each change applies to every item listed.')
         ->assertNotPresent('[role="listbox"]')
         // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [role=\"dialog\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    cmNoAccessibilityIssues($page, 3);
 
     $bulk = cmSmallTargets($page);
 

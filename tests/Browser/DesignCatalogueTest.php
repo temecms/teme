@@ -34,7 +34,7 @@ it('passes axe on the whole catalogue, every target 24 pixels or more and nothin
 
     $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/_catalogue');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="catalogue"]\') !== null');
-    $page->assertNoAccessibilityIssues(3);
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 

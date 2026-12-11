@@ -80,7 +80,7 @@ it('shows a person’s running job on the jobs button, and cancels it from the p
     cmWaitUntil($page, <<<'JS'
         document.querySelector('[data-test="jobs-panel"][role="dialog"] [role="progressbar"][aria-label="Progress of Move all posts to the trash"]') !== null
         JS);
-    $page->assertNoAccessibilityIssues(3)
+    cmNoAccessibilityIssues($page, 3)
         ->click('[aria-label="Cancel Move all posts to the trash"]');
     cmWaitUntil($page, <<<'JS'
         document.body.textContent.includes('Cancelled Move all posts to the trash. What it did stays done.')

@@ -7,7 +7,7 @@
  * null and named under `objects`. Nothing is unserialized with a class.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.1
  * @license MIT
  */
 

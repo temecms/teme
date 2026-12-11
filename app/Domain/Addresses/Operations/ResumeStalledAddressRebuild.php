@@ -10,7 +10,7 @@
  * may be live), never on a rebuild whose part failed, and at most three times.
  *
  * @package Teme
- * @since   next
+ * @since   1.24.1
  * @license MIT
  */
 

@@ -46,8 +46,8 @@ it('passes axe on who publishes a restaurant, its week and its owner, every targ
         ->navigate('/admin/settings/seo')
         ->assertSee('The business')
         ->assertSee('Owned by')
-        ->assertPresent('[data-test="hours-remove"]')
-        ->assertNoAccessibilityIssues(3);
+        ->assertPresent('[data-test="hours-remove"]');
+    cmNoAccessibilityIssues($page, 3);
 
     $targets = cmSmallTargets($page);
 
@@ -89,10 +89,10 @@ it('shows what each kind needs as it is chosen, keeps what a hidden field holds,
 it('fits a business\'s week on a phone, nothing scrolling sideways, and passes axe there', function (): void {
     cmSettings(['publisher_type' => 'Store', 'business_street_address' => '12 Aba Road', 'business_locality' => 'Port Harcourt'], SearchAndSocial::KEY);
 
-    cmSignIn($this->admin)
+    $page = cmSignIn($this->admin)
         ->resize(375, 812)
         ->navigate('/admin/settings/seo')
         ->assertPresent('[data-test="hours-day"]')
-        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
-        ->assertNoAccessibilityIssues(3);
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    cmNoAccessibilityIssues($page, 3);
 });
