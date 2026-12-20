@@ -53,7 +53,7 @@ final class DiscussionSettingsGroup
             settings: [
                 Setting::multiselect('open_for', 'New items are open for comments', 'The types whose new items take comments as they start. Unticked, new items start Closed. Each item can still be set to Open, Closed or Hidden on its own.', '0.1.0', $options)
                     ->default($open),
-                Setting::boolean('signed_in_only', 'Only signed-in people can comment', 'Off, guests comment with a name and email address. Readers can\'t have accounts yet, so on limits comments to the site\'s own people.', '0.1.0'),
+                Setting::boolean('signed_in_only', 'Only signed-in people can comment', 'On, only people with an account on this site can comment, and guests see no comment form. Off, guests comment with a name and an email address.', '0.1.0'),
                 Setting::boolean('ask_website', 'Ask guests for their website', 'On, the comment form has an optional Website field, and a guest’s name links to it.', '0.1.0')
                     ->default(true),
                 Setting::number('close_after_days', 'Close comments after', 'Days after an item is published when it stops taking new comments; its comments stay shown. 0 keeps comments open.', '0.1.0')
@@ -71,9 +71,9 @@ final class DiscussionSettingsGroup
                     ->maxLength(30000),
                 Setting::textarea('block_list', 'Block list', 'One word or phrase a line. A comment that holds one goes straight to spam.', '0.1.0')
                     ->maxLength(30000),
-                Setting::boolean('email_moderators', 'Email moderators when a comment waits for approval', 'Sent to editors and administrators, and to the author of the post or page if they can publish it.', '0.1.0')
+                Setting::boolean('email_moderators', 'Email moderators when a comment waits for approval', 'Sent to editors and administrators, and to the post\'s author if they can publish it. Each of them can turn it off in Account › Notifications.', '0.1.0')
                     ->default(true),
-                Setting::boolean('email_authors', 'Email the author when a comment on their post or page is approved', 'Each person can turn either email off for themselves in Account › Notifications.', '0.1.0')
+                Setting::boolean('email_authors', 'Email the author when a comment on their post or page is approved', 'Sent to the post\'s or page\'s author. They can turn it off in Account › Notifications.', '0.1.0')
                     ->default(true),
                 Setting::number('keep_ip_days', 'Keep commenters’ IP addresses for', 'Each comment’s IP address and browser are erased after this many days, imported comments’ too. Only editors and administrators see them.', '0.1.0')
                     ->default(60)->min(1)->max(365)->unit('days'),
