@@ -27,6 +27,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Connection;
 use Illuminate\Queue\Attributes\Queue;
+use SensitiveParameter;
 use Throwable;
 
 #[Connection('database-long')]
@@ -40,6 +41,30 @@ final class BringSiteJob implements ShouldQueue
     public int $timeout = 1800;
 
     public function __construct(public readonly string $id) {}
+
+    /**
+     * The place the move reads from: S3 storage, the only kind the setup page
+     * offers; a folder place only when the record names one, as the tests'
+     * backups are folders (issue 1224).
+     *
+     * @param  array<string, string|null>  $source
+     */
+    private static function place(#[SensitiveParameter] array $source): NewPlace
+    {
+        if (($source['kind'] ?? 's3') === 'folder') {
+            return NewPlace::folder(__('Old site’s backups'), (string) $source['path']);
+        }
+
+        return NewPlace::s3(
+            __('Old site’s backups'),
+            (string) $source['endpoint'],
+            (string) $source['bucket'],
+            $source['folder'] ?? null,
+            $source['region'] ?? null,
+            (string) $source['access_key_id'],
+            (string) $source['secret_access_key'],
+        );
+    }
 
     public function handle(RestoreSite $restore, SiteMoves $moves, FirstRun $firstRun): void
     {
@@ -79,15 +104,7 @@ final class BringSiteJob implements ShouldQueue
             $request = new RestoreRequest(
                 runId: (string) $record['backup'],
                 withoutSafetyBackup: true,
-                from: NewPlace::s3(
-                    __('Old site’s backups'),
-                    (string) $source['endpoint'],
-                    (string) $source['bucket'],
-                    $source['folder'] ?? null,
-                    $source['region'] ?? null,
-                    (string) $source['access_key_id'],
-                    (string) $source['secret_access_key'],
-                ),
+                from: self::place($source),
                 key: (string) $source['recovery_key'],
                 asCopy: (bool) $record['copy'],
                 unfinished: $unfinished,

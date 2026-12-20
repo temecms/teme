@@ -117,7 +117,7 @@ final class SettleRestoredSite extends BaseOperation
         ]);
 
         if ($input->asCopy !== null) {
-            app(SettingsWriter::class)->write(new SettingsWrite(SiteCopy::GROUP, [SiteCopy::KEY => $input->asCopy], origin: 'restore'));
+            app(SettingsWriter::class)->write(new SettingsWrite(SiteCopy::GROUP, [SiteCopy::KEY => $input->asCopy], origin: 'system'));
         }
 
         return $restoreId;

@@ -2,7 +2,7 @@
 
 /**
  * Backs the site up (the spec's BackupSite; I-358): under the backup lock,
- * at the first place in useuse that answers, one run of four restic snapshots:
+ * at the first place in use that answers, one run of four restic snapshots:
  * the database as one moment saw it, dumped by pg_dump straight into
  * restic; the media disks' folders; the APP_KEY; and the manifest, last.
  * Every row it writes goes through StartBackupRun and EndBackupRun, each in

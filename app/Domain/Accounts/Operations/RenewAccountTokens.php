@@ -23,6 +23,7 @@ use App\Domain\Accounts\AccountProviders;
 use App\Domain\Accounts\AccountRefusedByService;
 use App\Domain\Accounts\Models\ConnectedAccount;
 use App\Domain\Accounts\Operations\Input\RenewAccountTokensInput;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\Operator;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -61,7 +62,8 @@ final class RenewAccountTokens extends BaseOperation
         /** @var RenewAccountTokensInput $input */
         $account = ConnectedAccount::query()->find($input->accountId);
 
-        if ($account === null || $account->state !== ConnectedAccount::CONNECTED) {
+        // A copy never renews: many services hand out a new renewal key each time, which would sign the real site out (issue 1224).
+        if ($account === null || $account->state !== ConnectedAccount::CONNECTED || SiteCopy::holdsOutbound()) {
             return $input->withAnswer(self::SKIPPED, null, null);
         }
 
