@@ -160,7 +160,7 @@ it('opens Quick edit from its link', function (): void {
     $page->click('[aria-label="Actions for Market day"] [data-action="quick-edit"]');
 
     cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]') !== null && [...document.querySelectorAll('[data-slot=\"sheet-content\"], [data-slot=\"sheet-overlay\"]')].every((element) => element.getAnimations().length === 0)")
-        ->assertScript("document.querySelector('[data-slot=\"sheet-content\"] input[name=\"title\"]').value", 'Market day');
+        ->assertScript("document.querySelector('[data-slot=\"sheet-content\"] [name=\"title\"]').value", 'Market day');
 });
 
 it('always shows the links on a touch screen', function (): void {
