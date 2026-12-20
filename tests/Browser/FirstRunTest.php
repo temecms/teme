@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Backups\Jobs\BringSiteJob;
 use App\Domain\Backups\SiteMoves;
 use App\Domain\Users\SetupCode;
 use App\Http\Middleware\HoldUntilSetUp;
@@ -213,7 +214,7 @@ it('shows what the chosen backup holds, starts as a copy, and follows the move o
 
     $record = app(SiteMoves::class)->read($id);
 
-    Queue::assertPushed(App\Domain\Backups\Jobs\BringSiteJob::class, fn ($job): bool => $job->id === $id);
+    Queue::assertPushed(BringSiteJob::class, fn ($job): bool => $job->id === $id);
 
     expect($record['state'])->toBe('queued')
         ->and($record['backup'])->toBe('newest')
