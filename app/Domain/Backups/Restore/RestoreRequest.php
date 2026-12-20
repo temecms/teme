@@ -23,12 +23,17 @@ use SensitiveParameter;
 
 final class RestoreRequest
 {
+    /**
+     * @param  array{run: string, safety: string|null, safety_place: array{name: string, kind: string, location: array<string, string|int>, repository_id: string}|null, safety_missing?: int, since: string}|null  $unfinished
+     */
     public function __construct(
         public readonly ?string $place = null,
         public readonly ?string $runId = null,
         public readonly bool $withoutSafetyBackup = false,
         public readonly ?NewPlace $from = null,
         #[SensitiveParameter] private readonly ?string $key = null,
+        public readonly ?bool $asCopy = null,
+        public readonly ?array $unfinished = null,
     ) {
         if (($from === null) !== ($key === null)) {
             throw new LogicException('A restore’s key comes with the place it opens.');

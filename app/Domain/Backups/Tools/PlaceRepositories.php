@@ -65,7 +65,7 @@ final class PlaceRepositories
     /**
      * The place's repository, opened with $key.
      */
-    public function repository(BackupDestination|NewPlace $place, #[SensitiveParameter] string $key): ResticRepository
+    public function repository(BackupDestination|NewPlace $place, #[SensitiveParameter] string $key, bool $readOnly = false): ResticRepository
     {
         if ($place instanceof NewPlace) {
             [$id, $kind, $location, $credentials] = [$place->id, $place->kind(), $place->location(), $place->credentials()];
@@ -83,7 +83,7 @@ final class PlaceRepositories
 
         return match ($kind) {
             BackupDestinationKind::Folder => new ResticRepository((string) $location['path'], $key),
-            BackupDestinationKind::S3 => new ResticRepository(self::s3Location($location), $key, self::s3Variables($location, $credentials)),
+            BackupDestinationKind::S3 => new ResticRepository(self::s3Location($location), $key, self::s3Variables($location, $credentials), readOnly: $readOnly),
             BackupDestinationKind::Sftp => $this->sftpRepository($id, $location, $credentials, $key),
         };
     }

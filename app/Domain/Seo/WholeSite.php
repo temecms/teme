@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Seo;
 
+use App\Domain\Site\SiteCopy;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -49,6 +50,6 @@ final class WholeSite implements SearchAndSocialSection
      */
     public static function discouraged(): bool
     {
-        return app(SettingsReader::class)->bool(SearchAndSocial::KEY, self::DISCOURAGE);
+        return SiteCopy::active() || app(SettingsReader::class)->bool(SearchAndSocial::KEY, self::DISCOURAGE);
     }
 }

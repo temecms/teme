@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace App\Domain\Media\Storage;
 
 use App\Domain\Media\MediaLocations;
+use App\Domain\Site\SiteCopy;
 use Aws\Exception\AwsException;
 use Closure;
 use Illuminate\Filesystem\AwsS3V3Adapter;
@@ -112,6 +113,10 @@ final class BucketCheck
      */
     public function run(array $roles): array
     {
+        if (SiteCopy::holdsOutbound()) {
+            return ['passed' => false, 'lines' => [['state' => 'failed', 'line' => __('This site is a copy, so it makes no outside calls.')]]];
+        }
+
         $this->lines = [];
         $disks = MediaLocations::disks('bucket');
 

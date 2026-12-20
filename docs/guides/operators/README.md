@@ -17,7 +17,7 @@ People who write and publish on the site have a guide of their own.
 2. [The database](database.md) and [Sizing a server](sizing.md).
 3. Put it behind HTTPS: [Proxies and HTTPS](proxies-and-https.md), then [Cloudflare in front of Teme](cloudflare.md) if you use it.
 4. The page for the place you run it: [Dokploy](platforms/dokploy.md), [Coolify](platforms/coolify.md) or [a plain VPS](platforms/plain-vps.md). To run the whole site in one container on any host that runs one, read [Run Teme as one container](platforms/one-container.md).
-5. Keep it safe and current: [Backups](backups.md), [Updating and rolling back](updates.md), [Restoring, moving and exporting](restore-and-moving.md).
+5. Keep it safe and current: [Backups](backups.md), [Updating and rolling back](updates.md), [Restoring, moving and exporting](restore-and-moving.md), and [Bring a site from a backup](bring-a-site-from-a-backup.md) from the setup page.
 6. When something is wrong: [Troubleshooting](troubleshooting.md).
 7. Before you move a real site: [The migration runbook](migration-runbook.md).
 8. To let outside tools write to the site: [The management API](management-api.md).
@@ -51,6 +51,7 @@ A guide that tells you something nobody has seen working is worse than none, so 
 | [Updating and rolling back](updates.md) | unproved |
 | [Backups](backups.md) | tests |
 | [Restoring, moving and exporting](restore-and-moving.md) | unproved |
+| [Bring a site from a backup](bring-a-site-from-a-backup.md) | unproved |
 | [Media in object storage](object-storage.md) | unproved |
 | [Troubleshooting](troubleshooting.md) | tests |
 | [The migration runbook](migration-runbook.md) | unproved |

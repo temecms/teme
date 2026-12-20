@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Site\SiteCopy;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +33,7 @@ final class NoindexOutsideProduction
 
         // Asked for each response: isProduction() reads the application's
         // environment, which nothing caches.
-        if (! app()->isProduction()) {
+        if (! app()->isProduction() || (! $request->is('up', 'admin/setup/bring/progress') && ! app()->maintenanceMode()->active() && SiteCopy::active())) {
             $response->headers->set('X-Robots-Tag', self::DIRECTIVES);
         }
 

@@ -30,6 +30,9 @@ use App\Domain\Backups\Tracking\BackupJobKind;
 use App\Domain\Jobs\JobState;
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
+use App\Domain\Settings\SettingsWrite;
+use App\Domain\Settings\SettingsWriter;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Operations\BaseOperation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +115,10 @@ final class SettleRestoredSite extends BaseOperation
             'safety_run' => $input->safetyRunId,
             'restore' => $restoreId,
         ]);
+
+        if ($input->asCopy !== null) {
+            app(SettingsWriter::class)->write(new SettingsWrite(SiteCopy::GROUP, [SiteCopy::KEY => $input->asCopy], origin: 'system'));
+        }
 
         return $restoreId;
     }

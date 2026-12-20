@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Source;
 
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Network\CheckedAddress;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -150,6 +151,10 @@ final class CompanionClient implements SourceReader
      */
     private function request(bool $signedIn): PendingRequest
     {
+        if (SiteCopy::holdsOutbound()) {
+            throw SourceRefused::heldOnCopy();
+        }
+
         // No proxy from the environment: the pin and the address check apply to the site itself.
         $options = ['allow_redirects' => false, 'proxy' => ''];
         $pin = $this->site->curlResolve();

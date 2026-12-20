@@ -67,6 +67,12 @@ final class DownloadRefused extends RuntimeException
         return $this->getMessage();
     }
 
+    /** Returns the refusal while outbound work is held on a copy. */
+    public static function heldOnCopy(): self
+    {
+        return new self(self::FORBIDDEN, false, __('This site is a copy, so it makes no outside calls.'));
+    }
+
     public static function address(): self
     {
         return new self(self::ADDRESS, false, 'Teme can download only from an address that starts with http:// or https://, with no user name or password in it.');

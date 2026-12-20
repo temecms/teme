@@ -74,6 +74,7 @@ it('accounts for every call that encrypts or adds casts, wherever Teme’s own c
         'app/Domain/Contents/ReaderPasswords.php' => 'contents.reader_password',
         'app/Domain/Security/Operations/ReencryptSecrets.php' => 'keeps nothing new: it only writes the registered columns’ own values again',
         'app/Http/Admin/Tools/Backups/SftpSteps.php' => 'keeps nothing: the session only, never a table',
+        'app/Domain/Backups/SiteMoves.php' => 'keeps nothing in a table: a move’s storage keys, in a private file deleted when the move ends (issue 1224)',
     ];
 
     $registered = array_map(fn (EncryptedColumn $column): string => $column->name(), app(EncryptedValues::class)->all());

@@ -25,6 +25,7 @@ use App\Http\Middleware\AnswerVersionProbe;
 use App\Http\Middleware\GateRequests;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HoldDuringSiteMove;
 use App\Http\Middleware\HoldUntilSetUp;
 use App\Http\Middleware\NoindexOutsideProduction;
 use App\Http\Middleware\NoteHiddenVisitors;
@@ -160,6 +161,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         array_splice($global, (int) array_search(PreventRequestsDuringMaintenance::class, $global, true), 0, [AnswerNotModified::class, CachePublicPages::class, NoindexOutsideProduction::class]);
         // The updater’s probe of /up (I-3326): the version, to a signed ask alone.
         $global[] = AnswerVersionProbe::class;
+        $global[] = HoldDuringSiteMove::class;
+        $middleware->preventRequestsDuringMaintenance(except: ['admin/setup/bring/progress']);
         $middleware->use($global);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

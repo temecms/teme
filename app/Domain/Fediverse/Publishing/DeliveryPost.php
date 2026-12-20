@@ -19,6 +19,7 @@ use App\Domain\Fediverse\ActivityPub;
 use App\Domain\Fediverse\Models\FediverseActor;
 use App\Domain\Fediverse\Remote\RemoteFetcher;
 use App\Domain\Fediverse\Signatures\Signer;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Support\Network\PublicAddresses;
 use Illuminate\Http\Client\ConnectionException;
@@ -39,6 +40,10 @@ final readonly class DeliveryPost
      */
     public function send(string $inbox, array $activity, FediverseActor $actor): DeliveryOutcome
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            return new DeliveryOutcome(DeliveryOutcome::REFUSED, null, __('This site is a copy, so it makes no outside calls.'));
+        }
         if (strtolower((string) parse_url($inbox, PHP_URL_SCHEME)) !== 'https') {
             return new DeliveryOutcome(DeliveryOutcome::REFUSED, null, 'Only https inboxes are delivered to.');
         }

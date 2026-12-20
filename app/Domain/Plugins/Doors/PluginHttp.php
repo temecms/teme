@@ -22,6 +22,7 @@ namespace App\Domain\Plugins\Doors;
 use App\Domain\Plugins\Downloads\DownloadFolders;
 use App\Domain\Plugins\HostPattern;
 use App\Domain\Plugins\Tools\ToolPreviewing;
+use App\Domain\Site\SiteCopy;
 use Closure;
 use Exception;
 use FilesystemIterator;
@@ -204,6 +205,10 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
      */
     private function send(string $method, string $url, ?Closure $body, string $contentType, array $headers, int $timeoutSeconds, bool $ownContentType = false, ?int $answerBytes = null, ?string $sink = null): HttpAnswer
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            throw new RequestFailed(__('This site is a copy, so it makes no outside calls.'));
+        }
         // A tool's preview, or a tool that only reads, may read from outside, never send (issue 785).
         if ($method !== 'GET' && $method !== 'HEAD' && app(ToolPreviewing::class)->isOpen()) {
             app(ToolPreviewing::class)->attempt();

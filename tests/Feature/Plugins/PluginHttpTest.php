@@ -5,12 +5,16 @@ declare(strict_types=1);
 use App\Domain\Plugins\Doors\HostResolver;
 use App\Domain\Plugins\Doors\PluginHttp;
 use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\RequestFailed;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Http::preventStrayRequests();

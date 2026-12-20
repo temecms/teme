@@ -20,6 +20,7 @@ final readonly class ConfirmRestoredSiteInput implements OperationInput
     public function __construct(
         public RestoredSiteAnswer $answer,
         public ?string $actorId = null,
+        public bool $allowEmpty = false,
     ) {}
 
     public function actorId(): ?string

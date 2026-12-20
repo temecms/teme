@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Cache;
 
+use App\Domain\Site\SiteCopy;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use RuntimeException;
@@ -127,6 +128,10 @@ final readonly class CloudflareCdn implements CdnDriver
      */
     private function purge(array $body): void
     {
+        if (SiteCopy::holdsOutbound()) {
+            return;
+        }
+
         $answer = Http::withToken($this->token)
             ->acceptJson()
             ->connectTimeout(5)

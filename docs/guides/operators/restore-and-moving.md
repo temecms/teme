@@ -13,6 +13,12 @@ A backup is how you get a site back after a failure, and how you move it to a ne
 
 ## To restore on a fresh server
 
+### From the setup page
+
+For backups in S3-compatible storage, choose **Bring a site I already have** on the new server’s setup page. Enter the setup code, storage details and recovery key, then choose a backup. The restore runs in the background. See [Bring a site from a backup](bring-a-site-from-a-backup.md) for the steps, retrying a move, and making a copy the real site.
+
+### At the terminal
+
 Code never travels in a backup, so install the same version of Teme first.
 
 1. Install Teme on the new server, as [Installing with the Compose recipe](install.md) says, with the same image tag the backup was made by.

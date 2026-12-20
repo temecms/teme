@@ -26,6 +26,7 @@ final readonly class SettleRestoredSiteInput implements OperationInput
         public ?string $placeRepositoryId,
         public ?string $safetyRunId,
         public ?string $actorId = null,
+        public ?bool $asCopy = null,
     ) {}
 
     public function actorId(): ?string

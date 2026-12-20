@@ -23,6 +23,7 @@ use App\Domain\Hooks\HookDispatcher;
 use App\Domain\PublicRoutes\PublicRouteRegistry;
 use App\Domain\Search\RoutedSiteSearch;
 use App\Domain\Search\SearchFeed;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Status\StatusChecks;
 use App\Domain\Support\LazyLoadingGuard;
 use App\Domain\Users\Actors;
@@ -31,6 +32,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -64,6 +66,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+
+        Event::listen(MessageSending::class, static function (MessageSending $sending): ?bool {
+            if (! SiteCopy::holdsOutbound()) {
+                return null;
+            }
+
+            logger()->info('Mail held because this site is a copy.', ['subject' => $sending->message->getSubject()]);
+
+            return false;
+        });
         Gate::policy(Content::class, ContentPolicy::class);
 
         $this->configureDefaults();

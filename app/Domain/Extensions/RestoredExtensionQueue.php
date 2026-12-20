@@ -41,6 +41,18 @@ final readonly class RestoredExtensionQueue
         return Schema::hasTable('restored_extensions') && DB::table('restored_extensions')->where('state', self::PENDING)->exists();
     }
 
+    /** Returns whether the installer can still finish a restored extension. */
+    public static function installing(): bool
+    {
+        if (! Schema::hasTable('restored_extensions') || DB::table('extension_requests')->where('status', RequestStatus::Waiting->value)->exists()) {
+            return false;
+        }
+
+        return self::hasPending() || DB::table('restored_extensions')
+            ->join('extension_requests', 'extension_requests.id', '=', 'restored_extensions.request_id')
+            ->whereIn('extension_requests.status', [RequestStatus::Requested->value, RequestStatus::Running->value])->exists();
+    }
+
     /**
      * Asks for the oldest package waiting, when no request is open, and
      * returns the request's ID; a package the rules refuse is marked failed

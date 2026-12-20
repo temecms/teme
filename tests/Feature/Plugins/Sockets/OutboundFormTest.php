@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use App\Domain\Plugins\Doors\HostResolver;
 use App\Domain\Plugins\Doors\PluginHttp;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\RequestFailed;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 /*
  * A form POST through the outbound door (docs/plans/plugin-sockets-1.md, A1):

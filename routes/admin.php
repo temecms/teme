@@ -26,8 +26,10 @@ use App\Http\Admin\AdminErrorPage;
 use App\Http\Admin\AdminScreenController;
 use App\Http\Admin\Ai\AiProposalController;
 use App\Http\Admin\Ai\AiRequestController;
+use App\Http\Admin\Auth\BringSiteController;
 use App\Http\Admin\Auth\FirstRunController;
 use App\Http\Admin\Auth\InvitationController;
+use App\Http\Admin\Auth\SiteMoveProgressController;
 use App\Http\Admin\Comments\CommentDeletionController;
 use App\Http\Admin\Comments\CommentEditController;
 use App\Http\Admin\Comments\CommentEmptyController;
@@ -108,6 +110,7 @@ use App\Http\Admin\Tools\Backups\BackupPlacesController;
 use App\Http\Admin\Tools\Backups\BackupScheduleController;
 use App\Http\Admin\Tools\Backups\BackupSetupController;
 use App\Http\Admin\Tools\Backups\BackupsScreenController;
+use App\Http\Admin\Tools\Backups\PromoteSiteController;
 use App\Http\Admin\Tools\Backups\RecoveryKeyController;
 use App\Http\Admin\Tools\Backups\RequireFreshPassword;
 use App\Http\Admin\Tools\Backups\RestoredSiteController;
@@ -131,7 +134,11 @@ use App\Http\Admin\TypeFieldsController;
 use App\Http\Admin\TypesController;
 use App\Http\Admin\Users\UserController;
 use Illuminate\Auth\Middleware\RequirePassword;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::prefix('admin')->middleware(['admin', 'guest'])->group(function (): void {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
@@ -144,7 +151,27 @@ Route::prefix('admin')->middleware(['admin', 'guest'])->group(function (): void 
     Route::post('setup', [FirstRunController::class, 'store'])->name('first-run.store');
 });
 
+Route::prefix('admin')->middleware('admin')->group(function (): void {
+    Route::get('setup/bring', [BringSiteController::class, 'show'])->name('first-run.bring.show');
+    Route::post('setup/bring', [BringSiteController::class, 'find'])->name('first-run.bring.find');
+    Route::post('setup/bring/start', [BringSiteController::class, 'start'])->name('first-run.bring.start');
+});
+
+Route::get('admin/setup/bring/progress', SiteMoveProgressController::class)
+    ->withoutMiddleware([
+        StartSession::class,
+        PreventRequestForgery::class,
+        ShareErrorsFromSession::class,
+        AddQueuedCookiesToResponse::class,
+    ])
+    ->name('first-run.bring.progress');
+
 Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
+    Route::get('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'show'])
+        ->middleware('can:backups.manage')->name('site-promotion.show');
+    Route::post('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'start'])
+        ->middleware(['can:backups.manage', 'throttle:5,1'])->name('site-promotion.start');
+
     // Reachable while unverified, so someone who changed their address can
     // re-send the verification link.
     Route::redirect('account', '/admin/account/profile');

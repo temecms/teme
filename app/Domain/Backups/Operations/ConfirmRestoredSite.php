@@ -35,7 +35,8 @@ final class ConfirmRestoredSite extends BaseOperation implements RequiresElevati
 
     protected function validate(OperationInput $input): void
     {
-        if ($this->paused() === []) {
+        /** @var ConfirmRestoredSiteInput $input */
+        if (! $input->allowEmpty && $this->paused() === []) {
             throw ValidationException::withMessages(['answer' => 'Nothing is paused: backups already run from this server.']);
         }
     }

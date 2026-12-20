@@ -31,6 +31,7 @@ final readonly class ResticRepository
         #[SensitiveParameter] private string $key,
         #[SensitiveParameter] private array $environment = [],
         private array $options = [],
+        public bool $readOnly = false,
     ) {
         if (trim($location) === '' || preg_match('/[\r\n\0]/', $location) === 1) {
             throw new InvalidArgumentException('A restic repository needs a location on one line.');

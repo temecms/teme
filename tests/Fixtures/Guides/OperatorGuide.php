@@ -34,6 +34,7 @@ final class OperatorGuide
         'updates.md',
         'backups.md',
         'restore-and-moving.md',
+        'bring-a-site-from-a-backup.md',
         'object-storage.md',
         'troubleshooting.md',
         'migration-runbook.md',

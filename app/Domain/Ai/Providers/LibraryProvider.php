@@ -35,6 +35,7 @@ use App\Domain\Ai\AiVectors;
 use App\Domain\Ai\MakesEmbeddings;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsCheck;
+use App\Domain\Site\SiteCopy;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
@@ -252,6 +253,10 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
 
     public function complete(AiRequest $request): AiResult
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            throw AiFailure::unavailable();
+        }
         $key = $this->secrets->secret(AiSettings::KEY, $this->keySetting());
 
         if ($key === null) {
@@ -349,6 +354,10 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
 
     public function embed(array $texts, string $model, int $dimensions, int $timeoutSeconds = 30, string $inputType = self::DOCUMENT): AiVectors
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            throw AiFailure::unavailable();
+        }
         $key = $this->secrets->secret(AiSettings::KEY, $this->keySetting());
 
         if ($key === null) {
@@ -391,6 +400,10 @@ abstract class LibraryProvider implements AiProvider, AiSettingsSection, MakesEm
      */
     public function checkKey(): AiKeyCheck
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            return AiKeyCheck::Unreachable;
+        }
         $key = $this->secrets->secret(AiSettings::KEY, $this->keySetting());
 
         if ($key === null) {
