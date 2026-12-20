@@ -1,7 +1,7 @@
 # Copies packages/teme-contracts to the read-only repository temecms/contracts,
 # which Packagist reads as teme/contracts (I-3460). Every push to main that
-# changes the package copies it; every release tag tags the copy the same,
-# since @since in the contracts names Teme's own versions.
+# changes the package copies it; a Teme release publishes the kit's own tag
+# only when it has not already been published.
 name: contracts split
 
 on:
@@ -36,11 +36,24 @@ jobs:
           user_name: TemeCMS
           user_email: 4592796+iamkingsleyf@users.noreply.github.com
 
-      - name: Copy and tag the contracts
+      - name: Find the plugin kit tag
+        id: kit
         if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tag="v$(php -r 'require "scripts/plugin-kit-version.php"; echo pluginKitVersion(getcwd());')"
+          status=0
+          git ls-remote --exit-code --refs --tags https://github.com/temecms/contracts.git "refs/tags/$tag" || status=$?
+          case "$status" in
+            0) echo "The plugin kit already has $tag." ;;
+            2) echo "tag=$tag" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Copy and tag the contracts
+        if: steps.kit.outputs.tag != ''
         uses: danharrin/monorepo-split-github-action@14e42e2437f674b8987c1f50ca3689116aea1893 # v2.4.5
         with:
-          tag: ${{ github.ref_name }}
+          tag: ${{ steps.kit.outputs.tag }}
           package_directory: packages/teme-contracts
           repository_organization: temecms
           repository_name: contracts

@@ -24,12 +24,15 @@ declare(strict_types=1);
  *       Lists covered files whose header is missing or out of order.
  *   php scripts/file-headers.php release <version> [--path=plugins/name]
  *       Replaces `@since next`, and "since next" written in plain text, with
- *       the version being released, in PHP files and in
- *       packages/teme-contracts/schema/*.json (issues 619, 925), and reminds to regenerate the generated references.
+ *       the version being released for Teme files, and the plugin kit's
+ *       own version for its PHP and schema files. It also reminds the
+ *       maintainer to regenerate the references.
  *   php scripts/file-headers.php check-release [--path=plugins/name]
  *       Fails when "since next" is left in any form, as a release tag must
  *       never hold it.
  */
+
+require_once __DIR__.'/plugin-kit-version.php';
 
 const CORE_DIRECTORIES = ['app', 'config', 'database', 'packages/teme-contracts/src', 'packages/teme-testing/src', 'routes'];
 
@@ -311,24 +314,38 @@ function release(string $version, ?string $extension): int
         return 2;
     }
 
+    try {
+        $kit = $extension === null ? pluginKitVersion((string) getcwd()) : $version;
+    } catch (RuntimeException|JsonException $error) {
+        fwrite(STDERR, $error->getMessage()."\n");
+
+        return 2;
+    }
+
     $files = filesWithNext($extension);
 
     foreach ($files as $path) {
         $source = (string) file_get_contents($path);
-        file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$version, $source));
+        $stamp = $extension === null && str_starts_with($path, 'packages/teme-contracts/') ? $kit : $version;
+        file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$stamp, $source));
     }
 
     $schemas = schemasWithNext($extension);
 
     foreach ($schemas as $path) {
         $source = (string) file_get_contents($path);
-        file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$version, $source));
+        $stamp = $extension === null && str_starts_with($path, 'packages/teme-contracts/') ? $kit : $version;
+        file_put_contents($path, (string) preg_replace(SINCE_NEXT_PATTERN, '${1}${2}'.$stamp, $source));
     }
 
-    fwrite(STDOUT, count($files)." files now say @since {$version}.\n");
+    fwrite(STDOUT, count($files)." PHP files stamped for release.\n");
+
+    if ($extension === null) {
+        fwrite(STDOUT, "Teme {$version}, plugin kit {$kit}.\n");
+    }
 
     if ($schemas !== []) {
-        fwrite(STDOUT, count($schemas)." schema files now say \"\$comment\": \"@since {$version}\".\n");
+        fwrite(STDOUT, count($schemas)." schema files stamped for release.\n");
     }
 
     fwrite(STDOUT, "Regenerate the generated references (php artisan teme:docs:contracts and the other teme:docs:* commands).\n");

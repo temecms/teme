@@ -65,3 +65,35 @@ PHP);
 
     File::deleteDirectory($folder);
 });
+
+it('stamps core and plugin kit files with their own versions', function (): void {
+    $folder = storage_path('framework/testing/file-headers-kit-'.bin2hex(random_bytes(4)));
+
+    foreach (['app', 'packages/teme-contracts/src', 'packages/teme-contracts/schema'] as $path) {
+        File::ensureDirectoryExists($folder.'/'.$path);
+    }
+
+    try {
+        file_put_contents($folder.'/composer.json', json_encode([
+            'repositories' => [[
+                'url' => 'packages/teme-contracts',
+                'options' => ['versions' => ['teme/contracts' => '1.24.0']],
+            ]],
+        ], JSON_THROW_ON_ERROR));
+        $app = $folder.'/app/One.php';
+        $contract = $folder.'/packages/teme-contracts/src/One.php';
+        $schema = $folder.'/packages/teme-contracts/schema/one.json';
+        file_put_contents($app, '<?php /** @since next */');
+        file_put_contents($contract, '<?php /** @since next */');
+        file_put_contents($schema, '{"$comment":"@since next"}');
+
+        $result = Process::path($folder)->run([PHP_BINARY, base_path('scripts/file-headers.php'), 'release', '2.0.0']);
+
+        expect($result->successful())->toBeTrue()
+            ->and((string) file_get_contents($app))->toContain('@since 2.0.0')
+            ->and((string) file_get_contents($contract))->toContain('@since 1.24.0')
+            ->and((string) file_get_contents($schema))->toContain('@since 1.24.0');
+    } finally {
+        File::deleteDirectory($folder);
+    }
+});

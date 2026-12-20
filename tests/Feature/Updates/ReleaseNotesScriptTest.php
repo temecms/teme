@@ -50,3 +50,14 @@ it('stops when the changelog has no section for the version, so a tag waits for 
 it('reads the project’s own changelog', function (): void {
     expect(($this->notes)('0.1.0-rc.13')->exitCode())->toBe(0);
 })->skip(fn (): bool => ! str_contains((string) file_get_contents(base_path('CHANGELOG.md')), '## [0.1.0-rc.13]'));
+
+it('names the product and independent plugin kit versions from Teme 2.0 on', function (): void {
+    $result = ($this->notes)('2.0.0');
+    $package = collect(json_decode((string) file_get_contents(base_path('composer.json')), true, flags: JSON_THROW_ON_ERROR)['repositories'])
+        ->firstWhere('url', 'packages/teme-contracts');
+    $version = $package['options']['versions']['teme/contracts'];
+
+    expect($result->exitCode())->toBe(0)
+        ->and($result->output())->toStartWith("Teme 2.0.0 · plugin kit {$version}\n\n")
+        ->and($result->output())->toContain('<!-- teme-release {"format":1,"security":false,"maintenance":false} -->');
+});
