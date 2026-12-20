@@ -26,13 +26,13 @@ Code never travels in a backup, so install the same version of Teme first.
      --bucket=my-backups --folder=teme
    ```
 
-   Replace each value with your own: `--endpoint` is the storage's address (each provider names it), and `--folder` is left out when the backups sit at the top of the bucket. For an SFTP server, use `--kind=sftp` with `--host`, `--user`, `--folder` and `--private-key-file`. `teme:backup:restore --help` lists every option.
+   Replace each value with your own: `teme:backup:restore --endpoint` is the storage's address (each provider names it), and `teme:backup:restore --folder` is left out when the backups sit at the top of the bucket. For an SFTP server, give its host, user, folder and private key instead: `teme:backup:restore --kind=sftp --host=backups.example.org --user=teme --folder=teme --private-key-file=/path/to/key`. `teme:backup:restore --help` lists every option.
 
    Give the run ID from `teme:backup:list` as the first argument to restore a particular backup; without one it restores the newest complete backup.
 
 5. Answer its questions, which come in this order:
-   1. **The access key ID**, then **the secret access key** (S3 only). Neither is shown as you type. Put both in a file instead, one per line, and name it with `--secret-file`.
-   2. **The recovery key, or the machine key.** Or name a file holding it with `--key-file`.
+   1. **The access key ID**, then **the secret access key** (S3 only). Neither is shown as you type. Put both in a file instead, one per line, and name it with `teme:backup:restore --secret-file`.
+   2. **The recovery key, or the machine key.** Or name a file holding it with `teme:backup:restore --key-file`.
    3. **Restore this backup?** First it says what the backup holds, and lists anything to know, such as the plugins and themes it will ask for again. Answer `yes`.
    4. **Is this server now the site?** Choose **This server is now the site**, and the server's backups resume. Choose **This is a copy: remove these backup places**, and the backup places are removed from this server, so a copy never writes into the real site's backups. Choose **Decide later**, and backups stay paused, with the Status page saying so, until you run:
 
