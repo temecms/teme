@@ -111,15 +111,26 @@ export default function BringProgress({
                     <h2 className="text-body text-ink font-medium">
                         {__('What’s next')}
                     </h2>
-                    <p className="text-body text-ink-2">
-                        {move.copy
-                            ? __(
-                                  'When you’re ready to take over, choose Make this the real site on the dashboard.',
-                              )
-                            : __(
-                                  'Point your domain here. Keep the old site for a week, then switch it off.',
-                              )}
-                    </p>
+                    <ol className="text-body text-ink-2 grid list-decimal gap-1 ps-5">
+                        {(move.copy
+                            ? [
+                                  __(
+                                      'Look around: a few posts, the menus, the pictures.',
+                                  ),
+                                  __(
+                                      'When you’re happy, choose Make this the real site on the dashboard. It brings anything written since, then takes over.',
+                                  ),
+                              ]
+                            : [
+                                  __('Point your domain at this server.'),
+                                  __(
+                                      'Keep the old site for a week, then switch it off.',
+                                  ),
+                              ]
+                        ).map((line) => (
+                            <li key={line}>{line}</li>
+                        ))}
+                    </ol>
                 </div>
                 <Button asChild variant="primary">
                     <Link href={login()}>{__('Sign in')}</Link>
@@ -140,7 +151,9 @@ export default function BringProgress({
         <AuthPage
             brand="teme"
             title={__('Bringing your site here')}
-            lead={__('You can close this page; it carries on.')}
+            lead={__(
+                'You can close this page; it carries on. Come back to this address to see how it’s going.',
+            )}
         >
             <Progress
                 value={move.step}

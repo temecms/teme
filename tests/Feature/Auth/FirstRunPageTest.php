@@ -264,6 +264,25 @@ it('reports a wrong recovery key on its own field without keeping the credential
         ->and(frMoveFiles())->toHaveCount(1);
 });
 
+it('says the storage refused the key only when it did, and otherwise what to check', function (string $said, string $words): void {
+    Storage::fake('local');
+    config(['teme.backups.restic' => PHP_BINARY]);
+    Process::fake(fn () => Process::result(errorOutput: json_encode(['message_type' => 'exit_error', 'code' => 1, 'message' => $said]), exitCode: 1));
+
+    $token = $this->post(route('first-run.store'), [
+        'code' => app(SetupCode::class)->forThisSite(),
+        'setup_choice' => 'bring',
+    ])->getCookie('teme_move')->getValue();
+
+    $this->withCookie('teme_move', $token)
+        ->from('/admin/setup/bring')
+        ->post('/admin/setup/bring', frStorage())
+        ->assertSessionHasErrors(['place' => $words]);
+})->with([
+    'the key refused' => ['Fatal: unable to open config file: Stat: Access Denied.', 'The storage refused the access key. Check both parts of it, and that it may read this bucket.'],
+    'an address that doesn’t answer' => ['Fatal: unable to open config file: Stat: dial tcp: lookup s3.example.invalid: no such host', 'Teme couldn’t read the backups at that address. Check the storage address, the bucket and the region, then try again.'],
+]);
+
 it('lists complete S3 backups newest first using only read-only calls', function (): void {
     Storage::fake('local');
     config(['teme.backups.restic' => PHP_BINARY]);

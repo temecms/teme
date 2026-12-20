@@ -70,7 +70,7 @@ final class FindSiteBackups extends BaseOperation
             $runs = $this->snapshots->runs($repository, PlaceRepositories::ANSWER_SECONDS);
 
             if ($runs instanceof ResticResult) {
-                throw self::refusal($runs->outcome);
+                throw self::refusal($runs->outcome, $runs->detail());
             }
 
             $backups = [];
@@ -196,13 +196,21 @@ final class FindSiteBackups extends BaseOperation
         return [$list, array_keys($listed), array_keys(array_filter($listed, fn (array $wanted): bool => $wanted['source'] === null))];
     }
 
-    private static function refusal(ResticOutcome $outcome): ValidationException
+    /**
+     * The approved words for why the backups couldn't be listed. restic gives
+     * one exit code for every other failure, so the storage's own refusal of
+     * the key is told apart by its words, and anything else, such as an
+     * address that doesn't answer, says what to check (issue 1224).
+     */
+    private static function refusal(ResticOutcome $outcome, string $detail = ''): ValidationException
     {
-        return ValidationException::withMessages(match ($outcome) {
-            ResticOutcome::WrongKey => ['recovery_key' => __('This recovery key doesn’t open these backups. Check for a missing or swapped character.')],
-            ResticOutcome::NoRepository => ['place' => __('The storage answered, but there’s no Teme backup there. Check the bucket and the folder: on the old site, they’re under Tools › Backups.')],
-            ResticOutcome::Failed => ['place' => __('The storage refused the access key. Check both parts of it, and that it may read this bucket.')],
-            default => ['place' => __('Teme couldn’t read the backups. Check the storage details and try again.')],
+        $refusedKey = preg_match('/access ?denied|forbidden|\b403\b|InvalidAccessKeyId|SignatureDoesNotMatch|unauthori[sz]ed|\b401\b/i', $detail) === 1;
+
+        return ValidationException::withMessages(match (true) {
+            $outcome === ResticOutcome::WrongKey => ['recovery_key' => __('This recovery key doesn’t open these backups. Check for a missing or swapped character.')],
+            $outcome === ResticOutcome::NoRepository => ['place' => __('The storage answered, but there’s no Teme backup there. Check the bucket and the folder: on the old site, they’re under Tools › Backups.')],
+            $refusedKey => ['place' => __('The storage refused the access key. Check both parts of it, and that it may read this bucket.')],
+            default => ['place' => __('Teme couldn’t read the backups at that address. Check the storage address, the bucket and the region, then try again.')],
         });
     }
 }

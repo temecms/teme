@@ -54,7 +54,7 @@ export default function CheckBackup({
             />
             <fieldset className="grid gap-2">
                 <legend className="text-small text-ink mb-2 font-medium">
-                    {__('Backups found')}
+                    {__('Backup')}
                 </legend>
                 <RadioGroup
                     value={selected}
@@ -100,7 +100,7 @@ export default function CheckBackup({
             {backup.missing.length > 0 && (
                 <Notice tone="warn">
                     {__(
-                        'Teme may need you to install these plugins yourself: :plugins. You can still bring your site.',
+                        'Teme can’t fetch these by itself: :plugins. Everything else comes across. Add them from Plugins afterwards; their settings will be waiting.',
                         { plugins: backup.missing.join(', ') },
                     )}
                 </Notice>
@@ -152,10 +152,11 @@ export default function CheckBackup({
                             variant="primary"
                             loading={processing}
                             disabled={backup.problems.length > 0}
+                            data-test="bring-this-site"
                         >
                             {promotion
                                 ? __('Make this the real site')
-                                : __('Bring my site')}
+                                : __('Bring this site here')}
                         </Button>
                     </>
                 )}

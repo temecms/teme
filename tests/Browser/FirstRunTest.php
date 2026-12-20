@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Backups\SiteMoves;
 use App\Domain\Users\SetupCode;
 use App\Http\Middleware\HoldUntilSetUp;
 use App\Models\User;
@@ -9,6 +10,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -172,3 +174,70 @@ it('shows the S3 fields after the backup choice at phone and computer width', fu
         ->assertDontSee('Kind of storage')
         ->assertDontSee('SFTP');
 })->with([[390, 844], [1440, 900]]);
+
+/** Opens the backup choice in the browser, then records backups found at a storage, as Find my backups would, for the move it made. */
+function frbFound(mixed $test, mixed $page): string
+{
+    $page->type('code', app(SetupCode::class)->forThisSite())->click('#setup-bring')->click('[data-test="set-up-button"]');
+    ($test->seen)($page, 'Find your backup');
+    $id = basename((string) collect(Storage::disk('local')->files('moves'))->first(fn (string $file): bool => str_ends_with($file, '.json') && ! str_ends_with($file, 'expiry.json')), '.json');
+    $backup = ['made_at' => now()->subHour()->toIso8601String(), 'problems' => [], 'content' => 1307, 'files' => 3308, 'bytes' => 885 * 1024 * 1024, 'people' => 9, 'theme' => 'skin', 'plugins' => ['acme/sharely'], 'missing' => [], 'saved_keys' => true];
+    app(SiteMoves::class)->saveDiscovery($id, ['endpoint' => 'https://s3.example.org', 'bucket' => 'ledger', 'access_key_id' => 'id', 'secret_access_key' => 'secret', 'recovery_key' => 'key'], [
+        ['id' => 'newest', ...$backup],
+        ['id' => 'older', ...$backup, 'made_at' => now()->subDay()->toIso8601String()],
+    ]);
+
+    return $id;
+}
+
+it('shows what the chosen backup holds, starts as a copy, and follows the move on its progress page', function (int $width, int $height): void {
+    Storage::fake('local');
+    // The move waits for the long-jobs worker, which this test doesn't run.
+    Queue::fake();
+    $page = visit('/admin/setup')->resize($width, $height);
+    ($this->seen)($page, 'What do you want to do?');
+    $id = frbFound($this, $page);
+
+    $page->navigate('/admin/setup/bring');
+    ($this->seen)($page, 'Is this the one?');
+    $page->assertSee('Nothing has been brought here yet.')
+        ->assertSee('A copy, to check first')
+        ->assertSee('The real site, from now on')
+        ->assertSee('9')
+        ->click('[data-test="bring-this-site"]');
+
+    ($this->seen)($page, 'Bringing your site here');
+    $page->assertSee('Check the backup')
+        ->assertSee('Install the theme and plugins')
+        ->assertSee('Come back to this address to see how it’s going.');
+
+    $record = app(SiteMoves::class)->read($id);
+
+    Queue::assertPushed(App\Domain\Backups\Jobs\BringSiteJob::class, fn ($job): bool => $job->id === $id);
+
+    expect($record['state'])->toBe('queued')
+        ->and($record['backup'])->toBe('newest')
+        ->and($record['copy'])->toBeTrue();
+})->with([[390, 844], [1440, 900]]);
+
+it('passes axe on Find your backup and Is this the one?, with nothing small, in the light and the dark scheme', function (string $scheme): void {
+    Storage::fake('local');
+    $page = visit('/admin/setup');
+    $page = $scheme === 'dark' ? $page->inDarkMode() : $page->inLightMode();
+    ($this->seen)($page, 'What do you want to do?');
+    $page->type('code', app(SetupCode::class)->forThisSite())->click('#setup-bring')->click('[data-test="set-up-button"]');
+    ($this->seen)($page, 'Find your backup');
+
+    $find = [cmAxeViolations($page), cmSmallTargets($page)['small']];
+
+    $id = basename((string) collect(Storage::disk('local')->files('moves'))->first(fn (string $file): bool => str_ends_with($file, '.json') && ! str_ends_with($file, 'expiry.json')), '.json');
+    app(SiteMoves::class)->saveDiscovery($id, ['endpoint' => 'https://s3.example.org', 'bucket' => 'ledger', 'access_key_id' => 'id', 'secret_access_key' => 'secret', 'recovery_key' => 'key'], [
+        ['id' => 'newest', 'made_at' => now()->toIso8601String(), 'problems' => [], 'content' => 3, 'files' => 2, 'bytes' => 2048, 'people' => 1, 'theme' => null, 'plugins' => [], 'missing' => [], 'saved_keys' => true],
+    ]);
+    $page->navigate('/admin/setup/bring');
+    ($this->seen)($page, 'Is this the one?');
+
+    expect($find)->toBe([[], []])
+        ->and(cmAxeViolations($page))->toBe([])
+        ->and(cmSmallTargets($page)['small'])->toBe([]);
+})->with(['light', 'dark']);
