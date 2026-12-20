@@ -83,7 +83,7 @@ final readonly class RestorePoints
         $appKey = $this->appKey($repository, $run, $placeName);
         [$extensions, $extensionsNote] = $this->extensions($repository, $run, $placeName);
 
-        $compatible = RestoreCompatibility::check($manifest);
+        $compatible = RestoreCompatibility::check($manifest, $extensions);
         $media = MediaRestore::pairs($manifest);
         $problems = [...$compatible['problems'], ...$media['problems']];
         $room = RestoreRoom::problem($this->dumpBytes($repository, $run), self::freeAt(storage_path('app')), storage_path('app/restore'), 'database');
@@ -414,11 +414,20 @@ final readonly class RestorePoints
             return [null, 'This backup’s list of installed plugins and themes couldn’t be read, so they aren’t asked for again. Add them again from Site › Plugins and Site › Themes.'];
         }
 
-        $names = array_keys(app(AskForRestoredExtensions::class)->listed($list['project'], $list['lock']));
-
-        return [$list, $names === [] ? null : (count($names) === 1
+        $listed = app(AskForRestoredExtensions::class)->listed($list['project'], $list['lock']);
+        $names = array_keys($listed);
+        // A package whose source the list doesn't name comes back only if the restored install records do (issue 1223).
+        $unknown = array_keys(array_filter($listed, fn (array $wanted): bool => $wanted['source'] === null));
+        $note = $names === [] ? null : (count($names) === 1
             ? 'After the restore, Teme will ask for 1 plugin or theme: '.$names[0].'.'
-            : 'After the restore, Teme will ask for '.count($names).' plugins and themes: '.implode(', ', $names).'.')];
+            : 'After the restore, Teme will ask for '.count($names).' plugins and themes: '.implode(', ', $names).'.');
+
+        if ($note !== null && $unknown !== []) {
+            $note .= ' The list doesn’t say where '.implode(', ', $unknown).(count($unknown) === 1 ? ' comes' : ' come')
+                .' from: if Teme can’t find it after the restore, Settings › Status says so, and it can be installed again from its source.';
+        }
+
+        return [$list, $note];
     }
 
     /**

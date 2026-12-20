@@ -18,22 +18,29 @@ Code never travels in a backup, so install the same version of Teme first.
 1. Install Teme on the new server, as [Installing with the Compose recipe](install.md) says, with the same image tag the backup was made by.
 2. Make sure the database has run this version's migrations. `deploy` does that when the recipe starts. A restore refuses a database that has not.
 3. Make sure there is room under `storage/app` for one copy of the database's dump, and that `ssh` is there if a place is an SFTP server. The image has it.
-4. Run the restore, naming the place the backups are in. A person must type the recovery key, so run it at a terminal:
+4. Run the restore, naming the place the backups are in. A person must type the keys, so run it at a terminal. For S3-compatible storage, give its address, region, bucket and folder as the backup site had them:
 
    ```sh
-   docker compose exec web php artisan teme:backup:restore --place=offsite --kind=s3 --bucket=my-backups
+   docker compose exec web php artisan teme:backup:restore --kind=s3 \
+     --endpoint=https://s3.eu-central-1.amazonaws.com --region=eu-central-1 \
+     --bucket=my-backups --folder=teme
    ```
 
-   Give the run ID from `teme:backup:list` as the first argument to restore a particular backup; without one it restores the newest complete backup. The place options are the same ones `teme:backup:list` takes, and `teme:backup:restore --help` lists them all.
-5. When it finishes, say whether this server is now the site, or only a copy of it:
+   Replace each value with your own: `teme:backup:restore --endpoint` is the storage's address (each provider names it), and `teme:backup:restore --folder` is left out when the backups sit at the top of the bucket. For an SFTP server, give its host, user, folder and private key instead: `teme:backup:restore --kind=sftp --host=backups.example.org --user=teme --folder=teme --private-key-file=/path/to/key`. `teme:backup:restore --help` lists every option.
 
-   ```sh
-   docker compose exec web php artisan teme:backup:restored site
-   ```
+   Give the run ID from `teme:backup:list` as the first argument to restore a particular backup; without one it restores the newest complete backup.
 
-   Answer `site` and the server's backups resume. Answer `copy` and the backup places are removed from this server, so a copy never writes into the real site's backups. Until you answer, backups are paused and the Status page says so.
+5. Answer its questions, which come in this order:
+   1. **The access key ID**, then **the secret access key** (S3 only). Neither is shown as you type. Put both in a file instead, one per line, and name it with `teme:backup:restore --secret-file`.
+   2. **The recovery key, or the machine key.** Or name a file holding it with `teme:backup:restore --key-file`.
+   3. **Restore this backup?** First it says what the backup holds, and lists anything to know, such as the plugins and themes it will ask for again. Answer `yes`.
+   4. **Is this server now the site?** Choose **This server is now the site**, and the server's backups resume. Choose **This is a copy: remove these backup places**, and the backup places are removed from this server, so a copy never writes into the real site's backups. Choose **Decide later**, and backups stay paused, with the Status page saying so, until you run:
 
-The backup holds the list of plugins and themes installed from the admin, and the restore asks for them again once it has finished: see [Backing up the folder](extensions.md#backing-up-the-folder).
+      ```sh
+      docker compose exec web php artisan teme:backup:restored site
+      ```
+
+The backup holds the list of plugins and themes installed from the admin. A fresh server doesn't have them, and that doesn't stop the restore: once it has finished, the restore asks the installer for each one again, at the version the site had. See [Backing up the folder](extensions.md#backing-up-the-folder). Until the site's theme is installed again, the public site shows Teme's plain fallback pages. A plugin or theme that came with the site's own image, not from the admin, can't be fetched this way: the restore refuses until that image is deployed here.
 
 The restore takes a safety backup of whatever the server holds first, unless you pass `teme:backup:restore --without-safety-backup`. It asks before it replaces anything, unless you pass `teme:backup:restore --force`. While it runs, the site is in maintenance mode and `/up` fails on purpose.
 

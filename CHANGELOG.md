@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.6] — 2026-12-20
+
+A fix for restoring onto a new server.
+
+### Fixed
+
+- **A restore onto a new server accepts a site with plugins or themes installed from the admin.** It refused, because the new server didn't have them yet. Now the plan notes them, the restore goes ahead, and the plugins and themes are asked for again afterwards, as before. Until the site's theme is installed again, the public site shows Teme's plain fallback pages. A theme or package that came with the site's own image still stops the restore, and now says so (#1223).
+- **Restoring and moving** gives a complete command for S3 storage, and the restore's questions in the order they come (#1223).
+
 ## [1.24.5] — 2026-12-11
 
 Fixes to backups and restores, sitemaps and the menu editor.
