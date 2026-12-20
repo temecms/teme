@@ -30,11 +30,11 @@ uses(RefreshDatabase::class);
 beforeEach(function (): void {
     app()->instance(Elevation::class, new OperatorElevation);
     [$this->old, $this->new, $this->backups] = [null, null, null];
-    Storage::disk('local')->deleteDirectory('moves');
+    // A disk of this test's own: a move record in the shared storage folder would hold every parallel worker's public pages.
+    Storage::fake('local');
 });
 
 afterEach(function (): void {
-    Storage::disk('local')->deleteDirectory('moves');
     $this->backups?->delete();
     $this->new?->close();
     $this->old?->close();

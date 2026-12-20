@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
 import { StepBar } from '@/components/ui/step-bar';
 import { __ } from '@/lib/i18n';
 import { show } from '@/routes/first-run/bring';
+import { formatDateTime } from '@/lib/dates';
 
 type Backup = {
     id: string;
@@ -32,10 +33,6 @@ export default function CheckBackup({
 }) {
     const [selected, setSelected] = useState(backups[0].id);
     const backup = backups.find(({ id }) => id === selected) ?? backups[0];
-    const date = new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'long',
-        timeStyle: 'short',
-    });
     const size = new Intl.NumberFormat(undefined, {
         maximumFractionDigits: 1,
     }).format(backup.bytes / 1024 / 1024);
@@ -66,7 +63,7 @@ export default function CheckBackup({
                             key={id}
                             id={'backup-' + id}
                             value={id}
-                            label={date.format(new Date(made_at))}
+                            label={formatDateTime(made_at)}
                         />
                     ))}
                 </RadioGroup>

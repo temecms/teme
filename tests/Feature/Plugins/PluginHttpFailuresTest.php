@@ -8,6 +8,7 @@ use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request as Psr7Request;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,9 @@ use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\RequestFailed;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
 use Tests\Fixtures\Plugins\Lists\TlsServer;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 /*
  * How the outbound door words a request that got no answer. Each failure is

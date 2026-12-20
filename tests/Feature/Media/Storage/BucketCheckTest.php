@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use App\Domain\Media\Storage\BucketCheck;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Media\Storage\FakeBucket;
 use Tests\Feature\Media\Storage\StorageEnvironment;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 /**
  * Answers the GETs the check makes: the CDN serves what the public bucket

@@ -167,9 +167,9 @@ Route::get('admin/setup/bring/progress', SiteMoveProgressController::class)
     ->name('first-run.bring.progress');
 
 Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
-    Route::get('make-this-the-real-site', [PromoteSiteController::class, 'show'])
+    Route::get('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'show'])
         ->middleware('can:backups.manage')->name('site-promotion.show');
-    Route::post('make-this-the-real-site', [PromoteSiteController::class, 'start'])
+    Route::post('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'start'])
         ->middleware(['can:backups.manage', 'throttle:5,1'])->name('site-promotion.start');
 
     // Reachable while unverified, so someone who changed their address can

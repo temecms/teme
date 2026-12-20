@@ -24,6 +24,7 @@ uses(RefreshDatabase::class);
 beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
     RateLimiter::clear('first-run:127.0.0.1');
+    Storage::fake('local');
 });
 
 /**
