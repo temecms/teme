@@ -1,9 +1,18 @@
+---
+title: Bring a site from a backup
+audience: operators
+proved: unproved
+written_for: the setup page's Bring a site I already have, at Teme's own tag
+---
+
 # Bring a site from a backup
+
+> Not proved yet: bringing a site from S3 storage onto a second server has been tested in development only, against folder places.
 
 On a new Teme server, open the setup page and enter the setup code from the deploy log. Choose **Bring a site I already have** and continue.
 
 1. Open **Tools › Backups** on the old site to check the S3 place’s address, bucket, folder and region. Enter those details on the new server, along with an access key ID and secret access key that can read the backups, and the recovery key you kept when you set up backups.
-2. Choose a backup from the list and check what it holds. If Teme asks you to update the new server first, do that before starting. If a plugin is listed as one you may need to install yourself, you can still bring the site across.
+2. Choose a backup from the list and check what it holds. If Teme asks you to update the new server first, do that before starting. If Teme says it can’t fetch a plugin by itself, everything else still comes across: add that plugin from Plugins afterwards, and its settings will be waiting.
 3. Choose **A copy, to check first** to leave the old site in charge. A copy holds email, scheduled publishing, outside calls and backups, and asks search engines to stay away. Choose **The real site, from now on** only after you’ve stopped writing on the old site and backed it up.
 4. Start the move. You can close the page while Teme works. When it finishes, sign in with the same email and password you used on the old site.
 
