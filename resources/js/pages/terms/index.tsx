@@ -21,6 +21,7 @@ import {
     Sheet,
     SheetContent,
     SheetDescription,
+    SheetBody,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -633,29 +634,35 @@ export default function TermsIndex({
                                 term: editingRow.id,
                             })}
                             onSuccess={() => setEditing(null)}
-                            className="grid gap-4 px-4 pb-4"
+                            className="flex min-h-0 flex-1 flex-col"
                         >
                             {({ processing, errors }) => (
                                 <>
-                                    <TermFields
-                                        prefix="term-edit"
-                                        declared={declared}
-                                        tree={tree}
-                                        errors={errors}
-                                        term={editingRow}
-                                    />
-                                    {editingRow.address !== null && (
-                                        <p
-                                            data-test="term-page"
-                                            className="text-ink-2 text-caption"
-                                        >
-                                            {pageLine(
-                                                editingRow,
-                                                usesOf(editingRow, types),
-                                            )}
-                                        </p>
-                                    )}
-                                    <div className="flex items-center gap-2">
+                                    {/* The fields scroll under the heading; Save and Cancel stay in view (issue 1216). */}
+                                    <SheetBody data-test="term-edit-fields">
+                                        <TermFields
+                                            prefix="term-edit"
+                                            declared={declared}
+                                            tree={tree}
+                                            errors={errors}
+                                            term={editingRow}
+                                        />
+                                        {editingRow.address !== null && (
+                                            <p
+                                                data-test="term-page"
+                                                className="text-ink-2 text-caption"
+                                            >
+                                                {pageLine(
+                                                    editingRow,
+                                                    usesOf(editingRow, types),
+                                                )}
+                                            </p>
+                                        )}
+                                    </SheetBody>
+                                    <div
+                                        data-test="term-edit-actions"
+                                        className="border-edge flex items-center gap-2 border-t px-6 py-3"
+                                    >
                                         <Button
                                             type="submit"
                                             disabled={processing}
