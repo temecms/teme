@@ -5,7 +5,7 @@
  * sessions and the database. The response carries no stored credentials.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

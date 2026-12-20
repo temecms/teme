@@ -4,7 +4,7 @@
  * The code a site's operator gives to open a move on an empty server.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

@@ -5,7 +5,7 @@
  * the setup code. Returns the short-lived token for the operator's browser.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

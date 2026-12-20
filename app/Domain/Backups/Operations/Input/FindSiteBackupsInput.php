@@ -5,7 +5,7 @@
  * this request. The optional discovery is filled by the operation itself.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

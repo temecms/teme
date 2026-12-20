@@ -4,7 +4,7 @@
  * The restored site's role, recorded in core settings before it opens.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 
@@ -44,8 +44,8 @@ final class SiteCopy
             description: 'Whether the restored server is a copy or the real site.',
             section: 'site',
             ability: 'settings.general.manage',
-            settings: [Setting::boolean(self::KEY, 'Copy', 'Holds back outbound tasks while the restored site is being checked.', 'next')],
-            since: 'next',
+            settings: [Setting::boolean(self::KEY, 'Copy', 'Holds back outbound tasks while the restored site is being checked.', '2.0.0')],
+            since: '2.0.0',
             cacheTags: ['*'],
             screen: 'dashboard',
         );

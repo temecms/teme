@@ -32,8 +32,8 @@ use App\Domain\Plugins\Tables\PluginMigrations;
 use App\Domain\Plugins\Types\PluginTypesFile;
 use App\Domain\Plugins\Types\PluginTypesReport;
 use App\Domain\Site\SiteDates;
+use App\Domain\Updates\TemeVersion;
 use App\Models\User;
-use Composer\Semver\Semver;
 use Teme\Contracts\Plugins\Capability;
 use UnexpectedValueException;
 
@@ -238,7 +238,7 @@ final readonly class PluginList
         $version = (string) config('teme.version');
 
         try {
-            if ($constraint !== '' && ! Semver::satisfies($version, $constraint)) {
+            if ($constraint !== '' && ! TemeVersion::meets($constraint)) {
                 return __('It needs Teme :constraint; this is Teme :version.', ['constraint' => $constraint, 'version' => $version]);
             }
         } catch (UnexpectedValueException) {

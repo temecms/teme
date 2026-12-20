@@ -4,7 +4,7 @@
  * The operator's request to clear expired setup move files.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

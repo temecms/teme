@@ -48,11 +48,11 @@ Changing these requires `settings.modules.manage`. Since 0.1.0.
 
 Whether the restored server is a copy or the real site.
 
-Changing these requires `settings.general.manage`. Since next.
+Changing these requires `settings.general.manage`. Since 2.0.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
-| `site.copy` | boolean | `false` | Holds back outbound tasks while the restored site is being checked. | next |
+| `site.copy` | boolean | `false` | Holds back outbound tasks while the restored site is being checked. | 2.0.0 |
 
 ## Languages
 

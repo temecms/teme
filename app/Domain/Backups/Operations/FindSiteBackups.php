@@ -6,7 +6,7 @@
  * file for the move, separately from its progress record.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

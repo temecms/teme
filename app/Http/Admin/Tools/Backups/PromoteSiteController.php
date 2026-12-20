@@ -4,7 +4,7 @@
  * Explains the second restore and asks the administrator for a fresh password.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

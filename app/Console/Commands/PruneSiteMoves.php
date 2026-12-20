@@ -4,7 +4,7 @@
  * Clears the private files an abandoned or finished setup move left behind.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

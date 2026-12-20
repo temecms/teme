@@ -30,8 +30,8 @@ use App\Domain\Plugins\Stages\StageDeclarations;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\PublicRoutes\RouteCollisions;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
+use App\Domain\Updates\TemeVersion;
 use Composer\Autoload\ClassLoader;
-use Composer\Semver\Semver;
 use Composer\Semver\VersionParser;
 use ReflectionClass;
 use Teme\Contracts\Ai\SiteAi;
@@ -360,7 +360,7 @@ final readonly class ManifestValidator
         $errors = [];
 
         try {
-            if (! Semver::satisfies($version, $constraint)) {
+            if (! TemeVersion::meets($constraint)) {
                 $errors[] = "The plugin requires Teme {$constraint}, but this is Teme {$version}.";
             }
         } catch (UnexpectedValueException) {

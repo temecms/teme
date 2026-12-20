@@ -5,7 +5,7 @@
  * maintenance flag has to be down for the long queue to accept a retry.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

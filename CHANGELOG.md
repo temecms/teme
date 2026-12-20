@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.0.0] — 2026-12-20
+
+Bring your site to a new server from its setup page, with no terminal: the first piece of 2.x, "Running and moving the site". From this release the plugin kit keeps its own version: Teme 2.0.0 · plugin kit 1.24.7. Nothing a plugin or theme uses changes.
+
+### Added
+
+- **Bring a site I already have.** On a new server's setup page, after the setup code, choose **Bring a site I already have**. Give the S3 storage the old site's backups are in, its access key and the recovery key, and Teme lists the backups there, newest first. **Is this the one?** shows what the chosen backup holds: its content, pictures and files, people, theme, plugins and saved keys, any plugin Teme can't fetch by itself, and whether the backup needs a newer Teme. Then the move runs in the background, so the page can be closed, and shows each step. Sign in afterwards with the same email and password as on the old site. The storage keys and the recovery key are used for the move only: they're never kept, logged or shown again. If the move stops, **Try again** keeps the backup and the choice, and asks for the keys again (#1224, #232).
+- **A copy, to check first.** A site brought as a copy sends no email, publishes nothing on a schedule, takes no backups, makes no outside call for the site (plugins, AI, the fediverse, connected accounts and the rest) and stays out of search engines, so the old site stays the real one. A banner on every admin page says so (#1224).
+- **Make this the real site.** On a copy, the banner's **Make this the real site** brings the old site's newest backup here again, as the real site, after saying what it replaces. It asks for your password, then the storage details and recovery key again (#1224).
+- A guide for operators: **Bring a site from a backup** (#1224).
+
+### Changed
+
+- **Teme's version follows the product, and the plugin kit has its own.** The first number starts a new theme of work, the middle number brings another piece of it, and the last number is for fixes. The plugin kit (`teme/contracts`) is versioned on its own, by what plugins and themes rely on, and the release notes name both (#1183).
+
 ## [1.24.7] — 2026-12-20
 
 Fixes to the list panels and the Discussion settings' words.

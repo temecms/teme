@@ -5,7 +5,7 @@
  * browser with the setup token for this move can start it.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

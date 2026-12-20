@@ -25,7 +25,7 @@ use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\HostPattern;
 use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Site\Policy\PagePolicy;
-use Composer\Semver\Semver;
+use App\Domain\Updates\TemeVersion;
 use Teme\Contracts\Settings\Setting;
 use UnexpectedValueException;
 
@@ -226,7 +226,7 @@ final class ManifestValidator
         }
 
         try {
-            $satisfied = Semver::satisfies($version, $constraint);
+            $satisfied = TemeVersion::meets($constraint);
         } catch (UnexpectedValueException) {
             return ["requires.teme \"{$constraint}\" is not a version constraint."];
         }

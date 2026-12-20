@@ -5,7 +5,7 @@
  * A browser gets a time-limited token whose digest is the only value retained.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

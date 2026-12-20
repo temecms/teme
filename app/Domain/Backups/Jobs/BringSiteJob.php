@@ -5,7 +5,7 @@
  * are opened only here and discarded when the move ends.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

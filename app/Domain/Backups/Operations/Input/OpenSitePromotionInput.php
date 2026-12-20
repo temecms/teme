@@ -4,7 +4,7 @@
  * The administrator's fresh password for replacing this copy with the real site.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

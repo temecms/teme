@@ -4,7 +4,7 @@
  * Finds and shows backups for a browser that proved its setup code.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

@@ -14,6 +14,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Updates;
 
+use Composer\InstalledVersions;
+use Composer\Semver\Semver;
+use UnexpectedValueException;
+
 final class TemeVersion
 {
     /** What a build that isn't a release reports; every theme's ^0.1 accepts it. */
@@ -250,5 +254,33 @@ final class TemeVersion
     public static function tagged(): bool
     {
         return (bool) config('teme.tagged');
+    }
+
+    /**
+     * The plugin kit's own version (`teme/contracts`), which plugins and
+     * themes depend on (issue 1183); null when it isn't installed.
+     */
+    public static function kit(): ?string
+    {
+        return InstalledVersions::isInstalled('teme/contracts') ? InstalledVersions::getPrettyVersion('teme/contracts') : null;
+    }
+
+    /**
+     * Whether a plugin's or theme's requires.teme is met: by Teme's own
+     * version, or by the plugin kit's. From 2.0.0 Teme's first number names
+     * a theme of work, not a break, and a plugin's constraint names the kit
+     * (issue 1183), so a plugin written for Teme 1.x keeps working on 2.x.
+     *
+     * @throws UnexpectedValueException when $constraint isn't a version constraint
+     */
+    public static function meets(string $constraint): bool
+    {
+        if (Semver::satisfies((string) config('teme.version'), $constraint)) {
+            return true;
+        }
+
+        $kit = self::kit();
+
+        return $kit !== null && Semver::satisfies(ltrim($kit, 'vV'), $constraint);
     }
 }

@@ -4,7 +4,7 @@
  * Removes expired setup move files. Only the server's operator may run it.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

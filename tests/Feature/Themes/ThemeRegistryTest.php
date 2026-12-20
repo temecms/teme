@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Themes\ManifestValidator;
 use App\Domain\Themes\ThemeRegistry;
+use App\Domain\Updates\TemeVersion;
 use Illuminate\Support\ServiceProvider;
 
 beforeEach(fn () => config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good'), base_path('tests/Fixtures/themes/broken')]]));
@@ -69,13 +70,13 @@ it('refuses a theme that names a parent, saying Teme has none', function (string
         ->toContain('Teme has no parent or child themes: copy the theme you would build on, and change the copy.');
 })->with(['parent', 'extends']);
 
-it('refuses the default theme on Teme 2.0', function (): void {
+it('keeps the default theme on Teme 2.0, whose 1.x plugin kit meets its requires.teme (issue 1183)', function (): void {
     // No cached verdict, so the manifest is read and checked against this version.
     config(['teme.theme_paths' => [], 'teme.version' => '2.0.0', 'teme.theme_cache' => sys_get_temp_dir().'/teme-themes-none-'.getmypid().'.php']);
     app()->forgetInstance(ThemeRegistry::class);
-    $constraint = json_decode((string) file_get_contents(base_path('themes/default/teme-theme.json')), true, 512, JSON_THROW_ON_ERROR)['requires']['teme'];
 
-    expect(app(ThemeRegistry::class)->find('default')?->errors)->toContain("The theme requires Teme {$constraint}, but this is Teme 2.0.0.");
+    expect(TemeVersion::kit())->toStartWith('1.')
+        ->and(app(ThemeRegistry::class)->find('default')?->errors)->toBe([]);
 });
 
 it('finds a relative theme_paths entry when the working directory is public/', function (): void {

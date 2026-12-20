@@ -32,8 +32,8 @@ use App\Domain\Taxonomy\PrimaryCategory;
 use App\Domain\Themes\ManifestValidator;
 use App\Domain\Themes\Theme;
 use App\Domain\Themes\ThemeRegistry;
+use App\Domain\Updates\TemeVersion;
 use App\Models\User;
-use Composer\Semver\Semver;
 use finfo;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -242,7 +242,7 @@ final readonly class DesignScreen
         $constraint = $theme->manifest?->requiresTeme() ?? '';
 
         try {
-            return $constraint !== '' && ! Semver::satisfies((string) config('teme.version'), $constraint);
+            return $constraint !== '' && ! TemeVersion::meets($constraint);
         } catch (UnexpectedValueException) {
             return false;
         }

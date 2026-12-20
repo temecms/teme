@@ -5,7 +5,7 @@
  * password. The new move is always for the real site.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 

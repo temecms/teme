@@ -4,7 +4,7 @@
  * Starts the backup and site role chosen by the holder of the move token.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.0
  * @license MIT
  */
 
