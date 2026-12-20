@@ -2,7 +2,7 @@
 
 /**
  * Backs the site up (the spec's BackupSite; I-358): under the backup lock,
- * at the first place in use that answers, one run of four restic snapshots:
+ * at the first place in useuse that answers, one run of four restic snapshots:
  * the database as one moment saw it, dumped by pg_dump straight into
  * restic; the media disks' folders; the APP_KEY; and the manifest, last.
  * Every row it writes goes through StartBackupRun and EndBackupRun, each in
@@ -32,6 +32,7 @@ use App\Domain\Backups\Tools\Restic;
 use App\Domain\Backups\Tools\ResticOutcome;
 use App\Domain\Backups\Tools\ResticRepository;
 use App\Domain\Backups\Tools\ResticResult;
+use App\Domain\Site\SiteCopy;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
@@ -72,6 +73,10 @@ final readonly class BackupSite
      */
     public function run(BackupTrigger $startedBy, ?string $actorId = null, ?Closure $progress = null): BackupResult
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            return new BackupResult('', false, __('This site is a copy, so it takes no backups.'));
+        }
         $say = $progress ?? function (string $step): void {};
 
         return $this->lock->during(function () use ($startedBy, $actorId, $say): BackupResult {

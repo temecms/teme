@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Auth;
 
+use App\Domain\Backups\Operations\Input\OpenSiteMoveInput;
+use App\Domain\Backups\Operations\OpenSiteMove;
+use App\Domain\Backups\SiteMoves;
 use App\Domain\Deployment\Health\HiddenVisitorAddresses;
 use App\Domain\Users\Operations\Input\SetUpSiteInput;
 use App\Domain\Users\Operations\SetUpSite;
@@ -24,6 +27,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +51,7 @@ final class FirstRunController extends Controller
         ]);
     }
 
-    public function store(Request $request, SetUpSite $setUpSite, SetupCode $setupCode, FirstRun $firstRun, StatefulGuard $guard): RedirectResponse
+    public function store(Request $request, SetUpSite $setUpSite, SetupCode $setupCode, FirstRun $firstRun, StatefulGuard $guard, OpenSiteMove $openSiteMove): RedirectResponse
     {
         if (! $firstRun->needed()) {
             return $this->alreadySetUp();
@@ -65,6 +69,21 @@ final class FirstRunController extends Controller
         $form = $this->form($request);
 
         try {
+            if ($request->input('setup_choice') === 'bring') {
+                $token = $openSiteMove->execute(new OpenSiteMoveInput($form['code']));
+                RateLimiter::clear($tries);
+
+                return to_route('first-run.bring.show')->withCookie(Cookie::make(
+                    SiteMoves::COOKIE,
+                    $token,
+                    SiteMoves::COOKIE_MINUTES,
+                    '/admin/setup/bring',
+                    secure: true,
+                    httpOnly: true,
+                    sameSite: 'strict',
+                ));
+            }
+
             $result = $setUpSite->execute(new SetUpSiteInput(
                 code: $form['code'],
                 siteTitle: $form['site_title'],

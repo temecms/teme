@@ -9,6 +9,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -152,3 +153,22 @@ it('names the product once in the setup page\'s brand row, at 1440', function ()
 
     $page->assertScript('document.querySelector(\'[data-test="sign-in-brand"]\').innerText.split("Teme").length - 1 === 1');
 });
+
+it('shows the S3 fields after the backup choice at phone and computer width', function (int $width, int $height): void {
+    Storage::fake('local');
+    $page = visit('/admin/setup')->resize($width, $height);
+    ($this->seen)($page, 'What do you want to do?');
+    $page->assertPresent('#site_title')
+        ->type('code', app(SetupCode::class)->forThisSite())
+        ->click('#setup-bring');
+    $page->assertNotPresent('#site_title')
+        ->assertSee('Continue')
+        ->click('[data-test="set-up-button"]');
+
+    ($this->seen)($page, 'Find your backup');
+    $page->assertPathIs('/admin/setup/bring')
+        ->assertSee('Storage address')
+        ->assertSee('Recovery key')
+        ->assertDontSee('Kind of storage')
+        ->assertDontSee('SFTP');
+})->with([[390, 844], [1440, 900]]);

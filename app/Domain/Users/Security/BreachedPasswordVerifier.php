@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Users\Security;
 
+use App\Domain\Site\SiteCopy;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +29,10 @@ final class BreachedPasswordVerifier implements UncompromisedVerifier
      */
     public function verify($data): bool
     {
+        if (SiteCopy::holdsOutbound()) {
+            return false;
+        }
+
         $hash = strtoupper(sha1((string) ($data['value'] ?? '')));
         $prefix = substr($hash, 0, 5);
         $suffix = substr($hash, 5);

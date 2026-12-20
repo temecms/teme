@@ -18,6 +18,7 @@ namespace App\Domain\Accounts;
 use App\Domain\Accounts\Models\ConnectedAccount;
 use App\Domain\Accounts\Operations\Input\RenewAccountTokensInput;
 use App\Domain\Accounts\Operations\RenewAccountTokens;
+use App\Domain\Site\SiteCopy;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Accounts\AccountRefused;
@@ -38,6 +39,10 @@ final readonly class AccountSender
      */
     public function send(string $pluginCode, ConnectedAccount $account, OutboundRequest $request): OutboundAnswer
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            throw new AccountRefused(__('This site is a copy, so it makes no outside calls.'));
+        }
         $provider = $this->providers->find($account->provider) ?? throw new AccountRefused('That network isn’t available.');
 
         if ($account->expires_at !== null && $account->expires_at->subSeconds(self::RENEW_BEFORE)->isPast()) {

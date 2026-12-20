@@ -22,6 +22,7 @@ use App\Domain\Languages\AdminWords;
 use App\Domain\Navigation\Queries\AdminNavigation;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Settings\Queries\SettingsNavigation;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Status\StatusBanner;
 use App\Domain\Status\StatusChecks;
 use App\Domain\Types\ContentType;
@@ -87,6 +88,8 @@ final class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => $this->settings->string('general', 'site_title'),
+            'siteCopy' => fn (): bool => $userId !== null && SiteCopy::active(),
+            'canPromoteSite' => fn (): bool => $request->user()?->can('backups.manage') === true,
             // Every date the admin writes is on this clock, not the browser's (issue 530).
             'siteTimezone' => $this->settings->string('general', 'timezone'),
             'auth' => [

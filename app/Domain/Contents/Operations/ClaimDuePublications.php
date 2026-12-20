@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Contents\Operations;
 
 use App\Domain\Contents\Operations\Input\ClaimDuePublicationsInput;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\Operator;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,6 +42,10 @@ final class ClaimDuePublications extends BaseOperation
      */
     protected function perform(OperationInput $input): array
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            return [];
+        }
         /** @var ClaimDuePublicationsInput $input */
         // Every time is bound from PHP, never SQL's now(), so a test's travel()
         // moves it too.

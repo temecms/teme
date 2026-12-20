@@ -32,11 +32,14 @@ use App\Domain\Backups\BackupSite;
 use App\Domain\Backups\BackupTrigger;
 use App\Domain\Backups\Models\BackupDestination;
 use App\Domain\Backups\Operations\BeginRestore;
+use App\Domain\Backups\Operations\ConfirmRestoredSite;
 use App\Domain\Backups\Operations\EndRestore;
 use App\Domain\Backups\Operations\Input\BeginRestoreInput;
+use App\Domain\Backups\Operations\Input\ConfirmRestoredSiteInput;
 use App\Domain\Backups\Operations\Input\EndRestoreInput;
 use App\Domain\Backups\Operations\Input\SettleRestoredSiteInput;
 use App\Domain\Backups\Operations\SettleRestoredSite;
+use App\Domain\Backups\RestoredSiteAnswer;
 use App\Domain\Backups\Tools\BackupSnapshots;
 use App\Domain\Backups\Tools\PlaceRepositories;
 use App\Domain\Cache\PageCache;
@@ -127,17 +130,20 @@ final readonly class RestoreSite
      * them, is a result.
      *
      * @param  (Closure(string): void)|null  $progress  a sentence as each step starts
+     * @param  (Closure(int): mixed)|null  $phase  the numbered stage for web progress
      *
      * @throws RestoreRefused|AuthorizationException
      */
-    public function run(RestoreRequest $request, ?Closure $progress = null): RestoreResult
+    public function run(RestoreRequest $request, ?Closure $progress = null, ?Closure $phase = null): RestoreResult
     {
         self::authorize();
         $say = $progress ?? function (string $step): void {};
+        $advance = $phase ?? function (int $step): void {};
+        $advance(0);
         $began = CarbonImmutable::now();
 
-        return PlaceRepositories::during(function (PlaceRepositories $open) use ($request, $say, $began): RestoreResult {
-            $unfinished = MaintenanceWindow::unfinished();
+        return PlaceRepositories::during(function (PlaceRepositories $open) use ($request, $say, $began, $advance): RestoreResult {
+            $unfinished = MaintenanceWindow::unfinished() ?? $request->unfinished;
             $point = $this->points->find($request, $open, $unfinished, $say);
 
             // Before the backup lock, as teme:deploy takes them, and never waited for: a deploy holding it waits on the backup lock (I-377).
@@ -146,10 +152,10 @@ final readonly class RestoreSite
                 function (?string $holder): never {
                     throw new RestoreRefused([$holder === DeployLock::RESTORE ? self::RESTORE_RUNNING : self::DEPLOY_RUNNING]);
                 },
-                function () use ($point, $unfinished, $say, $began): RestoreResult {
+                function () use ($point, $unfinished, $say, $began, $request, $advance): RestoreResult {
                     $this->begin->execute(new BeginRestoreInput($point->plan->runId, $point->plan->place, $point->plan->madeAt));
 
-                    return $this->restore($point, $unfinished, $say, $began);
+                    return $this->restore($point, $unfinished, $say, $began, $request->asCopy, $advance);
                 },
                 DeployLock::RESTORE,
             );
@@ -165,7 +171,7 @@ final readonly class RestoreSite
      * @param  array{run: string, safety: string|null, safety_place: array{name: string, kind: string, location: array<string, string|int>, repository_id: string}|null, safety_missing?: int, since: string}|null  $unfinished
      * @param  Closure(string): void  $say
      */
-    private function restore(RestorePoint $point, ?array $unfinished, Closure $say, CarbonImmutable $began): RestoreResult
+    private function restore(RestorePoint $point, ?array $unfinished, Closure $say, CarbonImmutable $began, ?bool $asCopy, Closure $advance): RestoreResult
     {
         $plan = $point->plan;
         $files = RestoreFiles::make();
@@ -210,7 +216,7 @@ final readonly class RestoreSite
                 }
             }
 
-            $this->lock->during(function () use ($point, $plan, $files, $window, $lacking, $safety, $say, $began, &$stage, &$removed, &$ran, &$restoreId, &$secrets, &$unreadable, &$checked, &$extensions): void {
+            $this->lock->during(function () use ($point, $plan, $files, $window, $lacking, $safety, $say, $began, $asCopy, $advance, &$stage, &$removed, &$ran, &$restoreId, &$secrets, &$unreadable, &$checked, &$extensions): void {
                 $say('Clearing the page cache.');
                 // While this database's page-cache tables still name the stored files (docs/architecture/page-cache.md).
                 $this->purgePages();
@@ -228,6 +234,7 @@ final readonly class RestoreSite
 
                 $this->deployStillLocked();
 
+                $advance(1);
                 $say('Restoring the database.');
 
                 try {
@@ -273,10 +280,12 @@ final readonly class RestoreSite
                     $plan->place,
                     $point->placeRepositoryId,
                     $safety,
+                    asCopy: $asCopy,
                 ));
                 $this->endOpenUpdate();
 
                 $this->stillLocked();
+                $advance(2);
                 $say($plan->mediaFiles === 1 ? "Restoring 1 media file from {$plan->place}." : 'Restoring '.number_format($plan->mediaFiles)." media files from {$plan->place}.");
                 $this->media->restore($point->repository, $point->run->parts[BackupSnapshots::MEDIA], $point->mediaPairs, $plan->place);
 
@@ -301,10 +310,20 @@ final readonly class RestoreSite
                     throw new RestoreStopped($problem);
                 }
 
+                $advance(3);
                 if ($point->extensions !== null) {
                     $this->stillLocked();
                     $say('Asking for the plugins and themes the backup listed.');
                     $extensions = $this->askForExtensions($point);
+                }
+
+                $advance(4);
+
+                if ($asCopy !== null) {
+                    app(ConfirmRestoredSite::class)->execute(new ConfirmRestoredSiteInput(
+                        $asCopy ? RestoredSiteAnswer::ThisIsACopy : RestoredSiteAnswer::ThisIsTheSite,
+                        allowEmpty: true,
+                    ));
                 }
 
                 $say($window->wasDownBefore() ? 'Leaving the site in maintenance, as it was before the restore.' : 'Opening the site again.');
