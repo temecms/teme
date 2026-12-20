@@ -71,9 +71,9 @@ final class DiscussionSettingsGroup
                     ->maxLength(30000),
                 Setting::textarea('block_list', 'Block list', 'One word or phrase a line. A comment that holds one goes straight to spam.', '0.1.0')
                     ->maxLength(30000),
-                Setting::boolean('email_moderators', 'Email moderators when a comment waits for approval', 'Sent to editors and administrators, and to the post\'s author if they can publish it. Each of them can turn it off in Account › Notifications.', '0.1.0')
+                Setting::boolean('email_moderators', 'Email moderators when a comment waits for approval', 'Sent to editors and administrators, and to the post’s author if they can publish it. Each of them can turn it off in Account › Notifications.', '0.1.0')
                     ->default(true),
-                Setting::boolean('email_authors', 'Email the author when a comment on their post or page is approved', 'Sent to the post\'s or page\'s author. They can turn it off in Account › Notifications.', '0.1.0')
+                Setting::boolean('email_authors', 'Email the author when a comment on their post or page is approved', 'Sent to the post’s or page’s author. They can turn it off in Account › Notifications.', '0.1.0')
                     ->default(true),
                 Setting::number('keep_ip_days', 'Keep commenters’ IP addresses for', 'Each comment’s IP address and browser are erased after this many days, imported comments’ too. Only editors and administrators see them.', '0.1.0')
                     ->default(60)->min(1)->max(365)->unit('days'),

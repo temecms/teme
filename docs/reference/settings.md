@@ -133,8 +133,8 @@ Changing these requires `settings.discussion.manage`. Since 0.1.0.
 | `discussion.hold_links` | number | `2` | Many links are a sign of spam. 0 holds no comment for its links. | 0.1.0 |
 | `discussion.hold_list` | textarea | `""` | One word or phrase a line. A comment whose words, name, email address, website, IP address or browser holds one waits for approval. | 0.1.0 |
 | `discussion.block_list` | textarea | `""` | One word or phrase a line. A comment that holds one goes straight to spam. | 0.1.0 |
-| `discussion.email_moderators` | boolean | `true` | Sent to editors and administrators, and to the post's author if they can publish it. Each of them can turn it off in Account › Notifications. | 0.1.0 |
-| `discussion.email_authors` | boolean | `true` | Sent to the post's or page's author. They can turn it off in Account › Notifications. | 0.1.0 |
+| `discussion.email_moderators` | boolean | `true` | Sent to editors and administrators, and to the post’s author if they can publish it. Each of them can turn it off in Account › Notifications. | 0.1.0 |
+| `discussion.email_authors` | boolean | `true` | Sent to the post’s or page’s author. They can turn it off in Account › Notifications. | 0.1.0 |
 | `discussion.keep_ip_days` | number | `60` | Each comment’s IP address and browser are erased after this many days, imported comments’ too. Only editors and administrators see them. | 0.1.0 |
 
 ## Search and social
