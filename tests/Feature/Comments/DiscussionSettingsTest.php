@@ -109,7 +109,7 @@ it('words the page, the switch and the three new settings as v9 draws them (E1, 
     expect($discussion?->description)->toBe('Whether the site has comments, who can comment, which comments wait for approval, and the emails they send.')
         ->and(app(SettingsRegistry::class)->find('modules')?->setting('comments')?->description)
         ->toBe('Off, the site takes no comments, and visitors see no comments, form or counts. Comments leaves the menu and the editor. Stored comments and these settings are kept.')
-        ->and($words('email_moderators'))->toBe(['Email moderators when a comment waits for approval', 'Sent to editors and administrators, and to the author of the post or page if they can publish it.'])
-        ->and($words('email_authors'))->toBe(['Email the author when a comment on their post or page is approved', 'Each person can turn either email off for themselves in Account › Notifications.'])
+        ->and($words('email_moderators'))->toBe(['Email moderators when a comment waits for approval', 'Sent to editors and administrators, and to the post’s author if they can publish it. Each of them can turn it off in Account › Notifications.'])
+        ->and($words('email_authors'))->toBe(['Email the author when a comment on their post or page is approved', 'Sent to the post’s or page’s author. They can turn it off in Account › Notifications.'])
         ->and($words('keep_ip_days'))->toBe(['Keep commenters’ IP addresses for', 'Each comment’s IP address and browser are erased after this many days, imported comments’ too. Only editors and administrators see them.']);
 });

@@ -123,7 +123,7 @@ Changing these requires `settings.discussion.manage`. Since 0.1.0.
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
 | `discussion.open_for` | multiselect | `["post"]` | The types whose new items take comments as they start. Unticked, new items start Closed. Each item can still be set to Open, Closed or Hidden on its own. | 0.1.0 |
-| `discussion.signed_in_only` | boolean | `false` | Off, guests comment with a name and email address. Readers can't have accounts yet, so on limits comments to the site's own people. | 0.1.0 |
+| `discussion.signed_in_only` | boolean | `false` | On, only people with an account on this site can comment, and guests see no comment form. Off, guests comment with a name and an email address. | 0.1.0 |
 | `discussion.ask_website` | boolean | `true` | On, the comment form has an optional Website field, and a guest’s name links to it. | 0.1.0 |
 | `discussion.close_after_days` | number | `0` | Days after an item is published when it stops taking new comments; its comments stay shown. 0 keeps comments open. | 0.1.0 |
 | `discussion.thread_depth` | number | `5` | How deep replies go, up to 10. A reply to a comment at the deepest level is placed beside it. | 0.1.0 |
@@ -133,8 +133,8 @@ Changing these requires `settings.discussion.manage`. Since 0.1.0.
 | `discussion.hold_links` | number | `2` | Many links are a sign of spam. 0 holds no comment for its links. | 0.1.0 |
 | `discussion.hold_list` | textarea | `""` | One word or phrase a line. A comment whose words, name, email address, website, IP address or browser holds one waits for approval. | 0.1.0 |
 | `discussion.block_list` | textarea | `""` | One word or phrase a line. A comment that holds one goes straight to spam. | 0.1.0 |
-| `discussion.email_moderators` | boolean | `true` | Sent to editors and administrators, and to the author of the post or page if they can publish it. | 0.1.0 |
-| `discussion.email_authors` | boolean | `true` | Each person can turn either email off for themselves in Account › Notifications. | 0.1.0 |
+| `discussion.email_moderators` | boolean | `true` | Sent to editors and administrators, and to the post’s author if they can publish it. Each of them can turn it off in Account › Notifications. | 0.1.0 |
+| `discussion.email_authors` | boolean | `true` | Sent to the post’s or page’s author. They can turn it off in Account › Notifications. | 0.1.0 |
 | `discussion.keep_ip_days` | number | `60` | Each comment’s IP address and browser are erased after this many days, imported comments’ too. Only editors and administrators see them. | 0.1.0 |
 
 ## Search and social
