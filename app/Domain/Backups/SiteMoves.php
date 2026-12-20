@@ -307,13 +307,7 @@ final class SiteMoves
             $this->recoverActive($index, trim((string) $disk->get('moves/active')), $now);
 
             foreach ($index as $id => $expires) {
-                if (! Str::isUuid($id) || ! is_array($expires)) {
-                    unset($index[$id]);
-
-                    continue;
-                }
-
-                if (($expires['record'] ?? 0) <= $now) {
+                if ($expires['record'] <= $now) {
                     $disk->delete(["moves/{$id}.json", "moves/{$id}.secrets"]);
                     unset($index[$id]);
 
@@ -367,6 +361,30 @@ final class SiteMoves
     }
 
     /**
+     * The expiry index as it should be: entries for move IDs, each with its
+     * record's expiry and, while they are kept, its keys'. Anything else in
+     * the file, such as a hand edit, is dropped.
+     *
+     * @return array<string, array{record: int, secrets?: int}>
+     */
+    private static function wellFormed(mixed $read): array
+    {
+        $index = [];
+
+        foreach (is_array($read) ? $read : [] as $id => $expires) {
+            if (! is_string($id) || ! Str::isUuid($id) || ! is_array($expires) || ! is_int($expires['record'] ?? null)) {
+                continue;
+            }
+
+            $index[$id] = is_int($expires['secrets'] ?? null)
+                ? ['record' => $expires['record'], 'secrets' => $expires['secrets']]
+                : ['record' => $expires['record']];
+        }
+
+        return $index;
+    }
+
+    /**
      * The expiry index lives beside the records to survive the same restore.
      * Separate lock and data files let readers replace the index atomically.
      *
@@ -388,8 +406,7 @@ final class SiteMoves
             }
 
             $raw = $disk->get('moves/expiry.json');
-            /** @var array<string, array{record: int, secrets?: int}> $index */
-            $index = $raw === null ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+            $index = self::wellFormed($raw === null ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR));
             $write($index);
             File::replace($disk->path('moves/expiry.json'), json_encode($index, JSON_THROW_ON_ERROR), 0600);
         } finally {
