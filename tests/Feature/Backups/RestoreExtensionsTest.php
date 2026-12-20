@@ -9,6 +9,7 @@ use App\Domain\Backups\Restore\RestoreSite;
 use App\Domain\Backups\Tools\BackupSnapshots;
 use App\Domain\Backups\Tools\PostgresTools;
 use App\Domain\Backups\Tools\Restic;
+use App\Domain\Extensions\Installer\ProjectFile;
 use App\Domain\Status\Checks\ExtensionsFromBackup;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
@@ -92,6 +93,47 @@ it('asks for the backup’s plugins and themes again after a restore, through th
         ->and(app(ExtensionsFromBackup::class)->banner()?->message)->toContain('acme/private')
         // Only the installer writes the folder: the restore left it as it found it, and ran no Composer (there is no vendor folder, and no release was made).
         ->and(json_encode(File::allFiles($new, true)))->toBe($before);
+});
+
+it('restores onto a fresh server a site whose plugin and active theme came from the admin, then asks for both (issue 1223)', function (): void {
+    $this->site = ScratchSite::open();
+    $old = $this->roots[] = extFolder([
+        'acme/hello' => ['type' => 'teme-plugin', 'version' => '1.4.2'],
+        'acme/skin' => ['type' => 'teme-theme', 'version' => '2.0.1'],
+    ]);
+    $release = $old.'/releases/'.basename((string) readlink($old.'/current'));
+    file_put_contents($release.'/composer.lock', json_encode(['packages' => [
+        ['name' => 'acme/hello', 'version' => '1.4.2', 'type' => 'teme-plugin'],
+        ['name' => 'acme/skin', 'version' => '2.0.1', 'type' => 'teme-theme'],
+    ]]));
+    $this->backups = RunnableBackups::atFolders(1);
+    $this->media->image();
+    $backup = app(BackupSite::class)->run(BackupTrigger::Command);
+    expect($backup->succeeded)->toBeTrue((string) $backup->sentence);
+
+    // The manifest as the old server wrote it: its packages held the folder's, its own project among them, and its theme was the folder's.
+    $repository = $this->backups->repositories[0]->repository;
+    $restic = app(Restic::class);
+    $part = $this->backups->runsAt(0)[0]->parts[BackupSnapshots::MANIFEST];
+    $manifest = $restic->run($repository, ['dump', $part, BackupSnapshots::MANIFEST_FILE])->json();
+    $manifest['packages'] = [...$manifest['packages'], ProjectFile::NAME => '1.0.0+no-version-set', 'acme/hello' => '1.4.2', 'acme/skin' => '2.0.1'];
+    $manifest['theme'] = ['code' => 'skin', 'version' => '2.0.1'];
+    $made = $restic->run($repository, ['backup', ...BackupSnapshots::partFlags($backup->runId, BackupSnapshots::MANIFEST), '--stdin', '--stdin-filename', BackupSnapshots::MANIFEST_FILE], input: json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+    $forgotten = $restic->run($repository, ['forget', $part]);
+    expect($made->succeeded())->toBeTrue($made->detail())->and($forgotten->succeeded())->toBeTrue($forgotten->detail());
+
+    // A fresh server: an extensions folder with nothing installed, and no such theme.
+    $this->roots[] = extFolder();
+    $plan = app(RestoreSite::class)->preflight(new RestoreRequest);
+    $result = app(RestoreSite::class)->run(new RestoreRequest);
+
+    expect($result->succeeded)->toBeTrue($result->sentence)
+        ->and($plan->notes)->toContain('The backup’s theme, skin 2.0.1, is installed again after the restore, with the other plugins and themes. Until it is, the public site shows Teme’s plain fallback pages.')
+        ->and($plan->notes)->toContain('After the restore, Teme will ask for 2 plugins and themes: acme/hello, acme/skin.')
+        ->and(implode(' ', $plan->notes))->not->toContain(ProjectFile::NAME)
+        // The installer's requests follow: the first now, the theme on its next pass.
+        ->and(DB::table('extension_requests')->where('status', 'requested')->pluck('package')->all())->toBe(['acme/hello'])
+        ->and(DB::table('restored_extensions')->where('state', 'pending')->pluck('package')->all())->toBe(['acme/skin']);
 });
 
 it('restores a backup that holds no list as before, asking for nothing', function (): void {

@@ -17,6 +17,7 @@ use App\Domain\Backups\Restore\RestoreRefused;
 use App\Domain\Backups\Restore\RestoreRequest;
 use App\Domain\Backups\Restore\RestoreRoom;
 use App\Domain\Backups\Tools\PlaceRepositories;
+use App\Domain\Extensions\Installer\ProjectFile;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use App\Domain\Themes\ThemeRegistry;
@@ -174,7 +175,7 @@ it('refuses a theme missing here or older here, naming it', function (): void {
     $trail = app(ThemeRegistry::class)->find('trail');
 
     expect(RestoreCompatibility::check(rpManifest(['theme' => ['code' => 'atlas', 'version' => '2.3.0']]))['problems'])
-        ->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here. Deploy it first.'])
+        ->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Site › Themes first; if it came with the site’s image, deploy that image first.'])
         ->and(RestoreCompatibility::check(rpManifest(['theme' => ['code' => 'trail', 'version' => '99.0.0']]))['problems'])
         ->toBe(["The backup’s theme, trail, is {$trail->manifest->version()} here, older than the backup’s 99.0.0. Deploy 99.0.0 or later first."])
         ->and(RestoreCompatibility::check(rpManifest(['theme' => ['code' => 'trail', 'version' => '0.0.1']])))->toBe(['problems' => [], 'notes' => []]);
@@ -189,7 +190,7 @@ it('refuses packages missing or older under the same Teme, and only notes them u
     $here = (string) config('teme.version');
 
     expect(RestoreCompatibility::check(rpManifest($packages)))->toBe(['problems' => [
-        "This server runs the backup’s Teme {$here} without the packages its site ran with: {$list}. Deploy the same packages first.",
+        "This server runs the backup’s Teme {$here} without packages the site’s image had: {$list}. They came with that image, not from the admin, so deploy the same image here first.",
     ], 'notes' => []]);
 
     config(['teme.version' => '99.0.0']);
@@ -355,4 +356,73 @@ it('checks after a restore only the roles it restored, never one the backup left
     ]]);
 
     expect(app(MediaCheck::class)->check($manifest, [])['counts'])->toBe(['originals_missing' => 0, 'originals_changed' => 0, 'variants_missing' => 0]);
+});
+
+/** A backup's list of plugins and themes installed from the admin, as ExtensionsList::read() gives it. */
+function rpExtensions(array $packages): array
+{
+    return [
+        'project' => [
+            'name' => ProjectFile::NAME,
+            'require' => array_map(fn (array $package): string => $package['version'], $packages),
+            'extra' => ['teme' => ['sources' => array_map(fn (array $package): string => 'packagist', $packages)]],
+        ],
+        'lock' => ['packages' => array_values(array_map(
+            fn (string $name, array $package): array => ['name' => $name, 'version' => $package['version'], 'type' => $package['type']],
+            array_keys($packages),
+            $packages,
+        ))],
+    ];
+}
+
+it('lets a fresh server restore a site whose plugins and theme came from the admin, as notes, never naming the folder’s own project (issue 1223)', function (): void {
+    config(['teme.tagged' => true]);
+    $here = (string) config('teme.version');
+    $list = rpExtensions([
+        'acme/hello' => ['type' => 'teme-plugin', 'version' => '1.4.2'],
+        'acme/skin' => ['type' => 'teme-theme', 'version' => '2.0.1'],
+    ]);
+    $manifest = rpManifest([
+        'tagged' => true,
+        'theme' => ['code' => 'skin', 'version' => '2.0.1'],
+        'packages' => [...Manifest::packages(), ProjectFile::NAME => '1.0.0+no-version-set', 'acme/hello' => '1.4.2', 'acme/skin' => '2.0.1'],
+    ]);
+
+    $checked = RestoreCompatibility::check($manifest, $list);
+
+    expect($checked['problems'])->toBe([])
+        ->and($checked['notes'])->toBe(['The backup’s theme, skin 2.0.1, is installed again after the restore, with the other plugins and themes. Until it is, the public site shows Teme’s plain fallback pages.'])
+        ->and(implode(' ', $checked['notes']))->not->toContain(ProjectFile::NAME)
+        // The same backup with no list: the theme and the packages still refuse, as nothing says where they came from.
+        ->and(RestoreCompatibility::check($manifest)['problems'])->toHaveCount(2)
+        ->and(implode(' ', RestoreCompatibility::check($manifest)['problems']))->toContain("This server runs the backup’s Teme {$here} without packages the site’s image had");
+});
+
+it('still refuses a theme and packages that came with the site’s image, saying so, beside the admin’s (issue 1223)', function (): void {
+    config(['teme.tagged' => true]);
+    $list = rpExtensions(['acme/hello' => ['type' => 'teme-plugin', 'version' => '1.4.2']]);
+    $here = (string) config('teme.version');
+
+    $checked = RestoreCompatibility::check(rpManifest([
+        'tagged' => true,
+        'theme' => ['code' => 'atlas', 'version' => '2.3.0'],
+        'packages' => [...Manifest::packages(), ProjectFile::NAME => '1.0.0', 'acme/hello' => '1.4.2', 'acme/image-only' => '3.0.0'],
+    ]), $list);
+
+    expect($checked['problems'])->toBe([
+        'The backup’s theme, atlas 2.3.0, isn’t installed here, and it isn’t among the plugins and themes the backup lists as installed from the admin, so it came with the site’s image. Deploy that image here first.',
+        "This server runs the backup’s Teme {$here} without packages the site’s image had: acme/image-only 3.0.0 (here: missing). They came with that image, not from the admin, so deploy the same image here first.",
+    ]);
+});
+
+it('notes a theme older here that the list brings back at the backup’s version, instead of refusing (issue 1223)', function (): void {
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/trail')]]);
+    $trail = app(ThemeRegistry::class)->find('trail');
+
+    expect(RestoreCompatibility::check(
+        rpManifest(['theme' => ['code' => 'trail', 'version' => '99.0.0']]),
+        rpExtensions(['acme/trail' => ['type' => 'teme-theme', 'version' => '99.0.0']]),
+    ))->toBe(['problems' => [], 'notes' => [
+        "The backup’s theme, trail, is {$trail->manifest->version()} here; the restore asks for the backup’s 99.0.0 again, with the other plugins and themes.",
+    ]]);
 });

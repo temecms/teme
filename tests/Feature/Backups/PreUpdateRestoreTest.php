@@ -157,7 +157,7 @@ it('still refuses a pre-update backup whose theme isn’t installed here', funct
         'theme' => ['code' => 'atlas', 'version' => '2.3.0'],
     ]);
 
-    expect(RestoreCompatibility::check($backup)['problems'])->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here. Deploy it first.']);
+    expect(RestoreCompatibility::check($backup)['problems'])->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Site › Themes first; if it came with the site’s image, deploy that image first.']);
 });
 
 it('never reads an old untagged 0.1.0 backup as the real v0.1.0', function (): void {
@@ -177,6 +177,6 @@ it('reads every manifest written before the schema key as before', function (): 
     $packages = ['teme' => '0.1.0-rc.14', 'tagged' => true, 'packages' => ['laravel/framework' => '99.0.0']];
 
     expect(RestoreCompatibility::check(pudManifest($packages)))->toBe(['problems' => [
-        "This server runs the backup’s Teme 0.1.0-rc.14 without the packages its site ran with: laravel/framework 99.0.0 (here: {$framework}). Deploy the same packages first.",
+        "This server runs the backup’s Teme 0.1.0-rc.14 without packages the site’s image had: laravel/framework 99.0.0 (here: {$framework}). They came with that image, not from the admin, so deploy the same image here first.",
     ], 'notes' => []]);
 });
