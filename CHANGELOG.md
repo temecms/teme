@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versioning foll
 
 ## [2.0.0] — 2026-12-20
 
-Bring your site to a new server from its setup page, with no terminal: the first piece of 2.x, "Running and moving the site". From this release the plugin kit keeps its own version: Teme 2.0.0 · plugin kit 1.24.7. Nothing a plugin or theme uses changes.
+Bring your site to a new server from its setup page, with no terminal: the first piece of 2.x, "Running and moving the site". From this release the plugin kit keeps its own version: Teme 2.0.0 · plugin kit 1.24.0. Nothing a plugin or theme uses changes.
 
 ### Added
 
