@@ -7,7 +7,8 @@ How changes land, how a release is made and checked, and how a live site is fixe
 - **Only the maintainer decides a release.** Nothing is tagged or published without the maintainer's word for that version.
 - **`main` is always deployable.** Work reaches it only through a join pull request whose checks are green.
 - **A Security section in a changelog flags the release** to every site ("It fixes a security problem. Update soon."). Add one only when the maintainer agrees that the release fixes a security problem.
-- **Fixes ship as patches** (1.23.1); the middle number changes for a batch of new features (1.24.0).
+- **Teme’s version follows the product.** The first number starts a new theme of work with its headline feature. The middle number brings another piece of that theme. The last number is for fixes only.
+- **The plugin kit (`teme/contracts`) versions independently.** A major changes something extensions rely on incompatibly, after at least one Teme release with a deprecation warning and a changelog note. A minor adds a contract, hook or socket. A patch fixes the kit itself. Plugins and themes depend on the kit’s version. Issue #820 tracks what to deprecate before the kit’s own 2.0.
 - **Every change has an issue,** and its commit or pull request says `Fixes #N`. Before a release, sweep the changelog against the open issues so nothing fixed is left open.
 - **Public text holds nothing private:** no keys, tokens or passwords, no private site names, folder paths or chat links, in issues, commits, pull requests or files.
 - **Never delete a branch you didn't create,** and only by its exact name. Never run `git gc`, prune or mass-delete in a shared checkout.
@@ -35,9 +36,9 @@ How changes land, how a release is made and checked, and how a live site is fixe
 
 On a branch `join/<version>` from the slice:
 
-1. **Contracts version, for a minor release only.** In `composer.json`, `repositories` → the `packages/teme-contracts` entry → `options.versions.teme/contracts`, set the new version, then `composer update teme/contracts --no-scripts` to write the lock. A patch keeps the contracts' version.
-2. **Stamp the version:** `php scripts/file-headers.php release <version>`. It replaces every `@since next` and "since next" in Teme's own files.
-3. **Stamp the contract tests by hand:** `tests/Unit/Contracts/PluginContractsTest.php` (and any test a lane added that names a version) still says `'next'` for the new symbols; change those rows to the version. `grep -n "'next'" tests/Unit/Contracts/PluginContractsTest.php` finds them.
+1. **Plugin kit version, when the kit changes.** In `composer.json`, under `repositories` → `packages/teme-contracts` → `options.versions.teme/contracts`, set its new version, then run `composer update teme/contracts --no-scripts` to write the lock. Teme releases can keep the current kit version.
+2. **Stamp the version:** `php scripts/file-headers.php release <version>`. It stamps Teme’s own files with the product version and stamps `packages/teme-contracts` with the kit’s Composer version.
+3. **Stamp the contract tests by hand:** `tests/Unit/Contracts/PluginContractsTest.php` (and any test a lane added that names a version) still says `'next'` for the new symbols; change those rows to the version of the surface they describe. `grep -n "'next'" tests/Unit/Contracts/PluginContractsTest.php` finds them.
 4. **Refresh the public suffix list:** copy <https://publicsuffix.org/list/public_suffix_list.dat> into `resources/data/public_suffix_list.dat`.
 5. **Regenerate every reference page.** These need a migrated database (any empty PostgreSQL test database; run `php artisan migrate --force` against it first):
    ```sh
@@ -62,12 +63,12 @@ On a branch `join/<version>` from the slice:
    php scripts/release-notes.php CHANGELOG.md <version> <each added migration file> > notes.md
    gh release create v<version> --target <full commit of main> --title "Teme <version>" --notes-file notes.md
    ```
-   Strip a byte-order mark from `notes.md` if your editor adds one. The image workflow writes the same notes itself from the changelog and updates the release, so the two agree.
+   Strip a byte-order mark from `notes.md` if your editor adds one. The image workflow writes the same notes from the changelog and updates the release. Both start with the Teme and plugin kit versions.
 
 ### 3. What the tag starts
 
 - **image** (`.github/workflows/image.yml`): stops if any `@since next` is left, builds and publishes the Docker image, then writes the release notes from the changelog (with the migrations added since the previous tag) and creates or updates the GitHub release.
-- **contracts split**: publishes `packages/teme-contracts` to its own repository at the same version.
+- **contracts split** publishes `packages/teme-contracts` to its own repository using the kit’s version tag. A kit version already tagged stays as it was.
 - **Screenshots** (on the release being published): retakes the guides' pictures.
 - **The installers** (TemeCMS for Dokploy, TemeCMS for Stackstead): each has a scheduled "follow Teme's latest release" workflow that opens a pull request moving the installer to the new version; it merges itself when its checks pass.
 
