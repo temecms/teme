@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [1.24.7] — 2026-12-20
+
+Fixes to the list panels and the Discussion settings' words.
+
+### Fixed
+
+- **Quick edit and the category and tag panels fit a short window.** Their fields scroll under the heading, and Save and Cancel stay in view at the bottom. Before, the panel stopped partway down, and its lower fields and Save were out of reach. Quick edit's title box now grows to show the whole title; Enter still saves. The fields line up with the heading (#1216).
+- **Settings › Discussion says what each switch does.** "Only signed-in people can comment" no longer says readers can't have accounts yet (#1206), and both comment emails say who gets them and that each person can turn them off (#1207).
+
 ## [1.24.6] — 2026-12-20
 
 A fix for restoring onto a new server.
