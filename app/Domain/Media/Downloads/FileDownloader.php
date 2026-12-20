@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace App\Domain\Media\Downloads;
 
 use App\Domain\Media\FileTypes;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Support\Network\CheckedAddress;
 use App\Domain\Support\Network\PublicAddresses;
@@ -75,6 +76,10 @@ final readonly class FileDownloader
      */
     public function download(string $address, bool $imagesOnly = false, int $seconds = self::SECONDS): DownloadedFile
     {
+        if (SiteCopy::holdsOutbound()) {
+            throw DownloadRefused::heldOnCopy();
+        }
+
         $address = trim($address);
         $seconds = max(1, min($seconds, self::MOST_SECONDS));
         $deadline = (int) hrtime(true) + $seconds * 1_000_000_000;
@@ -123,6 +128,10 @@ final readonly class FileDownloader
      */
     public function answers(string $address, int $seconds = 5): bool
     {
+        if (SiteCopy::holdsOutbound()) {
+            return false;
+        }
+
         $deadline = (int) hrtime(true) + self::ANSWER_BUDGET * 1_000_000_000;
 
         for ($try = 0; ; $try++) {

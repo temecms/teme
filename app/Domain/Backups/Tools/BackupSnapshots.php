@@ -85,9 +85,9 @@ final readonly class BackupSnapshots
      *
      * @return list<SnapshotRun>|ResticResult
      */
-    public function runs(ResticRepository $repository): array|ResticResult
+    public function runs(ResticRepository $repository, int $timeout = Restic::TIMEOUT): array|ResticResult
     {
-        $listed = $this->restic->run($repository, ['snapshots', '--tag', self::TAG]);
+        $listed = $this->restic->run($repository, ['snapshots', '--tag', self::TAG], timeout: $timeout);
 
         if (! $listed->succeeded()) {
             return $listed;

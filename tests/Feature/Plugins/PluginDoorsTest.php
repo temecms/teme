@@ -7,6 +7,7 @@ use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Plugins\Doors\PluginHttp;
 use App\Domain\Plugins\Doors\PluginSecrets;
 use App\Domain\Site\CoreSiteInfo;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Http\HostRefused;
@@ -16,6 +17,9 @@ use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Site\SiteInfo;
 use Teme\Contracts\Support\RequestMemo;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Http::preventStrayRequests();

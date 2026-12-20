@@ -64,6 +64,12 @@ final class SourceRefused extends RuntimeException
         return new self(self::UNREACHABLE, 'address', true, $words);
     }
 
+    /** Returns the refusal while outbound work is held on a copy. */
+    public static function heldOnCopy(): self
+    {
+        return new self(self::BLOCKED, 'address', false, __('This site is a copy, so it makes no outside calls.'));
+    }
+
     public static function busy(int $status): self
     {
         return new self(self::BUSY, 'address', true, "The site is busy or had an error ({$status}). Try again in a minute.");

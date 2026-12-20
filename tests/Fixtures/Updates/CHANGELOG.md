@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0] — 2026-12-20
+
+### Added
+
+- Bring a site from a backup.
+
 ## [0.1.0-rc.15] — 2026-11-20
 
 A release with a security fix.

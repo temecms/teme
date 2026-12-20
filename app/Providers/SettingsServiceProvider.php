@@ -21,6 +21,7 @@ use App\Domain\Settings\ReadingSettingsGroup;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Settings\SettingsRepository;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\ServiceProvider;
@@ -80,5 +81,6 @@ final class SettingsServiceProvider extends ServiceProvider
         );
 
         $this->app->make(SettingsRegistrar::class)->group(Modules::group());
+        $this->app->make(SettingsRegistrar::class)->group(SiteCopy::group());
     }
 }

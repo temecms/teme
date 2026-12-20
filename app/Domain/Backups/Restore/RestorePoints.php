@@ -314,7 +314,7 @@ final readonly class RestorePoints
 
         $name = $from->name();
         $say("Asking {$name} to answer.");
-        $repository = $open->repository($from, (string) $request->key());
+        $repository = $open->repository($from, (string) $request->key(), readOnly: $request->asCopy !== null);
         $config = $this->restic->run($repository, ['cat', 'config'], timeout: PlaceRepositories::ANSWER_SECONDS);
 
         if (! $config->succeeded()) {

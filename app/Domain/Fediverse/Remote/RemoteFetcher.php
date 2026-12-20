@@ -19,6 +19,7 @@ namespace App\Domain\Fediverse\Remote;
 use App\Domain\Fediverse\Models\FediverseActor;
 use App\Domain\Fediverse\Signatures\Signer;
 use App\Domain\Media\Downloads\SizeLimit;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Support\Network\CheckedAddress;
 use App\Domain\Support\Network\PublicAddresses;
@@ -53,6 +54,10 @@ final readonly class RemoteFetcher
      */
     public function get(string $url, ?FediverseActor $signAs = null): array
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            throw FetchRefused::because(__('This site is a copy, so it makes no outside calls.'));
+        }
         $signAs ??= FediverseActor::query()->where('kind', FediverseActor::APPLICATION)->where('enabled', true)->first();
         $current = $url;
 

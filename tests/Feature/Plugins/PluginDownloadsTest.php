@@ -8,6 +8,7 @@ use App\Domain\Plugins\Doors\PluginHttp;
 use App\Domain\Plugins\Downloads\DeclaredDownloads;
 use App\Domain\Plugins\Downloads\DownloadFolders;
 use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -16,6 +17,9 @@ use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\RequestFailed;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Http::preventStrayRequests();

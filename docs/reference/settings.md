@@ -44,6 +44,16 @@ Changing these requires `settings.modules.manage`. Since 0.1.0.
 | `modules.comments` | select | `"on"` | Off, the site takes no comments, and visitors see no comments, form or counts. Comments leaves the menu and the editor. Stored comments and these settings are kept. | 0.1.0 |
 | `modules.fediverse` | select | `"off"` | On, people on Mastodon and other fediverse servers can follow the site. Off, it is paused: nothing is sent or received, and its followers and keys are kept. | 1.0.0 |
 
+## Site role
+
+Whether the restored server is a copy or the real site.
+
+Changing these requires `settings.general.manage`. Since 2.0.0.
+
+| Setting | Type | Default | Description | Since |
+|---|---|---|---|---|
+| `site.copy` | boolean | `false` | Holds back outbound tasks while the restored site is being checked. | 2.0.0 |
+
 ## Languages
 
 The language your site is written in, and the other languages it publishes in.

@@ -25,6 +25,8 @@ declare module '@inertiajs/core' {
             siteStatus: StatusBanner[];
             /** Whether this person may act on any status check (Home's Site status panel). */
             siteStatusCanAct: boolean;
+            siteCopy: boolean;
+            canPromoteSite: boolean;
             pageCacheOn: boolean;
             /** Releases waiting for this site, counted for someone who may update; 0 for anyone else (issue 1002). */
             updatesWaiting: number;

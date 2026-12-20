@@ -11,6 +11,8 @@ declare(strict_types=1);
  *   php scripts/release-notes.php CHANGELOG.md 0.1.0-rc.14 [added migration file ...]
  */
 
+require_once __DIR__.'/plugin-kit-version.php';
+
 if ($argc < 3) {
     fwrite(STDERR, "Usage: php scripts/release-notes.php <changelog> <version> [added migration file ...]\n");
     exit(2);
@@ -58,5 +60,16 @@ $marks = json_encode([
     'security' => preg_match('/^### Security\b/m', $notes) === 1,
     'maintenance' => $maintenance,
 ], JSON_THROW_ON_ERROR);
+
+if (version_compare($version, '2.0.0-dev', '>=')) {
+    try {
+        $kit = pluginKitVersion(dirname(__DIR__));
+    } catch (RuntimeException|JsonException $error) {
+        fwrite(STDERR, $error->getMessage()."\n");
+        exit(2);
+    }
+
+    echo "Teme {$version} · plugin kit {$kit}\n\n";
+}
 
 echo $notes, "\n\n<!-- teme-release ", $marks, " -->\n";

@@ -9,6 +9,7 @@ use App\Domain\Accounts\Operations\Input\RenewAccountTokensInput;
 use App\Domain\Accounts\Operations\RenewAccountTokens;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -102,4 +103,19 @@ it('does nothing for an account that is not working', function (): void {
     app()->instance(Elevation::class, new OperatorElevation);
 
     expect(app(RenewAccountTokens::class)->execute(new RenewAccountTokensInput($account->id)))->toBe('skipped');
+});
+
+it('renews nothing on a copy of the site, asking nothing of the service, so the real site keeps its keys (issue 1224)', function (): void {
+    $account = makeAccount(['token' => 'old', 'refresh_token' => 'refresh-old', 'expires_at' => now()->addMinutes(5)]);
+    Http::fake();
+    cmSettings([SiteCopy::KEY => true], SiteCopy::GROUP);
+    app()->instance(Elevation::class, new OperatorElevation);
+
+    $outcome = app(RenewAccountTokens::class)->execute(new RenewAccountTokensInput($account->id));
+
+    expect($outcome)->toBe('skipped')
+        ->and($account->fresh()->refresh_token)->toBe('refresh-old')
+        ->and($account->fresh()->state)->toBe('connected');
+
+    Http::assertNothingSent();
 });

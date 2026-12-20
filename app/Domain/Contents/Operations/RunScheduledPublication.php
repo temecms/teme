@@ -27,6 +27,7 @@ use App\Domain\Contents\Tree\SubtreeAddresses;
 use App\Domain\Inbox\InboxLink;
 use App\Domain\Inbox\Operations\Input\SendToInboxInput;
 use App\Domain\Inbox\Operations\SendToInbox;
+use App\Domain\Site\SiteCopy;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Actors;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -78,6 +79,10 @@ final class RunScheduledPublication extends BaseOperation
      */
     protected function perform(OperationInput $input): array
     {
+
+        if (SiteCopy::holdsOutbound()) {
+            return ['published' => false, 'lateSeconds' => 0];
+        }
         /** @var ScheduledPublicationInput $input */
         // The tree before any row, as the publish will take it (I-3363).
         app(SubtreeAddresses::class)->lock($this->type);

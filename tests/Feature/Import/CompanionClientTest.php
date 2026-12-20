@@ -5,10 +5,14 @@ declare(strict_types=1);
 use App\Domain\Import\Models\ImportSource;
 use App\Domain\Import\Source\CompanionClients;
 use App\Domain\Import\Source\SourceRefused;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Tests\Fixtures\Import\FakeCompanion;
+
+// The copy check reads a setting (issue 1224).
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->fake = importFake();

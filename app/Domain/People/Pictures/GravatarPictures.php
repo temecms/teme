@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\People\Pictures;
 
+use App\Domain\Site\SiteCopy;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -67,6 +68,10 @@ final class GravatarPictures
 
         if ($this->fresh($this->path($hash).'.none')) {
             return null;
+        }
+
+        if (SiteCopy::holdsOutbound()) {
+            return $disk->get($this->path($hash));
         }
 
         try {

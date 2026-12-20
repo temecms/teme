@@ -54,6 +54,10 @@ final readonly class Restic
         int $timeout = self::TIMEOUT,
         ?Closure $onMessage = null,
     ): ResticResult {
+        if ($repository->readOnly && ! in_array($arguments[0] ?? null, ['cat', 'dump', 'ls', 'restore', 'snapshots', 'stats'], true)) {
+            throw new LogicException('This restic repository is open for reading only.');
+        }
+
         // By name: PGPASSWORD is one, PGUSER isn't.
         $secrets = [
             ...$repository->secrets(),
@@ -68,7 +72,7 @@ final readonly class Restic
         $variables = $this->environment($repository, $from, $environment);
 
         try {
-            $command = [$this->tools->restic(), '--json', ...$this->cacheFlags(), ...$options, ...$arguments];
+            $command = [$this->tools->restic(), '--json', ...$this->cacheFlags(), ...$options, ...($repository->readOnly ? ['--no-lock'] : []), ...$arguments];
         } catch (BackupToolMissing $missing) {
             return ResticResult::notStarted($missing->getMessage());
         }
