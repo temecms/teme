@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.0.1] — 2026-12-21
+
+Passwords of any length, and plugins that appear as soon as they're installed.
+
+### Changed
+
+- **No shortest password by default.** Settings › Security › Shortest password is now 1, any length, instead of 15, and a site can set 1 to 64. A site that never changed it allows any length from this release; one that chose its own length keeps it. Leaked passwords are still refused, and nobody's current password changes. The password fields say nothing of length unless the site sets one (#1239).
+
+### Fixed
+
+- **A plugin or theme installed from the directory appears without a reload.** When its install finishes, the Plugins or Themes page reads its own list again (#1212).
+
 ## [2.0.0] — 2026-12-20
 
 Bring your site to a new server from its setup page, with no terminal: the first piece of 2.x, "Running and moving the site". From this release the plugin kit keeps its own version: Teme 2.0.0 · plugin kit 1.24.0. Nothing a plugin or theme uses changes.
