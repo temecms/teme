@@ -7,7 +7,7 @@
  * since the old site still backs up into them.
  *
  * @package Teme
- * @since   next
+ * @since   2.0.2
  * @license MIT
  */
 
