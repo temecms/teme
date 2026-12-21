@@ -119,6 +119,19 @@ it('takes the first-run lock before it checks, so two at once never both win', f
     }
 });
 
+it('refuses a password shorter than the site’s chosen shortest password, writing nothing', function (): void {
+    cmSettings(['password_min_length' => 8], 'security');
+    $before = suWritten();
+
+    try {
+        app(SetUpSite::class)->execute(suInput(['password' => 'short', 'passwordConfirmation' => 'short']));
+        $this->fail('Expected a validation error.');
+    } catch (ValidationException $refusal) {
+        expect($refusal->errors())->toHaveKey('password')
+            ->and(suWritten())->toBe($before);
+    }
+});
+
 it('refuses what Settings would refuse, and a weak or mistyped password, writing nothing', function (array $overrides, string $field): void {
     $before = suWritten();
 
@@ -136,6 +149,5 @@ it('refuses what Settings would refuse, and a weak or mistyped password, writing
     'no time zone' => [['timezone' => ''], 'timezone'],
     'no name' => [['name' => ''], 'name'],
     'no email address' => [['email' => 'not-an-address'], 'email'],
-    'a short password' => [['password' => 'short', 'passwordConfirmation' => 'short'], 'password'],
     'a mistyped confirmation' => [['passwordConfirmation' => 'a-different-long-passphrase'], 'password'],
 ]);
