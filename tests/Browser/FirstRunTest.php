@@ -100,11 +100,11 @@ it('names the site’s shortest password under the field, counts while typing an
     $page = visit('/admin/setup');
     ($this->seen)($page, 'Set up your site');
 
-    expect($page->script('() => document.body.innerText.includes("At least 15 characters.")'))->toBeTrue()
+    expect($page->script('() => document.body.innerText.includes("At least 8 characters.")'))->toBeTrue()
         ->and($page->script('() => document.querySelector(\'[data-test="password-count"]\').textContent'))->toBe('');
 
-    $page->type('password', 'too-short');
-    ($this->seen)($page, '9 of at least 15 characters');
+    $page->type('password', 'short');
+    ($this->seen)($page, '5 of at least 8 characters');
 
     // The count sits under the field; the show button stays centred on the field itself.
     expect($page->script(<<<'JS'
@@ -118,10 +118,10 @@ it('names the site’s shortest password under the field, counts while typing an
 
     // The browser's own check refuses the submit, so no request is made.
     expect($page->script('() => document.querySelector("#password").validity.valid'))->toBeFalse()
-        ->and($page->script('() => document.querySelector("#password").validationMessage'))->toBe('At least 15 characters.');
+        ->and($page->script('() => document.querySelector("#password").validationMessage'))->toBe('At least 8 characters.');
 
     $page->type('password', 'a-brand-new-long-passphrase');
-    ($this->seen)($page, '27 of at least 15 characters');
+    ($this->seen)($page, '27 of at least 8 characters');
 
     expect($page->script('() => document.querySelector("#password").validity.valid'))->toBeTrue();
 });

@@ -93,7 +93,7 @@ it('makes no request when the check is switched off', function (): void {
 it('refuses a password that is too short without asking the breach service', function (): void {
     Http::fake();
 
-    expect(passwordPasses('too-short'))->toBeFalse();
+    expect(passwordPasses('short'))->toBeFalse();
 
     Http::assertNothingSent();
 });

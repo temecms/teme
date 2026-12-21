@@ -34,10 +34,10 @@ it('registers the security group as sensitive, for administrators only', functio
         ->and(User::factory()->create()->assignRole('editor')->can('settings.security.manage'))->toBeFalse();
 });
 
-it('defaults to study G\'s values', function (): void {
+it('defaults to study G\'s values, with passwords of 8 characters since 2.0.1 (issue 1239)', function (): void {
     $settings = app(SettingsReader::class);
 
-    expect($settings->int('security', 'password_min_length'))->toBe(15)
+    expect($settings->int('security', 'password_min_length'))->toBe(8)
         ->and($settings->bool('security', 'password_check_breached'))->toBeTrue()
         ->and($settings->int('security', 'login_attempts_per_account_ip'))->toBe(5)
         ->and($settings->int('security', 'login_attempts_per_ip'))->toBe(50)
