@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 import InputError from '@/components/input-error';

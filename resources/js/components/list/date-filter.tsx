@@ -218,7 +218,11 @@ export function DateFilter({
                     </Button>
                 </div>
             ) : (
-                <form onSubmit={apply} className="grid w-64 gap-3 p-2">
+                <form
+                    noValidate
+                    onSubmit={apply}
+                    className="grid w-64 gap-3 p-2"
+                >
                     <h3 className="text-small font-semibold">
                         {__('Choose dates')}
                     </h3>

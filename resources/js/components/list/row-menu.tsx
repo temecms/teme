@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { MoreHorizontal } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { PANEL_ICONS } from '@/components/editor/plugin-panels/plugin-panel';

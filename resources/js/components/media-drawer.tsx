@@ -753,6 +753,7 @@ function DetailBody({
                 )}
                 {item.can.delete && !item.trashed && (
                     <form
+                        noValidate
                         onSubmit={(event) => {
                             event.preventDefault();
                             void trash();
@@ -800,6 +801,7 @@ function DetailBody({
                             {__('Restore')}
                         </Button>
                         <form
+                            noValidate
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 void destroy();

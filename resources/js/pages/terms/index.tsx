@@ -1,4 +1,5 @@
-import { Form, Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TermController from '@/actions/App/Http/Admin/Taxonomy/TermController';
 import { ConfirmAction } from '@/components/confirm-action';

@@ -382,6 +382,7 @@ export function AddItemPanel({
 
                         {tab === 'heading' && (
                             <form
+                                noValidate
                                 id="add-item-panel-heading"
                                 role="tabpanel"
                                 aria-labelledby="add-item-tab-heading"
@@ -477,6 +478,7 @@ export function AddItemPanel({
 
                         {tab === 'address' && (
                             <form
+                                noValidate
                                 id="add-item-panel-address"
                                 role="tabpanel"
                                 aria-labelledby="add-item-tab-address"

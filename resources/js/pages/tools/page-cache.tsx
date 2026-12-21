@@ -1,4 +1,5 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { RefreshCw } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import PageCacheController from '@/actions/App/Http/Admin/Tools/PageCacheController';

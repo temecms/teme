@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import {
     AlignLeft,
     Braces,

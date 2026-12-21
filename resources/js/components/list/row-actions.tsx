@@ -1,5 +1,6 @@
 // Later (I-200): plugins contribute columns and actions to these lists in phase 5.
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { MoreHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type {

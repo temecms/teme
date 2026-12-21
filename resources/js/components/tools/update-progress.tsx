@@ -1,4 +1,5 @@
-import { Form, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Circle, CircleCheck, CircleX, Loader2, Undo2 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import QuickDraftController from '@/actions/App/Http/Admin/Dashboard/QuickDraftController';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';

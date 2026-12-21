@@ -1,4 +1,5 @@
-import { Form, Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import BackupPlacesController from '@/actions/App/Http/Admin/Tools/Backups/BackupPlacesController';
 import { PlaceFields } from '@/components/backups/place-fields';

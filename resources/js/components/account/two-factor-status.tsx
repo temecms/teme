@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import AlertError from '@/components/alert-error';

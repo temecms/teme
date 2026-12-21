@@ -117,7 +117,7 @@ it('names the site’s shortest password under the field, counts while typing an
         }
         JS))->toBeTrue();
 
-    // The browser's own check refuses the submit, so no request is made.
+    // The field knows it is too short; the server says so under it if it is sent (issue 508).
     expect($page->script('() => document.querySelector("#password").validity.valid'))->toBeFalse()
         ->and($page->script('() => document.querySelector("#password").validationMessage'))->toBe('At least 8 characters.');
 

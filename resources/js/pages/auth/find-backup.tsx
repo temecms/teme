@@ -1,5 +1,6 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import BringSiteController from '@/actions/App/Http/Admin/Auth/BringSiteController';
+import { Form } from '@/components/form';
 import { AuthLink, AuthPage } from '@/components/patterns/auth-page';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';

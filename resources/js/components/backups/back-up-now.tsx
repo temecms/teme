@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { DatabaseBackup, Loader2 } from 'lucide-react';
 import BackUpNowController from '@/actions/App/Http/Admin/Tools/Backups/BackUpNowController';
 import JobsController from '@/actions/App/Http/Admin/Tools/JobsController';

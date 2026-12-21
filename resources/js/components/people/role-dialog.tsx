@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import type { FormComponentRef } from '@inertiajs/core';
 import { useRef, useState } from 'react';
 import UserController from '@/actions/App/Http/Admin/Users/UserController';

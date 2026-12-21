@@ -1,4 +1,5 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Mail } from 'lucide-react';
 import { AuthLink, AuthPage } from '@/components/patterns/auth-page';
 import { Button } from '@/components/ui/button';

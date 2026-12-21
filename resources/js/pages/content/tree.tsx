@@ -1,4 +1,5 @@
-import { Form, Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { ChevronRight, FileText, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import ContentListController from '@/actions/App/Http/Admin/Contents/ContentListController';

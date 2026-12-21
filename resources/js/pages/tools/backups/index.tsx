@@ -1,4 +1,5 @@
-import { Form, Head, router, setLayoutProps, usePoll } from '@inertiajs/react';
+import { Head, router, setLayoutProps, usePoll } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import BackupSetupController from '@/actions/App/Http/Admin/Tools/Backups/BackupSetupController';

@@ -1,5 +1,4 @@
 import {
-    Form,
     Head,
     Link,
     router,
@@ -7,6 +6,7 @@ import {
     useHttp,
     usePage,
 } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
@@ -1581,6 +1581,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 active={activeFilters}
                 search={
                     <form
+                        noValidate
                         role="search"
                         onSubmit={(event) => {
                             event.preventDefault();

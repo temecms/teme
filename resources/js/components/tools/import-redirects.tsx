@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import ImportRedirectsController from '@/actions/App/Http/Admin/Tools/ImportRedirectsController';
 import { Button } from '@/components/ui/button';
 import {

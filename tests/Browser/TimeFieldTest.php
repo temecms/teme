@@ -256,7 +256,7 @@ it('asks for a required time before it saves, empty or half filled', function ()
     $page = cmNavigate(($this->signIn)($this->admin), '/admin/settings/plugin.stamper');
     cmWaitUntil($page, "document.getElementById('field-at') !== null");
 
-    // Empty: each part asks with the browser's own "fill this in", and Save takes the cursor there.
+    // Empty: each part is marked; Save shows Teme's line under the field and takes the cursor there.
     expect($page->script($invalid))->toBe(['hour', 'minute']);
     $page->type('#field-note', 'Stamped');
     $page->click('[data-test="settings-save"]');

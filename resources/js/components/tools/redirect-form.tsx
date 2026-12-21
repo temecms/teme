@@ -1,4 +1,5 @@
-import { Form, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import RedirectController from '@/actions/App/Http/Admin/Tools/RedirectController';
 import { useLinkTargets } from '@/components/editor/use-link-targets';
