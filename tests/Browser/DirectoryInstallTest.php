@@ -100,3 +100,25 @@ it('shows no Directory tab once the site switches the directory off', function (
     $page->assertMissing('[data-test="extension-tab-directory"]')
         ->assertScript("document.querySelector('[data-test=\"extension-tab-packagist\"]').dataset.state === 'active'", true);
 });
+
+it('reads the page’s own data again once the installer finishes the request, with no reload by hand (issue 1212)', function (): void {
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
+    $page->click('[data-test="plugins-add"]');
+    shellSettled($page, '[data-test="extension-add-sheet"]');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
+    $page->click('[data-test="directory-choose"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="directory-permissions"]\') !== null');
+    $page->click('[data-test="extension-ask"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    shellSettled($page, '[data-slot="dialog-content"]');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-request-status"]\')?.textContent === "Waiting for the installer"');
+
+    // Count the page's own reads from here on, then let the installer finish the request.
+    $page->script('() => { window.temeReads = 0; document.addEventListener("inertia:success", () => { window.temeReads += 1; }); }');
+    DB::table('extension_requests')->where('package', 'acme/links')->update(['status' => 'done', 'finished_at' => now()]);
+
+    cmWaitUntil($page, 'window.temeReads > 0');
+
+    expect($page->script('() => location.pathname'))->toBe('/admin/plugins');
+});

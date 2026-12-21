@@ -42,7 +42,8 @@ it('refuses a wrong current password and changes nothing', function (): void {
     expect(Hash::check('password', $user->refresh()->password))->toBeTrue();
 });
 
-it('refuses a password shorter than fifteen characters', function (): void {
+it('refuses a password shorter than the site’s chosen shortest password', function (): void {
+    cmSettings(['password_min_length' => 15], 'security');
     $user = User::factory()->create();
 
     expect(fn () => changePassword($user, 'password', 'fourteen-chars'))

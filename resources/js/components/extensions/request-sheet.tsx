@@ -1,6 +1,7 @@
 import { Circle, CircleCheck, CircleX, Hourglass, Loader2 } from 'lucide-react';
 import type { RequestPayload } from '@inertiajs/core';
-import { useEffect, useState } from 'react';
+import { router } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ExtensionsController from '@/actions/App/Http/Admin/ExtensionsController';
 import { send } from '@/components/editor/editor-http';
@@ -209,6 +210,28 @@ export function RequestSheet({
         // Read again only when another request is opened, or this one ends.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [requestId, live]);
+
+    // A request seen open that has now ended changed what the page lists: the
+    // plugins or themes, their Installed marks and the requests. The page reads
+    // its own data again, in place (issue 1212).
+    const seenOpen = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (request === null) {
+            return;
+        }
+
+        if (['requested', 'running', 'waiting'].includes(request.status)) {
+            seenOpen.current = request.id;
+
+            return;
+        }
+
+        if (seenOpen.current === request.id) {
+            seenOpen.current = null;
+            router.reload();
+        }
+    }, [request]);
 
     const steps = request === null ? [] : allSteps(request);
     const done = steps.filter((step) => step.state === 'done').length;
