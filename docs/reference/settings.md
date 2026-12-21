@@ -76,7 +76,7 @@ Changing these requires `settings.security.manage`. Since 0.1.0.
 
 | Setting | Type | Default | Description | Since |
 |---|---|---|---|---|
-| `security.password_min_length` | number, required | `15` | The fewest characters a new password may have. Applies when a password is set, never at sign-in. | 0.1.0 |
+| `security.password_min_length` | number, required | `1` | The fewest characters a new password may have. 1 allows any length. Applies when a password is set, never at sign-in. | 0.1.0 |
 | `security.password_check_breached` | boolean | `true` | Checks new passwords against Have I Been Pwned without sending the password. Turn off if your server can’t reach the internet. | 0.1.0 |
 | `security.login_attempts_per_account_ip` | number | `5` | Failed sign-ins allowed for one account from one IP address in 15 minutes. | 0.1.0 |
 | `security.login_attempts_per_ip` | number | `50` | Failed sign-ins allowed from one IP address, across all accounts, in an hour. | 0.1.0 |
