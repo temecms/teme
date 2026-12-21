@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useEffect } from 'react';
 import BackupScheduleController from '@/actions/App/Http/Admin/Tools/Backups/BackupScheduleController';
 import InputError from '@/components/input-error';

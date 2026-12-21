@@ -417,6 +417,7 @@ export function AreaTable({
             <div className="flex flex-wrap items-center gap-2">
                 {block.search && (
                     <form
+                        noValidate
                         role="search"
                         className="min-w-48 flex-1"
                         onSubmit={(event) => {

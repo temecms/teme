@@ -1,4 +1,5 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import type { FormComponentRef } from '@inertiajs/core';
 import { useRef } from 'react';
 import PreferencesController from '@/actions/App/Http/Admin/Account/PreferencesController';

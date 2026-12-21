@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import PromoteSiteController from '@/actions/App/Http/Admin/Tools/Backups/PromoteSiteController';
 import PasswordInput from '@/components/password-input';
 import { AuthLink, AuthPage } from '@/components/patterns/auth-page';
@@ -10,7 +11,7 @@ import { dashboard } from '@/routes';
 
 export default function MakeReal() {
     return (
-        <AuthPage brand="teme" title={__('Make this the real site')}>
+        <AuthPage brand="teme" title={__('Bring the newest backup')}>
             <Notice tone="warn" title={__('What this does')}>
                 {__(
                     'It brings your old site’s newest backup here and makes this the real site. Everything on this copy is replaced, including anything you wrote or changed on it since it was brought here.',
@@ -41,6 +42,7 @@ export default function MakeReal() {
             </div>
             <Form
                 {...PromoteSiteController.start.form()}
+                noValidate
                 className="grid gap-5"
                 resetOnError={['current_password']}
             >
@@ -55,7 +57,6 @@ export default function MakeReal() {
                                 id="current_password"
                                 name="current_password"
                                 autoComplete="current-password"
-                                required
                             />
                         </Field>
                         <Button

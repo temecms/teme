@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import BringSiteController from '@/actions/App/Http/Admin/Auth/BringSiteController';
 import { AuthLink, AuthPage } from '@/components/patterns/auth-page';
@@ -27,9 +28,11 @@ type Backup = {
 export default function CheckBackup({
     backups,
     promotion = false,
+    chosen = 'copy',
 }: {
     backups: Backup[];
     promotion?: boolean;
+    chosen?: 'copy' | 'real';
 }) {
     const [selected, setSelected] = useState(backups[0].id);
     const backup = backups.find(({ id }) => id === selected) ?? backups[0];
@@ -119,7 +122,7 @@ export default function CheckBackup({
                                 </legend>
                                 <RadioGroup
                                     name="site_role"
-                                    defaultValue="copy"
+                                    defaultValue={chosen}
                                     className="gap-2"
                                 >
                                     <RadioGroupCard
@@ -152,7 +155,7 @@ export default function CheckBackup({
                             data-test="bring-this-site"
                         >
                             {promotion
-                                ? __('Make this the real site')
+                                ? __('Bring the newest backup')
                                 : __('Bring this site here')}
                         </Button>
                     </>

@@ -1,4 +1,5 @@
-import { Form, Head, router, setLayoutProps } from '@inertiajs/react';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';

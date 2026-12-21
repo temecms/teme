@@ -117,7 +117,7 @@ it('names the site’s shortest password under the field, counts while typing an
         }
         JS))->toBeTrue();
 
-    // The browser's own check refuses the submit, so no request is made.
+    // The field knows it is too short; the server says so under it if it is sent (issue 508).
     expect($page->script('() => document.querySelector("#password").validity.valid'))->toBeFalse()
         ->and($page->script('() => document.querySelector("#password").validationMessage'))->toBe('At least 8 characters.');
 
@@ -174,7 +174,17 @@ it('shows the S3 fields after the backup choice at phone and computer width', fu
         ->assertSee('Storage address')
         ->assertSee('Recovery key')
         ->assertDontSee('Kind of storage')
-        ->assertDontSee('SFTP');
+        ->assertDontSee('SFTP')
+        ->assertSee('https:// is added for you.')
+        ->assertSee('How to find each one')
+        // The browser's own bubbles don't speak for Teme here (issues 1247, 1248).
+        ->assertScript('document.querySelector(\'form\').noValidate === true')
+        ->assertScript('document.querySelectorAll(\'form [required], form input[type="url"]\').length === 0');
+
+    if ($width >= 1440) {
+        // The whole form fits a computer screen without scrolling (issue 1248).
+        $page->assertScript('document.scrollingElement.scrollHeight <= window.innerHeight');
+    }
 })->with([[390, 844], [1440, 900]]);
 
 /** Opens the backup choice in the browser, then records backups found at a storage, as Find my backups would, for the move it made. */
@@ -209,7 +219,10 @@ it('shows what the chosen backup holds, starts as a copy, and follows the move o
         ->click('[data-test="bring-this-site"]');
 
     ($this->seen)($page, 'Bringing your site here');
-    $page->assertSee('Check the backup')
+    $page->assertSee('Step 1 of 5')
+        ->assertSeeIn('[data-test="move-role"]', 'As a copy')
+        ->assertScript('document.querySelectorAll(\'[data-test="move-steps"] li\').length === 5')
+        ->assertSee('Check the backup')
         ->assertSee('Install the theme and plugins')
         ->assertSee('Come back to this address to see how it’s going.');
 

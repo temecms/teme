@@ -169,3 +169,21 @@ it('puts a typed separator back on Discard on Search and social, and a later Sav
     expect(TitlesAndListing::separator())->toBe($before)
         ->and(WholeSite::discouraged())->toBeTrue();
 });
+
+it('answers a number below its minimum with Teme’s line under the field, never the browser’s bubble (issue 508)', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/people');
+    cmWaitUntil($page, 'document.querySelector("#field-password_min_length") !== null');
+
+    expect($page->script('() => document.querySelector("#field-password_min_length").form.noValidate'))->toBeTrue();
+
+    $page->type('#field-password_min_length', '0')->click('[data-test="settings-save"]');
+    shellSettled($page, '[data-slot="dialog-content"]');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+
+    // The server's answer sits under the field, in Teme's words.
+    cmWaitUntil($page, 'document.querySelector("#field-password_min_length").getAttribute("aria-invalid") === "true"');
+    $line = $page->script('() => document.getElementById(document.querySelector("#field-password_min_length").getAttribute("aria-describedby").split(" ").pop()).textContent');
+
+    expect($line)->toBe('The Shortest password field must be at least 1.')
+        ->and(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(1);
+});

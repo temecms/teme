@@ -1,11 +1,5 @@
-import {
-    Form,
-    Head,
-    Link,
-    router,
-    setLayoutProps,
-    usePage,
-} from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, usePage } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import NavigationController from '@/actions/App/Http/Admin/NavigationController';
@@ -385,6 +379,7 @@ export default function NavigationEdit({
                 )}
 
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         save();

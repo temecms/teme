@@ -167,6 +167,7 @@ export function PanelActionForm({
 
     return (
         <form
+            noValidate
             className="grid gap-3"
             data-test={`panel-action-${action.id}`}
             onSubmit={(event) => {

@@ -1,4 +1,5 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import InboxController from '@/actions/App/Http/Admin/InboxController';
 import { InboxList } from '@/components/inbox/inbox-list';
 import { Pager } from '@/components/list/pager';

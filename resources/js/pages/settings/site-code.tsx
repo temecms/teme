@@ -1,5 +1,6 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Form, Head, router, setLayoutProps } from '@inertiajs/react';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { ChevronRightIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';

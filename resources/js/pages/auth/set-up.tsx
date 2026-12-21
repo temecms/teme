@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import FirstRunController from '@/actions/App/Http/Admin/Auth/FirstRunController';
 import PasswordInput from '@/components/password-input';

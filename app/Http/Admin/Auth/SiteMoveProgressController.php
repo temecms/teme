@@ -40,6 +40,7 @@ final class SiteMoveProgressController extends Controller
             'step' => $record['step'],
             'message' => $record['message'] ?? null,
             'copy' => $record['copy'],
+            'summary' => is_array($record['summary'] ?? null) && $record['summary'] !== [] ? $record['summary'] : null,
         ];
 
         if ($request->wantsJson()) {

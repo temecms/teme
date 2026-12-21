@@ -1,11 +1,5 @@
-import {
-    Form,
-    Head,
-    Link,
-    router,
-    setLayoutProps,
-    usePoll,
-} from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, usePoll } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
 import JobsController from '@/actions/App/Http/Admin/Tools/JobsController';

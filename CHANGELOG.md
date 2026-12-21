@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.0.2] — 2026-12-21
+
+Bringing a site, made clearer after the first real move, and Teme's own words for every form's problems.
+
+### Added
+
+- **Use this copy as the real site.** On a copy brought from a backup, the banner offers **Use this copy as the real site**. It asks for your password, says what starts (email, the schedule and search engines) and that nothing on the site changes, then makes the copy the real site as it is, with no second restore. Use it when nothing was written on the old site since. Afterwards, set backups up in **Tools › Backups**, in a folder of their own (#1251).
+
+### Changed
+
+- **Make this the real site is now Bring the newest backup**, which says what it does: it brings the old site's newest backup over the copy, with anything written there since (#1251).
+- **Find your backup fits the screen and says where each value is.** The fields sit in two columns, each with a line saying what goes in it, and the page links to a new guide section, **Where to find each value**. While Teme looks, the page says so (#1248, #1249).
+- **The progress page follows the approved design.** It says whether the site is coming as a copy or as the real site, gives the step and a bar, and lists each step with what the backup holds (#1250).
+
+### Fixed
+
+- **The storage address works as providers show it.** `https://` is added for you, instead of the address being refused (#1247).
+- **A stopped move keeps your choice.** After changing the storage details, **Is this the one?** keeps "The real site, from now on" if you chose it, instead of going back to a copy (#1246).
+- **No more browser bubbles.** Every admin form shows a field's problem as Teme's line under the field, in the admin's language, never the browser's own bubble. After a save with a problem, the cursor goes to the first field to fix. A setting's problem names it by its label (#508).
+
 ## [2.0.1] — 2026-12-21
 
 Passwords of any length, and plugins that appear as soon as they're installed.

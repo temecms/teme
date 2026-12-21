@@ -1,4 +1,5 @@
-import { Form, Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Admin/Account/ProfileController';

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import RevisionController from '@/actions/App/Http/Admin/Contents/RevisionController';
 import { ConfirmAction } from '@/components/confirm-action';
 import { Button } from '@/components/ui/button';

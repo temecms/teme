@@ -290,7 +290,7 @@ it('shows the validation errors of a carried-on save, clears the notice, and wri
     calmReroute($page, null);
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="connection-notice"]\') === null');
-    cmWaitUntil($page, 'document.body.innerText.includes("site title field is required")');
+    cmWaitUntil($page, 'document.body.innerText.includes("The Site title field is required.")');
 
     expect(calmSiteTitle())->toBeNull();
     $page->assertScript('document.querySelector("#field-site_title").value.trim() === ""');

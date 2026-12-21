@@ -506,6 +506,7 @@ function SaveBarDemo() {
 
     return (
         <form
+            noValidate
             className="grid max-w-md gap-4"
             onSubmit={(event) => event.preventDefault()}
         >

@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import type { Editor } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
 import {
@@ -542,6 +543,7 @@ function ActionBar({
 
             {pending !== null && canPublish && returning && (
                 <form
+                    noValidate
                     className="grid gap-2"
                     onSubmit={(event) => {
                         event.preventDefault();

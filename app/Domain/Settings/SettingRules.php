@@ -120,6 +120,8 @@ final class SettingRules
     public static function validateValues(SettingsGroup $group, array $values, array $problems = []): void
     {
         $rules = [];
+        // Each problem names the field by its label, never by its key (issue 508).
+        $names = [];
 
         foreach ($values as $key => $value) {
             $setting = $group->setting((string) $key);
@@ -130,6 +132,7 @@ final class SettingRules
                 $problems["values.{$key}"] = 'Secrets are submitted separately.';
             } else {
                 $rules["values.{$key}"] = self::for($setting);
+                $names["values.{$key}"] = (string) __($setting->label);
 
                 if ($setting->type === SettingType::MultiSelect) {
                     $rules["values.{$key}.*"] = ['nullable', Rule::in(array_keys($setting->options))];
@@ -145,6 +148,7 @@ final class SettingRules
 
                     foreach ($setting->fields as $field) {
                         $rules["values.{$key}.*.{$field->key}"] = self::for($field);
+                        $names["values.{$key}.*.{$field->key}"] = (string) __($field->label);
 
                         if ($field->type === SettingType::MultiSelect) {
                             $rules["values.{$key}.*.{$field->key}.*"] = ['nullable', Rule::in(array_keys($field->options))];
@@ -154,7 +158,7 @@ final class SettingRules
             }
         }
 
-        Validator::make(['values' => $values], $rules)
+        Validator::make(['values' => $values], $rules, attributes: $names)
             ->after(function (ValidatorInstance $validator) use ($problems): void {
                 foreach ($problems as $field => $message) {
                     $validator->errors()->add($field, $message);

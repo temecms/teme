@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import PasswordInput from '@/components/password-input';
 import { AuthLink, AuthPage } from '@/components/patterns/auth-page';
 import { Button } from '@/components/ui/button';

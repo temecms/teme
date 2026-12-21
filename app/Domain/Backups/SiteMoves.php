@@ -213,6 +213,8 @@ final class SiteMoves
                         'step' => 0,
                         'message' => null,
                         'location' => array_intersect_key($source, array_flip(['endpoint', 'bucket', 'folder', 'region'])),
+                        // What the chosen backup holds, counts and names only, for the progress page's steps (issue 1250).
+                        'summary' => array_intersect_key($choice, array_flip(['content', 'files', 'bytes', 'people', 'theme', 'plugins'])),
                     ]);
                     $disk->put('moves/active', $id);
 

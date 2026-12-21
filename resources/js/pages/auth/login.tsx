@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import FirstRunController from '@/actions/App/Http/Admin/Auth/FirstRunController';
 import { SignInPaused } from '@/components/auth/sign-in-paused';

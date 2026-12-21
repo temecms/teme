@@ -75,6 +75,7 @@ enum SecurityEventType: string
     case PluginForgotten = 'plugin.forgotten';
     case PluginUninstalled = 'plugin.uninstalled';
     case SiteSetUp = 'site.set_up';
+    case SiteMadeReal = 'site.made_real';
 
     case ApiKeyCreated = 'api_key.created';
     case ApiKeyRevoked = 'api_key.revoked';

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { CheckIcon, LoaderCircle, TriangleAlertIcon } from 'lucide-react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { DataTable } from '@/components/list/data-table';
