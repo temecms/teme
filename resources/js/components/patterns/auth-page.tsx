@@ -18,8 +18,16 @@ type AuthPageProps = {
     notices?: ReactNode;
     /** Under the form: the other ways on, each an AuthLink, centered. */
     links?: ReactNode;
+    /** The card's width: 420px; 620px for a page with a list, such as a move's steps; 880px for a form in two columns. */
+    width?: 'default' | 'mid' | 'wide';
     children: ReactNode;
 };
+
+const WIDTHS = {
+    default: 'max-w-105',
+    mid: 'max-w-155',
+    wide: 'max-w-220',
+} as const;
 
 /**
  * The one card every page before the admin draws
@@ -36,6 +44,7 @@ export function AuthPage({
     icon,
     notices,
     links,
+    width = 'default',
     children,
 }: AuthPageProps) {
     return (
@@ -44,7 +53,10 @@ export function AuthPage({
             <main className="bg-page flex min-h-svh flex-col items-center gap-6 px-4 pt-5 pb-8 sm:justify-center sm:py-8">
                 <div
                     data-slot="auth-card"
-                    className="bg-surface shadow-float grid w-full max-w-105 gap-5 rounded-xl p-5 sm:p-8"
+                    className={cn(
+                        'bg-surface shadow-float grid w-full gap-5 rounded-xl p-5 sm:p-8',
+                        WIDTHS[width],
+                    )}
                 >
                     <SignInBrand teme={brand === 'teme'} />
                     <div className="grid justify-items-start gap-1">

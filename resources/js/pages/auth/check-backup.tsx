@@ -27,9 +27,11 @@ type Backup = {
 export default function CheckBackup({
     backups,
     promotion = false,
+    chosen = 'copy',
 }: {
     backups: Backup[];
     promotion?: boolean;
+    chosen?: 'copy' | 'real';
 }) {
     const [selected, setSelected] = useState(backups[0].id);
     const backup = backups.find(({ id }) => id === selected) ?? backups[0];
@@ -119,7 +121,7 @@ export default function CheckBackup({
                                 </legend>
                                 <RadioGroup
                                     name="site_role"
-                                    defaultValue="copy"
+                                    defaultValue={chosen}
                                     className="gap-2"
                                 >
                                     <RadioGroupCard
