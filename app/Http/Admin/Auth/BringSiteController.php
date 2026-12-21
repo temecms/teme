@@ -55,7 +55,12 @@ final class BringSiteController extends Controller
 
         return $backups === []
             ? Inertia::render('auth/find-backup', ['location' => $record['location'] ?? [], 'retry' => $retry])
-            : Inertia::render('auth/check-backup', ['backups' => $this->moves->isPromotion($id) ? array_slice($backups, 0, 1) : $backups, 'promotion' => $this->moves->isPromotion($id)]);
+            : Inertia::render('auth/check-backup', [
+                'backups' => $this->moves->isPromotion($id) ? array_slice($backups, 0, 1) : $backups,
+                'promotion' => $this->moves->isPromotion($id),
+                // A move that stopped keeps what the person chose for it; a new one starts as a copy (issue 1246).
+                'chosen' => is_bool($record['copy'] ?? null) ? ($record['copy'] ? 'copy' : 'real') : 'copy',
+            ]);
     }
 
     public function find(Request $request, FindSiteBackups $find): RedirectResponse
@@ -72,6 +77,14 @@ final class BringSiteController extends Controller
         }
 
         $this->countAttempts($id, (string) $request->ip());
+
+        // Providers show their address without https://, as s3.us-west-004.backblazeb2.com; it is added here (issue 1247).
+        $endpoint = trim((string) $request->input('endpoint', ''));
+
+        if ($endpoint !== '' && preg_match('#^[a-z][a-z0-9+.-]*://#i', $endpoint) !== 1) {
+            $request->merge(['endpoint' => 'https://'.$endpoint]);
+        }
+
         /** @var array<string, string|null> $source */
         $source = $request->validate([
             'endpoint' => ['required', 'string', 'max:500'],

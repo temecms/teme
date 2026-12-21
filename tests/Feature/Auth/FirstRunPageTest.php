@@ -405,7 +405,7 @@ it('queues the selected move once and gives progress to its token holder during 
     try {
         $this->withCredentials()->getJson('/admin/setup/bring/progress')
             ->assertOk()
-            ->assertExactJson(['state' => 'queued', 'step' => 0, 'message' => null, 'copy' => true]);
+            ->assertExactJson(['state' => 'queued', 'step' => 0, 'message' => null, 'copy' => true, 'summary' => null]);
 
         $this->withCookie('teme_move', 'wrong')->getJson('/admin/setup/bring/progress')->assertNotFound();
     } finally {
@@ -454,4 +454,54 @@ it('clears the keys on failure and retries with the backup and site role it save
 
     Queue::assertPushed(BringSiteJob::class, 1);
     expect($moves->read($id))->toMatchArray(['state' => 'queued', 'backup' => 'chosen', 'copy' => true]);
+});
+
+it('takes the storage address as providers show it, adding https:// (issue 1247)', function (): void {
+    config(['teme.backups.restic' => PHP_BINARY]);
+    $commands = [];
+    Process::fake(function (PendingProcess $process) use (&$commands) {
+        $commands[] = implode(' ', $process->command).' '.implode(' ', array_values($process->environment ?? []));
+
+        return Process::result(exitCode: 10);
+    });
+
+    $token = $this->post(route('first-run.store'), [
+        'code' => app(SetupCode::class)->forThisSite(),
+        'setup_choice' => 'bring',
+    ])->getCookie('teme_move')->getValue();
+
+    $this->withCookie('teme_move', $token)
+        ->from('/admin/setup/bring')
+        ->post('/admin/setup/bring', [...frStorage(), 'endpoint' => 's3.us-west-004.backblazeb2.com'])
+        ->assertSessionHasErrors(['place' => 'The storage answered, but there’s no Teme backup there. Check the bucket and the folder: on the old site, they’re under Tools › Backups.'])
+        ->assertSessionDoesntHaveErrors('endpoint');
+
+    expect(implode("\n", $commands))->toContain('https://s3.us-west-004.backblazeb2.com');
+});
+
+it('keeps the copy-or-real choice of a move that stopped, and says it on the progress page (issue 1246)', function (): void {
+    $moves = app(SiteMoves::class);
+    $token = $this->post(route('first-run.store'), [
+        'code' => app(SetupCode::class)->forThisSite(),
+        'setup_choice' => 'bring',
+    ])->getCookie('teme_move')->getValue();
+    $id = (string) $moves->authorizedId($token);
+    $found = [['id' => 'newest', 'made_at' => now()->toIso8601String(), 'problems' => [], 'content' => 150, 'files' => 1240, 'bytes' => 671088640, 'people' => 9, 'theme' => 'skin', 'plugins' => ['acme/links'], 'missing' => [], 'saved_keys' => true]];
+    $moves->saveDiscovery($id, [...frStorage(), 'access_key_id' => 'i'], $found);
+    $moves->queue($id, 'newest', false);
+
+    $this->withCredentials()->withCookie('teme_move', $token)
+        ->getJson('/admin/setup/bring/progress')
+        ->assertOk()
+        ->assertJsonPath('copy', false)
+        ->assertJsonPath('summary.content', 150)
+        ->assertJsonPath('summary.people', 9)
+        ->assertJsonMissingPath('summary.access_key_id');
+
+    $moves->finish($id, false, 'The storage stopped answering.', null);
+    $moves->saveDiscovery($id, [...frStorage(), 'access_key_id' => 'i'], $found);
+
+    $this->withCookie('teme_move', $token)
+        ->get('/admin/setup/bring?review=1')
+        ->assertInertia(fn (Assert $page) => $page->component('auth/check-backup')->where('chosen', 'real'));
 });
