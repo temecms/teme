@@ -90,8 +90,9 @@ it('makes no request when the check is switched off', function (): void {
     Http::assertNothingSent();
 });
 
-it('refuses a password that is too short without asking the breach service', function (): void {
+it('refuses a password shorter than a site’s chosen length without asking the breach service', function (): void {
     Http::fake();
+    securitySettings(['password_min_length' => 8]);
 
     expect(passwordPasses('short'))->toBeFalse();
 
@@ -110,4 +111,10 @@ it('gives the breach service a few seconds at most, so an unreachable one cannot
     expect(passwordPasses('a-perfectly-long-passphrase-here'))->toBeTrue()
         ->and($timeouts)->toHaveCount(1)
         ->and($timeouts[0])->toBeGreaterThan(0)->toBeLessThanOrEqual(5);
+});
+
+it('takes a password of any length when the site sets none, the default since 2.0.1 (issue 1239)', function (): void {
+    securitySettings(['password_check_breached' => false]);
+
+    expect(passwordPasses('ab'))->toBeTrue();
 });

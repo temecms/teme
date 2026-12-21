@@ -97,6 +97,7 @@ it('leads from the sign-in page to the setup page, makes the first administrator
 });
 
 it('names the site’s shortest password under the field, counts while typing and stops a short password before it is sent', function (): void {
+    cmSettings(['password_min_length' => 8], 'security');
     $page = visit('/admin/setup');
     ($this->seen)($page, 'Set up your site');
 
@@ -242,3 +243,12 @@ it('passes axe on Find your backup and Is this the one?, with nothing small, in 
         ->and(cmAxeViolations($page))->toBe([])
         ->and(cmSmallTargets($page)['small'])->toBe([]);
 })->with(['light', 'dark']);
+
+it('says nothing of length on the setup page while the site sets no shortest password, the default since 2.0.1 (issue 1239)', function (): void {
+    $page = visit('/admin/setup');
+    ($this->seen)($page, 'Set up your site');
+    $page->type('password', 'ab');
+
+    expect($page->script('() => document.body.innerText.includes("At least")'))->toBeFalse()
+        ->and($page->script('() => document.querySelector("#password").validity.valid'))->toBeTrue();
+});

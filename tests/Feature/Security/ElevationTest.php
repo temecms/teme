@@ -121,7 +121,7 @@ it('sends an unconfirmed security-settings change to password confirmation and w
         ->put('/admin/settings/security', ['values' => ['password_min_length' => 20], 'expected_version' => 0])
         ->assertRedirect(route('password.confirm'));
 
-    expect(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(8)
+    expect(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(1)
         ->and(session('url.intended'))->toEndWith('/admin/settings/security');
 });
 

@@ -57,7 +57,7 @@ WordPress's three formats are checked against the password with the spaces aroun
 
 ## Passwords
 
-- The minimum length is `security.password_min_length`, default **8** since 2.0.1 (it was 15 before, #1239). A site sets 8 to 64; NIST asks for 15 where a password is the only factor, so a site without two-factor sign-in may want more. The maximum is 256. There are no composition rules and no expiry (NIST SP 800-63B §3.1.1.2).
+- The minimum length is `security.password_min_length`, default **1**, any length, since 2.0.1 (it was 15 before, #1239). A site sets 1 to 64; NIST asks for 15 where a password is the only factor, so a site without two-factor sign-in may want more. A warning for a short password, with a tick to use it anyway, is #1241. The maximum is 256. There are no composition rules and no expiry (NIST SP 800-63B §3.1.1.2).
 - **Breached-password check.** When `security.password_check_breached` is on, a new password is checked against Have I Been Pwned by k-anonymity range query.
   - Only the first five characters of the SHA-1 hash leave the server.
   - The request times out after **3 seconds**.
@@ -195,7 +195,7 @@ Group `security`, which is `sensitive`, so every change needs elevation. Its abi
 
 | Key | Type | Default | Range |
 |---|---|---|---|
-| `password_min_length` | number | 8 | 8–64 |
+| `password_min_length` | number | 1 | 1–64 |
 | `password_check_breached` | boolean | true | |
 | `login_attempts_per_account_ip` | number | 5 | 1–100 |
 | `login_attempts_per_ip` | number | 50 | 1–10000 |
