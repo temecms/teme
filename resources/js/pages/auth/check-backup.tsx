@@ -154,7 +154,7 @@ export default function CheckBackup({
                             data-test="bring-this-site"
                         >
                             {promotion
-                                ? __('Make this the real site')
+                                ? __('Bring the newest backup')
                                 : __('Bring this site here')}
                         </Button>
                     </>

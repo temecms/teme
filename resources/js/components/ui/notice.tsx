@@ -67,7 +67,7 @@ function Notice({
           {title && <p className="font-semibold">{title}</p>}
           <div className="min-w-0">{children}</div>
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="max-w-full shrink-0">{action}</div>}
       </div>
       {onDismiss && (
         <Button

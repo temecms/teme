@@ -33,10 +33,12 @@ Finding the backups opens the storage and reads its list, which can take a minut
 
 ## Make a copy the real site
 
-When you’re ready to switch over, stop writing on the old site and use **Tools › Backups › Back up now** there. On the copy’s dashboard, choose **Make this the real site** and confirm your password. Enter the S3 details and recovery key again.
+A copy’s dashboard offers two ways to make it the real site. Both are for people who manage backups, and both ask for your password again.
 
-Teme restores the newest backup over the copy. The restore replaces everything you wrote or changed on the copy, and anything written on the old site after the backup stays behind.
+**Use this copy as the real site** keeps the copy as it is. Email, the publishing schedule and search engines start, and nothing on the site changes. Choose it when nothing was written on the old site since the copy was brought. Then set backups up in **Tools › Backups**, in a folder of its own, so the two servers never back up into one place.
 
-Afterwards the new server takes over the backups and the publishing schedule. Point your domain here and keep the old site for a week before switching it off.
+**Bring the newest backup** brings anything written on the old site since. Stop writing on the old site and use **Tools › Backups › Back up now** there. On the copy’s dashboard, choose **Bring the newest backup** and enter the S3 details and recovery key again. Teme restores the newest backup over the copy. The restore replaces everything you wrote or changed on the copy, and anything written on the old site after the backup stays behind.
+
+Either way, point your domain here afterwards and keep the old site for a week before switching it off.
 
 See [Restore and moving](restore-and-moving.md) for the terminal route and more about moving domains.

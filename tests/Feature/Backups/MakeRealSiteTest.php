@@ -7,6 +7,7 @@ use App\Domain\Site\SiteCopy;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -76,4 +77,41 @@ it('opens a move for the real site with the right password, and offers only the 
 
     // Always the real site, whatever was asked.
     expect($moves->read($id)['copy'])->toBeFalse();
+});
+
+// "Use this copy as the real site" (issue 1251): the copy becomes the real
+// site as it is, with no second move, when nothing was written on the old
+// site since.
+
+it('uses the copy as the real site in place, with the password asked again', function (): void {
+    cmSettings([SiteCopy::KEY => true], SiteCopy::GROUP);
+
+    $this->actingAs($this->admin)->post(route('site-promotion.use-copy'), ['current_password' => 'correct horse battery'])
+        ->assertRedirect(route('tools.backups.index'));
+
+    expect(SiteCopy::active())->toBeFalse()
+        ->and(DB::table('security_events')->where('type', 'site.made_real')->where('user_id', $this->admin->id)->count())->toBe(1)
+        ->and(Storage::disk('local')->files('moves'))->toBe([]);
+
+    // Only once: the site isn't a copy any more.
+    $this->actingAs($this->admin)->post(route('site-promotion.use-copy'), ['current_password' => 'correct horse battery'])->assertForbidden();
+});
+
+it('keeps the copy when the password is wrong', function (): void {
+    cmSettings([SiteCopy::KEY => true], SiteCopy::GROUP);
+
+    $this->actingAs($this->admin)->post(route('site-promotion.use-copy'), ['current_password' => 'wrong'])
+        ->assertSessionHasErrors(['current_password' => 'That password isn’t right.']);
+
+    expect(SiteCopy::active())->toBeTrue()
+        ->and(DB::table('security_events')->where('type', 'site.made_real')->count())->toBe(0);
+});
+
+it('keeps the copy for someone who doesn’t manage backups', function (): void {
+    cmSettings([SiteCopy::KEY => true], SiteCopy::GROUP);
+
+    $this->actingAs($this->editor)->post(route('site-promotion.use-copy'), ['current_password' => 'password'])->assertForbidden();
+
+    expect(SiteCopy::active())->toBeTrue()
+        ->and(DB::table('security_events')->where('type', 'site.made_real')->count())->toBe(0);
 });

@@ -171,6 +171,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         ->middleware('can:backups.manage')->name('site-promotion.show');
     Route::post('tools/backups/make-this-the-real-site', [PromoteSiteController::class, 'start'])
         ->middleware(['can:backups.manage', 'throttle:5,1'])->name('site-promotion.start');
+    Route::post('tools/backups/use-this-copy', [PromoteSiteController::class, 'useCopy'])
+        ->middleware(['can:backups.manage', 'throttle:5,1'])->name('site-promotion.use-copy');
 
     // Reachable while unverified, so someone who changed their address can
     // re-send the verification link.
