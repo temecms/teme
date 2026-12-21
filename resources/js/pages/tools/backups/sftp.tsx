@@ -1,4 +1,5 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Clock, Copy, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import SftpStepController from '@/actions/App/Http/Admin/Tools/Backups/SftpStepController';

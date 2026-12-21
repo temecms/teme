@@ -1,4 +1,5 @@
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { FileText, LayoutDashboard, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ContentListController from '@/actions/App/Http/Admin/Contents/ContentListController';

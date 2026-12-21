@@ -336,6 +336,7 @@ function CardFields({
 
     return (
         <form
+            noValidate
             ref={form}
             className="grid gap-4"
             onSubmit={(event: FormEvent) => event.preventDefault()}

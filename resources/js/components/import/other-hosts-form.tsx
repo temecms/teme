@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import ImportSourceController from '@/actions/App/Http/Admin/Tools/Import/ImportSourceController';
 import { Button } from '@/components/ui/button';

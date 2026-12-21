@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { ChevronDown } from 'lucide-react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import ImportSourceController from '@/actions/App/Http/Admin/Tools/Import/ImportSourceController';

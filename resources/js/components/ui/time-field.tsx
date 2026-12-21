@@ -335,7 +335,7 @@ export function TimeField({
                         aria-valuenow={valueOf(part) ?? undefined}
                         aria-valuetext={shown(part) || undefined}
                         aria-invalid={invalid || undefined}
-                        // An empty part of a required time asks with the browser's own words.
+                        // An empty part of a required time is marked, so Teme's Form puts the cursor there.
                         required={required && shown(part) === ''}
                         data-part={part}
                         placeholder={

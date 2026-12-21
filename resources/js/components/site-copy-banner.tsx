@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import PromoteSiteController from '@/actions/App/Http/Admin/Tools/Backups/PromoteSiteController';
 import PasswordInput from '@/components/password-input';

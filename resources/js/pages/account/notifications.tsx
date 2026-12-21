@@ -1,4 +1,5 @@
-import { Form, Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Lock } from 'lucide-react';
 import NotificationsController from '@/actions/App/Http/Admin/Account/NotificationsController';
 import InputError from '@/components/input-error';

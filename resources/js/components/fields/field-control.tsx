@@ -29,6 +29,8 @@ type Props = {
     disabled?: boolean;
     /** A select's chosen value, told as it is chosen, for a form that keeps it without waiting on the control's hidden input. */
     onSelect?: (value: string) => void;
+    /** The server found a problem with this value, which SettingsField draws under it. */
+    invalid?: boolean;
 };
 
 export function FieldControl({
@@ -39,6 +41,7 @@ export function FieldControl({
     media,
     disabled,
     onSelect,
+    invalid,
 }: Props) {
     const id = `field-${field.key}`;
     // SettingsField draws the hint and the error under these ids.
@@ -54,6 +57,7 @@ export function FieldControl({
                 <textarea
                     id={id}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     name={name}
                     defaultValue={text}
                     required={field.required}
@@ -70,6 +74,7 @@ export function FieldControl({
                     id={id}
                     aria-label={field.label}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     name={name}
                     defaultValue={text}
                     required={field.required}
@@ -82,6 +87,7 @@ export function FieldControl({
                     <Input
                         id={id}
                         aria-describedby={describedBy}
+                        aria-invalid={invalid || undefined}
                         type="number"
                         name={name}
                         defaultValue={text}
@@ -113,6 +119,7 @@ export function FieldControl({
                     <Switch
                         id={id}
                         aria-describedby={describedBy}
+                        aria-invalid={invalid || undefined}
                         name={name}
                         value="1"
                         defaultChecked={value === true}
@@ -129,6 +136,7 @@ export function FieldControl({
                 <SelectField
                     id={id}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     name={name}
                     options={choices}
                     defaultValue={text}
@@ -197,6 +205,7 @@ export function FieldControl({
                 <SelectField
                     id={id}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     name={name}
                     options={choices}
                     emptyLabel={
@@ -237,6 +246,7 @@ export function FieldControl({
                 <textarea
                     id={id}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     name={name}
                     defaultValue={
                         Array.isArray(value)
@@ -291,6 +301,7 @@ export function FieldControl({
                 <SelectField
                     id={id}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     name={name}
                     options={people}
                     emptyLabel="Choose a person"
@@ -328,6 +339,7 @@ export function FieldControl({
                 <Input
                     id={id}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
                     type={
                         field.type === 'email'
                             ? 'email'

@@ -1,4 +1,5 @@
-import { Form, Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ManagementApiController from '@/actions/App/Http/Admin/Settings/ManagementApiController';
@@ -333,7 +334,7 @@ function CreateKeyDialog({
                         </DialogFooter>
                     </div>
                 ) : (
-                    <form className="grid gap-4" onSubmit={submit}>
+                    <form noValidate className="grid gap-4" onSubmit={submit}>
                         <Field
                             htmlFor="api-key-name"
                             label={__('Name')}

@@ -1,5 +1,6 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Form, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';

@@ -1,4 +1,5 @@
-import { Form, Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import NavigationController from '@/actions/App/Http/Admin/NavigationController';

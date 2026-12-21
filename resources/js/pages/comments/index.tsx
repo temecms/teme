@@ -491,6 +491,7 @@ export default function CommentsIndex(page: CommentsIndexPage) {
                 active={active}
                 search={
                     <form
+                        noValidate
                         role="search"
                         className="flex w-full items-center gap-2 sm:w-auto"
                         onSubmit={(event) => {

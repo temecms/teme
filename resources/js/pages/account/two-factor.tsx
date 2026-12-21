@@ -1,4 +1,5 @@
-import { Form, Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { Copy, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';

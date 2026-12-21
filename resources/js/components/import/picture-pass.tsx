@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/status-pill';

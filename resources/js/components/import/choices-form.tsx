@@ -1,5 +1,5 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Form } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import InputError from '@/components/input-error';

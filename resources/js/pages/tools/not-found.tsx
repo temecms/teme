@@ -1,5 +1,6 @@
 import { CircleCheck } from 'lucide-react';
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useState } from 'react';
 import RedirectController from '@/actions/App/Http/Admin/Tools/RedirectController';
 import { DataTable } from '@/components/list/data-table';

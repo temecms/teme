@@ -1,11 +1,6 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import {
-    Deferred,
-    Form,
-    Head,
-    setLayoutProps,
-    usePoll,
-} from '@inertiajs/react';
+import { Deferred, Head, setLayoutProps, usePoll } from '@inertiajs/react';
+import { Form } from '@/components/form';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
 import { ChoicesForm } from '@/components/import/choices-form';

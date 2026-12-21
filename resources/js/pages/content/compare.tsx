@@ -228,6 +228,7 @@ export default function Compare({
             >
                 <div className="grid gap-4">
                     <form
+                        noValidate
                         className="flex flex-wrap items-end gap-3"
                         onSubmit={(event) => {
                             event.preventDefault();
