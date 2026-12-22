@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
-## [2.1.0] — 2026-12-23
+## [2.1.0] — 2026-12-22
 
 What plugins need to bring their own data and show clearer pages: plugin kit 1.25.0. Teme SEO 1.1.0, with a target keyword for each post, is built on it.
 
