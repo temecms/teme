@@ -58,25 +58,28 @@ On a branch `join/<version>` from the slice:
 
 1. Wait for every check on the join pull request to pass. GitHub's full run decides; rerun a flaky share once.
 2. **Only with the maintainer's word for this version,** merge it: `gh pr merge <n> --merge`.
-3. **Publish:** pushing the tag `v<version>` to `main`'s new commit starts everything. Either push the tag, or create the release, which creates the tag:
+3. **Publish by pushing the tag, and nothing else:**
    ```sh
-   php scripts/release-notes.php CHANGELOG.md <version> <each added migration file> > notes.md
-   gh release create v<version> --target <full commit of main> --title "Teme <version>" --notes-file notes.md
+   git fetch origin main
+   git tag v<version> <full commit of main>
+   git push origin v<version>
    ```
-   Strip a byte-order mark from `notes.md` if your editor adds one. The image workflow writes the same notes from the changelog and updates the release. Both start with the Teme and plugin kit versions.
+   Never create the release by hand. The image workflow creates it from the changelog, and only once the image is published. A release page that is public before its image offers every site an update that can't install (#1266).
 
 ### 3. What the tag starts
 
 - **image** (`.github/workflows/image.yml`): stops if any `@since next` is left, builds and publishes the Docker image, then writes the release notes from the changelog (with the migrations added since the previous tag) and creates or updates the GitHub release.
 - **contracts split** publishes `packages/teme-contracts` to its own repository using the kit’s version tag. A kit version already tagged stays as it was.
-- **Screenshots** (on the release being published): retakes the guides' pictures.
+- **Screenshots** retakes the guides' pictures. A release that a workflow creates doesn't start it, so run it by hand once the release is out: `gh workflow run screenshots.yml --ref v<version>`.
 - **The installers** (TemeCMS for Dokploy, TemeCMS for Stackstead): each has a scheduled "follow Teme's latest release" workflow that opens a pull request moving the installer to the new version; it merges itself when its checks pass.
 
 ### 4. After a release
 
 Check, and fix what isn't right:
 
-- `gh run list --branch v<version>`: **image** and **contracts split** succeeded (rerun a failed one once if the failure is the registry or the network).
+- `gh run list --branch v<version>`: **image** and **contracts split** succeeded (rerun a failed one once if the failure is the registry or the network). The image job tries a refused upload up to 30 times, then shows what Docker logged about it.
+- The image can be downloaded: `docker manifest inspect ghcr.io/temecms/teme:<version>`. Only then start the installers' follow workflows.
+- If the image can't be published, there is no release and nothing to undo: no site is offered the version. Fix the cause and release the next patch version.
 - Every issue the changelog names is closed.
 - The installers' follow-release pull requests merged.
 - Test sites are updated to the new version.
