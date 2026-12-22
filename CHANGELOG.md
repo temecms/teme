@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
-## [2.0.3] — 2026-12-22
+## [2.0.4] — 2026-12-22
 
-Five fixes: a People list that stays quick on a large site, side panels that fit a short window, and clearer words.
+A People list that stays quick on a large site, side panels that fit a short window, and clearer words.
 
 ### Fixed
 
@@ -13,6 +13,11 @@ Five fixes: a People list that stays quick on a large site, side panels that fit
 - **Plugin forms refuse impossible numbers and dates.** A number too large to store, a date in words such as "tomorrow", and a date that doesn't exist now show an error under the field (#428).
 - **The comment form's privacy line is right for signed-in people.** It no longer says their website is shown, since they're never asked for one (#1258).
 - **A plugin's card is described correctly in an article.** The description no longer says it's for a theme's regions (#1259).
+- **A release no longer appears before its image.** A new version's page is published only once its image is, so a site is never offered an update it can't install, and a refused upload is tried again (#1264, #1266).
+
+## [2.0.3] — 2026-12-22
+
+Never available: its image couldn't be published. Everything in it is in 2.0.4.
 
 ## [2.0.2] — 2026-12-21
 
