@@ -23,6 +23,12 @@ final readonly class ChangePasswordInput implements OperationInput
         public string $password,
         public string $passwordConfirmation,
         public ?string $actorId,
+        /**
+         * Whether the person ticked "Use this short password anyway".
+         *
+         * @since next
+         */
+        public bool $shortPasswordIsFine = false,
     ) {}
 
     public function actorId(): ?string

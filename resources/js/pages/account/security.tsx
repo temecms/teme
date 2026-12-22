@@ -1,6 +1,6 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import SecurityController from '@/actions/App/Http/Admin/Account/SecurityController';
 import { TwoFactorStatus } from '@/components/account/two-factor-status';
 import { FormPanel } from '@/components/patterns/form-page';
@@ -30,6 +30,7 @@ export default function Security({
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
     const minimum = passwordMinimum(passwordRules);
+    const [tickMissing, setTickMissing] = useState(false);
     const title = __('Security');
     const description = __('Your password and two-factor sign-in.');
 
@@ -101,6 +102,7 @@ export default function Security({
                                     autoComplete="new-password"
                                     passwordrules={passwordRules}
                                     minimum={minimum}
+                                    onShort={setTickMissing}
                                 />
                             </Field>
 
@@ -121,6 +123,7 @@ export default function Security({
                                 <Button
                                     type="submit"
                                     loading={processing}
+                                    disabled={tickMissing}
                                     data-test="update-password-button"
                                     aria-describedby="update-password-note"
                                 >

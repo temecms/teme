@@ -26,6 +26,12 @@ final readonly class SetUpSiteInput implements OperationInput
         public string $email,
         #[SensitiveParameter] public string $password,
         #[SensitiveParameter] public string $passwordConfirmation,
+        /**
+         * Whether the person ticked "Use this short password anyway".
+         *
+         * @since next
+         */
+        public bool $shortPasswordIsFine = false,
     ) {}
 
     /**

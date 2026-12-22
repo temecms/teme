@@ -33,6 +33,7 @@ final class ResetUserPassword implements ResetsUserPasswords
             token: (string) ($input['token'] ?? ''),
             password: (string) ($input['password'] ?? ''),
             passwordConfirmation: (string) ($input['password_confirmation'] ?? ''),
+            shortPasswordIsFine: filter_var($input['short_password'] ?? false, FILTER_VALIDATE_BOOLEAN),
         ));
     }
 }

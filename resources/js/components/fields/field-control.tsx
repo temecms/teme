@@ -90,7 +90,11 @@ export function FieldControl({
                         aria-invalid={invalid || undefined}
                         type="number"
                         name={name}
-                        defaultValue={text}
+                        // A number with an example reads 0 as empty: the example says what that means, such as "No minimum".
+                        defaultValue={
+                            field.example && Number(value) === 0 ? '' : text
+                        }
+                        placeholder={field.example ?? undefined}
                         required={field.required}
                         min={field.min ?? undefined}
                         max={field.max ?? undefined}
