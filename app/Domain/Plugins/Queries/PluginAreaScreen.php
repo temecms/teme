@@ -385,6 +385,43 @@ final readonly class PluginAreaScreen
     }
 
     /**
+     * What the address asks of the page's own tables, and nothing else it
+     * carries: text values, under the keys a table reads and the filters it
+     * declares. The page gets it back to build its links.
+     *
+     * @param  list<array<string, mixed>>  $blocks  as frame() gives them
+     *
+     * @return array<string, array{page?: string, search?: string, filters?: array<string, string>, sort?: string, direction?: string}>
+     */
+    public static function asks(array $blocks, mixed $given): array
+    {
+        $asks = [];
+
+        foreach ($blocks as $block) {
+            $id = (string) $block['id'];
+            $sent = is_array($given) ? ($given[$id] ?? null) : null;
+
+            if ($block['type'] !== 'table' || ! is_array($sent)) {
+                continue;
+            }
+
+            $ask = array_filter(array_intersect_key($sent, array_flip(['page', 'search', 'sort', 'direction'])), is_string(...));
+            $declared = array_column(is_array($block['filters'] ?? null) ? $block['filters'] : [], 'id');
+            $filters = is_array($sent['filters'] ?? null) ? array_filter(array_intersect_key($sent['filters'], array_flip($declared)), is_string(...)) : [];
+
+            if ($filters !== []) {
+                $ask['filters'] = $filters;
+            }
+
+            if ($ask !== []) {
+                $asks[$id] = $ask;
+            }
+        }
+
+        return $asks;
+    }
+
+    /**
      * What a table asks of the plugin, from the request, every value held
      * to the declaration: at most the declared rows a page, page 1,000 at
      * most, a search of 100 characters, declared filters and options, and a

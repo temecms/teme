@@ -67,15 +67,14 @@ final class PluginAreaController extends Controller
         [$from, $to] = $this->customRange($request, $periodId);
         $compares = $user === null ? true : $screen->compares($personId);
         $period = $screen->period($plugin, $frame['current']['id'], $personId, $periodId, $from, $to, $compares);
-        /** @var array<string, array<string, mixed>> $asks */
-        $asks = (array) $request->query('t', []);
+        $asks = PluginAreaScreen::asks($frame['blocks'], $request->query('t'));
         $data = [];
 
         foreach ($frame['blocks'] as $block) {
             $id = (string) $block['id'];
 
             if (in_array($block['type'], ['figures', 'chart', 'table'], true)) {
-                $ask = is_array($asks[$id] ?? null) ? $asks[$id] : [];
+                $ask = $asks[$id] ?? [];
                 // Each block in a group of its own, so each loads on its own (A6).
                 $data["block_{$id}"] = Inertia::defer(fn (): ?array => $screen->data($plugin, $frame['current']['id'], $id, $personId, $ask, $period['id'] ?? null, $from, $to, $compares), "block_{$id}");
             }
