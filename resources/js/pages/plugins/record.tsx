@@ -322,6 +322,16 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                             })}
                         </Link>
                     </Button>
+                    {props.editor !== null && (
+                        <Button asChild variant="neutral">
+                            <Link
+                                href={props.editor}
+                                data-test="record-open-editor"
+                            >
+                                {__('Open in the editor')}
+                            </Link>
+                        </Button>
+                    )}
                     {id !== null && deletable && (
                         <Button
                             type="button"

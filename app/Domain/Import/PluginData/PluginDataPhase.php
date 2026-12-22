@@ -118,7 +118,7 @@ final readonly class PluginDataPhase implements ListPhase
         $meta = is_array($item['meta'] ?? null) ? array_map(fn (mixed $values): array => is_array($values) ? array_values($values) : [$values], $item['meta']) : [];
 
         try {
-            $outcome = $importer->record(new WordPressRecord($kind, $id, $type, $fields, $meta), new RunScope($context, $this->map));
+            $outcome = $importer->record(new WordPressRecord($kind, $id, $type, $fields, $meta), new RunScope($context, $this->map, $code));
         } catch (Throwable $failure) {
             report($failure);
 

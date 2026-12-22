@@ -163,7 +163,7 @@ final readonly class PluginOptionsStep implements StepPhase
 
         try {
             $importer = $import->importer();
-            $scope = new RunScope($context, $this->map);
+            $scope = new RunScope($context, $this->map, $import->code);
 
             // An importer that reports its options gets a row in the run's report (issue 463).
             if ($importer instanceof ReportsOptions) {

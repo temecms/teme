@@ -48,9 +48,13 @@ A page draws its blocks in order:
 |---|---|---|
 | `figures` | A row of figures, each with its change | `items`, each an `id`, a `label` and a `format`: `number`, `percent` or `text`; one to eight a block |
 | `chart` | A line or bar chart, with a table of the same numbers for screen readers | `label`, `kind` (`line` or `bar`) and `series`, each an `id` and a `label` |
-| `table` | One record's rows, with search, filters, sorting, pages, a row menu and bulk actions | `record`, `columns` (`text`, `number`, `badge` or `link`, `sortable`), `search`, `filters`, `perPage` (up to 100), `rowActions`, `bulkActions` |
+| `table` | One record's rows, with search, filters, sorting, pages, a row menu and bulk actions | `record`, `columns` (`text`, `number`, `badge` or `link`, `sortable`), `search`, `filters`, `perPage` (up to 100), `rowActions`, `bulkActions`, and `add: false` for a report |
 | `actions` | Buttons that queue the jobs behind your declared actions | `actions`, ids from `contributes.actions` |
-| `notice` | One line of text | `text` and a `tone` |
+| `notice` | One line of text | `text`, a `tone`, and optionally `visibleWhen` |
+
+A page with a table offers **Add** for the first table's record. When nothing can be added, as in a report, give the table `"add": false`. Once every table listing a record says so, Teme draws no Add for it and refuses a new one from its address too.
+
+A notice's `visibleWhen` shows it only while your own settings hold the values it names, such as `{ "search_console": false }` for a line that asks people to connect. A setting may be given a list of values, any of which shows it. A secret can't be named.
 
 Each figures, chart and table block loads on its own, after the page, so one slow block never holds the others.
 
@@ -61,6 +65,8 @@ A `link` column shows an outside address: the cell is `Cell::link($text, $href)`
 ## The forms
 
 Each record has an `id`, a `label`, a `plural`, a `titleField` whose value heads its form, and up to eight `sections` of fields, at most 30 a section and 60 a form. A field has a `key`, a `type` and a `label`, and may have a `description`, `required`, `min`, `max`, `maxLength`, `options` and `default`, as settings do.
+
+When a record's rows are the site's own items, with their IDs as row IDs, give the record `"item": true`. Its form then has **Open in the editor**, for a person who may edit that item.
 
 The field types are the settings types `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `email`, `url` and `color`, and these:
 

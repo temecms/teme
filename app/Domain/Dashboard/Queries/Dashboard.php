@@ -353,7 +353,7 @@ final readonly class Dashboard
         foreach ($declared->blocks as $blockId) {
             $block = $declared->plugin->area->block($declared->page, $blockId);
 
-            if ($block === null) {
+            if ($block === null || (($block['type'] ?? null) === 'notice' && ! $this->areaScreen->noticeShows($declared->plugin, $block))) {
                 continue;
             }
 
