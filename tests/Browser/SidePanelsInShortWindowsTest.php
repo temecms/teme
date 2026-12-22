@@ -3,12 +3,18 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Plugins\Contributions\DeclaredSettings;
+use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
 use App\Domain\Taxonomy\Models\Term;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
 
@@ -122,4 +128,86 @@ it('keeps the category panel’s Save in view in a short window, its fields scro
         ->and($measured['saveBottom'])->toBeLessThanOrEqual($measured['height'])
         ->and($measured['labelLeft'])->toBe($measured['titleLeft'])
         ->and(Term::query()->find($this->rail->id)?->name)->toBe('Railways');
+});
+
+/** Whether a panel's last field, scrolled to, and its main button both sit inside the window, the button reached without scrolling. */
+function panelReached(mixed $page, string $fields, string $last, string $button): bool
+{
+    return (bool) $page->script(<<<JS
+        () => {
+            const inside = (element) => {
+                const box = element.getBoundingClientRect();
+
+                return box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
+            };
+            const button = document.querySelector('{$button}');
+            const before = inside(button);
+            const fields = document.querySelector('{$fields}');
+            fields.scrollTop = fields.scrollHeight;
+
+            return before && inside(button) && inside(document.querySelector('{$last}'));
+        }
+        JS);
+}
+
+it('reaches the language panel’s last field and its button in a short window (issue 1226)', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+    $page = cmNavigate(cmSignIn($admin)->resize(1280, 340), '/admin/settings/languages');
+    $page->click('[data-test="language-add"]');
+    shellSettled($page, '[data-test="language-sheet"]');
+
+    expect(panelReached($page, '[data-test="language-fields"]', '#language-shown', '[data-test="language-save"]'))->toBeTrue()
+        ->and($page->script('() => { const fields = document.querySelector("[data-test=language-fields]"); return fields.scrollHeight > fields.clientHeight; }'))->toBeTrue();
+});
+
+it('reaches the menu’s name and Rename in a short window (issue 1226)', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+    $menu = navCreate($admin, 'Main menu');
+    $page = cmNavigate(cmSignIn($admin)->resize(1280, 420), "/admin/navigation/{$menu->id}");
+    $page->click('text="Rename…"');
+    shellSettled($page, '[data-slot="sheet-content"]');
+
+    expect(panelReached($page, '[data-test="menu-rename-fields"]', '#menu-name', '[data-slot="sheet-footer"] button[type="submit"], [data-slot="sheet-footer"] button:last-child'))->toBeTrue();
+});
+
+it('reaches the end of a settings import’s preview and Apply in a short window (issue 1226)', function (): void {
+    app()->instance(Elevation::class, new OperatorElevation);
+    PluginFixtures::use('librarian');
+    PluginFixtures::installed(['tests/librarian' => 'librarian']);
+    $keys = array_map(fn (int $n): string => "word_{$n}", range(1, 20));
+    app(SettingsRegistry::class)->group(DeclaredSettings::group('librarian', 'Librarian', 'Reads.', '1.0.0', array_map(
+        fn (string $key): array => ['key' => $key, 'type' => 'text', 'label' => $key, 'description' => 'A word.'],
+        $keys,
+    )), 'tests/librarian');
+    $admin = User::factory()->create()->assignRole('administrator');
+    $file = json_encode(['teme' => '1.20.0', 'plugin' => 'librarian', 'version' => '1.0.0', 'settings' => array_fill_keys($keys, 'new'), 'leftOut' => []], JSON_THROW_ON_ERROR);
+
+    $page = cmNavigate(cmSignIn($admin)->resize(1280, 420), '/admin/settings/plugin.librarian');
+    $page->click('text="Import settings"');
+    shellSettled($page, '[data-test="settings-import-sheet"]');
+    $page->script('() => { const box = new DataTransfer(); box.items.add(new File(['.json_encode($file).'], "librarian-settings.json", { type: "application/json" })); const input = document.querySelector("[data-test=settings-import-file]"); input.files = box.files; input.dispatchEvent(new Event("change", { bubbles: true })); }');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"settings-import-preview\"]') !== null");
+    $reached = panelReached($page, '[data-test="settings-import-fields"]', '[data-test="settings-import-preview"] section:last-of-type', '[data-test="settings-import-apply"]');
+    PluginFixtures::forget();
+
+    expect($reached)->toBeTrue();
+});
+
+it('reaches the end of a file’s details in a short, narrow window (issue 1226)', function (): void {
+    Storage::fake('media');
+    Storage::fake('media-originals');
+    mediaUpload($this->editor, mediaJpeg(1200, 800), 'harbour.jpg');
+    $page = cmNavigate(cmSignIn($this->editor)->resize(800, 420), '/admin/media');
+    shellSettled($page->click('[role="option"]:has-text("harbour")'), '[data-slot="sheet-content"]');
+    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"] [data-test=\"media-trash\"]')?.disabled === false");
+
+    $page->assertScript(<<<'JS'
+        (() => {
+            const area = document.querySelector('[data-slot="sheet-content"] [data-slot="scroll-area"]');
+            area.scrollTop = area.scrollHeight;
+            const box = document.querySelector('[data-slot="sheet-content"] [data-test="media-trash"]').getBoundingClientRect();
+
+            return area.scrollHeight > area.clientHeight && box.top >= 0 && box.bottom <= window.innerHeight;
+        })()
+        JS, true);
 });
