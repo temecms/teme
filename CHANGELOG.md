@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.0.3] — 2026-12-22
+
+Five fixes: a People list that stays quick on a large site, side panels that fit a short window, and clearer words.
+
+### Fixed
+
+- **People comes in pages.** The list shows your own number of rows a page, set in your preferences, instead of loading everyone on every visit. After changing a role or suspending someone, you stay on the page you were on (#1210).
+- **More side panels fit a short window.** In Settings › Languages, a plugin's settings import and a menu's Rename panel, the fields scroll and the buttons stay in view at the bottom (#1226).
+- **Plugin forms refuse impossible numbers and dates.** A number too large to store, a date in words such as "tomorrow", and a date that doesn't exist now show an error under the field (#428).
+- **The comment form's privacy line is right for signed-in people.** It no longer says their website is shown, since they're never asked for one (#1258).
+- **A plugin's card is described correctly in an article.** The description no longer says it's for a theme's regions (#1259).
+
 ## [2.0.2] — 2026-12-21
 
 Bringing a site, made clearer after the first real move, and Teme's own words for every form's problems.
