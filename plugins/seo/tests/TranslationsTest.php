@@ -94,7 +94,7 @@ final class TranslationsTest extends SeoTestCase
     {
         if (is_array($value)) {
             foreach ($value as $inner => $child) {
-                $this->collect($child, is_string($inner) ? $inner : $key, $words, $key === 'options' && is_string($inner));
+                $this->collect($child, is_string($inner) ? $inner : $key, $words, $key === 'options' && is_string($inner) && ! array_key_exists('value', $value));
             }
 
             return;

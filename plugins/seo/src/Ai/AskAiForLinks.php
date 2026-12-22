@@ -66,7 +66,7 @@ final readonly class AskAiForLinks implements JobHandler
         }
 
         $shortlist = Shortlist::of($article->text, array_values(array_filter(
-            $this->index->linkTargets($itemId, $snapshot->item->language),
+            $this->index->linkTargets($itemId, $snapshot->item->language, $article->text),
             fn (array $target): bool => ! isset($skip[$target['id']]),
         )), self::SHORTLIST);
 
@@ -120,8 +120,8 @@ final readonly class AskAiForLinks implements JobHandler
             $why = is_string($link['why'] ?? null) ? trim($link['why']) : '';
             $made[$target['id']] = new Suggestion(
                 self::PREFIX.$target['id'],
-                SuggestLinks::shorten(__('Link “:phrase”', ['phrase' => $place['phrase']]), 120),
-                SuggestLinks::shorten(trim(__('To “:title”', ['title' => $target['title']]).' '.$why), 500),
+                $target['cornerstone'] ? __('Link to cornerstone content') : __('Link to your own item'),
+                SuggestLinks::shorten($why, 500),
                 SuggestedChange::link($place['phrase'], $target['id'], $place['occurrence']),
             );
         }

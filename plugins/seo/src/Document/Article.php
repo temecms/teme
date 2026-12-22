@@ -27,6 +27,7 @@ final readonly class Article
      * @param  array<string, int>  $links  how many times the document links to each item, by its ID
      * @param  list<string>  $headings  each heading's text
      * @param  list<string>  $paragraphs  each top-level paragraph's text
+     * @param  list<string>  $alts  each image's alt text, empty where it has none, decorative images left out
      */
     private function __construct(
         public string $text,
@@ -36,6 +37,7 @@ final readonly class Article
         public array $headings,
         public array $paragraphs,
         public int $imagesMissingAlt,
+        public array $alts,
     ) {}
 
     /**
@@ -45,7 +47,7 @@ final readonly class Article
      */
     public static function read(array $document): self
     {
-        $state = ['prose' => [], 'runs' => [], 'links' => [], 'headings' => [], 'paragraphs' => [], 'missingAlt' => 0];
+        $state = ['prose' => [], 'runs' => [], 'links' => [], 'headings' => [], 'paragraphs' => [], 'missingAlt' => 0, 'alts' => []];
 
         foreach (self::children($document) as $block) {
             $text = self::walk($block, $state, '', false);
@@ -65,6 +67,7 @@ final readonly class Article
             $state['headings'],
             $state['paragraphs'],
             $state['missingAlt'],
+            $state['alts'],
         );
     }
 
@@ -72,7 +75,7 @@ final readonly class Article
      * Walks one node, gathering into $state, and returns the text it holds.
      *
      * @param  array<mixed>  $node
-     * @param  array{prose: list<string>, runs: list<TextRun>, links: array<string, int>, headings: list<string>, paragraphs: list<string>, missingAlt: int}  $state
+     * @param  array{prose: list<string>, runs: list<TextRun>, links: array<string, int>, headings: list<string>, paragraphs: list<string>, missingAlt: int, alts: list<string>}  $state
      */
     private static function walk(array $node, array &$state, string $block, bool $inCode): string
     {
@@ -89,8 +92,10 @@ final readonly class Article
         if ($type === 'image') {
             $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
 
-            if (trim((string) (is_scalar($attrs['alt'] ?? null) ? $attrs['alt'] : '')) === '' && ($attrs['decorative'] ?? false) !== true) {
-                $state['missingAlt']++;
+            if (($attrs['decorative'] ?? false) !== true) {
+                $alt = trim((string) (is_scalar($attrs['alt'] ?? null) ? $attrs['alt'] : ''));
+                $state['alts'][] = $alt;
+                $state['missingAlt'] += $alt === '' ? 1 : 0;
             }
         }
 
@@ -118,7 +123,7 @@ final readonly class Article
      * outside links and inline code, as the editor counts a phrase's matches.
      *
      * @param  array<mixed>  $node
-     * @param  array{prose: list<string>, runs: list<TextRun>, links: array<string, int>, headings: list<string>, paragraphs: list<string>, missingAlt: int}  $state
+     * @param  array{prose: list<string>, runs: list<TextRun>, links: array<string, int>, headings: list<string>, paragraphs: list<string>, missingAlt: int, alts: list<string>}  $state
      */
     private static function text(array $node, array &$state, string $block, bool $inCode): string
     {

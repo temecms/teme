@@ -32,6 +32,7 @@ use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Lists\Cell;
 use Teme\Seo\Checks\BuiltInChecks;
+use Teme\Seo\Keywords\Keyword;
 use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 
@@ -97,7 +98,7 @@ final readonly class SeoArea implements PluginArea
         return match ($record) {
             'search' => $this->searchRows($query),
             'link' => $this->linkRows($query),
-            default => $this->itemRows($query, $context->personId),
+            default => $this->itemRows($record, $query, $context->personId),
         };
     }
 
@@ -120,8 +121,9 @@ final readonly class SeoArea implements PluginArea
 
         $values = ['title' => $snapshot->item->title, 'cornerstone' => $this->index->isCornerstone($id)];
 
-        if ($record === 'item') {
+        if ($record !== 'link') {
             $values['seo_title'] = is_string($snapshot->fields['seo_title'] ?? null) ? $snapshot->fields['seo_title'] : '';
+            $values[Keyword::FIELD] = Keyword::of($snapshot->own)->words ?? '';
             $values['meta_description'] = is_string($snapshot->fields['meta_description'] ?? null) ? $snapshot->fields['meta_description'] : '';
         }
 
@@ -161,12 +163,27 @@ final readonly class SeoArea implements PluginArea
             }
         }
 
+        $own = null;
+
+        if (array_key_exists(Keyword::FIELD, $values)) {
+            $keyword = is_string($values[Keyword::FIELD]) ? trim($values[Keyword::FIELD]) : '';
+
+            if ($keyword !== (Keyword::of($snapshot->own)->words ?? '')) {
+                if (! in_array($snapshot->item->type, Keyword::TYPES, true)) {
+                    throw new WriteRefused(__('Only posts and pages have a target keyword.'));
+                }
+
+                $own = [Keyword::FIELD => $keyword === '' ? null : $keyword];
+            }
+        }
+
         $changed = false;
 
-        if ($title !== $snapshot->item->title || $fields !== []) {
+        if ($title !== $snapshot->item->title || $fields !== [] || $own !== null) {
             $this->writer->change($snapshot->item, new ItemChanges(
                 title: $title !== $snapshot->item->title ? $title : null,
                 fields: $fields !== [] ? $fields : null,
+                own: $own,
             ), $context->personId);
             $changed = true;
         }
@@ -238,11 +255,10 @@ final readonly class SeoArea implements PluginArea
     }
 
     /**
-     * One page of items for the audit and for titles and descriptions: core
-     * doesn't say which table asks, so each row carries both tables' cells
-     * (plugins/seo/FINDINGS.md). Problems come from what the index job stored.
+     * One page of items for the audit, or for titles and descriptions; each
+     * row carries both tables' cells. Problems come from what the index job stored.
      */
-    private function itemRows(TableQuery $query, string $personId): RowPage
+    private function itemRows(string $record, TableQuery $query, string $personId): RowPage
     {
         $editable = $this->editableDrafts($personId);
         $builder = $this->index->query()
@@ -254,10 +270,9 @@ final readonly class SeoArea implements PluginArea
         $missing = $query->filters['missing'] ?? null;
         $status = $query->filters['status'] ?? null;
         $cornerstone = ($query->filters['cornerstone'] ?? null) === 'yes';
-        // The audit and titles share this record (FINDINGS.md wall 6). With no
-        // titles filter and no audit check, show the audit's default: published
-        // items that have a problem — never drafts as "Checked once published".
-        $auditDefault = $check === null && $missing === null && $status === null && ! $cornerstone;
+        // The audit with nothing chosen lists published items that have a problem.
+        // Titles and descriptions, a record of its own, lists every item.
+        $auditDefault = $record === 'item' && $check === null && $missing === null && $status === null && ! $cornerstone;
 
         if ($auditDefault || $check !== null || $cornerstone) {
             $builder->whereRaw(BuiltInChecks::published('i'));
@@ -275,6 +290,7 @@ final readonly class SeoArea implements PluginArea
 
         match ($missing) {
             'seo-title' => $builder->whereRaw("coalesce(i.seo_title, '') = ''"),
+            'keyword' => $builder->where('i.keyword_state', 'none')->whereIn('i.type', Keyword::TYPES),
             'description' => $builder->whereRaw("coalesce(i.meta_description, '') = ''"),
             default => null,
         };
@@ -288,7 +304,7 @@ final readonly class SeoArea implements PluginArea
         $total = (clone $builder)->count();
         $direction = $query->sort === 'count' && $query->direction === 'asc' ? 'asc' : 'desc';
         $builder->select('i.*')
-            ->orderByRaw('case when '.BuiltInChecks::published('i').' then i.problem_count else -1 end '.$direction)
+            ->when($record === 'item', fn (Builder $audit) => $audit->orderByRaw('case when '.BuiltInChecks::published('i').' then i.problem_count else -1 end '.$direction))
             ->orderBy('i.title')
             ->orderBy('i.id');
 
@@ -315,6 +331,7 @@ final readonly class SeoArea implements PluginArea
                 'status' => self::status((string) $row->status),
                 'problems' => Cell::text($row->status !== 'published' ? __('Checked once published') : ($failing === [] ? __('None') : implode(', ', $failing))),
                 'count' => Cell::number((int) ($row->problem_count ?? count($failing))),
+                'keyword' => Cell::text((string) $row->keyword),
                 'seo-title' => Cell::text((string) ($row->seo_title ?? '')),
                 'description' => Cell::text((string) ($row->meta_description ?? '')),
             ]);
@@ -413,7 +430,7 @@ final readonly class SeoArea implements PluginArea
     }
 
     /**
-     * Narrows the query to items whose title, SEO title or description holds the words.
+     * Narrows the query to items whose title, SEO title, description or target keyword holds the words.
      */
     private function search(Builder $builder, string $search): void
     {
@@ -424,7 +441,7 @@ final readonly class SeoArea implements PluginArea
         }
 
         $like = '%'.addcslashes($words, '%_\\').'%';
-        $builder->where(fn (Builder $query) => $query->where('i.title', 'ilike', $like)->orWhere('i.seo_title', 'ilike', $like)->orWhere('i.meta_description', 'ilike', $like));
+        $builder->where(fn (Builder $query) => $query->where('i.title', 'ilike', $like)->orWhere('i.seo_title', 'ilike', $like)->orWhere('i.meta_description', 'ilike', $like)->orWhere('i.keyword', 'ilike', $like));
     }
 
     /**

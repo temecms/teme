@@ -22,6 +22,9 @@ use Teme\Seo\Checks\BuiltInChecks;
 
 final class ItemIndex
 {
+    /** How many items one read of the whole index takes at a time. */
+    private const int CHUNK = 5000;
+
     /**
      * Records what a hook or a page of items says of an item, keeping what
      * was read from its body, and marks it to be read again when asked.
@@ -50,7 +53,7 @@ final class ItemIndex
      * Records what was read from an item's working revision, and the items
      * its body links to, replacing what was there.
      *
-     * @param  array{seo_title: string, meta_description: string, has_excerpt: bool, has_featured_image: bool, words: int, images_missing_alt: int}  $read
+     * @param  array{keyword: string, keyword_key: string, keyword_state: string, seo_title: string, meta_description: string, has_excerpt: bool, has_featured_image: bool, words: int, images_missing_alt: int}  $read
      * @param  array<string, int>  $links  occurrences by target ID
      */
     public function record(ItemRef $item, array $read, array $links, int $thinWords = 300): void
@@ -250,31 +253,114 @@ final class ItemIndex
     }
 
     /**
-     * Returns the published items search engines may list that a link may
-     * lead to, the item itself left out, cornerstone items first: each its
-     * ID, title, and whether it is cornerstone content.
+     * Returns the published items search engines may list whose title shares
+     * a word with this text, the item itself left out: up to $most, cornerstone
+     * items first, then those sharing the most words. Every item is looked at,
+     * however large the site.
      *
      * @return list<array{id: string, title: string, cornerstone: bool, linksIn: int}>
      */
-    public function linkTargets(string $exceptId, string $language, int $limit = 5000): array
+    public function linkTargets(string $exceptId, string $language, string $text, int $most = 1000): array
     {
-        $rows = DB::table('seo_items as i')
-            ->whereRaw(BuiltInChecks::published('i'))
-            ->where('i.indexable', true)
-            ->where('i.id', '<>', $exceptId)
-            ->when($language !== '', fn (Builder $query) => $query->where('i.language', $language))
-            ->orderByDesc('i.cornerstone')
-            ->orderBy('i.id')
-            ->limit($limit)
-            ->get(['i.id', 'i.title', 'i.cornerstone']);
-        $linksIn = $this->linksIn(array_map(fn (object $row): string => (string) $row->id, $rows->all()));
+        $words = array_fill_keys(self::words($text), true);
+        $found = [];
+        $after = '';
 
-        return array_map(fn (object $row): array => [
-            'id' => (string) $row->id,
-            'title' => (string) $row->title,
-            'cornerstone' => (bool) $row->cornerstone,
-            'linksIn' => $linksIn[(string) $row->id] ?? 0,
-        ], $rows->all());
+        do {
+            $rows = DB::table('seo_items as i')
+                ->whereRaw(BuiltInChecks::published('i'))
+                ->where('i.indexable', true)
+                ->where('i.id', '<>', $exceptId)
+                ->where('i.id', '>', $after)
+                ->when($language !== '', fn (Builder $query) => $query->where('i.language', $language))
+                ->orderBy('i.id')
+                ->limit(self::CHUNK)
+                ->get(['i.id', 'i.title', 'i.cornerstone']);
+
+            foreach ($rows as $row) {
+                $after = (string) $row->id;
+                $shared = count(array_filter(self::words((string) $row->title), fn (string $word): bool => isset($words[$word])));
+
+                if ($shared > 0) {
+                    $found[] = ['id' => $after, 'title' => (string) $row->title, 'cornerstone' => (bool) $row->cornerstone, 'shared' => $shared];
+                }
+            }
+
+            usort($found, fn (array $one, array $other): int => [$other['cornerstone'], $other['shared'], $one['id']] <=> [$one['cornerstone'], $one['shared'], $other['id']]);
+            $found = array_slice($found, 0, $most);
+        } while (count($rows) === self::CHUNK);
+
+        $linksIn = $this->linksIn(array_column($found, 'id'));
+
+        return array_map(fn (array $item): array => [
+            'id' => $item['id'],
+            'title' => $item['title'],
+            'cornerstone' => $item['cornerstone'],
+            'linksIn' => $linksIn[$item['id']] ?? 0,
+        ], $found);
+    }
+
+    /**
+     * The distinct words of four letters or more, in lower case, a word with
+     * a hyphen or an apostrophe both whole and in its parts.
+     *
+     * @return list<string>
+     */
+    private static function words(string $text): array
+    {
+        $lower = mb_strtolower($text);
+        $words = [
+            ...(preg_split('/[^\p{L}\p{N}\p{M}\'’-]+/u', $lower, -1, PREG_SPLIT_NO_EMPTY) ?: []),
+            ...(preg_split('/[^\p{L}\p{N}\p{M}]+/u', $lower, -1, PREG_SPLIT_NO_EMPTY) ?: []),
+        ];
+
+        return array_values(array_unique(array_filter($words, fn (string $word): bool => mb_strlen($word) >= 4)));
+    }
+
+    /**
+     * Returns each item's target keyword by its ID, empty when it has none;
+     * an item the index hasn't read is left out.
+     *
+     * @param  list<string>  $itemIds
+     *
+     * @return array<string, string>
+     */
+    public function keywords(array $itemIds): array
+    {
+        $keywords = [];
+
+        foreach (DB::table('seo_items')->whereIn('id', $itemIds)->whereNotNull('indexed_at')->get(['id', 'keyword']) as $row) {
+            $keywords[(string) $row->id] = (string) $row->keyword;
+        }
+
+        return $keywords;
+    }
+
+    /**
+     * Keeps the other keywords an import brought for an item, which nothing shows yet.
+     *
+     * @param  list<string>  $keywords
+     */
+    public function keepOtherKeywords(string $itemId, array $keywords): void
+    {
+        DB::table('seo_items')->where('id', $itemId)->update(['other_keywords' => json_encode($keywords, JSON_THROW_ON_ERROR)]);
+    }
+
+    /**
+     * Returns the title of another published item in this language with the
+     * same target keyword, or null when there is none.
+     */
+    public function publishedWithKeyword(string $key, string $language, string $exceptId): ?string
+    {
+        $title = DB::table('seo_items as i')
+            ->where('i.keyword_key', mb_substr($key, 0, 200))
+            ->where('i.language', $language)
+            ->where('i.id', '<>', $exceptId)
+            ->whereRaw(BuiltInChecks::published('i'))
+            ->orderBy('i.id')
+            ->value('i.title');
+
+        return is_string($title) ? $title : null;
     }
 
     /**

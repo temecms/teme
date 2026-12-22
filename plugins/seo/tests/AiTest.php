@@ -6,6 +6,7 @@ namespace Teme\Seo\Tests;
 
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestDox;
+use RuntimeException;
 use SeoFakeAi;
 use SeoFakeJob;
 use SeoFakeReader;
@@ -60,7 +61,7 @@ final class AiTest extends SeoTestCase
             ->and($ai->asked[0]->inputs['items'])->toContain($roses->id.' | Feeding roses in spring')
             ->and($view->suggestions)->toHaveCount(1)
             ->and($view->suggestions[0]->change->values)->toBe(['phrase' => 'my roses in spring', 'itemId' => $roses->id, 'occurrence' => 1])
-            ->and($view->suggestions[0]->detail)->toBe('To “Feeding roses in spring” Readers will want the feeding plan.');
+            ->and($view->suggestions[0]->detail)->toBe('Readers will want the feeding plan.');
     }
 
     #[TestDox('offers a rewrite of the introduction as a whole document, leaving every other block as it was')]
@@ -77,7 +78,7 @@ final class AiTest extends SeoTestCase
         (new RewriteForKeyphrase($ai, new Indexer(new SeoFakeReader(seoSnapshot($this->draftId, 'Roses', $blocks)), new ItemIndex), new SuggestionStore))
             ->handle(new SeoFakeJob(['itemId' => $this->draftId, 'values' => ['keyphrase' => 'rose care', 'part' => 'intro']]));
 
-        $view = (new KeyphrasePanel(new SuggestionStore))->view($this->context);
+        $view = (new KeyphrasePanel(new SuggestionStore, new ItemIndex))->view($this->context);
         $document = $view->suggestions[0]->change->values['document'];
 
         expect($ai->asked[0]->inputs['blocks'])->toBe('0: Gardens need care.')
@@ -85,6 +86,22 @@ final class AiTest extends SeoTestCase
             ->and($view->suggestions[0]->label)->toBe('The introduction, for “rose care”')
             ->and($document['content'][0]['content'])->toEqual([['type' => 'text', 'text' => 'Rose care starts with feeding.']])
             ->and(array_slice($document['content'], 1))->toEqual(array_slice($blocks, 1));
+    }
+
+    #[TestDox('rewrites for the item’s own target keyword when none is given, and asks for one when it has none')]
+    public function test_it_rewrites_for_the_items_own_target_keyword_when_none_is_given(): void
+    {
+        $ai = new SeoFakeAi(['blocks' => [['index' => 0, 'text' => 'Rose care starts with feeding.']]]);
+        $job = new SeoFakeJob(['itemId' => $this->draftId, 'values' => ['part' => 'intro']]);
+        $rewrite = fn (string $keyword): RewriteForKeyphrase => new RewriteForKeyphrase($ai, new Indexer(new SeoFakeReader(seoSnapshot($this->draftId, 'Roses', [seoParagraph('Gardens need care.')], keyword: $keyword)), new ItemIndex), new SuggestionStore);
+
+        expect(fn () => $rewrite('')->handle($job))->toThrow(RuntimeException::class, 'Give a keyword')
+            ->and($ai->asked)->toBe([]);
+
+        $rewrite('rose care')->handle($job);
+
+        expect($ai->asked[0]->inputs['keyword'])->toBe('rose care')
+            ->and((new KeyphrasePanel(new SuggestionStore, new ItemIndex))->view($this->context)->suggestions[0]->label)->toBe('The introduction, for “rose care”');
     }
 
     #[TestDox('sends no paragraph that holds a link to be rewritten')]
@@ -123,8 +140,8 @@ final class AiTest extends SeoTestCase
         $stillOn = new EditorPanelContext($this->draftId, $madeFrom, 'post', 'en', '1', 'en');
         $movedOn = new EditorPanelContext($this->draftId, '01kddddddddddddddddddddddd', 'post', 'en', '1', 'en');
 
-        expect((new KeyphrasePanel(new SuggestionStore))->view($stillOn)->suggestions)->toHaveCount(1)
-            ->and((new KeyphrasePanel(new SuggestionStore))->view($movedOn)->suggestions)->toHaveCount(0)
+        expect((new KeyphrasePanel(new SuggestionStore, new ItemIndex))->view($stillOn)->suggestions)->toHaveCount(1)
+            ->and((new KeyphrasePanel(new SuggestionStore, new ItemIndex))->view($movedOn)->suggestions)->toHaveCount(0)
             // Drawing the panel writes nothing: the old rewrite is only left out.
             ->and(DB::table('seo_suggestions')->where('item_id', $this->draftId)->whereNull('settled')->count())->toBe(1);
     }

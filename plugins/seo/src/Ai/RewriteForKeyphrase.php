@@ -25,6 +25,7 @@ use Teme\Contracts\Jobs\JobContext;
 use Teme\Contracts\Jobs\JobHandler;
 use Teme\Seo\Jobs\ItemPayload;
 use Teme\Seo\Jobs\SuggestLinks;
+use Teme\Seo\Keywords\Keyword;
 use Teme\Seo\Panels\KeyphrasePanel;
 use Teme\Seo\Storage\Indexer;
 use Teme\Seo\Storage\SuggestionStore;
@@ -49,16 +50,26 @@ final readonly class RewriteForKeyphrase implements JobHandler
     public function handle(JobContext $context): void
     {
         $itemId = ItemPayload::itemId($context);
-        $keyphrase = mb_substr(ItemPayload::value($context, 'keyphrase'), 0, 80);
+        $keyphrase = mb_substr(ItemPayload::value($context, 'keyphrase'), 0, Keyword::LONGEST);
         $part = ItemPayload::value($context, 'part');
 
-        if ($keyphrase === '' || ! in_array($part, ['intro', 'headings', 'spread'], true)) {
-            throw new RuntimeException(__('Give a keyphrase, and choose what to rewrite.'));
+        if (! in_array($part, ['intro', 'headings', 'spread'], true)) {
+            throw new RuntimeException(__('Choose what to rewrite.'));
         }
 
         $person = $context->personId();
         $context->progress(0, 2, __('Reading the draft'));
         $snapshot = $this->indexer->read($itemId, $person);
+
+        // Left empty, the rewrite is for the item's own target keyword.
+        if ($keyphrase === '') {
+            $keyphrase = Keyword::of($snapshot->own)->words ?? '';
+        }
+
+        if ($keyphrase === '') {
+            throw new RuntimeException(__('Give a keyword, or set the item’s target keyword in Search and social.'));
+        }
+
         $document = $snapshot->body;
         $blocks = self::blocks($document, $part);
 
@@ -73,7 +84,7 @@ final readonly class RewriteForKeyphrase implements JobHandler
             self::TASK,
             self::instructions($part),
             [
-                'keyphrase' => $keyphrase,
+                'keyword' => $keyphrase,
                 'title' => $snapshot->item->title,
                 'blocks' => implode("\n", array_map(fn (int $index, string $text): string => $index.': '.$text, array_keys($blocks), $blocks)),
             ],
@@ -118,9 +129,9 @@ final readonly class RewriteForKeyphrase implements JobHandler
         }
 
         $label = match ($part) {
-            'intro' => __('The introduction, for “:keyphrase”', ['keyphrase' => $keyphrase]),
-            'headings' => __('The headings, for “:keyphrase”', ['keyphrase' => $keyphrase]),
-            default => __('A few paragraphs, for “:keyphrase”', ['keyphrase' => $keyphrase]),
+            'intro' => __('The introduction, for “:keyword”', ['keyword' => $keyphrase]),
+            'headings' => __('The headings, for “:keyword”', ['keyword' => $keyphrase]),
+            default => __('A few paragraphs, for “:keyword”', ['keyword' => $keyphrase]),
         };
 
         $this->suggestions->replace($itemId, KeyphrasePanel::ID, self::PREFIX.$part, [new Suggestion(
@@ -192,14 +203,14 @@ final readonly class RewriteForKeyphrase implements JobHandler
      */
     private static function instructions(string $part): string
     {
-        $common = 'You edit an article on a website so that it serves readers searching for the keyphrase given as an input. '
+        $common = 'You edit an article on a website so that it serves readers searching for the keyword given as an input. '
             .'Keep the author\'s voice, facts and language. Write plain text only, with no Markdown or HTML. '
             .'The blocks input lists blocks as "index: text". Answer with the blocks you change, each with its index and its new text; leave out blocks you keep as they are. ';
 
         return $common.match ($part) {
-            'intro' => 'Rewrite the one block, the introduction, so that it uses the keyphrase once, early and naturally, in no more words than it has now.',
-            'headings' => 'Rewrite the headings so that one or two of them use the keyphrase or a close form of it naturally. Keep each heading short.',
-            default => 'Choose at most three paragraphs where the keyphrase fits naturally and rewrite only those, using it once each, so it is spread through the article without being repeated in every paragraph.',
+            'intro' => 'Rewrite the one block, the introduction, so that it uses the keyword once, early and naturally, in no more words than it has now.',
+            'headings' => 'Rewrite the headings so that one or two of them use the keyword or a close form of it naturally. Keep each heading short.',
+            default => 'Choose at most three paragraphs where the keyword fits naturally and rewrite only those, using it once each, so it is spread through the article without being repeated in every paragraph.',
         };
     }
 }

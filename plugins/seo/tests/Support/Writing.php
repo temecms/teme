@@ -49,12 +49,13 @@ function seoHeading(string $text, int $level = 2): array
  * published unless asked not to, and returns it as hooks carry it.
  *
  * @param  list<array<string, mixed>>  $blocks
- * @param  array{seo_title?: string, meta_description?: string, excerpt?: string}  $fields
+ * @param  array{seo_title?: string, meta_description?: string, excerpt?: string, keyword?: string}  $fields
  */
 function seoWrite(Person $by, string $title, array $blocks = [], array $fields = [], bool $publish = true, string $type = 'post'): ItemRef
 {
     $keys = ['seo_title' => BuiltInFields::SEO_TITLE, 'meta_description' => BuiltInFields::META_DESCRIPTION, 'excerpt' => BuiltInFields::EXCERPT];
-    $byKey = [];
+    $byKey = isset($fields['keyword']) ? ['plugin_seo' => ['keyword' => $fields['keyword']]] : [];
+    unset($fields['keyword']);
 
     foreach ($fields as $handle => $value) {
         $byKey[$keys[$handle]] = $value;
