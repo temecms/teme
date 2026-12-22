@@ -6,6 +6,8 @@ It needs Teme 1.0 or later. It is MIT licensed, like Teme.
 
 ## What it does
 
+**A target keyword for each post and page.** In the editor, open **Search and social › Teme SEO** and type the words you want the item found for. Under **Checks** in the side panel, Teme SEO then says where they appear: the title search engines get, the address, the first paragraph, the description, the subheadings and the images' alt text, how often the text uses them, and whether another published item targets the same words. Letter case, accents and hyphens make no difference, so "wifi" finds "Wi-Fi". The keyword is kept with each version of the item. The Posts and Pages lists can show a **Keyword** column, from their Columns menu, and filter by whether an item has one.
+
 **Internal links as you write.** In the editor, open **Internal links** from the Tools menu and press **Find links**. Teme SEO reads your draft and suggests links from its phrases to your own published items, cornerstone items first, leaving out items you already link to. Use a suggestion and the phrase becomes a link in your draft, stored by the item's ID so it never breaks when an address changes; discard it and it isn't offered again. **Ask AI for links** asks your site's AI connection for more ideas.
 
 **Links in and out.** The content lists can show **Links in** and **Links out** for every item: turn them on from the list's Columns menu. The counts are exact, because Teme stores every internal link by the ID of the item it leads to. They are counted as of each item's latest draft, so a link you added but haven't published yet already counts. The **Links** page lists the orphaned items: published items no other published item links to.
@@ -14,9 +16,9 @@ It needs Teme 1.0 or later. It is MIT licensed, like Teme.
 
 **The audit.** The **Audit** page lists every published item with a problem: no description, a title or description longer than search results show, no featured image, images without alt text, no internal links, links readers can't reach, orphaned, thin, or hidden from search engines. Filter it by problem, and open an item's form to fix its title and description at once. Each item is checked as of its latest draft, so a published item with unpublished changes is checked as it will be, not as readers see it now. Drafts are listed only to the people who may edit them.
 
-**Titles and descriptions in bulk.** The **Titles and descriptions** page lists every item's title, SEO title and meta description, so you can search them, find the ones missing, and fix them one after another. Each change is saved as a new revision of the item, as the editor saves it, with the same checks and your own permissions.
+**Titles and descriptions in bulk.** The **Titles and descriptions** page lists every item's title, target keyword, SEO title and meta description, so you can search them, find the ones missing, and fix them one after another. Each change is saved as a new revision of the item, as the editor saves it, with the same checks and your own permissions.
 
-**Keyphrase rewrites.** The **Keyphrase rewrite** panel asks your site's AI connection to rewrite the introduction, the headings or a few paragraphs of your draft around a keyphrase you give. You see the rewrite word by word beside your article before you use it, and a paragraph that holds a link is never rewritten.
+**Rewrites for a keyword.** The **Rewrite for a keyword** panel asks your site's AI connection to rewrite the introduction, the headings or a few paragraphs of your draft around the item's target keyword, or another you give. You see the rewrite word by word beside your article before you use it, and a paragraph that holds a link is never rewritten.
 
 **Search Console.** Once connected, the **Search Console** page shows your clicks, impressions, click rate and average position over the last 28 days, each with its change from the 28 days before, a chart by day, and your top searches and top pages.
 
@@ -45,7 +47,7 @@ Teme asks you to agree, when you enable Teme SEO, that it may reach `oauth2.goog
 
 ## What it sends to your AI connection
 
-The AI features use your site's own AI connection, set up under **Settings › AI**: Teme SEO has no AI key of its own. **Ask AI for links** sends the draft's words and a shortlist of your published titles; **Keyphrase rewrite** sends the keyphrase, the title and the parts of the draft it rewrites. Each request counts against your site's AI budget and Teme SEO's own, which you set on Settings › AI, and is listed in **Tools › AI activity**. Nothing is sent until you press a button.
+The AI features use your site's own AI connection, set up under **Settings › AI**: Teme SEO has no AI key of its own. **Ask AI for links** sends the draft's words and a shortlist of your published titles; **Rewrite for a keyword** sends the keyword, the title and the parts of the draft it rewrites. Each request counts against your site's AI budget and Teme SEO's own, which you set on Settings › AI, and is listed in **Tools › AI activity**. Nothing is sent until you press a button.
 
 ## Requirements
 

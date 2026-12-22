@@ -37,6 +37,21 @@ final class TitlesTest extends SeoTestCase
                 ->where('block_titles.rows.0.cells.description.value', 'How and when.')));
     }
 
+    #[TestDox('lists every item with no filter chosen, in title order, drafts and items with nothing wrong too')]
+    public function test_it_lists_every_item_with_no_filter_chosen_in_title_order(): void
+    {
+        $tulips = seoWrite($this->editor, 'Planting tulips', publish: false);
+        $roses = seoWrite($this->editor, 'Feeding roses');
+        DB::table('seo_items')->where('id', $roses->id)->update(['problems' => '[]', 'problem_count' => 0]);
+
+        $this->signIn($this->editor);
+        $this->get(route('plugins.area.show', ['code' => 'seo', 'page' => 'titles']))
+            ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('block_titles', fn (Assert $reload) => $reload
+                ->where('block_titles.total', 2)
+                ->where('block_titles.rows.0.id', $roses->id)
+                ->where('block_titles.rows.1.id', $tulips->id)));
+    }
+
     #[TestDox('fits the Titles and descriptions table without a Status column that hid the rest')]
     public function test_it_fits_the_titles_and_descriptions_table_without_a_status_column_that_hid_the_rest(): void
     {
@@ -47,7 +62,7 @@ final class TitlesTest extends SeoTestCase
                 ->where('blocks', fn (iterable $blocks): bool => collect($blocks)->contains(fn (mixed $block): bool => is_array($block)
                     && ($block['id'] ?? null) === 'titles'
                     && ($block['type'] ?? null) === 'table'
-                    && collect((array) ($block['columns'] ?? []))->pluck('id')->all() === ['title', 'seo-title', 'description'])));
+                    && collect((array) ($block['columns'] ?? []))->pluck('id')->all() === ['title', 'keyword', 'seo-title', 'description'])));
     }
 
     #[TestDox('lists to a person only the drafts they may edit, when titles asks for unpublished items')]
@@ -81,8 +96,8 @@ final class TitlesTest extends SeoTestCase
         $revisions = DB::table('content_revisions')->where('content_id', $item->id)->count();
 
         $this->signIn($this->editor);
-        $this->get(route('plugins.area.edit', ['code' => 'seo', 'record' => 'item', 'id' => $item->id]))->assertOk();
-        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'item', 'id' => $item->id]), ['values' => [
+        $this->get(route('plugins.area.edit', ['code' => 'seo', 'record' => 'entry', 'id' => $item->id]))->assertOk();
+        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'entry', 'id' => $item->id]), ['values' => [
             'title' => 'Planting tulips in autumn',
             'seo_title' => 'When to plant tulips',
             'meta_description' => 'Plant tulips in autumn, before the ground freezes.',
@@ -104,7 +119,7 @@ final class TitlesTest extends SeoTestCase
         $revisions = DB::table('content_revisions')->where('content_id', $item->id)->count();
 
         $this->signIn($this->editor);
-        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'item', 'id' => $item->id]), ['values' => [
+        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'entry', 'id' => $item->id]), ['values' => [
             'title' => 'Planting tulips',
             'seo_title' => str_repeat('Too long ', 30),
         ]])->assertSessionHasErrors();
@@ -121,7 +136,7 @@ final class TitlesTest extends SeoTestCase
         User::query()->findOrFail($author->id)->givePermissionTo('plugin.seo.manage');
 
         $this->signIn($author);
-        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'item', 'id' => $item->id]), ['values' => ['title' => 'Mine now']])
+        $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'entry', 'id' => $item->id]), ['values' => ['title' => 'Mine now']])
             ->assertSessionHasErrors('record');
 
         expect(DB::table('content_revisions')->where('content_id', $item->id)->where('title', 'Mine now')->exists())->toBeFalse();

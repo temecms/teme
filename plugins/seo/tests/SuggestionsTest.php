@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Component\HttpFoundation\Response;
+use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Tests\Support\SeoTestCase;
 
 require_once __DIR__.'/Support/SeoTestCase.php';
@@ -39,10 +40,32 @@ final class SuggestionsTest extends SeoTestCase
 
         expect(array_column(array_column($view['suggestions'], 'change'), 'itemId'))->toBe([$apples->id, $roses->id])
             ->and($view['suggestions'][0]['change'])->toMatchArray(['kind' => 'link', 'phrase' => 'pruning apple trees', 'occurrence' => 1])
-            ->and($view['suggestions'][0]['label'])->toBe('Link “pruning apple trees”')
-            ->and($view['suggestions'][0]['detail'])->toBe('To “Pruning apple trees”, cornerstone content')
+            // Teme draws the phrase and the item under each, so neither is said twice (issue 499).
+            ->and(array_column($view['suggestions'], 'label'))->toBe(['Link to cornerstone content', 'Link to your own item'])
+            ->and(array_column($view['suggestions'], 'detail'))->toBe(['', ''])
             // The heading's match counts, as the editor counts it, but the link goes in the paragraph.
             ->and($view['suggestions'][1]['change'])->toMatchArray(['phrase' => 'feeding roses in spring', 'occurrence' => 2]);
+    }
+
+    #[TestDox('looks for links in the whole site, however many items it has')]
+    public function test_it_looks_for_links_in_the_whole_site_however_many_items_it_has(): void
+    {
+        // Issue 486: the items past the first 5,000 were never suggested.
+        $rows = [];
+
+        foreach (range(1, 5200) as $n) {
+            $rows[] = ['id' => '01a'.str_pad((string) $n, 23, '0', STR_PAD_LEFT), 'type' => 'post', 'language' => 'en', 'title' => "Filler number {$n}", 'status' => 'published', 'indexable' => true, 'stale' => false];
+        }
+
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            DB::table('seo_items')->insert($chunk);
+        }
+
+        DB::table('seo_items')->insert(['id' => '01zzzzzzzzzzzzzzzzzzzzzzzz', 'type' => 'post', 'language' => 'en', 'title' => 'Feeding roses in spring', 'status' => 'published', 'indexable' => true, 'stale' => false]);
+
+        $targets = (new ItemIndex)->linkTargets('01kbbbbbbbbbbbbbbbbbbbbbbb', 'en', 'I keep feeding roses in spring.');
+
+        expect(array_column($targets, 'title'))->toBe(['Feeding roses in spring']);
     }
 
     #[TestDox('never offers a discarded link again')]

@@ -20,6 +20,7 @@ use Teme\Contracts\Content\ItemSnapshot;
 use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Seo\Document\Article;
+use Teme\Seo\Keywords\Keyword;
 use Teme\Seo\TemeSeo;
 
 final readonly class Indexer
@@ -65,7 +66,11 @@ final readonly class Indexer
         $description = self::text($fields['meta_description'] ?? null);
 
         $thin = $this->settings === null ? 300 : max(1, $this->settings->int(TemeSeo::SETTINGS, 'thin_words'));
+        $keyword = Keyword::of($snapshot->own);
         $this->index->record($snapshot->item, [
+            'keyword' => $keyword === null ? '' : mb_substr($keyword->words, 0, Keyword::LONGEST),
+            'keyword_key' => $keyword === null ? '' : mb_substr($keyword->key(), 0, 200),
+            'keyword_state' => $keyword === null ? 'none' : 'set',
             'seo_title' => $seoTitle,
             'meta_description' => $description,
             'has_excerpt' => self::text($fields['excerpt'] ?? null) !== '',

@@ -25,7 +25,9 @@ use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Content\ContentUnpublished;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Editor\CheckedItem;
 use Teme\Contracts\Editor\EditorPanel;
+use Teme\Contracts\Editor\HasEditorChecks;
 use Teme\Contracts\Editor\HasEditorPanels;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Http\OutboundHttp;
@@ -46,10 +48,12 @@ use Teme\Contracts\Sitemaps\SitemapPartsReader;
 use Teme\Seo\Ai\AskAiForLinks;
 use Teme\Seo\Ai\RewriteForKeyphrase;
 use Teme\Seo\Area\SeoArea;
+use Teme\Seo\Columns\KeywordColumn;
 use Teme\Seo\Columns\LinksColumn;
 use Teme\Seo\Jobs\IndexSite;
 use Teme\Seo\Jobs\MarkCornerstone;
 use Teme\Seo\Jobs\SuggestLinks;
+use Teme\Seo\Keywords\KeywordChecks;
 use Teme\Seo\Links\LinkSuggester;
 use Teme\Seo\Panels\KeyphrasePanel;
 use Teme\Seo\Panels\LinksPanel;
@@ -60,7 +64,7 @@ use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 use Teme\Seo\Storage\SuggestionStore;
 
-final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColumns, HasPluginArea, OffersSettingChoices, Plugin, PluginHasJobs
+final class TemeSeo implements ChoosesSitemapParts, HasEditorChecks, HasEditorPanels, HasListColumns, HasPluginArea, OffersSettingChoices, Plugin, PluginHasJobs
 {
     /** The plugin's settings group. */
     public const string SETTINGS = 'plugin.seo';
@@ -103,7 +107,7 @@ final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColu
     }
 
     /**
-     * Returns the Internal links and Keyphrase rewrite panels.
+     * Returns the Internal links and Rewrite for a keyword panels.
      *
      * @return array<string, EditorPanel>
      */
@@ -111,21 +115,30 @@ final class TemeSeo implements ChoosesSitemapParts, HasEditorPanels, HasListColu
     {
         return [
             LinksPanel::ID => new LinksPanel($this->index, $this->suggestions),
-            KeyphrasePanel::ID => new KeyphrasePanel($this->suggestions),
+            KeyphrasePanel::ID => new KeyphrasePanel($this->suggestions, $this->index),
         ];
     }
 
     /**
-     * Returns the Links in and Links out columns.
+     * Returns the Keyword, Links in and Links out columns.
      *
      * @return array<string, ListColumn>
      */
     public function listColumns(): array
     {
         return [
+            'keyword' => new KeywordColumn($this->index),
             'links-in' => new LinksColumn($this->index, incoming: true),
             'links-out' => new LinksColumn($this->index, incoming: false),
         ];
+    }
+
+    /**
+     * Returns where the item uses its target keyword, for the editor's checks.
+     */
+    public function checkItem(CheckedItem $item): array
+    {
+        return (new KeywordChecks($this->index))->check($item);
     }
 
     /**

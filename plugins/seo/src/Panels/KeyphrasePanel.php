@@ -17,6 +17,7 @@ namespace Teme\Seo\Panels;
 use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\EditorPanelContext;
 use Teme\Contracts\Editor\PanelView;
+use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SuggestionStore;
 
 final readonly class KeyphrasePanel implements EditorPanel
@@ -25,6 +26,7 @@ final readonly class KeyphrasePanel implements EditorPanel
 
     public function __construct(
         private SuggestionStore $suggestions,
+        private ItemIndex $index,
     ) {}
 
     /**
@@ -35,10 +37,22 @@ final readonly class KeyphrasePanel implements EditorPanel
         $waiting = $this->suggestions->waiting($context->itemId, self::ID, $context->revisionId);
 
         if ($waiting === []) {
-            return new PanelView(__('Give a keyphrase and choose what to rewrite. Nothing changes until you use a rewrite.'));
+            return new PanelView($this->intro($context->itemId));
         }
 
         return new PanelView(__('Open a rewrite to see each change before you use it.'), 'info', $waiting);
+    }
+
+    /**
+     * What an empty panel says: the item's target keyword, when it has one.
+     */
+    private function intro(string $itemId): string
+    {
+        $keyword = $this->index->keywords([$itemId])[$itemId] ?? '';
+
+        return $keyword === ''
+            ? __('Give a keyword and choose what to rewrite. Nothing changes until you use a rewrite.')
+            : __('Rewrites for “:keyword” unless you give another. Nothing changes until you use a rewrite.', ['keyword' => $keyword]);
     }
 
     /**
