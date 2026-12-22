@@ -4,9 +4,9 @@
     "code": "seo",
     "label": "Teme SEO",
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "requires": {
-        "teme": "^1.25"
+        "teme": "^1.25 || ^2.1"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
     "workerSafe": true,
