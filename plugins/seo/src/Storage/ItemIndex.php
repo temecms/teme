@@ -337,6 +337,16 @@ final class ItemIndex
     }
 
     /**
+     * Keeps the other keywords an import brought for an item, which nothing shows yet.
+     *
+     * @param  list<string>  $keywords
+     */
+    public function keepOtherKeywords(string $itemId, array $keywords): void
+    {
+        DB::table('seo_items')->where('id', $itemId)->update(['other_keywords' => json_encode($keywords, JSON_THROW_ON_ERROR)]);
+    }
+
+    /**
      * Returns the title of another published item in this language with the
      * same target keyword, or null when there is none.
      */

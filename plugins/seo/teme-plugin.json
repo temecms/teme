@@ -6,7 +6,7 @@
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
     "version": "1.0.2",
     "requires": {
-        "teme": "^1.16"
+        "teme": "^1.25"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
     "workerSafe": true,
@@ -19,12 +19,31 @@
         "jobs",
         "http",
         "ai",
-        "sitemaps"
+        "sitemaps",
+        "import.wordpress"
     ],
     "hosts": [
         "oauth2.googleapis.com",
         "searchconsole.googleapis.com"
     ],
+    "imports": {
+        "importer": "Teme\\Seo\\Import\\ImportKeywords",
+        "options": [],
+        "postTypes": {
+            "post": [
+                "_yoast_wpseo_focuskw",
+                "_yoast_wpseo_focuskeywords",
+                "rank_math_focus_keyword"
+            ],
+            "page": [
+                "_yoast_wpseo_focuskw",
+                "_yoast_wpseo_focuskeywords",
+                "rank_math_focus_keyword"
+            ]
+        },
+        "userMeta": [],
+        "termMeta": []
+    },
     "hooks": [
         "ContentSaved",
         "ContentPublished",
@@ -551,7 +570,8 @@
                             "perPage": 25,
                             "rowActions": [
                                 "edit"
-                            ]
+                            ],
+                            "add": false
                         },
                         {
                             "type": "actions",
@@ -626,7 +646,8 @@
                             "perPage": 25,
                             "rowActions": [
                                 "edit"
-                            ]
+                            ],
+                            "add": false
                         }
                     ]
                 },
@@ -689,7 +710,8 @@
                             "perPage": 50,
                             "rowActions": [
                                 "edit"
-                            ]
+                            ],
+                            "add": false
                         }
                     ]
                 },
@@ -699,9 +721,21 @@
                     "blocks": [
                         {
                             "type": "notice",
+                            "id": "connect-hint",
+                            "text": "Connect Search Console in Teme SEO's settings to see your figures here.",
+                            "tone": "info",
+                            "visibleWhen": {
+                                "search_console": false
+                            }
+                        },
+                        {
+                            "type": "notice",
                             "id": "search-console-hint",
-                            "text": "The last 28 days Google has figures for. Connect Search Console in Teme SEO's settings; figures arrive once a day.",
-                            "tone": "info"
+                            "text": "The last 28 days Google has figures for. They arrive once a day.",
+                            "tone": "info",
+                            "visibleWhen": {
+                                "search_console": true
+                            }
                         },
                         {
                             "type": "figures",
@@ -732,7 +766,7 @@
                         {
                             "type": "chart",
                             "id": "search-clicks",
-                            "label": "Clicks by day",
+                            "label": "Clicks",
                             "kind": "line",
                             "series": [
                                 {
@@ -744,7 +778,7 @@
                         {
                             "type": "chart",
                             "id": "search-impressions",
-                            "label": "Impressions by day",
+                            "label": "Impressions",
                             "kind": "line",
                             "series": [
                                 {
@@ -793,7 +827,8 @@
                                         "pages": "Top pages"
                                     }
                                 }
-                            ]
+                            ],
+                            "add": false
                         },
                         {
                             "type": "actions",
@@ -852,7 +887,8 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "item": true
                 },
                 {
                     "id": "entry",
@@ -900,7 +936,8 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "item": true
                 },
                 {
                     "id": "link",
@@ -927,7 +964,8 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "item": true
                 },
                 {
                     "id": "search",

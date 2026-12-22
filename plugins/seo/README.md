@@ -2,11 +2,11 @@
 
 Teme SEO is the free SEO plugin for [Teme](https://github.com/temecms/teme), made by Teme's maintainers. It adds to what Teme already does for search: Teme keeps your titles, descriptions, social cards, structured data, sitemaps, robots.txt, canonical addresses and redirects, and Teme SEO helps you with the links between your items, the state of the whole site, and how Google sees it.
 
-It needs Teme 1.0 or later. It is MIT licensed, like Teme.
+It needs Teme 2.1 or later. It is MIT licensed, like Teme.
 
 ## What it does
 
-**A target keyword for each post and page.** In the editor, open **Search and social › Teme SEO** and type the words you want the item found for. Under **Checks** in the side panel, Teme SEO then says where they appear: the title search engines get, the address, the first paragraph, the description, the subheadings and the images' alt text, how often the text uses them, and whether another published item targets the same words. Letter case, accents and hyphens make no difference, so "wifi" finds "Wi-Fi". The keyword is kept with each version of the item. The Posts and Pages lists can show a **Keyword** column, from their Columns menu, and filter by whether an item has one.
+**A target keyword for each post and page.** In the editor, open **Search and social › Teme SEO** and type the words you want the item found for. Under **Checks** in the side panel, Teme SEO then says where they appear: the title search engines get, the address, the first paragraph, the description, the subheadings and the images' alt text, how often the text uses them, and whether another published item targets the same words. Letter case, accents and hyphens make no difference, so "wifi" finds "Wi-Fi". The keyword is kept with each version of the item. The Posts and Pages lists can show a **Keyword** column, from their Columns menu, and filter by whether an item has one. Importing a WordPress site brings the keywords its posts had in Yoast SEO or Rank Math.
 
 **Internal links as you write.** In the editor, open **Internal links** from the Tools menu and press **Find links**. Teme SEO reads your draft and suggests links from its phrases to your own published items, cornerstone items first, leaving out items you already link to. Use a suggestion and the phrase becomes a link in your draft, stored by the item's ID so it never breaks when an address changes; discard it and it isn't offered again. **Ask AI for links** asks your site's AI connection for more ideas.
 
@@ -51,7 +51,7 @@ The AI features use your site's own AI connection, set up under **Settings › A
 
 ## Requirements
 
-- Teme 1.0 or later.
+- Teme 2.1 or later.
 - For Search Console: a Google account that can see your property, and an OAuth client as above.
 - For the AI features: an AI connection in **Settings › AI**, with a model chosen for Teme SEO's two tasks.
 

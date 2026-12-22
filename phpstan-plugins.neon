@@ -6,6 +6,9 @@ includes:
     - tests/PHPStan/rules.neon
 
 parameters:
+    # The importer's helpers, which Teme SEO's real import runs with.
+    scanFiles:
+        - tests/Pest.php
     level: 6
     paths:
         - plugins

@@ -24,6 +24,8 @@ return new class extends Migration
             $table->string('keyword', 100)->default('');
             $table->string('keyword_key', 200)->default('');
             $table->string('keyword_state', 8)->default('none');
+            // The others an import from Yoast SEO or Rank Math brought, kept unseen.
+            $table->jsonb('other_keywords')->default('[]');
 
             $table->index('keyword_key');
             $table->index('keyword_state');
