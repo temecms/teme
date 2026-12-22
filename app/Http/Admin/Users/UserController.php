@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Users;
 
+use App\Domain\Preferences\Queries\PreferencesFor;
+use App\Domain\Support\Queries\ListPages;
 use App\Domain\Users\Operations\ChangeUserRole;
 use App\Domain\Users\Operations\DeleteUser;
 use App\Domain\Users\Operations\Input\ChangeUserRoleInput;
@@ -42,13 +44,15 @@ final class UserController extends Controller
 {
     public function index(Request $request, UserList $users, RoleOptions $roles): Response
     {
-        $screen = $users->screen($request->string('view')->toString());
+        $screen = $users->screen($request->string('view')->toString(), $request->query('page'), (int) PreferencesFor::user($request->user())['lists.per_page']);
 
         return Inertia::render('users/index', [
             'view' => $screen['view'],
             'tabs' => $screen['tabs'],
             'users' => $screen['users'],
-            'reassignOptions' => $screen['reassignOptions'],
+            'paging' => $screen['paging'],
+            // Asked for when the delete dialog opens: everyone, however many.
+            'reassignOptions' => Inertia::optional(fn (): array => $users->reassignOptions()),
             'roles' => $roles->all(),
             // The invitation link's lifetime, from config/auth.php, in whole days.
             'invitationDays' => intdiv((int) config('auth.passwords.invitations.expire'), 60 * 24),
@@ -157,31 +161,43 @@ final class UserController extends Controller
     }
 
     /**
-     * The view the page was on: the previous address's `view`, only when that
-     * address was this screen and the view one of its own; nothing else the
-     * previous address carries is kept, as on the Comments screen.
+     * The view and page the screen was on: the previous address's `view` and
+     * `page`, only when that address was this screen, the view one of its own
+     * and the page a number past the first; nothing else the previous address
+     * carries is kept, as on the Comments screen.
+     *
+     * @return array{view?: string, page?: int}
      */
-    private function previousView(): ?string
+    private function previousPlace(): array
     {
         $previous = url()->previous();
 
         if (parse_url($previous, PHP_URL_PATH) !== parse_url(route('users.index'), PHP_URL_PATH)) {
-            return null;
+            return [];
         }
 
         $query = [];
         parse_str((string) parse_url($previous, PHP_URL_QUERY), $query);
         $view = $query['view'] ?? null;
+        $page = ListPages::requested($query['page'] ?? null);
 
-        return is_string($view) && $view !== 'all' && in_array($view, UserList::VIEWS, true) ? $view : null;
+        $place = [];
+
+        if (is_string($view) && $view !== 'all' && in_array($view, UserList::VIEWS, true)) {
+            $place['view'] = $view;
+        }
+
+        if ($page > 1) {
+            $place['page'] = $page;
+        }
+
+        return $place;
     }
 
     private function done(string $message, string $type = 'success', ?string $view = null): RedirectResponse
     {
         Inertia::flash('toast', ['type' => $type, 'message' => $message]);
 
-        $view ??= $this->previousView();
-
-        return to_route('users.index', $view === null ? [] : ['view' => $view]);
+        return to_route('users.index', $view === null ? $this->previousPlace() : ['view' => $view]);
     }
 }

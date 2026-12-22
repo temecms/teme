@@ -27,11 +27,14 @@ export function DeleteDialog({
     open,
     person,
     reassignOptions,
+    asked,
     onClose,
 }: {
     open: boolean;
     person: UserRow | undefined;
     reassignOptions: ReassignOption[];
+    /** Whether the options are still on their way. */
+    asked: boolean;
     onClose: () => void;
 }) {
     const form = useRef<FormComponentRef | null>(null);
@@ -103,6 +106,7 @@ export function DeleteDialog({
                                             id={`reassign-${person.id}`}
                                             name="reassign_to"
                                             defaultValue=""
+                                            disabled={asked}
                                             emptyLabel={__(
                                                 'No one — they wrote nothing',
                                             )}
@@ -142,6 +146,7 @@ export function DeleteDialog({
                                                 type="submit"
                                                 variant="danger"
                                                 loading={processing}
+                                                disabled={asked}
                                             >
                                                 {__('Delete :name', {
                                                     name: person.name,

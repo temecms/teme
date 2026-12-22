@@ -1,3 +1,5 @@
+import type { ListPages } from './list-pages';
+
 export type UserStatus = 'active' | 'invited' | 'suspended';
 
 export type UserRow = {
@@ -31,7 +33,9 @@ export type UsersIndexPage = {
     view: string;
     tabs: PeopleTab[];
     users: UserRow[];
-    reassignOptions: ReassignOption[];
+    paging: ListPages;
+    /** Sent once the delete dialog asks for it. */
+    reassignOptions?: ReassignOption[];
     roles: RoleOption[];
     invitationDays: number;
     currentUserId: number;
