@@ -102,13 +102,15 @@ it('tells each invitation when it was sent, by whom, and until when its link wor
 
 it('offers every account, and never an invitation, as whom to give content to, whatever the view', function (): void {
     ($this->screen)(['view' => 'contributor'])->assertInertia(fn (Assert $page) => $page
-        ->where('reassignOptions', [
+        ->where('invitationDays', 7)
+        // Everyone is read only once the delete dialog asks (issue 1210).
+        ->missing('reassignOptions')
+        ->reloadOnly('reassignOptions', fn (Assert $reload) => $reload->where('reassignOptions', [
             ['value' => $this->admin->id, 'label' => 'Ada Admin'],
             ['value' => $this->author->id, 'label' => 'Bea Author'],
             ['value' => $this->editor->id, 'label' => 'Eve Editor'],
             ['value' => $this->suspended->id, 'label' => 'Sam Suspended'],
-        ])
-        ->where('invitationDays', 7));
+        ])));
 });
 
 it('sends a new invitation to the Invited view, naming the address', function (): void {
@@ -192,3 +194,46 @@ it('forbids revoking to anyone without users.manage, and keeps the invitation', 
 
     expect(User::query()->whereKey($this->invited->id)->exists())->toBeTrue();
 });
+
+it('lists people a page at a time, counting every one, and holds a page past the end to the last (issue 1210)', function (): void {
+    foreach (range(10, 31) as $n) {
+        User::factory()->create(['name' => "Writer {$n}"])->assignRole('author');
+    }
+
+    $read = 0;
+    // Everyone but the person signed in, whom the admin's frame reads by itself.
+    User::retrieved(function (User $user) use (&$read): void {
+        $read += $user->is($this->admin) ? 0 : 1;
+    });
+
+    // Bea, Sam and the 22: 24 authors, 10 a page.
+    ($this->screen)(['view' => 'author', 'page' => '2'])->assertInertia(fn (Assert $page) => $page
+        ->where('tabs.3', ['key' => 'author', 'label' => 'Authors', 'count' => 24])
+        ->has('users', 10)
+        ->where('users.0.name', 'Writer 18')
+        ->where('paging.number', 2)
+        ->where('paging.last', 3)
+        ->where('paging.from', 11)
+        ->where('paging.to', 20)
+        ->where('paging.total', 24));
+
+    // The page's ten, never everyone.
+    expect($read)->toBe(10);
+
+    ($this->screen)(['view' => 'author', 'page' => '99'])->assertInertia(fn (Assert $page) => $page
+        ->has('users', 4)
+        ->where('paging.number', 3));
+    ($this->screen)(['page' => 'x'])->assertInertia(fn (Assert $page) => $page->where('paging.number', 1));
+});
+
+it('answers an action on the page it was on (issue 1210)', function (string $from, array $to): void {
+    $this->actingAs($this->admin)->withSession($this->confirmed)->from($from)
+        ->post(route('users.suspension.store', ['user' => $this->author->id]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('users.index', $to));
+})->with([
+    'a view and a page' => ['/admin/users?view=author&page=3', ['view' => 'author', 'page' => 3]],
+    'a page of All' => ['/admin/users?page=2', ['page' => 2]],
+    'the first page' => ['/admin/users?page=1', []],
+    'no number' => ['/admin/users?page=https://elsewhere.example', []],
+]);

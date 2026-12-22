@@ -191,6 +191,25 @@ final class AreaForms
     }
 
     /**
+     * An ISO 8601 date and time that exists, as the form's own field and a
+     * stored value write it, or null: never words such as "tomorrow", nor a
+     * 31 February moved on to March. With no offset it is in the site's time zone.
+     */
+    private static function moment(string $value): ?CarbonImmutable
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,9})?)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)?$/D', $value, $part) !== 1
+            || ! checkdate((int) $part[2], (int) $part[3], (int) $part[1])) {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::parse($value, app(SettingsReader::class)->string('general', 'timezone'));
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * One shown field's value, checked; its problems added under $path.
      *
      * @param  array<string, mixed>  $field
@@ -228,7 +247,8 @@ final class AreaForms
                     $value += 0;
                 }
 
-                if (! is_int($value) && ! is_float($value)) {
+                // "1e400" is numeric, and becomes INF: no number a plugin can store.
+                if (! is_int($value) && ! (is_float($value) && is_finite($value))) {
                     $errors[$path] = __(':field must be a number.', ['field' => $label]);
 
                     return null;
@@ -335,11 +355,7 @@ final class AreaForms
                 return $value;
 
             case 'datetime':
-                try {
-                    $time = is_string($value) ? CarbonImmutable::parse($value, app(SettingsReader::class)->string('general', 'timezone')) : null;
-                } catch (Throwable) {
-                    $time = null;
-                }
+                $time = is_string($value) ? self::moment($value) : null;
 
                 if ($time === null) {
                     $errors[$path] = __(':field must be a date and time.', ['field' => $label]);

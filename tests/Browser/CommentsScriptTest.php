@@ -75,6 +75,8 @@ it('shows a signed-in editor the name they comment under in place of the guest f
         ->assertVisible('[data-teme-as]')
         ->assertSeeIn('[data-teme-as]', 'Jane Doe')
         ->assertScript("document.querySelector('[data-teme-guest]').hidden")
+        // Never asked for a website, so none is said to be shown (issue 1258).
+        ->assertScript("[...document.querySelectorAll('.teme-privacy')].filter((line) => line.offsetParent !== null).map((line) => line.textContent.includes('Your name is shown with your comment')).join()", 'true')
         ->assertScript("performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/_teme/session')).length === 1");
 });
 

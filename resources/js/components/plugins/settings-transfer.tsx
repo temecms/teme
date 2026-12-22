@@ -10,6 +10,7 @@ import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
     SheetDescription,
+    SheetBody,
     SheetFooter,
     SheetHeader,
     SheetTitle,
@@ -264,7 +265,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                             )}
                         </SheetDescription>
                     </SheetHeader>
-                    <div className="grid flex-1 content-start gap-4 px-4">
+                    <SheetBody data-test="settings-import-fields">
                         <input
                             ref={chooser}
                             type="file"
@@ -459,7 +460,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                                 onConfirmed={() => void apply()}
                             />
                         )}
-                    </div>
+                    </SheetBody>
                     <SheetFooter>
                         <Button
                             type="button"
