@@ -109,6 +109,12 @@
                 guest.hidden = true;
                 as.querySelector('strong').textContent = answer.name;
                 as.hidden = false;
+                const line = form.querySelector('[data-teme-privacy]');
+                const own = form.querySelector('[data-teme-privacy-as]');
+                if (line && own) {
+                    line.hidden = true;
+                    own.hidden = false;
+                }
             }
         });
         respond.addEventListener('keydown', (event) => {

@@ -2,9 +2,7 @@
 
 /**
  * The People screen: its views, each counted, and exactly what the screen
- * shows of the people in the one asked for. A site's staff is counted in
- * dozens, not thousands, so everyone is read at once; paging arrives if a
- * publication ever needs it.
+ * shows of the people in the one asked for, a page at a time.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -16,7 +14,10 @@ declare(strict_types=1);
 namespace App\Domain\Users\Queries;
 
 use App\Domain\Security\SecurityEventType;
+use App\Domain\Support\Queries\ListPages;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -46,50 +47,82 @@ final class UserList
 
     /**
      * The view asked for, or All when it isn't one; every view's tab with
-     * its count; the people in that view, by name; and everyone with an
-     * account, whatever the view, as whom a deleted person's work can go to.
+     * its count; and one page of the people in that view, by name, with its
+     * place among the pages.
      *
-     * @return array{view: string, tabs: list<array{key: string, label: string, count: int}>, users: list<PersonRow>, reassignOptions: list<array{value: int, label: string}>}
+     * @return array{view: string, tabs: list<array{key: string, label: string, count: int}>, users: list<PersonRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
      */
-    public function screen(string $requested): array
+    public function screen(string $requested, mixed $page = 1, int $perPage = 10): array
     {
-        $everyone = $this->everyone();
         $view = in_array($requested, self::VIEWS, true) ? $requested : 'all';
-        $tabs = [];
-
-        foreach (self::VIEWS as $key) {
-            $tabs[] = ['key' => $key, 'label' => $this->label($key), 'count' => count(array_filter($everyone, fn (array $row): bool => self::shows($key, $row)))];
-        }
-
-        $accounts = array_filter($everyone, fn (array $row): bool => $row['invitedAt'] === null);
+        $counts = $this->counts();
+        // A page past the last, as after its only person was deleted, is the last.
+        $number = ListPages::within(ListPages::requested($page, $perPage), $counts[$view], $perPage);
+        $users = $this->rows($this->in($view)
+            ->with('roles:id,name')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->offset(($number - 1) * $perPage)
+            ->limit($perPage)
+            ->get());
 
         return [
             'view' => $view,
-            'tabs' => $tabs,
-            'users' => array_values(array_filter($everyone, fn (array $row): bool => self::shows($view, $row))),
-            'reassignOptions' => array_values(array_map(fn (array $row): array => ['value' => $row['id'], 'label' => $row['name']], $accounts)),
+            'tabs' => array_map(fn (string $key): array => ['key' => $key, 'label' => $this->label($key), 'count' => $counts[$key]], self::VIEWS),
+            'users' => $users,
+            'paging' => ListPages::describe($number, $perPage, count($users), $counts[$view], 0, null, null),
         ];
     }
 
     /**
-     * Whether a view lists this person: an invitation waits under Invited
-     * only; anyone else is under All, under their role's tab, and under
-     * Suspended while suspended.
+     * Everyone with an account, by name, whatever the view: whom a deleted
+     * person's work can go to. Read only when that is asked.
      *
-     * @param  PersonRow  $row
+     * @return list<array{value: int, label: string}>
      */
-    private static function shows(string $view, array $row): bool
+    public function reassignOptions(): array
     {
-        if ($row['invitedAt'] !== null) {
-            return $view === 'invited';
-        }
+        return array_values($this->in('all')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name'])
+            ->map(fn (User $user): array => ['value' => (int) $user->id, 'label' => $user->name])
+            ->all());
+    }
+
+    /**
+     * The people a view lists: an invitation waits under Invited only;
+     * anyone else is under All, under their role's tab, and under Suspended
+     * while suspended.
+     *
+     * @return Builder<User>
+     */
+    private function in(string $view): Builder
+    {
+        $people = User::query();
 
         return match ($view) {
-            'all' => true,
-            'suspended' => $row['status'] === 'suspended',
-            'invited' => false,
-            default => $row['role'] === $view,
+            'all' => $people->whereNull('invited_at'),
+            'suspended' => $people->whereNull('invited_at')->whereNotNull('suspended_at'),
+            'invited' => $people->whereNotNull('invited_at'),
+            default => $people->whereNull('invited_at')->whereHas('roles', fn (Builder $role): Builder => $role->where('name', $view)),
         };
+    }
+
+    /**
+     * How many people each view lists.
+     *
+     * @return array<string, int>
+     */
+    private function counts(): array
+    {
+        $counts = [];
+
+        foreach (self::VIEWS as $view) {
+            $counts[$view] = $this->in($view)->count();
+        }
+
+        return $counts;
     }
 
     private function label(string $view): string
@@ -103,13 +136,14 @@ final class UserList
     }
 
     /**
-     * Everyone, by name, with only what the screen shows of them.
+     * These people, with only what the screen shows of them.
+     *
+     * @param  Collection<int, User>  $users
      *
      * @return list<PersonRow>
      */
-    private function everyone(): array
+    private function rows(Collection $users): array
     {
-        $users = User::query()->with('roles:id,name')->orderBy('name')->orderBy('id')->get();
         $ids = $users->pluck('id')->all();
         $invited = $users->filter(fn (User $user): bool => $user->invited_at !== null)->values();
 

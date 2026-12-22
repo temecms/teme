@@ -300,3 +300,39 @@ it('draws people as cards at 375 pixels, passing axe with every target 24 pixels
     expect($targets['small'])->toBe([])
         ->and($targets['checked'])->toBeGreaterThan(0);
 })->with(['light', 'dark']);
+
+it('pages People at a computer and a phone, and shows no pager for one page (issue 1210)', function (int $width, int $height): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, $height), '/admin/users');
+    ($this->seen)($page, 'Bea Author')->assertScript("document.querySelector('[data-slot=\"numbered-pager\"]') === null");
+
+    foreach (range(10, 21) as $n) {
+        User::factory()->create(['name' => "Writer {$n}"])->assignRole('author');
+    }
+
+    cmNavigate($page, '/admin/users?view=author');
+    ($this->seen)($page, 'Writer 18')->assertDontSee('Writer 19')->click('[aria-label="Next page"]');
+    ($this->seen)($page, 'Writer 19')
+        ->assertDontSee('Writer 18')
+        ->assertScript("location.search.includes('view=author') && location.search.includes('page=2')");
+    cmNoAccessibilityIssues($page, 3);
+    expect(cmSmallTargets($page)['small'])->toBe([]);
+})->with([[1440, 900], [375, 812]]);
+
+it('offers in the delete dialog people from every page, asked for as it opens (issue 1210)', function (): void {
+    foreach (range(10, 21) as $n) {
+        User::factory()->create(['name' => "Writer {$n}"])->assignRole('author');
+    }
+
+    $page = ($this->signInConfirmed)()->navigate('/admin/users?view=author')->click('[aria-label="More actions for Bea Author"]');
+    shellSettled($page, '[role="menu"]');
+    $page->click('[role="menu"] >> text="Delete…"');
+    ($this->gone)($page, '[role="menu"]');
+    shellSettled($page, '[data-test="delete-dialog"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="delete-dialog"] [id^="reassign-"][role="combobox"]\')?.disabled === false');
+    $page->click('[data-test="delete-dialog"] [role="combobox"]')
+        ->click('[role="option"] >> text="Writer 21"');
+    ($this->gone)($page, '[role="listbox"]')->click('[data-test="delete-dialog"] button[type="submit"]');
+    ($this->seen)($page, 'Deleted.');
+
+    expect(User::query()->find($this->author->id))->toBeNull();
+});

@@ -23,8 +23,10 @@ import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -525,11 +527,14 @@ export default function NavigationEdit({
                         })}
                         options={{ preserveState: true, preserveScroll: true }}
                         onSuccess={() => setRenaming(false)}
-                        className="grid gap-4 px-4 pb-4"
+                        className="flex min-h-0 flex-1 flex-col"
                     >
                         {({ processing, errors: formErrors }) => (
                             <>
-                                <div className="grid gap-2">
+                                <SheetBody
+                                    className="gap-2"
+                                    data-test="menu-rename-fields"
+                                >
                                     <Label htmlFor="menu-name">Name</Label>
                                     <Input
                                         id="menu-name"
@@ -543,11 +548,8 @@ export default function NavigationEdit({
                                         id="menu-name-error"
                                         message={formErrors.name}
                                     />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Button disabled={processing}>
-                                        Rename menu
-                                    </Button>
+                                </SheetBody>
+                                <SheetFooter>
                                     <Button
                                         variant="ghost"
                                         type="button"
@@ -555,7 +557,10 @@ export default function NavigationEdit({
                                     >
                                         Cancel
                                     </Button>
-                                </div>
+                                    <Button disabled={processing}>
+                                        Rename menu
+                                    </Button>
+                                </SheetFooter>
                             </>
                         )}
                     </Form>

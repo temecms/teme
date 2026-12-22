@@ -1,9 +1,10 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
 import { DeleteDialog } from '@/components/people/delete-dialog';
@@ -84,6 +85,7 @@ export default function UsersIndex({
     view,
     tabs,
     users,
+    paging,
     roles,
     reassignOptions,
     invitationDays,
@@ -97,6 +99,11 @@ export default function UsersIndex({
     const manage = (next: Managing) => {
         setManaging(next);
         setOpen(true);
+
+        // Who can receive the person's work: everyone, so read only now.
+        if (next.task === 'delete') {
+            router.reload({ only: ['reassignOptions'] });
+        }
     };
     const close = () => setOpen(false);
     const small = useShellWidth() === 'small';
@@ -254,27 +261,41 @@ export default function UsersIndex({
         moreColumn,
     ];
 
+    // One page of people needs no pager.
+    const pager = paging.last > 1 && (
+        <NumberedPager
+            pages={paging}
+            href={(query) =>
+                usersIndex({
+                    query: { ...(view === 'all' ? {} : { view }), ...query },
+                }).url
+            }
+        />
+    );
     const caption = invited ? __('Pending invitations') : __('People');
     let list: ReactNode;
 
     if (small) {
         list = (
-            <PeopleCards
-                label={caption}
-                users={users}
-                currentUserId={currentUserId}
-                roleLabel={(user) => roleLabel(roles, user.role)}
-                pills={(user) =>
-                    invited ? (
-                        <InvitationPills user={user} />
-                    ) : (
-                        <AccountPills user={user} />
-                    )
-                }
-                lineActions={lineActions}
-                moreActions={moreActions}
-                empty={empty}
-            />
+            <>
+                <PeopleCards
+                    label={caption}
+                    users={users}
+                    currentUserId={currentUserId}
+                    roleLabel={(user) => roleLabel(roles, user.role)}
+                    pills={(user) =>
+                        invited ? (
+                            <InvitationPills user={user} />
+                        ) : (
+                            <AccountPills user={user} />
+                        )
+                    }
+                    lineActions={lineActions}
+                    moreActions={moreActions}
+                    empty={empty}
+                />
+                {pager}
+            </>
         );
     } else {
         list = (
@@ -283,6 +304,7 @@ export default function UsersIndex({
                 rows={users}
                 rowKey={(user) => user.id}
                 caption={caption}
+                footer={pager}
                 empty={empty}
             />
         );
@@ -343,7 +365,8 @@ export default function UsersIndex({
                     person={
                         managing?.task === 'delete' ? managing.user : undefined
                     }
-                    reassignOptions={reassignOptions}
+                    reassignOptions={reassignOptions ?? []}
+                    asked={reassignOptions === undefined}
                     onClose={close}
                 />
             </ListPage>

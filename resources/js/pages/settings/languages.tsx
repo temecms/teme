@@ -29,6 +29,7 @@ import { Notice } from '@/components/ui/notice';
 import {
     Sheet,
     SheetDescription,
+    SheetBody,
     SheetFooter,
     SheetHeader,
     SheetTitle,
@@ -114,7 +115,10 @@ function LanguageForm({
         >
             {({ processing, errors }) => (
                 <>
-                    <div className="grid gap-5 px-6 pb-6">
+                    <SheetBody
+                        className="gap-5 pb-6"
+                        data-test="language-fields"
+                    >
                         <input
                             type="hidden"
                             name="expected_version"
@@ -188,8 +192,8 @@ function LanguageForm({
                                 defaultChecked={editing?.shown ?? true}
                             />
                         </FieldInline>
-                    </div>
-                    <SheetFooter className="mt-auto">
+                    </SheetBody>
+                    <SheetFooter>
                         <Button
                             type="button"
                             variant="neutral"
