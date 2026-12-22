@@ -28,10 +28,6 @@ type FoundTerm = { id: string; name: string; path: string };
 /** An address SaveNavigationItems takes: http(s), mailto, tel, or a path on this site, never //another-site. */
 const ADDRESS = /^(https?:\/\/[^\s/?#]+\S*|mailto:\S+|tel:\S+|\/(?!\/)\S*)$/i;
 
-/** What a heading is, said where one is added. */
-const HEADING_HINT =
-    'A label that leads nowhere and opens the items under it, such as “Services” over your service pages.';
-
 function Results({
     groups,
 }: {
@@ -138,19 +134,20 @@ export function AddItemPanel({
     }, [open, tab, termQuery, taxonomies, submit]);
 
     const tabs: { key: Tab; label: string }[] = [
-        { key: 'home', label: 'Home page' },
-        { key: 'heading', label: 'Heading' },
+        { key: 'home', label: __('Home page') },
+        { key: 'heading', label: __('Heading') },
         {
             key: 'content',
-            label: types.map((type) => type.plural).join(' and ') || 'Content',
+            label:
+                types.map((type) => type.plural).join(' and ') || __('Content'),
         },
         {
             key: 'terms',
             label:
                 taxonomies.map((taxonomy) => taxonomy.plural).join(' and ') ||
-                'Terms',
+                __('Terms'),
         },
-        { key: 'address', label: 'Web address' },
+        { key: 'address', label: __('Web address') },
         ...(multilingual
             ? [{ key: 'languages' as const, label: __('Language switcher') }]
             : []),
@@ -197,9 +194,16 @@ export function AddItemPanel({
                             warning:
                                 target.status === 'published'
                                     ? null
-                                    : `Not shown: the ${type.singular.toLowerCase()} isn’t published`,
+                                    : __(
+                                          'Not shown: the :type isn’t published',
+                                          { type: type.singular.toLowerCase() },
+                                      ),
                         });
-                        setAdded(`Added “${quotedTitle(target.title)}”.`);
+                        setAdded(
+                            __('Added “:name”.', {
+                                name: quotedTitle(target.title),
+                            }),
+                        );
                     },
                 })),
         }))
@@ -221,7 +225,7 @@ export function AddItemPanel({
                         target: `${taxonomy.singular}: ${term.name}`,
                         warning: null,
                     });
-                    setAdded(`Added “${term.name}”.`);
+                    setAdded(__('Added “:name”.', { name: term.name }));
                     setTermQuery('');
                 },
             })),
@@ -258,7 +262,7 @@ export function AddItemPanel({
         const name = heading.trim();
 
         if (name === '') {
-            setHeadingError('Give the heading a label.');
+            setHeadingError(__('Give the heading a label.'));
 
             return;
         }
@@ -269,10 +273,12 @@ export function AddItemPanel({
             url: null,
             label: name,
             opensNewTab: false,
-            target: 'Heading',
+            target: __('Heading'),
             warning: null,
         });
-        setAdded(`Added “${name}”. Move the items it opens under it.`);
+        setAdded(
+            __('Added “:name”. Move the items it opens under it.', { name }),
+        );
         setHeading('');
         setHeadingError(undefined);
     };
@@ -282,7 +288,9 @@ export function AddItemPanel({
 
         if (!ADDRESS.test(address)) {
             setUrlError(
-                'Use an address starting http://, https://, mailto:, tel: or a single /.',
+                __(
+                    'Use an address starting http://, https://, mailto:, tel: or a single /.',
+                ),
             );
 
             return;
@@ -297,7 +305,7 @@ export function AddItemPanel({
             target: address,
             warning: null,
         });
-        setAdded(`Added “${label.trim() || address}”.`);
+        setAdded(__('Added “:name”.', { name: label.trim() || address }));
         setUrl('');
         setLabel('');
         setUrlError(undefined);
@@ -307,10 +315,11 @@ export function AddItemPanel({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent>
                 <SheetHeader>
-                    <SheetTitle>Add an item</SheetTitle>
+                    <SheetTitle>{__('Add an item')}</SheetTitle>
                     <SheetDescription>
-                        Items are added at the end of the menu. Move them into
-                        place, then save.
+                        {__(
+                            'Items are added at the end of the menu. Move them into place, then save.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -318,7 +327,7 @@ export function AddItemPanel({
                     <div className="grid gap-4 px-4 pb-4">
                         <div
                             role="tablist"
-                            aria-label="What to add"
+                            aria-label={__('What to add')}
                             className="flex flex-wrap gap-1"
                             onKeyDown={onTabKey}
                         >
@@ -371,11 +380,12 @@ export function AddItemPanel({
                                 className="grid justify-items-start gap-3"
                             >
                                 <p className="text-ink-2 text-small">
-                                    A link to the front page of the site. The
-                                    label starts as “Home”.
+                                    {__(
+                                        'A link to the front page of the site. The label starts as “Home”.',
+                                    )}
                                 </p>
                                 <Button type="button" onClick={addHome}>
-                                    Add the home page
+                                    {__('Add the home page')}
                                 </Button>
                             </div>
                         )}
@@ -393,11 +403,13 @@ export function AddItemPanel({
                                 }}
                             >
                                 <p className="text-ink-2 text-small">
-                                    {HEADING_HINT}
+                                    {__(
+                                        'A label that leads nowhere and opens the items under it, such as “Services” over your service pages.',
+                                    )}
                                 </p>
                                 <div className="grid gap-2">
                                     <Label htmlFor="add-item-heading">
-                                        Label
+                                        {__('Label')}
                                     </Label>
                                     <Input
                                         id="add-item-heading"
@@ -420,7 +432,7 @@ export function AddItemPanel({
                                     />
                                 </div>
                                 <div>
-                                    <Button>Add heading</Button>
+                                    <Button>{__('Add heading')}</Button>
                                 </div>
                             </form>
                         )}
@@ -437,12 +449,12 @@ export function AddItemPanel({
                                     onChange={(event) =>
                                         setContentQuery(event.target.value)
                                     }
-                                    placeholder="Find by title"
-                                    aria-label="Find by title"
+                                    placeholder={__('Find by title')}
+                                    aria-label={__('Find by title')}
                                 />
                                 {contentGroups.length === 0 ? (
                                     <p className="text-ink-2 text-small">
-                                        Nothing found.
+                                        {__('Nothing found.')}
                                     </p>
                                 ) : (
                                     <Results groups={contentGroups} />
@@ -462,13 +474,13 @@ export function AddItemPanel({
                                     onChange={(event) =>
                                         setTermQuery(event.target.value)
                                     }
-                                    placeholder="Find by name"
-                                    aria-label="Find by name"
+                                    placeholder={__('Find by name')}
+                                    aria-label={__('Find by name')}
                                 />
                                 {termsLoaded &&
                                     (termGroups.length === 0 ? (
                                         <p className="text-ink-2 text-small">
-                                            Nothing found.
+                                            {__('Nothing found.')}
                                         </p>
                                     ) : (
                                         <Results groups={termGroups} />
@@ -490,7 +502,7 @@ export function AddItemPanel({
                             >
                                 <div className="grid gap-2">
                                     <Label htmlFor="add-item-url">
-                                        Address
+                                        {__('Address')}
                                     </Label>
                                     <Input
                                         id="add-item-url"
@@ -498,7 +510,7 @@ export function AddItemPanel({
                                         onChange={(event) =>
                                             setUrl(event.target.value)
                                         }
-                                        placeholder="https://example.org/"
+                                        placeholder={__('https://example.org/')}
                                         aria-describedby="add-item-url-error"
                                         aria-invalid={
                                             urlError !== undefined
@@ -514,7 +526,7 @@ export function AddItemPanel({
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="add-item-label">
-                                        Label
+                                        {__('Label')}
                                     </Label>
                                     <Input
                                         id="add-item-label"
@@ -526,7 +538,7 @@ export function AddItemPanel({
                                     />
                                 </div>
                                 <div>
-                                    <Button>Add</Button>
+                                    <Button>{__('Add')}</Button>
                                 </div>
                             </form>
                         )}

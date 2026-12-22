@@ -52,6 +52,9 @@ runs:
         gpg --batch --show-keys --with-colons /tmp/pgdg.asc | grep -q '^fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:$'
         sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/pgdg.gpg /tmp/pgdg.asc
         echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+        # Teme uses nothing from the runner's Microsoft source, whose refusals (403)
+        # stopped jobs twice on 2026-12-11, so it is not read.
+        { grep -rlE 'packages\.microsoft\.com|azure-cli' /etc/apt/sources.list.d || true; } | xargs -r sudo rm -f
         sudo apt-get -o Acquire::Retries=5 update -qq
         # The runner's image ships libpq-dev, which nothing here compiles against.
         # Left in place, installing the client upgrades it too, and on 2026-11-12
