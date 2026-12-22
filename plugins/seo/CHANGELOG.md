@@ -2,6 +2,12 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.1.1
+
+### Fixed
+
+- Teme's directory reads which Teme it works with, 2.1 or later, so sites can install it (#1278). 1.1.0 was never offered; everything in it is here.
+
 ## 1.1.0
 
 ### Added

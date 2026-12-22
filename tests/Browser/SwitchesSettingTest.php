@@ -11,6 +11,7 @@ use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
+use App\Domain\Updates\TemeVersion;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -51,7 +52,11 @@ beforeEach(function (): void {
     $folder = base_path('plugins/seo');
     $requires = json_decode((string) file_get_contents($folder.'/teme-plugin.json'), true, flags: JSON_THROW_ON_ERROR)['requires']['teme'];
     PluginFixtures::use($folder);
-    config(['teme.version' => preg_replace('/^\^(\d+)\.(\d+)$/', '$1.$2.0', $requires)]);
+
+    // The first of the ranges it names, such as 1.25.0 for "^1.25 || ^2.1".
+    if (! TemeVersion::meets($requires)) {
+        config(['teme.version' => preg_replace('/^\^(\d+)\.(\d+)(?:\s.*)?$/', '$1.$2.0', $requires)]);
+    }
     app()->instance(Elevation::class, new OperatorElevation);
     $manifest = app(PluginRegistry::class)->find('teme/seo')?->manifest;
     app(EnablePlugin::class)->execute(new EnablePluginInput('teme/seo', $manifest?->version() ?? '', $manifest?->capabilities() ?? [], $manifest?->hosts() ?? [], $manifest?->hooks() ?? [], (string) $this->admin->id));
