@@ -244,7 +244,7 @@ Refers to: nothing.
 
 ## `plugin-card` — Plugin card
 
-A card a plugin offers for a theme’s regions, filled in with the fields the plugin declares and drawn by the plugin.
+A card from a plugin, filled in with the fields the plugin declares and drawn by the plugin.
 
 Since 1.5.0. Registered by `core`.
 

@@ -57,7 +57,7 @@ final class PluginCardNode implements CardType, PlacedCard
 
     public function description(): string
     {
-        return 'A card a plugin offers for a theme’s regions, filled in with the fields the plugin declares and drawn by the plugin.';
+        return 'A card from a plugin, filled in with the fields the plugin declares and drawn by the plugin.';
     }
 
     public function since(): string
