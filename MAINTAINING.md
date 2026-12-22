@@ -70,7 +70,7 @@ On a branch `join/<version>` from the slice:
 
 - **image** (`.github/workflows/image.yml`): stops if any `@since next` is left, builds and publishes the Docker image, then writes the release notes from the changelog (with the migrations added since the previous tag) and creates or updates the GitHub release.
 - **contracts split** publishes `packages/teme-contracts` to its own repository using the kit’s version tag. A kit version already tagged stays as it was.
-- **Screenshots** retakes the guides' pictures. A release that a workflow creates doesn't start it, so run it by hand once the release is out: `gh workflow run screenshots.yml --ref v<version>`.
+- **Screenshots** retakes the guides' pictures. A release that a workflow creates doesn't start it, so run it by hand once the release is out: `gh workflow run screenshots.yml --ref main`. Never from the tag, which it would take for a working branch.
 - **The installers** (TemeCMS for Dokploy, TemeCMS for Stackstead): each has a scheduled "follow Teme's latest release" workflow that opens a pull request moving the installer to the new version; it merges itself when its checks pass.
 
 ### 4. After a release
