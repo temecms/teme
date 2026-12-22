@@ -22,10 +22,7 @@
         "sitemaps",
         "import.wordpress"
     ],
-    "hosts": [
-        "oauth2.googleapis.com",
-        "searchconsole.googleapis.com"
-    ],
+    "hosts": ["oauth2.googleapis.com", "searchconsole.googleapis.com"],
     "imports": {
         "importer": "Teme\\Seo\\Import\\ImportKeywords",
         "options": [],
@@ -111,9 +108,7 @@
                 "id": "manage",
                 "label": "Use Teme SEO's pages",
                 "description": "Open the audit, the links report, titles and descriptions, and Search Console.",
-                "roles": [
-                    "editor"
-                ]
+                "roles": ["editor"]
             }
         ],
         "settingsSections": [
@@ -235,10 +230,7 @@
                 "label": "Keyword",
                 "kind": "text",
                 "width": "wide",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "links-in",
@@ -257,10 +249,7 @@
             {
                 "id": "keyword",
                 "label": "Keyword",
-                "types": [
-                    "post",
-                    "page"
-                ],
+                "types": ["post", "page"],
                 "options": [
                     {
                         "value": "set",
@@ -278,10 +267,7 @@
         ],
         "searchSection": {
             "label": "Teme SEO",
-            "types": [
-                "post",
-                "page"
-            ],
+            "types": ["post", "page"],
             "fields": [
                 {
                     "key": "keyword",
@@ -297,74 +283,47 @@
             {
                 "id": "keyword",
                 "label": "Target keyword",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-title",
                 "label": "Title",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-address",
                 "label": "Address",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-first",
                 "label": "First paragraph",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-description",
                 "label": "Description",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-headings",
                 "label": "Subheadings",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-images",
                 "label": "Images’ alt text",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-use",
                 "label": "Times used",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             },
             {
                 "id": "keyword-others",
                 "label": "Other published items",
-                "types": [
-                    "post",
-                    "page"
-                ]
+                "types": ["post", "page"]
             }
         ],
         "aiTasks": [
@@ -372,10 +331,7 @@
                 "id": "link-ideas",
                 "label": "Link ideas",
                 "description": "Reads the draft and your published titles, and picks phrases worth linking.",
-                "needs": [
-                    "text",
-                    "structured-output"
-                ],
+                "needs": ["text", "structured-output"],
                 "sends": "draft",
                 "maxOutputTokens": 2000
             },
@@ -383,10 +339,7 @@
                 "id": "keyphrase-rewrite",
                 "label": "Rewrite for a keyword",
                 "description": "Rewrites the introduction, the headings or a few paragraphs of the draft around a keyword.",
-                "needs": [
-                    "text",
-                    "structured-output"
-                ],
+                "needs": ["text", "structured-output"],
                 "sends": "draft",
                 "maxOutputTokens": 8000
             }
@@ -397,10 +350,7 @@
                 "label": "Internal links",
                 "description": "Suggests links to your own published items, and marks cornerstone items.",
                 "icon": "link",
-                "types": [
-                    "post",
-                    "page"
-                ],
+                "types": ["post", "page"],
                 "actions": [
                     {
                         "id": "find",
@@ -425,10 +375,7 @@
                 "label": "Rewrite for a keyword",
                 "description": "Asks the site's AI connection to rewrite parts of the draft around a keyword. You see every change before it is used.",
                 "icon": "pen-line",
-                "types": [
-                    "post",
-                    "page"
-                ],
+                "types": ["post", "page"],
                 "actions": [
                     {
                         "id": "rewrite",
@@ -568,17 +515,13 @@
                                 }
                             ],
                             "perPage": 25,
-                            "rowActions": [
-                                "edit"
-                            ],
+                            "rowActions": ["edit"],
                             "add": false
                         },
                         {
                             "type": "actions",
                             "id": "upkeep",
-                            "actions": [
-                                "read-links"
-                            ]
+                            "actions": ["read-links"]
                         }
                     ]
                 },
@@ -644,9 +587,7 @@
                                 }
                             ],
                             "perPage": 25,
-                            "rowActions": [
-                                "edit"
-                            ],
+                            "rowActions": ["edit"],
                             "add": false
                         }
                     ]
@@ -708,9 +649,7 @@
                                 }
                             ],
                             "perPage": 50,
-                            "rowActions": [
-                                "edit"
-                            ],
+                            "rowActions": ["edit"],
                             "add": false
                         }
                     ]
@@ -833,9 +772,7 @@
                         {
                             "type": "actions",
                             "id": "search-upkeep",
-                            "actions": [
-                                "fetch-search-console"
-                            ]
+                            "actions": ["fetch-search-console"]
                         }
                     ]
                 }
