@@ -1594,6 +1594,7 @@ What a plugin's importer may ask of the run it is part of: what the WordPress po
 - `isCatchUp(): bool` — Returns whether this run catches up on what changed since the last finished import, rather than bringing the whole site. Since 1.0.0.
 - `personId(): string` — Returns the ID of the person the run runs as: the one a plugin's importer writes as, through its doors that ask for a person. Since 1.20.0.
 - `termFor(string $taxonomy, int $sourceTermId): ?string` — Returns the ID of the Teme term a WordPress term of that taxonomy became, or null when the import didn't bring it, it is gone, or it isn't a term of that taxonomy. Since 1.20.0.
+- `fillOwn(int $sourcePostId, array $own): bool` — Fills in the plugin's own values (its `searchSection` fields) on what an imported WordPress post became, and returns whether any was. Since next.
 
 ### ImportTaxonomy
 

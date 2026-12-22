@@ -21,7 +21,7 @@ it('publishes each import contract with its @since and nothing from a framework'
         }
 
         // A method added later carries the release it arrived in (.ai/rules/contracts.md).
-        $later = [ImportScope::class => ['personId' => '1.20.0', 'termFor' => '1.20.0']];
+        $later = [ImportScope::class => ['personId' => '1.20.0', 'termFor' => '1.20.0', 'fillOwn' => 'next']];
 
         expect($method->getDocComment())->toContain('@since '.($later[$class][$method->getName()] ?? '1.0.0'));
         $types[] = $method->getReturnType();

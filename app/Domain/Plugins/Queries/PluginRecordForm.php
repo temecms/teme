@@ -28,7 +28,9 @@ use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Domain\Users\Queries\AuthorOptions;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final readonly class PluginRecordForm
 {
@@ -43,7 +45,7 @@ final readonly class PluginRecordForm
      * The form's props; null when the record isn't declared, or $id names
      * one the plugin says doesn't exist.
      *
-     * @return array{record: array{id: string, label: string, plural: string}, id: string|null, title: string, sections: list<array{id: string, label: string, description: string, fields: list<array<string, mixed>>}>, values: array<string, mixed>, failed: string|null, deletable: bool}|null
+     * @return array{record: array{id: string, label: string, plural: string}, id: string|null, title: string, sections: list<array{id: string, label: string, description: string, fields: list<array<string, mixed>>}>, values: array<string, mixed>, failed: string|null, deletable: bool, editor: string|null}|null
      */
     public function find(AreaPlugin $plugin, string $record, ?string $id, string $personId): ?array
     {
@@ -135,7 +137,21 @@ final readonly class PluginRecordForm
             'values' => $values,
             'failed' => $failed,
             'deletable' => in_array('delete', $plugin->area->actions($record), true),
+            'editor' => $declared['item'] && $id !== null ? self::editor($id, $personId) : null,
         ];
+    }
+
+    /**
+     * The address that opens this item in the editor, or null when it isn't
+     * one the person may edit.
+     */
+    private static function editor(string $id, string $personId): ?string
+    {
+        $content = Str::isUlid($id) ? Content::query()->find($id) : null;
+
+        return $content !== null && User::query()->find($personId)?->can('update', $content) === true
+            ? route('content.edit', ['content' => $content->id], false)
+            : null;
     }
 
     /**

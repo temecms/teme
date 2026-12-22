@@ -341,6 +341,7 @@
 | `contributes.area.purges` | array | no | What core purges after a write that changed something. | "insertions", "page-insertions" |
 | `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |
+| `contributes.area.records[].item` | boolean | no | Whether the record's rows are the site's own items, by their IDs; its form then opens the item in the editor (docs/guides/developers/plugins/admin-area.md). |  |
 | `contributes.area.records[].transfer` | object | no | Lets the record's values go to and come from a settings file with the settings, when the plugin answers TransfersRecords (docs/guides/developers/plugins/settings.md). Key names one field of the record, other than a secret, whose value identifies the record in the file. |  |
 | `contributes.area.records[].transfer.key` | string | yes |  | ^[a-z][a-z0-9_]{0,39}$ |
 | `contributes.homePanels` | array | no | Panels on the admin's Home, each built from one page's blocks of the plugin's area; shown to people with the area's permission. |  |

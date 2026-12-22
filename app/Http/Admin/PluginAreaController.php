@@ -160,8 +160,11 @@ final class PluginAreaController extends Controller
         return $this->form($request, $code, $record, $id, $screen, $form);
     }
 
-    public function save(Request $request, string $code, string $record, SavePluginRecord $save, ?string $id = null): RedirectResponse
+    public function save(Request $request, string $code, string $record, SavePluginRecord $save, PluginAreas $areas, ?string $id = null): RedirectResponse
     {
+        // A record no table offers to add can't be started from its address either.
+        abort_if($id === null && $areas->find($code)?->area->adds($record) === false, 404);
+
         /** @var array<array-key, mixed> $values */
         $values = (array) $request->input('values', []);
 
@@ -312,7 +315,7 @@ final class PluginAreaController extends Controller
         $personId = (string) $user?->getAuthIdentifier();
         $found = $form->find($plugin, $record, $id, $personId);
 
-        abort_if($found === null, 404);
+        abort_if($found === null || ($id === null && ! $plugin->area->adds($record)), 404);
 
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
         $fields = CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values']);
