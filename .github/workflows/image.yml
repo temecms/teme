@@ -97,8 +97,17 @@ jobs:
             test "$built" = "$tagged"
             env="$(docker image inspect --format '{{json .Config.Env}}' "${IMAGE}:${VERSION}" | jq -r '.[] | select(startswith("TEME_VERSION="))')"
             test "$env" = "TEME_VERSION=${VERSION}"
-            # Only now, both checks held.
-            docker push "${IMAGE}:${VERSION}"
+            # Only now, both checks held. Tried again as the image job's pushes are (issue 1264).
+            pushed=false
+            for try in 1 2 3 4 5 6; do
+              if docker push "${IMAGE}:${VERSION}"; then
+                pushed=true
+                break
+              fi
+              echo "::warning::Push ${try} of 6 failed."
+              sleep "$((try * 10))"
+            done
+            test "$pushed" = true
             docker logout ghcr.io
             echo "promoted=true" >> "$GITHUB_OUTPUT"
           elif printf '%s' "$out" | grep -qi 'manifest unknown'; then
@@ -361,11 +370,24 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          # The registry can lose an upload ("unknown blob"). Each try keeps the
+          # layers already there, so it gets further than the last; a rerun of
+          # the job builds new layers and starts from nothing (issue 1264).
+          push() {
+            for try in 1 2 3 4 5 6; do
+              if docker push "$1"; then
+                return 0
+              fi
+              echo "::warning::Push ${try} of 6 failed."
+              sleep "$((try * 10))"
+            done
+            return 1
+          }
           docker tag "$TEME_IMAGE" "${IMAGE}:${SHA_TAG}"
-          docker push "${IMAGE}:${SHA_TAG}"
+          push "${IMAGE}:${SHA_TAG}"
           if [ -n "$VERSION" ]; then
             docker tag "$TEME_IMAGE" "${IMAGE}:${VERSION}"
-            docker push "${IMAGE}:${VERSION}"
+            push "${IMAGE}:${VERSION}"
           fi
           docker logout ghcr.io
 

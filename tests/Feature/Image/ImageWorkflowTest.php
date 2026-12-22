@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Process;
 use Tests\Fixtures\Deployment\ImageFiles;
 
 /*
@@ -105,6 +106,41 @@ it('publishes by commit and by version, never latest, and only on a tag or when 
         ->and($publish['run'])->toContain('"${IMAGE}:${SHA_TAG}"', '"${IMAGE}:${VERSION}"', '--password-stdin')
         ->and(ImageFiles::text('.github/workflows/image.yml'))->not->toMatch('/\blatest\b/');
 });
+
+it('tries a refused push again, and fails only when every try is refused (issue 1264)', function (int $refusals, int $exit, int $pushes): void {
+    $publish = collect(ImageFiles::workflow()['jobs']['image']['steps'])->firstWhere('name', "Publish to GitHub's registry");
+    $folder = sys_get_temp_dir().'/teme-push-'.bin2hex(random_bytes(6));
+    mkdir($folder);
+    // A docker that refuses the first pushes as the registry did, and a sleep that takes no time.
+    file_put_contents("{$folder}/docker", <<<'SH'
+        #!/bin/bash
+        if [ "$1" = push ]; then
+          echo "$2" >> "$STAND_IN/pushes"
+          if [ "$(wc -l < "$STAND_IN/pushes")" -le "$REFUSALS" ]; then echo "unknown blob" >&2; exit 1; fi
+        fi
+        exit 0
+        SH);
+    file_put_contents("{$folder}/sleep", "#!/bin/bash\nexit 0\n");
+    chmod("{$folder}/docker", 0755);
+    chmod("{$folder}/sleep", 0755);
+
+    $ran = Process::env([
+        'PATH' => "{$folder}:".getenv('PATH'), 'STAND_IN' => $folder, 'REFUSALS' => (string) $refusals,
+        'TEME_IMAGE' => 'teme:ci', 'IMAGE' => 'registry.test/teme', 'SHA_TAG' => 'sha-1', 'VERSION' => '9.9.9',
+        'REGISTRY_TOKEN' => 'none', 'GITHUB_ACTOR' => 'someone',
+    ])->run(['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', $publish['run']]);
+    $sent = file("{$folder}/pushes", FILE_IGNORE_NEW_LINES) ?: [];
+    array_map(unlink(...), glob("{$folder}/*") ?: []);
+    rmdir($folder);
+
+    expect($ran->exitCode())->toBe($exit)
+        ->and($sent)->toHaveCount($pushes)
+        ->and(end($sent))->toBe($exit === 0 ? 'registry.test/teme:9.9.9' : 'registry.test/teme:sha-1');
+})->with([
+    'none refused' => [0, 0, 2],
+    'two refused' => [2, 0, 4],
+    'all refused' => [99, 1, 6],
+]);
 
 it('gives the job only what publishing needs, and writes no expression into a script', function (): void {
     $workflow = ImageFiles::workflow();
