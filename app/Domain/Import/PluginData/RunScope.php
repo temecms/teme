@@ -17,17 +17,20 @@ namespace App\Domain\Import\PluginData;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Import\ImportRunKind;
+use App\Domain\Import\Operations\FillImportedValues;
+use App\Domain\Import\Operations\Input\FillImportedValuesInput;
 use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Taxonomy\Models\Term;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Import\ImportScope;
 
 final readonly class RunScope implements ImportScope
 {
-    public function __construct(private ImportContext $context, private ImportMap $map) {}
+    public function __construct(private ImportContext $context, private ImportMap $map, private string $code) {}
 
     public function itemFor(int $sourcePostId): ?ItemRef
     {
@@ -52,6 +55,21 @@ final readonly class RunScope implements ImportScope
     public function personId(): string
     {
         return $this->context->actorId() ?? throw new WriteRefused('This import runs as the server’s operator, who is not a person a plugin can write for. Start it from the admin.');
+    }
+
+    public function fillOwn(int $sourcePostId, array $own): bool
+    {
+        $id = $this->map->temeId($this->context->sourceId, SourceRef::of('post', $sourcePostId));
+
+        if ($id === null || ! Content::withTrashed()->whereKey($id)->exists()) {
+            throw new WriteRefused('The import didn’t bring that post.');
+        }
+
+        try {
+            return app(FillImportedValues::class)->execute(new FillImportedValuesInput($id, $this->code, $own, $this->context->actorId()));
+        } catch (ValidationException $refused) {
+            throw new WriteRefused(collect($refused->errors())->flatten()->implode(' '), previous: $refused);
+        }
     }
 
     public function isCatchUp(): bool

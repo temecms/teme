@@ -24,6 +24,7 @@ use App\Domain\Plugins\Area\AreaReads;
 use App\Domain\Plugins\Area\AreaValidator;
 use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Plugins\Area\PluginAreas;
+use App\Domain\Plugins\Area\VisibleWhen;
 use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Preferences\Queries\PreferencesFor;
@@ -32,6 +33,7 @@ use Closure;
 use InvalidArgumentException;
 use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\TableQuery;
+use Teme\Contracts\Settings\SettingsReader;
 
 /**
  * @phpstan-type TableAsk array{page?: mixed, search?: mixed, filters?: mixed, sort?: mixed, direction?: mixed}
@@ -46,6 +48,7 @@ final readonly class PluginAreaScreen
         private AreaReads $reads,
         private PluginActions $actions,
         private PluginRegistry $registry,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -85,6 +88,10 @@ final readonly class PluginAreaScreen
         $blocks = [];
 
         foreach ($current['blocks'] as $block) {
+            if (($block['type'] ?? null) === 'notice' && ! $this->noticeShows($plugin, $block)) {
+                continue;
+            }
+
             $blocks[] = $this->blockFrame($plugin, $block, $words);
         }
 
@@ -109,6 +116,20 @@ final readonly class PluginAreaScreen
             'current' => ['id' => $current['id'], 'label' => $settingsCurrent ? __('Settings') : $words($current['label'])],
             'blocks' => $blocks,
         ];
+    }
+
+    /**
+     * Whether a notice's `visibleWhen` holds for the plugin's settings now; one with none always shows.
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @since next
+     */
+    public function noticeShows(AreaPlugin $plugin, array $block): bool
+    {
+        $when = is_array($block['visibleWhen'] ?? null) ? $block['visibleWhen'] : [];
+
+        return $when === [] || VisibleWhen::shows($when, $this->settings->group('plugin.'.$plugin->code));
     }
 
     /**
@@ -502,6 +523,7 @@ final readonly class PluginAreaScreen
 
                 return $frame;
             }, $entries('columns'));
+            $frame['add'] = ($block['add'] ?? true) !== false;
             $frame['search'] = ($block['search'] ?? false) === true;
             $frame['filters'] = array_map(fn (array $filter): array => [
                 'id' => (string) ($filter['id'] ?? ''),

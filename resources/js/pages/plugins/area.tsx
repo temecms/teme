@@ -164,7 +164,7 @@ export default function PluginArea(props: PluginAreaPageProps) {
         (block): block is AreaTableBlock => block.type === 'table',
     );
     const add =
-        tableBlocks[0] !== undefined
+        tableBlocks[0]?.add === true
             ? areaTableAdd(plugin, tableBlocks[0])
             : null;
 
