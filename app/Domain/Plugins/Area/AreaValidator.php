@@ -174,6 +174,7 @@ final class AreaValidator
         $permissions = array_column(array_filter(is_array($contributes['permissions'] ?? null) ? $contributes['permissions'] : [], is_array(...)), 'id');
         $declaredActions = array_values(array_filter(is_array($contributes['actions'] ?? null) ? $contributes['actions'] : [], is_array(...)));
         $actions = array_column($declaredActions, 'id');
+        $settings = array_column(array_filter(is_array($contributes['settings'] ?? null) ? $contributes['settings'] : [], is_array(...)), null, 'key');
         $rowMarked = [];
 
         foreach ($declaredActions as $action) {
@@ -246,7 +247,7 @@ final class AreaValidator
         foreach ($pages as $page) {
             $page = is_array($page) ? $page : [];
             $id = is_string($page['id'] ?? null) ? $page['id'] : null;
-            array_push($errors, ...$this->pageErrors($page, array_values(array_filter($recordIds, is_string(...))), $actions, $rowMarked));
+            array_push($errors, ...$this->pageErrors($page, array_values(array_filter($recordIds, is_string(...))), $actions, $rowMarked, $settings));
 
             if ($id !== null && in_array($id, $pageIds, true)) {
                 $errors[] = __('Two pages can’t share the id :id.', ['id' => $id]);
@@ -344,10 +345,11 @@ final class AreaValidator
      * @param  list<string>  $records
      * @param  list<string>  $actions
      * @param  list<string>  $rowMarked  declared actions marked for table rows
+     * @param  array<string, array<array-key, mixed>>  $settings  the plugin's own settings, by key
      *
      * @return list<string>
      */
-    private function pageErrors(array $page, array $records, array $actions, array $rowMarked): array
+    private function pageErrors(array $page, array $records, array $actions, array $rowMarked, array $settings): array
     {
         $errors = [];
 
@@ -392,7 +394,7 @@ final class AreaValidator
                 'chart' => $this->chartErrors($block),
                 'table' => $this->tableErrors($block, $records, $rowMarked),
                 'actions' => $this->actionsErrors($block, $actions),
-                'notice' => $this->noticeErrors($block),
+                'notice' => $this->noticeErrors($block, $settings),
                 'proposals' => $this->unknownKeys($block, ['type', 'id']),
                 default => [__('A block’s type must be figures, chart, table, actions, notice or proposals.')],
             });
@@ -482,7 +484,11 @@ final class AreaValidator
      */
     private function tableErrors(array $block, array $records, array $rowMarked): array
     {
-        $errors = $this->unknownKeys($block, ['type', 'id', 'record', 'columns', 'search', 'filters', 'perPage', 'rowActions', 'bulkActions']);
+        $errors = $this->unknownKeys($block, ['type', 'id', 'record', 'columns', 'search', 'filters', 'perPage', 'rowActions', 'bulkActions', 'add']);
+
+        if (array_key_exists('add', $block) && ! is_bool($block['add'])) {
+            $errors[] = __('A table’s add must be true or false.');
+        }
 
         if (! in_array($block['record'] ?? null, $records, true)) {
             $errors[] = __('A table must name one of the area’s records.');
@@ -584,12 +590,13 @@ final class AreaValidator
 
     /**
      * @param  array<array-key, mixed>  $block
+     * @param  array<string, array<array-key, mixed>>  $settings  the plugin's own settings, by key
      *
      * @return list<string>
      */
-    private function noticeErrors(array $block): array
+    private function noticeErrors(array $block, array $settings): array
     {
-        $errors = $this->unknownKeys($block, ['type', 'id', 'text', 'tone']);
+        $errors = $this->unknownKeys($block, ['type', 'id', 'text', 'tone', 'visibleWhen']);
 
         if (! $this->text($block['text'] ?? null, 300)) {
             $errors[] = __('A notice needs text of 1 to 300 characters.');
@@ -597,6 +604,24 @@ final class AreaValidator
 
         if (array_key_exists('tone', $block) && ! in_array($block['tone'], Cell::TONES, true)) {
             $errors[] = __('A notice’s tone must be ok, neutral, info, warn or danger.');
+        }
+
+        if (array_key_exists('visibleWhen', $block)) {
+            $when = $block['visibleWhen'];
+
+            if (! is_array($when) || $when === [] || array_is_list($when)) {
+                $errors[] = __('A notice’s visibleWhen must map the plugin’s settings to a value, or a list of values.');
+            } else {
+                foreach ($when as $setting => $wanted) {
+                    $values = is_array($wanted) && array_is_list($wanted) ? $wanted : [$wanted];
+
+                    if (! array_key_exists((string) $setting, $settings) || ($settings[(string) $setting]['type'] ?? null) === 'secret') {
+                        $errors[] = __('A notice shows when “:key” has a value, and the plugin has no such setting, or it is a secret.', ['key' => (string) $setting]);
+                    } elseif ($values === [] || ! array_all($values, fn (mixed $value): bool => is_scalar($value))) {
+                        $errors[] = __('A notice’s visibleWhen must map the plugin’s settings to a value, or a list of values.');
+                    }
+                }
+            }
         }
 
         return $errors;
@@ -609,7 +634,11 @@ final class AreaValidator
      */
     private function recordErrors(array $record): array
     {
-        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer']);
+        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer', 'item']);
+
+        if (array_key_exists('item', $record) && ! is_bool($record['item'])) {
+            $errors[] = __('A record’s item must be true or false.');
+        }
 
         if (array_key_exists('statistics', $record)) {
             array_push($errors, ...$this->recordStatisticsErrors($record['statistics']));

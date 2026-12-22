@@ -20,7 +20,7 @@ namespace App\Domain\Plugins\Area;
  * @phpstan-type Block array<string, mixed>
  * @phpstan-type Page array{id: string, label: string, blocks: list<array<string, mixed>>}
  * @phpstan-type Section array{id: string, label: string, description: string, fields: list<Field>}
- * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null}
+ * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool}
  */
 final readonly class DeclaredArea
 {
@@ -83,6 +83,8 @@ final readonly class DeclaredArea
                 'statistics' => array_map(fn (array $block): array => array_filter($block, fn (mixed $value, mixed $key): bool => is_string($key), ARRAY_FILTER_USE_BOTH), self::list(is_array($record['statistics'] ?? null) ? ($record['statistics']['blocks'] ?? null) : null)),
                 // The field whose value names a record in a settings file (issue 966), or null.
                 'transfer' => is_array($record['transfer'] ?? null) && is_string($record['transfer']['key'] ?? null) ? $record['transfer']['key'] : null,
+                // Whether its rows are the site's own items, by their IDs.
+                'item' => ($record['item'] ?? false) === true,
             ];
         }
 
@@ -135,6 +137,27 @@ final readonly class DeclaredArea
     public function record(string $id): ?array
     {
         return array_find($this->records, fn (array $record): bool => $record['id'] === $id);
+    }
+
+    /**
+     * Whether a new record of this kind can be started: false once every
+     * table that lists it says it has no Add.
+     *
+     * @since 2.1.0
+     */
+    public function adds(string $record): bool
+    {
+        $tables = [];
+
+        foreach ($this->pages as $page) {
+            foreach ($page['blocks'] as $block) {
+                if (($block['type'] ?? null) === 'table' && ($block['record'] ?? null) === $record) {
+                    $tables[] = ($block['add'] ?? true) !== false;
+                }
+            }
+        }
+
+        return $tables === [] || in_array(true, $tables, true);
     }
 
     /**

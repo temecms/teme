@@ -59,6 +59,8 @@ export type AreaTableBlock = {
         /** Empty link cell text; only on link columns. */
         empty?: string;
     }[];
+    /** Whether a new record can be started; false for a report. */
+    add: boolean;
     search: boolean;
     filters: {
         id: string;
@@ -299,6 +301,8 @@ export type PluginRecordPageProps = {
     values: Record<string, unknown>;
     failed: string | null;
     deletable: boolean;
+    /** Opens the item the record is in the editor; null when it isn't one this person may edit. */
+    editor: string | null;
     /** Status and meta under the title; null means title only. */
     header?: AreaRecordHeader | null;
     /**

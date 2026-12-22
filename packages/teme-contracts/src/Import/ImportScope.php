@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Teme\Contracts\Import;
 
 use Teme\Contracts\Content\ItemRef;
+use Teme\Contracts\Content\WriteRefused;
 
 /**
  * What a plugin's importer may ask of the run it is part of: what the
@@ -65,4 +66,20 @@ interface ImportScope
      * @since 1.20.0
      */
     public function termFor(string $taxonomy, int $sourceTermId): ?string;
+
+    /**
+     * Fills in the plugin's own values (its `searchSection` fields) on what
+     * an imported WordPress post became, and returns whether any was. A key
+     * the item already has a value for is left as it is, so nobody's later
+     * work is lost. The values go on the item's draft and on its published
+     * version as they stand: no revision is made, a published item gains no
+     * unpublished changes, and its hooks aren't told.
+     *
+     * @param  array<string, mixed>  $own  by the keys the plugin declared
+     *
+     * @throws WriteRefused when the import didn't bring the post, the plugin keeps no values on its type, or a value doesn't fit its field
+     *
+     * @since 1.25.0
+     */
+    public function fillOwn(int $sourcePostId, array $own): bool;
 }

@@ -8,6 +8,8 @@ Teme SEO is built only on what Teme offers every plugin. Where a socket was miss
 
 **Instead:** the manifest has no key for a plugin's own content fields. The cornerstone mark lives in Teme SEO's own table, `seo_items`, and is set from the Internal links panel's **Cornerstone** action or from the forms on Teme SEO's Links and Titles and descriptions pages. It isn't part of an item's history, and an export of the site doesn't carry it.
 
+**Since:** an item's own values came with `searchSection`, and the target keyword (1.1.0) uses them. The cornerstone mark hasn't moved yet.
+
 ## 2. A plugin can't write a secret, or finish an OAuth sign-in
 
 **Expected:** a **Connect Search Console** button that sends the administrator to Google, comes back to the site, and keeps the refresh token as a secret setting.
@@ -38,11 +40,15 @@ Teme SEO is built only on what Teme offers every plugin. Where a socket was miss
 
 **Instead:** `PluginArea::rows()` is given the record and the query, never the block, and the query holds only the filters a person chose. Both pages share the `item` record: every row carries both tables' cells, and the order is the same on both (most problems first, then by title). An area has at most three records, so a separate record for each page wasn't possible either: the other two are the links report and Search Console.
 
+**Since:** an area may have six records, so in 1.1.0 titles and descriptions is a record of its own, `entry`, and lists every item.
+
 ## 7. A table's row can't link to the editor
 
 **Expected:** each row of the audit to open its item in the editor.
 
 **Instead:** a row's cells are text, numbers and badges, and its actions are core's (edit, duplicate, enable, disable, delete). **Edit** opens Teme SEO's own form for the item, which fixes the title, the SEO title, the description and the cornerstone mark; anything else is fixed from the content list.
+
+**Since:** from Teme 2.1 a record can say it is one of the site's items, and its form then opens it in the editor. A row still can't.
 
 ## 8. Several content changes can't be heard without a person
 

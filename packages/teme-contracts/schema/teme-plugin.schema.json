@@ -2444,6 +2444,11 @@
                             "items": {
                                 "type": "object",
                                 "properties": {
+                                    "item": {
+                                        "type": "boolean",
+                                        "$comment": "@since 1.25.0",
+                                        "description": "Whether the record's rows are the site's own items, by their IDs; its form then opens the item in the editor (docs/guides/developers/plugins/admin-area.md)."
+                                    },
                                     "transfer": {
                                         "type": "object",
                                         "additionalProperties": false,

@@ -4,9 +4,9 @@
     "code": "seo",
     "label": "Teme SEO",
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "requires": {
-        "teme": "^1.16"
+        "teme": "^1.25"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
     "workerSafe": true,
@@ -19,9 +19,28 @@
         "jobs",
         "http",
         "ai",
-        "sitemaps"
+        "sitemaps",
+        "import.wordpress"
     ],
     "hosts": ["oauth2.googleapis.com", "searchconsole.googleapis.com"],
+    "imports": {
+        "importer": "Teme\\Seo\\Import\\ImportKeywords",
+        "options": [],
+        "postTypes": {
+            "post": [
+                "_yoast_wpseo_focuskw",
+                "_yoast_wpseo_focuskeywords",
+                "rank_math_focus_keyword"
+            ],
+            "page": [
+                "_yoast_wpseo_focuskw",
+                "_yoast_wpseo_focuskeywords",
+                "rank_math_focus_keyword"
+            ]
+        },
+        "userMeta": [],
+        "termMeta": []
+    },
     "hooks": [
         "ContentSaved",
         "ContentPublished",
@@ -54,7 +73,7 @@
         },
         {
             "key": "ai-rewrite",
-            "label": "Rewrite for a keyphrase",
+            "label": "Rewrite for a keyword",
             "tries": 1
         },
         {
@@ -207,6 +226,13 @@
         ],
         "columns": [
             {
+                "id": "keyword",
+                "label": "Keyword",
+                "kind": "text",
+                "width": "wide",
+                "types": ["post", "page"]
+            },
+            {
                 "id": "links-in",
                 "label": "Links in",
                 "kind": "number",
@@ -217,6 +243,87 @@
                 "label": "Links out",
                 "kind": "number",
                 "width": "narrow"
+            }
+        ],
+        "listFilters": [
+            {
+                "id": "keyword",
+                "label": "Keyword",
+                "types": ["post", "page"],
+                "options": [
+                    {
+                        "value": "set",
+                        "label": "Has a keyword"
+                    },
+                    {
+                        "value": "none",
+                        "label": "No keyword"
+                    }
+                ],
+                "table": "seo_items",
+                "column": "keyword_state",
+                "item": "id"
+            }
+        ],
+        "searchSection": {
+            "label": "Teme SEO",
+            "types": ["post", "page"],
+            "fields": [
+                {
+                    "key": "keyword",
+                    "type": "text",
+                    "label": "Target keyword",
+                    "description": "The words you want this found for. Teme SEO checks where they appear, under Checks in the side panel. Leave it empty to skip those checks.",
+                    "maxLength": 100,
+                    "summary": true
+                }
+            ]
+        },
+        "editorChecks": [
+            {
+                "id": "keyword",
+                "label": "Target keyword",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-title",
+                "label": "Title",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-address",
+                "label": "Address",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-first",
+                "label": "First paragraph",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-description",
+                "label": "Description",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-headings",
+                "label": "Subheadings",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-images",
+                "label": "Images’ alt text",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-use",
+                "label": "Times used",
+                "types": ["post", "page"]
+            },
+            {
+                "id": "keyword-others",
+                "label": "Other published items",
+                "types": ["post", "page"]
             }
         ],
         "aiTasks": [
@@ -230,8 +337,8 @@
             },
             {
                 "id": "keyphrase-rewrite",
-                "label": "Keyphrase rewrite",
-                "description": "Rewrites the introduction, the headings or a few paragraphs of the draft around a keyphrase you give.",
+                "label": "Rewrite for a keyword",
+                "description": "Rewrites the introduction, the headings or a few paragraphs of the draft around a keyword.",
                 "needs": ["text", "structured-output"],
                 "sends": "draft",
                 "maxOutputTokens": 8000
@@ -265,8 +372,8 @@
             },
             {
                 "id": "keyphrase",
-                "label": "Keyphrase rewrite",
-                "description": "Asks the site's AI connection to rewrite parts of the draft around a keyphrase. You see every change before it is used.",
+                "label": "Rewrite for a keyword",
+                "description": "Asks the site's AI connection to rewrite parts of the draft around a keyword. You see every change before it is used.",
                 "icon": "pen-line",
                 "types": ["post", "page"],
                 "actions": [
@@ -279,9 +386,9 @@
                             {
                                 "key": "keyphrase",
                                 "type": "text",
-                                "label": "Keyphrase",
-                                "maxLength": 80,
-                                "required": true
+                                "label": "Keyword",
+                                "maxLength": 100,
+                                "required": false
                             },
                             {
                                 "key": "part",
@@ -290,7 +397,7 @@
                                 "options": {
                                     "intro": "The introduction",
                                     "headings": "The headings",
-                                    "spread": "A few paragraphs, to spread the keyphrase"
+                                    "spread": "A few paragraphs, to spread the keyword"
                                 },
                                 "required": true,
                                 "default": "intro"
@@ -408,7 +515,8 @@
                                 }
                             ],
                             "perPage": 25,
-                            "rowActions": ["edit"]
+                            "rowActions": ["edit"],
+                            "add": false
                         },
                         {
                             "type": "actions",
@@ -479,7 +587,8 @@
                                 }
                             ],
                             "perPage": 25,
-                            "rowActions": ["edit"]
+                            "rowActions": ["edit"],
+                            "add": false
                         }
                     ]
                 },
@@ -496,11 +605,16 @@
                         {
                             "type": "table",
                             "id": "titles",
-                            "record": "item",
+                            "record": "entry",
                             "columns": [
                                 {
                                     "id": "title",
                                     "label": "Title",
+                                    "kind": "text"
+                                },
+                                {
+                                    "id": "keyword",
+                                    "label": "Keyword",
                                     "kind": "text"
                                 },
                                 {
@@ -520,6 +634,7 @@
                                     "id": "missing",
                                     "label": "Missing",
                                     "options": {
+                                        "keyword": "No keyword",
                                         "seo-title": "No SEO title",
                                         "description": "No meta description"
                                     }
@@ -534,7 +649,8 @@
                                 }
                             ],
                             "perPage": 50,
-                            "rowActions": ["edit"]
+                            "rowActions": ["edit"],
+                            "add": false
                         }
                     ]
                 },
@@ -544,9 +660,21 @@
                     "blocks": [
                         {
                             "type": "notice",
+                            "id": "connect-hint",
+                            "text": "Connect Search Console in Teme SEO's settings to see your figures here.",
+                            "tone": "info",
+                            "visibleWhen": {
+                                "search_console": false
+                            }
+                        },
+                        {
+                            "type": "notice",
                             "id": "search-console-hint",
-                            "text": "The last 28 days Google has figures for. Connect Search Console in Teme SEO's settings; figures arrive once a day.",
-                            "tone": "info"
+                            "text": "The last 28 days Google has figures for. They arrive once a day.",
+                            "tone": "info",
+                            "visibleWhen": {
+                                "search_console": true
+                            }
                         },
                         {
                             "type": "figures",
@@ -577,7 +705,7 @@
                         {
                             "type": "chart",
                             "id": "search-clicks",
-                            "label": "Clicks by day",
+                            "label": "Clicks",
                             "kind": "line",
                             "series": [
                                 {
@@ -589,7 +717,7 @@
                         {
                             "type": "chart",
                             "id": "search-impressions",
-                            "label": "Impressions by day",
+                            "label": "Impressions",
                             "kind": "line",
                             "series": [
                                 {
@@ -638,7 +766,8 @@
                                         "pages": "Top pages"
                                     }
                                 }
-                            ]
+                            ],
+                            "add": false
                         },
                         {
                             "type": "actions",
@@ -667,6 +796,13 @@
                                     "maxLength": 512
                                 },
                                 {
+                                    "key": "keyword",
+                                    "type": "text",
+                                    "label": "Target keyword",
+                                    "description": "The words you want this found for. Posts and pages only.",
+                                    "maxLength": 100
+                                },
+                                {
                                     "key": "seo_title",
                                     "type": "text",
                                     "label": "SEO title",
@@ -688,7 +824,57 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "item": true
+                },
+                {
+                    "id": "entry",
+                    "label": "Item",
+                    "plural": "Items",
+                    "titleField": "title",
+                    "sections": [
+                        {
+                            "id": "search",
+                            "label": "Search",
+                            "fields": [
+                                {
+                                    "key": "title",
+                                    "type": "text",
+                                    "label": "Title",
+                                    "required": true,
+                                    "maxLength": 512
+                                },
+                                {
+                                    "key": "keyword",
+                                    "type": "text",
+                                    "label": "Target keyword",
+                                    "description": "The words you want this found for. Posts and pages only.",
+                                    "maxLength": 100
+                                },
+                                {
+                                    "key": "seo_title",
+                                    "type": "text",
+                                    "label": "SEO title",
+                                    "description": "The title search engines show. Leave empty to use the title.",
+                                    "maxLength": 200
+                                },
+                                {
+                                    "key": "meta_description",
+                                    "type": "textarea",
+                                    "label": "Meta description",
+                                    "description": "The summary search engines may show under the title.",
+                                    "maxLength": 320
+                                },
+                                {
+                                    "key": "cornerstone",
+                                    "type": "boolean",
+                                    "label": "Cornerstone content",
+                                    "description": "Your most important items: they come first in link suggestions and in the orphaned report."
+                                }
+                            ]
+                        }
+                    ],
+                    "item": true
                 },
                 {
                     "id": "link",
@@ -715,7 +901,8 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "item": true
                 },
                 {
                     "id": "search",

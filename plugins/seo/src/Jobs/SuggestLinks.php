@@ -57,14 +57,16 @@ final readonly class SuggestLinks implements JobHandler
         }
 
         $context->progress(1, 2, __('Looking for phrases to link'));
-        $found = $this->suggester->suggest(Article::read($snapshot->body), $this->index->linkTargets($itemId, $snapshot->item->language), $skip, self::MOST);
+        $article = Article::read($snapshot->body);
+        $found = $this->suggester->suggest($article, $this->index->linkTargets($itemId, $snapshot->item->language, $article->text), $skip, self::MOST);
         $made = [];
 
         foreach ($found as $link) {
             $made[] = new Suggestion(
                 self::PREFIX.$link['target'],
-                self::shorten(__('Link “:phrase”', ['phrase' => $link['phrase']]), 120),
-                self::shorten($link['cornerstone'] ? __('To “:title”, cornerstone content', ['title' => $link['title']]) : __('To “:title”', ['title' => $link['title']]), 500),
+                // Teme draws the phrase and the item it leads to under this line, so neither is said here (issue 499).
+                $link['cornerstone'] ? __('Link to cornerstone content') : __('Link to your own item'),
+                '',
                 SuggestedChange::link($link['phrase'], $link['target'], $link['occurrence']),
             );
         }

@@ -2,13 +2,32 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
-## Unreleased
+## 1.1.0
 
 ### Added
 
+- **A target keyword for each post and page**, under Teme SEO in the editor's Search and social box. The editor's Checks say where the item uses it, how often, and whether another published item targets the same words. Letter case, accents and hyphens make no difference (#1219).
+- A **Keyword** column and filter for the Posts and Pages lists, and the target keyword in **Titles and descriptions** (#1219).
 - A **Sitemap** section in Teme SEO's settings. **List my site in a sitemap** turns the site's sitemap off: /sitemap.xml goes away, and robots.txt drops its Sitemap line. It needs Teme 1.16, and asks for the `sitemaps` capability, so enabling this release asks you to agree again.
 - **What it lists**, in the Sitemap section: a switch for each part of the sitemap, such as Posts, Tags or Date archives. Parts hidden from search in Settings › Search and social show greyed, with that reason, and anything hidden from search engines is left out anyway. The switches grey while the sitemap is off.
 - Teme SEO declares itself safe for long-running workers (`"workerSafe": true`): its code keeps nothing from one request to the next, and Teme checks that when it is enabled.
+
+- **Target keywords from Yoast SEO and Rank Math** come across when a WordPress site is imported, from the live site or an export file. A site imported before gets them with **Bring what changed**. Where a post has several, the first is used and the others are kept, unseen. A keyword already typed in Teme is never replaced. It asks for the WordPress import, so enabling this release asks you to agree again (#1219).
+- **Open in the editor**, on the form of an item in Teme SEO's pages (#492).
+
+### Changed
+
+- It needs Teme 2.1.
+- **Keyphrase rewrite** is now **Rewrite for a keyword**, and uses the item's target keyword unless you give another (#1219).
+
+### Fixed
+
+- **Titles and descriptions** lists every item, not only those with a problem (#1270).
+- Teme SEO's pages no longer offer **Add item** or **Add search**: nothing can be added there (#496).
+- The Search Console page asks you to connect only while it isn't connected (#497).
+- Search Console's charts are named once: "Clicks by day", not "Clicks by day by day".
+- Link suggestions look at the whole site, not only its first 5,000 items (#486).
+- A link suggestion names its phrase and the item it leads to once, not three times (#499).
 
 ## 1.0.2
 

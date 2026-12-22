@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Teme\Seo\Tests\Support;
 
+use App\Domain\Updates\TemeVersion;
 use App\Models\User;
 use Teme\Testing\Person;
 use Teme\Testing\PluginUnderTest;
@@ -28,10 +29,10 @@ abstract class SeoTestCase extends TemeTestCase
     {
         parent::setUp();
 
-        // Before a release stamps the contracts' @since, a build reports the last release, older than the Teme this plugin declares it needs.
+        // Before a release stamps the contracts' @since, neither the build's Teme nor its plugin kit is as new as this plugin declares it needs.
         $needs = self::lowestTeme();
 
-        if ($needs !== null && version_compare((string) config('teme.version'), $needs, '<')) {
+        if ($needs !== null && ! TemeVersion::meets('^'.$needs)) {
             config(['teme.version' => $needs]);
         }
 
