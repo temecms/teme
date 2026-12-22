@@ -38,7 +38,11 @@
             <p class="teme-as" data-teme-as hidden>{{ __('You’re signed in, so you’ll comment as') }} <strong></strong>.</p>
             {{-- Core's hidden fields and the plugin's visible ones; the visible ones come after core's own, ahead of the privacy line. --}}
             <x-teme::comment-form-fields :form="$form" />
-            <p class="teme-privacy">{{ $form->askWebsite ? __('Your name and website are shown with your comment; your email address never is.') : __('Your name is shown with your comment; your email address never is.') }} {{ __('To fight spam, we keep your IP address and browser details for :days days, then delete them.', ['days' => $form->keepIpDays]) }}</p>
+            {{-- The website is named only to those asked for one; core's script shows the signed-in the second line, since the page is cached for everyone. --}}
+            <p class="teme-privacy" data-teme-privacy>{{ $form->askWebsite ? __('Your name and website are shown with your comment; your email address never is.') : __('Your name is shown with your comment; your email address never is.') }} {{ __('To fight spam, we keep your IP address and browser details for :days days, then delete them.', ['days' => $form->keepIpDays]) }}</p>
+            @if ($form->askWebsite)
+                <p class="teme-privacy" data-teme-privacy-as hidden>{{ __('Your name is shown with your comment; your email address never is.') }} {{ __('To fight spam, we keep your IP address and browser details for :days days, then delete them.', ['days' => $form->keepIpDays]) }}</p>
+            @endif
             <div class="teme-submit">
                 <button class="button" type="submit">{{ $reply ? __('Post reply') : __('Post comment') }}</button>
                 @unless ($form->standalone)

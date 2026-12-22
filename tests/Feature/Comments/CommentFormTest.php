@@ -46,6 +46,15 @@ it('asks no website while the site doesn\'t, and says so in the privacy line (I-
         ->and(trim((string) $dom->query('//*[contains(@class, "teme-privacy")]')->item(0)?->textContent))->toStartWith('Your name is shown with your comment; your email address never is.');
 });
 
+it('keeps a second privacy line for the signed-in, who are asked no website, only while guests are asked one (issue 1258)', function (): void {
+    $asked = ($this->render)(($this->form)());
+    $line = $asked->query('//*[@data-teme-privacy-as][@hidden]');
+
+    expect($line->length)->toBe(1)
+        ->and(trim((string) $line->item(0)?->textContent))->toBe('Your name is shown with your comment; your email address never is. To fight spam, we keep your IP address and browser details for 60 days, then delete them.')
+        ->and(($this->render)(($this->form)(['askWebsite' => false]))->query('//*[contains(@class, "teme-privacy")]')->length)->toBe(1);
+});
+
 it('labels a reply\'s form, and leaves the heading to its page when it stands on one of its own', function (): void {
     $dom = ($this->render)(($this->form)(['parentId' => '01k6aaaaaaaaaaaaaaaaaaaaaa', 'parentName' => 'Bo Reader', 'standalone' => true]));
 
