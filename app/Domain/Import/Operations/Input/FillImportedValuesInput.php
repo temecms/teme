@@ -4,7 +4,7 @@
  * A plugin's own values for an item an import brought.
  *
  * @package Teme
- * @since   next
+ * @since   2.1.0
  * @license MIT
  */
 

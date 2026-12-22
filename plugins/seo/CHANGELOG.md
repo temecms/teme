@@ -2,7 +2,7 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
-## Unreleased
+## 1.1.0
 
 ### Added
 

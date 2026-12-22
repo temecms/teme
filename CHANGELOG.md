@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.1.0] — 2026-12-23
+
+What plugins need to bring their own data and show clearer pages: plugin kit 1.25.0. Teme SEO 1.1.0, with a target keyword for each post, is built on it.
+
+### Added
+
+- **A plugin can bring its own values on imported posts.** When a WordPress site is imported, a plugin can fill in what it keeps on each post, such as a target keyword, without giving a published post unpublished changes. It never replaces what someone typed in Teme (#1219).
+- **Open in the editor.** A plugin's form for one of your posts or pages can open that item in the editor, for people who may edit it (#492).
+- **Notices that know the plugin's settings.** A plugin's page can show a notice only while a setting needs it, so it no longer asks you to connect what is already connected (#497).
+
+### Fixed
+
+- **A plugin's report can leave out Add.** Its page then offers no Add button, where nothing can be added (#496).
+
 ## [2.0.4] — 2026-12-22
 
 A People list that stays quick on a large site, side panels that fit a short window, and clearer words.

@@ -143,7 +143,7 @@ final readonly class DeclaredArea
      * Whether a new record of this kind can be started: false once every
      * table that lists it says it has no Add.
      *
-     * @since next
+     * @since 2.1.0
      */
     public function adds(string $record): bool
     {

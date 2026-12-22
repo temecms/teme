@@ -79,7 +79,7 @@ interface ImportScope
      *
      * @throws WriteRefused when the import didn't bring the post, the plugin keeps no values on its type, or a value doesn't fit its field
      *
-     * @since next
+     * @since 1.25.0
      */
     public function fillOwn(int $sourcePostId, array $own): bool;
 }

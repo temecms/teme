@@ -6,7 +6,7 @@
  * new revision, so a published item gains no unpublished changes.
  *
  * @package Teme
- * @since   next
+ * @since   2.1.0
  * @license MIT
  */
 

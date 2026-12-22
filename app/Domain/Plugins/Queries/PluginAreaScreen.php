@@ -123,7 +123,7 @@ final readonly class PluginAreaScreen
      *
      * @param  array<string, mixed>  $block
      *
-     * @since next
+     * @since 2.1.0
      */
     public function noticeShows(AreaPlugin $plugin, array $block): bool
     {
