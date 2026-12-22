@@ -138,8 +138,8 @@ it('tries a refused push again, and fails only when every try is refused (issue 
         ->and(end($sent))->toBe($exit === 0 ? 'registry.test/teme:9.9.9' : 'registry.test/teme:sha-1');
 })->with([
     'none refused' => [0, 0, 2],
-    'two refused' => [2, 0, 4],
-    'all refused' => [99, 1, 6],
+    'twenty refused' => [20, 0, 22],
+    'all refused' => [99, 1, 30],
 ]);
 
 it('gives the job only what publishing needs, and writes no expression into a script', function (): void {

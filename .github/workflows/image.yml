@@ -99,13 +99,13 @@ jobs:
             test "$env" = "TEME_VERSION=${VERSION}"
             # Only now, both checks held. Tried again as the image job's pushes are (issue 1264).
             pushed=false
-            for try in 1 2 3 4 5 6; do
+            for try in $(seq 1 30); do
               if docker push "${IMAGE}:${VERSION}"; then
                 pushed=true
                 break
               fi
-              echo "::warning::Push ${try} of 6 failed."
-              sleep "$((try * 10))"
+              echo "::warning::Push ${try} of 30 failed."
+              sleep "$((try < 6 ? try * 5 : 30))"
             done
             test "$pushed" = true
             docker logout ghcr.io
@@ -372,14 +372,15 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           # The registry can lose an upload ("unknown blob"). Each try keeps the
           # layers already there, so it gets further than the last; a rerun of
-          # the job builds new layers and starts from nothing (issue 1264).
+          # the job builds new layers and starts from nothing. On v2.0.3 a try
+          # landed 2 to 5 of 47 layers, hence so many (issue 1264).
           push() {
-            for try in 1 2 3 4 5 6; do
+            for try in $(seq 1 30); do
               if docker push "$1"; then
                 return 0
               fi
-              echo "::warning::Push ${try} of 6 failed."
-              sleep "$((try * 10))"
+              echo "::warning::Push ${try} of 30 failed."
+              sleep "$((try < 6 ? try * 5 : 30))"
             done
             return 1
           }
@@ -390,6 +391,14 @@ jobs:
             push "${IMAGE}:${VERSION}"
           fi
           docker logout ghcr.io
+
+      # What the registry answered, which docker push itself doesn't say
+      # (issue 1264). An upload's address loses its query, which can sign it.
+      - name: Show what Docker logged about the push
+        if: "!cancelled() && (github.ref_type == 'tag' || inputs.publish)"
+        run: |
+          sudo journalctl --unit docker --since "-45 min" --no-pager --output cat \
+            | grep -iE 'level=(warn|error)|blob|push' | sed -E 's/\?[^" ]*//g' | tail -n 200 || true
 
   # Every version tag becomes a GitHub Release, its notes the changelog's
   # section and the line Teme's update check reads (I-?? draft). A tag
