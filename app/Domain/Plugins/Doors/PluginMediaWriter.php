@@ -48,27 +48,27 @@ final readonly class PluginMediaWriter implements MediaWriter
         ActingPerson::require($actingPersonId);
 
         if ($alt !== null && mb_strlen($alt) > 1000) {
-            throw new WriteRefused(__('Alt text may be at most 1000 characters.'));
+            throw new WriteRefused(__('Alt text may be at most 1000 characters.'), key: 'alt');
         }
 
         if ($title !== null && mb_strlen($title) > 255) {
-            throw new WriteRefused(__('A title may be at most 255 characters.'));
+            throw new WriteRefused(__('A title may be at most 255 characters.'), key: 'title');
         }
 
         if ($caption !== null && mb_strlen($caption) > 2000) {
-            throw new WriteRefused(__('A caption may be at most 2000 characters.'));
+            throw new WriteRefused(__('A caption may be at most 2000 characters.'), key: 'caption');
         }
 
         if ($credit !== null && mb_strlen($credit) > 255) {
-            throw new WriteRefused(__('A credit may be at most 255 characters.'));
+            throw new WriteRefused(__('A credit may be at most 255 characters.'), key: 'credit');
         }
 
         if ($licence !== null && mb_strlen($licence) > 255) {
-            throw new WriteRefused(__('A licence may be at most 255 characters.'));
+            throw new WriteRefused(__('A licence may be at most 255 characters.'), key: 'licence');
         }
 
         $maxBytes = app(SettingsReader::class)->int('media', 'max_upload_mb') * 1024 * 1024;
-        $http = new PluginHttp($this->hosts, $this->resolver, $maxBytes);
+        $http = new PluginHttp($this->hosts, $this->resolver, $maxBytes, followsRedirects: true);
         $temp = tempnam(sys_get_temp_dir(), 'teme-plugin-media-');
 
         if ($temp === false) {
@@ -199,9 +199,7 @@ final readonly class PluginMediaWriter implements MediaWriter
         }
 
         if ($failure instanceof ValidationException) {
-            $first = collect($failure->errors())->flatten()->first();
-
-            throw new WriteRefused(is_string($first) && $first !== '' ? $first : __('The change was refused.'), previous: $failure);
+            throw RefusedValue::of($failure);
         }
 
         $message = $failure->getMessage();

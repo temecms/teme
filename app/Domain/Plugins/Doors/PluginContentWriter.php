@@ -144,7 +144,7 @@ final readonly class PluginContentWriter implements ContentWriter
             $content = DB::transaction(function () use ($content, $revision, $changes, $title, $body, $fields, $actingPersonId, $credits) {
                 $terms = $changes->terms === null
                     ? array_map('strval', (array) $revision->terms)
-                    : $this->terms($changes->terms, $actingPersonId);
+                    : $this->changedTerms((array) $revision->terms, $changes->terms, $actingPersonId);
 
                 $saved = app(SaveDraft::class)->execute(new SaveDraftInput(
                     contentId: (string) $content->id,
@@ -432,13 +432,32 @@ final readonly class PluginContentWriter implements ContentWriter
                 throw new WriteRefused(__('These fields do not exist on a :type: :keys', [
                     'type' => $type,
                     'keys' => (string) $handle,
-                ]));
+                ]), key: 'fields.'.$handle);
             }
 
             $fields[$map[$handle]] = $value;
         }
 
         return $fields;
+    }
+
+    /**
+     * The item's terms with the named taxonomies' replaced: every other
+     * taxonomy's stay, and an empty list clears its own (issue 1305).
+     *
+     * @param  array<array-key, mixed>  $current  term IDs
+     * @param  array<string, list<string>>  $byTaxonomy
+     *
+     * @return list<string>
+     */
+    private function changedTerms(array $current, array $byTaxonomy, string $actingPersonId): array
+    {
+        $current = array_values(array_map(strval(...), $current));
+        $replaced = $current === [] || $byTaxonomy === []
+            ? []
+            : Term::query()->whereIn('id', $current)->whereIn('taxonomy', array_keys($byTaxonomy))->pluck('id')->map(strval(...))->all();
+
+        return [...array_values(array_diff($current, $replaced)), ...$this->terms($byTaxonomy, $actingPersonId)];
     }
 
     /**
@@ -456,7 +475,7 @@ final readonly class PluginContentWriter implements ContentWriter
         foreach ($byTaxonomy as $taxonomy => $labels) {
             foreach ($labels as $label) {
                 if ($label === '') {
-                    throw new WriteRefused(__('Terms must be listed by taxonomy as slugs or names.'));
+                    throw new WriteRefused(__('Terms must be listed by taxonomy as slugs or names.'), key: 'terms.'.$taxonomy);
                 }
 
                 $id = Term::query()->where('taxonomy', $taxonomy)->where('slug', $label)->value('id')
@@ -500,9 +519,7 @@ final readonly class PluginContentWriter implements ContentWriter
         }
 
         if ($failure instanceof ValidationException) {
-            $first = collect($failure->errors())->flatten()->first();
-
-            throw new WriteRefused(is_string($first) && $first !== '' ? $first : __('The change was refused.'), previous: $failure);
+            throw RefusedValue::of($failure);
         }
 
         throw $failure;

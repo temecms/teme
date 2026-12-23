@@ -182,6 +182,14 @@ final class Addresses
     }
 
     /**
+     * A stored address as the absolute URL urlFor() gives.
+     */
+    public static function absolute(string $path, ?string $type = null): string
+    {
+        return rtrim(url('/'), '/').self::toUrl($path, $type);
+    }
+
+    /**
      * The target's live address as a site-relative URL, such as `/about/`,
      * or null when it has none.
      */

@@ -170,7 +170,7 @@ final class MediaSources
             throw new MediaSourceFailed(__('That picture is not on a host this plugin may reach.'));
         }
 
-        $http = new PluginHttp($this->hostsOf($plugin), $this->resolver, maxBytes: self::THUMB_BYTES, settingHosts: fn (): array => $this->settingHosts->reachable($plugin->name));
+        $http = new PluginHttp($this->hostsOf($plugin), $this->resolver, maxBytes: self::THUMB_BYTES, settingHosts: fn (): array => $this->settingHosts->reachable($plugin->name), followsRedirects: true);
 
         try {
             $answer = $http->get($url);

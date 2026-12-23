@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
@@ -60,7 +61,7 @@ export function PlaceFields({
 
     const copyKey = async () => {
         try {
-            await navigator.clipboard.writeText(values?.publicKey ?? '');
+            await copyText(values?.publicKey ?? '');
             toast.success(__('Copied the public key.'));
         } catch {
             toast.error(

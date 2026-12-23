@@ -60,6 +60,9 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
 
     public const int MOST_BYTES = 1_048_576;
 
+    /** Who asks, on every request that doesn't name another; never the site's address or its version. */
+    public const string USER_AGENT = 'Teme (+https://github.com/temecms/teme)';
+
     /**
      * The largest body a multipart or raw request may send; the answer's
      * limit stays at MOST_BYTES.
@@ -90,6 +93,7 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
      * @param  string|null  $downloadFolder  the plugin's private folder for downloads, which holds nothing else; null refuses a download
      * @param  int  $downloadBytes  the largest file a download may hold, from the manifest's downloads (16 MB by default)
      * @param  int  $folderBytes  the most the folder may hold together
+     * @param  bool  $followsRedirects  get() follows redirects as a download does, for core's own fetches of media (issue 1296); never for a door a plugin is given
      */
     public function __construct(
         private array $hosts,
@@ -101,6 +105,7 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
         private ?string $downloadFolder = null,
         private int $downloadBytes = self::LONG_ANSWER_BYTES,
         private int $folderBytes = self::MOST_FOLDER_BYTES,
+        private bool $followsRedirects = false,
     ) {}
 
     /**
@@ -150,7 +155,9 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
 
     public function get(string $url, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
     {
-        return $this->send('GET', $url, null, '', $headers, $timeoutSeconds);
+        return $this->followsRedirects
+            ? $this->follow('GET', $url, $headers, $timeoutSeconds, $this->maxBytes, null)
+            : $this->send('GET', $url, null, '', $headers, $timeoutSeconds);
     }
 
     public function postJson(string $url, array $json, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
@@ -230,7 +237,10 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
         $address = $this->publicAddress($host);
         $seconds = max(1, min($timeoutSeconds, $this->mostSeconds));
 
-        $request = Http::withHeaders(array_filter($headers, fn (string $name): bool => strcasecmp($name, 'host') !== 0 && (! $ownContentType || strcasecmp($name, 'content-type') !== 0), ARRAY_FILTER_USE_KEY))
+        // Teme names itself, as hosts such as Wikimedia ask of automated clients; a plugin's own name wins (issue 1295).
+        $named = array_any(array_keys($headers), fn (string $name): bool => strcasecmp($name, 'user-agent') === 0) ? [] : ['User-Agent' => self::USER_AGENT];
+
+        $request = Http::withHeaders($named + array_filter($headers, fn (string $name): bool => strcasecmp($name, 'host') !== 0 && (! $ownContentType || strcasecmp($name, 'content-type') !== 0), ARRAY_FILTER_USE_KEY))
             ->setHandler(new CurlHandler)
             ->withoutRedirecting()
             ->timeout($seconds)

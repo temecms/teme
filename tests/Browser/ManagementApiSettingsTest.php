@@ -73,7 +73,13 @@ it('turns the API on, makes a key whose secret is shown once with Copy, and revo
     $page->script('navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); }');
     $page->click('[data-test="api-key-copy"]');
     ($this->seen)($page, 'Copied');
-    $page->assertScript('window.__copied', $secret)
+    $page->assertScript('window.__copied', $secret);
+
+    // Over plain http a browser offers no clipboard: Copy still copies the token (issue 1315).
+    $page->script("Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); document.addEventListener('copy', () => { window.__older = document.activeElement.value; }, { once: true });");
+    $page->click('[data-test="api-key-copy"]');
+    cmWaitUntil($page, 'window.__older !== undefined');
+    $page->assertScript('window.__older', $secret)
         ->assertSee('You won’t see this again.')
         ->click('[data-test="api-key-done"]');
 

@@ -1,3 +1,5 @@
+import { copyText } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { post } from '@/components/editor/editor-http';
@@ -155,7 +157,15 @@ export function SecretControl({
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                                void navigator.clipboard?.writeText(made);
+                                void copyText(made).then(
+                                    () => toast.success(__('Copied')),
+                                    () =>
+                                        toast.error(
+                                            __(
+                                                'That could not be copied. Select it and copy it by hand.',
+                                            ),
+                                        ),
+                                );
                             }}
                         >
                             {__('Copy')}

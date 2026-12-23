@@ -35,6 +35,7 @@ use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Plugins\Tools\DeclaredTool;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
@@ -108,28 +109,18 @@ final class EnablePluginCommand extends Command
         $this->line(__(':label :version asks to:', ['label' => $label, 'version' => $version]));
 
         foreach ($capabilities as $capability) {
-            $this->line('  '.match ($capability) {
-                Capability::ContentRead->value => __('Read your posts and pages, including drafts'),
-                Capability::MediaRead->value => __('Read the media library'),
-                Capability::ContentInsert->value => __('Add content inside your articles, such as ads'),
-                Capability::PagesInsert->value => __('Add content to every page of your site: in the head, at the top and bottom of the page, between items on lists, in the theme’s regions, and fixed to the screen’s edge'),
-                Capability::ContentLinks->value => __('Change how links in your articles behave: nofollow, new tab'),
-                Capability::ContentWrite->value => __('Create and change posts, pages and other content, for the person using it'),
-                Capability::MediaWrite->value => __('Add files to the media library and change their details, for the person using it'),
-                Capability::Jobs->value => __('Run work in the background and on a schedule'),
-                Capability::RoutesPublic->value => __('Answer addresses on the public site without anyone signing in'),
-                Capability::FediverseRead->value => __('See who follows the site on the fediverse, and hear what they send it'),
-                Capability::FediverseSend->value => __('Send activity to the site’s fediverse followers'),
-                Capability::FeedsLinks->value => __('Add links to your site’s feeds, such as the hub feed readers subscribe through'),
-                Capability::PeopleRead->value => PluginWords::capability($capability),
-                Capability::NoticesSend->value => PluginWords::capability($capability, notices: array_column(DeclaredNotices::of($manifest), 'label')),
-                Capability::SecurityLog->value => PluginWords::capability($capability, securityKinds: array_values(DeclaredSecurityKinds::of($manifest))),
-                Capability::AccountsUse->value => PluginWords::capability($capability, accounts: array_map(fn (string $key): string => app(AccountProviders::class)->find($key)->name ?? $key, array_keys(DeclaredAccounts::of($manifest)))),
-                Capability::ImportWordPress->value => __('Receive the data it declares from the WordPress site you import'),
-                Capability::Http->value => $fromSettings !== [] ? $http : PluginWords::capability(Capability::Http->value, $hosts, downloadBytes: DeclaredDownloads::declared($manifest)),
-                Capability::Ai->value => PluginWords::capability($capability, aiTasks: array_map(fn (DeclaredAiTask $task): string => $task->label, $aiTasks)),
-                default => $capability,
-            });
+            // The sentences the Plugins page's consent shows, so no capability prints as its code (issue 1297).
+            $this->line('  '.($capability === Capability::Http->value && $fromSettings !== [] ? $http : PluginWords::capability(
+                $capability,
+                hosts: $hosts,
+                imports: $manifest->imports(),
+                aiTasks: array_map(fn (DeclaredAiTask $task): string => $task->label, $aiTasks),
+                notices: array_column(DeclaredNotices::of($manifest), 'label'),
+                securityKinds: array_values(DeclaredSecurityKinds::of($manifest)),
+                downloadBytes: DeclaredDownloads::declared($manifest),
+                tools: count(DeclaredTool::all($manifest)),
+                accounts: array_map(fn (string $key): string => app(AccountProviders::class)->find($key)->name ?? $key, array_keys(DeclaredAccounts::of($manifest))),
+            )));
 
             if ($capability === Capability::Ai->value) {
                 foreach ($aiTasks as $task) {

@@ -1,3 +1,5 @@
+import { copyText } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,8 +27,12 @@ export function FileAddress({ address }: { address: string }) {
 
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(address);
+            await copyText(address);
         } catch {
+            toast.error(
+                __('That could not be copied. Select it and copy it by hand.'),
+            );
+
             return;
         }
 
