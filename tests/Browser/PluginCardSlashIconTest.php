@@ -45,7 +45,7 @@ beforeEach(function (): void {
     $note = [...$cardbox['contributes']['cards'][0], 'icon' => 'app-window', 'places' => ['articles'], 'fallback' => ['field' => 'body', 'as' => 'quote']];
     // The fixture asks for a later Teme than the test's own, so the copy asks for the earlier one.
     $version = config('teme.version');
-    PluginFixtures::use(PluginFixtures::copy('cardbox', ['requires' => ['teme' => '>=0.1'], 'contributes' => [...$cardbox['contributes'], 'cards' => [$note, $cardbox['contributes']['cards'][1]]]]));
+    PluginFixtures::use(PluginFixtures::copy('cardbox', ['requires' => ['teme' => '>=0.1'], 'contributes' => [...$cardbox['contributes'], 'cards' => [$note, ...array_slice($cardbox['contributes']['cards'], 1)]]]));
     config(['teme.version' => $version]);
     $manifest = app(PluginRegistry::class)->all()['tests/cardbox']->manifest;
     app(EnablePlugin::class)->execute(new EnablePluginInput('tests/cardbox', $manifest->version(), $manifest->capabilities(), $manifest->hosts(), $manifest->hooks(), null));
