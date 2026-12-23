@@ -133,7 +133,7 @@ it('answers a damaged image with the reason beside the file, never a server erro
     expect(Media::query()->count())->toBe(0);
 });
 
-it('answers Show more with the next files after the last one shown, in the same order, under the same filters', function (): void {
+it('answers Load more with the next files after the last one shown, in the same order, under the same filters', function (): void {
     $first = mediaUpload($this->author, mediaJpeg(), 'harbour.jpg');
     $row = (array) DB::table('media')->where('id', $first->id)->first();
 
@@ -141,7 +141,14 @@ it('answers Show more with the next files after the last one shown, in the same 
         DB::table('media')->insert([...$row, 'id' => (string) Str::ulid(), 'title' => "copy {$n}", 'sha256' => hash('sha256', "copy {$n}"), 'created_at' => now()->subMinutes($n)]);
     }
 
+    // The rows above skipped the Operation that counts them.
+    DB::table('media_counts')->where('kind', 'image')->where('bucket', 'live')->update(['count' => 65]);
+
     $older = $this->actingAs($this->author)->get(route('media.index'))->inertiaProps('older');
+
+    // The list has numbered pages; the grid always starts at the first and grows (issue 1350).
+    expect($this->actingAs($this->author)->get(route('media.index', ['view' => 'list', 'page' => 2]))->inertiaProps('paging'))->toMatchArray(['number' => 2, 'from' => 61, 'to' => 65, 'total' => 65])
+        ->and($this->actingAs($this->author)->get(route('media.index', ['page' => 2]))->inertiaProps('paging'))->toMatchArray(['number' => 1, 'total' => 65]);
 
     $this->actingAs($this->author)->getJson(route('media.more', ['after' => $older]))
         ->assertOk()

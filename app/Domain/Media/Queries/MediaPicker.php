@@ -17,6 +17,7 @@ namespace App\Domain\Media\Queries;
 
 use App\Domain\Media\MediaUrls;
 use App\Domain\Support\Queries\Cursor;
+use App\Domain\Support\Queries\ListPages;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -26,12 +27,13 @@ final class MediaPicker
 
     /**
      * One page of the picker the request describes, restricted to $kinds,
-     * and the cursors either side of it. No tabs: the modal does not show
-     * counts.
+     * the cursors either side of it, and on the first page how many files
+     * match, counted up to the row cap (null past it, and on later pages,
+     * which keep the first page's). No tabs: the modal has none.
      *
      * @param  list<string>  $kinds
      *
-     * @return array{rows: list<array<string, mixed>>, newer: string|null, older: string|null}
+     * @return array{rows: list<array<string, mixed>>, newer: string|null, older: string|null, total: int|null}
      */
     public function page(MediaLibraryRequest $request, array $kinds): array
     {
@@ -52,6 +54,7 @@ final class MediaPicker
             ]);
 
         $this->applyFilters($query, $request);
+        $count = $cursor === null ? ListPages::count($query) : null;
 
         if ($cursor !== null) {
             $query->whereRaw('(media.created_at, media.id) '.($scan === 'asc' ? '>' : '<').' (?, ?)', $cursor);
@@ -91,6 +94,7 @@ final class MediaPicker
             ])->values()->all(),
             'newer' => $first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([$first->created_at, $first->id]) : null,
             'older' => $last !== null && ($backwards ? true : $hasMore) ? Cursor::encode([$last->created_at, $last->id]) : null,
+            'total' => $count === null || $count > ListPages::ROW_CAP ? null : $count,
         ];
     }
 

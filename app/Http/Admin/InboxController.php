@@ -37,12 +37,11 @@ final class InboxController extends Controller
         $person = $request->user();
         abort_if($person === null, 403);
 
-        $found = $inbox->page($person, self::optional($request, 'after'), self::optional($request, 'before'), (int) PreferencesFor::user($person)['lists.per_page']);
+        $found = $inbox->page($person, self::optional($request, 'after'), self::optional($request, 'before'), (int) PreferencesFor::user($person)['lists.per_page'], $request->query('page'));
 
         return Inertia::render('inbox/index', [
             'rows' => $found['rows'],
-            'newer' => $found['newer'] === null ? null : route('inbox.index', ['before' => $found['newer']], false),
-            'older' => $found['older'] === null ? null : route('inbox.index', ['after' => $found['older']], false),
+            'paging' => $found['paging'],
             'unread' => $inbox->unread($person),
             'siteTimezone' => $settings->string('general', 'timezone'),
         ]);
@@ -54,7 +53,7 @@ final class InboxController extends Controller
         abort_if($person === null, 403);
 
         return response()->json([
-            'rows' => $inbox->page($person, null, null, self::LATEST)['rows'],
+            'rows' => $inbox->latest($person, self::LATEST),
             'unread' => $inbox->unread($person),
             'siteTimezone' => $settings->string('general', 'timezone'),
             'inboxHref' => route('inbox.index', [], false),

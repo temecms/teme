@@ -8,9 +8,9 @@ import { SiteStatusBody } from '@/components/header/site-status';
 import type { useHeaderActivity } from '@/components/header/use-header-activity';
 import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
+    SheetBody,
     SheetHeader,
     SheetTitle,
     SheetTrigger,
@@ -21,7 +21,7 @@ import { __, __n } from '@/lib/i18n';
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="border-line grid border-t py-2">
-            <h3 className="text-caption text-ink-3 px-4 py-2 font-semibold uppercase">
+            <h3 className="text-caption text-ink-3 px-6 py-2 font-semibold uppercase">
                 {title}
             </h3>
             {children}
@@ -91,12 +91,11 @@ export function StatusSheet({
                 side="right"
                 data-test="status-sheet"
                 aria-describedby={undefined}
-                className="gap-0"
             >
                 <SheetHeader>
                     <SheetTitle>{__('Activity and status')}</SheetTitle>
                 </SheetHeader>
-                <ScrollArea className="min-h-0 flex-1">
+                <SheetBody className="gap-0 px-0 pb-0">
                     {hasJobs && (
                         <Section title={__('Jobs')}>
                             <JobsPanelBody activity={activity} />
@@ -110,7 +109,7 @@ export function StatusSheet({
                             <InboxPanelBody inbox={inbox} />
                         </Section>
                     )}
-                </ScrollArea>
+                </SheetBody>
             </ResponsiveSheetContent>
         </Sheet>
     );

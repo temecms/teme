@@ -50,7 +50,7 @@ final class MediaLibraryController extends Controller
     }
 
     /**
-     * Show more: the files after the last one shown, under the same filters
+     * Load more: the files after the last one shown, under the same filters
      * and in the same order, with the cursor past them.
      *
      * @since 1.2.0
@@ -66,7 +66,7 @@ final class MediaLibraryController extends Controller
      * The address's filters, the item they narrow to, the site's time zone
      * and the page of the library they describe.
      *
-     * @return array{0: array<string, string>, 1: array{id: string, title: string}|null, 2: string, 3: array{rows: list<array<string, mixed>>, newer: string|null, older: string|null, tabs: list<array{key: string, label: string, count: int}>, filtered: bool}}
+     * @return array{0: array<string, string>, 1: array{id: string, title: string}|null, 2: string, 3: array{rows: list<array<string, mixed>>, newer: string|null, older: string|null, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}, tabs: list<array{key: string, label: string, count: int}>, filtered: bool}}
      */
     private function read(Request $request, MediaLibrary $library, SettingsReader $settings, UploadedForItem $items): array
     {
@@ -103,6 +103,8 @@ final class MediaLibraryController extends Controller
             viewerId: (int) $request->user()?->getAuthIdentifier(),
             uploadedFor: $item['id'] ?? null,
             imported: $request->boolean('imported'),
+            // The list has numbered pages; the grid grows in place from the first (issue 1350).
+            page: ($filters['view'] ?? '') === 'list' ? $request->query('page') : null,
         ));
 
         return [$filters, $item === null ? null : ['id' => $item['id'], 'title' => $item['title']], $zone, $page];

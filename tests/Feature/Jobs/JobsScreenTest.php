@@ -61,8 +61,7 @@ it('shows an administrator every job, newest first, in the words Tools › Jobs 
             ->where('rows.3.startedBy', ['kind' => 'removed', 'name' => null])
             ->where('rows.3.canRetry', false)
             ->where('failed', 1)
-            ->where('newer', null)
-            ->where('older', null)
+            ->where('paging', ['number' => 1, 'last' => 1, 'more' => false, 'from' => 1, 'to' => 4, 'total' => 4, 'newer' => null, 'older' => null])
             ->where('inboxHref', '/admin/inbox'));
 });
 
@@ -95,7 +94,7 @@ it('rounds the percentage down, so a job never shows 100% before it ends', funct
         ->and($percent[$counted])->toBe(99);
 });
 
-it('pages the jobs by the reader’s page size, with addresses for the pages either side (I-140)', function (): void {
+it('numbers the jobs’ pages by the reader’s page size, and pages by cursor past the cap (issue 1070)', function (): void {
     foreach (range(1, 30) as $minutes) {
         JobsFixtures::job(['created_at' => now()->subMinutes($minutes)]);
     }
@@ -105,13 +104,16 @@ it('pages the jobs by the reader’s page size, with addresses for the pages eit
     $first = $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone')->assertOk()->viewData('page')['props'];
 
     expect($first['rows'])->toHaveCount(25)
-        ->and($first['newer'])->toBeNull()
-        ->and($first['older'])->toStartWith('/admin/tools/jobs?whose=everyone&after=');
+        ->and($first['paging'])->toMatchArray(['number' => 1, 'last' => 2, 'from' => 1, 'to' => 25, 'total' => 30]);
 
-    $second = $this->actingAs($this->admin)->get($first['older'])->assertOk()->viewData('page')['props'];
+    $second = $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone&page=2')->assertOk()->viewData('page')['props'];
+    $after = $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone&after='.$first['paging']['older'])->assertOk()->viewData('page')['props'];
 
     expect($second['rows'])->toHaveCount(5)
-        ->and($second['newer'])->toStartWith('/admin/tools/jobs?whose=everyone&before=');
+        ->and($second['paging'])->toMatchArray(['number' => 2, 'from' => 26, 'to' => 30, 'total' => 30])
+        ->and($after['rows'])->toBe($second['rows'])
+        ->and($after['paging']['number'])->toBeNull()
+        ->and($after['paging']['newer'])->not->toBeNull();
 });
 
 it('reads a run’s jobs, newest first, and no other run’s', function (): void {
@@ -132,7 +134,7 @@ it('can page Tools › Jobs and find its failed jobs through their own indexes',
     DB::statement('SET LOCAL enable_bitmapscan = off');
     DB::statement('SET LOCAL enable_sort = off');
 
-    $page = planOf(fn () => app(TrackedJobList::class)->page(null, null, 50), 'tracked_jobs');
+    $page = planOf(fn () => app(TrackedJobList::class)->page(null, null, 50), 'starter_name');
     $failed = genericPlanOf(fn () => app(TrackedJobList::class)->failedIds(100), "state = 'failed'");
 
     expect($page)->toContain('tracked_jobs_created_index')->not->toContain('Seq Scan on tracked_jobs')->not->toContain('Sort')
@@ -184,13 +186,13 @@ it('opens on the person’s own jobs, with both tabs’ counts, and shows everyo
             ->where('rows.0.id', $mine)
             ->where('rows.0.mine', true)
             ->where('counts', ['mine' => 1, 'everyone' => 3])
-            ->where('shown', 1));
+            ->where('paging.total', 1));
 
     $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('whose', 'everyone')->has('rows', 3)->where('shown', 3)->where('rows.0.mine', false));
+        ->assertInertia(fn (Assert $page) => $page->where('whose', 'everyone')->has('rows', 3)->where('paging.total', 3)->where('rows.0.mine', false));
 });
 
-it('narrows the jobs to one state, keeps the filters on the pages either side, and ignores a state it doesn’t know', function (): void {
+it('narrows the jobs to one state, numbers only their pages, and ignores a state it doesn’t know', function (): void {
     foreach (range(1, 26) as $minutes) {
         JobsFixtures::job(['state' => 'failed', 'ended_at' => now(), 'created_at' => now()->subMinutes($minutes)]);
     }
@@ -202,12 +204,11 @@ it('narrows the jobs to one state, keeps the filters on the pages either side, a
 
     expect(array_unique(array_column($failed['rows'], 'state')))->toBe(['failed'])
         ->and($failed['state'])->toBe('failed')
-        ->and($failed['shown'])->toBe(26)
-        ->and($failed['counts'])->toBe(['mine' => 0, 'everyone' => 27])
-        ->and($failed['older'])->toStartWith('/admin/tools/jobs?whose=everyone&state=failed&after=');
+        ->and($failed['paging'])->toMatchArray(['last' => 2, 'total' => 26])
+        ->and($failed['counts'])->toBe(['mine' => 0, 'everyone' => 27]);
 
     $this->actingAs($this->admin)->get('/admin/tools/jobs?whose=everyone&state=stuck')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('state', null)->where('shown', 27));
+        ->assertInertia(fn (Assert $page) => $page->where('state', null)->where('paging.total', 27));
 });
 
 it('says what an import, a backup and a bulk change worked on, under the job’s name', function (): void {

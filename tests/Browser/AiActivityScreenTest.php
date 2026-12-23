@@ -12,7 +12,6 @@ use App\Domain\Ai\AiUsage;
 use App\Domain\Ai\Operations\Input\SettleAiActivityInput;
 use App\Domain\Ai\Operations\SettleAiActivity;
 use App\Domain\Ai\UsageLimits;
-use App\Domain\Support\Queries\Cursor;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -108,19 +107,19 @@ it('narrows the list to one person through the real select', function (): void {
         ->assertSee('Clear filters');
 });
 
-it('pages through the record with Older and Newer', function (): void {
+it('pages through the record by its page numbers', function (): void {
     lscrPrefer($this->admin, ['lists.per_page' => 25]);
     actvFiller($this->editor, 30);
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/ai-activity');
     ($this->textShown)($page, 'More formal');
 
-    $page->click('Older');
+    $page->click('[aria-label="Next page"]');
     ($this->textShown)($page, 'A deleted item');
 
-    $page->assertQueryStringHas('after')
+    $page->assertQueryStringHas('page', '2')
         ->assertDontSee('More formal')
-        ->click('Newer');
+        ->click('[aria-label="Page 1"]');
     ($this->textShown)($page, 'More formal');
 });
 
@@ -154,26 +153,19 @@ it('follows a revision in the History pane to its request', function (): void {
         ->assertQueryStringHas('row', $this->used);
 });
 
-it('tells where a page sits at 1440, and drops the range but keeps the pager once a page is deeper than 10,000 rows', function (): void {
+it('tells where a page sits at 1440, and goes to the page typed', function (): void {
+    lscrPrefer($this->admin, ['lists.per_page' => 25]);
+    actvFiller($this->editor, 100);
+
     $page = cmSignIn($this->admin)->navigate('/admin/tools/ai-activity');
     $page->resize(1440, 900);
-    cmWaitUntil($page, "document.querySelector('[data-test=\"ai-activity-range\"]') !== null");
-
-    $page->assertSeeIn('[data-test="ai-activity-range"]', '1 to 3, requests, newest first.');
+    ($this->textShown)($page, '1 to 25 of 103');
     cmNoAccessibilityIssues($page, 3);
 
-    actvFiller($this->editor, 10100);
-    $row = DB::table('ai_activity')->orderByDesc('created_at')->orderByDesc('id')->skip(10050)->first();
-    $cursor = Cursor::encode([$row->created_at, $row->id]);
+    $page->fill('[aria-label="Go to page"]', '5')->keys('[aria-label="Go to page"]', 'Enter');
+    ($this->textShown)($page, '101 to 103 of 103');
 
-    $page->navigate('/admin/tools/ai-activity?after='.urlencode($cursor));
-    $page->resize(1440, 900);
-    cmWaitUntil($page, "document.querySelector('[data-test=\"ai-activity-pager\"]') !== null");
-
-    $page->assertPresent('[data-test="ai-activity-pager"]')
-        ->assertMissing('[data-test="ai-activity-range"]')
-        ->assertSee('Older');
-    cmNoAccessibilityIssues($page, 3);
+    $page->assertQueryStringHas('page', '5');
 });
 
 it('draws a run as one row, narrows to runs with tools, and opens its calls in the drawer', function (): void {

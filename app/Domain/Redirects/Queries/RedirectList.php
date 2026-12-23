@@ -24,6 +24,7 @@ use App\Domain\Media\Models\Media;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Redirects\RedirectStatus;
 use App\Domain\Redirects\RedirectTarget;
+use App\Domain\Support\Queries\ListPages;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -52,20 +53,25 @@ final readonly class RedirectList
      * Returns a page of redirects, newest first, at most $perPage (1 to
      * 200), whose address as shown, typed target or note holds $search, and
      * that are switched on or off, answer with a status and came from an
-     * origin, where $filters names them; older than the redirect $older
-     * names, or newer than the one $newer names; with the IDs that open the
-     * pages either side, or null where there is none.
+     * origin, where $filters names them: the numbered page $number asks for,
+     * or, past the row cap, those older than the redirect $older names or
+     * newer than the one $newer names; with where it sits among the pages.
      *
      * @param  array{on?: bool|null, status?: int|null, origin?: string|null}  $filters
      *
-     * @return array{rows: list<RedirectRow>, newer: string|null, older: string|null}
+     * @return array{rows: list<RedirectRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
      */
-    public function page(string $search, int $perPage, ?string $older = null, ?string $newer = null, array $filters = []): array
+    public function page(string $search, int $perPage, ?string $older = null, ?string $newer = null, array $filters = [], mixed $number = null): array
     {
         $limit = max(1, min(self::MOST, $perPage));
         $backwards = $older === null && $newer !== null;
 
-        $found = self::filtered(DB::table('redirects'), $search, $filters)
+        $matching = self::filtered(DB::table('redirects'), $search, $filters);
+        $count = ListPages::count($matching);
+        $page = $older === null && $newer === null ? ListPages::within(ListPages::requested($number, $limit), $count, $limit) : null;
+
+        $found = $matching
+            ->when($page !== null && $page > 1, fn (Builder $query): Builder => $query->offset(((int) $page - 1) * $limit))
             ->when($older !== null, fn (Builder $query): Builder => $query->where('id', '<', $older))
             ->when($backwards, fn (Builder $query): Builder => $query->where('id', '>', $newer))
             ->orderBy('id', $backwards ? 'asc' : 'desc')
@@ -76,17 +82,20 @@ final readonly class RedirectList
         $found = $found->take($limit);
         $rows = $this->shown($backwards ? $found->reverse()->values() : $found->values());
 
-        if ($rows === []) {
-            return ['rows' => [], 'newer' => null, 'older' => null];
-        }
-
-        $first = $rows[0]['id'];
-        $last = $rows[array_key_last($rows)]['id'];
+        $first = $rows[0]['id'] ?? null;
+        $last = $rows === [] ? null : $rows[array_key_last($rows)]['id'];
 
         return [
             'rows' => $rows,
-            'newer' => $backwards ? ($more ? $first : null) : ($older !== null ? $first : null),
-            'older' => $backwards || $more ? $last : null,
+            'paging' => ListPages::describe(
+                $page,
+                $limit,
+                count($rows),
+                null,
+                $count,
+                $backwards ? ($more ? $first : null) : ($older !== null ? $first : null),
+                $backwards || $more ? $last : null,
+            ),
         ];
     }
 
@@ -101,19 +110,7 @@ final readonly class RedirectList
     }
 
     /**
-     * Returns how many redirects $search and $filters find, as page() finds them.
-     *
-     * @since 1.2.0
-     *
-     * @param  array{on?: bool|null, status?: int|null, origin?: string|null}  $filters
-     */
-    public function count(string $search, array $filters = []): int
-    {
-        return self::filtered(DB::table('redirects'), $search, $filters)->count();
-    }
-
-    /**
-     * The search and the filters, as page() and count() apply them.
+     * The search and the filters, as page() applies them.
      *
      * @param  array{on?: bool|null, status?: int|null, origin?: string|null}  $filters
      */

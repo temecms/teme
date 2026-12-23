@@ -3,6 +3,7 @@ import { Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
+import { LoadMore } from '@/components/list/load-more';
 import { AttachmentDetails } from '@/components/media/attachment-details';
 import { MediaFilters } from '@/components/media/media-filters';
 import type { MediaFilterValues } from '@/components/media/media-filters';
@@ -63,6 +64,8 @@ export type MediaPickerOptions = {
 type PickerPage = {
     rows: MediaRow[];
     older: string | null;
+    /** How many files match, on the first page only; null past the cap the count stops at. */
+    total: number | null;
     months: MediaMonth[];
     /** The tabs plugins add beside Library and Upload. */
     sources?: MediaSourceTab[];
@@ -175,6 +178,8 @@ export function MediaPickerDialog({
     const [sourceItem, setSourceItem] = useState<MediaSourceItem | null>(null);
     const [rows, setRows] = useState<MediaRow[]>([]);
     const [older, setOlder] = useState<string | null>(null);
+    const [total, setTotal] = useState<number | null>(null);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [months, setMonths] = useState<MediaMonth[]>([]);
     const [values, setValues] = useState<MediaFilterValues>(NO_FILTERS);
     const [chosen, setChosen] = useState<string[]>([]);
@@ -230,6 +235,11 @@ export function MediaPickerDialog({
             );
             remember(page.rows);
             setOlder(page.older);
+
+            if (after === null) {
+                setTotal(page.total);
+            }
+
             setMonths(page.months);
             setSources(page.sources ?? []);
         },
@@ -633,17 +643,22 @@ export function MediaPickerDialog({
                                     multiselectable={multi}
                                     onAction={onTile}
                                 />
-                                {older !== null && (
-                                    <Button
-                                        type="button"
-                                        variant="neutral"
-                                        size="sm"
-                                        className="justify-self-start"
-                                        onClick={() => void load(older)}
-                                    >
-                                        {__('Show more')}
-                                    </Button>
-                                )}
+                                <LoadMore
+                                    data-test="picker-load-more"
+                                    shown={rows.length}
+                                    total={total}
+                                    busy={loadingMore}
+                                    onMore={
+                                        older === null
+                                            ? null
+                                            : () => {
+                                                  setLoadingMore(true);
+                                                  void load(older).finally(() =>
+                                                      setLoadingMore(false),
+                                                  );
+                                              }
+                                    }
+                                />
                             </TabsContent>
                             <TabsContent value="upload" className="grid gap-4">
                                 <div

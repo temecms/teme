@@ -1,3 +1,5 @@
+import type { ListPages } from '@/types/list-pages';
+
 /** How an inbox item's work ended, from its kind; null for a plain notice. */
 export type InboxResult = 'failed' | 'finished' | 'warning';
 
@@ -24,8 +26,7 @@ export type InboxRow = {
 
 export type InboxPage = {
     rows: InboxRow[];
-    newer: string | null;
-    older: string | null;
+    paging: ListPages;
     /** Counted up to 100. */
     unread: number;
     siteTimezone: string;
@@ -71,14 +72,11 @@ export type JobsScreenRow = JobRow & {
 
 export type JobsPage = {
     rows: JobsScreenRow[];
-    newer: string | null;
-    older: string | null;
+    paging: ListPages;
     whose: 'mine' | 'everyone';
     state: JobStateKey | null;
     /** Each tab's count, whatever the state filter. */
     counts: { mine: number; everyone: number };
-    /** How many jobs this tab and filter hold, over every page. */
-    shown: number;
     /** Failed jobs whose kind is installed, so Retry all failed can retry them. */
     failed: number;
     siteTimezone: string;

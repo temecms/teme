@@ -4,7 +4,7 @@ import type { HTMLAttributes } from 'react';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
-import { Pager } from '@/components/list/pager';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { ListPage } from '@/components/patterns/list-page';
 import { FigureTiles } from '@/components/tools/figure-tiles';
 import type { FigureTile } from '@/components/tools/figure-tiles';
@@ -431,10 +431,7 @@ function proposalDot(state: AiRunLine['state']): {
 export default function AiActivity(page: AiActivityPage) {
     const {
         rows,
-        newer,
-        older,
-        from,
-        to,
+        paging,
         filters,
         people,
         tasks,
@@ -802,6 +799,14 @@ export default function AiActivity(page: AiActivityPage) {
                     rows={rows}
                     rowKey={(row) => row.id}
                     caption={__('AI requests')}
+                    footer={
+                        <NumberedPager
+                            pages={paging}
+                            href={(query) =>
+                                index({ query: { ...keep, ...query } }).url
+                            }
+                        />
+                    }
                     empty={
                         filtered ? (
                             <EmptyState
@@ -821,48 +826,6 @@ export default function AiActivity(page: AiActivityPage) {
                         )
                     }
                 />
-
-                {(from !== null || newer !== null || older !== null) && (
-                    <div
-                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
-                        data-test="ai-activity-pager"
-                    >
-                        {from !== null && to !== null ? (
-                            <p
-                                className="text-small text-ink-3 tabular-nums"
-                                data-test="ai-activity-range"
-                            >
-                                {__(':from to :to, requests, newest first.', {
-                                    from: from.toLocaleString(),
-                                    to: to.toLocaleString(),
-                                })}
-                            </p>
-                        ) : (
-                            <span />
-                        )}
-                        {(newer !== null || older !== null) && (
-                            <Pager
-                                newer={
-                                    newer
-                                        ? index({
-                                              query: {
-                                                  ...keep,
-                                                  before: newer,
-                                              },
-                                          }).url
-                                        : null
-                                }
-                                older={
-                                    older
-                                        ? index({
-                                              query: { ...keep, after: older },
-                                          }).url
-                                        : null
-                                }
-                            />
-                        )}
-                    </div>
-                )}
 
                 <AiActivityDetails
                     details={details}

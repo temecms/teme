@@ -269,14 +269,12 @@ final class SeoScenarios
     private function notFound(int $logged, string $admin): array
     {
         $cap = min(self::LARGEST_LOG, $logged);
-        // Picked before timing: OFFSET only locates the row.
-        $halfway = DB::table('not_found_log')->orderByDesc('count')->orderBy('path')->offset(intdiv($logged, 2))->limit(1)->first(['count', 'path']);
-        $after = $halfway === null ? null : ['count' => (int) $halfway->count, 'path' => (string) $halfway->path];
+        $halfway = max(1, intdiv($logged, 2 * self::PAGE));
         $flood = [];
 
         return [
             ['name' => '404 log: page one', 'group' => 'list', 'indexOrder' => true, 'reads' => ['not_found_log_most_asked_index'], 'run' => fn (int $i): array => $this->log->mostAsked(self::PAGE)],
-            ['name' => '404 log: halfway down', 'group' => 'list', 'indexOrder' => true, 'queriesLike' => '404 log: page one', 'reads' => ['not_found_log_most_asked_index'], 'run' => fn (int $i): array => $this->log->mostAsked(self::PAGE, $after)],
+            ['name' => '404 log: halfway down', 'group' => 'list', 'indexOrder' => true, 'queriesLike' => '404 log: page one', 'reads' => ['not_found_log_most_asked_index'], 'run' => fn (int $i): array => $this->log->mostAsked(self::PAGE, $halfway)],
             [
                 'name' => 'public: not found, a new address each request',
                 'group' => 'public-item',

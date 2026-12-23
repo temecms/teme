@@ -8,7 +8,7 @@ import { JobProgress } from '@/components/jobs/job-progress';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
-import { Pager } from '@/components/list/pager';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
@@ -55,12 +55,10 @@ function startedBy(row: JobsScreenRow): string {
 /** Tools › Jobs (I-104): background work, how far it has got and how it ended. */
 export default function Jobs({
     rows,
-    newer,
-    older,
+    paging,
     whose,
     state,
     counts,
-    shown,
     failed,
     siteTimezone,
     inboxHref,
@@ -74,7 +72,7 @@ export default function Jobs({
 
     const { start, stop } = usePoll(
         3000,
-        { only: ['rows', 'failed', 'newer', 'older', 'counts', 'shown'] },
+        { only: ['rows', 'failed', 'paging', 'counts'] },
         { autoStart: false },
     );
     const underWay = rows.some(
@@ -89,8 +87,11 @@ export default function Jobs({
         }
     }, [underWay, start, stop]);
 
-    const address = (next: { whose?: string; state?: string | null }) => {
-        const query: Record<string, string> = {};
+    const address = (
+        next: { whose?: string; state?: string | null },
+        paged: Record<string, string> = {},
+    ) => {
+        const query: Record<string, string> = { ...paged };
         const nextWhose = next.whose ?? whose;
         const nextState = next.state === undefined ? state : next.state;
 
@@ -285,6 +286,12 @@ export default function Jobs({
 
                 <DataTable
                     caption={__('Jobs')}
+                    footer={
+                        <NumberedPager
+                            pages={paging}
+                            href={(query) => address({}, query)}
+                        />
+                    }
                     columns={columns}
                     rows={rows}
                     rowKey={(row) => row.id}
@@ -312,25 +319,11 @@ export default function Jobs({
                 />
 
                 {rows.length > 0 && (
-                    <div className="grid gap-3">
-                        <p className="text-small text-ink-3">
-                            {__n(
-                                ':count job, newest first. Finished jobs are kept for 90 days.|:count jobs, newest first. Finished jobs are kept for 90 days.',
-                                shown,
-                                { count: shown.toLocaleString() },
-                            )}
-                        </p>
-                        {(newer !== null || older !== null) && (
-                            <Pager
-                                newer={newer}
-                                older={older}
-                                labels={{
-                                    newer: __('Newer'),
-                                    older: __('Older'),
-                                }}
-                            />
+                    <p className="text-small text-ink-3">
+                        {__(
+                            'Newest first. Finished jobs are kept for 90 days.',
                         )}
-                    </div>
+                    </p>
                 )}
             </ListPage>
         </>

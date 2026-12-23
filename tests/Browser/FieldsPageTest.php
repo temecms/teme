@@ -208,6 +208,8 @@ it('passes axe on the Fields page, the add sheet and the edit sheet', function (
     expect(cmAxeViolations($page))->toBe([]);
 
     $page->click('[role="dialog"] button:text-is("Cancel")');
+    // A kind was chosen, so the panel asks first (issue 1349).
+    $page->click('[data-slot="sheet-footer"] button:text-is("Leave")');
     cmWaitUntil($page, $this->closed);
     $page->click('[data-test="field-row-rating"] button:text-is("Edit")');
     cmWaitUntil($page, $this->settled);
@@ -270,6 +272,8 @@ it('saves the pictures the owner looks at', function (): void {
     ($this->seen)($page, 'Ask for');
     $page->screenshot(true, 'fields-add-sheet-date');
     $page->click('[role="dialog"] button:text-is("Cancel")');
+    // What was typed would be lost, so the panel asks first (issue 1349).
+    $page->click('[data-slot="sheet-footer"] button:text-is("Leave")');
     cmWaitUntil($page, $this->closed);
 
     $page->click('[data-test="field-row-rating"] button:text-is("Edit")');
@@ -301,6 +305,8 @@ it('saves the pictures the owner looks at', function (): void {
     ($this->seen)($page, 'Ask for');
     $page->screenshot(true, 'fields-add-sheet-date-dark');
     $page->click('[role="dialog"] button:text-is("Cancel")');
+    // What was typed would be lost, so the panel asks first (issue 1349).
+    $page->click('[data-slot="sheet-footer"] button:text-is("Leave")');
     cmWaitUntil($page, $this->closed);
     $page->click('[data-test="field-row-rating"] button:text-is("Edit")');
     cmWaitUntil($page, $this->settled);

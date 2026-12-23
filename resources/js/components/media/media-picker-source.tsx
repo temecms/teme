@@ -296,11 +296,11 @@ export function MediaSourceSearch({
                     type="button"
                     variant="neutral"
                     size="sm"
-                    className="justify-self-start"
+                    className="justify-self-center"
                     disabled={busy}
                     onClick={() => void load(query, page + 1, filters)}
                 >
-                    {__('Show more')}
+                    {__('Load more')}
                 </Button>
             )}
         </div>

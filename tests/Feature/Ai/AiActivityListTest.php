@@ -10,6 +10,7 @@ use App\Domain\Ai\Queries\AiActivityList;
 use App\Domain\Ai\Queries\AiActivityRequest;
 use App\Domain\Ai\Queries\AiSpend;
 use App\Domain\Support\Queries\Cursor;
+use App\Domain\Support\Queries\ListPages;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
@@ -66,9 +67,6 @@ it('shows a request as one row: who, which task and option, which item, how it e
     $page = ($this->list)();
 
     expect($page['rows'])->toHaveCount(1)
-        ->and($page['from'])->toBe(1)
-        ->and($page['to'])->toBe(1)
-        ->and($page['total'])->toBeNull()
         ->and($page['rows'][0])->toBe([
             'id' => $id,
             'at' => '2026-11-12T14:03:22+00:00',
@@ -88,8 +86,7 @@ it('shows a request as one row: who, which task and option, which item, how it e
             'searches' => 2,
             'run' => null,
         ])
-        ->and($page['newer'])->toBeNull()
-        ->and($page['older'])->toBeNull();
+        ->and($page['paging'])->toBe(['number' => 1, 'last' => 1, 'more' => false, 'from' => 1, 'to' => 1, 'total' => 1, 'newer' => null, 'older' => null]);
 });
 
 it('lists the newest first, and a tie by ID', function (): void {
@@ -112,24 +109,26 @@ it('pages by keyset, forward and back, with no gap and no overlap (I-140)', func
     }
 
     $one = ($this->list)(['perPage' => 3]);
-    $two = ($this->list)(['perPage' => 3, 'after' => $one['older']]);
-    $three = ($this->list)(['perPage' => 3, 'after' => $two['older']]);
-    $backTwo = ($this->list)(['perPage' => 3, 'before' => $three['newer']]);
-    $backOne = ($this->list)(['perPage' => 3, 'before' => $backTwo['newer']]);
+    $two = ($this->list)(['perPage' => 3, 'after' => $one['paging']['older']]);
+    $three = ($this->list)(['perPage' => 3, 'after' => $two['paging']['older']]);
+    $backTwo = ($this->list)(['perPage' => 3, 'before' => $three['paging']['newer']]);
+    $backOne = ($this->list)(['perPage' => 3, 'before' => $backTwo['paging']['newer']]);
 
     expect(($this->ids)($one))->toBe(array_slice($newest, 0, 3))
         ->and(($this->ids)($two))->toBe(array_slice($newest, 3, 3))
         ->and(($this->ids)($three))->toBe(array_slice($newest, 6))
-        ->and($one['newer'])->toBeNull()
-        ->and($two['newer'])->not->toBeNull()
-        ->and($three['older'])->toBeNull()
+        ->and($one['paging']['newer'])->toBeNull()
+        ->and($two['paging']['newer'])->not->toBeNull()
+        ->and($three['paging']['older'])->toBeNull()
         ->and(($this->ids)($backTwo))->toBe(($this->ids)($two))
-        ->and($backTwo['older'])->not->toBeNull()
+        ->and($backTwo['paging']['older'])->not->toBeNull()
         ->and(($this->ids)($backOne))->toBe(($this->ids)($one))
-        ->and($backOne['newer'])->toBeNull()
-        ->and([$one['from'], $one['to'], $one['total']])->toBe([1, 3, null])
-        ->and([$two['from'], $two['to'], $two['total']])->toBe([4, 6, null])
-        ->and([$three['from'], $three['to'], $three['total']])->toBe([7, 7, null]);
+        ->and($backOne['paging']['newer'])->toBeNull()
+        ->and([$one['paging']['from'], $one['paging']['to'], $one['paging']['total']])->toBe([1, 3, 7])
+        // A cursor's page has no number and no places; the pager says so.
+        ->and([$two['paging']['number'], $two['paging']['from'], $two['paging']['to']])->toBe([null, null, null])
+        ->and(($this->ids)(($this->list)(['perPage' => 3, 'page' => '2'])))->toBe(($this->ids)($two))
+        ->and(($this->ids)(($this->list)(['perPage' => 3, 'page' => '99'])))->toBe(($this->ids)($three));
 });
 
 it('ignores a cursor that doesn\'t read as a moment and a row, and shows the newest page', function (string $case): void {
@@ -215,11 +214,11 @@ it('narrows by person, task and month together, and pages inside the narrowing',
 
     $request = ['person' => $this->ada->id, 'task' => 'outline', 'month' => '2026-11-01', 'perPage' => 3];
     $one = ($this->list)($request);
-    $two = ($this->list)([...$request, 'after' => $one['older']]);
+    $two = ($this->list)([...$request, 'after' => $one['paging']['older']]);
 
     expect(($this->ids)($one))->toBe(array_slice($wanted, 0, 3))
         ->and(($this->ids)($two))->toBe(array_slice($wanted, 3))
-        ->and($two['older'])->toBeNull();
+        ->and($two['paging']['older'])->toBeNull();
 });
 
 it('says why a request failed in Teme\'s words, and shows nothing else about the failure', function (string $type): void {
@@ -308,7 +307,7 @@ it('finds one request by its ID, though it is far from the first page, and none 
         ->and(app(AiActivityList::class)->find('not an id'))->toBeNull();
 });
 
-it('pages with no offset, counting only for the range the screen names', function (): void {
+it('reads each page in as many statements, with one count that stops at the cap', function (): void {
     $image = mediaUpload($this->eze, mediaJpeg(), 'Harbour.jpg');
 
     foreach (range(1, 30) as $n) {
@@ -325,21 +324,20 @@ it('pages with no offset, counting only for the range the screen names', functio
     $first = planStatements(function () use (&$one): void {
         $one = ($this->list)(['perPage' => 20]);
     });
-    $second = planStatements(fn () => ($this->list)(['perPage' => 20, 'after' => $one['older']]));
+    $second = planStatements(fn () => ($this->list)(['perPage' => 20, 'after' => $one['paging']['older']]));
     $sql = strtolower(implode("\n", array_column([...$first, ...$second], 'query')));
 
     expect($one['rows'])->toHaveCount(20)
-        ->and([$one['from'], $one['to'], $one['total']])->toBe([1, 20, null])
-        ->and(count($first))->toBe(4)
+        ->and($one['paging']['total'])->toBe(30)
+        ->and(count($first))->toBe(5)
         ->and(count($second))->toBe(5)
-        ->and($sql)->not->toContain('offset')
-        // One ahead count on the second page only; no full filtered total.
-        ->and(substr_count($sql, 'count('))->toBe(1);
+        ->and(substr_count($sql, 'count('))->toBe(2)
+        ->and($sql)->toContain('limit '.(ListPages::ROW_CAP + 1));
 });
 
 it('answers a page by the index on the moment and the ID, with no sort, after a cursor too (I-140)', function (): void {
     ($this->fill)();
-    $cursor = ($this->list)(['perPage' => 50])['older'];
+    $cursor = ($this->list)(['perPage' => 50])['paging']['older'];
 
     foreach ([['perPage' => 50], ['perPage' => 50, 'after' => $cursor], ['perPage' => 50, 'before' => $cursor]] as $request) {
         $plan = ($this->plan)($request);
@@ -387,27 +385,6 @@ it('holds a page to 1 to 200 rows', function (): void {
     $big = ($this->list)(['perPage' => 500]);
 
     expect($big['rows'])->toHaveCount(200)
-        ->and($big['older'])->not->toBeNull()
+        ->and($big['paging']['older'])->not->toBeNull()
         ->and(($this->list)(['perPage' => 0])['rows'])->toHaveCount(1);
-});
-
-it('counts at most 10,000 rows ahead, so a page deeper than that shows no range but still pages on', function (): void {
-    ($this->fill)();
-    $template = (array) DB::table('ai_activity')->first();
-    $columns = implode(', ', array_map(fn (string $column): string => '"'.$column.'"', array_keys($template)));
-    $select = implode(', ', array_map(fn (string $column): string => match ($column) {
-        'id' => "lpad(to_hex(g), 26, '0')",
-        'created_at' => "now() - (g || ' seconds')::interval - interval '1 day'",
-        default => '"'.$column.'"',
-    }, array_keys($template)));
-    DB::statement("INSERT INTO ai_activity ({$columns}) SELECT {$select} FROM ai_activity, generate_series(1, 10100) AS g WHERE ai_activity.id = ?", [$template['id']]);
-
-    $near = ($this->list)(['perPage' => 50]);
-    $row = DB::table('ai_activity')->orderByDesc('created_at')->orderByDesc('id')->skip(10050)->first();
-    $deep = ($this->list)(['perPage' => 50, 'after' => Cursor::encode([$row->created_at, $row->id])]);
-
-    expect($near['from'])->toBe(1)
-        ->and($deep['rows'])->not->toBeEmpty()
-        ->and([$deep['from'], $deep['to']])->toBe([null, null])
-        ->and($deep['older'])->not->toBeNull();
 });
