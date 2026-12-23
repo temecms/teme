@@ -437,5 +437,5 @@ it('keeps each plugin’s refusals in its own row for one address and hour', fun
     $refusals->record(new GateRefusal('gatekeeper', 403, '', 'public'), '203.0.113.9');
     $refusals->record(new GateRefusal('watcher', 403, '', 'public'), '203.0.113.9');
 
-    expect(DB::table('security_events')->where('type', 'request.refused')->pluck('count', 'subject')->all())->toBe(['gate:gatekeeper' => 1, 'gate:watcher' => 1]);
+    expect(DB::table('security_events')->where('type', 'request.refused')->orderBy('subject')->pluck('count', 'subject')->all())->toBe(['gate:gatekeeper' => 1, 'gate:watcher' => 1]);
 });
