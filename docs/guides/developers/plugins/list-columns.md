@@ -85,11 +85,9 @@ final class SeoPlugin implements HasListColumns, Plugin
 A `group` column's cell is `Cell::group()` with one to five parts. A part is an icon with a count, or an icon alone:
 
 ```php
-Cell::group(
-    CellPart::count(12, 'arrow-down-left', '12 links in from other posts')->opens('post', $row->id),
-    CellPart::count(0, 'arrow-up-right', '0 links out to other posts')->opens('post', $row->id),
-    CellPart::icon('triangle-alert', 'No link leads out of this post', 'warn'),
-);
+$in = CellPart::count(12, 'arrow-down-left', '12 links in from other posts')->opens('post', $row->id);
+$alone = CellPart::icon('triangle-alert', 'No link leads out of this post', 'warn');
+$cells[$row->id] = Cell::group($in, $alone);
 ```
 
 - The icon is one of `CellPart::ICONS`, and the tone one of a badge's.
