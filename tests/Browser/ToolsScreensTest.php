@@ -84,7 +84,8 @@ it('keeps Tools hub, Redirects search and panel titles at 1440', function (): vo
 
     $page->navigate('/admin/tools/page-cache');
     $page->assertSee('Now');
-    $page->navigate('/admin/tools/updates');
+    // Its panels sit under Technical details, closed until asked for (issue 1338).
+    $page->navigate('/admin/tools/updates')->click('Technical details');
     cmWaitUntil($page, 'document.querySelector(\'[data-slot="panel-header"]\') !== null');
     $titles = $page->script(<<<'JS'
         () => [...document.querySelectorAll('[data-slot="panel-header"]')].map((h) => h.textContent.trim()).filter(Boolean)
