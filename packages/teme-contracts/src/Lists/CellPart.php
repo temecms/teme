@@ -4,7 +4,7 @@
  * One part of a grouped list cell: an icon with a count, or an icon alone.
  *
  * @package Teme
- * @since   next
+ * @since   1.28.0
  * @license MIT
  */
 
@@ -20,14 +20,14 @@ use InvalidArgumentException;
  * is the tooltip and what a screen reader hears. A count of 0 is drawn
  * quietly, whatever its tone.
  *
- * @since next
+ * @since 1.28.0
  */
 final readonly class CellPart
 {
     /**
      * The icons a part may show, by their Lucide names.
      *
-     * @since next
+     * @since 1.28.0
      */
     public const array ICONS = ['link', 'external-link', 'arrow-down-left', 'arrow-up-right', 'globe', 'triangle-alert', 'check', 'clock', 'eye', 'heart', 'image', 'message-square', 'star'];
 
@@ -50,7 +50,7 @@ final readonly class CellPart
      *
      * @throws InvalidArgumentException for a count below 0, an unknown icon or tone, or an empty label
      *
-     * @since next
+     * @since 1.28.0
      */
     public static function count(int $count, string $icon, string $label, string $tone = 'neutral'): self
     {
@@ -70,7 +70,7 @@ final readonly class CellPart
      *
      * @throws InvalidArgumentException for an unknown icon or tone, or an empty label
      *
-     * @since next
+     * @since 1.28.0
      */
     public static function icon(string $icon, string $label, string $tone = 'neutral'): self
     {
@@ -86,7 +86,7 @@ final readonly class CellPart
      *
      * @throws InvalidArgumentException for an empty record, or an ID outside 1 to 64 characters
      *
-     * @since next
+     * @since 1.28.0
      */
     public function opens(string $record, string $id): self
     {

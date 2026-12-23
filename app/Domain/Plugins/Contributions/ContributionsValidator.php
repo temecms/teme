@@ -76,10 +76,10 @@ final class ContributionsValidator implements ContributionsCheck
      */
     public const array COLUMN_KINDS = ['text', 'number', 'badge'];
 
-    /** The kinds a content list's column may take: those, and several counts in one cell. @since next */
+    /** The kinds a content list's column may take: those, and several counts in one cell. @since 2.5.0 */
     public const array CONTENT_COLUMN_KINDS = [...self::COLUMN_KINDS, 'group'];
 
-    /** How wide a group column is when it names no width, in pixels: three counts and an icon. @since next */
+    /** How wide a group column is when it names no width, in pixels: three counts and an icon. @since 2.5.0 */
     public const int GROUP_WIDTH = 216;
 
     /**

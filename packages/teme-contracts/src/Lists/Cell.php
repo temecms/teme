@@ -44,14 +44,14 @@ final readonly class Cell
     /**
      * Several small counts and icons, drawn only in a content list's column.
      *
-     * @since next
+     * @since 1.28.0
      */
     public const string GROUP = 'group';
 
     /**
      * The most parts a group holds.
      *
-     * @since next
+     * @since 1.28.0
      */
     public const int MOST_PARTS = 5;
 
@@ -76,7 +76,7 @@ final readonly class Cell
         public ?string $href = null,
         /** Whether the text is a content type's key, drawn as the type's name. @since 1.26.0 */
         public bool $isType = false,
-        /** @since next */
+        /** @since 1.28.0 */
         public array $parts = [],
     ) {}
 
@@ -144,7 +144,7 @@ final readonly class Cell
      *
      * @throws InvalidArgumentException for no part, or more than MOST_PARTS
      *
-     * @since next
+     * @since 1.28.0
      */
     public static function group(CellPart ...$parts): self
     {

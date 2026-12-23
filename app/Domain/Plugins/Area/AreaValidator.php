@@ -61,10 +61,10 @@ final class AreaValidator
     /** The most pages, blocks a page, records, sections a form, fields a section and fields a form. */
     public const int MOST_PAGES = 8;
 
-    /** The most pages of an area whose pages are a list at the side. @since next */
+    /** The most pages of an area whose pages are a list at the side. @since 2.5.0 */
     public const int MOST_SIDE_PAGES = 16;
 
-    /** How an area's pages are drawn: a row of tabs, or a list at the side. @since next */
+    /** How an area's pages are drawn: a row of tabs, or a list at the side. @since 2.5.0 */
     public const array NAVIGATIONS = ['tabs', 'sidebar'];
 
     public const int MOST_BLOCKS = 8;

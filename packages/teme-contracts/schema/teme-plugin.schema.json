@@ -875,7 +875,7 @@
                             },
                             "kind": {
                                 "enum": ["text", "number", "badge", "group"],
-                                "$comment": "group @since next",
+                                "$comment": "group @since 1.28.0",
                                 "description": "What a cell holds; group is several small counts and icons."
                             },
                             "width": {
@@ -2433,7 +2433,7 @@
                         },
                         "navigation": {
                             "enum": ["tabs", "sidebar"],
-                            "$comment": "@since next",
+                            "$comment": "@since 1.28.0",
                             "description": "How its pages are drawn: a row of tabs, the default, or a list at the side, which may group them."
                         },
                         "pages": {
@@ -2447,7 +2447,7 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40,
-                                        "$comment": "@since next",
+                                        "$comment": "@since 1.28.0",
                                         "description": "The heading the page is listed under, when the area's navigation is sidebar."
                                     }
                                 }
@@ -2467,7 +2467,7 @@
                                     },
                                     "readOnly": {
                                         "type": "boolean",
-                                        "$comment": "@since next",
+                                        "$comment": "@since 1.28.0",
                                         "description": "Whether the record is a report: its rows open to read, with no Save and no Add, and core never writes to it."
                                     },
                                     "transfer": {

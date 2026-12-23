@@ -39,7 +39,7 @@ final readonly class DeclaredArea
         public array $records,
         /** The menu icon; plug when the area names none. @since 1.5.0 */
         public string $icon = 'plug',
-        /** How its pages are drawn: `tabs`, or `sidebar`, a list at the side. @since next */
+        /** How its pages are drawn: `tabs`, or `sidebar`, a list at the side. @since 2.5.0 */
         public string $navigation = 'tabs',
     ) {}
 
