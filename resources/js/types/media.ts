@@ -42,6 +42,8 @@ export type MediaRow = {
     importedFrom?: string | null;
     /** Words for the tile's facts line in place of its use count: a source's item says who made it. */
     fact?: string | null;
+    /** A source's item that is a library file already. */
+    here?: boolean;
 };
 
 /** A tab a plugin adds to the media picker. */
@@ -50,6 +52,13 @@ export type MediaSourceTab = {
     id: string;
     label: string;
     icon: string;
+    /** Choices beside its search box, each with a first one that narrows nothing. */
+    filters: {
+        id: string;
+        label: string;
+        any: string;
+        options: { value: string; label: string }[];
+    }[];
 };
 
 /** One item in a plugin source's search; its picture comes through Teme. */
@@ -61,6 +70,8 @@ export type MediaSourceItem = {
     credit: string;
     licence: string;
     thumbUrl: string | null;
+    /** The library file it became when it was brought in before; null when it wasn't. */
+    mediaId: string | null;
 };
 
 /** What Suggest alt text offers this viewer for this image (I-321): where it would be sent, and their hourly limit. */

@@ -175,3 +175,34 @@ it('names Teme as the client, unless the plugin names itself (issue 1295)', func
     Http::assertSent(fn (Request $sent): bool => str_ends_with($sent->url(), '/a') && $sent->header('User-Agent') === [PluginHttp::USER_AGENT]);
     Http::assertSent(fn (Request $sent): bool => str_ends_with($sent->url(), '/b') && $sent->header('User-Agent') === ['Harbour/1.0']);
 });
+
+it('sends several requests together, each with its own answer or what stopped it (issue 1292)', function (): void {
+    Http::fake([
+        'https://api.example.com/a' => Http::response('one'),
+        'https://api.example.com/b' => Http::response('two', 404),
+        'https://api.example.com/big' => Http::response(str_repeat('a', PluginHttp::MOST_BYTES + 1)),
+        'https://api.example.com/down' => Http::failedConnection(),
+    ]);
+
+    $answers = apiDoor()->getTogether([
+        'a' => 'https://api.example.com/a', 'b' => 'https://api.example.com/b', 'big' => 'https://api.example.com/big',
+        'down' => 'https://api.example.com/down', 'other' => 'https://other.example.com/', 'plain' => 'http://api.example.com/a',
+    ], ['a' => ['X-Key' => 'k']]);
+
+    expect(array_keys($answers))->toBe(['a', 'b', 'big', 'down', 'other', 'plain'])
+        ->and($answers['a']->body)->toBe('one')
+        ->and($answers['b']->status)->toBe(404)
+        ->and($answers['big'])->toBeInstanceOf(AnswerTooLarge::class)
+        ->and($answers['down'])->toBeInstanceOf(RequestFailed::class)
+        ->and($answers['other'])->toBeInstanceOf(HostRefused::class)
+        ->and($answers['plain'])->toBeInstanceOf(HostRefused::class);
+    Http::assertSent(fn (Request $sent): bool => str_ends_with($sent->url(), '/a') && $sent->header('X-Key') === ['k'] && $sent->header('User-Agent') === [PluginHttp::USER_AGENT]);
+    Http::assertNotSent(fn (Request $sent): bool => str_contains($sent->url(), 'other.example.com') || (str_ends_with($sent->url(), '/b') && $sent->hasHeader('X-Key')));
+});
+
+it('refuses no request, or more than eight, together', function (array $urls): void {
+    Http::fake();
+
+    expect(fn () => apiDoor()->getTogether($urls))->toThrow(InvalidArgumentException::class);
+    Http::assertNothingSent();
+})->with(['none' => [[]], 'nine' => [array_fill(0, 9, 'https://api.example.com/')]]);

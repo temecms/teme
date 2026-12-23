@@ -27,9 +27,22 @@ The person's own permissions then apply as in the editor: an author can publish 
 - `publish($item, $personId)` publishes the item's latest revision now.
 - `unpublish($item, $personId)` takes a published item off the site, back to a draft, with its revisions kept. Only a published item can be; anything else is refused. From the next release.
 - `schedule($item, $moment, $personId)` schedules it to publish at that moment.
+- `submitForReview($item, $personId)` puts an item that exists in review, as the person submitting it would. From the next release.
 - `NewItem` takes `intoReview`, true to put the new draft straight into review, the same as a person submitting it for review. The person must be allowed to submit it, and the create is refused as a whole if they aren't. Items in review show in the review queue for an editor to approve or return.
 
 Each answers the item as hooks carry it. Each write is recorded in the item's history, announced to hooks after it commits, and clears the cached pages that show it, exactly as an editor's would.
+
+## Terms on a change
+
+`terms` on `ItemChanges` changes only the taxonomies it names: `['category' => ['news']]` files the item under News alone and leaves its tags. An empty list clears that taxonomy, and null leaves every one. Until the next release, naming one taxonomy removed the terms of all the others.
+
+## A featured image
+
+`featuredImage`, on `NewItem` and `ItemChanges`, takes the `MediaRef` that `MediaWriter` answers or, from the next release, a media item's ID, such as one the management API gave. An ID no media item has is refused.
+
+## Private items
+
+From the next release, `private` on `NewItem` makes the item private: once it is published, only people signed in who may read it see it. On `ItemChanges`, true makes it private, false makes a private one public again, and null leaves it. An item behind a password is left as it is, and a plugin never gets its password. The person must be allowed to publish the item. `visibility` on the `ItemSnapshot` says which it is: `public`, `private` or `protected`.
 
 ## Slug, credits and translations
 
@@ -48,6 +61,8 @@ A plugin that declares fields of its own on items, under `searchSection` (see th
 ```php
 $writer->change($item, new ItemChanges(own: ['focus' => 'ferry fares']), $personId);
 ```
+
+From the next release `NewItem` takes `own` too, so a new item has them from its first revision.
 
 Each value is checked against its field as a person's save is, and one that doesn't fit, or a key the plugin didn't declare, refuses the change. A plugin writes only its own values: another plugin's are never reached, through `own` or through `fields`. The change is refused when the plugin's fields aren't on the item's type. The content reader's `draft()` gives the values back as `own` on the `ItemSnapshot`.
 

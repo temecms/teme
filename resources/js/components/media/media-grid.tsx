@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { __, __n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MediaRow } from '@/types';
@@ -177,6 +178,15 @@ export function MediaTile({
                     <span className="bg-photo-scrim text-on-photo text-caption absolute end-1 top-1 rounded-sm px-1 font-semibold">
                         {row.extension.toUpperCase()}
                     </span>
+                )}
+                {row.here === true && (
+                    <Badge
+                        variant="success"
+                        className="absolute start-1 bottom-1"
+                        data-test="media-here"
+                    >
+                        {__('In your library')}
+                    </Badge>
                 )}
                 {tick && (
                     <span

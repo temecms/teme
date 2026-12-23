@@ -16,6 +16,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Media\Sources;
 
+use App\Domain\Hooks\Payloads;
+use App\Domain\Media\Operations\Input\RecordMediaSourceItemInput;
+use App\Domain\Media\Operations\RecordMediaSourceItem;
+use App\Domain\Media\Queries\MediaSourceItems;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Doors\HostResolver;
 use App\Domain\Plugins\Doors\PluginHttp;
@@ -24,15 +28,18 @@ use App\Domain\Plugins\HostPattern;
 use App\Domain\Plugins\Seo\SeoPlugin;
 use App\Domain\Plugins\Seo\SeoPlugins;
 use App\Domain\Plugins\SettingHosts;
+use Closure;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\RequestFailed;
+use Teme\Contracts\Media\FiltersMediaSource;
 use Teme\Contracts\Media\HasMediaSources;
 use Teme\Contracts\Media\MediaRef;
 use Teme\Contracts\Media\MediaSource;
 use Teme\Contracts\Media\MediaSourcePage;
 use Teme\Contracts\Media\MediaSourcePick;
+use Teme\Contracts\Media\MediaSourceUnavailable;
 use Teme\Contracts\Plugins\Capability;
 
 final class MediaSources
@@ -53,6 +60,7 @@ final class MediaSources
         private readonly SeoPlugins $plugins,
         private readonly HostResolver $resolver,
         private readonly SettingHosts $settingHosts,
+        private readonly MediaSourceItems $inLibrary,
     ) {}
 
     /**
@@ -70,7 +78,7 @@ final class MediaSources
             }
 
             foreach (MediaSourceDeclaration::of($plugin->manifest) as $declared) {
-                $offers[] = new MediaSourceOffer($declared['id'], $declared['label'], $declared['icon'], $plugin);
+                $offers[] = new MediaSourceOffer($declared['id'], $declared['label'], $declared['icon'], $plugin, $declared['filters']);
             }
         }
 
@@ -91,13 +99,22 @@ final class MediaSources
 
     /**
      * One page of a source's search. A plugin that fails, or answers late, is
-     * recorded as faulted and the person is told in a sentence.
+     * recorded as faulted and the person is told in a sentence; one that says
+     * why it can't answer is passed on in its own words.
+     *
+     * @param  array<string, string>  $filters  the chosen values, by filter ID
      *
      * @throws MediaSourceFailed
      */
-    public function search(MediaSourceOffer $offer, string $query, int $page): MediaSourcePage
+    public function search(MediaSourceOffer $offer, string $query, int $page, array $filters = []): MediaSourcePage
     {
-        $answer = $this->plugins->ask($offer->plugin, self::SOCKET, HasMediaSources::class, self::SEARCH_BUDGET_MS, fn (): mixed => $this->source($offer)->search($query, max(1, $page)));
+        $answer = $this->plugins->ask($offer->plugin, self::SOCKET, HasMediaSources::class, self::SEARCH_BUDGET_MS, fn (): mixed => self::orWhy(function () use ($offer, $query, $page, $filters): MediaSourcePage {
+            $source = $this->source($offer);
+
+            return $source instanceof FiltersMediaSource ? $source->searchFiltered($query, max(1, $page), $filters) : $source->search($query, max(1, $page));
+        }));
+
+        self::refuseUnavailable($answer);
 
         if (! $answer instanceof MediaSourcePage) {
             throw new MediaSourceFailed(__(':source didn’t answer in time. Try again in a moment.', ['source' => $offer->label]));
@@ -110,12 +127,22 @@ final class MediaSources
      * Brings the file behind one item into the library, as the person: asks
      * the source for it, fetches it from a host the plugin's consent covers
      * and stores it with its title, alt text, caption, credit and licence.
+     * An item brought in before is not fetched again: the file here is given
+     * (issue 1291).
      *
      * @throws MediaSourceFailed
      */
     public function bringIn(MediaSourceOffer $offer, string $itemId, string $personId): MediaRef
     {
-        $pick = $this->plugins->ask($offer->plugin, self::SOCKET, HasMediaSources::class, self::PICK_BUDGET_MS, fn (): mixed => $this->source($offer)->pick($itemId));
+        $kept = $this->inLibrary->one($offer, $itemId);
+
+        if ($kept !== null) {
+            return Payloads::media($kept);
+        }
+
+        $pick = $this->plugins->ask($offer->plugin, self::SOCKET, HasMediaSources::class, self::PICK_BUDGET_MS, fn (): mixed => self::orWhy(fn (): MediaSourcePick => $this->source($offer)->pick($itemId)));
+
+        self::refuseUnavailable($pick);
 
         if (! $pick instanceof MediaSourcePick) {
             throw new MediaSourceFailed(__(':source didn’t answer in time. Try again in a moment.', ['source' => $offer->label]));
@@ -125,7 +152,7 @@ final class MediaSources
         $writer = new PluginMediaWriter($hosts, $this->resolver);
 
         try {
-            return $writer->fromAddress(
+            $media = $writer->fromAddress(
                 $pick->url,
                 $personId,
                 $pick->alt === '' ? null : $pick->alt,
@@ -138,6 +165,10 @@ final class MediaSources
         } catch (WriteRefused $refused) {
             throw new MediaSourceFailed($refused->getMessage(), previous: $refused);
         }
+
+        app(RecordMediaSourceItem::class)->execute(new RecordMediaSourceItemInput($media->id, $offer->plugin->code, $offer->id, $itemId, $personId));
+
+        return $media;
     }
 
     /**
@@ -197,6 +228,32 @@ final class MediaSources
         $consented = $plugin->record === null ? [] : Consent::hosts((array) $plugin->record->consent, $plugin->manifest);
 
         return array_values(array_unique([...$consented, ...$this->settingHosts->reachable($plugin->name)]));
+    }
+
+    /**
+     * What the call gives, or the plugin's own reason why it can't, which is
+     * an answer and no fault (issue 1290).
+     *
+     * @param  Closure(): mixed  $call
+     */
+    private static function orWhy(Closure $call): mixed
+    {
+        try {
+            return $call();
+        } catch (MediaSourceUnavailable $why) {
+            return $why;
+        }
+    }
+
+    /**
+     * @throws MediaSourceFailed
+     */
+    private static function refuseUnavailable(mixed $answer): void
+    {
+        if ($answer instanceof MediaSourceUnavailable) {
+            // One sentence, however long the plugin made it.
+            throw new MediaSourceFailed(mb_substr(trim($answer->getMessage()), 0, 300), previous: $answer, inSettings: $answer->inSettings);
+        }
     }
 
     private function source(MediaSourceOffer $offer): MediaSource

@@ -325,9 +325,11 @@ export function MediaPickerDialog({
         );
         setSideId(details.id);
         setUploaded(
-            __('Added to the library from :source.', {
-                source: openSource?.label ?? '',
-            }),
+            item.mediaId === null
+                ? __('Added to the library from :source.', {
+                      source: openSource?.label ?? '',
+                  })
+                : __('This is the copy you already had.'),
         );
         setSourceItem(null);
         setTab('library');

@@ -22,7 +22,7 @@ The plugin asks for `media.sources` and `http`, names the hosts it reaches under
 }
 ```
 
-The `id` is a lower-case word with hyphens, up to 40 characters, and is unique within the plugin. The `label` is the tab's name, up to 40 characters. The `icon` is optional. A plugin declares up to four sources. When the plugin is turned on, the person agrees to it adding sources of pictures, as `media.sources` is shown at consent.
+The `id` is a lower-case word with hyphens, up to 40 characters, and is unique within the plugin. The `label` is the tab's name, up to 40 characters. The `icon` is optional, and so are `filters`, below. A plugin declares up to four sources. When the plugin is turned on, the person agrees to it adding sources of pictures, as `media.sources` is shown at consent.
 
 The plugin's class implements `Teme\Contracts\Media\HasMediaSources` and returns the source for each ID:
 
@@ -44,6 +44,27 @@ A `MediaSourceItem` carries the item's `id`, a `thumbUrl`, a title, the original
 Both addresses must be `https` addresses on a host the person agreed to when they turned the plugin on. Teme fetches them through the same rules as the plugin's own outbound door: nothing on a private address, no other host, no redirect to one. A redirect to another host the person agreed to is followed, at most five. A thumbnail is at most 512 KB. An item whose thumbnail is on another host is drawn without a picture; a file on another host is refused with a sentence.
 
 The picker is shown only where images are wanted. A plugin that fails or answers late is recorded as faulted, and the person sees a sentence in the tab; the rest of the picker works.
+
+## Letting people narrow a search
+
+A source can declare up to four `filters`. Teme draws each as a list beside the search box, and a choice takes effect at once:
+
+```json
+"filters": [{
+  "id": "shape", "label": "Shape", "any": "Any shape",
+  "options": [{ "value": "wide", "label": "Wide" }]
+}]
+```
+
+`any` is the first choice, which narrows nothing. A filter has 1 to 20 options. The source then implements `FiltersMediaSource`, and Teme calls `searchFiltered($query, $page, $filters)` instead of `search()`. `$filters` holds the values chosen, by filter ID: only filters and values you declared, and none left at its first choice. A plugin that supports a Teme before 2.8 keeps `search()` working too.
+
+## When the source can't answer
+
+Throw `MediaSourceUnavailable` from the search or the pick for something you expect, such as a missing key or a daily limit. The person reads your sentence in the tab, and nothing is recorded as a fault. With `inSettings: true`, someone who may manage plugins also gets a link to your plugin's settings.
+
+## Pictures already in the library
+
+Teme remembers which library file each of your items became. A tile brought in before says **In your library**, and choosing it uses that file, so `pick()` isn't called and nothing is stored twice. An item whose file is in the trash counts as new. Keep an item's `id` the same from one search to the next, and at most 500 characters.
 
 ## What is stored
 

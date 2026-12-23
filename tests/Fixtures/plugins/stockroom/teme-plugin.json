@@ -11,7 +11,10 @@
     "hosts": ["stock.example.com"],
     "contributes": {
         "mediaSources": [
-            { "id": "openstock", "label": "Openstock", "icon": "photo" }
+            { "id": "openstock", "label": "Openstock", "icon": "photo", "filters": [
+                { "id": "shape", "label": "Shape", "any": "Any shape", "options": [{ "value": "wide", "label": "Wide" }, { "value": "tall", "label": "Tall" }] },
+                { "id": "licence", "label": "Licence", "options": [{ "value": "business", "label": "Free for business use" }] }
+            ] }
         ]
     }
 }

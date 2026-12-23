@@ -313,3 +313,32 @@ it('lists each item with the address and facts a single read gives', function ()
 
     expect(($this->reader)()->queue(new QueueQuery(['scheduled']), (string) $editor->id)->items[0]->item)->toEqual(Payloads::item($item->fresh()));
 });
+
+it('lists the furthest scheduled first, page after page, and never reads the other way’s cursor (issue 1309)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+
+    foreach ([1 => 'Soon', 2 => 'Later', 3 => 'Last'] as $days => $title) {
+        schedFor(lifecycleDraft($editor, $title), $editor, now()->addDays($days)->toIso8601String());
+    }
+
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    $list = fn (?string $after = null, bool $descending = true, string $sort = 'scheduledFor') => ($this->reader)()->queue(new QueueQuery(['scheduled'], after: $after, limit: 1, sort: $sort, descending: $descending), (string) $editor->id);
+    $first = $list();
+
+    expect($first->items[0]->item->title)->toBe('Last')
+        ->and($list($first->next)->items[0]->item->title)->toBe('Later')
+        ->and($list(sort: 'id')->items[0]->item->title)->toBe('Last')
+        ->and(fn () => $list($first->next, descending: false))->toThrow(InvalidArgumentException::class);
+});
+
+it('leaves out what visitors sent, or lists only that, in the list and its count alike (issue 1310)', function (?bool $submissions, array $titles): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    lifecycleDraft($editor, 'Ours');
+    $sent = lifecycleDraft($editor, 'A visitor’s');
+    DB::table('contents')->where('id', $sent->id)->update(['submitted_via' => 'forms']);
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    $query = new QueueQuery(['draft'], submissions: $submissions);
+
+    expect(array_map(fn (QueuedItem $queued): string => $queued->item->title, ($this->reader)()->queue($query, (string) $editor->id)->items))->toBe($titles)
+        ->and(($this->counter)()->count($query, (string) $editor->id))->toBe(count($titles));
+})->with(['both' => [null, ['Ours', 'A visitor’s']], 'left out' => [false, ['Ours']], 'only them' => [true, ['A visitor’s']]]);

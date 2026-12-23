@@ -47,7 +47,7 @@ final class MediaPickerController extends Controller
             'months' => $months->list(false, $zone, $month),
             'siteTimezone' => $zone,
             // The tabs plugins add beside Library and Upload: an image's source, never a file's (docs/guides/developers/plugins/media-sources.md).
-            'sources' => array_map(fn ($offer): array => ['plugin' => $offer->plugin->code, 'id' => $offer->id, 'label' => $offer->label, 'icon' => $offer->icon], $this->imagesAllowed($kinds) ? $sources->all() : []),
+            'sources' => array_map(fn ($offer): array => ['plugin' => $offer->plugin->code, 'id' => $offer->id, 'label' => $offer->label, 'icon' => $offer->icon, 'filters' => $offer->filters], $this->imagesAllowed($kinds) ? $sources->all() : []),
         ]);
     }
 

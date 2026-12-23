@@ -14,5 +14,15 @@ declare(strict_types=1);
 namespace App\Domain\Media\Sources;
 
 use RuntimeException;
+use Throwable;
 
-final class MediaSourceFailed extends RuntimeException {}
+final class MediaSourceFailed extends RuntimeException
+{
+    /**
+     * @param  bool  $inSettings  the plugin's settings put it right
+     */
+    public function __construct(string $message = '', ?Throwable $previous = null, public readonly bool $inSettings = false)
+    {
+        parent::__construct($message, previous: $previous);
+    }
+}

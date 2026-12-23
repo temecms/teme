@@ -43,6 +43,11 @@ final readonly class CoreSiteInfo implements SiteInfo
         return $this->languages->defaultTag();
     }
 
+    public function editAddress(string $itemId): string
+    {
+        return $this->address().route('content.edit', ['content' => $itemId], false);
+    }
+
     public function home(): string
     {
         return $this->address().'/';
