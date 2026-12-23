@@ -24,6 +24,7 @@ use App\Domain\Site\Head\TitleTemplate;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\Manifest;
 use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\CoreTypes;
 use App\Domain\Types\TaxonomyRegistry;
 use Teme\Contracts\Settings\Setting;
 use Teme\Contracts\Settings\SettingsReader;
@@ -70,7 +71,7 @@ final class TitlesAndListing implements SearchAndSocialSection, SettingsCheck
             $singular = mb_strtolower($type->singular);
             $template = "The title search results and browser tabs show for each {$singular}, made from tokens such as {title}, {sep} and {site}. A {$singular}’s own SEO title takes its place, word for word.";
             $settings[] = Setting::text("title_type_{$type->key}", "Title template for {$plural}", $template, $since)->default(self::ITEM)->maxLength(200);
-            $settings[] = Setting::boolean("hide_type_{$type->key}", "Hide {$plural} from search engines", "Every {$singular} asks search engines not to show it, and {$plural} leave the sitemap.".($type->key === 'page' ? ' The home page is still listed.' : '')." To hide one {$singular}, use Search and social in the editor.", $since)->enabledWhen($live);
+            $settings[] = Setting::boolean("hide_type_{$type->key}", "Hide {$plural} from search engines", "Every {$singular} asks search engines not to show it, and {$plural} leave the sitemap.".($type->key === CoreTypes::PAGE ? ' The home page is still listed.' : '')." To hide one {$singular}, use Search and social in the editor.", $since)->enabledWhen($live);
         }
 
         $settings[] = Setting::text('title_home', 'Title template for the home page', 'The title of the site’s address. {page} gives “Page 2 of 7” from the second page on, and empty tokens and doubled separators are dropped.', $since)->default(self::HOME)->maxLength(200);
@@ -87,7 +88,7 @@ final class TitlesAndListing implements SearchAndSocialSection, SettingsCheck
             }
 
             $singular = mb_strtolower($taxonomy->singular);
-            $filed = in_array($taxonomy->key, ['category', 'tag'], true) ? 'posts' : 'items';
+            $filed = in_array($taxonomy->key, [CoreTypes::CATEGORY, CoreTypes::TAG], true) ? 'posts' : 'items';
             $where = $taxonomy->hierarchical ? 'in' : 'with';
             $settings[] = Setting::text("title_taxonomy_{$taxonomy->key}", "Title template for {$singular} archives", 'The title of each archive. {title} is the archive’s own name.', $since)->default(self::ARCHIVE)->maxLength(200);
             $settings[] = Setting::boolean("hide_taxonomy_{$taxonomy->key}", "Hide {$singular} archives from search engines", "Every {$singular}’s page asks search engines not to show it, and leaves the sitemap. The {$filed} {$where} it aren’t affected.", $since)->enabledWhen($live);
