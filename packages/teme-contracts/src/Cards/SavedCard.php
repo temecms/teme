@@ -5,7 +5,7 @@
  * and the values of its fields.
  *
  * @package Teme
- * @since   next
+ * @since   1.31.0
  * @license MIT
  */
 
@@ -17,7 +17,7 @@ namespace Teme\Contracts\Cards;
  * One of a plugin's cards as it was saved: its node's ID, which card it is
  * and the values of its fields.
  *
- * @since next
+ * @since 1.31.0
  */
 final readonly class SavedCard
 {
@@ -26,7 +26,7 @@ final readonly class SavedCard
      * @param  string  $card  the card's ID, as the plugin's manifest declares it
      * @param  array<string, mixed>  $values  by field key, as stored; a field never filled in is missing
      *
-     * @since next
+     * @since 1.31.0
      */
     public function __construct(
         public string $id,

@@ -65,7 +65,7 @@ final class FakeOutbound
      *
      * @param  Closure(SentRequest): array{status?: int, body?: string|array<array-key, mixed>, headers?: array<string, string>}  $answer
      *
-     * @since next
+     * @since 2.9.0
      */
     public function answerWith(string $host, Closure $answer, ?string $path = null): self
     {

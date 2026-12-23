@@ -6,7 +6,7 @@
  * psr-4 names, as Teme does when it starts the plugin.
  *
  * @package Teme
- * @since   next
+ * @since   2.9.0
  * @license MIT
  */
 

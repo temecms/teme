@@ -136,7 +136,7 @@ final class PluginsController extends Controller
      * Operation needs a fresh password, which a page asking in place gets
      * as a 423.
      *
-     * @since next
+     * @since 2.9.0
      */
     public function agreeHost(Request $request, string $code, PluginList $list, AgreePluginHosts $agree): RedirectResponse
     {
@@ -159,7 +159,7 @@ final class PluginsController extends Controller
     /**
      * Takes back the yes to a host people named in the plugin's records.
      *
-     * @since next
+     * @since 2.9.0
      */
     public function removeHost(Request $request, string $code, PluginList $list, RemovePluginHost $remove): RedirectResponse
     {

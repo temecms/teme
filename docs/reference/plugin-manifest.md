@@ -62,7 +62,7 @@
 | `imports.termMeta` | array | no |  |  |
 | `imports.statuses` | object | no | A WordPress post status to the key of one of the plugin's stages under contributes.statuses: an item that came in as a draft with that status gets the stage. |  |
 | `hosts` | array | no | The hosts the plugin asks to reach, when it asks for http. |  |
-| `hostsFrom` | array | no | Up to 3 of the plugin's own url or urls settings whose hosts it may reach once a person agrees, at enable or when saving the setting. Needs http. |  |
+| `hostsFrom` | array | no | Up to 3 places whose hosts the plugin may reach once a person agrees: its own url or urls settings, agreed at enable or when saving the setting, and its records' url fields, named record.field, whose hosts wait for someone who manages plugins. Needs http. |  |
 | `hooks` | array | no | The hooks the plugin listens to, by name: a Teme hook's, or another plugin's as code:Name. |  |
 | `asks` | object | no | The actions of other plugins this plugin asks to do, by the other plugin's code, each with the action names. Needs plugins.ask, and each plugin listed under requires.plugins. A person agrees to each name. |  |
 | `contributes` | object | no | What the plugin adds to the admin. |  |

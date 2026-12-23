@@ -7,7 +7,7 @@
  * no word of the article changed.
  *
  * @package Teme
- * @since   next
+ * @since   2.9.0
  * @license MIT
  */
 

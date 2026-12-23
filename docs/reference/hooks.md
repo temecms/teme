@@ -44,6 +44,24 @@ The public pages a change purged from the page cache, and the CDN purge queued f
 | `tags` | the cache tags the change purged, each once, sorted |
 | `addresses` | the public addresses the purge touched, as absolute URLs, where core knows them |
 
+## CardsSaved
+
+A plugin's own cards were placed, changed or removed, in an article or a theme's region, so it can fetch ahead what they draw. Sent when a draft or a working copy is saved, before it is published, and only when its cards differ from the save before; never for an autosave, nor during an import run. Only the plugin whose cards they are hears it, and only about its own.
+
+- **Class:** `Teme\Contracts\Cards\CardsSaved`
+- **Verb:** Notification
+- **Capability:** `pages.insert`
+- **Since:** 1.31.0
+
+| Parameter | Description |
+|---|---|
+| `itemId` | the content item that holds them: an article, or a region's own item |
+| `region` | the region's slug, or null for an article |
+| `theme` | the theme whose region it is, by its code, or null for an article |
+| `revisionId` | the revision they were saved in |
+| `cards` | every card of the plugin's in that revision, in order |
+| `removed` | the node IDs of those the save before had and this one doesn't |
+
 ## CommentStatusChanged
 
 A comment arrived, or its status changed: approved, held, marked as spam or trashed by a moderator, or posted as a reply from the admin. Never carries the comment's text or anything about who wrote it. Sent after the change is saved, never during an import run.

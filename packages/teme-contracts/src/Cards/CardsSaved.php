@@ -5,7 +5,7 @@
  * theme's region, told to that plugin alone.
  *
  * @package Teme
- * @since   next
+ * @since   1.31.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ use Teme\Contracts\Hooks\Notification;
  * differ from the save before; never for an autosave, nor during an import
  * run. Only the plugin whose cards they are hears it, and only about its own.
  *
- * @since next
+ * @since 1.31.0
  */
 #[HookContract(capability: 'pages.insert')]
 final readonly class CardsSaved implements Notification
@@ -36,7 +36,7 @@ final readonly class CardsSaved implements Notification
      * @param  list<SavedCard>  $cards  every card of the plugin's in that revision, in order
      * @param  list<string>  $removed  the node IDs of those the save before had and this one doesn't
      *
-     * @since next
+     * @since 1.31.0
      */
     public function __construct(
         public string $itemId,

@@ -5,7 +5,7 @@
  * the host a record named, and who removes it.
  *
  * @package Teme
- * @since   next
+ * @since   2.9.0
  * @license MIT
  */
 
