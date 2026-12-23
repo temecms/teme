@@ -594,7 +594,6 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('content/{content}/edit', [ContentEditorController::class, 'edit'])->name('content.edit');
         // A plugin card's choice field: the options its plugin gives (docs/guides/developers/plugins/cards.md).
         Route::get('content/{content}/card-choices/{card}/{field}', PluginCardChoicesController::class)
-            ->middleware('can:regions.manage')
             ->where(['card' => '[a-z0-9][a-z0-9-]*:[a-z][a-z0-9-]*', 'field' => '[a-z][a-z0-9_]*'])
             ->name('content.card-choices');
         // An imported plugin block's Convert button: the card its plugin makes of it, read only (docs/guides/developers/plugins/import.md).

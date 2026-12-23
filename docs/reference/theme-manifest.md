@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `$schema` | string | no | Optional. The path to this file, for an editor's help; Teme reads nothing from it. |  |
 | `manifest` | const 1 | yes | The manifest's version. Always 1. | 1 |
-| `code` | string | yes | The theme's code: 2 to 40 lower-case letters, digits and hyphens, starting with a letter or digit. Unique among themes; for a theme in a plain folder, the folder's name. | ^[a-z0-9][a-z0-9-]{1,39}$ |
+| `code` | string | yes | The theme's code: 2 to 40 lower-case letters, digits and single hyphens, starting and ending with a letter or digit. Unique among themes; for a theme in a plain folder, the folder's name. | ^(?!.*--)[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$ |
 | `name` | string | yes | The theme's name, as people see it. | \S |
 | `version` | string | yes | The theme's own version. | \S |
 | `description` | string | yes | What the theme is for, in a sentence. | \S |

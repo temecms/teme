@@ -531,7 +531,7 @@ final class AreaReads
             return ['kind' => Cell::NUMBER, 'value' => $cell->value];
         }
 
-        $clean = CellText::clean((string) $cell->value, $kind === Cell::BADGE ? PluginColumns::MOST_BADGE : PluginColumns::MOST_TEXT);
+        $clean = CellText::clean(CellText::of($cell), $kind === Cell::BADGE ? PluginColumns::MOST_BADGE : PluginColumns::MOST_TEXT);
 
         if ($clean === null || $clean === '') {
             return null;

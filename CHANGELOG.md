@@ -23,6 +23,19 @@ What a plugin that receives articles from an outside writing tool was missing. T
 - **Changing an article's categories from a plugin no longer removes its tags.** Only the taxonomies the plugin names change (#1305).
 - **Enabling a plugin from the console says every permission in words.** Some showed as a code name, such as "tools" (#1297).
 
+## [2.3.1] — 2026-12-23
+
+Fixes for plugins and themes. Plugin kit 1.26.0.
+
+### Fixed
+
+- **A plugin's card in an article can be filled in.** A field that offers a list of choices was always empty there, so a card that needs one couldn't be finished (#1139).
+- **A suggested link goes in the right sentence.** When a plugin gives the sentence with its suggestion, typing above it before you choose **Use** no longer moves the link to another place; if the sentence is gone, nothing is changed (#540).
+- **Plugin tables can say "Post", not "post".** A plugin can name a content type in its tables by its real name (#506).
+- **Publishing a design checks it again.** When a theme update has taken away an option your draft uses, publishing says which setting to choose again instead of keeping a value the theme doesn't know (#85).
+- **A theme in a folder loads its own view code.** It worked only once the theme was installed as a package. One whose code can't be read is marked broken, and the rest of the site carries on (#1218).
+- **Two themes can't share a region by accident.** A theme's code can no longer hold two hyphens together or end with one. A theme with such a code shows as broken until it is renamed (#81).
+
 ## [2.3.0] — 2026-12-23
 
 Find people faster, and settings that can't do anything right now say so.

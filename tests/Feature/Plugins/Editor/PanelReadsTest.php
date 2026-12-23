@@ -44,7 +44,7 @@ afterEach(function (): void {
 
 it('hands the view’s status and checked suggestions to the editor, told about the item and the person', function (): void {
     ($this->suggest)(
-        new Suggestion('link-1', 'Link “feeding”', 'To Feeding roses in spring', SuggestedChange::link('feeding', $this->target->id, 2)),
+        new Suggestion('link-1', 'Link “feeding”', 'To Feeding roses in spring', SuggestedChange::link('feeding', $this->target->id, 2, 'Start feeding in spring.')),
         new Suggestion('title', 'A clearer title', '', SuggestedChange::title('Pruning roses in winter')),
         new Suggestion('excerpt', 'An excerpt', '', SuggestedChange::field('excerpt', 'When and how to prune.')),
         new Suggestion('noindex', 'Keep it listed', '', SuggestedChange::field('noindex', false)),
@@ -59,7 +59,7 @@ it('hands the view’s status and checked suggestions to the editor, told about 
         ->and($json['failed'])->toBeNull()
         ->and(array_column($json['suggestions'], 'id'))->toBe(['link-1', 'title', 'excerpt', 'noindex', 'tags', 'body'])
         ->and($json['suggestions'][0])->toBe(['id' => 'link-1', 'label' => 'Link “feeding”', 'detail' => 'To Feeding roses in spring', 'change' => [
-            'kind' => 'link', 'phrase' => 'feeding', 'itemId' => $this->target->id, 'occurrence' => 2, 'target' => 'Feeding roses in spring',
+            'kind' => 'link', 'phrase' => 'feeding', 'itemId' => $this->target->id, 'occurrence' => 2, 'context' => 'Start feeding in spring.', 'target' => 'Feeding roses in spring',
         ]])
         ->and($json['suggestions'][1]['change'])->toBe(['kind' => 'title', 'title' => 'Pruning roses in winter'])
         ->and($json['suggestions'][2]['change'])->toMatchArray(['kind' => 'field', 'handle' => 'excerpt', 'label' => 'Excerpt', 'value' => 'When and how to prune.'])

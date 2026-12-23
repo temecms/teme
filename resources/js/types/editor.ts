@@ -609,6 +609,8 @@ export type PanelChange =
           phrase: string;
           itemId: string;
           occurrence: number;
+          /** The sentence the match is in, when the plugin gave it (issue 540). */
+          context: string | null;
           target: string;
       }
     | { kind: 'body'; document: EditorDocument };

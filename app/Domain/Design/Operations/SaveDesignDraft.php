@@ -28,7 +28,6 @@ use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Themes\ThemeRegistry;
 use Illuminate\Contracts\Container\Container;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 use Teme\Contracts\Operations\OperationInput;
@@ -65,9 +64,6 @@ final class SaveDesignDraft extends BaseOperation
                 continue;
             }
 
-            $rules = [];
-            $labels = [];
-
             foreach (array_keys($values) as $key) {
                 $setting = $definition->setting((string) $key);
 
@@ -77,26 +73,13 @@ final class SaveDesignDraft extends BaseOperation
                     continue;
                 }
 
-                $key = (string) $key;
-                $rules[$key] = SettingRules::for($setting);
-                $labels[$key] = $setting->label;
-
-                // A repeater's items and fields, as SettingRules::validateValues
-                // does for live settings (theme links among them).
-                if ($setting->type === SettingType::Repeater) {
-                    $values[$key] = $values[$key] === '' || $values[$key] === null ? [] : $values[$key];
-                    $rules["{$key}.*"] = ['array'];
-
-                    foreach ($setting->fields as $field) {
-                        $rules["{$key}.*.{$field->key}"] = SettingRules::for($field);
-                        $labels["{$key}.*.{$field->key}"] = $field->label;
-                    }
+                // An emptied repeater arrives as '' or null.
+                if ($setting->type === SettingType::Repeater && ($values[$key] === '' || $values[$key] === null)) {
+                    $values[$key] = [];
                 }
             }
 
-            // One group at a time, keyed by setting key: a group key such as
-            // theme.good has a dot, which the validator would read as nesting.
-            $validator = Validator::make($values, $rules, attributes: $labels);
+            $validator = $this->valuesValidator($definition, $values);
 
             foreach ($validator->errors()->messages() as $key => $messages) {
                 $problems["groups.{$group}.{$key}"] = $messages;

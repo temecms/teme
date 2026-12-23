@@ -117,11 +117,17 @@ final readonly class SuggestedChange
      * phrase, stored by the item's ID; the address is made when the page
      * is drawn.
      *
-     * @throws InvalidArgumentException for an empty or over-long phrase, an empty ID, or an occurrence outside 1 to 50
+     * Give the sentence the match is in as $context: unsaved typing can
+     * move the nth match into another sentence, and core then links the
+     * match in yours, or refuses the suggestion when your sentence is gone.
+     *
+     * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since 1.26.0
+     *
+     * @throws InvalidArgumentException for an empty or over-long phrase, an empty ID, an occurrence outside 1 to 50, or a context that doesn't hold the phrase or is over 1,000 characters
      *
      * @since 1.0.0
      */
-    public static function link(string $phrase, string $itemId, int $occurrence = 1): self
+    public static function link(string $phrase, string $itemId, int $occurrence = 1, ?string $context = null): self
     {
         if (trim($phrase) === '' || mb_strlen($phrase) > 200) {
             throw new InvalidArgumentException('A linked phrase must be 1 to 200 characters.');
@@ -135,7 +141,11 @@ final readonly class SuggestedChange
             throw new InvalidArgumentException('A link’s occurrence must be from 1 to 50.');
         }
 
-        return new self(self::LINK, ['phrase' => $phrase, 'itemId' => $itemId, 'occurrence' => $occurrence]);
+        if ($context !== null && (mb_strlen($context) > 1_000 || mb_stripos($context, $phrase) === false)) {
+            throw new InvalidArgumentException('A link’s context must hold the phrase, in at most 1,000 characters.');
+        }
+
+        return new self(self::LINK, ['phrase' => $phrase, 'itemId' => $itemId, 'occurrence' => $occurrence, ...($context === null ? [] : ['context' => $context])]);
     }
 
     /**
