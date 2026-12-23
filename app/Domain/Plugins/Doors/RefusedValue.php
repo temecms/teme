@@ -5,7 +5,7 @@
  * its first sentence, and which value it is about.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.1
  * @license MIT
  */
 
