@@ -19,10 +19,12 @@ use App\Domain\Contents\Operations\Input\ReviewDecisionInput;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
 use App\Domain\Contents\ReviewDecisions;
 use App\Domain\Contents\Tree\SubtreeAddresses;
+use App\Domain\Hooks\Payloads;
 use App\Domain\Support\Operations\BaseOperation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Operations\OperationInput;
 use Throwable;
 
@@ -80,6 +82,10 @@ final class ApproveReview extends BaseOperation
                 $content->id, (string) $review->revision_id, 'publish', $input->runAt, $input->actorId(),
             ));
         }
+
+        // Read once the publish or schedule above has changed the item.
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(ContentReviewChanged::class, fn (): ContentReviewChanged => new ContentReviewChanged(Payloads::item($content->refresh()), ContentReviewChanged::APPROVED, $actorId));
 
         return [
             'submittedAt' => $review->submitted_at->toIso8601String(),

@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ManageApi\ManageApiFixture;
+use Tests\Fixtures\Languages\Languages;
 
 uses(RefreshDatabase::class);
 
@@ -63,4 +64,17 @@ it('needs site.read for both', function (): void {
         ->assertStatus(403)->assertJsonPath('code', 'forbidden');
     $this->getJson('/api/manage/v1/taxonomies/category/terms', ManageApiFixture::headers($secret))
         ->assertStatus(403)->assertJsonPath('code', 'forbidden');
+});
+
+it('lists the site’s languages, for a key with site.read (issue 1214)', function (): void {
+    Languages::set(['fr'], [], hidden: ['fr']);
+    $other = ManageApiFixture::key($this->person, ['media.write'], name: 'Media only');
+
+    $this->getJson('/api/manage/v1/languages', ManageApiFixture::headers($this->secret))
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            ['tag' => 'en', 'name' => 'English', 'native_name' => 'English', 'default' => true, 'shown' => true, 'right_to_left' => false],
+            ['tag' => 'fr', 'name' => 'French', 'native_name' => 'Français', 'default' => false, 'shown' => false, 'right_to_left' => false],
+        ]]);
+    $this->getJson('/api/manage/v1/languages', ManageApiFixture::headers($other))->assertForbidden();
 });

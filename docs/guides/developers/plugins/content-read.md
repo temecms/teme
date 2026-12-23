@@ -12,7 +12,7 @@ A plugin granted `content.read` hears the content hooks, and can ask for `Conten
 
 ## List published items
 
-`published()` takes an `ItemQuery` and answers an `ItemPage`: up to 200 items, newest first, each an `ItemRef` with its ID, type, title, status, address and language. Each title comes from the published revision, never a saved draft. The address is absolute and made when the page is read, so it follows the site to a new domain.
+`published()` takes an `ItemQuery` and answers an `ItemPage`: up to 200 items, newest first, each an `ItemRef` with its ID, type, title, status, address, language and `publishedAt`, when it was first published, in UTC as ISO 8601 (since `teme/contracts` 1.27.0). Each title comes from the published revision, never a saved draft. The address is absolute and made when the page is read, so it follows the site to a new domain.
 
 Only what a visitor can open is listed: published, not in the trash, public (not private and not behind a password), of a type with public addresses, in a language readers are shown. Drafts never appear here.
 
@@ -34,9 +34,18 @@ Only what a visitor can open fully is answered: published, public (not private a
 
 ## Read a published item's body
 
-`body()` is on `ItemBodyReader`, which a plugin granted `content.read` is given beside `ContentReader` and `ItemCardReader`: ask for it in the constructor. It takes an item's ID and answers an `ItemBody`: the published public item as an `ItemRef` (title from the published revision), the published revision's ID, its document (the Tiptap JSON) and its fields by handle. It never needs a person, and it never reads a draft, a later working copy, or the owner.
+`body()` is on `ItemBodyReader`, which a plugin granted `content.read` is given beside `ContentReader` and `ItemCardReader`: ask for it in the constructor. It takes an item's ID and answers an `ItemBody`: the published public item as an `ItemRef` (title from the published revision), the published revision's ID, its document (the Tiptap JSON) and its fields by handle. In `own` are the plugin's own published values on it, by the keys of the fields it declares under `searchSection`, never another plugin's (since `teme/contracts` 1.27.0). It never needs a person, and it never reads a draft, a later working copy, or the owner.
 
 The same rules as `card()` apply. A draft, private, password-protected, scheduled, trashed or missing item throws `ReadRefused` with one plain sentence. A body larger than 1,000,000 bytes as JSON is refused too, with "That item is too large to read in one piece.", so a plugin reads one item at a time within a known size. A region's Custom HTML code is never in the document.
+
+## Read the links between items
+
+`ItemLinksReader` is given beside `ContentReader` to a plugin granted `content.read`, since `teme/contracts` 1.27.0. It reads Teme's own record of which published items link to which, so a plugin needn't read every body to know:
+
+- `linksFrom($itemId)` answers the IDs of the items this one links to, and `linksTo($itemId)` those that link to it, in the order of their IDs, 100 at a time or up to 500 with `limit`. To read on, pass the last ID as `after`, until a page comes back shorter than the limit.
+- `counts($itemIds)` takes up to 500 IDs and answers an `ItemLinkCounts` for each, with `out` and `in`. An item with `in` at 0 is one no other item leads to.
+
+Both ends are always items any visitor can open; a draft, a private or protected item and a missing ID never appear. An item's link to itself isn't counted. A link to another site, and the words a link is on, are in the item's document.
 
 ## Read a draft
 

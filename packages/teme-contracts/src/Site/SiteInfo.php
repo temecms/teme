@@ -50,4 +50,13 @@ interface SiteInfo
      * @since 1.9.0
      */
     public function timeZone(): string;
+
+    /**
+     * The site's languages, the default first, hidden ones included.
+     *
+     * @return list<SiteLanguage>
+     *
+     * @since next
+     */
+    public function languages(): array;
 }

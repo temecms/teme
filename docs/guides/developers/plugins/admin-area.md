@@ -132,9 +132,11 @@ Implement `HasAreaCounts` to answer counts by page id for the area's tabs. Core 
 
 Core offers these statistics periods when a page has figures or charts: "Today" and "Yesterday" (each compared with the same day a week before), `Last 7 days`, `Last 30 days` as the default, `Last 90 days`, `Last 12 months` (compared with the same number of days just before it), `This month`, `Last month` and `This year`, then "All time" and "Custom range…". Plugins cannot add periods. The chosen window is `$context->period` (`AreaPeriod`): start, end, and the earlier window to compare, as `Y-m-d` in the site's time zone. Home panels use the last 30 days with no select.
 
-Exactly which calls receive the period: `figures`, `chart`, `recordFigures` and `recordChart` always receive it, as `$context->period`. `rows` receives it, as `$context->period` and the `TableQuery`'s `period`, only on a page that has figures or a chart; on any other page both are null. `values`, `save`, `act`, `header` and the tab `counts` never receive it. Home panels have no period select, so their figures and charts use the last 30 days and their tables receive none.
+Exactly which calls receive the period: `figures`, `chart`, `recordFigures` and `recordChart` receive it, as `$context->period`, except for a figures block with `"period": false`. `rows` receives it, as `$context->period` and the `TableQuery`'s `period`, only on a page that has figures or a chart; on any other page both are null. `values`, `save`, `act`, `header` and the tab `counts` never receive it. Home panels have no period select, so their figures and charts use the last 30 days and their tables receive none.
 
 ### The period menu
+
+Figures that tell of the site now, such as how many articles are waiting, belong to no period. Give their block `"period": false` (since `teme/contracts` 1.27.0): it gets no period in `$context->period`, its figures show no change, and a page whose figures all say so, with no chart, has no period menu and no date line.
 
 The period is one button at the right of the page's title. It opens the periods in three groups, Days, Months and year, and Longer, with the key that chooses each: T for Today, Y for Yesterday, W for Last 7 days, M for Last 30 days, Q for Last 90 days, L for Last 12 months, A for All time and R for Custom range. C switches Compare. The keys work on any page with a period, but not while someone types in a field, holds a modifier key, or has a dialog open, and a key never moves the focus: the line under the title says the new period.
 

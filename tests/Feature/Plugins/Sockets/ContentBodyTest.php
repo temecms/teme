@@ -7,13 +7,19 @@ use App\Domain\Contents\Operations\ChangeVisibility;
 use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\SaveDraft;
+use App\Domain\Hooks\Payloads;
 use App\Domain\Plugins\Doors\PluginDoors;
+use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Content\ContentReader;
 use Teme\Contracts\Content\ItemBody;
 use Teme\Contracts\Content\ItemBodyReader;
+use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\ItemQuery;
+use Teme\Contracts\Content\ItemRef;
 use Teme\Contracts\Content\ReadRefused;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -135,4 +141,36 @@ it('refuses a body too large to read in one piece', function (): void {
         ->update(['document' => json_encode(['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => str_repeat('x', 1_100_000)]]]]])]);
 
     expect(fn () => ($this->reader)()->body($item->id))->toThrow(ReadRefused::class, 'That item is too large to read in one piece.');
+});
+
+it('gives the plugin its own published values, never another plugin’s or a draft’s (issue 1153)', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+    $item = pageArticle($author, 'Live harbour');
+    $save = fn (string $revision, string $phrase): int => DB::table('content_revisions')->where('id', $revision)->update(['fields' => json_encode([
+        SeoDeclarations::fieldsKey('librarian') => ['phrases' => [$phrase]],
+        SeoDeclarations::fieldsKey('other') => ['secret' => 'theirs'],
+    ])]);
+    bodyDraftOver($item, $author, 'A later draft');
+    $item->refresh();
+    $save($item->published_revision_id, 'harbour');
+    $save($item->working_revision_id, 'unpublished');
+
+    $body = ($this->reader)()->body($item->id);
+
+    expect($body->own)->toBe(['phrases' => ['harbour']])
+        ->and(json_encode([$body->own, $body->fields]))->not->toContain('theirs');
+});
+
+it('says when an item was first published, on its body, card and list, and nothing for a draft (issue 1221)', function (): void {
+    $author = User::factory()->create()->assignRole('editor');
+    $item = pageArticle($author, 'Live harbour');
+    DB::table('contents')->where('id', $item->id)->update(['published_at' => '2024-03-05 10:00:00+00']);
+    $draft = lifecycleDraft($author, 'Not ready');
+    $offered = app(PluginDoors::class)->for('tests/librarian', 'librarian', ['content.read'], []);
+    $when = fn (ItemRef $ref): ?string => $ref->publishedAt;
+
+    expect($when($offered[ItemBodyReader::class]->body($item->id)->item))->toBe('2024-03-05T10:00:00+00:00')
+        ->and($when($offered[ItemCardReader::class]->card($item->id)->item))->toBe('2024-03-05T10:00:00+00:00')
+        ->and($when($offered[ContentReader::class]->published(new ItemQuery)->items[0]))->toBe('2024-03-05T10:00:00+00:00')
+        ->and($when(Payloads::item($draft)))->toBeNull();
 });

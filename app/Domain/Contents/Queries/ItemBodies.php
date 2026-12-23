@@ -19,6 +19,7 @@ use App\Domain\Api\Live;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Hooks\Payloads;
+use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\SiteCode\RegionCode;
 use App\Domain\Types\CoreTypes;
 use Teme\Contracts\Content\ItemBody;
@@ -35,10 +36,12 @@ final readonly class ItemBodies
     /**
      * Returns the published public item's body, or refuses when it isn't a
      * published public item or its body and fields together are too large.
+     * `own` holds the published values of the plugin $ownCode names, when
+     * one does (issue 1153).
      *
      * @throws ReadRefused
      */
-    public function of(string $itemId): ItemBody
+    public function of(string $itemId, ?string $ownCode = null): ItemBody
     {
         $query = Content::query()->whereKey($itemId);
         Live::publicOnly(Live::apply($query->getQuery()));
@@ -68,11 +71,13 @@ final readonly class ItemBodies
                 $item->language,
                 $item->indexable,
                 $item->submission,
+                $item->publishedAt,
             ),
             (string) $revision->id,
             // A plugin never reads a region's Custom HTML code (docs/architecture/security.md).
             $content->type === CoreTypes::REGION ? RegionCode::redact($document) : $document,
             $this->snapshots->byHandle((string) $content->type, $fields),
+            $ownCode === null ? [] : PluginSearchFields::valuesOf($ownCode, $fields),
         );
     }
 }

@@ -25,6 +25,7 @@ use App\Domain\Seo\TitlesAndListing;
 use App\Domain\Site\Head\RobotsMeta;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Taxonomy\Models\Term;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -75,6 +76,7 @@ final class Payloads
             app(SiteLanguage::class)->forContent($content),
             indexable: $url !== null && self::indexable($content, $revision['fields']),
             submission: $content->submitted_via !== null,
+            publishedAt: $content->published_at === null ? null : self::date(CarbonImmutable::parse($content->published_at))->format(DATE_ATOM),
         );
     }
 

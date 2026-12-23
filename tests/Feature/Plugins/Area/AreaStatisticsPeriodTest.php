@@ -243,3 +243,40 @@ it('gives a table beside figures the chosen period, in the query and the context
     expect($rows[1][1]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS)
         ->and($rows[1][2]->period?->id)->toBe(AreaPeriod::LAST_7_DAYS);
 });
+
+it('gives figures of now no period, no change and no period menu, unless something else on the page follows one (issue 1156)', function (): void {
+    $area = PluginFixtures::manifest('placard')['contributes']['area'];
+    $figures = [...$area['pages'][0]['blocks'][0], 'period' => false];
+    $chart = $area['pages'][0]['blocks'][1];
+    $area['pages'][] = ['id' => 'now', 'label' => 'Now', 'blocks' => [$figures]];
+    $area['pages'][] = ['id' => 'both', 'label' => 'Both', 'blocks' => [$figures, $chart]];
+    $plugin = new AreaPlugin('tests/placard', 'placard', 'Placard', DeclaredArea::from($area), new PlacardArea);
+    $screen = app(PluginAreaScreen::class);
+    $person = (string) $this->editor->id;
+    $periods = [];
+    PlacardArea::$on['figures'] = function (string $page, string $block, AreaContext $context) use (&$periods): array {
+        $periods[] = $context->period;
+
+        return ['impressions' => Figure::number(12, 0.25)];
+    };
+
+    $data = $screen->data($plugin, 'now', $figures['id'], $person, [], AreaPeriod::LAST_7_DAYS);
+    $screen->data($plugin, 'both', $figures['id'], $person, [], AreaPeriod::LAST_7_DAYS);
+
+    expect($periods)->toBe([null, null])
+        ->and($data['items'][0]['value'])->toBe(12)
+        ->and($data['items'][0]['change'])->toBeNull()
+        ->and($screen->period($plugin, 'now', $person))->toBeNull()
+        ->and($screen->period($plugin, 'both', $person))->not->toBeNull();
+});
+
+it('accepts a figures block’s period as true or false, and nothing else', function (mixed $period, array $errors): void {
+    $contributes = PluginFixtures::manifest('placard')['contributes'];
+    $contributes['area']['pages'][0]['blocks'][0]['period'] = $period;
+
+    expect(app(ContributionsValidator::class)->errors($contributes, '1.0.0', ['jobs']))->toBe($errors);
+})->with([
+    [false, []],
+    [true, []],
+    ['none', ['A figures block’s period must be true or false.']],
+]);

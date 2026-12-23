@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Site\SiteLanguage;
 use Tests\Fixtures\Languages\Languages;
 
 uses(RefreshDatabase::class);
@@ -61,4 +62,16 @@ it('adds the feed of each other language readers are shown, after the default la
 
     Languages::set(['fr', 'de'], ['de' => 'deutsch']);
     expect(($this->answers)()[4])->toBe(['http://localhost/feed/', 'http://localhost/fr/feed/', 'http://localhost/deutsch/feed/']);
+});
+
+it('lists the site’s languages, the default first, hidden ones marked (issue 1214)', function (): void {
+    Languages::set(['fr', 'ar'], [], hidden: ['ar']);
+
+    $languages = app(PluginServices::class)->for('tests/hub', 'hub', [], [])[SiteInfo::class]->languages();
+
+    expect(array_map(fn (SiteLanguage $each): array => [$each->tag, $each->name, $each->default, $each->shown, $each->rightToLeft], $languages))->toBe([
+        ['en', 'English', true, true, false],
+        ['fr', 'French', false, true, false],
+        ['ar', 'Arabic', false, false, true],
+    ]);
 });

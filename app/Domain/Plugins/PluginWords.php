@@ -30,6 +30,7 @@ final readonly class PluginWords
         'ContentRestored' => 'an item taken out of the trash',
         'ContentVisibilityChanged' => 'an item made private or public',
         'ContentStageChanged' => 'a draft moved to another stage',
+        'ContentReviewChanged' => 'an item sent for review, approved or returned',
         'ContentDeleted' => 'an item deleted for good',
         'MediaStored' => 'a file uploaded or replaced',
         'MediaUpdated' => 'a file’s details changed',

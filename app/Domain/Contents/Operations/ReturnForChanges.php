@@ -18,9 +18,11 @@ use App\Domain\Contents\ContentCounts;
 use App\Domain\Contents\ContentState;
 use App\Domain\Contents\Operations\Input\ReviewDecisionInput;
 use App\Domain\Contents\ReviewDecisions;
+use App\Domain\Hooks\Payloads;
 use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Operations\OperationInput;
 
 final class ReturnForChanges extends BaseOperation
@@ -58,6 +60,9 @@ final class ReturnForChanges extends BaseOperation
             $content->update(['status' => 'draft']);
             ContentCounts::apply($before, ContentState::of($content));
         }
+
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(ContentReviewChanged::class, fn (): ContentReviewChanged => new ContentReviewChanged(Payloads::item($content), ContentReviewChanged::RETURNED, $actorId));
 
         // Later (I-184): the submitter is told by email as well. For now the
         // admin is the only channel, because a notification system that only

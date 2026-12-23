@@ -45,18 +45,19 @@ final class ContentReview extends Model
 
     /**
      * Closes the article's pending review, if it has one, with how it ended
-     * and who ended it. The caller holds the lock on the article.
+     * and who ended it, and says whether it had one. The caller holds the lock
+     * on the article.
      */
-    public static function closePendingFor(string $contentId, string $decision, ?string $actorId): void
+    public static function closePendingFor(string $contentId, string $decision, ?string $actorId): bool
     {
-        self::query()
+        return self::query()
             ->where('content_id', $contentId)
             ->whereNull('decided_at')
             ->update([
                 'decision' => $decision,
                 'decided_by' => $actorId === null ? null : (int) $actorId,
                 'decided_at' => Date::now(),
-            ]);
+            ]) > 0;
     }
 
     /** @return BelongsTo<Content, $this> */

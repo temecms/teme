@@ -37,6 +37,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 use Teme\Contracts\Cache\CacheKeysFor;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Operations\OperationInput;
 
@@ -85,7 +86,10 @@ final class TrashContent extends BaseOperation
         // schedule or a review it no longer has: both end here, and a
         // scheduled item or one in review is a draft again.
         ScheduledPublication::cancelPendingFor($content->id, 'trashed');
-        ContentReview::closePendingFor($content->id, 'withdrawn', $input->actorId());
+        if (ContentReview::closePendingFor($content->id, 'withdrawn', $input->actorId())) {
+            $decidedBy = $input->actorId();
+            $this->notifyAfterCommit(ContentReviewChanged::class, fn (): ContentReviewChanged => new ContentReviewChanged(Payloads::item($content), ContentReviewChanged::CLOSED, $decidedBy));
+        }
 
         // Trashing ends a stage (issue 972).
         if ($content->stage !== null) {
