@@ -121,7 +121,7 @@ final readonly class SuggestedChange
      * move the nth match into another sentence, and core then links the
      * match in yours, or refuses the suggestion when your sentence is gone.
      *
-     * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since next
+     * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since 1.26.0
      *
      * @throws InvalidArgumentException for an empty or over-long phrase, an empty ID, an occurrence outside 1 to 50, or a context that doesn't hold the phrase or is over 1,000 characters
      *
