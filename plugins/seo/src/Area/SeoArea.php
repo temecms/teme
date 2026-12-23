@@ -15,10 +15,13 @@ declare(strict_types=1);
 
 namespace Teme\Seo\Area;
 
+use DateTimeImmutable;
 use Illuminate\Database\Query\Builder;
 use Teme\Contracts\Admin\AreaContext;
+use Teme\Contracts\Admin\AreaPeriod;
 use Teme\Contracts\Admin\Chart;
 use Teme\Contracts\Admin\Figure;
+use Teme\Contracts\Admin\HasAreaEarliest;
 use Teme\Contracts\Admin\PluginArea;
 use Teme\Contracts\Admin\Row;
 use Teme\Contracts\Admin\RowPage;
@@ -36,7 +39,7 @@ use Teme\Seo\Keywords\Keyword;
 use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 
-final readonly class SeoArea implements PluginArea
+final readonly class SeoArea implements HasAreaEarliest, PluginArea
 {
     /** The most unpublished items a table looks through for one person. */
     private const int MOST_DRAFTS = 5000;
@@ -49,13 +52,13 @@ final readonly class SeoArea implements PluginArea
     ) {}
 
     /**
-     * Returns the audit's totals, or Search Console's over the last 28 days
-     * with their change from the 28 before.
+     * Returns the audit's totals, or Search Console's over the period, with
+     * their change from the one before.
      */
     public function figures(string $page, string $block, AreaContext $context): array
     {
         if ($block === 'search-totals') {
-            return $this->searchTotals();
+            return $this->searchTotals($context->period);
         }
 
         $published = $this->index->query()->whereRaw(BuiltInChecks::published('i'));
@@ -75,18 +78,36 @@ final readonly class SeoArea implements PluginArea
     }
 
     /**
-     * Returns Search Console's clicks or impressions by day, the last 28 days.
-     * Each series has its own chart so the smaller line isn't flattened.
+     * Returns Search Console's clicks or impressions over the period, a
+     * point a day, a week or a month, as the period asks. Each series has
+     * its own chart so the smaller line isn't flattened.
      */
     public function chart(string $page, string $block, AreaContext $context): Chart
     {
-        $days = $this->search->days(28);
-        $labels = array_column($days, 'day');
+        $points = [];
+
+        foreach ($this->daysOf($context->period) as $day) {
+            $label = self::label($day['day'], $context->period?->unit);
+            $points[$label] ??= ['clicks' => 0, 'impressions' => 0];
+            $points[$label]['clicks'] += $day['clicks'];
+            $points[$label]['impressions'] += $day['impressions'];
+        }
+
+        $labels = array_map(strval(...), array_keys($points));
 
         return match ($block) {
-            'search-impressions' => new Chart($labels, ['impressions' => array_column($days, 'impressions')]),
-            default => new Chart($labels, ['clicks' => array_column($days, 'clicks')]),
+            'search-impressions' => new Chart($labels, ['impressions' => array_column($points, 'impressions')]),
+            default => new Chart($labels, ['clicks' => array_column($points, 'clicks')]),
         };
+    }
+
+    /**
+     * Returns the first day Search Console's figures are kept for, so "All
+     * time" is offered.
+     */
+    public function earliest(AreaContext $context): ?string
+    {
+        return $this->search->earliest();
     }
 
     /**
@@ -206,31 +227,74 @@ final readonly class SeoArea implements PluginArea
     }
 
     /**
-     * Search Console's totals over the last 28 days, each with its change.
+     * Search Console's totals over the period, each with its change from the
+     * period before when every day of that one is kept. Google is about two
+     * days behind, so as many days are left off the end of the one before.
      *
      * @return array<string, Figure>
      */
-    private function searchTotals(): array
+    private function searchTotals(?AreaPeriod $period): array
     {
-        $days = $this->search->days();
+        $days = $this->daysOf($period);
 
         if ($days === []) {
             return [];
         }
 
-        $current = self::totals(array_slice($days, -28));
-        $before = self::totals(array_slice($days, 0, max(0, count($days) - 28)));
-        $change = fn (float $now, float $then): ?float => $then > 0 ? round(($now - $then) / $then, 4) : null;
+        $current = self::totals($days);
+        $before = $period === null || ! $period->compares ? null : $this->totalsBefore($period, $days[count($days) - 1]['day']);
+        $change = fn (float $now, ?float $then): ?float => $then !== null && $then > 0 ? round(($now - $then) / $then, 4) : null;
 
         // Position: lower is better, so flip the sign for core's up/down colouring.
-        $positionChange = $change($current['position'], $before['position']);
+        $positionChange = $change($current['position'], $before['position'] ?? null);
 
         return [
-            'clicks' => Figure::number($current['clicks'], $change($current['clicks'], $before['clicks'])),
-            'impressions' => Figure::number($current['impressions'], $change($current['impressions'], $before['impressions'])),
-            'ctr' => Figure::percent($current['ctr'], $change($current['ctr'], $before['ctr'])),
+            'clicks' => Figure::number($current['clicks'], $change($current['clicks'], $before['clicks'] ?? null)),
+            'impressions' => Figure::number($current['impressions'], $change($current['impressions'], $before['impressions'] ?? null)),
+            'ctr' => Figure::percent($current['ctr'], $change($current['ctr'], $before['ctr'] ?? null)),
             'position' => Figure::number(round($current['position'], 1), $positionChange === null ? null : -$positionChange),
         ];
+    }
+
+    /**
+     * The totals of the period before, or null when its first days aren't kept.
+     *
+     * @return array{clicks: int, impressions: int, ctr: float, position: float}|null
+     */
+    private function totalsBefore(AreaPeriod $period, string $lastDay): ?array
+    {
+        $earliest = $this->search->earliest();
+
+        if ($earliest === null || $earliest > $period->compareStart) {
+            return null;
+        }
+
+        $missing = (int) (new DateTimeImmutable($lastDay))->diff(new DateTimeImmutable($period->end))->days;
+        $end = (new DateTimeImmutable($period->compareEnd))->modify("-{$missing} days")->format('Y-m-d');
+
+        return self::totals($this->search->between($period->compareStart, $end));
+    }
+
+    /**
+     * The kept days of the period, or the last 28 when there is none.
+     *
+     * @return list<array{day: string, clicks: int, impressions: int, position: float}>
+     */
+    private function daysOf(?AreaPeriod $period): array
+    {
+        return $period === null ? $this->search->days(28) : $this->search->between($period->start, $period->end);
+    }
+
+    /**
+     * The chart label a day falls under: itself, its week's Monday, or its month.
+     */
+    private static function label(string $day, ?string $unit): string
+    {
+        return match ($unit) {
+            AreaPeriod::UNIT_WEEK => (new DateTimeImmutable($day))->modify('monday this week')->format('Y-m-d'),
+            AreaPeriod::UNIT_MONTH => substr($day, 0, 7),
+            default => $day,
+        };
     }
 
     /**
@@ -327,7 +391,7 @@ final readonly class SeoArea implements PluginArea
 
             $rows[] = new Row((string) $row->id, [
                 'title' => Cell::text((string) $row->title),
-                'type' => Cell::text((string) $row->type),
+                'type' => Cell::type((string) $row->type),
                 'status' => self::status((string) $row->status),
                 'problems' => Cell::text($row->status !== 'published' ? __('Checked once published') : ($failing === [] ? __('None') : implode(', ', $failing))),
                 'count' => Cell::number((int) ($row->problem_count ?? count($failing))),
@@ -403,7 +467,7 @@ final readonly class SeoArea implements PluginArea
         foreach ($page as $row) {
             $rows[] = new Row((string) $row->id, [
                 'title' => Cell::text((string) $row->title),
-                'type' => Cell::text((string) $row->type),
+                'type' => Cell::type((string) $row->type),
                 'cornerstone' => (bool) $row->cornerstone ? Cell::badge(__('Cornerstone'), 'info') : Cell::text(''),
                 'links-in' => Cell::number($linksIn[(string) $row->id] ?? 0),
                 'links-out' => Cell::number((int) $row->links_out),

@@ -4,9 +4,9 @@
     "code": "seo",
     "label": "Teme SEO",
     "description": "Suggests internal links as you write, counts the links in and out of each item, marks cornerstone items, audits the whole site, edits titles and descriptions in bulk, and shows your Search Console figures.",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "requires": {
-        "teme": "^1.25 || ^2.1"
+        "teme": "^2.4"
     },
     "plugin": "Teme\\Seo\\TemeSeo",
     "workerSafe": true,
@@ -220,7 +220,7 @@
             {
                 "id": "fetch-search-console",
                 "label": "Fetch Search Console now",
-                "description": "Fetches the last 28 days from Search Console now instead of waiting for tomorrow.",
+                "description": "Fetches Search Console’s figures now instead of waiting for tomorrow.",
                 "job": "search-console"
             }
         ],
@@ -670,7 +670,7 @@
                         {
                             "type": "notice",
                             "id": "search-console-hint",
-                            "text": "The last 28 days Google has figures for. They arrive once a day.",
+                            "text": "Google’s figures arrive once a day, about two days late. Top searches and top pages are always for the last 28 days.",
                             "tone": "info",
                             "visibleWhen": {
                                 "search_console": true

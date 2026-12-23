@@ -146,7 +146,7 @@ final class SuggestionStore
 
         try {
             $made = match ($change['kind'] ?? null) {
-                SuggestedChange::LINK => SuggestedChange::link((string) $values['phrase'], (string) $values['itemId'], (int) $values['occurrence']),
+                SuggestedChange::LINK => SuggestedChange::link((string) $values['phrase'], (string) $values['itemId'], (int) $values['occurrence'], is_string($values['context'] ?? null) ? $values['context'] : null),
                 SuggestedChange::BODY => SuggestedChange::body(is_array($values['document'] ?? null) ? $values['document'] : []),
                 SuggestedChange::TITLE => SuggestedChange::title((string) $values['title']),
                 default => null,

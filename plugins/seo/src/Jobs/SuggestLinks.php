@@ -67,7 +67,7 @@ final readonly class SuggestLinks implements JobHandler
                 // Teme draws the phrase and the item it leads to under this line, so neither is said here (issue 499).
                 $link['cornerstone'] ? __('Link to cornerstone content') : __('Link to your own item'),
                 '',
-                SuggestedChange::link($link['phrase'], $link['target'], $link['occurrence']),
+                SuggestedChange::link($link['phrase'], $link['target'], $link['occurrence'], $link['sentence']),
             );
         }
 

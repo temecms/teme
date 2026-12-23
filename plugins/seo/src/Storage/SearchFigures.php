@@ -2,8 +2,8 @@
 
 /**
  * Search Console's figures as Teme SEO last fetched them, in its own tables
- * `seo_search_days` and `seo_search_rows`: totals by day for a short
- * history, and the top searches and pages of the last 28 days.
+ * `seo_search_days` and `seo_search_rows`: totals by day for as
+ * long as Google keeps them, and the top searches and pages of the last 28 days.
  *
  * @package teme/seo
  * @since   1.0.0
@@ -14,12 +14,13 @@ declare(strict_types=1);
 
 namespace Teme\Seo\Storage;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class SearchFigures
 {
-    /** How many days of totals are kept: two periods, so each figure shows its change. */
-    public const int DAYS_KEPT = 56;
+    /** How many days of totals are kept: the 16 months Google keeps, so every period has its figures. */
+    public const int DAYS_KEPT = 486;
 
     /**
      * Replaces the totals by day with these, and drops older days.
@@ -61,14 +62,42 @@ final class SearchFigures
      */
     public function days(int $count = self::DAYS_KEPT): array
     {
-        $rows = DB::table('seo_search_days')->orderByDesc('day')->limit($count)->get();
+        return array_reverse(self::read(DB::table('seo_search_days')->orderByDesc('day')->limit($count)));
+    }
 
-        return array_reverse(array_map(fn (object $row): array => [
+    /**
+     * Returns the totals by day held between two days, both included, oldest first.
+     *
+     * @return list<array{day: string, clicks: int, impressions: int, position: float}>
+     */
+    public function between(string $from, string $to): array
+    {
+        return self::read(DB::table('seo_search_days')->whereBetween('day', [$from, $to])->orderBy('day'));
+    }
+
+    /**
+     * Returns the first day held, or null when there is none.
+     */
+    public function earliest(): ?string
+    {
+        $day = DB::table('seo_search_days')->min('day');
+
+        return is_string($day) ? substr($day, 0, 10) : null;
+    }
+
+    /**
+     * The rows as plain values.
+     *
+     * @return list<array{day: string, clicks: int, impressions: int, position: float}>
+     */
+    private static function read(Builder $query): array
+    {
+        return array_values(array_map(fn (object $row): array => [
             'day' => substr((string) $row->day, 0, 10),
             'clicks' => (int) $row->clicks,
             'impressions' => (int) $row->impressions,
             'position' => (float) $row->position,
-        ], $rows->all()));
+        ], $query->get()->all()));
     }
 
     /**

@@ -20,7 +20,7 @@ It needs Teme 2.1 or later. It is MIT licensed, like Teme.
 
 **Rewrites for a keyword.** The **Rewrite for a keyword** panel asks your site's AI connection to rewrite the introduction, the headings or a few paragraphs of your draft around the item's target keyword, or another you give. You see the rewrite word by word beside your article before you use it, and a paragraph that holds a link is never rewritten.
 
-**Search Console.** Once connected, the **Search Console** page shows your clicks, impressions, click rate and average position over the last 28 days, each with its change from the 28 days before, a chart by day, and your top searches and top pages.
+**Search Console.** Once connected, the **Search Console** page shows your clicks, impressions, click rate and average position over the period you choose, up to the 16 months Google keeps, each with its change from the period before, charts, and your top searches and top pages of the last 28 days.
 
 Teme SEO's pages are under **Teme SEO** in the admin menu, for administrators and editors. Administrators can give the **Use Teme SEO's pages** permission to other roles.
 
