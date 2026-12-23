@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { Head, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { Clock, Copy, LoaderCircle } from 'lucide-react';
@@ -48,7 +49,7 @@ export default function Sftp({
 
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(publicKey);
+            await copyText(publicKey);
             toast.success(__('Copied the public key.'));
         } catch {
             toast.error(
@@ -61,7 +62,7 @@ export default function Sftp({
 
     const copyFingerprint = async () => {
         try {
-            await navigator.clipboard.writeText(fingerprint);
+            await copyText(fingerprint);
             toast.success(__('Copied the fingerprint'));
         } catch {
             toast.error(

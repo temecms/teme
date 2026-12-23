@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.7.1] — 2026-12-23
+
+Fixes for plugins, found by building real ones.
+
+### Fixed
+
+- **A plugin can use the keys and downloads the handbook offers.** One that asked for its secret store, for large downloads or for AI runs with tools was refused, so none could use them (#1316).
+- **Changing an article's categories keeps its tags.** A plugin that set only the categories also removed the tags, and the other way round (#1305).
+- **Pictures from Wikimedia, and from collections that redirect.** Teme names itself when it fetches a picture for a plugin (#1295), and follows a redirect to another site you agreed to (#1296).
+- **A refused change says which value was refused,** so a plugin can try another address when one is taken (#1298).
+- **The list of waiting articles is as quick with 200 items as with five** for a plugin that reads it (#1308).
+- **`teme:plugins:enable` says every permission in words,** the same ones the Plugins page shows (#1297).
+- **Copy works on a site without https,** and says so when it can't. A new API token's Copy button did nothing there (#1315).
+- **The handbook says a plugin's translations are loaded,** as they are (#1293).
+
 ## [2.7.0] — 2026-12-23
 
 Bring only the categories you want from WordPress.

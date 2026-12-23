@@ -1,3 +1,5 @@
+import { copyText } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { useState } from 'react';
@@ -314,9 +316,15 @@ function CreateKeyDialog({
                                 variant="outline"
                                 data-test="api-key-copy"
                                 onClick={() =>
-                                    void navigator.clipboard
-                                        .writeText(secret)
-                                        .then(() => setCopied(true))
+                                    void copyText(secret).then(
+                                        () => setCopied(true),
+                                        () =>
+                                            toast.error(
+                                                __(
+                                                    'That could not be copied. Select it and copy it by hand.',
+                                                ),
+                                            ),
+                                    )
                                 }
                             >
                                 {copied ? __('Copied') : __('Copy')}

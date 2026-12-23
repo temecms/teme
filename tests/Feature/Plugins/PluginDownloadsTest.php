@@ -191,11 +191,17 @@ it('stops a stream as its progress or its declared length passes the limit, even
         ->and($tooLarge())->toBeInstanceOf(AnswerTooLarge::class);
 });
 
-it('offers OutboundDownloads only inside a long job', function (): void {
+// A plugin's class is built once, long job or not, so its constructor is always given the door it asks for (issue 1316).
+it('gives OutboundDownloads everywhere, and refuses a download outside a long job', function (): void {
     $doors = app(PluginDoors::class);
 
-    expect($doors->for('tests/sharely', 'sharely', ['http'], ['api.example.com'])[OutboundDownloads::class] ?? null)->toBeNull()
+    Http::fake();
+    $outside = $doors->for('tests/sharely', 'sharely', ['http'], ['api.example.com'])[OutboundDownloads::class] ?? null;
+
+    expect(fn () => $outside->download('https://api.example.com/file.mmdb'))->toThrow(RequestFailed::class, 'Downloads work only inside a long job.')
+        ->and($doors->for('tests/sharely', 'sharely', [], []))->not->toHaveKey(OutboundDownloads::class)
         ->and($doors->for('tests/sharely', 'sharely', ['http'], ['api.example.com'], long: true)[OutboundDownloads::class] ?? null)->toBeInstanceOf(PluginHttp::class);
+    Http::assertNothingSent();
 });
 
 it('removes a plugin’s old downloads with the daily prune, and keeps the fresh ones', function (): void {

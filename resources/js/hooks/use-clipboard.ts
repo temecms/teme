@@ -1,4 +1,5 @@
 // Credit: https://usehooks-ts.com/
+import { copyText } from '@/lib/clipboard';
 import { useState } from 'react';
 
 export type CopiedValue = string | null;
@@ -9,14 +10,8 @@ export function useClipboard(): UseClipboardReturn {
     const [copiedText, setCopiedText] = useState<CopiedValue>(null);
 
     const copy: CopyFn = async (text) => {
-        if (!navigator?.clipboard) {
-            console.warn('Clipboard not supported');
-
-            return false;
-        }
-
         try {
-            await navigator.clipboard.writeText(text);
+            await copyText(text);
             setCopiedText(text);
 
             return true;

@@ -171,10 +171,8 @@ final readonly class PluginDoors implements PluginServices
             $downloads = $downloadManifest === null ? DeclaredDownloads::DEFAULT_BYTES : DeclaredDownloads::of($downloadManifest);
             $http = new PluginHttp($hosts, $this->resolver, maxBytes: $answerBytes ?? PluginHttp::MOST_BYTES, mostSeconds: $httpSeconds ?? PluginHttp::MOST_SECONDS, settingHosts: fn (): array => $this->settingHosts->reachable($name), ownPath: $this->registry->find($name)?->path, downloadFolder: $longRun ? DownloadFolders::pathFor($code) : null, downloadBytes: $downloads);
             $offered[OutboundHttp::class] = $http;
-
-            if ($longRun) {
-                $offered[OutboundDownloads::class] = $http;
-            }
+            // Given everywhere, as a constructor is built outside a long job too; it refuses a download there (issue 1316).
+            $offered[OutboundDownloads::class] = $http;
         }
 
         if (in_array(Capability::Jobs->value, $capabilities, true)) {

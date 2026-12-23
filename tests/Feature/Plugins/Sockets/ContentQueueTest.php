@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\TrashContent;
+use App\Domain\Hooks\Payloads;
 use App\Domain\Plugins\Doors\CurrentJobActor;
 use App\Domain\Plugins\Doors\PluginDoors;
 use App\Domain\Support\Security\Elevation;
@@ -279,4 +280,36 @@ it('refuses the count for another person or the operator', function (): void {
 
     expect(fn () => ($this->counter)()->count(new QueueQuery, (string) $author->id))
         ->toThrow(ReadRefused::class, 'A plugin writes only for the person who started this work.');
+});
+
+it('makes no more queries for a longer page (issue 1308)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+
+    foreach (range(1, 12) as $n) {
+        schedFor(lifecycleDraft($editor, "Item {$n}"), $editor, now()->addDays($n)->toIso8601String());
+    }
+
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+    $queries = function (int $limit) use ($editor): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $page = ($this->reader)()->queue(new QueueQuery(['scheduled'], limit: $limit), (string) $editor->id);
+        DB::disableQueryLog();
+
+        expect($page->items)->toHaveCount($limit);
+
+        return count(DB::getQueryLog());
+    };
+    $queries(1);
+
+    expect($queries(12))->toBe($queries(2));
+});
+
+it('lists each item with the address and facts a single read gives', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $item = lifecycleDraft($editor, 'Harbour');
+    schedFor($item, $editor, now()->addDay()->toIso8601String());
+    app(CurrentJobActor::class)->set(JobActor::person($editor->id));
+
+    expect(($this->reader)()->queue(new QueueQuery(['scheduled']), (string) $editor->id)->items[0]->item)->toEqual(Payloads::item($item->fresh()));
 });

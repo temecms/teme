@@ -186,16 +186,36 @@ it('refuses an unknown person and writes nothing', function (): void {
     Http::assertNothingSent();
 });
 
-it('refuses a 3xx answer and writes nothing', function (): void {
+it('follows a redirect to a host the person agreed to, and stores the file (issue 1296)', function (): void {
     $editor = User::factory()->create()->assignRole('editor');
     $this->actingAs($editor);
-    Http::fake(['https://cdn.example.com/harbour.jpg' => Http::response('moved', 302, ['Location' => 'https://cdn.example.com/other.jpg'])]);
+    Http::fake([
+        'https://cdn.example.com/harbour.jpg' => Http::response('moved', 302, ['Location' => 'https://images.example.com/harbour.jpg']),
+        'https://images.example.com/harbour.jpg' => Http::response(($this->jpeg)(), 200, ['Content-Type' => 'image/jpeg']),
+    ]);
+    app()->instance(HostResolver::class, FakeResolver::answering(['cdn.example.com' => ['93.184.215.14'], 'images.example.com' => ['93.184.215.15']]));
+
+    $media = ($this->door)(['cdn.example.com', 'images.example.com'])->fromAddress('https://cdn.example.com/harbour.jpg', (string) $editor->id);
+
+    expect($media->filename)->toBe('harbour.jpg')->and(Media::query()->count())->toBe(1);
+});
+
+it('refuses a redirect to any other host, a private address or in a circle, and writes nothing', function (string $location, int $requests): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    Http::fake(['https://cdn.example.com/harbour.jpg' => Http::response('moved', 302, ['Location' => $location])]);
     $before = Media::query()->count();
 
-    expect(fn () => ($this->door)()->fromAddress('https://cdn.example.com/harbour.jpg', (string) $editor->id))
+    expect(fn () => ($this->door)(['cdn.example.com', 'private.example.com'])->fromAddress('https://cdn.example.com/harbour.jpg', (string) $editor->id))
         ->toThrow(WriteRefused::class)
         ->and(Media::query()->count())->toBe($before);
-});
+    Http::assertSentCount($requests);
+})->with([
+    'a host not agreed to' => ['https://other.example.com/harbour.jpg', 1],
+    'plain http' => ['http://cdn.example.com/harbour.jpg', 1],
+    'a private address' => ['https://private.example.com/harbour.jpg', 1],
+    'itself' => ['https://cdn.example.com/harbour.jpg', 6],
+]);
 
 it('strips the query string from the stored source URL', function (): void {
     $editor = User::factory()->create()->assignRole('editor');

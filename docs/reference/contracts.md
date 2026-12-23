@@ -47,6 +47,9 @@ Teme builds a plugin's class with only these, each when the plugin was granted, 
 | `Teme\Contracts\Plugins\PluginActions` | granted `plugins.ask` | 1.20.0 |
 | `Teme\Contracts\Security\SecurityReader` | granted `security.read` | 1.22.0 |
 | `Teme\Contracts\Accounts\ConnectedAccounts` | granted `accounts.use` and its manifest declares `contributes.accounts` | 1.23.0 |
+| `Teme\Contracts\Settings\PluginSecretStore` | its manifest declares `contributes.settings` | 1.9.0 |
+| `Teme\Contracts\Http\OutboundDownloads` | granted `http` | 1.9.0 |
+| `Teme\Contracts\Ai\SiteAiRuns` | granted `ai` and its manifest declares `contributes.aiTasks` | 1.24.0 |
 
 ## Teme\Contracts\Accounts
 

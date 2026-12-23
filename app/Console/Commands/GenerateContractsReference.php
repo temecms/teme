@@ -30,6 +30,7 @@ use ReflectionType;
 use ReflectionUnionType;
 use Teme\Contracts\Accounts\ConnectedAccounts;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Hooks\Collect;
 use Teme\Contracts\Hooks\Gate;
@@ -38,6 +39,7 @@ use Teme\Contracts\Hooks\Notification;
 use Teme\Contracts\Hooks\Resolve;
 use Teme\Contracts\Hooks\Transform;
 use Teme\Contracts\Plugins\Capability;
+use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 
 final class GenerateContractsReference extends Command
@@ -55,7 +57,7 @@ final class GenerateContractsReference extends Command
      *
      * @var array<class-string, string>
      */
-    private const array BY_DECLARATION = [PluginSettingsWriter::class => 'contributes.settings', HookSender::class => 'contributes.hooks'];
+    private const array BY_DECLARATION = [PluginSettingsWriter::class => 'contributes.settings', HookSender::class => 'contributes.hooks', PluginSecretStore::class => 'contributes.settings'];
 
     /**
      * The contracts given only when a grant and a declaration meet, with
@@ -63,7 +65,7 @@ final class GenerateContractsReference extends Command
      *
      * @var array<class-string, array{0: string, 1: string}>
      */
-    private const array BY_GRANT_AND_DECLARATION = [SiteAi::class => [Capability::Ai->value, 'contributes.aiTasks'], SiteEmbeddings::class => [Capability::Ai->value, 'contributes.aiTasks'], ConnectedAccounts::class => [Capability::AccountsUse->value, 'contributes.accounts']];
+    private const array BY_GRANT_AND_DECLARATION = [SiteAi::class => [Capability::Ai->value, 'contributes.aiTasks'], SiteEmbeddings::class => [Capability::Ai->value, 'contributes.aiTasks'], SiteAiRuns::class => [Capability::Ai->value, 'contributes.aiTasks'], ConnectedAccounts::class => [Capability::AccountsUse->value, 'contributes.accounts']];
 
     /** @var string */
     protected $signature = 'teme:docs:contracts

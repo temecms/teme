@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { http, useHttp } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -175,9 +176,15 @@ export function SharePane({
                             variant="outline"
                             size="sm"
                             onClick={() =>
-                                void navigator.clipboard
-                                    .writeText(made)
-                                    .then(() => setCopied(true))
+                                void copyText(made).then(
+                                    () => setCopied(true),
+                                    () =>
+                                        toast.error(
+                                            __(
+                                                'That could not be copied. Select it and copy it by hand.',
+                                            ),
+                                        ),
+                                )
                             }
                         >
                             {copied ? __('Copied') : __('Copy')}

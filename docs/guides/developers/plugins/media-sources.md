@@ -41,7 +41,7 @@ A plugin that declares sources and doesn't implement that interface is refused w
 
 A `MediaSourceItem` carries the item's `id`, a `thumbUrl`, a title, the original's size in pixels, and the `credit` and `licence` when the source says them. A `MediaSourcePick` carries the file's `url`, a title, and the alt text, caption, credit, licence and file name when there are any.
 
-Both addresses must be `https` addresses on a host the person agreed to when they turned the plugin on. Teme fetches them through the same rules as the plugin's own outbound door: nothing on a private address, no other host, no redirect to one. A thumbnail is at most 512 KB. An item whose thumbnail is on another host is drawn without a picture; a file on another host is refused with a sentence.
+Both addresses must be `https` addresses on a host the person agreed to when they turned the plugin on. Teme fetches them through the same rules as the plugin's own outbound door: nothing on a private address, no other host, no redirect to one. A redirect to another host the person agreed to is followed, at most five. A thumbnail is at most 512 KB. An item whose thumbnail is on another host is drawn without a picture; a file on another host is refused with a sentence.
 
 The picker is shown only where images are wanted. A plugin that fails or answers late is recorded as faulted, and the person sees a sentence in the tab; the rest of the picker works.
 
