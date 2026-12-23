@@ -97,7 +97,7 @@ it('draws the area’s page under the plugin’s own name, its blocks as declare
         ->component('plugins/area')
         ->where('plugin', ['code' => 'placard', 'icon' => null, 'name' => 'Placard'])
         ->where('area.label', 'Ads')
-        ->where('tabs', [['id' => 'overview', 'label' => 'Overview', 'current' => true], ['id' => 'ads', 'label' => 'Ads', 'current' => false]])
+        ->where('tabs', [['id' => 'overview', 'label' => 'Overview', 'group' => null, 'current' => true], ['id' => 'ads', 'label' => 'Ads', 'group' => null, 'current' => false]])
         ->where('blocks.0.type', 'figures')
         ->where('blocks.3', ['id' => 'hint', 'type' => 'notice', 'text' => 'Ads show to readers once they are active.', 'tone' => 'info'])
         ->missing('block_totals')

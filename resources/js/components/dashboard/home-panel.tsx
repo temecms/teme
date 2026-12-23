@@ -23,6 +23,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { __ } from '@/lib/i18n';
+import { sameName } from '@/lib/same-name';
 import { cn } from '@/lib/utils';
 import type {
     DashboardCatalogueEntry,
@@ -152,8 +153,12 @@ export function HomePanel({
                             {rows.length}
                         </span>
                     )}
+                    {/* A panel named after its plugin says it once (issue 1192). */}
                     {entry.ownerName !== null && !customizing && (
-                        <PluginMark name={entry.ownerName} />
+                        <PluginMark
+                            name={entry.ownerName}
+                            iconOnly={sameName(entry.ownerName, name)}
+                        />
                     )}
                     <span className="flex-1" />
                     {customizing && (

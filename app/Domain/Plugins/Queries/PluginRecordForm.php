@@ -45,7 +45,7 @@ final readonly class PluginRecordForm
      * The form's props; null when the record isn't declared, or $id names
      * one the plugin says doesn't exist.
      *
-     * @return array{record: array{id: string, label: string, plural: string}, id: string|null, title: string, sections: list<array{id: string, label: string, description: string, fields: list<array<string, mixed>>}>, values: array<string, mixed>, failed: string|null, deletable: bool, editor: string|null}|null
+     * @return array{record: array{id: string, label: string, plural: string}, id: string|null, title: string, sections: list<array{id: string, label: string, description: string, fields: list<array<string, mixed>>}>, values: array<string, mixed>, failed: string|null, deletable: bool, readOnly: bool, editor: string|null}|null
      */
     public function find(AreaPlugin $plugin, string $record, ?string $id, string $personId): ?array
     {
@@ -137,6 +137,7 @@ final readonly class PluginRecordForm
             'values' => $values,
             'failed' => $failed,
             'deletable' => in_array('delete', $plugin->area->actions($record), true),
+            'readOnly' => $declared['readOnly'],
             'editor' => $declared['item'] && $id !== null ? self::editor($id, $personId) : null,
         ];
     }
@@ -290,6 +291,8 @@ final readonly class PluginRecordForm
                 'value' => $id,
                 'label' => (string) ($found[$id]->title ?? ''),
                 'kind' => ItemChoices::kindLabel((string) ($found[$id]->type ?? '')),
+                // Where a record that is only for reading leads (issue 1187); readableItems() keeps those the person may open.
+                'href' => route('content.edit', ['content' => $id], false),
             ], array_values(array_filter($stored, fn (string $id): bool => in_array($id, $readable, true))));
         }
 

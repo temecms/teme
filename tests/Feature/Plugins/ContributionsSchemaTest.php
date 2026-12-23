@@ -43,7 +43,7 @@ it('states the contributions’ types, surfaces, icons and patterns as the valid
         ->and($setting['key']['pattern'])->toBe($between(ContributionsValidator::KEY))
         ->and($link['id']['pattern'])->toBe($between(ContributionsValidator::LINK_ID))
         ->and($link['to']['pattern'])->toBe($between(ContributionsValidator::TO))
-        ->and($column['kind']['enum'])->toBe(ContributionsValidator::COLUMN_KINDS)
+        ->and($column['kind']['enum'])->toBe(ContributionsValidator::CONTENT_COLUMN_KINDS)
         ->and($column['width']['enum'])->toBe(array_keys(ContributionsValidator::COLUMN_WIDTHS))
         ->and($column['id']['pattern'])->toBe($between(ContributionsValidator::COLUMN_ID))
         ->and($column['types']['items']['pattern'])->toBe($between(ContributionsValidator::TYPE_KEY))
