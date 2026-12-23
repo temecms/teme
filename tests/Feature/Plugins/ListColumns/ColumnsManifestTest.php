@@ -61,7 +61,7 @@ it('refuses a column that …', function (Closure $break, string $words): void {
     ],
     'an unknown kind' => [
         fn (array $columns): array => [['id' => 'score', 'label' => 'Score', 'kind' => 'chart']],
-        'A column’s kind must be text, number or badge.',
+        'A column’s kind must be text, number, badge or group.',
     ],
     'a width that isn’t a string' => [
         fn (array $columns): array => [['id' => 'score', 'label' => 'Score', 'kind' => 'badge', 'width' => ['wide']]],

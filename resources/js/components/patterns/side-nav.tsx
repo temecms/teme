@@ -31,7 +31,7 @@ export function SideNav({
         <nav
             aria-label={label}
             data-slot="side-nav"
-            className="grid content-start gap-4 max-lg:hidden lg:sticky lg:top-4"
+            className="grid w-48 shrink-0 content-start gap-4 max-lg:hidden lg:sticky lg:top-4"
         >
             {headings.map((heading) => (
                 <div key={heading} className="grid gap-0.5">

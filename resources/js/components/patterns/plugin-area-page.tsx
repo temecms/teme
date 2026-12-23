@@ -137,12 +137,12 @@ export function PluginAreaPage({
                 />
             )}
             {sidebar ? (
-                <div className="grid items-start gap-7 lg:grid-cols-[12.25rem_minmax(0,1fr)]">
+                <div className="items-start gap-6 lg:flex">
                     <SideNav
                         label={__(':name pages', { name: plugin.name })}
                         items={pages}
                     />
-                    <div className="min-w-0">{drawn}</div>
+                    <div className="min-w-0 flex-1">{drawn}</div>
                 </div>
             ) : (
                 drawn

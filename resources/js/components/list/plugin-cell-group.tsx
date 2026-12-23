@@ -50,7 +50,7 @@ const TONES: Record<PluginCellPart['tone'], string> = {
 };
 
 const PART =
-    'text-small focus-visible:outline-ring inline-flex h-6 items-center gap-1 rounded-full px-1.5 font-medium tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1';
+    'text-small focus-visible:outline-ring inline-flex h-6 items-center gap-1 rounded-full px-2 font-medium tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1';
 
 /** One part: its icon and count, named in full by its tooltip and to a screen reader. */
 function Part({ part }: { part: PluginCellPart }) {

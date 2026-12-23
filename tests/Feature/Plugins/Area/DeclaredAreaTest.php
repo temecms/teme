@@ -109,7 +109,7 @@ it('keeps the schema’s area in step with the validator', function (): void {
     expect($contributes['area']['properties']['menu']['enum'])->toBe(AreaValidator::MENUS)
         ->and($contributes['area']['properties']['icon']['enum'])->toBe(PanelValidator::icons())
         ->and($contributes['area']['properties']['purges']['items']['enum'])->toBe(AreaValidator::PURGES)
-        ->and($contributes['area']['properties']['pages']['maxItems'])->toBe(AreaValidator::MOST_PAGES)
+        ->and($contributes['area']['properties']['pages']['maxItems'])->toBe(AreaValidator::MOST_SIDE_PAGES)
         ->and($contributes['area']['properties']['records']['maxItems'])->toBe(AreaValidator::MOST_RECORDS)
         ->and($contributes['permissions']['maxItems'])->toBe(3)
         ->and($contributes['settingsSections']['maxItems'])->toBe(AreaValidator::MOST_SETTINGS_SECTIONS)

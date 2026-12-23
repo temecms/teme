@@ -112,6 +112,7 @@ use Teme\Contracts\Jobs\JobStopped;
 use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Jobs\QueueOptions;
 use Teme\Contracts\Lists\Cell;
+use Teme\Contracts\Lists\CellPart;
 use Teme\Contracts\Lists\HasListColumns;
 use Teme\Contracts\Lists\HasPluginLists;
 use Teme\Contracts\Lists\ListColumn;
@@ -244,7 +245,8 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ListColumn::class, '1.0.0'],
     [ListRows::class, '1.0.0'],
     [ListRow::class, '1.0.0'],
-    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => 'next']],
+    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => 'next', 'group' => 'next']],
+    [CellPart::class, 'next'],
     [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0', 'languages' => 'next']],
     [PluginSettingsWriter::class, '1.0.0'],
     [QueueOptions::class, '1.0.0'],

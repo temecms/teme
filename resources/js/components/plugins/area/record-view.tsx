@@ -8,11 +8,11 @@ import { visibleKeys } from '@/lib/visible-when';
 import type { AreaField, PluginRecordPageProps } from '@/types/plugin-area';
 
 const LINK =
-    'text-accent-ink font-medium underline-offset-2 hover:underline [overflow-wrap:anywhere]';
+    'text-accent-ink font-medium underline-offset-2 hover:underline wrap-anywhere';
 
 /** Several values, one a line. */
 function List({ children }: { children: ReactNode[] }) {
-    return <ul className="grid gap-1.5">{children}</ul>;
+    return <ul className="grid gap-2">{children}</ul>;
 }
 
 /** The names of what a choice field holds, in its order; a value with no name as it is. */
@@ -136,7 +136,7 @@ function shownValue(field: AreaField, value: unknown): ReactNode {
             );
         case 'code':
             return (
-                <code className="text-small block font-mono [overflow-wrap:anywhere] whitespace-pre-wrap">
+                <code className="text-small block font-mono wrap-anywhere whitespace-pre-wrap">
                     {text}
                 </code>
             );
@@ -183,7 +183,7 @@ export function RecordView({
                             : undefined
                     }
                 >
-                    <dl className="grid gap-x-5 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-y-3.5">
+                    <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-4 sm:gap-y-4">
                         {section.fields
                             .filter((field) => shown.has(field.key))
                             .map((field) => (
@@ -192,7 +192,7 @@ export function RecordView({
                                         {field.label}
                                     </dt>
                                     <dd
-                                        className="text-body text-ink min-w-0 [overflow-wrap:anywhere] max-sm:mb-3"
+                                        className="text-body text-ink min-w-0 wrap-anywhere max-sm:mb-3 sm:col-span-3"
                                         data-field={field.key}
                                     >
                                         {shownValue(
