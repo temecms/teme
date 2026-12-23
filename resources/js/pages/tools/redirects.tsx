@@ -9,7 +9,7 @@ import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
 import InputError from '@/components/input-error';
-import { Pager } from '@/components/list/pager';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { RowLinks } from '@/components/list/row-links';
 import { ListPage } from '@/components/patterns/list-page';
 import {
@@ -156,12 +156,10 @@ function RedirectState({ row }: { row: RedirectRow }) {
 export default function Redirects(page: RedirectsPage) {
     const {
         rows,
-        newer,
-        older,
+        paging,
         search,
         filters,
         statuses,
-        shown,
         counts,
         siteTimezone,
         canManageAddresses,
@@ -189,8 +187,9 @@ export default function Redirects(page: RedirectsPage) {
         filters.on ?? '',
         filters.status ?? '',
         filters.origin ?? '',
-        older ?? '',
-        newer ?? '',
+        paging.number ?? '',
+        paging.older ?? '',
+        paging.newer ?? '',
     ].join('|');
     const [seenKey, setSeenKey] = useState(pageKey);
 
@@ -214,10 +213,10 @@ export default function Redirects(page: RedirectsPage) {
         state?: string | null;
         status?: string | null;
         origin?: string | null;
-        after?: string;
-        before?: string;
+        /** The pager's own values: a page number, or a cursor past the cap. */
+        paged?: Record<string, string>;
     }) => {
-        const query: Record<string, string> = {};
+        const query: Record<string, string> = { ...next.paged };
         const wanted = {
             search: next.search ?? search,
             state: next.state === undefined ? filters.on : next.state,
@@ -234,14 +233,6 @@ export default function Redirects(page: RedirectsPage) {
             if (value) {
                 query[key] = value;
             }
-        }
-
-        if (next.after) {
-            query.after = next.after;
-        }
-
-        if (next.before) {
-            query.before = next.before;
         }
 
         return index({ query }).url;
@@ -752,6 +743,12 @@ export default function Redirects(page: RedirectsPage) {
                     rows={rows}
                     rowKey={(row) => row.id}
                     caption={__('Redirects')}
+                    footer={
+                        <NumberedPager
+                            pages={paging}
+                            href={(paged) => address({ paged })}
+                        />
+                    }
                     empty={
                         search || filtersOn ? (
                             <EmptyState
@@ -784,23 +781,11 @@ export default function Redirects(page: RedirectsPage) {
                 />
 
                 {rows.length > 0 && (
-                    <div className="grid gap-3">
-                        <p className="text-small text-ink-3">
-                            {__n(
-                                ':count redirect, newest first. Hits are counted every minute, so the newest take a moment to appear.|:count redirects, newest first. Hits are counted every minute, so the newest take a moment to appear.',
-                                shown,
-                                { count: shown.toLocaleString() },
-                            )}
-                        </p>
-                        {(newer !== null || older !== null) && (
-                            <Pager
-                                newer={
-                                    newer ? address({ before: newer }) : null
-                                }
-                                older={older ? address({ after: older }) : null}
-                            />
+                    <p className="text-small text-ink-3">
+                        {__(
+                            'Newest first. Hits are counted every minute, so the newest take a moment to appear.',
                         )}
-                    </div>
+                    </p>
                 )}
 
                 <RedirectForm

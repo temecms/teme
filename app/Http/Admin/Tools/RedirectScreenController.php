@@ -53,11 +53,10 @@ final class RedirectScreenController extends Controller
         ];
 
         return Inertia::render('tools/redirects', [
-            ...$list->page($search, self::perPage($request), self::cursor($request, 'after'), self::cursor($request, 'before'), $filters),
+            ...$list->page($search, self::perPage($request), self::cursor($request, 'after'), self::cursor($request, 'before'), $filters, $request->query('page')),
             'search' => $search,
             'filters' => $chosen,
             'statuses' => array_map(fn (RedirectStatus $status): array => ['value' => $status->value, 'label' => $status->label()], RedirectStatus::cases()),
-            'shown' => $list->count($search, $filters),
             'counts' => $list->counts(),
             'siteTimezone' => $settings->string('general', 'timezone'),
             'canManageAddresses' => $request->user()?->can('settings.addresses.manage') === true,
@@ -68,14 +67,11 @@ final class RedirectScreenController extends Controller
     }
 
     /**
-     * The 404 log's old address, which leads to its tab on Tools › Redirects
-     * with the page it named.
+     * The 404 log's old address, which leads to its tab on Tools › Redirects.
      */
-    public function notFound(Request $request): RedirectResponse
+    public function notFound(): RedirectResponse
     {
-        $query = ['tab' => 'not-found', ...array_filter($request->only(['count', 'path']), is_string(...))];
-
-        return redirect()->route('tools.redirects.index', $query);
+        return redirect()->route('tools.redirects.index', ['tab' => 'not-found']);
     }
 
     /**
@@ -83,17 +79,11 @@ final class RedirectScreenController extends Controller
      */
     private function notFoundTab(Request $request, RedirectList $list, NotFoundEntries $log, SettingsReader $settings): Response
     {
-        $count = $request->string('count')->toString();
-        $path = $request->string('path')->toString();
-        $after = preg_match('/^\d{1,18}$/', $count) === 1 && $path !== '' && mb_strlen($path) <= RedirectSource::LONGEST
-            ? ['count' => (int) $count, 'path' => $path]
-            : null;
-        $page = $log->mostAsked(self::perPage($request), $after);
+        $page = $log->mostAsked(self::perPage($request), $request->query('page'));
 
         return Inertia::render('tools/not-found', [
             'rows' => $page['rows'],
-            'next' => $page['next'],
-            'paged' => $after !== null,
+            'paging' => $page['paging'],
             'keep' => NotFoundLogSection::size(),
             'counts' => $list->counts(),
             'siteTimezone' => $settings->string('general', 'timezone'),

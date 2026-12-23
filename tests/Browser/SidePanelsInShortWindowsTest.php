@@ -149,7 +149,7 @@ it('changes the picture and a field in each of Quick edit’s groups, on a phone
         'wide' => true,
         'beside' => true,
         'groups' => ['The post', 'Sorting'],
-        'actions' => ['Save', 'Cancel', 'Open in the editor'],
+        'actions' => ['Open in the editor', 'Cancel', 'Save'],
         'within' => true,
         'sideways' => false,
     ])

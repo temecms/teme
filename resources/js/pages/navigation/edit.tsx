@@ -24,6 +24,7 @@ import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
     SheetBody,
+    SheetClose,
     SheetContent,
     SheetDescription,
     SheetFooter,
@@ -514,7 +515,7 @@ export default function NavigationEdit({
                 multilingual={readerLanguages.length > 0}
             />
 
-            <Sheet open={renaming} onOpenChange={setRenaming}>
+            <Sheet guard open={renaming} onOpenChange={setRenaming}>
                 <SheetContent>
                     <SheetHeader>
                         <SheetTitle>{__('Rename the menu')}</SheetTitle>
@@ -555,13 +556,11 @@ export default function NavigationEdit({
                                     />
                                 </SheetBody>
                                 <SheetFooter>
-                                    <Button
-                                        variant="ghost"
-                                        type="button"
-                                        onClick={() => setRenaming(false)}
-                                    >
-                                        {__('Cancel')}
-                                    </Button>
+                                    <SheetClose asChild>
+                                        <Button variant="ghost" type="button">
+                                            {__('Cancel')}
+                                        </Button>
+                                    </SheetClose>
                                     <Button disabled={processing}>
                                         {__('Rename menu')}
                                     </Button>

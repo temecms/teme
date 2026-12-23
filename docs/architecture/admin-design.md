@@ -200,7 +200,7 @@ Three surfaces, chosen by scope (I-190). Laradashboard is the only product in th
 | **Detail drawer** | 480px on desktop, full width on mobile, 6px radius, shadowed |
 | **Confirmation** | A dialog for anything that cannot be undone. Moving to the trash needs none, because it can be undone |
 | **Empty state** | Two: *nothing yet*, with the primary action; *nothing matches*, with a way to clear the filters |
-| **Pager** | *Newer* and *Older* as outline buttons, the same everywhere |
+| **Pager** | Numbered pages, Previous, Next and *Go to*, the same on every list (`NumberedPager`; issue 1070) |
 | **Notices** | Toasts for results, dismissible, linking to the affected item |
 | **Forms** | Label, control, hint, error, in that order. Errors tied to their field for screen readers. Settings forms up to 960px: each group a titled panel with its one line, one column; a Save bar at the foot of the window, "Save {page} settings", ending with its form; a section that saves on its own keeps its Save in its panel's footer (I-3128). A checkbox sits beside its words; a number field is 88px with its unit. |
 

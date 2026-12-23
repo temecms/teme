@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { CircleAlert, CircleCheck, CircleX } from 'lucide-react';
+import { __ } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import {
     Sheet,
     SheetContent,
     SheetFooter,
+    SheetBody,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -101,7 +103,6 @@ export function CommentDetailsDrawer({
             <SheetContent
                 // The drawer's own title says what it is.
                 aria-describedby={undefined}
-                className="w-full overflow-y-auto sm:max-w-[480px]"
             >
                 {details && judgement && (
                     <>
@@ -110,7 +111,10 @@ export function CommentDetailsDrawer({
                                 {`Comment by ${details.authorName}`}
                             </SheetTitle>
                         </SheetHeader>
-                        <div className="space-y-5 px-4 pb-4">
+                        <SheetBody
+                            className="gap-5"
+                            label={__('Comment details')}
+                        >
                             <dl className="space-y-2">
                                 <Row label="Status">
                                     <Badge variant="secondary">
@@ -261,8 +265,8 @@ export function CommentDetailsDrawer({
                                     </p>
                                 )}
                             </section>
-                        </div>
-                        <SheetFooter className="flex-row flex-wrap justify-end gap-2">
+                        </SheetBody>
+                        <SheetFooter>
                             {parked ? (
                                 <>
                                     <Button

@@ -8,6 +8,7 @@ import {
     SheetClose,
     SheetContent,
     SheetFooter,
+    SheetBody,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -49,11 +50,10 @@ export function QuickEdit({
     }
 
     return (
-        <Sheet open onOpenChange={(open) => !open && onClose()}>
+        <Sheet guard open onOpenChange={(open) => !open && onClose()}>
             <SheetContent
                 // The sheet's own title says what it is.
                 aria-describedby={undefined}
-                className="w-full overflow-y-auto sm:max-w-[480px]"
             >
                 <SheetHeader>
                     <SheetTitle>
@@ -62,7 +62,7 @@ export function QuickEdit({
                 </SheetHeader>
                 <form
                     noValidate
-                    className="grid gap-4 px-4 pb-4"
+                    className="flex min-h-0 flex-1 flex-col"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.post(editComment().url, {
@@ -71,92 +71,105 @@ export function QuickEdit({
                         });
                     }}
                 >
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="qe-name">Name</Label>
-                        <Input
-                            id="qe-name"
-                            name="name"
-                            maxLength={100}
-                            autoFocus
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                            aria-invalid={form.errors.name ? true : undefined}
-                            aria-describedby="qe-name-error"
-                        />
-                        <InputError
-                            id="qe-name-error"
-                            message={form.errors.name}
-                        />
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="qe-email">Email</Label>
-                        <Input
-                            id="qe-email"
-                            name="email"
-                            type="email"
-                            maxLength={254}
-                            value={form.data.email}
-                            onChange={(event) =>
-                                form.setData('email', event.target.value)
-                            }
-                            aria-invalid={form.errors.email ? true : undefined}
-                            aria-describedby="qe-email-error"
-                        />
-                        <InputError
-                            id="qe-email-error"
-                            message={form.errors.email}
-                        />
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="qe-url">Website</Label>
-                        <Input
-                            id="qe-url"
-                            name="url"
-                            type="url"
-                            maxLength={200}
-                            placeholder="https://example.com"
-                            value={form.data.url}
-                            onChange={(event) =>
-                                form.setData('url', event.target.value)
-                            }
-                            aria-invalid={form.errors.url ? true : undefined}
-                            aria-describedby="qe-url-error"
-                        />
-                        <InputError
-                            id="qe-url-error"
-                            message={form.errors.url}
-                        />
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="qe-text">Comment</Label>
-                        <textarea
-                            id="qe-text"
-                            name="text"
-                            rows={8}
-                            maxLength={5000}
-                            className={FIELD}
-                            value={form.data.text}
-                            onChange={(event) =>
-                                form.setData('text', event.target.value)
-                            }
-                            aria-invalid={form.errors.text ? true : undefined}
-                            aria-describedby="qe-text-hint qe-text-error"
-                        />
-                        <p id="qe-text-hint" className="text-ink-2 text-[12px]">
-                            Plain text, as readers write it: a blank line starts
-                            a paragraph, and web addresses become links. Up to
-                            5,000 characters.
-                            {!comment.plain &&
-                                ' This comment has formatting, such as bold or a quote. If you change its text, it’s saved as plain text.'}
-                        </p>
-                        <InputError
-                            id="qe-text-error"
-                            message={form.errors.text}
-                        />
-                    </div>
-                    <SheetFooter className="flex-row justify-end gap-2 p-0">
+                    <SheetBody>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="qe-name">Name</Label>
+                            <Input
+                                id="qe-name"
+                                name="name"
+                                maxLength={100}
+                                autoFocus
+                                value={form.data.name}
+                                onChange={(event) =>
+                                    form.setData('name', event.target.value)
+                                }
+                                aria-invalid={
+                                    form.errors.name ? true : undefined
+                                }
+                                aria-describedby="qe-name-error"
+                            />
+                            <InputError
+                                id="qe-name-error"
+                                message={form.errors.name}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="qe-email">Email</Label>
+                            <Input
+                                id="qe-email"
+                                name="email"
+                                type="email"
+                                maxLength={254}
+                                value={form.data.email}
+                                onChange={(event) =>
+                                    form.setData('email', event.target.value)
+                                }
+                                aria-invalid={
+                                    form.errors.email ? true : undefined
+                                }
+                                aria-describedby="qe-email-error"
+                            />
+                            <InputError
+                                id="qe-email-error"
+                                message={form.errors.email}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="qe-url">Website</Label>
+                            <Input
+                                id="qe-url"
+                                name="url"
+                                type="url"
+                                maxLength={200}
+                                placeholder="https://example.com"
+                                value={form.data.url}
+                                onChange={(event) =>
+                                    form.setData('url', event.target.value)
+                                }
+                                aria-invalid={
+                                    form.errors.url ? true : undefined
+                                }
+                                aria-describedby="qe-url-error"
+                            />
+                            <InputError
+                                id="qe-url-error"
+                                message={form.errors.url}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="qe-text">Comment</Label>
+                            <textarea
+                                id="qe-text"
+                                name="text"
+                                rows={8}
+                                maxLength={5000}
+                                className={FIELD}
+                                value={form.data.text}
+                                onChange={(event) =>
+                                    form.setData('text', event.target.value)
+                                }
+                                aria-invalid={
+                                    form.errors.text ? true : undefined
+                                }
+                                aria-describedby="qe-text-hint qe-text-error"
+                            />
+                            <p
+                                id="qe-text-hint"
+                                className="text-ink-2 text-[12px]"
+                            >
+                                Plain text, as readers write it: a blank line
+                                starts a paragraph, and web addresses become
+                                links. Up to 5,000 characters.
+                                {!comment.plain &&
+                                    ' This comment has formatting, such as bold or a quote. If you change its text, it’s saved as plain text.'}
+                            </p>
+                            <InputError
+                                id="qe-text-error"
+                                message={form.errors.text}
+                            />
+                        </div>
+                    </SheetBody>
+                    <SheetFooter>
                         <SheetClose asChild>
                             <Button type="button" variant="outline">
                                 Cancel

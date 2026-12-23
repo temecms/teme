@@ -29,12 +29,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
     SheetContent,
     SheetDescription,
     SheetFooter,
+    SheetBody,
+    SheetClose,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -123,7 +124,7 @@ export function FieldSheet({
     removeButton?: ReactNode;
 }) {
     return (
-        <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+        <Sheet guard open={open} onOpenChange={(next) => !next && onClose()}>
             <SheetContent data-test="field-sheet">
                 <SheetHeader>
                     <SheetTitle>
@@ -239,253 +240,243 @@ function FieldForm({
         >
             {({ processing, errors }) => (
                 <>
-                    <ScrollArea className="flex-1">
-                        <div className="grid gap-5 px-6 pb-4">
-                            <InputError message={errors.key ?? errors.type} />
-                            <div className="grid gap-5 sm:grid-cols-2">
-                                <div className="grid min-w-0 content-start gap-2">
-                                    <Label htmlFor="field-label">Label</Label>
-                                    <Input
-                                        id="field-label"
-                                        name="label"
-                                        value={label}
-                                        aria-describedby="field-label-hint"
-                                        aria-invalid={
-                                            errors.label ? true : undefined
-                                        }
-                                        onChange={(event) => {
-                                            setLabel(event.target.value);
+                    <SheetBody className="gap-5">
+                        <InputError message={errors.key ?? errors.type} />
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <div className="grid min-w-0 content-start gap-2">
+                                <Label htmlFor="field-label">Label</Label>
+                                <Input
+                                    id="field-label"
+                                    name="label"
+                                    value={label}
+                                    aria-describedby="field-label-hint"
+                                    aria-invalid={
+                                        errors.label ? true : undefined
+                                    }
+                                    onChange={(event) => {
+                                        setLabel(event.target.value);
 
-                                            if (!handleTouched) {
-                                                setHandle(
-                                                    handleFrom(
-                                                        event.target.value,
-                                                    ),
-                                                );
-                                            }
-                                        }}
-                                    />
-                                    <Hint id="field-label-hint">
-                                        What editors see.
-                                    </Hint>
-                                    <InputError message={errors.label} />
-                                </div>
-                                <div className="grid min-w-0 content-start gap-2">
-                                    <Label htmlFor="field-handle">Handle</Label>
-                                    <Input
-                                        id="field-handle"
-                                        name="handle"
-                                        value={handle}
-                                        className="font-mono"
-                                        autoComplete="off"
-                                        spellCheck={false}
-                                        aria-describedby="field-handle-hint"
-                                        aria-invalid={
-                                            errors.handle ? true : undefined
+                                        if (!handleTouched) {
+                                            setHandle(
+                                                handleFrom(event.target.value),
+                                            );
                                         }
-                                        onChange={(event) => {
-                                            setHandle(event.target.value);
-                                            setHandleTouched(true);
-                                        }}
-                                    />
-                                    <Hint id="field-handle-hint">
-                                        {editing === null ? (
-                                            <>
-                                                What templates use:{' '}
-                                                <code>{`field('${handle}')`}</code>
-                                                . Made from the label.
-                                            </>
-                                        ) : (
-                                            'Changing it keeps every value; templates that use the old handle need the new one.'
-                                        )}
-                                    </Hint>
-                                    <InputError message={errors.handle} />
-                                </div>
+                                    }}
+                                />
+                                <Hint id="field-label-hint">
+                                    What editors see.
+                                </Hint>
+                                <InputError message={errors.label} />
                             </div>
+                            <div className="grid min-w-0 content-start gap-2">
+                                <Label htmlFor="field-handle">Handle</Label>
+                                <Input
+                                    id="field-handle"
+                                    name="handle"
+                                    value={handle}
+                                    className="font-mono"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    aria-describedby="field-handle-hint"
+                                    aria-invalid={
+                                        errors.handle ? true : undefined
+                                    }
+                                    onChange={(event) => {
+                                        setHandle(event.target.value);
+                                        setHandleTouched(true);
+                                    }}
+                                />
+                                <Hint id="field-handle-hint">
+                                    {editing === null ? (
+                                        <>
+                                            What templates use:{' '}
+                                            <code>{`field('${handle}')`}</code>.
+                                            Made from the label.
+                                        </>
+                                    ) : (
+                                        'Changing it keeps every value; templates that use the old handle need the new one.'
+                                    )}
+                                </Hint>
+                                <InputError message={errors.handle} />
+                            </div>
+                        </div>
 
-                            {editing === null ? (
-                                <div className="grid gap-3">
-                                    <div className="grid gap-1">
-                                        <p
-                                            id="field-type-label"
-                                            className="text-body leading-none font-medium"
-                                        >
-                                            Field type
-                                        </p>
-                                        <Hint id="field-type-hint">
-                                            What kind of value it holds. It
-                                            can’t change once the field is made.
-                                        </Hint>
-                                    </div>
+                        {editing === null ? (
+                            <div className="grid gap-3">
+                                <div className="grid gap-1">
+                                    <p
+                                        id="field-type-label"
+                                        className="text-body leading-none font-medium"
+                                    >
+                                        Field type
+                                    </p>
+                                    <Hint id="field-type-hint">
+                                        What kind of value it holds. It can’t
+                                        change once the field is made.
+                                    </Hint>
+                                </div>
+                                <RadioGroup
+                                    name="fieldType"
+                                    value={fieldType}
+                                    onValueChange={choose}
+                                    aria-labelledby="field-type-label"
+                                    aria-describedby="field-type-hint"
+                                    className="grid gap-2 sm:grid-cols-2"
+                                >
+                                    {catalogue.map((entry) => (
+                                        <TypeChoice
+                                            key={entry.name}
+                                            icon={ICONS[entry.icon] ?? File}
+                                            name={entry.label}
+                                            line={entry.line}
+                                            value={entry.name}
+                                            checked={fieldType === entry.name}
+                                        />
+                                    ))}
+                                </RadioGroup>
+                                <InputError message={errors.fieldType} />
+                                {settings}
+                                <div className="grid gap-2">
+                                    <p
+                                        id="field-type-later"
+                                        className="text-caption text-ink-2 font-medium"
+                                    >
+                                        Coming in later updates
+                                    </p>
                                     <RadioGroup
-                                        name="fieldType"
-                                        value={fieldType}
-                                        onValueChange={choose}
-                                        aria-labelledby="field-type-label"
-                                        aria-describedby="field-type-hint"
+                                        aria-labelledby="field-type-later"
+                                        disabled
                                         className="grid gap-2 sm:grid-cols-2"
                                     >
-                                        {catalogue.map((entry) => (
+                                        {LATER.map(([icon, name, line]) => (
                                             <TypeChoice
-                                                key={entry.name}
-                                                icon={ICONS[entry.icon] ?? File}
-                                                name={entry.label}
-                                                line={entry.line}
-                                                value={entry.name}
-                                                checked={
-                                                    fieldType === entry.name
-                                                }
+                                                key={name}
+                                                icon={icon}
+                                                name={name}
+                                                line={line}
+                                                value={name}
+                                                disabled
                                             />
                                         ))}
                                     </RadioGroup>
-                                    <InputError message={errors.fieldType} />
-                                    {settings}
-                                    <div className="grid gap-2">
-                                        <p
-                                            id="field-type-later"
-                                            className="text-caption text-ink-2 font-medium"
-                                        >
-                                            Coming in later updates
-                                        </p>
-                                        <RadioGroup
-                                            aria-labelledby="field-type-later"
-                                            disabled
-                                            className="grid gap-2 sm:grid-cols-2"
-                                        >
-                                            {LATER.map(([icon, name, line]) => (
-                                                <TypeChoice
-                                                    key={name}
-                                                    icon={icon}
-                                                    name={name}
-                                                    line={line}
-                                                    value={name}
-                                                    disabled
-                                                />
-                                            ))}
-                                        </RadioGroup>
-                                    </div>
                                 </div>
-                            ) : (
-                                <div className="grid gap-3">
-                                    <div className="grid gap-2">
-                                        <p className="text-body leading-none font-medium">
-                                            Field type
-                                        </p>
-                                        <input
-                                            type="hidden"
-                                            name="fieldType"
-                                            value={fieldType}
-                                        />
-                                        <p className="text-small flex items-center gap-2">
-                                            {(() => {
-                                                const Icon =
-                                                    ICONS[chosen?.icon ?? ''] ??
-                                                    File;
+                            </div>
+                        ) : (
+                            <div className="grid gap-3">
+                                <div className="grid gap-2">
+                                    <p className="text-body leading-none font-medium">
+                                        Field type
+                                    </p>
+                                    <input
+                                        type="hidden"
+                                        name="fieldType"
+                                        value={fieldType}
+                                    />
+                                    <p className="text-small flex items-center gap-2">
+                                        {(() => {
+                                            const Icon =
+                                                ICONS[chosen?.icon ?? ''] ??
+                                                File;
 
-                                                return (
-                                                    <Icon
-                                                        aria-hidden
-                                                        className="size-4"
-                                                    />
-                                                );
-                                            })()}
-                                            {chosen?.label ?? fieldType}
-                                        </p>
-                                        <Hint>
-                                            Can’t change: stored values would be
-                                            read as another kind. To change it,
-                                            add a new field and remove this one.
-                                        </Hint>
-                                        <InputError
-                                            message={errors.fieldType}
-                                        />
-                                    </div>
-                                    {settings}
+                                            return (
+                                                <Icon
+                                                    aria-hidden
+                                                    className="size-4"
+                                                />
+                                            );
+                                        })()}
+                                        {chosen?.label ?? fieldType}
+                                    </p>
+                                    <Hint>
+                                        Can’t change: stored values would be
+                                        read as another kind. To change it, add
+                                        a new field and remove this one.
+                                    </Hint>
+                                    <InputError message={errors.fieldType} />
                                 </div>
-                            )}
-                            <InputError
-                                message={
-                                    errors['settings.choices'] ??
-                                    errors['settings.dateOnly'] ??
-                                    errors.settings
+                                {settings}
+                            </div>
+                        )}
+                        <InputError
+                            message={
+                                errors['settings.choices'] ??
+                                errors['settings.dateOnly'] ??
+                                errors.settings
+                            }
+                        />
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="field-help">Help text</Label>
+                            <Textarea
+                                id="field-help"
+                                name="help"
+                                rows={2}
+                                value={help}
+                                aria-describedby="field-help-hint"
+                                onChange={(event) =>
+                                    setHelp(event.target.value)
                                 }
                             />
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="field-help">Help text</Label>
-                                <Textarea
-                                    id="field-help"
-                                    name="help"
-                                    rows={2}
-                                    value={help}
-                                    aria-describedby="field-help-hint"
-                                    onChange={(event) =>
-                                        setHelp(event.target.value)
-                                    }
-                                />
-                                <Hint id="field-help-hint">
-                                    Shown under the field in the editor.
-                                </Hint>
-                                <InputError message={errors.help} />
-                            </div>
-
-                            {chosen !== undefined && (
-                                <div className="grid gap-3">
-                                    {chosen.required && (
-                                        <Box
-                                            id="field-required"
-                                            name="required"
-                                            label="Required"
-                                            hint={`A ${type.noun} needs one to be published. ${type.plural} published before are checked when next published.`}
-                                            checked={required}
-                                            error={errors.required}
-                                            onChange={setRequired}
-                                        />
-                                    )}
-                                    {chosen.search && (
-                                        <Box
-                                            id="field-search"
-                                            name="search"
-                                            label="Include in site search"
-                                            hint={`A search for one of its words finds the ${type.plural.toLowerCase()} with it. On by default for text and choices.`}
-                                            checked={search}
-                                            error={errors.search}
-                                            onChange={setSearch}
-                                        />
-                                    )}
-                                    {chosen.filterable && (
-                                        <Box
-                                            id="field-filterable"
-                                            name="filterable"
-                                            label="Filterable"
-                                            hint="Lists can be filtered and sorted by it once a later update adds filters."
-                                            checked={filterable}
-                                            error={errors.filterable}
-                                            onChange={setFilterable}
-                                        />
-                                    )}
-                                </div>
-                            )}
-
-                            <ShowOnSite value={show} onChange={setShow} />
-                            <InputError message={errors.show} />
+                            <Hint id="field-help-hint">
+                                Shown under the field in the editor.
+                            </Hint>
+                            <InputError message={errors.help} />
                         </div>
-                    </ScrollArea>
 
-                    <SheetFooter className="bg-surface mt-auto flex-row flex-wrap border-t">
+                        {chosen !== undefined && (
+                            <div className="grid gap-3">
+                                {chosen.required && (
+                                    <Box
+                                        id="field-required"
+                                        name="required"
+                                        label="Required"
+                                        hint={`A ${type.noun} needs one to be published. ${type.plural} published before are checked when next published.`}
+                                        checked={required}
+                                        error={errors.required}
+                                        onChange={setRequired}
+                                    />
+                                )}
+                                {chosen.search && (
+                                    <Box
+                                        id="field-search"
+                                        name="search"
+                                        label="Include in site search"
+                                        hint={`A search for one of its words finds the ${type.plural.toLowerCase()} with it. On by default for text and choices.`}
+                                        checked={search}
+                                        error={errors.search}
+                                        onChange={setSearch}
+                                    />
+                                )}
+                                {chosen.filterable && (
+                                    <Box
+                                        id="field-filterable"
+                                        name="filterable"
+                                        label="Filterable"
+                                        hint="Lists can be filtered and sorted by it once a later update adds filters."
+                                        checked={filterable}
+                                        error={errors.filterable}
+                                        onChange={setFilterable}
+                                    />
+                                )}
+                            </div>
+                        )}
+
+                        <ShowOnSite value={show} onChange={setShow} />
+                        <InputError message={errors.show} />
+                    </SheetBody>
+
+                    <SheetFooter>
+                        {removeButton !== undefined && (
+                            <span className="me-auto">{removeButton}</span>
+                        )}
+                        <SheetClose asChild>
+                            <Button type="button" variant="neutral">
+                                Cancel
+                            </Button>
+                        </SheetClose>
                         <Button type="submit" disabled={processing}>
                             {editing === null ? 'Add field' : 'Save field'}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </Button>
-                        {removeButton !== undefined && (
-                            <span className="ms-auto">{removeButton}</span>
-                        )}
                     </SheetFooter>
                 </>
             )}

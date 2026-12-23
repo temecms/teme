@@ -93,6 +93,21 @@ it('pages by keyset in both directions', function (): void {
         ->and(libraryTitles($back))->toBe(libraryTitles($first));
 });
 
+it('numbers its pages, with the exact total and a filter\'s own (issue 1350)', function (): void {
+    foreach (range(1, 65) as $n) {
+        mediaUpload($this->author, mediaPdf(), "doc-{$n}.pdf", allowDuplicate: true);
+    }
+
+    $first = libraryPage();
+    $second = libraryPage(['page' => '2']);
+
+    expect($first['paging'])->toMatchArray(['number' => 1, 'last' => 2, 'from' => 1, 'to' => 60, 'total' => 65])
+        ->and($second['paging'])->toMatchArray(['number' => 2, 'from' => 61, 'to' => 65, 'total' => 65])
+        ->and(libraryTitles($second))->toBe(libraryTitles(libraryPage(['after' => $first['older']])))
+        ->and(libraryPage(['page' => '9'])['paging']['number'])->toBe(2)
+        ->and(libraryPage(['search' => 'doc-6'])['paging'])->toMatchArray(['last' => 1, 'total' => 7]);
+});
+
 it('lists the first page for a before cursor it cannot decode, not the oldest rows (a hand-edited link)', function (): void {
     foreach (range(1, 65) as $n) {
         mediaUpload($this->author, mediaPdf(), "doc-{$n}.pdf", allowDuplicate: true);

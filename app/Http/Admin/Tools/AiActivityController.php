@@ -52,7 +52,7 @@ final class AiActivityController extends Controller
 
         $page = null;
 
-        // One read serves the rows and both cursors, and none when only the drawer is asked for again.
+        // One read serves the rows and the pager, and none when only the drawer is asked for again.
         $read = function () use (&$page, $list, $request, $person, $task, $month, $plugin, $runs): array {
             return $page ??= $list->page(new AiActivityRequest(
                 person: $person,
@@ -63,16 +63,13 @@ final class AiActivityController extends Controller
                 perPage: (int) PreferencesFor::user($request->user())['lists.per_page'],
                 plugin: $plugin,
                 runsOnly: $runs,
+                page: $request->query('page'),
             ));
         };
 
         return Inertia::render('tools/ai-activity', [
             'rows' => fn (): array => $read()['rows'],
-            'newer' => fn (): ?string => $read()['newer'],
-            'older' => fn (): ?string => $read()['older'],
-            'from' => fn (): ?int => $read()['from'],
-            'to' => fn (): ?int => $read()['to'],
-            'total' => fn (): ?int => $read()['total'],
+            'paging' => fn (): array => $read()['paging'],
             'filters' => fn (): array => ['person' => $person, 'task' => $task, 'month' => $month === null ? null : substr($month, 0, 7), 'plugin' => $plugin, 'runs' => $runs],
             'people' => fn (): array => $filters->people($person),
             'tasks' => fn (): array => $filters->tasks($task),

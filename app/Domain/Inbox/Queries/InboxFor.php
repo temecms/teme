@@ -18,6 +18,7 @@ use App\Domain\Navigation\ToolsHub;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Support\Queries\Cursor;
+use App\Domain\Support\Queries\ListPages;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
@@ -47,13 +48,25 @@ final readonly class InboxFor
     private const array COLUMNS = ['id', 'kind', 'owner', 'body', 'read_at', 'created_at'];
 
     /**
-     * Returns a page of this person's items, newest first, at most $perPage
-     * (1 to 200); with the cursor that opens the newer page, or null at the
-     * first, and the one that opens the older page, or null at the last.
+     * Returns this person's newest items, at most $most (1 to 200), for the
+     * bell's panel, which has no pages.
      *
-     * @return array{rows: list<InboxRow>, newer: string|null, older: string|null}
+     * @return list<InboxRow>
      */
-    public function page(User $person, ?string $after, ?string $before, int $perPage): array
+    public function latest(User $person, int $most): array
+    {
+        return self::shown($person, DB::table('inbox_items')->select(self::COLUMNS)->where('user_id', $person->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->limit(max(1, min(self::MOST, $most)))->get());
+    }
+
+    /**
+     * Returns a page of this person's items, newest first, at most $perPage
+     * (1 to 200): the numbered page $number asks for, or, past the row cap,
+     * the one a cursor opens; with where it sits among the pages.
+     *
+     * @return array{rows: list<InboxRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
+     */
+    public function page(User $person, ?string $after, ?string $before, int $perPage, mixed $number = null): array
     {
         $limit = max(1, min(self::MOST, $perPage));
         $back = self::cursor($before);
@@ -61,10 +74,14 @@ final readonly class InboxFor
         $cursor = $back ?? self::cursor($after);
 
         $query = DB::table('inbox_items')->select(self::COLUMNS)->where('user_id', $person->id);
+        $count = ListPages::count($query);
+        $page = $cursor === null ? ListPages::within(ListPages::requested($number, $limit), $count, $limit) : null;
 
         if ($cursor !== null) {
             // One row comparison, so the person's index answers it.
             $query->whereRaw('(created_at, id) '.($backwards ? '>' : '<').' (?::timestamptz, ?)', $cursor);
+        } elseif ($page > 1) {
+            $query->offset(($page - 1) * $limit);
         }
 
         $order = $backwards ? 'asc' : 'desc';
@@ -81,8 +98,15 @@ final readonly class InboxFor
 
         return [
             'rows' => self::shown($person, $found),
-            'newer' => $first !== null && ($backwards ? $more : $cursor !== null) ? self::cursorAt($first) : null,
-            'older' => $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
+            'paging' => ListPages::describe(
+                $page,
+                $limit,
+                $found->count(),
+                null,
+                $count,
+                $first !== null && ($backwards ? $more : $cursor !== null) ? self::cursorAt($first) : null,
+                $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
+            ),
         ];
     }
 

@@ -569,7 +569,11 @@ Focus: on open, the first field, or in a confirmation the safe button ("Keep it"
 
 ### 4.20 Sheet
 
-**Built on** `ui/sheet.tsx` (Radix Dialog). From the end, 480 wide (full width below 640), `--surface`, `shadow-modal`, inner corners radius `xl`, head and footer like a dialog. **Allowed for:** Quick edit; filters on a phone; the editor's rail below 1024px; the media detail panel below 1024px; the sidebar below 1024px (from the start, 264 wide). **Never** over a dialog, never two at once. A dialog may open from a sheet (the picker from Quick edit); it closes back to the sheet.
+**Built on** `ui/sheet.tsx` (Radix Dialog). From the end, 480 wide (full width below 640), `--surface`, `shadow-modal`, inner corners radius `xl`.
+
+**One panel, three parts** (issue 1349). `SheetHeader`: the title, one line under it, and Close. `SheetBody`: whatever the panel holds, padding 24 at the sides; it alone scrolls, and it is never wider than the panel, so a long word wraps. `SheetFooter`: the buttons, always in view under a line, Cancel first and the main one last. A panel never sets its own width or lays out its own middle; `tests/Architecture/SidePanelsTest.php` refuses one that does. **Unsaved changes:** a panel with a form takes `guard`, and its Cancel is a `SheetClose`: closing it after a field changed asks "Leave without saving?" in the footer, with Keep editing and Leave.
+
+ **Allowed for:** Quick edit; filters on a phone; the editor's rail below 1024px; the media detail panel below 1024px; the sidebar below 1024px (from the start, 264 wide). **Never** over a dialog, never two at once. A dialog may open from a sheet (the picker from Quick edit); it closes back to the sheet.
 
 ### 4.21 Toast
 
@@ -731,7 +735,7 @@ No admin toolbar exists, and nothing prints at the top of every screen.
 
 `ui/media-tile.tsx`. Grid: `repeat(auto-fill, minmax(var(--tile), 1fr))`, gap 16; tile width S 136, M 172 (default), L 228, chosen by a segmented control; 160 in the picker. A tile: padding 8, radius `lg`, gap 8; hover `--surface-3`; selected `--accent-soft` with a 2px `--accent` inner outline on the picture; open in the detail panel `--surface-3`. Picture square, radius `md`, `--img-outline`. Name `text-small` 500, one line. Facts `text-caption` `--ink-3`: "Used 3×", "Unused" or "Imported · Unsplash", then "No alt" (`--warn-ink`, 14px triangle) when an image has no alt text. A file that is not an image shows its type ("PDF") at the top end over the picture (`--photo-scrim`, `--on-photo`, `text-caption` 600). **Tick**: a 24px square at the top start, radius `sm`, white with an inset `--edge`, shown on hover, focus, when selected and while anything is selected; **always shown on touch screens**; ticked: `--accent` with an `--on-accent` tick. The grid is a listbox (`aria-multiselectable` in the library): arrows move, Space ticks, Enter opens the details.
 
-**List view** (drawn into the reference design after this document was written; issue 450). A **Grid / List** segmented control (4.40) in the filter row switches the library between the grid and a list; the choice is remembered (browser storage, a per-viewer convenience). The list is the shared table (4.26): tick boxes and the bulk bar; the file with a small thumbnail (the name keeps one line); Type; Alt text with the "Missing" flag; Credit; Used in (a count that opens the list of posts); Uploaded. The same filters apply, and the detail panel (4.36) opens from either view. The picker (4.38) stays a grid.
+**List view** (drawn into the reference design after this document was written; issue 450). A **Grid / List** segmented control (4.40) in the filter row switches the library between the grid and a list; the choice is remembered (browser storage, a per-viewer convenience). The list is the shared table (4.26): tick boxes and the bulk bar; the file with a small thumbnail (the name keeps one line); Type; Alt text with the "Missing" flag; Credit; Used in (a count that opens the list of posts); Uploaded. The same filters apply, and the detail panel (4.36) opens from either view. The list has the numbered pager (4.26), 60 files a page; the grid grows in place with **Load more** and "60 of 1,240" beside it (`components/list/load-more.tsx`), never by itself, and so does the picker (issue 1350). The picker (4.38) stays a grid.
 
 ### 4.36 Media detail panel
 

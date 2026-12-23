@@ -67,12 +67,12 @@ function dsSurplus(array $tally, array $than): array
 function dsCounts(): array
 {
     return [
-        'R1' => 19,
+        'R1' => 17,
         'R2' => 36,
         'R3' => 22,
         'R5' => 20,
         'R6' => 9,
-        'R8' => 11,
+        'R8' => 9,
         'R9' => 3,
         'R10' => 11,
         'R14' => 4,

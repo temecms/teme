@@ -33,8 +33,7 @@ it('shows a person their own inbox, newest first, with how many are unread (I-22
             ->where('rows.0.result', 'finished')
             ->where('rows.1.read', true)
             ->where('unread', 1)
-            ->where('newer', null)
-            ->where('older', null)
+            ->where('paging', ['number' => 1, 'last' => 1, 'more' => false, 'from' => 1, 'to' => 2, 'total' => 2, 'newer' => null, 'older' => null])
             ->has('siteTimezone'));
 });
 
@@ -68,7 +67,7 @@ it('draws a warning only for the exact warning kinds, never for a kind that mere
     'a word inside a kind' => ['plugin.forwarded', null],
 ]);
 
-it('pages the inbox by the reader’s page size, with addresses for the pages either side (I-140)', function (): void {
+it('numbers the inbox’s pages by the reader’s page size, and a number past the last lands on the last (issue 1070)', function (): void {
     foreach (range(1, 30) as $minutes) {
         JobsFixtures::inboxItem($this->ada->id, ['created_at' => now()->subMinutes($minutes)]);
     }
@@ -78,14 +77,15 @@ it('pages the inbox by the reader’s page size, with addresses for the pages ei
     $first = $this->actingAs($this->ada)->get('/admin/inbox')->assertOk()->viewData('page')['props'];
 
     expect($first['rows'])->toHaveCount(25)
-        ->and($first['newer'])->toBeNull()
-        ->and($first['older'])->toStartWith('/admin/inbox?after=');
+        ->and($first['paging'])->toMatchArray(['number' => 1, 'last' => 2, 'more' => false, 'from' => 1, 'to' => 25, 'total' => 30]);
 
-    $second = $this->actingAs($this->ada)->get($first['older'])->assertOk()->viewData('page')['props'];
+    foreach (['2', '99'] as $number) {
+        $second = $this->actingAs($this->ada)->get('/admin/inbox?page='.$number)->assertOk()->viewData('page')['props'];
 
-    expect($second['rows'])->toHaveCount(5)
-        ->and($second['older'])->toBeNull()
-        ->and($second['newer'])->toStartWith('/admin/inbox?before=');
+        expect($second['rows'])->toHaveCount(5)
+            ->and(array_intersect(array_column($second['rows'], 'id'), array_column($first['rows'], 'id')))->toBe([])
+            ->and($second['paging'])->toMatchArray(['number' => 2, 'last' => 2, 'from' => 26, 'to' => 30, 'total' => 30, 'older' => null]);
+    }
 });
 
 it('marks an item read and follows its link when it’s opened', function (): void {

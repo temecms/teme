@@ -28,8 +28,9 @@ import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import {
     Sheet,
-    SheetDescription,
     SheetBody,
+    SheetClose,
+    SheetDescription,
     SheetFooter,
     SheetHeader,
     SheetTitle,
@@ -194,13 +195,11 @@ function LanguageForm({
                         </FieldInline>
                     </SheetBody>
                     <SheetFooter>
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            onClick={onDone}
-                        >
-                            {__('Cancel')}
-                        </Button>
+                        <SheetClose asChild>
+                            <Button type="button" variant="neutral">
+                                {__('Cancel')}
+                            </Button>
+                        </SheetClose>
                         <Button
                             type="submit"
                             variant="primary"
@@ -646,6 +645,7 @@ export default function LanguagesSettings({
                 </div>
 
                 <Sheet
+                    guard
                     open={sheet !== null}
                     onOpenChange={(open) => !open && setSheet(null)}
                 >

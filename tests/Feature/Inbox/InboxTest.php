@@ -117,16 +117,18 @@ it('pages a person’s inbox newest first by keyset, and shows none of anyone el
     $inbox = app(InboxFor::class);
 
     $first = $inbox->page($this->ada, null, null, 2);
-    $second = $inbox->page($this->ada, $first['older'], null, 2);
-    $back = $inbox->page($this->ada, null, $second['newer'], 2);
-    $last = $inbox->page($this->ada, $second['older'], null, 2);
+    $second = $inbox->page($this->ada, $first['paging']['older'], null, 2);
+    $back = $inbox->page($this->ada, null, $second['paging']['newer'], 2);
+    $last = $inbox->page($this->ada, $second['paging']['older'], null, 2);
 
     expect(array_column($first['rows'], 'title'))->toBe(['Item 1', 'Item 2'])
-        ->and($first['newer'])->toBeNull()
+        ->and($first['paging']['newer'])->toBeNull()
         ->and(array_column($second['rows'], 'id'))->toBe([$ids[2], $ids[3]])
         ->and(array_column($back['rows'], 'title'))->toBe(['Item 1', 'Item 2'])
         ->and(array_column($last['rows'], 'title'))->toBe(['Item 5'])
-        ->and($last['older'])->toBeNull()
+        ->and($last['paging']['older'])->toBeNull()
+        ->and(array_column($inbox->page($this->ada, null, null, 2, '2')['rows'], 'id'))->toBe([$ids[2], $ids[3]])
+        ->and(array_column($inbox->latest($this->ada, 2), 'title'))->toBe(['Item 1', 'Item 2'])
         ->and($first['rows'][0])->toMatchArray(['text' => null, 'href' => null, 'read' => false, 'owner' => 'core']);
 });
 

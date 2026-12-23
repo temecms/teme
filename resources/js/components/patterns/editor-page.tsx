@@ -8,6 +8,7 @@ import type {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
     SheetHeader,
@@ -177,10 +178,7 @@ export function EditorPage({
             </div>
             {rail !== undefined && isMobile && !focus && (
                 <Sheet open={rail.open} onOpenChange={rail.onOpenChange}>
-                    <SheetContent
-                        className="w-full sm:max-w-(--sheet-w)"
-                        onCloseAutoFocus={rail.onSheetCloseAutoFocus}
-                    >
+                    <SheetContent onCloseAutoFocus={rail.onSheetCloseAutoFocus}>
                         <SheetHeader>
                             <SheetTitle>{rail.title}</SheetTitle>
                             <SheetDescription className="sr-only">
@@ -189,9 +187,9 @@ export function EditorPage({
                                 })}
                             </SheetDescription>
                         </SheetHeader>
-                        <ScrollArea className="flex-1">
+                        <SheetBody className="block px-0 pb-0 wrap-normal">
                             {rail.content}
-                        </ScrollArea>
+                        </SheetBody>
                     </SheetContent>
                 </Sheet>
             )}

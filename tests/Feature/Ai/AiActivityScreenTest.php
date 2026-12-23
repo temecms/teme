@@ -28,11 +28,7 @@ it('shows an administrator the record, the filters\' options and the month\'s fi
     ($this->screen)()->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('rows', 2)
         ->where('rows.0.id', $newest)
-        ->where('newer', null)
-        ->where('older', null)
-        ->where('from', 1)
-        ->where('to', 2)
-        ->where('total', null)
+        ->where('paging', ['number' => 1, 'last' => 1, 'more' => false, 'from' => 1, 'to' => 2, 'total' => 2, 'newer' => null, 'older' => null])
         ->where('filters', ['person' => null, 'task' => null, 'month' => null, 'plugin' => null, 'runs' => false])
         ->where('people.0.label', 'Ada Admin')
         ->where('tasks', fn ($tasks): bool => $tasks->contains(['value' => 'tidy', 'label' => 'Tidy']))
@@ -87,19 +83,26 @@ it('ignores a filter it can\'t read, and lists everything', function (string $ca
         ->has('rows', 1));
 })->with(['a person that isn\'t a number', 'a task that isn\'t a key', 'a month that doesn\'t exist', 'a month in words']);
 
-it('pages by the size the person chose, and the next page opens from the cursor (I-140)', function (): void {
+it('pages by the size the person chose, by number, and from a cursor past the cap (issue 1070)', function (): void {
     lscrPrefer($this->admin, ['lists.per_page' => 25]);
     actvFiller($this->editor, 30);
 
     $first = ($this->screen)()->assertOk();
-    $older = $first->viewData('page')['props']['older'];
+    $older = $first->viewData('page')['props']['paging']['older'];
 
-    $first->assertInertia(fn (Assert $page) => $page->has('rows', 25)->where('newer', null));
+    $first->assertInertia(fn (Assert $page) => $page->has('rows', 25)->where('paging.last', 2)->where('paging.total', 30));
 
     ($this->screen)(['after' => $older])->assertInertia(fn (Assert $page) => $page
         ->has('rows', 5)
-        ->where('older', null)
-        ->whereNot('newer', null));
+        ->where('paging.number', null)
+        ->where('paging.older', null)
+        ->whereNot('paging.newer', null));
+
+    ($this->screen)(['page' => 2])->assertInertia(fn (Assert $page) => $page
+        ->has('rows', 5)
+        ->where('paging.number', 2)
+        ->where('paging.from', 26)
+        ->where('paging.to', 30));
 });
 
 it('opens a request by its address, though the list is on another page', function (): void {

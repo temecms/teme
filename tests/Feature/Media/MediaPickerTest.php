@@ -23,7 +23,10 @@ it('offers ready images, newest first, with their thumbnails, to anyone who writ
     mediaUpload($this->author, mediaPdf(), 'report.pdf');
     $contributor = User::factory()->create()->assignRole('contributor');
 
-    $rows = $this->actingAs($contributor)->getJson(route('media.picker', ['kinds' => ['image']]))->assertOk()->json('rows');
+    $found = $this->actingAs($contributor)->getJson(route('media.picker', ['kinds' => ['image']]))->assertOk();
+    // How many there are, for the count beside Load more (issue 1350); a later page keeps the first one's.
+    $found->assertJsonPath('total', 2);
+    $rows = $found->json('rows');
 
     expect(array_column($rows, 'id'))->toBe([$newer->id, $older->id])
         ->and($rows[0]['thumbUrl'])->toContain('/storage/');
