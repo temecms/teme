@@ -1533,114 +1533,110 @@ export default function ContentEdit(page: ContentEditPage) {
                           })
                 }
             />
-            <FieldSpots.Provider value={fieldSpots}>
-                <EditorPage
-                    around={(frame) => (
-                        <RailScope value={rail}>
-                            <AssistantProvider
-                                contentId={session.id}
-                                editor={editor}
-                                saving={assistantSaving}
-                                ai={ai}
-                                onOpen={openAssistant}
-                            >
-                                <CardEnvironmentContext value={environment}>
-                                    {frame}
-                                </CardEnvironmentContext>
-                            </AssistantProvider>
-                        </RailScope>
-                    )}
-                    focus={focus}
-                    header={
-                        <EditorHeader
-                            place={
-                                themeRegion !== null
-                                    ? {
-                                          label: __('Regions'),
-                                          href: regionsIndex().url,
-                                          type: null,
-                                          current: session.id,
-                                      }
-                                    : {
-                                          label: type?.plural ?? __('Content'),
-                                          href: type
-                                              ? contentIndex({
-                                                    type: type.segment,
-                                                }).url
-                                              : '/admin',
-                                          type: session.type,
-                                          current: session.id,
-                                      }
+            <EditorPage
+                around={(frame) => (
+                    <RailScope value={rail}>
+                        <AssistantProvider
+                            contentId={session.id}
+                            editor={editor}
+                            saving={assistantSaving}
+                            ai={ai}
+                            onOpen={openAssistant}
+                        >
+                            <CardEnvironmentContext value={environment}>
+                                {frame}
+                            </CardEnvironmentContext>
+                        </AssistantProvider>
+                    </RailScope>
+                )}
+                focus={focus}
+                header={
+                    <EditorHeader
+                        place={
+                            themeRegion !== null
+                                ? {
+                                      label: __('Regions'),
+                                      href: regionsIndex().url,
+                                      type: null,
+                                      current: session.id,
+                                  }
+                                : {
+                                      label: type?.plural ?? __('Content'),
+                                      href: type
+                                          ? contentIndex({
+                                                type: type.segment,
+                                            }).url
+                                          : '/admin',
+                                      type: session.type,
+                                      current: session.id,
+                                  }
+                        }
+                        title={themeRegion !== null ? themeRegion.label : title}
+                        region={themeRegion !== null}
+                        railLabel={railTitle}
+                        statusChip={
+                            <>
+                                {status === 'draft' && stages !== null ? (
+                                    <StageChip
+                                        stages={stages}
+                                        onMove={(stage) =>
+                                            void moveToStage(stage)
+                                        }
+                                    />
+                                ) : (
+                                    <StatusChip
+                                        status={status}
+                                        review={review}
+                                        schedule={schedule}
+                                        unpublishedChanges={unpublished}
+                                        visibility={visibility}
+                                    />
+                                )}
+                                <LanguageChip session={session} />
+                            </>
+                        }
+                        saveState={
+                            <SaveState
+                                state={saving.state}
+                                pending={saving.pending}
+                                savedAt={saving.savedAt}
+                                failure={saving.failure}
+                            />
+                        }
+                        presence={<PresenceLine people={saving.otherEditors} />}
+                        activePane={pane?.id ?? null}
+                        onTogglePane={(id) => {
+                            if (pane?.id === id) {
+                                closePane(id);
+                            } else {
+                                openTool(id);
                             }
-                            title={
-                                themeRegion !== null ? themeRegion.label : title
-                            }
-                            region={themeRegion !== null}
-                            railLabel={railTitle}
-                            statusChip={
-                                <>
-                                    {status === 'draft' && stages !== null ? (
-                                        <StageChip
-                                            stages={stages}
-                                            onMove={(stage) =>
-                                                void moveToStage(stage)
-                                            }
-                                        />
-                                    ) : (
-                                        <StatusChip
-                                            status={status}
-                                            review={review}
-                                            schedule={schedule}
-                                            unpublishedChanges={unpublished}
-                                            visibility={visibility}
-                                        />
-                                    )}
-                                    <LanguageChip session={session} />
-                                </>
-                            }
-                            saveState={
-                                <SaveState
-                                    state={saving.state}
-                                    pending={saving.pending}
-                                    savedAt={saving.savedAt}
-                                    failure={saving.failure}
-                                />
-                            }
-                            presence={
-                                <PresenceLine people={saving.otherEditors} />
-                            }
-                            activePane={pane?.id ?? null}
-                            onTogglePane={(id) => {
-                                if (pane?.id === id) {
-                                    closePane(id);
-                                } else {
-                                    openTool(id);
-                                }
-                            }}
-                            railOpen={railOpen}
-                            onToggleRail={() => setRailOpen((open) => !open)}
-                            focus={focus}
-                            onToggleFocus={() => setFocus((on) => !on)}
-                            assistant={ai !== null}
-                            panes={panes}
-                            pluginTools={panelTools}
-                            // A preview shows a page, which a theme region never is.
-                            canShare={session.can.edit && themeRegion === null}
-                        />
-                    }
-                    rail={{
-                        title: railTitle,
-                        noun: themeRegion !== null ? 'region' : noun,
-                        open: railOpen,
-                        onOpenChange: setRailOpen,
-                        onSheetCloseAutoFocus: (event) => {
-                            if (searchAfterSheet.current) {
-                                searchAfterSheet.current = false;
-                                event.preventDefault();
-                                showSearch();
-                            }
-                        },
-                        content: (
+                        }}
+                        railOpen={railOpen}
+                        onToggleRail={() => setRailOpen((open) => !open)}
+                        focus={focus}
+                        onToggleFocus={() => setFocus((on) => !on)}
+                        assistant={ai !== null}
+                        panes={panes}
+                        pluginTools={panelTools}
+                        // A preview shows a page, which a theme region never is.
+                        canShare={session.can.edit && themeRegion === null}
+                    />
+                }
+                rail={{
+                    title: railTitle,
+                    noun: themeRegion !== null ? 'region' : noun,
+                    open: railOpen,
+                    onOpenChange: setRailOpen,
+                    onSheetCloseAutoFocus: (event) => {
+                        if (searchAfterSheet.current) {
+                            searchAfterSheet.current = false;
+                            event.preventDefault();
+                            showSearch();
+                        }
+                    },
+                    content: (
+                        <FieldSpots.Provider value={fieldSpots}>
                             <EditorRail
                                 session={session}
                                 editor={editor}
@@ -1755,161 +1751,156 @@ export default function ContentEdit(page: ContentEditPage) {
                                 noun={noun}
                                 addressPattern={addressPattern}
                             />
-                        ),
+                        </FieldSpots.Provider>
+                    ),
+                }}
+            >
+                <FieldControlContext.Provider
+                    value={{
+                        media,
+                        loading,
+                        addMedia,
+                        noun,
+                        siteTimezone: page.siteTimezone,
+                        entries: session.entries,
                     }}
                 >
-                    <FieldControlContext.Provider
-                        value={{
-                            media,
-                            loading,
-                            addMedia,
-                            noun,
-                            siteTimezone: page.siteTimezone,
-                            entries: session.entries,
-                        }}
+                    <div
+                        data-slot="editor-sheet"
+                        className="mx-auto grid w-full max-w-(--measure) grid-cols-1 gap-6"
                     >
-                        <div
-                            data-slot="editor-sheet"
-                            className="mx-auto grid w-full max-w-(--measure) grid-cols-1 gap-6"
-                        >
-                            {/* The page's one h1: an item's, for screen readers; a theme region's, drawn with what it takes (I-395). */}
-                            {themeRegion === null ? (
-                                <h1 className="sr-only">
-                                    {__('Edit: :title', {
-                                        title: shownTitle(title),
-                                    })}
-                                </h1>
-                            ) : (
-                                <PageHeader
-                                    title={__(
-                                        'Region: :label, used by :theme',
-                                        {
-                                            label: themeRegion.label,
-                                            theme: themeRegion.themeName,
-                                        },
-                                    )}
-                                    description={themeRegion.takes}
-                                />
-                            )}
-                            {themeRegion === null && (
-                                <div className="group relative grid grid-cols-1 gap-1">
-                                    <Label
-                                        htmlFor="editor-title"
-                                        className="text-caption text-ink-3 sr-only font-semibold uppercase group-focus-within:not-sr-only"
-                                    >
-                                        {__('Title')}
-                                    </Label>
-                                    <span
-                                        aria-hidden
-                                        className="bg-accent absolute inset-y-0 -start-(--focus-bar) w-0.5 opacity-0 group-focus-within:opacity-100"
-                                        style={FOCUS_BAR}
-                                    />
-                                    <Textarea
-                                        id="editor-title"
-                                        spellCheck={spellcheck}
-                                        aria-describedby="editor-title-error"
-                                        rows={1}
-                                        placeholder={__('Title')}
-                                        value={title}
-                                        onChange={(event) =>
-                                            setTitle(event.target.value)
-                                        }
-                                        className="text-display field-sizing-content resize-none overflow-hidden border-0 bg-transparent px-0 py-0 font-serif font-semibold text-balance focus-visible:outline-0"
-                                    />
-                                    <InputError id="editor-title-error" />
-                                </div>
-                            )}
-
-                            {excerpt && (
-                                <div className="group relative grid grid-cols-1 gap-1">
-                                    <Label
-                                        htmlFor="editor-excerpt"
-                                        className="text-caption text-ink-3 sr-only font-semibold uppercase group-focus-within:not-sr-only"
-                                    >
-                                        {excerpt.label}
-                                    </Label>
-                                    <span
-                                        aria-hidden
-                                        className="bg-accent absolute inset-y-0 -start-(--focus-bar) w-0.5 opacity-0 group-focus-within:opacity-100"
-                                        style={FOCUS_BAR}
-                                    />
-                                    <TextareaControl
-                                        field={excerpt}
-                                        value={values[excerpt.key]}
-                                        onChange={(next) =>
-                                            setValue(excerpt.key, next)
-                                        }
-                                        id="editor-excerpt"
-                                        spellCheck={spellcheck}
-                                        placeholder={__(
-                                            'Add an excerpt: one or two sentences that sell the story',
-                                        )}
-                                        className="text-lead text-ink-2 placeholder:text-ink-3 field-sizing-content w-full resize-none bg-transparent leading-normal outline-none focus-visible:outline-0"
-                                    />
-                                    <MetadataProposal
-                                        handle="excerpt"
-                                        label={excerpt.label}
-                                        metadata={metadata}
-                                    />
-                                </div>
-                            )}
-
-                            {featured && (
-                                <FeaturedImage
-                                    field={featured}
-                                    value={values[featured.key]}
-                                    onChange={(next) =>
-                                        setValue(featured.key, next)
-                                    }
-                                />
-                            )}
-
-                            <section
-                                aria-labelledby="editor-body-label"
-                                className="grid grid-cols-1"
-                            >
-                                <span
-                                    id="editor-body-label"
-                                    className="sr-only"
-                                >
-                                    {__('Body')}
-                                </span>
-                                <div data-slot="editor-body">
-                                    <ProseEditor
-                                        document={session.document}
-                                        cards={page.manifest.cards}
-                                        menuCards={menuCards}
-                                        menuPluginCards={menuPluginCards}
-                                        menuThemeCards={menuThemeCards}
-                                        contentType={session.type}
-                                        status={status}
-                                        permissions={session.can}
-                                        spellcheck={spellcheck}
-                                        smartQuotes={
-                                            preferences[
-                                                'editor.smart_quotes'
-                                            ] !== false
-                                        }
-                                        siteUrl={page.siteUrl}
-                                        onChange={(next) =>
-                                            setDocument(next as EditorDocument)
-                                        }
-                                        onEditor={setEditor}
-                                    />
-                                </div>
-                            </section>
-
-                            <DetailsSection
-                                key={storedVersion}
-                                fields={fields}
-                                values={values}
-                                onChange={setValue}
-                                errors={fieldErrors}
-                                noun={noun}
-                                plural={type?.plural ?? 'Items'}
+                        {/* The page's one h1: an item's, for screen readers; a theme region's, drawn with what it takes (I-395). */}
+                        {themeRegion === null ? (
+                            <h1 className="sr-only">
+                                {__('Edit: :title', {
+                                    title: shownTitle(title),
+                                })}
+                            </h1>
+                        ) : (
+                            <PageHeader
+                                title={__('Region: :label, used by :theme', {
+                                    label: themeRegion.label,
+                                    theme: themeRegion.themeName,
+                                })}
+                                description={themeRegion.takes}
                             />
-                        </div>
+                        )}
                         {themeRegion === null && (
+                            <div className="group relative grid grid-cols-1 gap-1">
+                                <Label
+                                    htmlFor="editor-title"
+                                    className="text-caption text-ink-3 sr-only font-semibold uppercase group-focus-within:not-sr-only"
+                                >
+                                    {__('Title')}
+                                </Label>
+                                <span
+                                    aria-hidden
+                                    className="bg-accent absolute inset-y-0 -start-(--focus-bar) w-0.5 opacity-0 group-focus-within:opacity-100"
+                                    style={FOCUS_BAR}
+                                />
+                                <Textarea
+                                    id="editor-title"
+                                    spellCheck={spellcheck}
+                                    aria-describedby="editor-title-error"
+                                    rows={1}
+                                    placeholder={__('Title')}
+                                    value={title}
+                                    onChange={(event) =>
+                                        setTitle(event.target.value)
+                                    }
+                                    className="text-display field-sizing-content resize-none overflow-hidden border-0 bg-transparent px-0 py-0 font-serif font-semibold text-balance focus-visible:outline-0"
+                                />
+                                <InputError id="editor-title-error" />
+                            </div>
+                        )}
+
+                        {excerpt && (
+                            <div className="group relative grid grid-cols-1 gap-1">
+                                <Label
+                                    htmlFor="editor-excerpt"
+                                    className="text-caption text-ink-3 sr-only font-semibold uppercase group-focus-within:not-sr-only"
+                                >
+                                    {excerpt.label}
+                                </Label>
+                                <span
+                                    aria-hidden
+                                    className="bg-accent absolute inset-y-0 -start-(--focus-bar) w-0.5 opacity-0 group-focus-within:opacity-100"
+                                    style={FOCUS_BAR}
+                                />
+                                <TextareaControl
+                                    field={excerpt}
+                                    value={values[excerpt.key]}
+                                    onChange={(next) =>
+                                        setValue(excerpt.key, next)
+                                    }
+                                    id="editor-excerpt"
+                                    spellCheck={spellcheck}
+                                    placeholder={__(
+                                        'Add an excerpt: one or two sentences that sell the story',
+                                    )}
+                                    className="text-lead text-ink-2 placeholder:text-ink-3 field-sizing-content w-full resize-none bg-transparent leading-normal outline-none focus-visible:outline-0"
+                                />
+                                <MetadataProposal
+                                    handle="excerpt"
+                                    label={excerpt.label}
+                                    metadata={metadata}
+                                />
+                            </div>
+                        )}
+
+                        {featured && (
+                            <FeaturedImage
+                                field={featured}
+                                value={values[featured.key]}
+                                onChange={(next) =>
+                                    setValue(featured.key, next)
+                                }
+                            />
+                        )}
+
+                        <section
+                            aria-labelledby="editor-body-label"
+                            className="grid grid-cols-1"
+                        >
+                            <span id="editor-body-label" className="sr-only">
+                                {__('Body')}
+                            </span>
+                            <div data-slot="editor-body">
+                                <ProseEditor
+                                    document={session.document}
+                                    cards={page.manifest.cards}
+                                    menuCards={menuCards}
+                                    menuPluginCards={menuPluginCards}
+                                    menuThemeCards={menuThemeCards}
+                                    contentType={session.type}
+                                    status={status}
+                                    permissions={session.can}
+                                    spellcheck={spellcheck}
+                                    smartQuotes={
+                                        preferences['editor.smart_quotes'] !==
+                                        false
+                                    }
+                                    siteUrl={page.siteUrl}
+                                    onChange={(next) =>
+                                        setDocument(next as EditorDocument)
+                                    }
+                                    onEditor={setEditor}
+                                />
+                            </div>
+                        </section>
+
+                        <DetailsSection
+                            key={storedVersion}
+                            fields={fields}
+                            values={values}
+                            onChange={setValue}
+                            errors={fieldErrors}
+                            noun={noun}
+                            plural={type?.plural ?? 'Items'}
+                        />
+                    </div>
+                    {themeRegion === null && (
+                        <FieldSpots.Provider value={fieldSpots}>
                             <SearchPanel
                                 fields={fields}
                                 values={values}
@@ -1935,36 +1926,36 @@ export default function ContentEdit(page: ContentEditPage) {
                                 pluginChecks={pluginChecks}
                                 onGoToPlugin={goToPlugin}
                             />
-                        )}
-                    </FieldControlContext.Provider>
-                    <PublishConfirmation
-                        confirming={confirming}
-                        title={title.trim() || __('Untitled')}
-                        noun={noun}
-                        siteTimezone={page.siteTimezone}
-                        checks={search.publishingChecks}
-                        busy={busy}
-                        onConfirm={confirm}
-                        onCancel={() => setConfirming(null)}
-                    />
-                    <StaleDialog
-                        stale={saving.stale}
-                        title={title}
-                        noun={themeRegion !== null ? 'region' : noun}
-                        document={body}
-                        // A second region row can't be made, so no new draft is offered.
-                        onSaveAsDraft={
-                            themeRegion === null ? saveAsDraft : undefined
-                        }
-                        onLeave={saving.release}
-                    />
-                    <LeaveDialog
-                        open={saving.asking}
-                        onStay={saving.stay}
-                        onLeave={saving.leave}
-                    />
-                </EditorPage>
-            </FieldSpots.Provider>
+                        </FieldSpots.Provider>
+                    )}
+                </FieldControlContext.Provider>
+                <PublishConfirmation
+                    confirming={confirming}
+                    title={title.trim() || __('Untitled')}
+                    noun={noun}
+                    siteTimezone={page.siteTimezone}
+                    checks={search.publishingChecks}
+                    busy={busy}
+                    onConfirm={confirm}
+                    onCancel={() => setConfirming(null)}
+                />
+                <StaleDialog
+                    stale={saving.stale}
+                    title={title}
+                    noun={themeRegion !== null ? 'region' : noun}
+                    document={body}
+                    // A second region row can't be made, so no new draft is offered.
+                    onSaveAsDraft={
+                        themeRegion === null ? saveAsDraft : undefined
+                    }
+                    onLeave={saving.release}
+                />
+                <LeaveDialog
+                    open={saving.asking}
+                    onStay={saving.stay}
+                    onLeave={saving.leave}
+                />
+            </EditorPage>
         </>
     );
 }
