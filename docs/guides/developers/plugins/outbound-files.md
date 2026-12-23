@@ -45,7 +45,7 @@ Next: [Feeds and the site](feeds-and-site.md), and the generated [contracts refe
 
 ## Asking several services at once
 
-`OutboundTogether::getTogether($urls, $headers, $timeoutSeconds)` sends one to eight `GET` requests at the same time, so the wait is about that of the slowest. A plugin granted `http` may ask for it. It gives back one entry per address, under the key you gave it: an `HttpAnswer`, or the `HostRefused`, `AnswerTooLarge` or `RequestFailed` that stopped it, as a value and not thrown. Each request keeps every rule of the outbound door.
+`OutboundTogether::getTogether($urls, $headers, $timeoutSeconds)` sends one to eight GET requests at the same time, so the wait is about that of the slowest. A plugin granted `http` may ask for it. It gives back one entry per address, under the key you gave it: an `HttpAnswer`, or the `HostRefused`, `AnswerTooLarge` or `RequestFailed` that stopped it, as a value and not thrown. Each request keeps every rule of the outbound door.
 
 ## Downloading a large file
 

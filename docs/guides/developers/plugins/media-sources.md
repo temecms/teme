@@ -50,10 +50,8 @@ The picker is shown only where images are wanted. A plugin that fails or answers
 A source can declare up to four `filters`. Teme draws each as a list beside the search box, and a choice takes effect at once:
 
 ```json
-"filters": [{
-  "id": "shape", "label": "Shape", "any": "Any shape",
-  "options": [{ "value": "wide", "label": "Wide" }]
-}]
+"contributes": { "mediaSources": [{ "id": "openverse", "label": "Openverse",
+  "filters": [{ "id": "shape", "label": "Shape", "any": "Any shape", "options": [{ "value": "wide", "label": "Wide" }] }] }] }
 ```
 
 `any` is the first choice, which narrows nothing. A filter has 1 to 20 options. The source then implements `FiltersMediaSource`, and Teme calls `searchFiltered($query, $page, $filters)` instead of `search()`. `$filters` holds the values chosen, by filter ID: only filters and values you declared, and none left at its first choice. A plugin that supports a Teme before 2.8 keeps `search()` working too.
