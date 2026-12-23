@@ -113,8 +113,8 @@ final class SecurityServiceProvider extends ServiceProvider
             section: 'security',
             ability: 'settings.security.manage',
             settings: [
-                Setting::number('password_min_length', 'Shortest password', 'The fewest characters a new password may have. 1 allows any length. Applies when a password is set, never at sign-in.', '0.1.0')
-                    ->default(1)->min(1)->max(64)->unit('characters')->required(),
+                Setting::number('password_min_length', 'Shortest password', 'Empty, any length is allowed, and a password under 8 characters needs a tick. Set a number to refuse anything shorter.', '0.1.0')
+                    ->default(0)->min(0)->max(64)->unit('characters')->example('No minimum'),
                 Setting::boolean('password_check_breached', 'Check new passwords against known leaks', 'Checks new passwords against Have I Been Pwned without sending the password. Turn off if your server can’t reach the internet.', '0.1.0')
                     ->default(true),
                 Setting::number('login_attempts_per_account_ip', 'For one account, from one IP address', 'Failed sign-ins allowed for one account from one IP address in 15 minutes.', '0.1.0')

@@ -17,6 +17,7 @@ namespace App\Domain\Users\Operations;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Notifications\PasswordChangedNotice;
 use App\Domain\Users\Operations\Input\ResetPasswordInput;
+use App\Domain\Users\Security\NewPassword;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Date;
@@ -24,7 +25,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Teme\Contracts\Operations\OperationInput;
 
 final class ResetPassword extends BaseOperation
@@ -44,7 +44,7 @@ final class ResetPassword extends BaseOperation
         /** @var ResetPasswordInput $input */
         Validator::make(
             ['password' => $input->password, 'password_confirmation' => $input->passwordConfirmation],
-            ['password' => ['required', 'string', Password::defaults(), 'confirmed']],
+            ['password' => NewPassword::rules($input->shortPasswordIsFine)],
         )->validate();
     }
 

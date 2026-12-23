@@ -19,13 +19,13 @@ use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Notifications\PasswordChangedNotice;
 use App\Domain\Users\Operations\Input\ChangePasswordInput;
+use App\Domain\Users\Security\NewPassword;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Validator as ValidatorInstance;
 use Teme\Contracts\Operations\OperationInput;
 
@@ -52,7 +52,7 @@ final class ChangePassword extends BaseOperation
             ],
             [
                 'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+                'password' => NewPassword::rules($input->shortPasswordIsFine),
             ],
         )->after(function (ValidatorInstance $validator) use ($user, $input): void {
             if (! Hash::check($input->currentPassword, $user->password)) {

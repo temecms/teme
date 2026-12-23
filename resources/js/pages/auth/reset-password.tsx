@@ -1,4 +1,5 @@
 import { Form } from '@/components/form';
+import { useState } from 'react';
 import { update } from '@/routes/password';
 import PasswordInput from '@/components/password-input';
 import { AuthPage } from '@/components/patterns/auth-page';
@@ -16,6 +17,7 @@ type Props = {
 
 export default function ResetPassword({ token, email, passwordRules }: Props) {
     const minimum = passwordMinimum(passwordRules);
+    const [tickMissing, setTickMissing] = useState(false);
 
     return (
         <AuthPage
@@ -65,6 +67,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 autoFocus
                                 passwordrules={passwordRules}
                                 minimum={minimum}
+                                onShort={setTickMissing}
                             />
                         </Field>
 
@@ -86,6 +89,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             variant="primary"
                             className="w-full"
                             loading={processing}
+                            disabled={tickMissing}
                             data-test="reset-password-button"
                         >
                             {__('Choose this password')}

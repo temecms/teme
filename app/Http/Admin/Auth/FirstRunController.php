@@ -92,6 +92,7 @@ final class FirstRunController extends Controller
                 email: $form['email'],
                 password: $form['password'],
                 passwordConfirmation: $form['password_confirmation'],
+                shortPasswordIsFine: $request->boolean('short_password'),
             ));
         } catch (AuthorizationException) {
             // Someone else finished first, or the code is wrong.

@@ -49,6 +49,7 @@ final class SecurityController extends Controller
             password: $request->string('password')->toString(),
             passwordConfirmation: $request->string('password_confirmation')->toString(),
             actorId: $actorId,
+            shortPasswordIsFine: $request->boolean('short_password'),
         ));
 
         // AuthenticateSession compares this session's password fingerprint

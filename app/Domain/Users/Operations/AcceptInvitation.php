@@ -16,13 +16,13 @@ use App\Domain\Security\SecurityEventType;
 use App\Domain\Security\SecurityLog;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Operations\Input\AcceptInvitationInput;
+use App\Domain\Users\Security\NewPassword;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\People\PersonJoined;
 
@@ -43,7 +43,7 @@ final class AcceptInvitation extends BaseOperation
         /** @var AcceptInvitationInput $input */
         Validator::make(
             ['password' => $input->password, 'password_confirmation' => $input->passwordConfirmation, 'name' => $input->name],
-            ['password' => ['required', 'string', Password::defaults(), 'confirmed'], 'name' => ['nullable', 'string', 'max:255']],
+            ['password' => NewPassword::rules($input->shortPasswordIsFine), 'name' => ['nullable', 'string', 'max:255']],
         )->validate();
     }
 

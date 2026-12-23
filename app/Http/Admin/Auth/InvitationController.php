@@ -49,6 +49,7 @@ final class InvitationController extends Controller
                 password: $request->string('password')->toString(),
                 passwordConfirmation: $request->string('password_confirmation')->toString(),
                 name: $request->filled('name') ? $request->string('name')->toString() : null,
+                shortPasswordIsFine: $request->boolean('short_password'),
             ));
         } catch (AuthorizationException) {
             throw ValidationException::withMessages([
