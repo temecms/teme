@@ -18,7 +18,9 @@ namespace App\Domain\Plugins\Doors;
 
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Contents\Operations\ChangeVisibility;
 use App\Domain\Contents\Operations\CreateDraft;
+use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
 use App\Domain\Contents\Operations\Input\LinkTranslationsInput;
@@ -35,6 +37,7 @@ use App\Domain\Contents\Operations\SubmitForReview;
 use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Contents\Operations\UpdateContentDetails;
 use App\Domain\Contents\PluginWrites;
+use App\Domain\Contents\Visibility;
 use App\Domain\Fields\BuiltInFields;
 use App\Domain\Fields\FieldRegistry;
 use App\Domain\Hooks\Payloads;
@@ -68,14 +71,19 @@ final readonly class PluginContentWriter implements ContentWriter
         $this->person($actingPersonId);
 
         $credits = self::creditKeys($item->credits);
+        $fields = $this->fields($item->type, $item->fields, $item->featuredImage);
+
+        if ($item->own !== []) {
+            $fields = $this->own($item->type, $item->own, $fields);
+        }
 
         try {
-            $content = DB::transaction(function () use ($item, $actingPersonId, $credits) {
+            $content = DB::transaction(function () use ($item, $actingPersonId, $credits, $fields) {
                 $content = app(CreateDraft::class)->execute(new CreateDraftInput(
                     type: $item->type,
                     title: $item->title,
                     document: $item->body,
-                    fields: $this->fields($item->type, $item->fields, $item->featuredImage),
+                    fields: $fields,
                     actorId: $actingPersonId,
                     terms: $this->terms($item->terms, $actingPersonId),
                     language: $item->language,
@@ -86,6 +94,10 @@ final readonly class PluginContentWriter implements ContentWriter
 
                 if ($item->translationOf !== null) {
                     $this->link([$item->translationOf, (string) $content->id], $actingPersonId);
+                }
+
+                if ($item->private) {
+                    $this->visibility($content, true, $actingPersonId);
                 }
 
                 if ($item->intoReview) {
@@ -99,7 +111,7 @@ final readonly class PluginContentWriter implements ContentWriter
                 return $content->refresh();
             });
         } catch (Throwable $failure) {
-            $this->refuse($failure);
+            $this->refuse($failure, $item->type);
         }
 
         return Payloads::item($content);
@@ -142,9 +154,10 @@ final readonly class PluginContentWriter implements ContentWriter
 
         try {
             $content = DB::transaction(function () use ($content, $revision, $changes, $title, $body, $fields, $actingPersonId, $credits) {
+                $kept = array_map(strval(...), (array) $revision->terms);
                 $terms = $changes->terms === null
-                    ? array_map('strval', (array) $revision->terms)
-                    : $this->terms($changes->terms, $actingPersonId);
+                    ? $kept
+                    : [...$this->outside(array_map(strval(...), array_keys($changes->terms)), $kept), ...$this->terms($changes->terms, $actingPersonId)];
 
                 $saved = app(SaveDraft::class)->execute(new SaveDraftInput(
                     contentId: (string) $content->id,
@@ -159,13 +172,41 @@ final readonly class PluginContentWriter implements ContentWriter
 
                 $this->details((string) $saved->id, $changes->slug, $credits, $actingPersonId);
 
+                if ($changes->private !== null) {
+                    $this->visibility($saved->refresh(), $changes->private, $actingPersonId);
+                }
+
                 return $saved->refresh();
             });
+        } catch (Throwable $failure) {
+            $this->refuse($failure, (string) $content->type);
+        }
+
+        return Payloads::item($content);
+    }
+
+    public function submitForReview(ItemRef $item, string $actingPersonId): ItemRef
+    {
+        ReadingWindow::refuseWrites();
+
+        $this->person($actingPersonId);
+        $content = Content::query()->find($item->id);
+
+        if ($content === null || $content->working_revision_id === null) {
+            throw new WriteRefused(__('That item does not exist.'));
+        }
+
+        try {
+            app(SubmitForReview::class)->execute(new SubmitForReviewInput(
+                contentId: (string) $content->id,
+                revisionId: (string) $content->working_revision_id,
+                actorId: $actingPersonId,
+            ));
         } catch (Throwable $failure) {
             $this->refuse($failure);
         }
 
-        return Payloads::item($content);
+        return Payloads::item($content->refresh());
     }
 
     public function linkTranslations(array $itemIds, string $actingPersonId): void
@@ -276,6 +317,39 @@ final readonly class PluginContentWriter implements ContentWriter
     }
 
     /**
+     * Makes the item private, or a private one public again, through
+     * ChangeVisibility; one behind a password is left, since nothing asked
+     * for its password to go.
+     */
+    private function visibility(Content $content, bool $private, string $actingPersonId): void
+    {
+        $wanted = match (true) {
+            $private => Visibility::Private,
+            $content->visibility === Visibility::Private => Visibility::Public,
+            default => $content->visibility,
+        };
+
+        if ($wanted !== $content->visibility) {
+            app(ChangeVisibility::class)->execute(new ChangeVisibilityInput((string) $content->id, $wanted->value, null, $actingPersonId));
+        }
+    }
+
+    /**
+     * The terms that belong to none of these taxonomies, in their order.
+     *
+     * @param  list<string>  $taxonomies
+     * @param  list<string>  $termIds
+     *
+     * @return list<string>
+     */
+    private function outside(array $taxonomies, array $termIds): array
+    {
+        $inside = Term::query()->whereIn('id', $termIds)->whereIn('taxonomy', $taxonomies)->pluck('id')->map(strval(...))->all();
+
+        return array_values(array_diff($termIds, $inside));
+    }
+
+    /**
      * Joins these items, the first named first, into one translation group
      * through LinkTranslations.
      *
@@ -302,7 +376,7 @@ final readonly class PluginContentWriter implements ContentWriter
 
         foreach ($accountIds as $id) {
             if (preg_match('/^[1-9][0-9]{0,18}$/', $id) !== 1) {
-                throw new WriteRefused(__('A credit names an account by its ID.'));
+                self::refuseValue('credits', __('A credit names an account by its ID.'));
             }
 
             $keys[] = 'user:'.$id;
@@ -328,13 +402,13 @@ final readonly class PluginContentWriter implements ContentWriter
      *
      * @return array<string, mixed>
      */
-    private function fields(string $type, array $byHandle, ?MediaRef $featuredImage, array $current = []): array
+    private function fields(string $type, array $byHandle, MediaRef|string|null $featuredImage, array $current = []): array
     {
         $fields = $current === [] ? self::keysFor($type, $byHandle) : [...$current, ...self::keysFor($type, $byHandle)];
 
         if ($featuredImage !== null) {
             $fields[BuiltInFields::FEATURED_IMAGE] = [
-                'id' => $featuredImage->id,
+                'id' => $featuredImage instanceof MediaRef ? $featuredImage->id : $featuredImage,
                 'alt' => null,
                 'decorative' => false,
             ];
@@ -360,11 +434,11 @@ final readonly class PluginContentWriter implements ContentWriter
         $key = SeoDeclarations::fieldsKey($this->code);
 
         if (! array_key_exists($key, app(PluginSearchFields::class)->for($type))) {
-            throw new WriteRefused(__('This plugin keeps no values of its own on a :type.', ['type' => $type]));
+            self::refuseValue('own', __('This plugin keeps no values of its own on a :type.', ['type' => $type]));
         }
 
         if ($own !== [] && array_is_list($own)) {
-            throw new WriteRefused(__('The plugin’s own values must be given by their field keys.'));
+            self::refuseValue('own', __('The plugin’s own values must be given by their field keys.'));
         }
 
         $values = PluginSearchFields::valuesOf($this->code, $fields);
@@ -429,7 +503,7 @@ final readonly class PluginContentWriter implements ContentWriter
 
         foreach ($byHandle as $handle => $value) {
             if (! isset($map[$handle])) {
-                throw new WriteRefused(__('These fields do not exist on a :type: :keys', [
+                self::refuseValue('fields.'.$handle, __('These fields do not exist on a :type: :keys', [
                     'type' => $type,
                     'keys' => (string) $handle,
                 ]));
@@ -456,7 +530,7 @@ final readonly class PluginContentWriter implements ContentWriter
         foreach ($byTaxonomy as $taxonomy => $labels) {
             foreach ($labels as $label) {
                 if ($label === '') {
-                    throw new WriteRefused(__('Terms must be listed by taxonomy as slugs or names.'));
+                    self::refuseValue('terms', __('Terms must be listed by taxonomy as slugs or names.'));
                 }
 
                 $id = Term::query()->where('taxonomy', $taxonomy)->where('slug', $label)->value('id')
@@ -487,9 +561,23 @@ final readonly class PluginContentWriter implements ContentWriter
     }
 
     /**
+     * A refusal about one value, named as NewItem and ItemChanges name it.
+     *
      * @throws WriteRefused
      */
-    private function refuse(Throwable $failure): never
+    private static function refuseValue(string $key, string $message): never
+    {
+        throw new WriteRefused($message, key: $key, reason: $message);
+    }
+
+    /**
+     * An Operation's refusal as the plugin hears it. One about a value names
+     * it as NewItem and ItemChanges do: `slug`, `title`, `terms`, and a field
+     * by its handle, as `fields.meta_description`.
+     *
+     * @throws WriteRefused
+     */
+    private function refuse(Throwable $failure, ?string $type = null): never
     {
         if ($failure instanceof WriteRefused) {
             throw $failure;
@@ -501,10 +589,41 @@ final readonly class PluginContentWriter implements ContentWriter
 
         if ($failure instanceof ValidationException) {
             $first = collect($failure->errors())->flatten()->first();
+            $message = is_string($first) && $first !== '' ? $first : __('The change was refused.');
+            $key = $this->named((string) array_key_first($failure->errors()), $type);
 
-            throw new WriteRefused(is_string($first) && $first !== '' ? $first : __('The change was refused.'), previous: $failure);
+            throw new WriteRefused($message, previous: $failure, key: $key, reason: $key === null ? '' : $message);
         }
 
         throw $failure;
+    }
+
+    /**
+     * The value an Operation's error is about, as the plugin gave it, or
+     * null when it is about none of them.
+     */
+    private function named(string $key, ?string $type): ?string
+    {
+        // A field's error is keyed by its stored key, alone or under `fields.`.
+        $parts = explode('.', $key);
+        $field = $parts[0] === 'fields' ? $parts[1] ?? '' : $parts[0];
+
+        if ($field === SeoDeclarations::fieldsKey($this->code)) {
+            return 'own';
+        }
+
+        foreach ($type === null ? [] : app(FieldRegistry::class)->forType($type) as $known) {
+            if ($known->key === $field) {
+                return 'fields.'.$known->handle;
+            }
+        }
+
+        return match ($parts[0]) {
+            'document' => 'body',
+            'people' => 'credits',
+            'visibility' => 'private',
+            'fields', 'type', 'title', 'slug', 'language', 'terms' => $parts[0],
+            default => null,
+        };
     }
 }

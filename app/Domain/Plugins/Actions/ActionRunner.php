@@ -79,8 +79,8 @@ final readonly class ActionRunner
             return ActionAnswer::refused(__(':plugin isn’t installed or is turned off.', ['plugin' => $plugin]));
         }
 
-        if (! array_key_exists($receiver->name, Dependencies::required($callerManifest))) {
-            return ActionAnswer::refused(__('It doesn’t list :plugin under requires.plugins.', ['plugin' => $receiver->name]));
+        if (! Dependencies::names($callerManifest, $receiver->name, $manifest->version())) {
+            return ActionAnswer::refused(__('It doesn’t list this version of :plugin under requires.plugins or worksWith.', ['plugin' => $receiver->name]));
         }
 
         $declared = DeclaredActions::find($manifest, $action);

@@ -71,6 +71,14 @@ curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/me
 curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/taxonomies/category/terms
 ```
 
+### Languages
+
+`GET /languages` answers the site's languages, the default first, each with its `tag`, `name`, `native_name`, and whether it is the `default`, `shown` to readers and written `right_to_left`. It needs `site.read`.
+
+```sh
+curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/languages
+```
+
 ### People
 
 `GET /people` answers the people an item can be credited to, each with an ID, a name and a slug. It needs `site.read`.

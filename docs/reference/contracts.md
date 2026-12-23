@@ -711,6 +711,7 @@ How a plugin granted content.write creates and changes items, publishes and sche
 - `publish(ItemRef $item, string $actingPersonId): ItemRef` — Publishes the item's latest revision now. Since 1.0.0.
 - `unpublish(ItemRef $item, string $actingPersonId): ItemRef` — Takes a published item back to a draft: it leaves the public site and its address answers no more, and its revisions stay. Since 1.3.0.
 - `schedule(ItemRef $item, DateTimeImmutable $at, string $actingPersonId): ItemRef` — Schedules the item's latest revision. Since 1.0.0.
+- `submitForReview(ItemRef $item, string $actingPersonId): ItemRef` — Puts the item's latest revision in review, as a person submitting it would. Since next.
 - `linkTranslations(array $itemIds, string $actingPersonId): void` — Links existing items as language versions of one another: every version each already has joins one group. Since 1.0.0.
 
 ### FeaturedImage
@@ -783,7 +784,7 @@ A published public item's card for a plugin granted content.read, given beside C
 
 What a plugin asks ContentWriter::change() to save on an item's draft. Each null field leaves that part as it is.
 
-- `__construct(?string $title = null, ?array $body = null, ?array $fields = null, ?array $terms = null, ?MediaRef $featuredImage = null, ?string $slug = null, ?array $credits = null, ?array $own = null)`. Since 1.0.0.
+- `__construct(?string $title = null, ?array $body = null, ?array $fields = null, ?array $terms = null, MediaRef|string|null $featuredImage = null, ?string $slug = null, ?array $credits = null, ?array $own = null, ?bool $private = null)`. Since 1.0.0.
 
 ### ItemPage
 
@@ -815,7 +816,7 @@ A content item as a hook tells of it: plain values read after the change was sav
 
 One item's working revision: its parts by handle and slug, never a model. The owner's account ID is always on a draft read under content.read; the owner's display name is only filled when the plugin was also granted people.read. Never an email, role or any other detail about them.
 
-- `__construct(ItemRef $item, string $revisionId, string $slug, array $body, array $fields, array $terms, array $credits, array $translations, ?DateTimeImmutable $scheduledFor = null, ?string $ownerId = null, ?string $ownerName = null, array $own = [])`. Since 1.0.0.
+- `__construct(ItemRef $item, string $revisionId, string $slug, array $body, array $fields, array $terms, array $credits, array $translations, ?DateTimeImmutable $scheduledFor = null, ?string $ownerId = null, ?string $ownerName = null, array $own = [], string $visibility = 'public')`. Since 1.0.0.
 
 ### LinkAttributes
 
@@ -833,7 +834,7 @@ What a plugin asks Teme to write on one link an article draws: rel values from a
 
 What a plugin asks ContentWriter::create() to make: a draft of this type with this title, body, fields and terms, and when given its slug, the people it credits and the item it is a translation of.
 
-- `__construct(string $type, string $title, array $body, array $fields = [], array $terms = [], ?MediaRef $featuredImage = null, ?string $language = null, ?string $slug = null, ?string $translationOf = null, array $credits = [], bool $intoReview = false)`. Since 1.0.0.
+- `__construct(string $type, string $title, array $body, array $fields = [], array $terms = [], MediaRef|string|null $featuredImage = null, ?string $language = null, ?string $slug = null, ?string $translationOf = null, array $credits = [], bool $intoReview = false, array $own = [], bool $private = false)`. Since 1.0.0.
 
 ### OutboundLink
 
@@ -2739,14 +2740,24 @@ Where settings groups are declared.
 
 `Teme\Contracts\Site\SiteInfo`, interface. Since 1.0.0.
 
-The site's public facts, offered to every plugin with no capability: its address, name, language, home page, main feeds and time zone, the same in a request, a queued job and the console.
+The site's public facts, offered to every plugin with no capability: its address, name, languages, home page, main feeds and time zone, the same in a request, a queued job and the console.
 
 - `address(): string` — The site's address, absolute, with no trailing slash. Since 1.0.0.
 - `name(): string` — The site's name (Settings › General). Since 1.0.0.
 - `language(): string` — The site's default language as a BCP 47 tag. Since 1.0.0.
+- `languages(): array` — Every language of the site, the default first. Since next.
+- `editAddress(string $itemId): string` — The address in the admin where an item is edited, absolute. Since next.
 - `home(): string` — The home page's address, absolute. Since 1.0.0.
 - `feeds(): array` — The main feed's address for each site language, absolute, the default language's first. Since 1.0.0.
 - `timeZone(): string` — The site's time zone (Settings › General), an IANA name such as Africa/Lagos. Since 1.9.0.
+
+### SiteLanguage
+
+`Teme\Contracts\Site\SiteLanguage`, class. Since next.
+
+One of the site's languages, as SiteInfo lists them.
+
+- `__construct(string $tag, string $name, string $nativeName, bool $default, bool $shown, bool $rightToLeft)`. Since next.
 
 ## Teme\Contracts\Sitemaps
 

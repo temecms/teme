@@ -35,6 +35,7 @@ use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoDeclarations;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Plugins\Tools\DeclaredTool;
 use App\Domain\PublicRoutes\RootFile;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
@@ -128,7 +129,7 @@ final class EnablePluginCommand extends Command
                 Capability::ImportWordPress->value => __('Receive the data it declares from the WordPress site you import'),
                 Capability::Http->value => $fromSettings !== [] ? $http : PluginWords::capability(Capability::Http->value, $hosts, downloadBytes: DeclaredDownloads::declared($manifest)),
                 Capability::Ai->value => PluginWords::capability($capability, aiTasks: array_map(fn (DeclaredAiTask $task): string => $task->label, $aiTasks)),
-                default => $capability,
+                default => PluginWords::capability($capability, $hosts, tools: $manifest === null ? 0 : count(DeclaredTool::all($manifest))),
             });
 
             if ($capability === Capability::Ai->value) {

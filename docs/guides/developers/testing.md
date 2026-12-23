@@ -42,6 +42,7 @@ If you keep a base test case of your own, use the `InteractsWithTeme` trait in i
 | `->disable($person)` | Disables it. |
 | `->changeSettings([...])` | Saves its settings, secrets included, as the person who enabled it; `changeSettings('general', [...])` saves another group. |
 | `->runJob('key', [...])` | Queues one of its jobs and answers the run: its `state` and `message`. |
+| `->tool('id', [...], as: $person)` | Runs one of its management API tools as a key would, previewing it first when it changes things. Answers the `summary`, the `output` and the `changes` the preview named; or, when it was refused, `refused` with the kind and `errors` by field. |
 | `->runSchedules($moment)` | One pass of the schedules at that moment, now when you give none; answers how many jobs it queued. |
 | `draft('Title')`, `publish('Title')` | A draft, or a published item, written as an editor; each answers an `ItemRef`, as hooks carry it. `publish()` takes `options:` for a richer item: `author`, `category`, `tags`, `body`, `headings`, `image` (`true` draws a picture, or give a file's path), `excerpt`, `sticky`, `at` and `comments`. |
 | `unpublish($item)`, `trash($item)` | Takes an item back to a draft, or to the trash. |

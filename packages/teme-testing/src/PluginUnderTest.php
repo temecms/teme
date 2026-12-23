@@ -166,6 +166,22 @@ final class PluginUnderTest
     }
 
     /**
+     * Runs one of the plugin's tools as a key of the management API would,
+     * acting as this person, or as whoever enabled the plugin: a tool that
+     * changes things is previewed first and run with the token that gives.
+     * Returns the preview's summary and changes, and the run's summary and
+     * output; or, when the tool refused, the refusal's kind and sentence.
+     *
+     * @param  array<string, mixed>  $input
+     *
+     * @since next
+     */
+    public function tool(string $id, array $input = [], ?Person $as = null): ToolRun
+    {
+        return ToolRun::of($this->code, $id, $input, $this->actingPerson($as));
+    }
+
+    /**
      * One of the plugin's editor panels by its declared id, read through the
      * editor's own panel reader.
      *

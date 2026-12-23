@@ -72,6 +72,7 @@ final readonly class ItemSnapshots
             $ownerId,
             $ownerName,
             $ownCode === null ? [] : PluginSearchFields::valuesOf($ownCode, $fields),
+            $content->visibility->value,
         );
     }
 

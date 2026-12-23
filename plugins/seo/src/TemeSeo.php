@@ -35,6 +35,9 @@ use Teme\Contracts\Jobs\JobHandler;
 use Teme\Contracts\Jobs\PluginHasJobs;
 use Teme\Contracts\Lists\HasListColumns;
 use Teme\Contracts\Lists\ListColumn;
+use Teme\Contracts\Plugins\ActionAnswer;
+use Teme\Contracts\Plugins\ActionRequest;
+use Teme\Contracts\Plugins\HandlesActions;
 use Teme\Contracts\Plugins\Plugin;
 use Teme\Contracts\Settings\OffersSettingChoices;
 use Teme\Contracts\Settings\SecretReader;
@@ -45,6 +48,7 @@ use Teme\Contracts\Sitemaps\SitemapChoice;
 use Teme\Contracts\Sitemaps\SitemapPart;
 use Teme\Contracts\Sitemaps\SitemapParts;
 use Teme\Contracts\Sitemaps\SitemapPartsReader;
+use Teme\Seo\Actions\SetKeyword;
 use Teme\Seo\Ai\AskAiForLinks;
 use Teme\Seo\Ai\RewriteForKeyphrase;
 use Teme\Seo\Area\SeoArea;
@@ -64,7 +68,7 @@ use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Storage\SearchFigures;
 use Teme\Seo\Storage\SuggestionStore;
 
-final class TemeSeo implements ChoosesSitemapParts, HasEditorChecks, HasEditorPanels, HasListColumns, HasPluginArea, OffersSettingChoices, Plugin, PluginHasJobs
+final class TemeSeo implements ChoosesSitemapParts, HandlesActions, HasEditorChecks, HasEditorPanels, HasListColumns, HasPluginArea, OffersSettingChoices, Plugin, PluginHasJobs
 {
     /** The plugin's settings group. */
     public const string SETTINGS = 'plugin.seo';
@@ -139,6 +143,16 @@ final class TemeSeo implements ChoosesSitemapParts, HasEditorChecks, HasEditorPa
     public function checkItem(CheckedItem $item): array
     {
         return (new KeywordChecks($this->index))->check($item);
+    }
+
+    /**
+     * Does what another plugin asks: set an item's target keyword.
+     */
+    public function handle(ActionRequest $request): ActionAnswer
+    {
+        return $request->action === SetKeyword::NAME
+            ? (new SetKeyword($this->reader, $this->writer))->handle($request)
+            : ActionAnswer::refused(__('Teme SEO doesn’t offer that.'));
     }
 
     /**

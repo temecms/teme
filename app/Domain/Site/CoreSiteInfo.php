@@ -19,6 +19,7 @@ use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Languages\SiteLanguages;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Site\SiteLanguage;
 
 final readonly class CoreSiteInfo implements SiteInfo
 {
@@ -40,6 +41,31 @@ final readonly class CoreSiteInfo implements SiteInfo
     public function language(): string
     {
         return $this->languages->defaultTag();
+    }
+
+    /**
+     * Returns every language of the site, the default first.
+     *
+     * @return list<SiteLanguage>
+     */
+    public function languages(): array
+    {
+        $shown = $this->languages->shown();
+        $default = $this->languages->defaultTag();
+
+        return array_map(fn (string $tag): SiteLanguage => new SiteLanguage(
+            $tag,
+            $this->languages->label($tag),
+            $this->languages->native($tag),
+            $tag === $default,
+            in_array($tag, $shown, true),
+            $this->languages->direction($tag) === 'rtl',
+        ), $this->languages->all());
+    }
+
+    public function editAddress(string $itemId): string
+    {
+        return $this->address().route('content.edit', ['content' => $itemId], false);
     }
 
     public function home(): string

@@ -38,6 +38,7 @@ curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/me
 |---|---|---|
 | `GET /me` | none | Answers the key's ID, name and abilities, the person it acts as, and the site's name and address |
 | `GET /taxonomies/{taxonomy}/terms` | `site.read` | Answers the taxonomy's terms, each with its ID, name, slug and parent |
+| `GET /languages` | `site.read` | Answers the site's languages, the default first, each with its tag, its name in English and in itself, and whether it is the default, shown to readers and written right to left. From the next release |
 | `GET /people` | `site.read` | Answers the people an item can be credited to, each with an ID, a name and a slug |
 | `POST /media` | `media.write` | Uploads a file, as multipart form data in `file`, or as the whole body with a `Content-Disposition` header naming it |
 | `PATCH /media/{id}` | `media.write` | Changes a media item's `title`, `alt`, `caption` or `credit` |

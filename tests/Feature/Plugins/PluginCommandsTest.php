@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Plugins\PluginWords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Plugins\Capability;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
@@ -62,6 +64,17 @@ it('enables a plugin from the console only with --agree, saying first what it as
         ->and($record->consented_by)->toBeNull()
         ->and($record->consent)->toEqualCanonicalizing(['capabilities' => ['content.read', 'http'], 'hosts' => ['api.example.com'], 'hooks' => ['ContentPublished'], 'routes' => []])
         ->and(DB::table('security_events')->where('type', 'plugin.enabled')->whereNull('user_id')->count())->toBe(1);
+});
+
+it('says every capability in words, never by its code name (issue 1297)', function (): void {
+    PluginFixtures::use('toolbox');
+
+    expect(Artisan::call('teme:plugins:enable', ['name' => 'tests/toolbox']))->toBe(1)
+        ->and(Artisan::output())->toContain('Offer 4 tools that can be run from the management API');
+
+    foreach (Capability::cases() as $capability) {
+        expect(PluginWords::capability($capability->value, ['example.com'], tools: 1))->not->toBe($capability->value);
+    }
 });
 
 it('refuses from the console a plugin that can’t be used, in its own words', function (): void {
