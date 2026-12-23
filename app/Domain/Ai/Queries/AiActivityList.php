@@ -2,7 +2,7 @@
 
 /**
  * Tools › AI activity's list (I-1307): a page of AI requests at a time, newest
- * first, by keyset, narrowed by person, task, month and plugin, each as the
+ * first, by number up to the row cap and by keyset past it, narrowed by person, task, month and plugin, each as the
  * screen draws it. It reads the record and, only to name what a row is about,
  * the people, items and files it points at; it writes nothing.
  *
@@ -22,6 +22,7 @@ use App\Domain\Ai\AiSubjectType;
 use App\Domain\Ai\AiTasks;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Support\Queries\Cursor;
+use App\Domain\Support\Queries\ListPages;
 use App\Domain\Types\ContentTypeRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -36,9 +37,6 @@ final readonly class AiActivityList
 {
     /** The most rows a page holds. */
     public const int MOST = 200;
-
-    /** The most rows counted before a page to say where it sits; deeper pages show no range. */
-    public const int RANGE_LIMIT = 10000;
 
     /** A moment as PostgreSQL writes one, which is what a cursor carries. */
     private const string MOMENT = '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?[+-]\d{2}(:\d{2})?$/';
@@ -64,15 +62,12 @@ final readonly class AiActivityList
 
     /**
      * Returns a page of the record, newest first, at most the request's page
-     * size (1 to 200), narrowed by its person, task, month and plugin; with the cursor
-     * that opens the page of newer rows, or null at the first page, and the
-     * one that opens the page of older rows, or null at the last; and where
-     * the rows sit in the filtered list ("1 to 10, requests, newest first"), or null
-     * when the page sits more than 10,000 rows deep.
-     * The page no longer carries a full filtered total: counting every match
-     * twice per request was ruled out for speed.
+     * size (1 to 200), narrowed by its person, task, month and plugin:
+     * the numbered page it asks for, or, past the row cap, the one a cursor
+     * opens; with where it sits among the pages. The count stops at the cap,
+     * so it costs the same however many requests the record holds.
      *
-     * @return array{rows: list<ActivityRow>, newer: string|null, older: string|null, from: int|null, to: int|null, total: int|null}
+     * @return array{rows: list<ActivityRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
      */
     public function page(AiActivityRequest $request): array
     {
@@ -81,13 +76,15 @@ final readonly class AiActivityList
         $backwards = $before !== null;
         $cursor = $before ?? self::cursor($request->after);
 
-        $filtered = $this->filtered($request);
-
-        $query = (clone $filtered)->select(self::COLUMNS);
+        $query = $this->filtered($request)->select(self::COLUMNS);
+        $count = ListPages::count($query);
+        $page = $cursor === null ? ListPages::within(ListPages::requested($request->page, $limit), $count, $limit) : null;
 
         if ($cursor !== null) {
             // One row comparison, so the index on the moment and the ID answers it.
             $query->whereRaw('(a.created_at, a.id) '.($backwards ? '>' : '<').' (?::timestamptz, ?)', $cursor);
+        } elseif ($page > 1) {
+            $query->offset(($page - 1) * $limit);
         }
 
         $order = $backwards ? 'asc' : 'desc';
@@ -101,37 +98,18 @@ final readonly class AiActivityList
 
         $first = $found->first();
         $last = $found->last();
-        $count = $found->count();
-        $from = null;
-        $to = null;
-
-        if ($count > 0 && $first !== null) {
-            // How many newer rows sit before this page: none when there is no cursor.
-            // Counting stops one past RANGE_LIMIT, so a deep page costs the same as a shallow one.
-            $ahead = $cursor === null
-                ? 0
-                : (int) DB::query()->fromSub(
-                    (clone $filtered)
-                        ->whereRaw('(a.created_at, a.id) > (?::timestamptz, ?)', [(string) $first->created_at, (string) $first->id])
-                        ->select('a.id')
-                        ->limit(self::RANGE_LIMIT + 1),
-                    'ahead',
-                )->count();
-
-            // Beyond the limit the position is no longer told: the pager still works, without a range.
-            if ($ahead <= self::RANGE_LIMIT) {
-                $from = $ahead + 1;
-                $to = $ahead + $count;
-            }
-        }
 
         return [
             'rows' => $this->shown($found),
-            'newer' => $first !== null && ($backwards ? $more : $cursor !== null) ? self::cursorAt($first) : null,
-            'older' => $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
-            'from' => $from,
-            'to' => $to,
-            'total' => null,
+            'paging' => ListPages::describe(
+                $page,
+                $limit,
+                $found->count(),
+                null,
+                $count,
+                $first !== null && ($backwards ? $more : $cursor !== null) ? self::cursorAt($first) : null,
+                $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
+            ),
         ];
     }
 

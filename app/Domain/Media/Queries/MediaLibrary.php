@@ -18,6 +18,7 @@ namespace App\Domain\Media\Queries;
 use App\Domain\Media\MediaCounts;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Support\Queries\Cursor;
+use App\Domain\Support\Queries\ListPages;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -36,10 +37,12 @@ final class MediaLibrary
     private const array TABS = ['all' => 'All', 'trash' => 'Trash'];
 
     /**
-     * One page of the library the request describes, the cursors either side
-     * of it, the tabs with their counts, and whether a filter narrowed it.
+     * One page of the library the request describes: the numbered page it asks
+     * for, or the one a cursor opens, as the grid's Load more does; the
+     * cursors either side of it, where it sits among the pages, the tabs with
+     * their counts, and whether a filter narrowed it.
      *
-     * @return array{rows: list<array<string, mixed>>, newer: string|null, older: string|null, tabs: list<array{key: string, label: string, count: int}>, filtered: bool}
+     * @return array{rows: list<array<string, mixed>>, newer: string|null, older: string|null, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}, tabs: list<array{key: string, label: string, count: int}>, filtered: bool}
      */
     public function page(MediaLibraryRequest $request): array
     {
@@ -68,9 +71,16 @@ final class MediaLibrary
         }
 
         $filtered = $this->applyFilters($query, $request);
+        $tabs = $this->tabs();
+        // A tab narrowed by nothing has its exact total in the tab's count (media_counts); a narrowed one is counted up to the cap.
+        $exactTotal = $filtered ? null : (int) collect($tabs)->firstWhere('key', $tab)['count'];
+        $cappedCount = $filtered ? ListPages::count($query) : 0;
+        $page = $cursor === null ? ListPages::within(ListPages::requested($request->page, self::PAGE), ($exactTotal ?? 0) > 0 ? $exactTotal : ($filtered ? $cappedCount : null), self::PAGE) : null;
 
         if ($cursor !== null) {
             $query->whereRaw('(media.'.$column.', media.id) '.($scan === 'asc' ? '>' : '<').' (?, ?)', $cursor);
+        } elseif ($page > 1) {
+            $query->offset(($page - 1) * self::PAGE);
         }
 
         $rows = $query->orderBy("media.{$column}", $scan)->orderBy('media.id', $scan)->limit(self::PAGE + 1)->get();
@@ -83,6 +93,8 @@ final class MediaLibrary
 
         $first = $rows->first();
         $last = $rows->last();
+        $newer = $first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([$first->{$column}, $first->id]) : null;
+        $older = $last !== null && ($backwards ? true : $hasMore) ? Cursor::encode([$last->{$column}, $last->id]) : null;
 
         return [
             'rows' => $rows->map(fn (object $row): array => [
@@ -107,9 +119,10 @@ final class MediaLibrary
                 // The site an imported file came from, as its tile names it.
                 'importedFrom' => $row->source_url === null ? null : (parse_url((string) $row->source_url, PHP_URL_HOST) ?: null),
             ])->values()->all(),
-            'newer' => $first !== null && ($backwards ? $hasMore : $cursor !== null) ? Cursor::encode([$first->{$column}, $first->id]) : null,
-            'older' => $last !== null && ($backwards ? true : $hasMore) ? Cursor::encode([$last->{$column}, $last->id]) : null,
-            'tabs' => $this->tabs(),
+            'newer' => $newer,
+            'older' => $older,
+            'paging' => ListPages::describe($page, self::PAGE, $rows->count(), $exactTotal, $cappedCount, $newer, $older),
+            'tabs' => $tabs,
             'filtered' => $filtered,
         ];
     }

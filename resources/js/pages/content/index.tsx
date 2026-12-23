@@ -68,9 +68,11 @@ import { PluginMark } from '@/components/ui/plugin-mark';
 import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
+    SheetBody,
+    SheetClose,
     SheetContent,
     SheetDescription,
-    SheetBody,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -479,32 +481,31 @@ function QuickEdit({
                             <input type="hidden" name="terms" value="" />
                         )}
                     </SheetBody>
-                    <div
-                        data-test="quick-edit-actions"
-                        className="border-edge flex items-center gap-2 border-t px-6 py-3"
-                    >
+                    <SheetFooter data-test="quick-edit-actions">
+                        <TextButton
+                            asChild
+                            className="text-ink-2 me-auto shrink-0 font-normal"
+                        >
+                            <Link href={contentEdit(row.id)}>
+                                {__('Open in the editor')}
+                            </Link>
+                        </TextButton>
+                        <InputError
+                            id={`quick-edit-${row.id}-error`}
+                            message={errors.expected_revision_id}
+                        />
+                        <SheetClose asChild>
+                            <Button type="button" variant="ghost">
+                                {__('Cancel')}
+                            </Button>
+                        </SheetClose>
                         <Button
                             disabled={processing}
                             aria-describedby={`quick-edit-${row.id}-error`}
                         >
                             {__('Save')}
                         </Button>
-                        <Button type="button" variant="ghost" onClick={onClose}>
-                            {__('Cancel')}
-                        </Button>
-                        <InputError
-                            id={`quick-edit-${row.id}-error`}
-                            message={errors.expected_revision_id}
-                        />
-                        <TextButton
-                            asChild
-                            className="text-ink-2 ms-auto shrink-0 font-normal"
-                        >
-                            <Link href={contentEdit(row.id)}>
-                                {__('Open in the editor')}
-                            </Link>
-                        </TextButton>
-                    </div>
+                    </SheetFooter>
                 </>
             )}
         </Form>
@@ -2340,11 +2341,11 @@ export default function ContentIndex(page: ContentIndexPage) {
             />
 
             <Sheet
+                guard
                 open={editingRow !== undefined}
                 onOpenChange={(open) => !open && setEditing(null)}
             >
                 <SheetContent
-                    className="w-full sm:max-w-120"
                     onCloseAutoFocus={(event) => {
                         if (opener.current?.isConnected) {
                             event.preventDefault();

@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace App\Domain\Redirects\Queries;
 
 use App\Domain\Redirects\RedirectLookup;
+use App\Domain\Support\Queries\ListPages;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final readonly class NotFoundEntries
@@ -24,30 +24,24 @@ final readonly class NotFoundEntries
 
     /**
      * Returns a page of the log, at most `$limit` rows (1 to 200), the most
-     * asked for first, then by address, after the row `$after` names; each
-     * with the redirect that now answers it, and where the next page starts,
-     * or null.
+     * asked for first, then by address: the numbered page `$number` asks for;
+     * each with the redirect that now answers it, and where the page sits
+     * among the pages. The log keeps at most 100,000 addresses, so every page
+     * has a number and none needs a cursor.
      *
-     * @param  array{count: int, path: string}|null  $after
-     *
-     * @return array{rows: list<array{path: string, address: string, count: int, firstSeenAt: string, lastSeenAt: string, referrerHost: string|null, redirectId: string|null}>, next: array{count: int, path: string}|null}
+     * @return array{rows: list<array{path: string, address: string, count: int, firstSeenAt: string, lastSeenAt: string, referrerHost: string|null, redirectId: string|null}>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
      */
-    public function mostAsked(int $limit, ?array $after = null): array
+    public function mostAsked(int $limit, mixed $number = null): array
     {
         $limit = max(1, min(200, $limit));
 
+        $count = ListPages::count(DB::table('not_found_log'));
+        $page = ListPages::within(ListPages::requested($number, $limit), $count, $limit);
+
         $rows = DB::table('not_found_log')
-            ->when($after !== null, fn (Builder $query): Builder => $query
-                // The bound alone first, so the index's range starts at the cursor rather than at its first row.
-                ->where('count', '<=', (int) $after['count'])
-                ->where(fn (Builder $page): Builder => $page
-                    ->where('count', '<', (int) $after['count'])
-                    ->orWhere('path', '>', (string) $after['path'])))
-            ->orderByDesc('count')->orderBy('path')->limit($limit + 1)
+            ->orderByDesc('count')->orderBy('path')->offset(($page - 1) * $limit)->limit($limit)
             ->get(['path', 'count', 'first_seen_at', 'last_seen_at', 'referrer_host']);
 
-        $more = $rows->count() > $limit;
-        $rows = $rows->take($limit)->values();
         $marks = $this->redirects->matchedAll($rows->pluck('path')->map(strval(...))->all());
 
         $list = $rows->map(fn (object $row): array => [
@@ -60,8 +54,6 @@ final readonly class NotFoundEntries
             'redirectId' => $marks[(string) $row->path] ?? null,
         ])->all();
 
-        $last = $list === [] ? null : $list[array_key_last($list)];
-
-        return ['rows' => $list, 'next' => $more && $last !== null ? ['count' => $last['count'], 'path' => $last['path']] : null];
+        return ['rows' => $list, 'paging' => ListPages::describe($page, $limit, count($list), null, $count, null, null)];
     }
 }

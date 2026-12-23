@@ -3,7 +3,7 @@ import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { ChevronRightIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import PluginWebsitesController from '@/actions/App/Http/Admin/Settings/PluginWebsitesController';
 import SiteCodeController from '@/actions/App/Http/Admin/Settings/SiteCodeController';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -41,6 +41,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
     SheetDescription,
+    SheetBody,
+    SheetClose,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -479,124 +482,126 @@ function CodeForm({
             }}
             options={{ preserveScroll: true }}
             onSuccess={onClose}
-            className="grid gap-5 px-4 pb-4"
+            className="flex min-h-0 flex-1 flex-col"
         >
             {({ processing, errors }) => (
                 <>
-                    {errors.entry && (
-                        <Notice tone="danger" role="alert">
-                            <p>{errors.entry}</p>
-                        </Notice>
-                    )}
-
-                    <Field
-                        htmlFor="site-code-name"
-                        label={__('Name')}
-                        required
-                        help={__(
-                            'So you can find it later, such as “Plausible analytics”.',
+                    <SheetBody className="gap-5">
+                        {errors.entry && (
+                            <Notice tone="danger" role="alert">
+                                <p>{errors.entry}</p>
+                            </Notice>
                         )}
-                        error={errors.name}
-                    >
-                        <Input
-                            id="site-code-name"
-                            name="name"
-                            maxLength={120}
+
+                        <Field
+                            htmlFor="site-code-name"
+                            label={__('Name')}
                             required
-                            defaultValue={entry?.name ?? ''}
-                        />
-                    </Field>
-
-                    <div className="grid gap-2">
-                        <Label id="site-code-placement-label">
-                            {__('Where it goes')}
-                        </Label>
-                        <input
-                            type="hidden"
-                            name="placement"
-                            value={placement}
-                        />
-                        <RadioGroup
-                            value={placement}
-                            onValueChange={setPlacement}
-                            aria-labelledby="site-code-placement-label"
-                            aria-describedby="site-code-placement-error"
-                            className="grid-cols-1"
+                            help={__(
+                                'So you can find it later, such as “Plausible analytics”.',
+                            )}
+                            error={errors.name}
                         >
-                            {places.map((place) => (
-                                <RadioGroupCard
-                                    key={place.key}
-                                    id={`site-code-placement-${place.key}`}
-                                    value={place.key}
-                                    label={place.chip}
-                                    description={place.hint}
-                                />
-                            ))}
-                        </RadioGroup>
-                        <InputError
-                            id="site-code-placement-error"
-                            message={errors.placement}
+                            <Input
+                                id="site-code-name"
+                                name="name"
+                                maxLength={120}
+                                required
+                                defaultValue={entry?.name ?? ''}
+                            />
+                        </Field>
+
+                        <div className="grid gap-2">
+                            <Label id="site-code-placement-label">
+                                {__('Where it goes')}
+                            </Label>
+                            <input
+                                type="hidden"
+                                name="placement"
+                                value={placement}
+                            />
+                            <RadioGroup
+                                value={placement}
+                                onValueChange={setPlacement}
+                                aria-labelledby="site-code-placement-label"
+                                aria-describedby="site-code-placement-error"
+                                className="grid-cols-1"
+                            >
+                                {places.map((place) => (
+                                    <RadioGroupCard
+                                        key={place.key}
+                                        id={`site-code-placement-${place.key}`}
+                                        value={place.key}
+                                        label={place.chip}
+                                        description={place.hint}
+                                    />
+                                ))}
+                            </RadioGroup>
+                            <InputError
+                                id="site-code-placement-error"
+                                message={errors.placement}
+                            />
+                        </div>
+
+                        <Field
+                            htmlFor="site-code-code"
+                            label={__('Code')}
+                            required
+                            help={__(
+                                'A script, style or link tag, as the service gives it to you.',
+                            )}
+                            error={errors.code}
+                        >
+                            <Textarea
+                                id="site-code-code"
+                                name="code"
+                                rows={7}
+                                spellCheck={false}
+                                defaultValue={entry?.code ?? ''}
+                                className="font-mono"
+                            />
+                        </Field>
+
+                        <OriginsField
+                            entry={entry}
+                            errors={
+                                errors as Record<string, string | undefined>
+                            }
                         />
-                    </div>
 
-                    <Field
-                        htmlFor="site-code-code"
-                        label={__('Code')}
-                        required
-                        help={__(
-                            'A script, style or link tag, as the service gives it to you.',
-                        )}
-                        error={errors.code}
-                    >
-                        <Textarea
-                            id="site-code-code"
-                            name="code"
-                            rows={7}
-                            spellCheck={false}
-                            defaultValue={entry?.code ?? ''}
-                            className="font-mono"
+                        <FieldInline
+                            htmlFor="site-code-on"
+                            label={__('Switched on')}
+                            help={__(
+                                'Off keeps the code here but leaves it off every page.',
+                            )}
+                        >
+                            <Switch
+                                id="site-code-on"
+                                checked={on}
+                                onCheckedChange={setOn}
+                            />
+                        </FieldInline>
+                        <input type="hidden" name="on" value={on ? '1' : '0'} />
+
+                        <FreshPasswordInline
+                            open={asking}
+                            onOpenChange={setAsking}
+                            title={__('Confirm your password')}
+                            text={__(
+                                'Changing site code asks for your password. What you typed stays here.',
+                            )}
+                            onConfirmed={() => formRef.current?.submit()}
                         />
-                    </Field>
-
-                    <OriginsField
-                        entry={entry}
-                        errors={errors as Record<string, string | undefined>}
-                    />
-
-                    <FieldInline
-                        htmlFor="site-code-on"
-                        label={__('Switched on')}
-                        help={__(
-                            'Off keeps the code here but leaves it off every page.',
-                        )}
-                    >
-                        <Switch
-                            id="site-code-on"
-                            checked={on}
-                            onCheckedChange={setOn}
-                        />
-                    </FieldInline>
-                    <input type="hidden" name="on" value={on ? '1' : '0'} />
-
-                    <FreshPasswordInline
-                        open={asking}
-                        onOpenChange={setAsking}
-                        title={__('Confirm your password')}
-                        text={__(
-                            'Changing site code asks for your password. What you typed stays here.',
-                        )}
-                        onConfirmed={() => formRef.current?.submit()}
-                    />
+                    </SheetBody>
 
                     {!asking && (
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="neutral"
-                                onClick={onClose}
-                            >
-                                {__('Cancel')}
-                            </Button>
+                        <SheetFooter>
+                            <SheetClose asChild>
+                                <Button type="button" variant="neutral">
+                                    {__('Cancel')}
+                                </Button>
+                            </SheetClose>
                             <Button
                                 type="submit"
                                 disabled={processing}
@@ -604,7 +609,7 @@ function CodeForm({
                             >
                                 {__('Save code')}
                             </Button>
-                        </div>
+                        </SheetFooter>
                     )}
                 </>
             )}
@@ -1319,12 +1324,12 @@ export default function SiteCodeSettings({
             </div>
 
             <Sheet
+                guard
                 open={editing !== null}
                 onOpenChange={(next) => !next && setEditing(null)}
             >
                 <ResponsiveSheetContent
                     side="right"
-                    style={{ '--sheet-w': '560px' } as CSSProperties}
                     onCloseAutoFocus={(event) => {
                         if (opener.current?.isConnected) {
                             event.preventDefault();
@@ -1344,16 +1349,14 @@ export default function SiteCodeSettings({
                             )}
                         </SheetDescription>
                     </SheetHeader>
-                    <ScrollArea className="flex-1">
-                        {editing !== null && (
-                            <CodeForm
-                                key={editing === 'new' ? 'new' : editing.id}
-                                entry={editing === 'new' ? null : editing}
-                                places={places}
-                                onClose={() => setEditing(null)}
-                            />
-                        )}
-                    </ScrollArea>
+                    {editing !== null && (
+                        <CodeForm
+                            key={editing === 'new' ? 'new' : editing.id}
+                            entry={editing === 'new' ? null : editing}
+                            places={places}
+                            onClose={() => setEditing(null)}
+                        />
+                    )}
                 </ResponsiveSheetContent>
             </Sheet>
 

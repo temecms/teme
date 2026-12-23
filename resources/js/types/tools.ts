@@ -1,3 +1,5 @@
+import type { ListPages } from '@/types/list-pages';
+
 /** A tool the hub lists: one the person may open (I-467). */
 export type ToolPage = {
     key: string;
@@ -61,8 +63,7 @@ export type ImportReport = {
 
 export type RedirectsPage = {
     rows: RedirectRow[];
-    newer: string | null;
-    older: string | null;
+    paging: ListPages;
     search: string;
     /** The filters in force, each null when none is chosen. */
     filters: {
@@ -72,8 +73,6 @@ export type RedirectsPage = {
     };
     /** The statuses a redirect can answer with, for the filter. */
     statuses: { value: number; label: string }[];
-    /** How many redirects the search and filters find. */
-    shown: number;
     counts: RedirectCounts;
     siteTimezone: string;
     canManageAddresses: boolean;
@@ -94,8 +93,7 @@ export type NotFoundRow = {
 
 export type NotFoundPage = {
     rows: NotFoundRow[];
-    next: { count: number; path: string } | null;
-    paged: boolean;
+    paging: ListPages;
     keep: number;
     counts: RedirectCounts;
     siteTimezone: string;
@@ -230,13 +228,7 @@ export type AiPluginMonth = {
 
 export type AiActivityPage = {
     rows: AiActivityRow[];
-    newer: string | null;
-    older: string | null;
-    /** Where this page's rows sit in the filtered list; null when the list is empty. */
-    from: number | null;
-    to: number | null;
-    /** Always null: a full filtered count was ruled out for speed. */
-    total: number | null;
+    paging: ListPages;
     filters: {
         person: number | null;
         task: string | null;

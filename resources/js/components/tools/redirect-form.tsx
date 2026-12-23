@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
     SheetContent,
     SheetDescription,
+    SheetBody,
+    SheetClose,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -102,15 +104,15 @@ function Fields({
             : RedirectController.update.form({ redirect: redirect.id });
 
     return (
-        <ScrollArea className="px-6 pb-4">
-            <Form
-                {...form}
-                options={{ preserveScroll: true }}
-                onSuccess={onClose}
-                className="grid gap-4"
-            >
-                {({ processing, errors }) => (
-                    <>
+        <Form
+            {...form}
+            options={{ preserveScroll: true }}
+            onSuccess={onClose}
+            className="flex min-h-0 flex-1 flex-col"
+        >
+            {({ processing, errors }) => (
+                <>
+                    <SheetBody>
                         <InputError
                             id="redirect-error"
                             message={errors.redirect}
@@ -381,30 +383,27 @@ function Fields({
                                 autoComplete="off"
                             />
                         </Field>
-
-                        <div className="flex items-center gap-2">
-                            <Button
-                                type="submit"
-                                disabled={processing}
-                                data-test="redirect-save"
-                                aria-describedby="redirect-error"
-                            >
-                                {redirect === null
-                                    ? __('Add redirect')
-                                    : __('Save redirect')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={onClose}
-                            >
+                    </SheetBody>
+                    <SheetFooter>
+                        <SheetClose asChild>
+                            <Button type="button" variant="ghost">
                                 {__('Cancel')}
                             </Button>
-                        </div>
-                    </>
-                )}
-            </Form>
-        </ScrollArea>
+                        </SheetClose>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            data-test="redirect-save"
+                            aria-describedby="redirect-error"
+                        >
+                            {redirect === null
+                                ? __('Add redirect')
+                                : __('Save redirect')}
+                        </Button>
+                    </SheetFooter>
+                </>
+            )}
+        </Form>
     );
 }
 
@@ -423,6 +422,7 @@ export function RedirectForm({
 }) {
     return (
         <Sheet
+            guard
             open={editing !== null}
             onOpenChange={(open) => !open && onClose()}
         >

@@ -27,11 +27,12 @@ import {
     Sheet,
     SheetDescription,
     SheetFooter,
+    SheetBody,
+    SheetClose,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
 import { StatusPill } from '@/components/ui/status-pill';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
@@ -152,7 +153,7 @@ function ConnectSheet({
     };
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
+        <Sheet guard open={open} onOpenChange={onOpenChange}>
             <ResponsiveSheetContent data-test="accounts-connect-sheet">
                 <SheetHeader>
                     <SheetTitle>{__('Connect an account')}</SheetTitle>
@@ -162,7 +163,7 @@ function ConnectSheet({
                         )}
                     </SheetDescription>
                 </SheetHeader>
-                <ScrollArea className="grid gap-4 ps-6 pe-4">
+                <SheetBody>
                     <Field
                         htmlFor="accounts-network"
                         label={__('Network')}
@@ -243,15 +244,13 @@ function ConnectSheet({
                             )}
                         </section>
                     )}
-                </ScrollArea>
+                </SheetBody>
                 <SheetFooter>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => onOpenChange(false)}
-                    >
-                        {__('Cancel')}
-                    </Button>
+                    <SheetClose asChild>
+                        <Button type="button" variant="ghost">
+                            {__('Cancel')}
+                        </Button>
+                    </SheetClose>
                     <Button
                         type="button"
                         loading={busy}
@@ -291,10 +290,7 @@ function DetailsSheet({
                                 {account.handle} · {account.network}
                             </SheetDescription>
                         </SheetHeader>
-                        <ScrollArea
-                            label={__('Account details')}
-                            className="ps-6 pe-4"
-                        >
+                        <SheetBody label={__('Account details')}>
                             <dl className="text-small grid gap-3">
                                 <div>
                                     <dt className="text-ink-3">
@@ -351,7 +347,7 @@ function DetailsSheet({
                                     </dd>
                                 </div>
                             </dl>
-                        </ScrollArea>
+                        </SheetBody>
                     </>
                 )}
             </ResponsiveSheetContent>

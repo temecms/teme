@@ -1,12 +1,12 @@
 import { Link } from '@inertiajs/react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
     SheetClose,
     SheetContent,
     SheetFooter,
+    SheetBody,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -301,7 +301,7 @@ export function AiActivityDetails({
                                       })}
                             </SheetTitle>
                         </SheetHeader>
-                        <ScrollArea className="px-6 pb-4">
+                        <SheetBody label={__('Request details')}>
                             <dl className="grid gap-2">
                                 <Row label={__('Result')}>
                                     <OutcomeBadge outcome={details.outcome} />
@@ -447,8 +447,8 @@ export function AiActivityDetails({
                                           'Teme keeps these figures, never what the assistant asked the tools for, what they answered, or the text sent.',
                                       )}
                             </p>
-                        </ScrollArea>
-                        <SheetFooter className="mt-auto flex-row border-t">
+                        </SheetBody>
+                        <SheetFooter>
                             <SheetClose asChild>
                                 <Button type="button" variant="outline">
                                     {__('Close')}

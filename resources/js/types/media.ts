@@ -1,3 +1,5 @@
+import type { ListPages } from '@/types/list-pages';
+
 export type FeaturedImage = {
     id: string;
     title: string;
@@ -115,6 +117,7 @@ export type MediaIndexPage = {
     rows: MediaRow[];
     newer: string | null;
     older: string | null;
+    paging: ListPages;
     tabs: { key: string; label: string; count: number }[];
     filtered: boolean;
     trashDays: number;

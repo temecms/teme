@@ -46,21 +46,18 @@ final class JobsController extends Controller
         $state = JobState::tryFrom($request->string('state')->toString());
         $me = (int) $request->user()?->getAuthIdentifier();
         $startedBy = $whose === 'mine' ? $me : null;
-        $filters = array_filter(['whose' => $whose === 'mine' ? null : $whose, 'state' => $state?->value]);
 
-        // One read serves the rows and both pages either side, and none when a poll asks for the failed count alone.
+        // One read serves the rows and the pager, and none when a poll asks for the failed count alone.
         $read = function () use (&$found, $list, $request, $startedBy, $state): array {
-            return $found ??= $list->page(self::optional($request, 'after'), self::optional($request, 'before'), (int) PreferencesFor::user($request->user())['lists.per_page'], $startedBy, $state);
+            return $found ??= $list->page(self::optional($request, 'after'), self::optional($request, 'before'), (int) PreferencesFor::user($request->user())['lists.per_page'], $startedBy, $state, $request->query('page'));
         };
 
         return Inertia::render('tools/jobs', [
             'rows' => fn (): array => array_map(fn (array $row): array => [...$row, 'context' => self::context($row['kind']), 'mine' => $row['startedById'] === $me], $read()['rows']),
-            'newer' => fn (): ?string => self::pageAt('before', $read()['newer'], $filters),
-            'older' => fn (): ?string => self::pageAt('after', $read()['older'], $filters),
+            'paging' => fn (): array => $read()['paging'],
             'whose' => $whose,
             'state' => $state?->value,
             'counts' => fn (): array => ['mine' => $list->count($me), 'everyone' => $list->count()],
-            'shown' => fn (): int => $list->count($startedBy, $state),
             'failed' => fn (): int => $list->failedCount(),
             'siteTimezone' => $settings->string('general', 'timezone'),
             'inboxHref' => route('inbox.index', [], false),
@@ -117,17 +114,6 @@ final class JobsController extends Controller
         Inertia::flash('toast', ['type' => $type, 'message' => $message]);
 
         return redirect()->back(fallback: route('tools.jobs.index'));
-    }
-
-    /**
-     * The address of the page a cursor opens, keeping the filters, or null
-     * for none.
-     *
-     * @param  array<string, string>  $filters
-     */
-    private static function pageAt(string $way, ?string $cursor, array $filters): ?string
-    {
-        return $cursor === null ? null : route('tools.jobs.index', [...$filters, $way => $cursor], false);
     }
 
     /**

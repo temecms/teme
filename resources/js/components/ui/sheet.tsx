@@ -7,8 +7,74 @@ import { __ } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+type Guard = {
+  /** Whether the footer is asking before the changes are lost. */
+  asking: boolean
+  /** A field in the body changed. */
+  changed: () => void
+  stay: () => void
+  leave: () => void
+}
+
+const SheetGuard = React.createContext<Guard | null>(null)
+
+/**
+ * A panel from the side. With `guard`, closing it after a field in its
+ * SheetBody changed asks first, in its SheetFooter: by Esc, by the close
+ * button, outside it, or by a SheetClose such as Cancel. A save that closes
+ * the panel itself, by `open`, never asks.
+ */
+function Sheet({
+  guard = false,
+  open,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root> & { guard?: boolean }) {
+  const [changed, setChanged] = React.useState(false)
+  const [asking, setAsking] = React.useState(false)
+  const [seenOpen, setSeenOpen] = React.useState(open)
+
+  // Each opening starts with nothing changed.
+  if (seenOpen !== open) {
+    setSeenOpen(open)
+    setChanged(false)
+    setAsking(false)
+  }
+
+  const root = (
+    <SheetPrimitive.Root
+      data-slot="sheet"
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && guard && changed) {
+          setAsking(true)
+        } else {
+          onOpenChange?.(next)
+        }
+      }}
+      {...props}
+    />
+  )
+
+  if (!guard) {
+    return root
+  }
+
+  return (
+    <SheetGuard.Provider
+      value={{
+        asking,
+        changed: () => {
+          setChanged(true)
+          setAsking(false)
+        },
+        stay: () => setAsking(false),
+        leave: () => onOpenChange?.(false),
+      }}
+    >
+      {root}
+    </SheetGuard.Provider>
+  )
 }
 
 function SheetTrigger({
@@ -92,36 +158,68 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1 pt-4 pe-12 pb-3 ps-6", className)}
+      className={cn("flex min-w-0 flex-col gap-1 pt-4 pe-12 ps-6 wrap-anywhere", className)}
       {...props}
     />
   )
 }
 
 /**
- * A side sheet's fields, between its header and its footer: they scroll in
+ * What a side sheet holds, between its header and its footer: it scrolls in
  * here, so the heading stays at the top and the footer's buttons stay in view
  * at the bottom, however short the window (issue 1216). Its one column is the
  * sheet's width, so a long word or title never pushes a field past the edge
- * (issue 1347).
+ * (issue 1347). Every sheet with a header has one (issue 1349).
  */
 function SheetBody({ className, ...props }: React.ComponentProps<typeof ScrollArea>) {
+  const guard = React.useContext(SheetGuard)
+
   return (
     <ScrollArea
       data-slot="sheet-body"
-      className={cn("grid flex-1 grid-cols-1 content-start gap-4 px-6 pb-4", className)}
+      className={cn("grid flex-1 grid-cols-1 content-start gap-4 px-6 pb-4 wrap-anywhere", className)}
+      onChange={(event) => {
+        // A dialog opened from here, such as the media picker, isn't the panel's own field.
+        if (event.currentTarget.contains(event.target as Node)) {
+          guard?.changed()
+        }
+      }}
       {...props}
     />
   )
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * A side sheet's buttons, always in view under its body: Cancel, then the
+ * main one, at the end. In a sheet with `guard` it asks before changes are
+ * lost, in the buttons' place.
+ */
+function SheetFooter({ className, children, ...props }: React.ComponentProps<"div">) {
+  const guard = React.useContext(SheetGuard)
+  const asking = guard?.asking === true
+
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 pt-3 pe-4 pb-3 ps-6 sm:flex-row sm:justify-end", className)}
+      className={cn("mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-3", className)}
       {...props}
-    />
+    >
+      {asking && (
+        <>
+          <p role="alert" className="me-auto text-body text-ink">
+            {__("Leave without saving?")}
+          </p>
+          <Button type="button" variant="ghost" autoFocus onClick={guard.stay}>
+            {__("Keep editing")}
+          </Button>
+          <Button type="button" onClick={guard.leave}>
+            {__("Leave")}
+          </Button>
+        </>
+      )}
+      {/* Kept while it asks, so the form keeps its buttons. */}
+      <div className={asking ? "hidden" : "contents"}>{children}</div>
+    </div>
   )
 }
 

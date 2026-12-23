@@ -24,5 +24,7 @@ final readonly class AiActivityRequest
         public ?string $plugin = null,
         /** Only runs with tools: the rows that took rounds. */
         public bool $runsOnly = false,
+        /** The numbered page asked for, as the address wrote it; a cursor wins over it. */
+        public mixed $page = null,
     ) {}
 }

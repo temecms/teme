@@ -28,8 +28,7 @@ it('lists the log the most asked for first, marks the addresses a redirect now a
             ->component('tools/not-found')
             ->where('keep', 10000)
             ->where('counts', ['redirects' => 1, 'notFound' => 3])
-            ->where('paged', false)
-            ->where('next', null)
+            ->where('paging', ['number' => 1, 'last' => 1, 'more' => false, 'from' => 1, 'to' => 3, 'total' => 3, 'newer' => null, 'older' => null])
             ->has('rows', 3)
             ->where('rows.0.address', '/news/ferry-fares-2025')
             ->where('rows.0.count', 312)
@@ -40,7 +39,7 @@ it('lists the log the most asked for first, marks the addresses a redirect now a
             ->where('rows.2.redirectId', $exact));
 });
 
-it('pages through the log a page at a time, forward from the most asked for', function (): void {
+it('pages through the log by numbered pages, the most asked for first (issue 1070)', function (): void {
     lscrPrefer($this->editor, ['lists.per_page' => 25]);
     $counts = [];
 
@@ -52,13 +51,12 @@ it('pages through the log a page at a time, forward from the most asked for', fu
     $page = fn (string $uri): array => $this->actingAs($this->editor)->get($uri)->assertOk()->viewData('page')['props'];
 
     $first = $page('/admin/tools/redirects?tab=not-found');
-    $second = $page('/admin/tools/redirects?tab=not-found&count=75&path=gone-25');
+    $second = $page('/admin/tools/redirects?tab=not-found&page=2');
 
     expect(count($first['rows']))->toBe(25)
-        ->and($first['next'])->toBe(['count' => 75, 'path' => 'gone-25'])
+        ->and($first['paging'])->toMatchArray(['number' => 1, 'last' => 2, 'from' => 1, 'to' => 25, 'total' => 26])
         ->and(array_column($second['rows'], 'address'))->toBe(['/gone-26'])
-        ->and($second['paged'])->toBeTrue()
-        ->and($second['next'])->toBeNull();
+        ->and($second['paging'])->toMatchArray(['number' => 2, 'from' => 26, 'to' => 26, 'total' => 26]);
 });
 
 it('keeps as many addresses as Search and social says, and links there for whoever may change it (I-874, I-970)', function (): void {
@@ -72,7 +70,7 @@ it('keeps as many addresses as Search and social says, and links there for whoev
         ->assertInertia(fn (Assert $page) => $page->where('settingsUrl', 'http://localhost/admin/settings/seo#section-not-found-log'));
 });
 
-it('reads a later page of the 404 log from its cursor in the index, not from the log\'s first row (I-298)', function (): void {
+it('reads a later page of the 404 log in the index\'s order, with no sort (I-298)', function (): void {
     DB::statement("INSERT INTO not_found_log (path, count, first_seen_at, last_seen_at) SELECT 'gone/' || g, 1 + g % 300, now(), now() - g * interval '1 second' FROM generate_series(1, 6000) g");
     DB::statement('ANALYZE not_found_log');
     // The plans a full log would price above this index are ruled out on a table this small.
@@ -80,12 +78,13 @@ it('reads a later page of the 404 log from its cursor in the index, not from the
     DB::statement('SET LOCAL enable_bitmapscan = off');
     DB::statement('SET LOCAL enable_sort = off');
 
-    $plan = genericPlanOf(fn () => app(NotFoundEntries::class)->mostAsked(50, ['count' => 150, 'path' => 'gone/4950']), 'not_found_log');
-    $rows = app(NotFoundEntries::class)->mostAsked(50, ['count' => 150, 'path' => 'gone/4950'])['rows'];
+    $plan = planOf(fn () => app(NotFoundEntries::class)->mostAsked(50, 60), 'order by "count"');
+    $rows = app(NotFoundEntries::class)->mostAsked(50, 60)['rows'];
 
     expect($plan)->toContain('Index Scan using not_found_log_most_asked_index on not_found_log')
-        ->toMatch('/Index Cond: \(count <= /')
         ->not->toContain('Seq Scan on not_found_log')
-        ->and($rows[0]['count'])->toBeLessThanOrEqual(150)
-        ->and(collect($rows)->every(fn (array $row): bool => $row['count'] < 150 || strcmp($row['path'], 'gone/4950') > 0))->toBeTrue();
+        ->not->toContain('Sort')
+        ->and($rows)->toHaveCount(50)
+        // 20 addresses share each count, so row 2,951 is the first asked for 153 times.
+        ->and($rows[0]['count'])->toBe(153);
 });

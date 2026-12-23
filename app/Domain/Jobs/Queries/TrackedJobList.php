@@ -21,6 +21,7 @@ use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Support\Queries\Cursor;
+use App\Domain\Support\Queries\ListPages;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -58,24 +59,29 @@ final readonly class TrackedJobList
     /**
      * Returns a page of jobs, newest first, at most $perPage (1 to 200), only
      * those one person started when $startedBy names them, and only those in
-     * one state when $state names it; with the cursor that opens the newer
-     * page, or null at the first, and the one that opens the older page, or
-     * null at the last.
+     * one state when $state names it: the numbered page $number asks for, or,
+     * past the row cap, the one a cursor opens; with where it sits among the
+     * pages.
      *
-     * @return array{rows: list<JobRow>, newer: string|null, older: string|null}
+     * @return array{rows: list<JobRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
      */
-    public function page(?string $after, ?string $before, int $perPage, ?int $startedBy = null, ?JobState $state = null): array
+    public function page(?string $after, ?string $before, int $perPage, ?int $startedBy = null, ?JobState $state = null, mixed $number = null): array
     {
         $limit = max(1, min(self::MOST, $perPage));
         $back = self::cursor($before);
         $backwards = $back !== null;
         $cursor = $back ?? self::cursor($after);
 
-        $query = self::scoped(DB::table('tracked_jobs as j'), $startedBy, $state)->leftJoin('users as u', 'u.id', '=', 'j.started_by')->select(self::COLUMNS);
+        $scoped = self::scoped(DB::table('tracked_jobs as j'), $startedBy, $state);
+        $count = ListPages::count($scoped);
+        $page = $cursor === null ? ListPages::within(ListPages::requested($number, $limit), $count, $limit) : null;
+        $query = $scoped->leftJoin('users as u', 'u.id', '=', 'j.started_by')->select(self::COLUMNS);
 
         if ($cursor !== null) {
             // One row comparison, so the newest-first index answers it.
             $query->whereRaw('(j.created_at, j.id) '.($backwards ? '>' : '<').' (?::timestamptz, ?)', $cursor);
+        } elseif ($page > 1) {
+            $query->offset(($page - 1) * $limit);
         }
 
         $order = $backwards ? 'asc' : 'desc';
@@ -92,8 +98,15 @@ final readonly class TrackedJobList
 
         return [
             'rows' => $this->shown($found),
-            'newer' => $first !== null && ($backwards ? $more : $cursor !== null) ? self::cursorAt($first) : null,
-            'older' => $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
+            'paging' => ListPages::describe(
+                $page,
+                $limit,
+                $found->count(),
+                null,
+                $count,
+                $first !== null && ($backwards ? $more : $cursor !== null) ? self::cursorAt($first) : null,
+                $last !== null && ($backwards || $more) ? self::cursorAt($last) : null,
+            ),
         ];
     }
 

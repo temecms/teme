@@ -21,11 +21,11 @@ import { ResponsiveSheetContent } from '@/components/patterns/responsive-sheet';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Progress } from '@/components/ui/progress';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
     SheetDescription,
     SheetFooter,
+    SheetBody,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -253,9 +253,9 @@ export function RequestSheet({
                         )}
                     </SheetDescription>
                 </SheetHeader>
-                <ScrollArea className="min-h-0 flex-1">
+                <SheetBody className="gap-5" label={__('Request')}>
                     {request !== null && (
-                        <div className="grid gap-5 px-6 pb-4">
+                        <>
                             <p>
                                 <StatusPill
                                     tone={statusTone(request.status)}
@@ -409,9 +409,9 @@ export function RequestSheet({
                                 request.commands !== null && (
                                     <CommandsBox commands={request.commands} />
                                 )}
-                        </div>
+                        </>
                     )}
-                </ScrollArea>
+                </SheetBody>
                 {request !== null &&
                     (request.canAgree || request.canCancel) && (
                         <SheetFooter>

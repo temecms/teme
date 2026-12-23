@@ -91,7 +91,7 @@ it('finds a redirect by its address, its typed target or its note, a trailing sl
     'an underscore' => ['_', ['/obituaries_2019']],
 ]);
 
-it('shows a page at a time, the person\'s own number of rows, newer and older by keyset', function (): void {
+it('shows a page at a time, the person\'s own number of rows, numbered, and by keyset past the cap (issue 1070)', function (): void {
     lscrPrefer($this->editor, ['lists.per_page' => 25]);
     $ids = [];
 
@@ -100,18 +100,20 @@ it('shows a page at a time, the person\'s own number of rows, newer and older by
     }
 
     $first = ($this->props)();
-    $second = ($this->props)('/admin/tools/redirects?after='.$first['older']);
-    $back = ($this->props)('/admin/tools/redirects?before='.$second['newer']);
+    $second = ($this->props)('/admin/tools/redirects?after='.$first['paging']['older']);
+    $back = ($this->props)('/admin/tools/redirects?before='.$second['paging']['newer']);
 
     expect(array_column($first['rows'], 'id'))->toBe(array_slice(array_reverse($ids), 0, 25))
-        ->and($first['newer'])->toBeNull()
-        ->and($first['older'])->toBe($ids[2])
+        ->and($first['paging']['newer'])->toBeNull()
+        ->and($first['paging']['older'])->toBe($ids[2])
         ->and(array_column($second['rows'], 'id'))->toBe([$ids[1], $ids[0]])
-        ->and($second['newer'])->toBe($ids[1])
-        ->and($second['older'])->toBeNull()
+        ->and($second['paging']['newer'])->toBe($ids[1])
+        ->and($second['paging']['older'])->toBeNull()
         ->and(array_column($back['rows'], 'id'))->toBe(array_slice(array_reverse($ids), 0, 25))
-        ->and($back['newer'])->toBeNull()
-        ->and($back['older'])->toBe($ids[2]);
+        ->and($back['paging']['newer'])->toBeNull()
+        ->and($back['paging']['older'])->toBe($ids[2])
+        ->and($first['paging'])->toMatchArray(['number' => 1, 'last' => 2, 'from' => 1, 'to' => 25, 'total' => 27])
+        ->and(($this->props)('/admin/tools/redirects?page=2'))->toMatchArray(['rows' => $second['rows']]);
 });
 
 it('opens the form with the address it is given, says how many redirects and logged addresses there are, and passes an import\'s report on', function (): void {
@@ -145,8 +147,9 @@ it('narrows the list by state, status and origin, counts what it finds, and igno
         ->and($props('?state=off')['filters'])->toBe(['on' => 'off', 'status' => null, 'origin' => null])
         ->and(array_column($props('?status=410')['rows'], 'from'))->toBe(['/gone-for-good'])
         ->and(array_column($props('?origin=import')['rows'], 'from'))->toBe(['/from-the-old-site'])
-        ->and($props('?origin=manual&state=on')['shown'])->toBe(2)
-        ->and($props('?state=waiting&status=404&origin=csv'))->toMatchArray(['shown' => 4, 'filters' => ['on' => null, 'status' => null, 'origin' => null]]);
+        ->and($props('?origin=manual&state=on')['paging']['total'])->toBe(2)
+        ->and($props('?state=waiting&status=404&origin=csv'))->toMatchArray(['filters' => ['on' => null, 'status' => null, 'origin' => null]])
+        ->and($props('?state=waiting')['paging']['total'])->toBe(4);
 });
 
 it('sends the 404 log’s old address on to the Not found tab, keeping the page it named', function (): void {
@@ -154,7 +157,7 @@ it('sends the 404 log’s old address on to the Not found tab, keeping the page 
         ->assertRedirect('/admin/tools/redirects?tab=not-found');
 
     $this->actingAs($this->editor)->get('/admin/tools/redirects/404?count=75&path=gone-25')
-        ->assertRedirect('/admin/tools/redirects?tab=not-found&count=75&path=gone-25');
+        ->assertRedirect('/admin/tools/redirects?tab=not-found');
 });
 
 it('refuses the list and the log to an author or a contributor', function (string $role): void {

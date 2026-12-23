@@ -12,12 +12,13 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
     SheetDescription,
     SheetFooter,
+    SheetBody,
+    SheetClose,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -842,11 +843,11 @@ export function AddSheet({
                             : __('Choose where the theme comes from.')}
                     </SheetDescription>
                 </SheetHeader>
-                <ScrollArea className="flex min-h-0 flex-1 flex-col">
+                <SheetBody className="flex flex-col">
                     <Tabs
                         value={tab}
                         onValueChange={(value) => switchTo(value as Tab)}
-                        className="flex min-w-0 flex-1 flex-col px-6 pb-4"
+                        className="flex min-w-0 flex-1 flex-col"
                     >
                         <TabsList
                             aria-label={__('Where it comes from')}
@@ -948,31 +949,27 @@ export function AddSheet({
                             />
                         </TabsContent>
                     </Tabs>
-                </ScrollArea>
-                <SheetFooter className="sm:flex-col sm:justify-start">
-                    <p className="text-small text-ink-2">
+                </SheetBody>
+                <SheetFooter>
+                    <p className="text-small text-ink-2 basis-full">
                         {__(
                             'Teme asks for your password, records the request, and the installer carries it out. Nothing is enabled until you enable it.',
                         )}
                     </p>
-                    <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            onClick={onClose}
-                        >
+                    <SheetClose asChild>
+                        <Button type="button" variant="neutral">
                             {__('Cancel')}
                         </Button>
-                        <Button
-                            type="button"
-                            loading={busy}
-                            disabled={body === null}
-                            onClick={submit}
-                            data-test="extension-ask"
-                        >
-                            {__('Ask to install')}
-                        </Button>
-                    </div>
+                    </SheetClose>
+                    <Button
+                        type="button"
+                        loading={busy}
+                        disabled={body === null}
+                        onClick={submit}
+                        data-test="extension-ask"
+                    >
+                        {__('Ask to install')}
+                    </Button>
                 </SheetFooter>
                 {password}
             </ResponsiveSheetContent>

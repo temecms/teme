@@ -2,7 +2,7 @@ import { Head, setLayoutProps } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import InboxController from '@/actions/App/Http/Admin/InboxController';
 import { InboxList } from '@/components/inbox/inbox-list';
-import { Pager } from '@/components/list/pager';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
 import { adminLocale } from '@/lib/dates';
@@ -13,8 +13,7 @@ import type { InboxPage } from '@/types/jobs';
 /** The inbox (I-221): the signed-in person's background results, read and unread. */
 export default function Inbox({
     rows,
-    newer,
-    older,
+    paging,
     unread,
     siteTimezone,
 }: InboxPage) {
@@ -62,7 +61,10 @@ export default function Inbox({
             <div className="grid gap-4">
                 <InboxList rows={rows} siteTimezone={siteTimezone} />
 
-                {rows.length > 0 && <Pager newer={newer} older={older} />}
+                <NumberedPager
+                    pages={paging}
+                    href={(query) => index({ query }).url}
+                />
             </div>
         </ListPage>
     );

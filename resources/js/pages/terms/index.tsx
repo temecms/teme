@@ -20,9 +20,11 @@ import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { SelectField } from '@/components/ui/select-field';
 import {
     Sheet,
+    SheetBody,
+    SheetClose,
     SheetContent,
     SheetDescription,
-    SheetBody,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -609,11 +611,11 @@ export default function TermsIndex({
             </div>
 
             <Sheet
+                guard
                 open={editingRow !== undefined}
                 onOpenChange={(open) => !open && setEditing(null)}
             >
                 <SheetContent
-                    className="w-full sm:max-w-120"
                     onCloseAutoFocus={(event) => {
                         if (opener.current?.isConnected) {
                             event.preventDefault();
@@ -660,24 +662,22 @@ export default function TermsIndex({
                                             </p>
                                         )}
                                     </SheetBody>
-                                    <div
-                                        data-test="term-edit-actions"
-                                        className="border-edge flex items-center gap-2 border-t px-6 py-3"
-                                    >
+                                    <SheetFooter data-test="term-edit-actions">
+                                        <SheetClose asChild>
+                                            <Button
+                                                variant="ghost"
+                                                type="button"
+                                            >
+                                                {__('Cancel')}
+                                            </Button>
+                                        </SheetClose>
                                         <Button
                                             type="submit"
                                             disabled={processing}
                                         >
                                             {__('Save')}
                                         </Button>
-                                        <Button
-                                            variant="ghost"
-                                            type="button"
-                                            onClick={() => setEditing(null)}
-                                        >
-                                            {__('Cancel')}
-                                        </Button>
-                                    </div>
+                                    </SheetFooter>
                                 </>
                             )}
                         </Form>

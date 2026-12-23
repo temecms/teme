@@ -8,7 +8,7 @@ rests_on: [app/Domain/Media/Sources/MediaSourceDeclaration.php, app/Domain/Media
 
 # Media sources
 
-A plugin can add a source of pictures to the media picker. Each source is a tab beside Library and Upload: a search box, a grid, Show more, and a Use button. Teme draws all of it, with the picker's own components. The plugin only answers two questions: what matches these words, and where is the file behind this item.
+A plugin can add a source of pictures to the media picker. Each source is a tab beside Library and Upload: a search box, a grid, Load more, and a Use button. Teme draws all of it, with the picker's own components. The plugin only answers two questions: what matches these words, and where is the file behind this item.
 
 Nothing from the outside reaches the editor's browser. Teme fetches each thumbnail itself and hands it on from the site, so the admin's content security policy stays as it is. Choosing **Use this picture** brings the file into the library first, as the person choosing, and only then does the picker choose it.
 

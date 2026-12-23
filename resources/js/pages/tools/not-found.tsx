@@ -6,7 +6,7 @@ import RedirectController from '@/actions/App/Http/Admin/Tools/RedirectControlle
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
-import { Pager } from '@/components/list/pager';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { ListPage } from '@/components/patterns/list-page';
 import { RedirectForm } from '@/components/tools/redirect-form';
 import type { RedirectEditing } from '@/components/tools/redirect-form';
@@ -27,7 +27,7 @@ import type { NotFoundPage, NotFoundRow } from '@/types';
  * exist, the most asked for first, beside Tools › Redirects.
  */
 export default function NotFound(page: NotFoundPage) {
-    const { rows, next, paged, keep, counts, siteTimezone, settingsUrl } = page;
+    const { rows, paging, keep, counts, siteTimezone, settingsUrl } = page;
     const [editing, setEditing] = useState<RedirectEditing | null>(null);
 
     setLayoutProps({
@@ -170,6 +170,16 @@ export default function NotFound(page: NotFoundPage) {
                     rows={rows}
                     rowKey={(row) => row.path}
                     caption={__('The 404 log')}
+                    footer={
+                        <NumberedPager
+                            pages={paging}
+                            href={(query) =>
+                                index({
+                                    query: { tab: 'not-found', ...query },
+                                }).url
+                            }
+                        />
+                    }
                     empty={
                         <EmptyState
                             kind="nothing-yet"
@@ -181,31 +191,6 @@ export default function NotFound(page: NotFoundPage) {
                         />
                     }
                 />
-
-                {(paged || next) && (
-                    <Pager
-                        labels={{
-                            newer: __('First page'),
-                            older: __('Next page'),
-                        }}
-                        newer={
-                            paged
-                                ? index({ query: { tab: 'not-found' } }).url
-                                : null
-                        }
-                        older={
-                            next
-                                ? index({
-                                      query: {
-                                          tab: 'not-found',
-                                          count: String(next.count),
-                                          path: next.path,
-                                      },
-                                  }).url
-                                : null
-                        }
-                    />
-                )}
 
                 <RedirectForm
                     editing={editing}

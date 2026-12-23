@@ -12,6 +12,8 @@ import { showToast } from '@/components/flash-toast';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
+import { LoadMore } from '@/components/list/load-more';
+import { NumberedPager } from '@/components/list/numbered-pager';
 import { mediaKind } from '@/components/media/attachment-fields';
 import { MediaFilters } from '@/components/media/media-filters';
 import type { MediaFilterValues } from '@/components/media/media-filters';
@@ -127,7 +129,7 @@ export default function MediaIndex(page: MediaIndexPage) {
                 : [contentCrumb, { title: __('Media'), href: mediaIndex() }],
     });
 
-    // Show more: the files after the first page, kept while the filters stay the same.
+    // The grid's Load more: the files after the first page, kept while the filters stay the same.
     const listKey = JSON.stringify(filters);
     const [more, setMore] = useState<{
         key: string;
@@ -135,7 +137,7 @@ export default function MediaIndex(page: MediaIndexPage) {
         older: string | null;
     }>({ key: listKey, rows: [], older: null });
     const [fetching, setFetching] = useState(false);
-    const extra = more.key === listKey ? more.rows : [];
+    const extra = view === 'grid' && more.key === listKey ? more.rows : [];
     const firstIds = new Set(page.rows.map((row) => row.id));
     const rows = [
         ...page.rows,
@@ -143,7 +145,7 @@ export default function MediaIndex(page: MediaIndexPage) {
     ];
     const older = extra.length > 0 ? more.older : page.older;
 
-    const showMore = async () => {
+    const loadMore = async () => {
         if (older === null || fetching) {
             return;
         }
@@ -173,7 +175,10 @@ export default function MediaIndex(page: MediaIndexPage) {
         );
 
     const reload = useCallback(
-        () => router.reload({ only: ['rows', 'tabs', 'months'] }),
+        () =>
+            router.reload({
+                only: ['rows', 'older', 'paging', 'tabs', 'months'],
+            }),
         [],
     );
 
@@ -625,20 +630,29 @@ export default function MediaIndex(page: MediaIndexPage) {
                             rowKey={(row) => row.id}
                             columns={columns}
                             rows={rows}
+                            footer={
+                                <NumberedPager
+                                    pages={page.paging}
+                                    href={(query) =>
+                                        mediaIndex({
+                                            query: { ...filters, ...query },
+                                        }).url
+                                    }
+                                />
+                            }
                         />
                     )}
 
-                    {older !== null && (
-                        <Button
-                            type="button"
-                            variant="neutral"
-                            className="justify-self-center"
-                            data-test="media-show-more"
-                            disabled={fetching}
-                            onClick={() => void showMore()}
-                        >
-                            {__('Show more')}
-                        </Button>
+                    {view === 'grid' && (
+                        <LoadMore
+                            data-test="media-load-more"
+                            shown={rows.length}
+                            total={page.paging.total}
+                            onMore={
+                                older === null ? null : () => void loadMore()
+                            }
+                            busy={fetching}
+                        />
                     )}
                 </div>
 

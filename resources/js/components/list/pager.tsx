@@ -2,8 +2,10 @@ import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
 /**
- * The way through a list, the same on every screen: two outline buttons,
- * both always drawn, disabled when there is nowhere to go.
+ * The way through a plugin's list that knows only the pages either side: two
+ * outline buttons, both always drawn, disabled when there is nowhere to go.
+ * Teme's own lists number their pages (NumberedPager; issue 1070); this one
+ * stays in the plugin kit (kit/index.ts), so plugins built on it keep working.
  */
 export function Pager({
     newer,

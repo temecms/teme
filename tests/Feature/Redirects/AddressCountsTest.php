@@ -181,12 +181,11 @@ it('lists the log the most asked for first, then by address, a page at a time', 
 
     $log = app(NotFoundEntries::class);
     $first = $log->mostAsked(2);
-    $second = $log->mostAsked(2, $first['next']);
+    $second = $log->mostAsked(2, 2);
 
     expect(array_column($first['rows'], 'path'))->toBe(['b', 'a'])
-        ->and($first['next'])->toBe(['count' => 3, 'path' => 'a'])
-        ->and(array_column($second['rows'], 'path'))->toBe(['c', 'd'])
-        ->and($second['next'])->toBeNull();
+        ->and($first['paging'])->toMatchArray(['number' => 1, 'last' => 2, 'total' => 4])
+        ->and(array_column($second['rows'], 'path'))->toBe(['c', 'd']);
 });
 
 it('writes nothing for anyone but the operator (authorization)', function (string $role): void {
