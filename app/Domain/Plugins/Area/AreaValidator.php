@@ -410,7 +410,11 @@ final class AreaValidator
      */
     private function figuresErrors(array $block): array
     {
-        $errors = $this->unknownKeys($block, ['type', 'id', 'items', 'empty']);
+        $errors = $this->unknownKeys($block, ['type', 'id', 'items', 'empty', 'period']);
+
+        if (array_key_exists('period', $block) && ! is_bool($block['period'])) {
+            $errors[] = __('A figures block’s period must be true or false.');
+        }
 
         if (array_key_exists('empty', $block)) {
             $empty = $block['empty'];

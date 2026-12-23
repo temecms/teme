@@ -79,6 +79,14 @@ curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/taxonomie
 curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/people
 ```
 
+### Languages
+
+`GET /languages` answers the site's languages, the default first, each with its tag (`language`), its name, its own name, and whether it is the default, is shown to readers and is written right to left. It needs `site.read`.
+
+```sh
+curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/languages
+```
+
 ### Uploading media
 
 `POST /media` uploads a file, as multipart form data in `file`, or as the whole body with a `Content-Disposition` header naming it. The file is checked as an upload from the media library is: the same types, the same size limit. An upload the library already holds answers `409` with the problem `duplicate` and the existing item's ID, unless the request sends `allow_duplicate=1`. It needs `media.write`.

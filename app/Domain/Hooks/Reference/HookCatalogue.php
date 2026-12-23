@@ -25,6 +25,7 @@ use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentDeleted;
 use Teme\Contracts\Content\ContentPublished;
 use Teme\Contracts\Content\ContentRestored;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Content\ContentScheduled;
 use Teme\Contracts\Content\ContentStageChanged;
@@ -71,6 +72,7 @@ final class HookCatalogue
         ContentRestored::class,
         ContentVisibilityChanged::class,
         ContentStageChanged::class,
+        ContentReviewChanged::class,
         ContentDeleted::class,
         MediaStored::class,
         MediaUpdated::class,

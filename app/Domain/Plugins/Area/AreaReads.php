@@ -131,7 +131,8 @@ final class AreaReads
                 'format' => $format,
                 'value' => $value === '' ? null : $value,
                 // Compare off: core drops the change, whatever the plugin sent (issue 891).
-                'change' => $compares || $context->period === null ? $change : null,
+                // Figures of now (`"period": false`) have nothing to compare with (issue 1156).
+                'change' => ($compares || $context->period === null) && ($block['period'] ?? true) !== false ? $change : null,
                 'thing' => $label !== '' ? mb_strtolower($label) : null,
                 'before' => $compares ? AreaPeriods::before($context->period->id) : null,
             ];

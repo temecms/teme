@@ -64,6 +64,7 @@ final readonly class ItemCards
                 $item->language,
                 $item->indexable,
                 $item->submission,
+                $item->publishedAt,
             ),
             $excerpt,
             $mediaId === null ? null : $this->featured($mediaId, $useAlt),

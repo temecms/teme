@@ -160,7 +160,7 @@ final readonly class PluginAreaScreen
     public function data(AreaPlugin $plugin, string $page, string $block, string $personId, array $ask = [], ?string $periodId = null, ?string $from = null, ?string $to = null, ?bool $compares = null): ?array
     {
         $declared = $plugin->area->block($page, $block);
-        $needsPeriod = in_array($declared['type'] ?? null, ['figures', 'chart'], true)
+        $needsPeriod = self::followsPeriod($declared ?? [])
             || (($declared['type'] ?? null) === 'table' && $this->pageHasStatistics($plugin, $page));
         $period = $needsPeriod ? $this->resolve($plugin, $personId, $periodId, $from, $to, $compares) : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
@@ -331,7 +331,8 @@ final readonly class PluginAreaScreen
             return null;
         }
 
-        $context = AreaContexts::for($plugin->code, $personId, $this->resolve($plugin, $personId, $periodId, $from, $to, $compares));
+        $period = self::followsPeriod($declared) ? $this->resolve($plugin, $personId, $periodId, $from, $to, $compares) : null;
+        $context = AreaContexts::for($plugin->code, $personId, $period);
 
         return match ($declared['type'] ?? null) {
             'figures' => $this->reads->recordFigures($plugin, $record, $id, $declared, $context),
@@ -375,7 +376,7 @@ final readonly class PluginAreaScreen
         $frame = $this->blockFrame($plugin, $declared, $words);
         $id = is_string($declared['id'] ?? null) ? $declared['id'] : '';
         $base = AreaContexts::for($plugin->code, $personId);
-        $period = in_array($frame['type'], ['figures', 'chart'], true)
+        $period = self::followsPeriod($declared)
             ? AreaPeriods::of(AreaPeriod::LAST_30_DAYS, $base->timezone, null, $this->compares($personId))
             : null;
         $context = AreaContexts::for($plugin->code, $personId, $period);
@@ -397,12 +398,27 @@ final readonly class PluginAreaScreen
     private function pageHasStatistics(AreaPlugin $plugin, string $page): bool
     {
         foreach ($plugin->area->page($page)['blocks'] ?? [] as $block) {
-            if (in_array($block['type'] ?? null, ['figures', 'chart'], true)) {
+            if (self::followsPeriod($block)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether a block is read for a period: a chart, and figures unless the
+     * plugin says they tell of now, with `"period": false` (issue 1156).
+     *
+     * @param  array<array-key, mixed>  $block
+     */
+    private static function followsPeriod(array $block): bool
+    {
+        return match ($block['type'] ?? null) {
+            'chart' => true,
+            'figures' => ($block['period'] ?? true) !== false,
+            default => false,
+        };
     }
 
     /**
