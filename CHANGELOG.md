@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.8.0] — 2026-12-23
+
+More for plugins: stock photos in the picture picker, and articles from outside writing tools. Plugin kit 1.30.0. Teme SEO 1.3.0.
+
+### Added
+
+- **Narrow a stock photo search.** A photo plugin can offer up to four filters beside its search box, such as shape, collection or licence. The pictures follow as soon as you choose (#1289).
+- **No picture twice.** A stock photo you brought in before says **In your library**, and choosing it uses the copy you have (#1291).
+- **Several photo services at once.** A plugin can ask up to eight services at the same time, so results come sooner (#1292).
+- **Plugins can put an article that exists in review** (#1299), make one private or public again and read which it is (#1306), and give a new article their own values from its first revision (#1300).
+- **Plugins can set a featured image from its ID** (#1301), and link to where an article is edited (#1302).
+- **A plugin can do more with another without needing it.** It names the other under `worksWith`, and can be enabled with or without it. Teme SEO's **Target keyword** can be set this way by a plugin that brings articles in; one already there is never replaced (#1303).
+- **For scheduling plugins:** the waiting list can be read furthest scheduled first (#1309), and without what visitors sent (#1310).
+- The testing kit runs a plugin's management API tools (#1304).
+
+### Fixed
+
+- **Menus can be renamed again.** After an item was moved or removed, every letter typed in a label sent the cursor to another item (#1346).
+- **Nothing cut off in Add an item.** A long title pushed the last tab and the end of the search box out of the panel (#1347).
+- **A photo plugin says what is wrong.** When it needs a key or its daily limit is used up, the picker says so, instead of saying the plugin didn't answer in time (#1290).
+
+### Database
+
+- New table `media_source_items`: which library file each stock photo became. No existing data changes.
+
 ## [2.7.1] — 2026-12-23
 
 Fixes for plugins, found by building real ones.

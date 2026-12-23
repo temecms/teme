@@ -43,6 +43,10 @@ The testing kit's `FakeOutbound` answers these as it does the others, and each `
 
 Next: [Feeds and the site](feeds-and-site.md), and the generated [contracts reference](../../../reference/contracts.md).
 
+## Asking several services at once
+
+`OutboundTogether::getTogether($urls, $headers, $timeoutSeconds)` sends one to eight GET requests at the same time, so the wait is about that of the slowest. A plugin granted `http` may ask for it. It gives back one entry per address, under the key you gave it: an `HttpAnswer`, or the `HostRefused`, `AnswerTooLarge` or `RequestFailed` that stopped it, as a value and not thrown. Each request keeps every rule of the outbound door.
+
 ## Downloading a large file
 
 A plugin with `http` that keeps a large file, such as a country database of several megabytes served through a redirect to a storage host, can use two more calls beside the ones above. They are their own door, `OutboundDownloads`, which the constructor of a plugin granted `http` may ask for. A download works only inside a long job; outside one it is refused:

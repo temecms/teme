@@ -73,6 +73,17 @@ interface ContentWriter
     public function schedule(ItemRef $item, DateTimeImmutable $at, string $actingPersonId): ItemRef;
 
     /**
+     * Puts the item's latest revision in review, as a person submitting it
+     * would. Only a draft or a published item can be; a published one stays
+     * on the site while the update waits.
+     *
+     * @throws WriteRefused
+     *
+     * @since 1.30.0
+     */
+    public function submitForReview(ItemRef $item, string $actingPersonId): ItemRef;
+
+    /**
      * Links existing items as language versions of one another: every
      * version each already has joins one group. Refused when two would share
      * a language, the types differ, or one is in the trash.

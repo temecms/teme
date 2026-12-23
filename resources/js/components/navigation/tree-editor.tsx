@@ -484,8 +484,11 @@ export function TreeEditor({
     // once the menu has closed and let focus go.
     const movedFromMenu = useRef<{ key: string; control: string } | null>(null);
 
+    // The focus already given: once only, or typing in a label would lose the cursor to it at every letter (issue 1346).
+    const given = useRef<typeof focus>(null);
+
     useEffect(() => {
-        if (focus === null) {
+        if (focus === null || given.current === focus) {
             return;
         }
 
@@ -496,13 +499,17 @@ export function TreeEditor({
             ) ?? row?.querySelector<HTMLElement>("input[data-control='label']");
 
         if (!focus.later) {
+            given.current = focus;
             control?.focus();
 
             return;
         }
 
         // A removed item's menu hands focus back as it goes: take it after that.
-        const timer = window.setTimeout(() => control?.focus(), 0);
+        const timer = window.setTimeout(() => {
+            given.current = focus;
+            control?.focus();
+        }, 0);
 
         return () => window.clearTimeout(timer);
     }, [focus, items]);

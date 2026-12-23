@@ -4,6 +4,9 @@ import { MediaGrid } from '@/components/media/media-grid';
 import type { TileAction } from '@/components/media/media-grid';
 import { SearchField } from '@/components/list/search-field';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
+import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import {
     pick as pickFromSource,
@@ -23,6 +26,8 @@ type SearchAnswer = {
     items: MediaSourceItem[];
     more: boolean;
     message: string | null;
+    /** The plugin's settings, when they put the message right and the viewer may change them. */
+    settingsHref: string | null;
 };
 
 /** A tab's value in the picker's tabs: the plugin's code and the source's ID. */
@@ -49,6 +54,7 @@ function asRow(item: MediaSourceItem): MediaRow {
         credit: item.credit === '' ? null : item.credit,
         licence: item.licence === '' ? null : item.licence,
         trashed: false,
+        here: item.mediaId !== null,
         createdAt: '',
         uploaderName: null,
         fact:
@@ -89,12 +95,18 @@ export function MediaSourceSearch({
     const [page, setPage] = useState(1);
     const [more, setMore] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
+    const [settingsHref, setSettingsHref] = useState<string | null>(null);
+    const [filters, setFilters] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
     const [asked, setAsked] = useState(false);
     const latest = useRef(0);
 
     const load = useCallback(
-        async (words: string, next: number): Promise<void> => {
+        async (
+            words: string,
+            next: number,
+            narrowed: Record<string, string>,
+        ): Promise<void> => {
             const ticket = ++latest.current;
             setBusy(true);
 
@@ -102,7 +114,13 @@ export function MediaSourceSearch({
                 const answer = (await submit(
                     searchSource(
                         { plugin: tab.plugin, source: tab.id },
-                        { query: { q: words || undefined, page: next } },
+                        {
+                            query: {
+                                q: words || undefined,
+                                page: next,
+                                filters: narrowed,
+                            },
+                        },
                     ),
                 )) as SearchAnswer;
 
@@ -116,8 +134,10 @@ export function MediaSourceSearch({
                 setMore(answer.more);
                 setPage(next);
                 setMessage(answer.message);
+                setSettingsHref(answer.settingsHref);
             } catch {
                 if (ticket === latest.current) {
+                    setSettingsHref(null);
                     setMessage(
                         __(':source didn’t answer. Try again in a moment.', {
                             source: tab.label,
@@ -136,9 +156,18 @@ export function MediaSourceSearch({
     useEffect(() => {
         if (active && !asked) {
             setAsked(true);
-            void load('', 1);
+            void load('', 1, {});
         }
     }, [active, asked, load]);
+
+    const narrowed = Object.values(filters).some((value) => value !== '');
+
+    // A filter works at once, on the words last searched for.
+    const narrow = (next: Record<string, string>) => {
+        setFilters(next);
+        onChoose(null);
+        void load(query, 1, next);
+    };
 
     const rows = items.map(asRow);
 
@@ -161,7 +190,7 @@ export function MediaSourceSearch({
 
     return (
         <div className="grid gap-4">
-            <div role="search" className="flex flex-wrap items-center gap-2">
+            <div role="search" className="flex flex-wrap items-end gap-2">
                 <SearchField
                     id={`media-source-${tab.plugin}-${tab.id}-search`}
                     className="w-full sm:w-70"
@@ -174,10 +203,39 @@ export function MediaSourceSearch({
                             const words = event.currentTarget.value.trim();
                             setQuery(words);
                             onChoose(null);
-                            void load(words, 1);
+                            void load(words, 1, filters);
                         }
                     }}
                 />
+                {tab.filters.map((filter) => (
+                    <div key={filter.id} className="grid gap-1">
+                        <Label
+                            htmlFor={`media-source-${tab.plugin}-${tab.id}-${filter.id}`}
+                        >
+                            {filter.label}
+                        </Label>
+                        <SelectField
+                            id={`media-source-${tab.plugin}-${tab.id}-${filter.id}`}
+                            emptyLabel={filter.any}
+                            value={filters[filter.id] ?? ''}
+                            onValueChange={(value) =>
+                                narrow({ ...filters, [filter.id]: value })
+                            }
+                            options={filter.options}
+                        />
+                    </div>
+                ))}
+                {narrowed && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        data-test="media-source-clear"
+                        onClick={() => narrow({})}
+                    >
+                        {__('Clear filters')}
+                    </Button>
+                )}
             </div>
             <p className="text-small text-ink-3">
                 {__(
@@ -185,19 +243,40 @@ export function MediaSourceSearch({
                 )}
             </p>
             {message !== null && (
-                <p className="text-small text-warn-ink" role="alert">
+                <Notice
+                    tone="warn"
+                    role="alert"
+                    data-test="media-source-message"
+                    action={
+                        settingsHref === null ? undefined : (
+                            <Button variant="outline" size="sm" asChild>
+                                <a
+                                    href={settingsHref}
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    {__('Open its settings')}
+                                </a>
+                            </Button>
+                        )
+                    }
+                >
                     {message}
-                </p>
+                </Notice>
             )}
             {message === null && !busy && asked && rows.length === 0 && (
                 <p className="text-small text-ink-2">
-                    {query === ''
-                        ? __('Search to see pictures from :source.', {
-                              source: tab.label,
+                    {query !== '' && narrowed
+                        ? __('Nothing matches “:words” with these filters.', {
+                              words: query,
                           })
-                        : __('Nothing in :source matches that search.', {
-                              source: tab.label,
-                          })}
+                        : query === ''
+                          ? __('Search to see pictures from :source.', {
+                                source: tab.label,
+                            })
+                          : __('Nothing in :source matches that search.', {
+                                source: tab.label,
+                            })}
                 </p>
             )}
             {busy && rows.length === 0 && (
@@ -219,7 +298,7 @@ export function MediaSourceSearch({
                     size="sm"
                     className="justify-self-start"
                     disabled={busy}
-                    onClick={() => void load(query, page + 1)}
+                    onClick={() => void load(query, page + 1, filters)}
                 >
                     {__('Show more')}
                 </Button>
@@ -286,6 +365,13 @@ export function MediaSourceDetails({
                     {__('From :source', { source: tab.label })}
                 </p>
             </div>
+            {item.mediaId !== null && (
+                <p className="text-small text-ink-2">
+                    {__(
+                        'You already have this picture, so Teme won’t copy it again.',
+                    )}
+                </p>
+            )}
             {problem !== null && (
                 <p className="text-small text-danger-ink" role="alert">
                     {problem}
@@ -298,8 +384,12 @@ export function MediaSourceDetails({
                 onClick={() => onUse(item)}
             >
                 {working
-                    ? __('Adding to the library…')
-                    : __('Use this picture')}
+                    ? item.mediaId !== null
+                        ? __('Opening it…')
+                        : __('Adding to the library…')
+                    : item.mediaId !== null
+                      ? __('Use the one you have')
+                      : __('Use this picture')}
             </Button>
         </div>
     );

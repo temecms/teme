@@ -88,6 +88,7 @@ use Teme\Contracts\Fediverse\FediverseSender;
 use Teme\Contracts\Hooks\HookSender;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
+use Teme\Contracts\Http\OutboundTogether;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
 use Teme\Contracts\Insertions\WebsiteSuggestions;
@@ -173,6 +174,7 @@ final readonly class PluginDoors implements PluginServices
             $offered[OutboundHttp::class] = $http;
             // Given everywhere, as a constructor is built outside a long job too; it refuses a download there (issue 1316).
             $offered[OutboundDownloads::class] = $http;
+            $offered[OutboundTogether::class] = $http;
         }
 
         if (in_array(Capability::Jobs->value, $capabilities, true)) {

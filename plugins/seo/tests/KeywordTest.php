@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Teme\Seo\Tests;
 
+use App\Domain\Contents\Models\Content;
+use App\Domain\Plugins\LoadedPlugins;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -12,10 +14,14 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Component\HttpFoundation\Response;
 use Teme\Contracts\Editor\CheckedItem;
 use Teme\Contracts\Editor\CheckResult;
+use Teme\Contracts\Plugins\ActionAnswer;
+use Teme\Contracts\Plugins\ActionRequest;
+use Teme\Contracts\Plugins\HandlesActions;
 use Teme\Seo\Keywords\Keyword;
 use Teme\Seo\Keywords\KeywordChecks;
 use Teme\Seo\Storage\ItemIndex;
 use Teme\Seo\Tests\Support\SeoTestCase;
+use Teme\Testing\Person;
 
 require_once __DIR__.'/Support/SeoTestCase.php';
 
@@ -208,5 +214,28 @@ final class KeywordTest extends SeoTestCase
         $this->signIn($this->editor);
 
         return $this->post(route('plugins.area.save', ['code' => 'seo', 'record' => 'entry', 'id' => $itemId]), ['values' => $values]);
+    }
+
+    #[TestDox('sets a target keyword another plugin gives, and never replaces one the item has (issue 1303)')]
+    public function test_it_sets_a_keyword_another_plugin_gives_and_never_replaces_one(): void
+    {
+        $item = $this->draft('Ferry guide');
+        $this->signIn($this->editor);
+        $plugin = app(LoadedPlugins::class)->running()['teme/seo'];
+        assert($plugin instanceof HandlesActions);
+        $ask = fn (string $keyword, ?Person $as = null): ActionAnswer => $plugin->handle(new ActionRequest('writer', 'set-keyword', ['itemId' => $item->id, 'keyword' => $keyword], (string) ($as ?? $this->editor)->id));
+        $keyword = fn (): mixed => (array) Content::query()->findOrFail($item->id)->workingRevision->fields['plugin_seo'];
+
+        expect($ask('  ferry times ')->accepted)->toBeTrue()
+            ->and($keyword())->toBe(['keyword' => 'ferry times'])
+            ->and($ask('ferry times')->accepted)->toBeTrue()
+            ->and($ask('boat fares')->accepted)->toBeFalse()
+            ->and($ask(' ')->accepted)->toBeFalse()
+            ->and($keyword())->toBe(['keyword' => 'ferry times']);
+
+        $contributor = $this->person('contributor');
+        $this->signIn($contributor);
+
+        expect($ask('mine', $contributor)->accepted)->toBeFalse();
     }
 }

@@ -30,9 +30,12 @@ final readonly class QueueQuery
      * @param  DateTimeImmutable|null  $scheduledTo  the latest time an item is scheduled for, inclusive; null for no upper bound
      * @param  string|null  $search  up to five words, each of which the title must contain, in any case; at most 100 characters
      * @param  string  $sort  'id' lists oldest first; 'scheduledFor' lists the scheduled items soonest first, leaving out any with no schedule
+     * @param  bool  $descending  lists the other way round: newest first, or furthest scheduled first
+     * @param  bool|null  $submissions  true lists only what visitors sent, false leaves it out; null lists both
      *
      * @since 1.0.0
      * @since 1.11.0 Takes $scheduledFrom, $scheduledTo, $search and $sort.
+     * @since 1.30.0 Takes $descending and $submissions.
      */
     public function __construct(
         public array $statuses = ['draft', 'review', 'scheduled'],
@@ -43,5 +46,7 @@ final readonly class QueueQuery
         public ?DateTimeImmutable $scheduledTo = null,
         public ?string $search = null,
         public string $sort = 'id',
+        public bool $descending = false,
+        public ?bool $submissions = null,
     ) {}
 }

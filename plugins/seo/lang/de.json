@@ -183,5 +183,9 @@
     "Your Google Search Console connection. Teme SEO reads your figures once a day.": "Deine Verbindung zur Google Search Console. Teme SEO liest deine Zahlen einmal täglich.",
     "Your most important items: they come first in link suggestions and in the orphaned report.": "Deine wichtigsten Inhalte: Sie stehen in Linkvorschlägen und im Bericht über verwaiste Inhalte zuerst.",
     "Your property as Search Console names it: a domain property such as sc-domain:example.com, or an address prefix such as https://example.com/.": "Deine Property, wie die Search Console sie nennt: eine Domain-Property wie sc-domain:example.com oder ein URL-Präfix wie https://example.com/.",
-    "“:title” has it too, so the two compete in search.": "„:title“ hat es auch, daher konkurrieren beide in der Suche."
+    "“:title” has it too, so the two compete in search.": "„:title“ hat es auch, daher konkurrieren beide in der Suche.",
+    "Give a keyword.": "Geben Sie ein Keyword an.",
+    "Set an item's target keyword": "Das Ziel-Keyword eines Inhalts festlegen",
+    "Teme SEO doesn’t offer that.": "Teme SEO bietet das nicht an.",
+    "This item already has a target keyword.": "Dieser Inhalt hat bereits ein Ziel-Keyword."
 }

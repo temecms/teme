@@ -101,13 +101,15 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 /**
  * A side sheet's fields, between its header and its footer: they scroll in
  * here, so the heading stays at the top and the footer's buttons stay in view
- * at the bottom, however short the window (issue 1216).
+ * at the bottom, however short the window (issue 1216). Its one column is the
+ * sheet's width, so a long word or title never pushes a field past the edge
+ * (issue 1347).
  */
 function SheetBody({ className, ...props }: React.ComponentProps<typeof ScrollArea>) {
   return (
     <ScrollArea
       data-slot="sheet-body"
-      className={cn("grid flex-1 content-start gap-4 px-6 pb-4", className)}
+      className={cn("grid flex-1 grid-cols-1 content-start gap-4 px-6 pb-4", className)}
       {...props}
     />
   )

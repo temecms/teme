@@ -6,9 +6,9 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
     SheetHeader,
@@ -37,20 +37,20 @@ function Results({
     }[];
 }) {
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             {groups.map((group) => (
-                <section key={group.label} className="grid gap-1">
+                <section key={group.label} className="grid grid-cols-1 gap-1">
                     <h3 className="text-ink-2 text-caption font-semibold">
                         {group.label}
                     </h3>
-                    <ul className="grid">
+                    <ul className="grid grid-cols-1">
                         {group.items.map((item) => (
                             <li key={item.id}>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="text-ink w-full justify-start"
+                                    className="text-ink h-auto min-h-8 w-full justify-start py-1 text-start wrap-anywhere whitespace-normal"
                                     onClick={item.add}
                                 >
                                     {item.title}
@@ -323,231 +323,229 @@ export function AddItemPanel({
                     </SheetDescription>
                 </SheetHeader>
 
-                <ScrollArea className="flex-1">
-                    <div className="grid gap-4 px-4 pb-4">
+                <SheetBody>
+                    <div
+                        role="tablist"
+                        aria-label={__('What to add')}
+                        className="flex flex-wrap gap-1"
+                        onKeyDown={onTabKey}
+                    >
+                        {tabs.map((item) => (
+                            <Button
+                                key={item.key}
+                                id={`add-item-tab-${item.key}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === item.key}
+                                aria-controls={`add-item-panel-${item.key}`}
+                                tabIndex={tab === item.key ? 0 : -1}
+                                onClick={() => setTab(item.key)}
+                                variant="ghost"
+                                size="sm"
+                                className="aria-selected:bg-surface-3 aria-selected:text-ink"
+                            >
+                                {item.label}
+                            </Button>
+                        ))}
+                    </div>
+
+                    {tab === 'languages' && (
                         <div
-                            role="tablist"
-                            aria-label={__('What to add')}
-                            className="flex flex-wrap gap-1"
-                            onKeyDown={onTabKey}
+                            id="add-item-panel-languages"
+                            role="tabpanel"
+                            aria-labelledby="add-item-tab-languages"
+                            className="grid justify-items-start gap-3"
                         >
-                            {tabs.map((item) => (
-                                <Button
-                                    key={item.key}
-                                    id={`add-item-tab-${item.key}`}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === item.key}
-                                    aria-controls={`add-item-panel-${item.key}`}
-                                    tabIndex={tab === item.key ? 0 : -1}
-                                    onClick={() => setTab(item.key)}
-                                    variant="ghost"
-                                    size="sm"
-                                    className="aria-selected:bg-surface-3 aria-selected:text-ink"
-                                >
-                                    {item.label}
-                                </Button>
-                            ))}
+                            <p className="text-ink-2 text-small">
+                                {__(
+                                    'A link to each language version of the page a reader is on. Pages with no other version show nothing.',
+                                )}
+                            </p>
+                            <Button
+                                type="button"
+                                data-test="add-language-switcher"
+                                onClick={addSwitcher}
+                            >
+                                {__('Add the language switcher')}
+                            </Button>
                         </div>
+                    )}
 
-                        {tab === 'languages' && (
-                            <div
-                                id="add-item-panel-languages"
-                                role="tabpanel"
-                                aria-labelledby="add-item-tab-languages"
-                                className="grid justify-items-start gap-3"
-                            >
-                                <p className="text-ink-2 text-small">
-                                    {__(
-                                        'A link to each language version of the page a reader is on. Pages with no other version show nothing.',
-                                    )}
-                                </p>
-                                <Button
-                                    type="button"
-                                    data-test="add-language-switcher"
-                                    onClick={addSwitcher}
-                                >
-                                    {__('Add the language switcher')}
-                                </Button>
-                            </div>
-                        )}
+                    {tab === 'home' && (
+                        <div
+                            id="add-item-panel-home"
+                            role="tabpanel"
+                            aria-labelledby="add-item-tab-home"
+                            className="grid justify-items-start gap-3"
+                        >
+                            <p className="text-ink-2 text-small">
+                                {__(
+                                    'A link to the front page of the site. The label starts as “Home”.',
+                                )}
+                            </p>
+                            <Button type="button" onClick={addHome}>
+                                {__('Add the home page')}
+                            </Button>
+                        </div>
+                    )}
 
-                        {tab === 'home' && (
-                            <div
-                                id="add-item-panel-home"
-                                role="tabpanel"
-                                aria-labelledby="add-item-tab-home"
-                                className="grid justify-items-start gap-3"
-                            >
-                                <p className="text-ink-2 text-small">
-                                    {__(
-                                        'A link to the front page of the site. The label starts as “Home”.',
-                                    )}
-                                </p>
-                                <Button type="button" onClick={addHome}>
-                                    {__('Add the home page')}
-                                </Button>
-                            </div>
-                        )}
-
-                        {tab === 'heading' && (
-                            <form
-                                noValidate
-                                id="add-item-panel-heading"
-                                role="tabpanel"
-                                aria-labelledby="add-item-tab-heading"
-                                className="grid gap-3"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    addHeading();
-                                }}
-                            >
-                                <p className="text-ink-2 text-small">
-                                    {__(
-                                        'A label that leads nowhere and opens the items under it, such as “Services” over your service pages.',
-                                    )}
-                                </p>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="add-item-heading">
-                                        {__('Label')}
-                                    </Label>
-                                    <Input
-                                        id="add-item-heading"
-                                        value={heading}
-                                        onChange={(event) =>
-                                            setHeading(event.target.value)
-                                        }
-                                        maxLength={200}
-                                        aria-describedby="add-item-heading-error"
-                                        aria-invalid={
-                                            headingError !== undefined
-                                                ? true
-                                                : undefined
-                                        }
-                                        required
-                                    />
-                                    <InputError
-                                        id="add-item-heading-error"
-                                        message={headingError}
-                                    />
-                                </div>
-                                <div>
-                                    <Button>{__('Add heading')}</Button>
-                                </div>
-                            </form>
-                        )}
-
-                        {tab === 'content' && (
-                            <div
-                                id="add-item-panel-content"
-                                role="tabpanel"
-                                aria-labelledby="add-item-tab-content"
-                                className="grid gap-3"
-                            >
+                    {tab === 'heading' && (
+                        <form
+                            noValidate
+                            id="add-item-panel-heading"
+                            role="tabpanel"
+                            aria-labelledby="add-item-tab-heading"
+                            className="grid gap-3"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                addHeading();
+                            }}
+                        >
+                            <p className="text-ink-2 text-small">
+                                {__(
+                                    'A label that leads nowhere and opens the items under it, such as “Services” over your service pages.',
+                                )}
+                            </p>
+                            <div className="grid gap-2">
+                                <Label htmlFor="add-item-heading">
+                                    {__('Label')}
+                                </Label>
                                 <Input
-                                    value={contentQuery}
+                                    id="add-item-heading"
+                                    value={heading}
                                     onChange={(event) =>
-                                        setContentQuery(event.target.value)
+                                        setHeading(event.target.value)
                                     }
-                                    placeholder={__('Find by title')}
-                                    aria-label={__('Find by title')}
+                                    maxLength={200}
+                                    aria-describedby="add-item-heading-error"
+                                    aria-invalid={
+                                        headingError !== undefined
+                                            ? true
+                                            : undefined
+                                    }
+                                    required
                                 />
-                                {contentGroups.length === 0 ? (
+                                <InputError
+                                    id="add-item-heading-error"
+                                    message={headingError}
+                                />
+                            </div>
+                            <div>
+                                <Button>{__('Add heading')}</Button>
+                            </div>
+                        </form>
+                    )}
+
+                    {tab === 'content' && (
+                        <div
+                            id="add-item-panel-content"
+                            role="tabpanel"
+                            aria-labelledby="add-item-tab-content"
+                            className="grid gap-3"
+                        >
+                            <Input
+                                value={contentQuery}
+                                onChange={(event) =>
+                                    setContentQuery(event.target.value)
+                                }
+                                placeholder={__('Find by title')}
+                                aria-label={__('Find by title')}
+                            />
+                            {contentGroups.length === 0 ? (
+                                <p className="text-ink-2 text-small">
+                                    {__('Nothing found.')}
+                                </p>
+                            ) : (
+                                <Results groups={contentGroups} />
+                            )}
+                        </div>
+                    )}
+
+                    {tab === 'terms' && (
+                        <div
+                            id="add-item-panel-terms"
+                            role="tabpanel"
+                            aria-labelledby="add-item-tab-terms"
+                            className="grid gap-3"
+                        >
+                            <Input
+                                value={termQuery}
+                                onChange={(event) =>
+                                    setTermQuery(event.target.value)
+                                }
+                                placeholder={__('Find by name')}
+                                aria-label={__('Find by name')}
+                            />
+                            {termsLoaded &&
+                                (termGroups.length === 0 ? (
                                     <p className="text-ink-2 text-small">
                                         {__('Nothing found.')}
                                     </p>
                                 ) : (
-                                    <Results groups={contentGroups} />
-                                )}
-                            </div>
-                        )}
+                                    <Results groups={termGroups} />
+                                ))}
+                        </div>
+                    )}
 
-                        {tab === 'terms' && (
-                            <div
-                                id="add-item-panel-terms"
-                                role="tabpanel"
-                                aria-labelledby="add-item-tab-terms"
-                                className="grid gap-3"
-                            >
+                    {tab === 'address' && (
+                        <form
+                            noValidate
+                            id="add-item-panel-address"
+                            role="tabpanel"
+                            aria-labelledby="add-item-tab-address"
+                            className="grid gap-3"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                addAddress();
+                            }}
+                        >
+                            <div className="grid gap-2">
+                                <Label htmlFor="add-item-url">
+                                    {__('Address')}
+                                </Label>
                                 <Input
-                                    value={termQuery}
+                                    id="add-item-url"
+                                    value={url}
                                     onChange={(event) =>
-                                        setTermQuery(event.target.value)
+                                        setUrl(event.target.value)
                                     }
-                                    placeholder={__('Find by name')}
-                                    aria-label={__('Find by name')}
+                                    placeholder={__('https://example.org/')}
+                                    aria-describedby="add-item-url-error"
+                                    aria-invalid={
+                                        urlError !== undefined
+                                            ? true
+                                            : undefined
+                                    }
+                                    required
                                 />
-                                {termsLoaded &&
-                                    (termGroups.length === 0 ? (
-                                        <p className="text-ink-2 text-small">
-                                            {__('Nothing found.')}
-                                        </p>
-                                    ) : (
-                                        <Results groups={termGroups} />
-                                    ))}
+                                <InputError
+                                    id="add-item-url-error"
+                                    message={urlError}
+                                />
                             </div>
-                        )}
+                            <div className="grid gap-2">
+                                <Label htmlFor="add-item-label">
+                                    {__('Label')}
+                                </Label>
+                                <Input
+                                    id="add-item-label"
+                                    value={label}
+                                    onChange={(event) =>
+                                        setLabel(event.target.value)
+                                    }
+                                    maxLength={200}
+                                />
+                            </div>
+                            <div>
+                                <Button>{__('Add')}</Button>
+                            </div>
+                        </form>
+                    )}
 
-                        {tab === 'address' && (
-                            <form
-                                noValidate
-                                id="add-item-panel-address"
-                                role="tabpanel"
-                                aria-labelledby="add-item-tab-address"
-                                className="grid gap-3"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    addAddress();
-                                }}
-                            >
-                                <div className="grid gap-2">
-                                    <Label htmlFor="add-item-url">
-                                        {__('Address')}
-                                    </Label>
-                                    <Input
-                                        id="add-item-url"
-                                        value={url}
-                                        onChange={(event) =>
-                                            setUrl(event.target.value)
-                                        }
-                                        placeholder={__('https://example.org/')}
-                                        aria-describedby="add-item-url-error"
-                                        aria-invalid={
-                                            urlError !== undefined
-                                                ? true
-                                                : undefined
-                                        }
-                                        required
-                                    />
-                                    <InputError
-                                        id="add-item-url-error"
-                                        message={urlError}
-                                    />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="add-item-label">
-                                        {__('Label')}
-                                    </Label>
-                                    <Input
-                                        id="add-item-label"
-                                        value={label}
-                                        onChange={(event) =>
-                                            setLabel(event.target.value)
-                                        }
-                                        maxLength={200}
-                                    />
-                                </div>
-                                <div>
-                                    <Button>{__('Add')}</Button>
-                                </div>
-                            </form>
-                        )}
-
-                        <p role="status" className="sr-only">
-                            {added}
-                        </p>
-                    </div>
-                </ScrollArea>
+                    <p role="status" className="sr-only">
+                        {added}
+                    </p>
+                </SheetBody>
             </SheetContent>
         </Sheet>
     );

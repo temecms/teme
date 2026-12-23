@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Teme\Contracts\Media\MediaSourcePage;
+use Teme\Contracts\Media\MediaSourceUnavailable;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
 use Tests\Fixtures\Plugins\PluginFixtures;
 use Tests\Fixtures\Plugins\Stockroom\Stockroom;
@@ -376,4 +378,29 @@ it('adds a tab for a plugin’s source, searches it, and brings the chosen pictu
     expect($added->licence)->toBe('CC BY 4.0')
         ->and($added->caption)->toBe('Dawn over the harbour');
     cmWaitUntil($page, mpTray()." === '{$added->id}'");
+
+    // Brought in before: marked on its tile, and the file here is used, with no second copy (issue 1291).
+    $page->click('[role="dialog"] [role="tab"]:text-is("Openstock")')
+        ->click('#media-source-stockroom-openstock-shape');
+    cmWaitUntil($page, "[...document.querySelectorAll('[role=\"option\"]')].some((option) => option.textContent === 'Tall')")
+        ->click('[role="option"] >> text="Wide"');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-here\"]') !== null && document.querySelector('[data-test=\"media-source-clear\"]') !== null");
+
+    expect(Stockroom::$filters)->toBe(['shape' => 'wide'])
+        ->and(cmAxeViolations($page))->toBe([])
+        ->and(cmSmallTargets($page)['small'])->toBe([]);
+
+    $page->click('[role="dialog"] [role="option"][data-media-id="a1"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-source-use\"]')?.textContent === 'Use the one you have'")
+        ->click('[data-test="media-source-use"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-status\"]').textContent === 'This is the copy you already had.'");
+
+    expect(Media::query()->where('credit', 'Ana Silva')->count())->toBe(1);
+
+    // The source says why it can't answer, in its own words.
+    Stockroom::$search = fn (): MediaSourcePage => throw new MediaSourceUnavailable('Add an API key before you search.', inSettings: true);
+    $page->click('[role="dialog"] [role="tab"]:text-is("Openstock")')
+        ->click('[data-test="media-source-clear"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-source-message\"]')?.textContent.includes('Add an API key before you search.')");
+    $page->assertDontSee('Open its settings');
 });

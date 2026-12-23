@@ -30,8 +30,11 @@ use GuzzleHttp\Exception\ConnectTimeoutException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
 use GuzzleHttp\Exception\ResponseTimeoutException;
 use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use JsonException;
@@ -43,9 +46,10 @@ use Teme\Contracts\Http\HttpDownload;
 use Teme\Contracts\Http\HttpFile;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
+use Teme\Contracts\Http\OutboundTogether;
 use Teme\Contracts\Http\RequestFailed;
 
-final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
+final readonly class PluginHttp implements OutboundDownloads, OutboundHttp, OutboundTogether
 {
     public const int MOST_SECONDS = 10;
 
@@ -59,6 +63,9 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
     public const int MOST_REDIRECTS = 5;
 
     public const int MOST_BYTES = 1_048_576;
+
+    /** The most requests getTogether() sends at once. */
+    public const int MOST_TOGETHER = 8;
 
     /** Who asks, on every request that doesn't name another; never the site's address or its version. */
     public const string USER_AGENT = 'Teme (+https://github.com/temecms/teme)';
@@ -166,6 +173,51 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
     }
 
     /**
+     * @since 2.8.0
+     */
+    public function getTogether(array $urls, array $headers = [], int $timeoutSeconds = 5): array
+    {
+        if ($urls === [] || count($urls) > self::MOST_TOGETHER) {
+            throw new InvalidArgumentException('Between one and '.self::MOST_TOGETHER.' requests are sent together.');
+        }
+
+        // One handler carries them all, so they travel at the same time.
+        $handler = new CurlMultiHandler;
+        $answers = array_fill_keys(array_keys($urls), null);
+        $waiting = [];
+
+        foreach ($urls as $key => $url) {
+            try {
+                [$request, $uri, $host] = $this->prepared($url, $headers[$key] ?? [], $timeoutSeconds, $handler, $this->maxBytes);
+                $waiting[$key] = [$request->async()->get((string) $uri), $host, $uri];
+            } catch (HostRefused|RequestFailed $refused) {
+                $answers[$key] = $refused;
+            }
+        }
+
+        // Waiting for one moves them all on, as they share the handler.
+        foreach ($waiting as $key => [$promise, $host, $uri]) {
+            // Laravel's client gives a connection that failed as a value, anything else is thrown.
+            try {
+                $got = $promise->wait();
+            } catch (Exception $failure) {
+                $got = $failure;
+            }
+
+            if ($got instanceof Response) {
+                $answers[$key] = strlen($got->body()) > $this->maxBytes
+                    ? new AnswerTooLarge(self::tooLargeWords($host, $this->maxBytes))
+                    : new HttpAnswer($got->status(), $got->body(), $got->headers());
+            } else {
+                $answers[$key] = $got instanceof Exception ? self::failure($got, $host, $uri) : new RequestFailed(__('The request to :host failed.', ['host' => $host]));
+            }
+        }
+
+        /** @var array<array-key, HttpAnswer|HostRefused|AnswerTooLarge|RequestFailed> $answers */
+        return $answers;
+    }
+
+    /**
      * @since 1.0.0
      */
     public function postForm(string $url, array $fields, array $headers = [], int $timeoutSeconds = 5): HttpAnswer
@@ -225,27 +277,10 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
 
         $limit = $answerBytes ?? $this->maxBytes;
 
-        // Parsed once, by the parser Guzzle sends with, so the host checked is the host connected to.
-        try {
-            $uri = new Uri($url);
-        } catch (InvalidArgumentException) {
-            throw new HostRefused(__('It may send requests only to the hosts you agreed to: :hosts.', ['hosts' => implode(', ', $this->agreedHosts())]));
-        }
-
+        $uri = $this->parsed($url);
         $host = $this->allowedHost($uri);
         $body = $body === null ? null : $body($host);
-        $address = $this->publicAddress($host);
-        $seconds = max(1, min($timeoutSeconds, $this->mostSeconds));
-
-        // Teme names itself, as hosts such as Wikimedia ask of automated clients; a plugin's own name wins (issue 1295).
-        $named = array_any(array_keys($headers), fn (string $name): bool => strcasecmp($name, 'user-agent') === 0) ? [] : ['User-Agent' => self::USER_AGENT];
-
-        $request = Http::withHeaders($named + array_filter($headers, fn (string $name): bool => strcasecmp($name, 'host') !== 0 && (! $ownContentType || strcasecmp($name, 'content-type') !== 0), ARRAY_FILTER_USE_KEY))
-            ->setHandler(new CurlHandler)
-            ->withoutRedirecting()
-            ->timeout($seconds)
-            ->connectTimeout(min($seconds, 5))
-            ->withOptions(self::transport($host, $address, $limit));
+        [$request] = $this->prepared($url, array_filter($headers, fn (string $name): bool => ! $ownContentType || strcasecmp($name, 'content-type') !== 0, ARRAY_FILTER_USE_KEY), $timeoutSeconds, new CurlHandler, $limit);
 
         // A download's bytes go straight to its file, which the transport's progress check keeps within the limit.
         if ($sink !== null) {
@@ -270,6 +305,50 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp
         }
 
         return new HttpAnswer($response->status(), $answered, $response->headers());
+    }
+
+    /**
+     * The address, read once by the parser Guzzle sends with, so the host
+     * checked is the host connected to.
+     */
+    private function parsed(string $url): Uri
+    {
+        try {
+            return new Uri($url);
+        } catch (InvalidArgumentException) {
+            throw new HostRefused(__('It may send requests only to the hosts you agreed to: :hosts.', ['hosts' => implode(', ', $this->agreedHosts())]));
+        }
+    }
+
+    /**
+     * One request checked, pinned to a public address and ready to send, with its address and host.
+     *
+     * @param  array<string, string>  $headers
+     *
+     * @return array{0: PendingRequest, 1: Uri, 2: string}
+     */
+    private function prepared(string $url, array $headers, int $timeoutSeconds, CurlHandler|CurlMultiHandler $handler, int $limit): array
+    {
+        if (SiteCopy::holdsOutbound()) {
+            throw new RequestFailed(__('This site is a copy, so it makes no outside calls.'));
+        }
+
+        $uri = $this->parsed($url);
+        $host = $this->allowedHost($uri);
+        $address = $this->publicAddress($host);
+        $seconds = max(1, min($timeoutSeconds, $this->mostSeconds));
+
+        // Teme names itself, as hosts such as Wikimedia ask of automated clients; a plugin's own name wins (issue 1295).
+        $named = array_any(array_keys($headers), fn (string $name): bool => strcasecmp($name, 'user-agent') === 0) ? [] : ['User-Agent' => self::USER_AGENT];
+
+        $request = Http::withHeaders($named + array_filter($headers, fn (string $name): bool => strcasecmp($name, 'host') !== 0, ARRAY_FILTER_USE_KEY))
+            ->setHandler($handler)
+            ->withoutRedirecting()
+            ->timeout($seconds)
+            ->connectTimeout(min($seconds, 5))
+            ->withOptions(self::transport($host, $address, $limit));
+
+        return [$request, $uri, $host];
     }
 
     /**

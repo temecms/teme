@@ -16,7 +16,7 @@ namespace Teme\Contracts\Site;
 
 /**
  * The site's public facts, offered to every plugin with no capability: its
- * address, name, language, home page, main feeds and time zone, the same
+ * address, name, languages, home page, main feeds and time zone, the same
  * in a request, a queued job and the console.
  *
  * @since 1.0.0
@@ -31,6 +31,14 @@ interface SiteInfo
 
     /** The site's default language as a BCP 47 tag. @since 1.0.0 */
     public function language(): string;
+
+    /**
+     * The address in the admin where an item is edited, absolute. It is made
+     * from the ID alone: whoever opens it still needs the right to edit it.
+     *
+     * @since 1.30.0
+     */
+    public function editAddress(string $itemId): string;
 
     /** The home page's address, absolute. @since 1.0.0 */
     public function home(): string;

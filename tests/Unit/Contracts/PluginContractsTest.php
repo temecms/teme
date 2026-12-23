@@ -97,6 +97,7 @@ use Teme\Contracts\Http\HttpAnswer;
 use Teme\Contracts\Http\HttpDownload;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
+use Teme\Contracts\Http\OutboundTogether;
 use Teme\Contracts\Http\RequestFailed;
 use Teme\Contracts\Import\ReportsOptions;
 use Teme\Contracts\Insertions\GroupsInsertions;
@@ -127,6 +128,8 @@ use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearHits;
 use Teme\Contracts\Meaning\NearRequest;
 use Teme\Contracts\Meaning\SiteMeaning;
+use Teme\Contracts\Media\FiltersMediaSource;
+use Teme\Contracts\Media\MediaSourceUnavailable;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\People\PersonInvited;
@@ -228,6 +231,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HttpAnswer::class, '0.5.0'],
     [OutboundDownloads::class, '1.9.0'],
     [HttpDownload::class, '1.9.0'],
+    [OutboundTogether::class, '1.30.0'],
+    [FiltersMediaSource::class, '1.30.0'],
+    [MediaSourceUnavailable::class, '1.30.0'],
     [SecurityLines::class, '1.9.0'],
     [GateRules::class, '1.11.0'],
     [GateRuleSet::class, '1.11.0'],
@@ -238,7 +244,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [AnswerTooLarge::class, '0.5.0'],
     [RequestFailed::class, '0.5.0'],
     [ItemRef::class, '0.5.0'],
-    [ContentWriter::class, '1.0.0', ['unpublish' => '1.3.0']],
+    [ContentWriter::class, '1.0.0', ['unpublish' => '1.3.0', 'submitForReview' => '1.30.0']],
     [NewItem::class, '1.0.0'],
     [ItemChanges::class, '1.0.0'],
     [WriteRefused::class, '1.0.0', ['__construct' => '1.20.0']],
@@ -249,7 +255,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ListRow::class, '1.0.0'],
     [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => '1.26.0', 'group' => '1.28.0']],
     [CellPart::class, '1.28.0'],
-    [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0', 'languages' => '1.27.0']],
+    [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0', 'languages' => '1.27.0', 'editAddress' => '1.30.0']],
     [PluginSettingsWriter::class, '1.0.0'],
     [QueueOptions::class, '1.0.0'],
     [HasPluginLists::class, '1.0.0'],
@@ -498,17 +504,20 @@ it('keeps the schema in step with the capability names and the host rule', funct
         ->and($schema['properties']['code']['pattern'])->toBe('^'.ManifestValidator::CODE_PATTERN.'$');
 });
 
-it('takes a pluginâ€™s own values last, with a default, so code that builds a snapshot or changes keeps working', function (string $class, mixed $default): void {
-    $parameters = (new ReflectionMethod($class, '__construct'))->getParameters();
-    $last = $parameters[count($parameters) - 1];
+it('takes each value added later with a default, so code that builds a snapshot, a new item or changes keeps working', function (string $class, string $name, mixed $default, string $since): void {
+    $constructor = new ReflectionMethod($class, '__construct');
+    $added = collect($constructor->getParameters())->first(fn (ReflectionParameter $parameter): bool => $parameter->getName() === $name);
 
-    expect($last->getName())->toBe('own')
-        ->and($last->isDefaultValueAvailable())->toBeTrue()
-        ->and($last->getDefaultValue())->toBe($default)
-        ->and((string) (new ReflectionMethod($class, '__construct'))->getDocComment())->toContain('@since 1.11.0 Takes $own.');
+    expect($added?->isDefaultValueAvailable())->toBeTrue()
+        ->and($added->getDefaultValue())->toBe($default)
+        ->and((string) $constructor->getDocComment())->toMatch('/@since '.preg_quote($since, '/').' Takes [^\n]*\$'.$name.'\b/');
 })->with([
-    [ItemSnapshot::class, []],
-    [ItemChanges::class, null],
+    [ItemSnapshot::class, 'own', [], '1.11.0'],
+    [ItemSnapshot::class, 'visibility', 'public', '1.30.0'],
+    [ItemChanges::class, 'own', null, '1.11.0'],
+    [ItemChanges::class, 'private', null, '1.30.0'],
+    [NewItem::class, 'own', [], '1.30.0'],
+    [NewItem::class, 'private', false, '1.30.0'],
 ]);
 
 it('gives RequestMemo its @since and nothing from a framework, taking PHP’s own Closure', function (): void {

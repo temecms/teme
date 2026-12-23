@@ -7,6 +7,7 @@ namespace Tests\Fixtures\Plugins\Stockroom;
 use Closure;
 use RuntimeException;
 use Teme\Contracts\Hooks\Hooks;
+use Teme\Contracts\Media\FiltersMediaSource;
 use Teme\Contracts\Media\HasMediaSources;
 use Teme\Contracts\Media\MediaSource;
 use Teme\Contracts\Media\MediaSourceItem;
@@ -18,7 +19,7 @@ use Teme\Contracts\Plugins\Plugin;
  * A fixture plugin with one media source. The tests set what it finds and
  * gives, and read what it was asked.
  */
-final class Stockroom implements HasMediaSources, MediaSource, Plugin
+final class Stockroom implements FiltersMediaSource, HasMediaSources, Plugin
 {
     /** @var (Closure(string, int): MediaSourcePage)|null */
     public static ?Closure $search = null;
@@ -29,8 +30,12 @@ final class Stockroom implements HasMediaSources, MediaSource, Plugin
     /** @var list<string> */
     public static array $asked = [];
 
+    /** @var array<string, string> the filters the last search was given */
+    public static array $filters = [];
+
     public static function reset(): void
     {
+        self::$filters = [];
         self::$search = null;
         self::$pick = null;
         self::$asked = [];
@@ -54,6 +59,13 @@ final class Stockroom implements HasMediaSources, MediaSource, Plugin
         return self::$search === null
             ? new MediaSourcePage([new MediaSourceItem('a1', 'https://stock.example.com/t/a1.jpg', 'Harbour', 800, 600, 'Ana Silva', 'CC BY 4.0')], false)
             : (self::$search)($query, $page);
+    }
+
+    public function searchFiltered(string $query, int $page, array $filters): MediaSourcePage
+    {
+        self::$filters = $filters;
+
+        return $this->search($query, $page);
     }
 
     public function pick(string $id): MediaSourcePick

@@ -41,8 +41,40 @@ final readonly class Dependencies
     public static function required(Manifest $manifest): array
     {
         $requires = $manifest->raw()['requires'] ?? null;
-        $plugins = is_array($requires) ? ($requires['plugins'] ?? null) : null;
 
+        return self::constraints(is_array($requires) ? ($requires['plugins'] ?? null) : null);
+    }
+
+    /**
+     * The plugins this manifest does more with but works without, its
+     * `worksWith`, by Composer name, each with its version constraint; none
+     * when the list's shape is wrong.
+     *
+     * @return array<string, string>
+     */
+    public static function optional(Manifest $manifest): array
+    {
+        return self::constraints($manifest->raw()['worksWith'] ?? null);
+    }
+
+    /**
+     * Whether the manifest names this plugin, required or optional, at a
+     * version that takes in this one, so it may ask it to act.
+     */
+    public static function names(Manifest $manifest, string $name, string $version): bool
+    {
+        $constraint = self::required($manifest)[$name] ?? self::optional($manifest)[$name] ?? null;
+
+        return $constraint !== null && self::satisfies($version, $constraint);
+    }
+
+    /**
+     * A manifest's list of plugins and versions as read; none when its shape is wrong.
+     *
+     * @return array<string, string>
+     */
+    private static function constraints(mixed $plugins): array
+    {
         if (! is_array($plugins) || ($plugins !== [] && array_is_list($plugins))) {
             return [];
         }
@@ -68,6 +100,7 @@ final readonly class Dependencies
     public function problems(Manifest $manifest): array
     {
         $required = self::required($manifest);
+        $optional = self::optional($manifest);
         $problems = [];
         $cycle = $this->cycle($manifest);
 
@@ -96,10 +129,15 @@ final readonly class Dependencies
             }
         }
 
-        // A plugin it asks to act is one it requires, and the action is one that plugin offers.
+        // A plugin it asks to act is one it requires, and the action is one that plugin offers. One it only
+        // works with may be missing, or older: the ask is then refused when it is made.
         foreach (DeclaredActions::asks($manifest) as $code => $names) {
             $declaring = $this->byCode($code);
             $plugin = $declaring === null ? $code : $declaring->name;
+
+            if ($declaring === null ? $optional !== [] : array_key_exists($declaring->name, $optional)) {
+                continue;
+            }
 
             if ($declaring === null || ! array_key_exists($declaring->name, $required)) {
                 $problems[] = __('It asks :plugin to act, but doesn’t list :plugin under requires.plugins.', ['plugin' => $plugin]);
