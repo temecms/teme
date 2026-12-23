@@ -21,9 +21,6 @@ final class PluginClasses
     /** How many folders above a test file the plugin's own is looked for. */
     private const int FURTHEST = 8;
 
-    /** @var array<string, true> the plugin folders whose classes load already */
-    private static array $loaded = [];
-
     /**
      * Returns the folder holding teme-plugin.json that this file is in, the
      * nearest one above it, or null when it is in no plugin.
@@ -52,13 +49,13 @@ final class PluginClasses
      */
     public static function load(string $folder): void
     {
-        if (isset(self::$loaded[$folder])) {
+        if (isset(ClassLoader::getRegisteredLoaders()[$folder])) {
             return;
         }
 
-        self::$loaded[$folder] = true;
         $composer = json_decode((string) @file_get_contents($folder.'/composer.json'), true);
-        $loader = new ClassLoader;
+        // Named by the plugin's folder, so a second call finds it registered.
+        $loader = new ClassLoader($folder);
 
         foreach (is_array($composer['autoload']['psr-4'] ?? null) ? $composer['autoload']['psr-4'] : [] as $prefix => $folders) {
             $loader->addPsr4((string) $prefix, array_map(fn (mixed $each): string => $folder.'/'.$each, (array) $folders));
