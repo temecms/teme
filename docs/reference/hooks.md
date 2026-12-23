@@ -160,6 +160,21 @@ An item was taken out of the trash, and is back where it was before it was trash
 | `item` | the item, as it is after the restore |
 | `actorId` | the account ID of the person who restored it, or null when no signed-in person did |
 
+## ContentReviewChanged
+
+An item's review began or ended. A draft's status is `review` while it waits; a live item stays `published` while its update waits, so read `change`, not the status, to tell what happened. Approving publishes or schedules the item as well, which is heard as the hook of its own. Sent after the change is saved, never during an import run.
+
+- **Class:** `Teme\Contracts\Content\ContentReviewChanged`
+- **Verb:** Notification
+- **Capability:** `content.read`
+- **Since:** 1.27.0
+
+| Parameter | Description |
+|---|---|
+| `item` | the item, as it is after the change |
+| `change` | what happened: one of the constants here; later releases may add others |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
 ## ContentSaved
 
 An item's draft was saved as a new revision: when it was created, and each time a person saved it, restored an older revision or checkpointed it. Not sent for an autosave, which is never a revision, nor for a change of its address or date alone. Sent after the change is saved, never during an import run.

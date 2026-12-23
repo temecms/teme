@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.4.0] — 2026-12-23
+
+More for plugins to work with: links between posts, reviews, and the site's languages. Plugin kit 1.27.0.
+
+### Added
+
+- **Links between posts, for plugins.** A plugin that reads your content can see which published posts and pages link to which, and find those nothing links to, without reading every one (#1189).
+- **News of reviews.** A plugin can hear when an item is sent for review, approved or returned, so an outside editorial tool stays up to date (#1220).
+- **When something was first published.** Plugins see the date for every published item, not only for those published while they were on (#1221).
+- **A plugin's own values on published posts.** What a plugin keeps on a post, such as its keywords, can be read from the published version too (#1153).
+- **The site's languages.** Plugins, and services with a management API key, can ask which languages the site has (#1214).
+
+### Fixed
+
+- **No period menu where it does nothing.** A plugin can say its figures are about now, such as how many posts are waiting. Its page then shows no period menu and no dates (#1156).
+
 ## [2.3.1] — 2026-12-23
 
 Fixes for plugins and themes. Plugin kit 1.26.0.

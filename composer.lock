@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aac6665b763e32656689999e3010b877",
+    "content-hash": "d67d78909c82bf02e1bbb60c01385066",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8747,11 +8747,11 @@
         },
         {
             "name": "teme/contracts",
-            "version": "1.26.0",
+            "version": "1.27.0",
             "dist": {
                 "type": "path",
                 "url": "packages/teme-contracts",
-                "reference": "83d7b51fc17b4fe2ec83617602c3bd1f9dd46d11"
+                "reference": "1204d39509c1d7d4272a0939f6e3204ecf0ca9c9"
             },
             "require": {
                 "php": "^8.4"

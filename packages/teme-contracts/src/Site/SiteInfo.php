@@ -56,7 +56,7 @@ interface SiteInfo
      *
      * @return list<SiteLanguage>
      *
-     * @since next
+     * @since 1.27.0
      */
     public function languages(): array;
 }

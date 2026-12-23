@@ -5,7 +5,7 @@
  * which, a page at a time, and how many each way (issue 1189).
  *
  * @package Teme
- * @since   next
+ * @since   2.4.0
  * @license MIT
  */
 

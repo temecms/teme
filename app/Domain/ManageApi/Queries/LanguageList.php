@@ -4,7 +4,7 @@
  * The site's languages, for the management API's callers to choose from.
  *
  * @package Teme
- * @since   next
+ * @since   2.4.0
  * @license MIT
  */
 

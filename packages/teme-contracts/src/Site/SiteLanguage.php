@@ -4,7 +4,7 @@
  * One of the site's languages, as SiteInfo::languages() lists it.
  *
  * @package Teme
- * @since   next
+ * @since   1.27.0
  * @license MIT
  */
 
@@ -15,7 +15,7 @@ namespace Teme\Contracts\Site;
 /**
  * One of the site's languages, as SiteInfo::languages() lists it.
  *
- * @since next
+ * @since 1.27.0
  */
 final readonly class SiteLanguage
 {
@@ -27,7 +27,7 @@ final readonly class SiteLanguage
      * @param  bool  $shown  whether readers are shown it
      * @param  bool  $rightToLeft  whether it is written right to left
      *
-     * @since next
+     * @since 1.27.0
      */
     public function __construct(
         public string $tag,

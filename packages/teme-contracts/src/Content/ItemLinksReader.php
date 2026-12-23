@@ -5,7 +5,7 @@
  * ContentReader to a plugin granted content.read.
  *
  * @package Teme
- * @since   next
+ * @since   1.27.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use InvalidArgumentException;
  * a link to another site, and a link's words, are in the item's body
  * (ItemBodyReader).
  *
- * @since next
+ * @since 1.27.0
  */
 interface ItemLinksReader
 {
@@ -36,7 +36,7 @@ interface ItemLinksReader
      *
      * @throws InvalidArgumentException for a limit outside 1 to 500
      *
-     * @since next
+     * @since 1.27.0
      */
     public function linksFrom(string $itemId, ?string $after = null, int $limit = 100): array;
 
@@ -50,7 +50,7 @@ interface ItemLinksReader
      *
      * @throws InvalidArgumentException for a limit outside 1 to 500
      *
-     * @since next
+     * @since 1.27.0
      */
     public function linksTo(string $itemId, ?string $after = null, int $limit = 100): array;
 
@@ -64,7 +64,7 @@ interface ItemLinksReader
      *
      * @throws InvalidArgumentException for more than 500 IDs
      *
-     * @since next
+     * @since 1.27.0
      */
     public function counts(array $itemIds): array;
 }
