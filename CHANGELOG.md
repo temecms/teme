@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.3.0] — 2026-12-23
+
+Find people faster, and settings that can't do anything right now say so.
+
+### Added
+
+- **Search for people.** People has a search box: type part of a name, email or username and the list follows as you type (#1209).
+
+### Changed
+
+- **Every role is in one list.** People keeps the tabs All, Suspended and Invited, and a list beside the search shows one role at a time, so it stays tidy however many roles a site has. Addresses saved for a role's old tab still work (#1209).
+- **Settings that do nothing are greyed out.** While **Discourage search engines** is on, the switches that hide one kind of page, and the llms.txt guide, are greyed out. In **Settings › Discussion**, so are asking for a website while only signed-in people may comment, and approving returning commenters while every comment waits. Each keeps what you chose (#1199, #1202, #1203, #1204).
+- **Clearer words in Settings › Search and social.** Each switch says what happens to the pages and to the sitemap (#1199).
+
+### Fixed
+
+- **People and Connected accounts show their name.** It was missing from the top of both pages (#1288).
+- **The sitemap part "Archive pages" has its right name.** Plugins that list the sitemap's parts showed it as "Date archives", which are never in the sitemap (#1287).
+
 ## [2.2.0] — 2026-12-23
 
 A clearer Quick edit with the picture first, and a warning before a short password is used.

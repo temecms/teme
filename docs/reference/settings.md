@@ -157,21 +157,21 @@ Changing these requires `settings.seo.manage`. Since 0.1.0.
 |---|---|---|---|---|
 | `seo.title_separator` | text | `""` | Goes between the parts of every title. Empty uses the one the active theme suggests. | 0.1.0 |
 | `seo.title_type_post` | text | `"{title} {sep} {site}"` | The title search results and browser tabs show for each post, made from tokens such as {title}, {sep} and {site}. A post’s own SEO title takes its place, word for word. | 0.1.0 |
-| `seo.hide_type_post` | boolean | `false` | Marks every post noindex, so search engines leave them out. One post can also be hidden on its own, in the editor. | 0.1.0 |
+| `seo.hide_type_post` | boolean | `false` | Every post asks search engines not to show it, and posts leave the sitemap. To hide one post, use Search and social in the editor. | 0.1.0 |
 | `seo.title_type_page` | text | `"{title} {sep} {site}"` | The title search results and browser tabs show for each page, made from tokens such as {title}, {sep} and {site}. A page’s own SEO title takes its place, word for word. | 0.1.0 |
-| `seo.hide_type_page` | boolean | `false` | Marks every page noindex, so search engines leave them out. One page can also be hidden on its own, in the editor. | 0.1.0 |
+| `seo.hide_type_page` | boolean | `false` | Every page asks search engines not to show it, and pages leave the sitemap. The home page is still listed. To hide one page, use Search and social in the editor. | 0.1.0 |
 | `seo.title_home` | text | `"{site} {sep} {page} {sep} {tagline}"` | The title of the site’s address. {page} gives “Page 2 of 7” from the second page on, and empty tokens and doubled separators are dropped. | 0.1.0 |
 | `seo.title_taxonomy_category` | text | `"{title} {sep} {page} {sep} {site}"` | The title of each archive. {title} is the archive’s own name. | 0.1.0 |
-| `seo.hide_taxonomy_category` | boolean | `false` | Marks every archive noindex, so search engines leave them out. | 0.1.0 |
+| `seo.hide_taxonomy_category` | boolean | `false` | Every category’s page asks search engines not to show it, and leaves the sitemap. The posts in it aren’t affected. | 0.1.0 |
 | `seo.title_taxonomy_tag` | text | `"{title} {sep} {page} {sep} {site}"` | The title of each archive. {title} is the archive’s own name. | 0.1.0 |
-| `seo.hide_taxonomy_tag` | boolean | `false` | Marks every archive noindex, so search engines leave them out. | 0.1.0 |
+| `seo.hide_taxonomy_tag` | boolean | `false` | Every tag’s page asks search engines not to show it, and leaves the sitemap. The posts with it aren’t affected. | 0.1.0 |
 | `seo.title_author` | text | `"{title} {sep} {page} {sep} {site}"` | The title of each author’s archive. {title} is the author’s name. | 0.1.0 |
-| `seo.hide_author` | boolean | `false` | Marks every author’s archive noindex, so search engines leave them out. | 0.1.0 |
+| `seo.hide_author` | boolean | `false` | Every author’s page asks search engines not to show it, and leaves the sitemap. Their posts aren’t affected. | 0.1.0 |
 | `seo.title_date` | text | `"{title} {sep} {page} {sep} {site}"` | The title of each year’s, month’s and day’s archive. {title} is the date. | 0.1.0 |
-| `seo.hide_date` | boolean | `false` | Marks every date archive noindex, so search engines leave them out. | 0.1.0 |
+| `seo.hide_date` | boolean | `false` | Every year, month and day page asks search engines not to show it. The posts on them aren’t affected. | 0.1.0 |
 | `seo.title_search` | text | `"{title} {sep} {page} {sep} {site}"` | The title of a search’s results, which search engines are always asked not to list. {title} names the words searched; {search} gives the words alone, as plain text. | 0.1.0 |
 | `seo.title_not_found` | text | `"{title} {sep} {site}"` | The title of the page shown for an address with nothing at it. | 0.1.0 |
-| `seo.discourage_search_engines` | boolean | `false` | Every page asks search engines not to list it and the sitemap is switched off, so search engines drop the site. For a site that isn’t ready to be found. | 0.1.0 |
+| `seo.discourage_search_engines` | boolean | `false` | Asks search engines to leave out every page, and switches the sitemap off. Use it while the site isn’t ready to be found. | 0.1.0 |
 | `seo.site_verification` | pairs | `[]` | Google’s name is google-site-verification, Bing’s msvalidate.01, Yandex’s yandex-verification, Pinterest’s p:domain_verify and Facebook’s facebook-domain-verification. | 0.1.0 |
 | `seo.default_social_image` | media | `""` | On the card when something is shared that has no image of its own: no social image, no featured image and none in its body. Archives and the home page use it too. 1200 × 630 pixels suits most services. | 0.1.0 |
 | `seo.robots_extra_rules` | textarea | `""` | Each line is checked: User-agent, Allow, Disallow or Sitemap, or # for a note. | 0.1.0 |
