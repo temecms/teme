@@ -284,6 +284,14 @@ export default function Jobs({
                     )}
                 </div>
 
+                {rows.length > 0 && (
+                    <p className="text-small text-ink-3">
+                        {__(
+                            'Newest first. Finished jobs are kept for 90 days.',
+                        )}
+                    </p>
+                )}
+
                 <DataTable
                     caption={__('Jobs')}
                     footer={
@@ -317,14 +325,6 @@ export default function Jobs({
                         )
                     }
                 />
-
-                {rows.length > 0 && (
-                    <p className="text-small text-ink-3">
-                        {__(
-                            'Newest first. Finished jobs are kept for 90 days.',
-                        )}
-                    </p>
-                )}
             </ListPage>
         </>
     );

@@ -50,7 +50,7 @@ it('says what Jobs is for, and that the inbox tells you, in the page’s descrip
 it('says nothing under the pager on Jobs', function (): void {
     $source = ($this->flat)('pages/tools/jobs.tsx');
 
-    expect(strpos($source, '<p', ($this->at)($source, '<Pager')))->toBeFalse()
+    expect(strpos($source, '<p', ($this->at)($source, '<NumberedPager')))->toBeFalse()
         ->and($source)->not->toContain('whoever started it is told');
 });
 

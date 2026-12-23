@@ -738,6 +738,14 @@ export default function Redirects(page: RedirectsPage) {
                     </BulkBar>
                 )}
 
+                {rows.length > 0 && (
+                    <p className="text-small text-ink-3">
+                        {__(
+                            'Newest first. Hits are counted every minute, so the newest take a moment to appear.',
+                        )}
+                    </p>
+                )}
+
                 <DataTable
                     columns={columns}
                     rows={rows}
@@ -779,14 +787,6 @@ export default function Redirects(page: RedirectsPage) {
                         )
                     }
                 />
-
-                {rows.length > 0 && (
-                    <p className="text-small text-ink-3">
-                        {__(
-                            'Newest first. Hits are counted every minute, so the newest take a moment to appear.',
-                        )}
-                    </p>
-                )}
 
                 <RedirectForm
                     editing={editing}
