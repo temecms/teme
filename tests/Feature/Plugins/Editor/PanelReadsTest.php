@@ -59,8 +59,8 @@ it('hands the view’s status and checked suggestions to the editor, told about 
         ->and($json['failed'])->toBeNull()
         ->and(array_column($json['suggestions'], 'id'))->toBe(['link-1', 'title', 'excerpt', 'noindex', 'tags', 'body'])
         ->and($json['suggestions'][0])->toBe(['id' => 'link-1', 'label' => 'Link “feeding”', 'detail' => 'To Feeding roses in spring', 'change' => [
-            'kind' => 'link', 'phrase' => 'feeding', 'itemId' => $this->target->id, 'occurrence' => 2, 'context' => 'Start feeding in spring.', 'target' => 'Feeding roses in spring',
-        ]])
+            'kind' => 'link', 'phrase' => 'feeding', 'itemId' => $this->target->id, 'occurrence' => 2, 'context' => 'Start feeding in spring.', 'adjustable' => false, 'target' => 'Feeding roses in spring',
+        ], 'answers' => []])
         ->and($json['suggestions'][1]['change'])->toBe(['kind' => 'title', 'title' => 'Pruning roses in winter'])
         ->and($json['suggestions'][2]['change'])->toMatchArray(['kind' => 'field', 'handle' => 'excerpt', 'label' => 'Excerpt', 'value' => 'When and how to prune.'])
         ->and($json['suggestions'][3]['change']['value'])->toBeFalse()

@@ -35,6 +35,18 @@
                     { "key": "label", "type": "text", "label": "Label", "description": "The words readers see.", "maxLength": 60 },
                     { "key": "size", "type": "choice", "label": "Size", "description": "One of the plugin's sizes." }
                 ]
+            },
+            {
+                "id": "banner",
+                "label": "Banner",
+                "description": "A card with enough fields to be filled in in the side panel.",
+                "places": ["articles"],
+                "fields": [
+                    { "key": "title", "type": "text", "label": "Title", "description": "The banner's words.", "maxLength": 60 },
+                    { "key": "second", "type": "text", "label": "Second line", "description": "Under the title.", "maxLength": 60 },
+                    { "key": "until", "type": "text", "label": "Until", "description": "The last day it shows.", "maxLength": 60 },
+                    { "key": "audience", "type": "text", "label": "Who sees it", "description": "Everyone when empty.", "maxLength": 60 }
+                ]
             }
         ]
     }

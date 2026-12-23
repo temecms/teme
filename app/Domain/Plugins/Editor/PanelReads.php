@@ -33,9 +33,11 @@ use App\Domain\Plugins\Doors\ReadingWindow;
 use DateTimeInterface;
 use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\EditorPanelContext;
+use Teme\Contracts\Editor\HearsSuggestionAnswers;
 use Teme\Contracts\Editor\PanelPreview;
 use Teme\Contracts\Editor\PanelRow;
 use Teme\Contracts\Editor\PanelView;
+use Teme\Contracts\Editor\SuggestionAnswer;
 use Throwable;
 
 final readonly class PanelReads
@@ -104,6 +106,10 @@ final readonly class PanelReads
                 ...$checked,
                 'label' => (string) CellText::clean($checked['label'], 120),
                 'detail' => (string) CellText::clean($checked['detail'], 500),
+                // Its own answers, drawn only when the panel hears them (issue 1188).
+                'answers' => $panel->data instanceof HearsSuggestionAnswers
+                    ? array_map(fn (SuggestionAnswer $answer): array => ['id' => $answer->id, 'label' => (string) CellText::clean($answer->label, 40)], $suggestion->answers)
+                    : [],
             ];
         }
 

@@ -5,7 +5,18 @@
 import { Editor } from '@tiptap/core';
 import { Link } from '@tiptap/extension-link';
 import { StarterKit } from '@tiptap/starter-kit';
-import { applyLink } from './apply-change.ts';
+import {
+    addLinks,
+    applyLink,
+    placeOfPhrase,
+    placeOfWords,
+} from './apply-change.ts';
+import {
+    countWords,
+    fewerWords,
+    moreWords,
+    startingWords,
+} from './link-words.ts';
 
 const itemId = '01kitemaaaaaaaaaaaaaaaaaaa';
 
@@ -249,6 +260,86 @@ function check(name, ok) {
         applyLink(formatted, 'roses', itemId, 1, sentence) === 'linked',
     );
     formatted.destroy();
+}
+
+// #1157 and #1188: several links at once, and words the person chose
+{
+    const paragraph = (text) => ({
+        type: 'paragraph',
+        content: [{ type: 'text', text }],
+    });
+    const links = (editor) => {
+        const found = [];
+
+        editor.state.doc.descendants((node) => {
+            if (node.isText && node.marks.some((m) => m.type.name === 'link')) {
+                found.push(node.text);
+            }
+        });
+
+        return found.join('|');
+    };
+
+    const editor = editorWith([
+        paragraph('Roses first. Then feeding roses in spring.'),
+        paragraph('And roses last.'),
+    ]);
+    let changes = 0;
+    editor.on('transaction', ({ transaction }) => {
+        changes += transaction.docChanged ? 1 : 0;
+    });
+    const skipped = addLinks(editor, [
+        { place: placeOfPhrase(editor, 'roses', 3), itemId },
+        { place: placeOfPhrase(editor, 'roses', 1), itemId },
+        { place: placeOfPhrase(editor, 'feeding roses', 1), itemId },
+        { place: placeOfPhrase(editor, 'roses', 2), itemId },
+    ]);
+    check(
+        '#1157 links each where it was counted, and leaves out one inside another',
+        links(editor) === 'Roses|feeding roses|roses' && skipped.join() === '3',
+    );
+    // The history needs a page, so a browser test undoes it (PluginPanelTest).
+    check('#1157 makes them all in one change', changes === 1);
+    editor.destroy();
+
+    const sentence = 'Then feeding roses in spring.';
+    const start = startingWords(sentence, 'feeding roses');
+    const more = moreWords(sentence, start);
+    const all = moreWords(sentence, moreWords(sentence, more));
+    check(
+        '#1188 adds the next word, then the one before, and stops at the ends',
+        sentence.slice(more.start, more.end) === 'feeding roses in' &&
+            sentence.slice(all.start, all.end) ===
+                'Then feeding roses in spring' &&
+            moreWords(sentence, all) === null &&
+            countWords(sentence, all) === 5,
+    );
+    const fewer = fewerWords(sentence, start);
+    check(
+        '#1188 takes the last word off, and keeps one',
+        sentence.slice(fewer.start, fewer.end) === 'feeding' &&
+            fewerWords(sentence, fewer) === null,
+    );
+    check(
+        '#1188 never runs over a comma',
+        moreWords('Prune, feed, wait.', { start: 7, end: 11 }) === null,
+    );
+    check(
+        '#1188 leaves the words alone when the phrase is there twice',
+        startingWords('Roses love roses.', 'roses') === null,
+    );
+
+    const fresh = editorWith([
+        paragraph('Roses first. Then feeding roses in spring.'),
+    ]);
+    addLinks(fresh, [{ place: placeOfWords(fresh, sentence, more), itemId }]);
+    check('#1188 links the words chosen', links(fresh) === 'feeding roses in');
+    check(
+        '#1188 has no place once those words are linked, or the sentence is gone',
+        placeOfWords(fresh, sentence, start) === 'moved' &&
+            placeOfWords(fresh, 'Not here at all.', start) === 'moved',
+    );
+    fresh.destroy();
 }
 
 if (failed > 0) {

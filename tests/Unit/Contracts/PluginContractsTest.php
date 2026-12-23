@@ -73,9 +73,11 @@ use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\EditorPanelContext;
 use Teme\Contracts\Editor\HasEditorChecks;
 use Teme\Contracts\Editor\HasEditorPanels;
+use Teme\Contracts\Editor\HearsSuggestionAnswers;
 use Teme\Contracts\Editor\PanelView;
 use Teme\Contracts\Editor\SuggestedChange;
 use Teme\Contracts\Editor\Suggestion;
+use Teme\Contracts\Editor\SuggestionAnswer;
 use Teme\Contracts\Figures\FigureHit;
 use Teme\Contracts\Figures\FiguresAnswer;
 use Teme\Contracts\Figures\FiguresFreshness;
@@ -305,6 +307,8 @@ it('gives every new contract its @since and nothing from a framework', function 
     [EditorPanelContext::class, '1.0.0'],
     [PanelView::class, '1.0.0'],
     [Suggestion::class, '1.0.0'],
+    [SuggestionAnswer::class, '1.29.0'],
+    [HearsSuggestionAnswers::class, '1.29.0'],
     [SuggestedChange::class, '1.0.0'],
     [HasEditorChecks::class, '1.1.0'],
     [CheckedItem::class, '1.1.0'],

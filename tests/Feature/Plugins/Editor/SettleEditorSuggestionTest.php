@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Editor\EditorPanelContext;
+use Teme\Contracts\Editor\SuggestedChange;
+use Teme\Contracts\Editor\Suggestion;
+use Teme\Contracts\Editor\SuggestionAnswer;
 use Tests\Fixtures\Plugins\Linkfinder\Linkfinder;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -111,3 +114,37 @@ it('answers over HTTP with the panel as it now stands', function (): void {
 
     expect(Linkfinder::$settles)->toBe([['link-1', false]]);
 });
+
+it('tells the panel of an answer of its own, and refuses one it can’t be (issue 1188)', function (): void {
+    $address = "/admin/content/{$this->post->id}/panels/linkfinder/links/suggestions/link-1";
+    $this->actingAs($this->editor)->postJson($address, ['used' => false, 'answer' => 'never'])->assertOk();
+
+    expect(Linkfinder::$answers)->toBe([['link-1', 'never']])
+        ->and(Linkfinder::$settles)->toBe([]);
+
+    $this->postJson($address, ['used' => false, 'answer' => 'Not an id'])->assertStatus(422);
+    expect(Linkfinder::$answers)->toHaveCount(1);
+});
+
+it('settles several suggestions, each on its own, so one refused leaves the rest (issue 1157)', function (): void {
+    Linkfinder::$settled = fn (string $suggestion) => $suggestion === 'b' ? throw new WriteRefused('That link was already used elsewhere.') : null;
+    $address = "/admin/content/{$this->post->id}/panels/linkfinder/links/suggestions";
+
+    $this->actingAs($this->editor)->postJson($address, ['suggestions' => ['a', 'b', 'c', 'c', 7], 'used' => true])
+        ->assertOk()
+        ->assertJsonPath('refused', 'That link was already used elsewhere.');
+
+    expect(array_column(Linkfinder::$settles, 0))->toBe(['a', 'b', 'c']);
+
+    $this->actingAs(User::factory()->create()->assignRole('contributor'))->postJson($address, ['suggestions' => ['a'], 'used' => true])->assertForbidden();
+    expect(Linkfinder::$settles)->toHaveCount(3);
+});
+
+it('refuses answers and adjustable links that can’t be drawn', function (Closure $make): void {
+    expect($make)->toThrow(InvalidArgumentException::class);
+})->with([
+    'a third answer' => [fn () => new Suggestion('a', 'A', '', SuggestedChange::title('T'), [new SuggestionAnswer('x', 'X'), new SuggestionAnswer('y', 'Y'), new SuggestionAnswer('z', 'Z')])],
+    'one answer twice' => [fn () => new Suggestion('a', 'A', '', SuggestedChange::title('T'), [new SuggestionAnswer('x', 'X'), new SuggestionAnswer('x', 'Y')])],
+    'an answer with no words' => [fn () => new SuggestionAnswer('x', ' ')],
+    'words to change with no sentence' => [fn () => SuggestedChange::link('roses', '01arz3ndektsv4rrffq69g5fav', adjustable: true)],
+]);

@@ -8,7 +8,7 @@ import ConvertImportedBlockController from '@/actions/App/Http/Admin/Contents/Co
 export const CARD_ACTION_EVENT = 'teme:card-action';
 
 /** What a rail can ask a card to do. */
-export type CardAction = 'convert' | 'remove';
+export type CardAction = 'convert' | 'duplicate' | 'remove';
 
 /** Asks the card with this id to act; the card's own view answers it. */
 export function requestCardAction(id: string, action: CardAction): void {

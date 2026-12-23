@@ -158,10 +158,18 @@ function matches(
     return found;
 }
 
+/** Where a link would go, in the document's own positions. */
+export type LinkPlace = { from: number; to: number };
+
+/** The words to link, as character positions in the sentence the plugin gave. */
+export type WordRange = { start: number; end: number };
+
+/** Why a link has no place: its words are gone, too few, or no longer where they were. */
+export type NoPlace = 'missing' | 'fewer' | 'moved';
+
 /**
- * Wraps the `occurrence`th match of `phrase`, in text outside existing
- * links and code (marks and code blocks), with an internal link to the
- * item (rule 9: its ID, never an address). Matches are whole words only,
+ * Finds the `occurrence`th match of `phrase`, in text outside existing
+ * links and code (marks and code blocks). Matches are whole words only,
  * counted with a locale-independent fold. Phrases split across formatting
  * marks are not matched (same limit as Teme SEO's own counter).
  *
@@ -169,17 +177,16 @@ function matches(
  * still found: the nth match is taken only inside that sentence, else the
  * one match that is (issue 540).
  *
- * Says why nothing changed: 'missing' when the phrase isn't there at all,
+ * Says why there is none: 'missing' when the phrase isn't there at all,
  * 'fewer' when it is but has fewer matches than `occurrence` (issue 1144),
  * 'moved' when no single match stands in the sentence any more.
  */
-export function applyLink(
+export function placeOfPhrase(
     editor: Editor,
     phrase: string,
-    itemId: string,
     occurrence: number,
     context: string | null = null,
-): 'linked' | 'missing' | 'fewer' | 'moved' {
+): LinkPlace | NoPlace {
     if (phrase === '' || occurrence < 1) {
         return 'missing';
     }
@@ -187,29 +194,147 @@ export function applyLink(
     const all = matches(editor, phrase, context);
     const inside = all.filter((match) => match.inContext);
     const nth = all[occurrence - 1];
-    const found =
-        nth?.inContext === true
-            ? nth
-            : context !== null && inside.length === 1
-              ? inside[0]
-              : undefined;
 
-    if (found === undefined) {
-        if (all.length === 0) {
-            return 'missing';
-        }
-
-        return context === null ? 'fewer' : 'moved';
+    if (nth?.inContext === true) {
+        return { from: nth.from, to: nth.to };
     }
 
-    // No focus(): the panel already has the editor; focus() fails headless in tests.
-    return editor
-        .chain()
-        .setTextSelection({ from: found.from, to: found.to })
-        .setLink({ href: `teme:content/${itemId}` })
-        .run()
-        ? 'linked'
-        : 'missing';
+    if (context !== null && inside.length === 1) {
+        return { from: inside[0].from, to: inside[0].to };
+    }
+
+    if (all.length === 0) {
+        return 'missing';
+    }
+
+    return context === null ? 'fewer' : 'moved';
+}
+
+/** Whether any of the range is already a link or code, which a suggested link never touches. */
+function taken(editor: Editor, place: LinkPlace): boolean {
+    let found = false;
+
+    editor.state.doc.nodesBetween(place.from, place.to, (node, pos) => {
+        if (
+            node.isText &&
+            (node.marks.some((mark) =>
+                ['link', 'code'].includes(mark.type.name),
+            ) ||
+                inCodeBlock(editor, pos))
+        ) {
+            found = true;
+        }
+
+        return !found;
+    });
+
+    return found;
+}
+
+/**
+ * Finds these words of a sentence in the document, by the sentence itself,
+ * so words the person added or left out still land where they read them
+ * (issue 1188); 'moved' when the sentence isn't there, or those words are
+ * already a link or code.
+ */
+export function placeOfWords(
+    editor: Editor,
+    context: string,
+    words: WordRange,
+): LinkPlace | NoPlace {
+    const wanted = fold(context.replace(/\s/g, ' '));
+    let place: LinkPlace | null = null;
+
+    editor.state.doc.descendants((node, pos) => {
+        if (place !== null || !node.isTextblock) {
+            return place === null;
+        }
+
+        const text = blockText(node);
+        const folded = fold(text);
+
+        for (
+            let at = folded.indexOf(wanted);
+            at !== -1 && place === null;
+            at = folded.indexOf(wanted, at + 1)
+        ) {
+            const start = pos + 1 + originalIndex(text, at);
+            const candidate = {
+                from: start + words.start,
+                to: start + words.end,
+            };
+
+            if (!taken(editor, candidate)) {
+                place = candidate;
+            }
+        }
+
+        return false;
+    });
+
+    return place ?? 'moved';
+}
+
+/**
+ * Links each place to its item (rule 9: its ID, never an address), all as
+ * one change the person can undo. The places are all read from the document
+ * as it is, so none moves another; one that overlaps an earlier one is left
+ * out, and the positions of those are returned.
+ */
+export function addLinks(
+    editor: Editor,
+    links: { place: LinkPlace; itemId: string }[],
+): number[] {
+    const skipped: number[] = [];
+    const kept: { place: LinkPlace; itemId: string }[] = [];
+
+    links.forEach((link, index) => {
+        const overlaps = kept.some(
+            (other) =>
+                link.place.from < other.place.to &&
+                other.place.from < link.place.to,
+        );
+
+        if (overlaps) {
+            skipped.push(index);
+        } else {
+            kept.push(link);
+        }
+    });
+
+    if (kept.length > 0) {
+        // No focus(): the panel already has the editor; focus() fails headless in tests.
+        let chain = editor.chain();
+
+        for (const link of kept) {
+            chain = chain
+                .setTextSelection(link.place)
+                .setLink({ href: `teme:content/${link.itemId}` });
+        }
+
+        chain.run();
+    }
+
+    return skipped;
+}
+
+/** Links one phrase's match, as placeOfPhrase() finds it, and says whether it did. */
+export function applyLink(
+    editor: Editor,
+    phrase: string,
+    itemId: string,
+    occurrence: number,
+    context: string | null = null,
+): 'linked' | NoPlace {
+    const place = placeOfPhrase(editor, phrase, occurrence, context);
+
+    if (typeof place === 'string') {
+        return place;
+    }
+
+    addLinks(editor, [{ place, itemId }]);
+
+    return 'linked';
 }
 
 /** Replaces the whole document as one change the person can undo. */

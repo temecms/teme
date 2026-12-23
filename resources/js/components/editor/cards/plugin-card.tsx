@@ -12,6 +12,7 @@ import type { ComboboxOption } from '@/components/ui/combobox';
 import { IconTile } from '@/components/ui/icon-tile';
 import { Label } from '@/components/ui/label';
 import { __ } from '@/lib/i18n';
+import { ulid } from '@/lib/ulid';
 import type {
     DeclaredCardEntry,
     FieldDefinition,
@@ -119,26 +120,46 @@ export function PluginCardView({
     selected,
     updateAttributes,
     deleteNode,
+    editor,
+    getPos,
 }: ReactNodeViewProps) {
     const key = (node.attrs.card as string | null) ?? '';
     const card = usePluginCard(key);
     const declared = useDeclaredCard(key);
-    const remove = useRef<() => void>(() => undefined);
-    remove.current = deleteNode;
+    // Filled in in the side panel alone, while that panel is there (issue 1150).
+    const elsewhere =
+        useCardEnvironment().panelBeside === true && card?.edit === 'panel';
+    // A card whose fields are only in the article shows them at once.
+    const inArticle =
+        useCardEnvironment().panelBeside !== undefined &&
+        card?.edit === 'inline';
+    const act = useRef<Record<string, () => void>>({});
+    act.current = {
+        remove: deleteNode,
+        duplicate: () => {
+            const at = getPos();
 
-    // The rail's Remove the block asks this card, by its id (card-actions.ts).
+            if (at !== undefined) {
+                editor
+                    .chain()
+                    .insertContentAt(at + node.nodeSize, {
+                        type: node.type.name,
+                        attrs: { ...node.attrs, id: ulid() },
+                    })
+                    .run();
+            }
+        },
+    };
+
+    // The rail's buttons ask this card, by its id (card-actions.ts).
     useEffect(() => {
         const handle = (event: Event): void => {
             const detail = (event as CustomEvent).detail as
                 | { id?: string; action?: string }
                 | undefined;
 
-            if (
-                detail !== undefined &&
-                detail.id === node.attrs.id &&
-                detail.action === 'remove'
-            ) {
-                remove.current();
+            if (detail !== undefined && detail.id === node.attrs.id) {
+                act.current[detail.action ?? '']?.();
             }
         };
 
@@ -185,16 +206,19 @@ export function PluginCardView({
             selected={selected}
             onRemove={deleteNode}
             defaultOpen={
-                Object.keys(values).length === 0 && card.fields.length > 0
+                card.fields.length > 0 &&
+                (Object.keys(values).length === 0 || inArticle)
             }
             preview={
                 first === undefined ? undefined : String(values[first.key])
             }
             settings={
-                <PluginCardSettings
-                    attrs={node.attrs}
-                    update={updateAttributes}
-                />
+                elsewhere ? null : (
+                    <PluginCardSettings
+                        attrs={node.attrs}
+                        update={updateAttributes}
+                    />
+                )
             }
         >
             <div className="flex min-w-0 items-start gap-3">
@@ -231,6 +255,52 @@ export function PluginCardSettings({ attrs, update }: CardSettingsProps) {
             values={values}
             update={update}
         />
+    );
+}
+
+/**
+ * A plugin card's part of the side panel: its fields, or, for a card filled
+ * in in the article (issue 1150), what it is and what can be done with it.
+ */
+export function PluginCardRail({ attrs, update }: CardSettingsProps) {
+    const card = usePluginCard((attrs.card as string | null) ?? '');
+    const environment = useCardEnvironment();
+    const id = typeof attrs.id === 'string' ? attrs.id : '';
+
+    if (
+        card === null ||
+        environment.panelBeside === undefined ||
+        card.edit !== 'inline' ||
+        card.fields.length === 0
+    ) {
+        return <PluginCardSettings attrs={attrs} update={update} />;
+    }
+
+    return (
+        <div className="grid gap-3" data-test="plugin-card-in-article">
+            <p className="text-ink-2 text-small">{card.description}</p>
+            <p className="text-ink-2 text-small">
+                {__('Fill it in in the article.')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    type="button"
+                    variant="neutral"
+                    size="sm"
+                    onClick={() => requestCardAction(id, 'duplicate')}
+                >
+                    {__('Duplicate')}
+                </Button>
+                <Button
+                    type="button"
+                    variant="danger-quiet"
+                    size="sm"
+                    onClick={() => requestCardAction(id, 'remove')}
+                >
+                    {__('Remove the block')}
+                </Button>
+            </div>
+        </div>
     );
 }
 

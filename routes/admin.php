@@ -603,6 +603,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         // A plugin's panel in the editor: what it shows, its actions, and the person's use of its suggestions.
         Route::get('content/{content}/panels/{code}/{panel}', [EditorPanelController::class, 'show'])->name('content.panels.show');
         Route::post('content/{content}/panels/{code}/{panel}/actions/{action}', [EditorPanelController::class, 'action'])->middleware('throttle:editor-panels')->name('content.panels.actions');
+        Route::post('content/{content}/panels/{code}/{panel}/suggestions', [EditorPanelController::class, 'settleMany'])->middleware('throttle:editor-panels')->name('content.panels.suggestions-many');
         Route::post('content/{content}/panels/{code}/{panel}/suggestions/{suggestion}', [EditorPanelController::class, 'settle'])->middleware('throttle:editor-panels')->name('content.panels.suggestions');
         Route::get('content/{content}/revisions', [RevisionController::class, 'index'])->name('content.revisions.index');
         Route::get('content/{content}/compare', [RevisionController::class, 'compare'])->name('content.compare');

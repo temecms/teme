@@ -66,7 +66,8 @@ export function CardFrame({
     onReplace?: () => void;
     replaceLabel?: string;
     onRemove: () => void;
-    settings: ReactNode;
+    /** Null when the card is filled in elsewhere: its menu then has no Edit. */
+    settings: ReactNode | null;
     defaultOpen?: boolean;
     /** More tools in the header while the card is selected. */
     tools?: ReactNode;
@@ -177,16 +178,18 @@ export function CardFrame({
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                                onSelect={() => {
-                                    setCollapsed(false);
-                                    setOpen((current) => !current);
-                                }}
-                            >
-                                <Pencil />
-                                {open ? __('Close settings') : __('Edit')}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
+                            {settings !== null && (
+                                <DropdownMenuItem
+                                    onSelect={() => {
+                                        setCollapsed(false);
+                                        setOpen((current) => !current);
+                                    }}
+                                >
+                                    <Pencil />
+                                    {open ? __('Close settings') : __('Edit')}
+                                </DropdownMenuItem>
+                            )}
+                            {settings !== null && <DropdownMenuSeparator />}
                             <DropdownMenuItem
                                 variant="destructive"
                                 onSelect={onRemove}
@@ -201,7 +204,7 @@ export function CardFrame({
             {!collapsed && (
                 <>
                     <div className="px-3 pb-3">{children}</div>
-                    {open && (
+                    {open && settings !== null && (
                         <div
                             id={panel}
                             className="border-line grid gap-3 border-t px-3 py-3"

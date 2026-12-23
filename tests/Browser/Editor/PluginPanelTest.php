@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Queue;
 use Teme\Contracts\Editor\PanelView;
 use Teme\Contracts\Editor\SuggestedChange;
 use Teme\Contracts\Editor\Suggestion;
+use Teme\Contracts\Editor\SuggestionAnswer;
 use Tests\Fixtures\Plugins\Linkfinder\Linkfinder;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -257,3 +258,56 @@ it('says the panel couldn’t be shown, and shows it again on Try again', functi
     $page->click('[data-test="plugin-panel-failed"] button');
     ($this->shown)($page, '2 links found', within: $this->panel);
 });
+
+it('uses several suggestions together as one change, names what failed, and brings them back on Undo (issues 1157 and 1188)', function (string $scheme): void {
+    $soil = addrPublished($this->editor, 'Which soil do you have?');
+    $water = addrPublished($this->editor, 'Watering in a dry summer');
+    docSave($this->post, $this->editor, docWith(docText('Read about feeding roses in spring first.'), docText('Good clay soil needs compost.')));
+    $all = [
+        new Suggestion('feed', 'Feeding roses in spring', '', SuggestedChange::link('feeding roses', $this->target->id, 1, 'Read about feeding roses in spring first.', adjustable: true), [new SuggestionAnswer('never', 'Never suggest this page')]),
+        new Suggestion('soil', 'Which soil do you have?', '', SuggestedChange::link('clay soil', $soil->id, 1, 'Good clay soil needs compost.', adjustable: true), [new SuggestionAnswer('never', 'Never suggest this page')]),
+        new Suggestion('water', 'Watering in a dry summer', '', SuggestedChange::link('dry summer', $water->id, 1, 'Water in a dry summer.'), [new SuggestionAnswer('never', 'Never suggest this page')]),
+    ];
+    Linkfinder::$view = fn (): PanelView => new PanelView(status: '3 links found', suggestions: array_values(array_filter(
+        $all,
+        fn (Suggestion $each): bool => ! in_array($each->id, [...array_column(Linkfinder::$settles, 0), ...array_column(Linkfinder::$answers, 0)], true),
+    )));
+    $this->actingAs($this->editor);
+    lscrPrefer($this->editor, ['appearance.mode' => $scheme, 'editor.pinned_tools' => ['assistant', 'share', 'plugin.linkfinder.links']]);
+    $links = "[...document.querySelectorAll('.teme-prose a')].map((link) => link.textContent).join('|')";
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $this->edit));
+    $page->click('header button[aria-label="Link suggestions"]');
+    ($this->shown)($page, '3 suggestions', within: $this->panel);
+
+    // One word more in the first link; the article shows where the ticked ones go.
+    $page->click('[data-test="panel-suggestion-feed"] button[aria-label="More words in the link"]');
+    ($this->shown)($page, '3 words', within: '[data-test="panel-suggestion-feed"]');
+    $page->click('[data-test="panel-suggestions-all"]');
+    ($this->shown)($page, '3 selected', within: $this->panel);
+    $page->assertScript("CSS.highlights.get('teme-suggested-link')?.size", 2);
+    expect(cmAxeViolations($page))->toBe([]);
+
+    $page->click('[data-test="panel-suggestions-use"]');
+    ($this->shown)($page, '2 links added. 1 couldn’t be placed.', within: $this->panel);
+    cmWaitUntil($page, "{$links} === 'feeding roses in|clay soil'");
+    ($this->shown)($page, 'isn’t in the article any more', within: '[data-test="panel-suggestion-water"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"panel-suggestion-feed\"]') === null");
+    expect(cmAxeViolations($page))->toBe([]);
+
+    $page->click('[data-test="panel-suggestions-result"] button');
+    cmWaitUntil($page, "{$links} === ''");
+    ($this->shown)($page, 'Which soil do you have?', within: $this->panel);
+
+    // The plugin's own answer takes one away.
+    $page->click('[data-test="panel-suggestion-soil"] [data-test="panel-suggestion-answer-never"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"panel-suggestion-soil\"]') === null");
+
+    for ($waited = 0; $waited < 50 && Linkfinder::$answers === []; $waited++) {
+        usleep(100_000);
+    }
+
+    expect(Linkfinder::$answers)->toBe([['soil', 'never']])
+        ->and(Linkfinder::$settles)->toEqualCanonicalizing([['feed', true], ['soil', true]]);
+    cmNoJavaScriptErrors($page);
+})->with(['light', 'dark']);
