@@ -11,6 +11,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { HostsList } from '@/components/plugins/hosts-list';
 import { originLabel } from '@/components/extensions/words';
 import { PluginIcon } from '@/components/ui/plugin-icon';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -79,6 +80,10 @@ export function DetailsDialog({
                                     ))}
                                 </ul>
                             </section>
+                        )}
+
+                        {plugin.hosts !== null && (
+                            <HostsList plugin={plugin} hosts={plugin.hosts} />
                         )}
 
                         {plugin.adds.length > 0 && (

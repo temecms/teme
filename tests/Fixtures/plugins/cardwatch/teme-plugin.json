@@ -1,0 +1,23 @@
+{
+    "manifest": 1,
+    "name": "tests/cardwatch",
+    "code": "cardwatch",
+    "label": "Cardwatch",
+    "description": "A plugin the tests enable, which hears when its own cards are saved.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Cardwatch\\Cardwatch",
+    "capabilities": ["pages.insert"],
+    "hooks": ["CardsSaved"],
+    "contributes": {
+        "cards": [
+            {
+                "id": "listing",
+                "label": "Listing",
+                "description": "An app's listing, fetched from its shop.",
+                "places": ["articles", "regions"],
+                "fields": [{ "key": "link", "type": "text", "label": "Link", "description": "Its address in the shop.", "maxLength": 200 }]
+            }
+        ]
+    }
+}

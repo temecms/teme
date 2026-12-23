@@ -49,6 +49,17 @@ export type PluginToolRow = {
 };
 
 /** One plugin as Site › Plugins draws it (I-3353, I-3442). */
+/** A host people named in a plugin's records or settings (issue 469). */
+export type PluginHostRow = {
+    host: string;
+    waiting: boolean;
+    by: string | null;
+    at: string | null;
+    /** The record that named it last; empty for a host its settings name. */
+    title: string;
+    setting: boolean;
+};
+
 export type PluginRowPage = {
     name: string;
     code: string;
@@ -89,6 +100,8 @@ export type PluginRowPage = {
     shown: PluginEnablePost;
     agreedBefore: boolean;
     asksMore: boolean;
+    /** The hosts people named that it may reach, waiting ones first; null when it takes none (issue 469). */
+    hosts: PluginHostRow[] | null;
     tables: PluginTableRow[];
     /** What removing its data may also take; mayHoldValues says whether items may hold its own values, which the dialog counts when it opens. */
     savedData: { saved: boolean; secrets: number; mayHoldValues: boolean };

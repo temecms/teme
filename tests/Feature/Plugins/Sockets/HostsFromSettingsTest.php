@@ -85,10 +85,10 @@ it('refuses a manifest whose hostsFrom names anything but its own url or urls se
 
     expect(app(PluginRegistry::class)->find('tests/hub')?->problems)->toContain($words);
 })->with([
-    'a text setting' => [['hostsFrom' => ['note']], 'hostsFrom names note, which is not one of its url or urls settings.'],
-    'a setting it doesn’t declare' => [['hostsFrom' => ['nowhere']], 'hostsFrom names nowhere, which is not one of its url or urls settings.'],
+    'a text setting' => [['hostsFrom' => ['note']], 'hostsFrom names note, which is not one of its url or urls settings, or of its records’ url fields.'],
+    'a setting it doesn’t declare' => [['hostsFrom' => ['nowhere']], 'hostsFrom names nowhere, which is not one of its url or urls settings, or of its records’ url fields.'],
     'no http' => [['capabilities' => [], 'hosts' => []], 'It takes hosts from its settings, but the plugin doesn’t ask for http.'],
-    'more than three' => [['hostsFrom' => ['hub_url', 'more_hubs', 'hub_url', 'more_hubs']], 'hostsFrom must be a list of at most 3 of its url or urls settings.'],
+    'more than three' => [['hostsFrom' => ['hub_url', 'more_hubs', 'hub_url', 'more_hubs']], 'hostsFrom must be a list of at most 3 of its url or urls settings, or of its records’ url fields.'],
 ]);
 
 it('records the settings it takes hosts from, and the hosts agreed in them, when it is enabled', function (): void {

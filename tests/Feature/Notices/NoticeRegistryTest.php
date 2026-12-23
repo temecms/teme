@@ -10,7 +10,7 @@ it('declares core’s eleven kinds in order with their flags', function (): void
     $registry = app(NoticeRegistry::class);
 
     expect(array_keys($registry->all()))->toBe([
-        'comments.waiting', 'comments.approved', 'site_code.script_waiting', 'backups.alert', 'updates.update', 'updates.available',
+        'comments.waiting', 'comments.approved', 'site_code.script_waiting', 'plugins.host_waiting', 'backups.alert', 'updates.update', 'updates.available',
         'users.invitation', 'users.password_changed', 'users.password_reset',
         'privacy.exported', 'privacy.erased',
     ]);
@@ -48,7 +48,7 @@ it('declares core’s eleven kinds in order with their flags', function (): void
             ->and($kind->reason)->toBe('');
     }
 
-    expect(array_map(fn (NoticeKind $kind): string => $kind->key, $registry->listed()))->toBe(['comments.waiting', 'comments.approved', 'site_code.script_waiting', 'updates.available']);
+    expect(array_map(fn (NoticeKind $kind): string => $kind->key, $registry->listed()))->toBe(['comments.waiting', 'comments.approved', 'site_code.script_waiting', 'plugins.host_waiting', 'updates.available']);
 });
 
 it('refuses a kind that breaks a rule, naming it', function (NoticeKind $kind, string $message): void {

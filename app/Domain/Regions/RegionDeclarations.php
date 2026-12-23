@@ -143,4 +143,16 @@ final readonly class RegionDeclarations
     {
         return "{$themeCode}--{$region}";
     }
+
+    /**
+     * The theme's code and the region's slug an item's slug was made of.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function parts(string $slug): array
+    {
+        $at = strrpos($slug, '--');
+
+        return $at === false ? ['', $slug] : [substr($slug, 0, $at), substr($slug, $at + 2)];
+    }
 }

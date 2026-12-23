@@ -1,0 +1,5 @@
+{
+    "name": "tests/cardwatch",
+    "type": "teme-plugin",
+    "autoload": { "psr-4": { "Tests\\Fixtures\\Plugins\\Cardwatch\\": "src/" } }
+}

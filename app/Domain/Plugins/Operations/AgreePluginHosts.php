@@ -22,6 +22,7 @@ use App\Domain\Plugins\Operations\Input\AgreePluginHostsInput;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginSentences;
+use App\Domain\Plugins\RecordHosts;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Actors;
 use Carbon\CarbonImmutable;
@@ -68,6 +69,12 @@ final class AgreePluginHosts extends BaseOperation implements RequiresElevation
         /** @var AgreePluginHostsInput $input */
         $record = PluginRecord::query()->where('name', $input->name)->lockForUpdate()->first()
             ?? throw ValidationException::withMessages(['plugin' => [app(PluginSentences::class)->coreOnly(fn (): string => __('No plugin is named ":name".', ['name' => $input->name]))]]);
+
+        if ($input->inRecords) {
+            app(RecordHosts::class)->agree($input->name, $input->hosts, (int) $input->actorId());
+
+            return RecordHosts::agreed($record->refresh()->consent);
+        }
 
         $consent = $record->consent;
         $agreed = array_values(array_filter((array) ($consent['settingHosts'] ?? []), is_string(...)));

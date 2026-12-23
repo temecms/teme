@@ -33,7 +33,9 @@ final readonly class SettingHosts
     ) {}
 
     /**
-     * Returns the setting keys the manifest takes hosts from, as it lists them.
+     * Returns where the manifest takes hosts from, as it lists them: the keys
+     * of its own settings, and its records' url fields as `record.field`
+     * (RecordHosts).
      *
      * @return list<string>
      */
@@ -71,7 +73,7 @@ final readonly class SettingHosts
      */
     public static function labels(Manifest $manifest): array
     {
-        $labels = self::urlSettings($manifest);
+        $labels = [...self::urlSettings($manifest), ...RecordHosts::urlFields($manifest)];
         $words = ManifestText::for($manifest->code());
         $locale = app()->getLocale();
 
@@ -151,12 +153,14 @@ final readonly class SettingHosts
 
         $agreed = array_values(array_filter((array) ($record->consent['settingHosts'] ?? []), is_string(...)));
         $keys = Consent::hostsFrom($record->consent, $manifest);
+        // A host named in a record stays agreed until someone removes it; core doesn't hold the records to look.
+        $named = array_any($keys, fn (string $key): bool => str_contains($key, '.')) ? RecordHosts::agreed($record->consent) : [];
 
         if ($agreed === [] || $keys === []) {
-            return [];
+            return $named;
         }
 
-        return array_values(array_intersect(self::hostsIn($this->values($manifest), $keys), $agreed));
+        return array_values(array_unique([...array_intersect(self::hostsIn($this->values($manifest), $keys), $agreed), ...$named]));
     }
 
     /**

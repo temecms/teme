@@ -100,7 +100,7 @@ it('skips a plugin that fails to start, removes what it subscribed, records a fa
         ->and(array_map(fn (array $report): array => [$report[0]->getMessage(), $report[1]], $handler->reported))->toBe([['The broken plugin broke.', ['plugin' => 'tests/broken-start', 'subscription' => 'tests/broken-start#boot', 'hook' => '']]])
         ->and(array_keys($loaded->running()))->toBe(['tests/hello'])
         ->and($loaded->state('tests/broken-start'))->toBe(PluginState::CantBeUsed)
-        ->and($loaded->failure('tests/broken-start'))->toBe('The broken plugin broke.');
+        ->and($loaded->failure('tests/broken-start'))->toBe('The broken plugin broke. In register(), src/BrokenStart.php line 21.');
 });
 
 it('reports a plugin’s failed start to the log, writing nothing to the database and no file', function (): void {

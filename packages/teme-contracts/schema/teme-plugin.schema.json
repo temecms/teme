@@ -450,12 +450,12 @@
         },
         "hostsFrom": {
             "type": "array",
-            "description": "Up to 3 of the plugin's own url or urls settings whose hosts it may reach once a person agrees, at enable or when saving the setting. Needs http.",
+            "description": "Up to 3 places whose hosts the plugin may reach once a person agrees: its own url or urls settings, agreed at enable or when saving the setting, and its records' url fields, named record.field, whose hosts wait for someone who manages plugins. Needs http.",
             "maxItems": 3,
             "uniqueItems": true,
             "items": {
                 "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{1,40}$"
+                "pattern": "^([a-z][a-z0-9-]{0,40}\\.)?[a-z][a-z0-9_]{1,40}$"
             }
         },
         "hooks": {

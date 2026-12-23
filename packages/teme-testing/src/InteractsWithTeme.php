@@ -49,8 +49,10 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
+use ReflectionClass;
 use Teme\Contracts\Content\ItemRef;
 
 trait InteractsWithTeme
@@ -74,10 +76,18 @@ trait InteractsWithTeme
 
     /**
      * Readies the site for a test: the roles, the Teme version the checkout's
-     * contracts offer, and outbound lookups that never leave the machine.
+     * contracts offer, outbound lookups that never leave the machine, and the
+     * classes of the plugin the test file is in, so a plain class can be
+     * tested without enabling the plugin.
      */
     protected function setUpInteractsWithTeme(): void
     {
+        $folder = PluginClasses::folderOf($this->temeTestFile());
+
+        if ($folder !== null) {
+            PluginClasses::load($folder);
+        }
+
         $this->seed(RoleSeeder::class);
 
         if (config('teme.version') === TemeVersion::UNTAGGED) {
@@ -259,10 +269,13 @@ trait InteractsWithTeme
      * `body` (paragraphs), `headings` (each set before a paragraph after
      * the first), `image` (true for a picture the kit draws, or the path of
      * a file, featured on the item), `excerpt`, `sticky`, `at` (the
-     * publication date) and `comments` (texts, each approved). Options on a
-     * draft that already exists fail the test: it has been written.
+     * publication date), `comments` (texts, each approved) and `cards` (a
+     * plugin's cards after the paragraphs, each its key, such as
+     * `listing-cards:listing`, and the `values` of its fields, checked as the
+     * editor checks them). Options on a draft that already exists fail the
+     * test: it has been written.
      *
-     * @param  array{author?: Person, category?: string|list<string>, tags?: list<string>, body?: list<string>, headings?: list<string>, image?: bool|string, excerpt?: string, sticky?: bool, at?: string, comments?: list<string>}  $options
+     * @param  array{author?: Person, category?: string|list<string>, tags?: list<string>, body?: list<string>, headings?: list<string>, image?: bool|string, excerpt?: string, sticky?: bool, at?: string, comments?: list<string>, cards?: list<array{card: string, values?: array<string, mixed>}>}  $options
      */
     public function publish(string|ItemRef $titleOrItem, string $type = 'post', ?Person $by = null, array $options = []): ItemRef
     {
@@ -302,6 +315,7 @@ trait InteractsWithTeme
             'headings' => $options['headings'] ?? [],
             'excerpt' => $options['excerpt'] ?? '',
             'sticky' => $options['sticky'] ?? false,
+            'cards' => array_map(fn (array $card): array => ['type' => 'plugin-card', 'attrs' => ['id' => (string) Str::ulid(), 'card' => $card['card'], 'values' => $card['values'] ?? []]], $options['cards'] ?? []),
         ];
 
         if (isset($options['at'])) {
@@ -423,6 +437,25 @@ trait InteractsWithTeme
         }
 
         return new ThemeUnderTest($code, new Acting, fn (): Person => $this->person(Roles::ADMINISTRATOR));
+    }
+
+    /**
+     * The file this test is written in: Pest's own for a Pest test, whose
+     * class is made from it, else the class's.
+     */
+    private function temeTestFile(): string
+    {
+        $class = new ReflectionClass($this);
+
+        if ($class->hasProperty('__filename')) {
+            $file = $class->getStaticPropertyValue('__filename');
+
+            if (is_string($file)) {
+                return $file;
+            }
+        }
+
+        return (string) $class->getFileName();
     }
 
     /**

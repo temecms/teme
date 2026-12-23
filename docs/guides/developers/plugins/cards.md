@@ -95,6 +95,18 @@ and draws nothing at all when you draw nothing. Style it with a [stylesheet of y
 
 A page that draws one of your cards carries the cache tag `plugin:{code}`. Saving your plugin's settings purges those pages. When something else your cards draw changes, such as an ad in your own tables, ask for `CardsChanged` in your constructor and call `notify()` inside the Operation that changed it. A job can call it too, with the same rules as `InsertionsChanged`: a list of content IDs, or with no list the pages that carry `plugin:{code}`, at most once a minute.
 
+## Fetching ahead what a card draws
+
+A card has 100 ms to draw and its page is cached whole, so a card that shows something from elsewhere, such as a listing in an app store, fetches it beforehand. Hear `CardsSaved` to know when: name it under `hooks` in your manifest, and queue a job from it.
+
+It is sent when a draft, a working copy or a theme's region is saved and your cards in it are not what they were: one was placed, its values changed, or one is gone. So the job can have the listing ready before anyone publishes. It carries:
+
+- `cards`: every card of yours in that revision, each with its `id`, its `card` and its `values`;
+- `removed`: the IDs of those that are gone;
+- `itemId` and `revisionId`, and for a region its `region` and `theme`.
+
+Only you hear it, and only about your own cards, so `pages.insert` is all it needs. It is not sent for an autosave, during an import, or when the item is trashed or deleted.
+
 ## While the plugin is disabled
 
 An article keeps its cards the same way. When your plugin is disabled, a card in an article is kept, and the editor shows it as from your plugin, which is disabled.

@@ -38,7 +38,9 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeInterface;
+use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Queue;
 use LogicException;
 use PHPUnit\Framework\Assert;
 use Teme\Contracts\Jobs\Jobs;
@@ -220,12 +222,18 @@ final class PluginUnderTest
     /**
      * Queues one of the plugin's declared jobs through its own Jobs door, as
      * the person who enabled it. On the test's `sync` queue it runs at once;
-     * returns the tracked job as Tools › Jobs records it then.
+     * returns the tracked job as Tools › Jobs records it then. $attempt is
+     * which try this is, as the job's JobContext::attempt() answers it: give
+     * the job's `tries` to test what it does on its last.
      *
      * @param  array<string, mixed>  $payload
      */
-    public function runJob(string $key, array $payload = []): JobRun
+    public function runJob(string $key, array $payload = [], int $attempt = 1): JobRun
     {
+        if ($attempt < 1) {
+            Assert::fail('A job\'s attempts are numbered from 1.');
+        }
+
         $record = PluginRecord::query()->where('name', $this->name)->where('state', PluginRecord::ENABLED)->first();
         $manifest = app(PluginRegistry::class)->find($this->name)?->manifest;
 
@@ -253,7 +261,7 @@ final class PluginUnderTest
         Auth::setUser(User::query()->findOrFail($person));
 
         try {
-            $jobs->queue($key, $payload);
+            $this->onAttempt($attempt, fn (): mixed => $jobs->queue($key, $payload));
         } catch (Throwable $failure) {
             // On the sync queue a job's own throw reaches whoever queued it, after it is marked failed.
             $thrown = $failure;
@@ -276,6 +284,34 @@ final class PluginUnderTest
         $state = in_array($row['state'], [JobRun::FINISHED, JobRun::FAILED, JobRun::CANCELLED], true) ? $row['state'] : JobRun::QUEUED;
 
         return new JobRun($row['id'], $state, $row['message']);
+    }
+
+    /**
+     * Does this while the test's `sync` queue runs each job as this attempt.
+     *
+     * @param  Closure(): mixed  $work
+     */
+    private function onAttempt(int $attempt, Closure $work): void
+    {
+        if ($attempt === 1) {
+            $work();
+
+            return;
+        }
+
+        $manager = app('queue');
+        // A manager of its own, so the site's queue is untouched once this run ends.
+        $attempts = new QueueManager(app());
+        $attempts->addConnector('sync', fn (): AttemptQueue => new AttemptQueue($attempt));
+        app()->instance('queue', $attempts);
+        Queue::clearResolvedInstance('queue');
+
+        try {
+            $work();
+        } finally {
+            app()->instance('queue', $manager);
+            Queue::clearResolvedInstance('queue');
+        }
     }
 
     /**

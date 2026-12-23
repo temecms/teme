@@ -400,9 +400,9 @@ it('leaves no listener, settings page, link or banner behind for a plugin that f
     expect($enabled)->toBe($everything)
         ->and($disabled)->toBe($nothing)
         ->and(($this->row)('tests/contributor')?->state)->toBe(PluginState::CantBeUsed)
-        ->and(($this->row)('tests/contributor')?->reason)->toBe('It failed to start: Contributor 1.0.1 broke as it started.')
+        ->and(($this->row)('tests/contributor')?->reason)->toBe('It failed to start: Contributor 1.0.1 broke as it started. In register(), src/BreaksAtStart.php line 27.')
         // Its own banner is gone; Teme's says it can't run.
-        ->and($failed)->toBe([...$nothing, 'banner' => 'Contributor can’t run: It failed to start: Contributor 1.0.1 broke as it started.'])
+        ->and($failed)->toBe([...$nothing, 'banner' => 'Contributor can’t run: It failed to start: Contributor 1.0.1 broke as it started. In register(), src/BreaksAtStart.php line 27.'])
         ->and($again)->toBe($everything)
         ->and($project['values']['project'] ?? null)->toBe('harbour');
 });

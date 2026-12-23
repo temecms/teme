@@ -109,3 +109,14 @@ it('keeps the body it was given: the published revision reads back with every pa
 
     $this->fetch('/body-kept/')->assertOk()->assertSee('First paragraph.')->assertSee('Second paragraph.');
 });
+
+it('publishes an article holding a plugin’s card, checked as the editor checks it, and the plugin draws it (issue 1141)', function (): void {
+    $this->plugin(PluginFixtures::path('cardbox'))->enable();
+
+    $item = $this->publish('A review', options: ['body' => ['Intro.'], 'cards' => [['card' => 'cardbox:slot', 'values' => ['label' => 'Our pick']]]]);
+
+    $this->fetch((string) parse_url((string) $item->url, PHP_URL_PATH))->assertOk()
+        ->assertSeeInOrder(['Intro.', 'data-plugin-card="cardbox:slot"', 'Our pick'], false);
+
+    expect(fn () => $this->publish('Wrong', options: ['cards' => [['card' => 'cardbox:slot', 'values' => ['nothing' => 'like it']]]]))->toThrow(AssertionFailedError::class);
+});

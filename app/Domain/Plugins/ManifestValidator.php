@@ -670,8 +670,8 @@ final readonly class ManifestValidator
     }
 
     /**
-     * hostsFrom: at most three of the plugin's own url or urls settings, and
-     * only with http (docs/plans/plugin-sockets-1.md, A2).
+     * hostsFrom: at most three of the plugin's own url or urls settings and
+     * its records' url fields, named `record.field`, and only with http (docs/plans/plugin-sockets-1.md, A2).
      *
      * @param  array<string, mixed>  $manifest
      *
@@ -686,15 +686,15 @@ final readonly class ManifestValidator
         $keys = $manifest['hostsFrom'];
 
         if (! is_array($keys) || ! array_is_list($keys) || count($keys) > SettingHosts::MOST_SETTINGS) {
-            return [__('hostsFrom must be a list of at most 3 of its url or urls settings.')];
+            return [__('hostsFrom must be a list of at most 3 of its url or urls settings, or of its records’ url fields.')];
         }
 
         $errors = [];
-        $settings = SettingHosts::urlSettings($read);
+        $settings = [...SettingHosts::urlSettings($read), ...RecordHosts::urlFields($read)];
 
         foreach ($keys as $key) {
             if (! is_string($key) || ! array_key_exists($key, $settings)) {
-                $errors[] = __('hostsFrom names :key, which is not one of its url or urls settings.', ['key' => $this->show($key)]);
+                $errors[] = __('hostsFrom names :key, which is not one of its url or urls settings, or of its records’ url fields.', ['key' => $this->show($key)]);
             }
         }
 

@@ -34,6 +34,7 @@ use App\Domain\Plugins\Notices\DeclaredNotices;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginState;
 use App\Domain\Plugins\PluginWords;
+use App\Domain\Plugins\RecordHosts;
 use App\Domain\Plugins\Scripts\ScriptSize;
 use App\Domain\Plugins\Scripts\UndeclaredScripts;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
@@ -61,6 +62,7 @@ final readonly class PluginsScreen
         private PluginRegistry $registry,
         private PluginMigrations $migrations,
         private ExtensionsScreen $extensions,
+        private RecordHosts $recordHosts,
     ) {}
 
     /**
@@ -175,6 +177,8 @@ final readonly class PluginsScreen
                 'shown' => ['version' => $row->version, ...$row->asks],
                 'agreedBefore' => $row->consent !== [],
                 'asksMore' => $row->added['capabilities'] !== [] || $row->added['hosts'] !== [] || $row->added['routes'] !== [] || ($row->added['insertionHosts'] ?? []) !== [] || ($row->added['permissions'] ?? []) !== [] || $newImports || $newAiTasks !== [] || ($row->added['notices'] ?? []) !== [] || ($row->added['requires'] ?? []) !== [] || ($row->added['asks'] ?? []) !== [] || ($row->added['accounts'] ?? []) !== [],
+                // The hosts people named that it may reach, or that wait for a yes; null when it takes none (issue 469).
+                'hosts' => $enabled && $manifest !== null ? $this->recordHosts->listed($record, $manifest) : null,
                 'tables' => $tables,
                 // What removing its data also takes: its saved settings, how many secrets, and whether items may hold its own values.
                 'savedData' => $savedData,

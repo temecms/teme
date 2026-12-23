@@ -44,6 +44,7 @@ final readonly class PluginWords
         'PagesPurged' => 'the public pages a change purged',
         'CommentStatusChanged' => 'a comment’s status changed',
         'SettingsChanged' => 'a setting changed',
+        'CardsSaved' => 'its own cards placed, changed or removed',
         'ArticleLinks' => 'an article’s links drawn',
     ];
 

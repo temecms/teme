@@ -108,6 +108,15 @@ A `code` field declared `"scripts": true` may hold inline scripts, such as an ad
 
 The same goes for a code setting declared `"scripts": true` on your settings page.
 
+### Hosts from a record
+
+A `url` field may hold an address on a host your manifest can't know, such as each webhook's own endpoint. Name it under `hostsFrom` as `record.field`, for example `"hostsFrom": ["webhook.endpoint"]`. It counts toward the same three as [hosts from your settings](settings.md#hosts-from-your-settings), and the plugin needs the `http` capability.
+
+- **The save always goes ahead.** When the address is on a host nobody agreed to, the form says so under the field, and people who manage plugins get one notice. Your plugin can't reach the host yet: a call throws `HostRefused`, so catch it and say the host waits.
+- **Someone who manages plugins agrees** under the field or in the plugin's Details and access, with their password. The permission of your area alone is not enough, and the plugin can never agree for itself.
+- **An agreed host stays agreed** until someone removes it in Details and access, even after the last record that named it is deleted.
+- A field hidden by `visibleWhen` names no host. A field inside a repeater can't be named.
+
 ## Hand core the data
 
 The class named under `plugin` in the manifest implements `HasPluginArea` beside `Plugin`, and its `pluginArea()` answers your `PluginArea`. Core calls it as the signed-in person, with an `AreaContext` holding their ID, language and time zone, and in `permissions` the ids of your own permissions they hold, so you can show most people their own records and holders of a `view-all` permission everyone's:

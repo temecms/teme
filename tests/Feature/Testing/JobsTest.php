@@ -43,3 +43,12 @@ it('lets a job’s throw on the sync queue reach the code that queued it, once t
     expect(fn () => $jobs->queue('throw'))->toThrow(RuntimeException::class, 'The workspace answered nothing.');
     expect(app(TrackedJobList::class)->ofRun(PluginJobKind::KEY, 'throw')[0]['state'])->toBe('failed');
 });
+
+it('runs a job as the try named, its last included, and puts the site’s queue back (issue 684)', function (): void {
+    $queue = app('queue');
+    $plugin = $this->plugin(PluginFixtures::path('jobs'))->enable();
+
+    expect($plugin->runJob('say-attempt', attempt: 3))->state->toBe(JobRun::FINISHED)->message->toBe('Try 3.')
+        ->and($plugin->runJob('say-attempt')->message)->toBe('Try 1.')
+        ->and(app('queue'))->toBe($queue);
+});

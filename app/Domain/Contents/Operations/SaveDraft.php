@@ -18,6 +18,7 @@ namespace App\Domain\Contents\Operations;
 
 use App\Domain\Cards\DocumentNormaliser;
 use App\Domain\Cards\PlainText;
+use App\Domain\Cards\Plugin\SavedCards;
 use App\Domain\Contents\BeforeSaveCheck;
 use App\Domain\Contents\ContentCounts;
 use App\Domain\Contents\ContentState;
@@ -158,6 +159,7 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
 
         $fields = app(FieldValidator::class)->validate($content->type, $input->fields, (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('fields'));
         $termsBefore = (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('terms');
+        $from = $content->working_revision_id === null ? null : (string) $content->working_revision_id;
         $title = trim($input->title);
 
         // The normalised document is what is stored; the input is readonly.
@@ -210,6 +212,7 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
         $actorId = $input->actorId();
         ItemTerms::announce($content, $termsBefore, (array) $revision->terms, $actorId);
         $this->notifyAfterCommit(ContentSaved::class, fn (): ContentSaved => new ContentSaved(Payloads::item($content), $revisionId, false, $actorId));
+        app(SavedCards::class)->announce($content, $from, $revisionId);
 
         return $content;
     }

@@ -20,19 +20,23 @@ use App\Domain\Extensions\PackagePictures;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
 use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\ImportedBlocks\Queries\ImportedBlockConversionCards;
+use App\Domain\Plugins\Operations\AgreePluginHosts;
 use App\Domain\Plugins\Operations\ApplyImportedStages;
 use App\Domain\Plugins\Operations\DisablePlugin;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\ForgetPlugin;
+use App\Domain\Plugins\Operations\Input\AgreePluginHostsInput;
 use App\Domain\Plugins\Operations\Input\ApplyImportedStagesInput;
 use App\Domain\Plugins\Operations\Input\DisablePluginInput;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
 use App\Domain\Plugins\Operations\Input\ForgetPluginInput;
 use App\Domain\Plugins\Operations\Input\MigratePluginInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginDataInput;
+use App\Domain\Plugins\Operations\Input\RemovePluginHostInput;
 use App\Domain\Plugins\Operations\Input\UninstallPluginInput;
 use App\Domain\Plugins\Operations\MigratePlugin;
 use App\Domain\Plugins\Operations\RemovePluginData;
+use App\Domain\Plugins\Operations\RemovePluginHost;
 use App\Domain\Plugins\Operations\UninstallPlugin;
 use App\Domain\Plugins\PluginPlaces;
 use App\Domain\Plugins\PluginRegistry;
@@ -125,6 +129,54 @@ final class PluginsController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => trim(__(':name enabled: :places.', ['name' => $row->label, 'places' => $places]).' '.$list->typesReport($row->name))]);
 
         return to_route('plugins.index');
+    }
+
+    /**
+     * Agrees to a host people named in the plugin's records (issue 469). The
+     * Operation needs a fresh password, which a page asking in place gets
+     * as a 423.
+     *
+     * @since next
+     */
+    public function agreeHost(Request $request, string $code, PluginList $list, AgreePluginHosts $agree): RedirectResponse
+    {
+        $row = $this->row($list, $code);
+        $host = $request->string('host')->toString();
+
+        try {
+            $agree->execute(new AgreePluginHostsInput($row->name, [$host], (string) $request->user()?->getAuthIdentifier(), inRecords: true));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+
+            return back();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Host agreed. :plugin can reach :host from now on.', ['plugin' => $row->label, 'host' => $host])]);
+
+        return back();
+    }
+
+    /**
+     * Takes back the yes to a host people named in the plugin's records.
+     *
+     * @since next
+     */
+    public function removeHost(Request $request, string $code, PluginList $list, RemovePluginHost $remove): RedirectResponse
+    {
+        $row = $this->row($list, $code);
+        $host = $request->string('host')->toString();
+
+        try {
+            $remove->execute(new RemovePluginHostInput($row->name, $host, (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+
+            return back();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Removed: :host. :plugin can’t reach it now.', ['plugin' => $row->label, 'host' => $host])]);
+
+        return back();
     }
 
     public function disable(Request $request, string $code, PluginList $list, DisablePlugin $disable): RedirectResponse
