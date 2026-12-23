@@ -109,17 +109,16 @@ it('draws a plugin’s own control for its field, and saves what it chose with t
     $page->click('#editor-side-plugin_drafter');
     cmWaitUntil($page, 'document.querySelector("[data-test=drafter-field]") !== null');
     $page->screenshot(filename: 'spots-field');
+    $page->script('() => { window.esBefore = document.querySelector("[data-test=save-state]")?.dataset.savedAt ?? "none"; }');
     $page->click('[data-test="drafter-Bluesky"]');
     cmWaitUntil($page, 'document.querySelector("[data-test=drafter-Bluesky]")?.getAttribute("aria-pressed") === "true"');
 
-    $state = "document.querySelector('[data-test=\"save-state\"]')";
-    cmWaitUntil($page, "{$state}?.dataset.state === 'saved' && {$state}?.dataset.savedAt !== undefined");
-    $before = Content::query()->findOrFail($this->post->id)->working_revision_id;
+    // The editor saves the change by itself, then Save draft makes it a revision; each moves the time it shows.
+    $savedAt = 'document.querySelector("[data-test=save-state]")?.dataset.savedAt';
+    cmWaitUntil($page, 'document.querySelector("[data-test=save-state]")?.dataset.state === "saved" && window.esBefore !== undefined && '.$savedAt.' !== window.esBefore');
+    $page->script('() => { window.esBefore = '.$savedAt.'; }');
     $page->click('[aria-label="Post settings"] button:text-is("Save draft")');
-
-    for ($tries = 0; $tries < 100 && Content::query()->findOrFail($this->post->id)->working_revision_id === $before; $tries++) {
-        usleep(100_000);
-    }
+    cmWaitUntil($page, $savedAt.' !== window.esBefore');
 
     $fields = (array) ContentRevision::query()->findOrFail(Content::query()->findOrFail($this->post->id)->working_revision_id)->fields;
     expect($fields['plugin_drafter'] ?? null)->toEqual(['networks' => ['Bluesky']]);
