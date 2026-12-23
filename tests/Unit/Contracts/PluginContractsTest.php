@@ -40,6 +40,7 @@ use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Content\ArticleLinks;
 use Teme\Contracts\Content\BeforeSaveChange;
 use Teme\Contracts\Content\ContentReader;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\FeaturedImage;
 use Teme\Contracts\Content\FieldVeto;
@@ -49,6 +50,8 @@ use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCard;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemChanges;
+use Teme\Contracts\Content\ItemLinkCounts;
+use Teme\Contracts\Content\ItemLinksReader;
 use Teme\Contracts\Content\ItemPage;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemRef;
@@ -142,6 +145,7 @@ use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Settings\SettingChoice;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Site\SiteLanguage;
 use Teme\Contracts\Sitemaps\ChoosesSitemapParts;
 use Teme\Contracts\Sitemaps\HasSitemaps;
 use Teme\Contracts\Sitemaps\PluginSitemap;
@@ -241,7 +245,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ListRows::class, '1.0.0'],
     [ListRow::class, '1.0.0'],
     [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => '1.26.0']],
-    [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0']],
+    [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0', 'languages' => '1.27.0']],
     [PluginSettingsWriter::class, '1.0.0'],
     [QueueOptions::class, '1.0.0'],
     [HasPluginLists::class, '1.0.0'],
@@ -261,6 +265,10 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ContentReader::class, '1.0.0'],
     [ItemCardReader::class, '1.9.0'],
     [ItemBodyReader::class, '1.11.0'],
+    [ItemLinksReader::class, '1.27.0'],
+    [ItemLinkCounts::class, '1.27.0'],
+    [SiteLanguage::class, '1.27.0'],
+    [ContentReviewChanged::class, '1.27.0'],
     [ItemBody::class, '1.11.0'],
     [QueueCounter::class, '1.11.0'],
     [ItemQuery::class, '1.0.0'],

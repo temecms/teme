@@ -53,6 +53,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Content\ContentPublished;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
 
@@ -212,7 +213,10 @@ final class PublishRevision extends BaseOperation implements RequiresElevation
         // Published by hand, a pending schedule has nothing left to do, and a
         // pending review is over: someone published while it waited.
         ScheduledPublication::cancelPendingFor($content->id, 'published');
-        ContentReview::closePendingFor($content->id, 'published', $input->actorId());
+        if (ContentReview::closePendingFor($content->id, 'published', $input->actorId())) {
+            $decidedBy = $input->actorId();
+            $this->notifyAfterCommit(ContentReviewChanged::class, fn (): ContentReviewChanged => new ContentReviewChanged(Payloads::item($content), ContentReviewChanged::CLOSED, $decidedBy));
+        }
 
         $first = $content->published_at === null;
 

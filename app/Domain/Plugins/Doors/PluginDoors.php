@@ -37,6 +37,7 @@ use App\Domain\Ai\Plugins\PluginSiteAiRuns;
 use App\Domain\Ai\Plugins\PluginSiteEmbeddings;
 use App\Domain\Cards\Plugin\CoreCardsChanged;
 use App\Domain\Contents\Queries\ItemCards;
+use App\Domain\Contents\Queries\ItemLinks;
 use App\Domain\Contents\Queries\ItemSnapshots;
 use App\Domain\Contents\Queries\PublishedItems;
 use App\Domain\Contents\Queries\QueuedItems;
@@ -78,6 +79,7 @@ use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\ItemLinksReader;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
@@ -224,6 +226,7 @@ final readonly class PluginDoors implements PluginServices
             $offered[ItemCardReader::class] = $reader;
             $offered[QueueCounter::class] = $reader;
             $offered[ItemBodyReader::class] = $reader;
+            $offered[ItemLinksReader::class] = app(ItemLinks::class);
         }
 
         if (in_array(Capability::DirectoryRead->value, $capabilities, true)) {

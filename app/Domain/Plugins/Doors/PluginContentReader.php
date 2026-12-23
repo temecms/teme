@@ -114,6 +114,6 @@ final readonly class PluginContentReader implements ContentReader, ItemBodyReade
 
     public function body(string $itemId): ItemBody
     {
-        return ($this->bodies ?? app(ItemBodies::class))->of($itemId);
+        return ($this->bodies ?? app(ItemBodies::class))->of($itemId, $this->code);
     }
 }

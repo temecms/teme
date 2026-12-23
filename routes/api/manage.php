@@ -30,6 +30,7 @@ Route::middleware(RequireApiAbility::class.':site.read')->group(function (): voi
         ->where('taxonomy', '[a-z][a-z0-9_-]*')
         ->name('api.manage.terms');
     Route::get('people', [LookupController::class, 'people'])->name('api.manage.people');
+    Route::get('languages', [LookupController::class, 'languages'])->name('api.manage.languages');
     Route::get('tools', [ToolsController::class, 'index'])->name('api.manage.tools');
 });
 

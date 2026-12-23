@@ -103,6 +103,7 @@ final readonly class PublishedItems
             $ref->language,
             $ref->indexable,
             $ref->submission,
+            $ref->publishedAt,
         );
     }
 

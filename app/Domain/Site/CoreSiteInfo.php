@@ -19,6 +19,7 @@ use App\Domain\Addresses\PublicRequestPath;
 use App\Domain\Languages\SiteLanguages;
 use Teme\Contracts\Settings\SettingsReader;
 use Teme\Contracts\Site\SiteInfo;
+use Teme\Contracts\Site\SiteLanguage;
 
 final readonly class CoreSiteInfo implements SiteInfo
 {
@@ -64,5 +65,25 @@ final readonly class CoreSiteInfo implements SiteInfo
     public function timeZone(): string
     {
         return $this->settings->string('general', 'timezone');
+    }
+
+    /**
+     * Returns the site's languages, the default first, hidden ones included.
+     *
+     * @return list<SiteLanguage>
+     */
+    public function languages(): array
+    {
+        $default = $this->languages->defaultTag();
+        $shown = $this->languages->shown();
+
+        return array_map(fn (string $tag): SiteLanguage => new SiteLanguage(
+            tag: $tag,
+            name: $this->languages->label($tag),
+            nativeName: $this->languages->native($tag),
+            default: $tag === $default,
+            shown: in_array($tag, $shown, true),
+            rightToLeft: $this->languages->direction($tag) === 'rtl',
+        ), $this->languages->all());
     }
 }

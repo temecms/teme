@@ -21,12 +21,14 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentReview;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\Input\SubmitForReviewInput;
+use App\Domain\Hooks\Payloads;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Operations\OperationInput;
 
 final class SubmitForReview extends BaseOperation
@@ -89,6 +91,9 @@ final class SubmitForReview extends BaseOperation
             $content->update(['status' => 'review', 'stage' => null]);
             ContentCounts::apply($before, ContentState::of($content));
         }
+
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(ContentReviewChanged::class, fn (): ContentReviewChanged => new ContentReviewChanged(Payloads::item($content), ContentReviewChanged::SUBMITTED, $actorId));
 
         return (string) $review->id;
     }
