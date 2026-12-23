@@ -97,6 +97,7 @@ use Teme\Contracts\Http\HttpAnswer;
 use Teme\Contracts\Http\HttpDownload;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
+use Teme\Contracts\Http\OutboundTogether;
 use Teme\Contracts\Http\RequestFailed;
 use Teme\Contracts\Import\ReportsOptions;
 use Teme\Contracts\Insertions\GroupsInsertions;
@@ -127,6 +128,8 @@ use Teme\Contracts\Meaning\NearHit;
 use Teme\Contracts\Meaning\NearHits;
 use Teme\Contracts\Meaning\NearRequest;
 use Teme\Contracts\Meaning\SiteMeaning;
+use Teme\Contracts\Media\FiltersMediaSource;
+use Teme\Contracts\Media\MediaSourceUnavailable;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\People\PersonInvited;
@@ -228,6 +231,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [HttpAnswer::class, '0.5.0'],
     [OutboundDownloads::class, '1.9.0'],
     [HttpDownload::class, '1.9.0'],
+    [OutboundTogether::class, 'next'],
+    [FiltersMediaSource::class, 'next'],
+    [MediaSourceUnavailable::class, 'next'],
     [SecurityLines::class, '1.9.0'],
     [GateRules::class, '1.11.0'],
     [GateRuleSet::class, '1.11.0'],

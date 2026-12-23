@@ -65,17 +65,17 @@ final readonly class QueuedItems
     {
         $this->refuseOutOfBounds($query);
         $bySchedule = $query->sort === self::SORT_BY_SCHEDULE;
-        $after = $query->after === null ? null : self::decode($query->after, $bySchedule);
+        $after = $query->after === null ? null : self::decode($query->after, $bySchedule, $query->descending);
 
         $rows = $this->filtered($query, $person)
             ->select('contents.*')
             ->when($bySchedule, fn (Builder $q) => $q
-                ->when($after !== null, fn (Builder $later) => $later->whereRaw('(contents.scheduled_for, contents.id) > (CAST(? AS timestamptz), ?)', [$after['at'], $after['id']]))
-                ->orderBy('contents.scheduled_for')
-                ->orderBy('contents.id'))
+                ->when($after !== null, fn (Builder $later) => $later->whereRaw('(contents.scheduled_for, contents.id) '.($query->descending ? '<' : '>').' (CAST(? AS timestamptz), ?)', [$after['at'], $after['id']]))
+                ->orderBy('contents.scheduled_for', $query->descending ? 'desc' : 'asc')
+                ->orderBy('contents.id', $query->descending ? 'desc' : 'asc'))
             ->when(! $bySchedule, fn (Builder $q) => $q
-                ->when($after !== null, fn (Builder $later) => $later->where('contents.id', '>', $after['id']))
-                ->orderBy('contents.id'))
+                ->when($after !== null, fn (Builder $later) => $later->where('contents.id', $query->descending ? '<' : '>', $after['id']))
+                ->orderBy('contents.id', $query->descending ? 'desc' : 'asc'))
             ->limit($query->limit + 1)
             ->get();
 
@@ -89,7 +89,7 @@ final readonly class QueuedItems
                 $items[(string) $item->id],
                 $item->scheduled_for === null ? null : Payloads::date(CarbonImmutable::parse($item->scheduled_for)),
             ))->all(),
-            $more && $last instanceof Content ? self::cursorAfter($last, $bySchedule) : null,
+            $more && $last instanceof Content ? self::cursorAfter($last, $bySchedule, $query->descending) : null,
         );
     }
 
@@ -131,6 +131,8 @@ final readonly class QueuedItems
                     }
                 }
             })
+            // What visitors sent, by itself or left out (issue 1310).
+            ->when($query->submissions !== null, fn (Builder $q) => $query->submissions ? $q->whereNotNull('contents.submitted_via') : $q->whereNull('contents.submitted_via'))
             // Only the list sorted by schedule leaves out unscheduled items; the count of it must leave them out too.
             ->when($query->sort === self::SORT_BY_SCHEDULE, fn (Builder $q) => $q->whereNotNull('contents.scheduled_for'))
             // The database compares times in UTC, so a range built in another zone is converted first.
@@ -156,15 +158,21 @@ final readonly class QueuedItems
     /**
      * The cursor naming the position after this item, for the list's sort.
      */
-    private static function cursorAfter(Content $last, bool $bySchedule): string
+    private static function cursorAfter(Content $last, bool $bySchedule, bool $descending): string
     {
         if (! $bySchedule) {
-            return Cursor::after(self::SORT, (string) $last->id, (string) $last->id);
+            return Cursor::after(self::named(self::SORT, $descending), (string) $last->id, (string) $last->id);
         }
 
         $at = CarbonImmutable::parse((string) $last->scheduled_for)->utc()->format('Y-m-d H:i:s.uP');
 
-        return Cursor::after(self::SORT_SCHEDULE, $at, (string) $last->id);
+        return Cursor::after(self::named(self::SORT_SCHEDULE, $descending), $at, (string) $last->id);
+    }
+
+    /** A cursor of one direction is never read in the other. */
+    private static function named(string $sort, bool $descending): string
+    {
+        return $descending ? $sort.'-desc' : $sort;
     }
 
     private function refuseOutOfBounds(QueueQuery $query): void
@@ -207,10 +215,10 @@ final readonly class QueuedItems
      *
      * @throws InvalidArgumentException for anything this list couldn't have given
      */
-    private static function decode(string $cursor, bool $bySchedule): array
+    private static function decode(string $cursor, bool $bySchedule, bool $descending): array
     {
         if (! $bySchedule) {
-            $position = Cursor::read($cursor, self::SORT);
+            $position = Cursor::read($cursor, self::named(self::SORT, $descending));
 
             if ($position === null || $position->key !== $position->id) {
                 throw new InvalidArgumentException('That cursor wasn’t given by this list.');
@@ -219,7 +227,7 @@ final readonly class QueuedItems
             return ['id' => $position->id];
         }
 
-        $position = Cursor::read($cursor, self::SORT_SCHEDULE);
+        $position = Cursor::read($cursor, self::named(self::SORT_SCHEDULE, $descending));
 
         if ($position === null) {
             throw new InvalidArgumentException('That cursor wasn’t given by this list.');
