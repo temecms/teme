@@ -19,6 +19,8 @@ More for plugins: stock photos in the picture picker, and articles from outside 
 
 ### Fixed
 
+- **Menus can be renamed again.** After an item was moved or removed, every letter typed in a label sent the cursor to another item (#1346).
+- **Nothing cut off in Add an item.** A long title pushed the last tab and the end of the search box out of the panel (#1347).
 - **A photo plugin says what is wrong.** When it needs a key or its daily limit is used up, the picker says so, instead of saying the plugin didn't answer in time (#1290).
 
 ### Database

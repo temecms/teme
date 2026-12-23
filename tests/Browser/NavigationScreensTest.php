@@ -445,3 +445,39 @@ it('passes axe on a menu\'s Show in card with For readers of, at 1280 and 375, i
         ->and($page->script('() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)'))->toBe(0);
     cmNoJavaScriptErrors($page);
 })->with(['light', 'dark'])->with([1280, 375]);
+
+it('leaves the cursor where a person types, after a remove and after a move (issue 1346)', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor), "/admin/navigation/{$this->menu->id}");
+    cmWaitUntil($page, 'document.querySelector(\'[data-control="remove"]\') !== null');
+    $label = fn (int $n): string => "document.querySelectorAll('input[data-control=\"label\"]')[{$n}]";
+    $type = function (int $n, string $words) use ($page, $label): void {
+        $page->script("{$label($n)}.focus(); {$label($n)}.select()");
+
+        foreach (str_split($words) as $letter) {
+            $page->keys(':focus', $letter);
+        }
+    };
+
+    $page->click('[aria-label="Remove Home"]');
+    cmWaitUntil($page, "document.activeElement === {$label(0)}");
+    $type(1, 'Crew');
+    $page->assertScript("{$label(1)}.value", 'Crew')
+        ->assertScript("document.activeElement === {$label(1)}", true);
+
+    $page->click('[data-control="down"]:not(:disabled)');
+    $type(0, 'Ferry');
+    $page->assertScript("{$label(0)}.value", 'Ferry')
+        ->assertScript("document.activeElement === {$label(0)}", true);
+});
+
+it('keeps every tab, the search box and long titles inside the Add an item panel (issue 1347)', function (int $width): void {
+    addrPublished($this->editor, 'How Do Submarines Work Underwater? Diving, Power, Air, Water, and Everything Else Explained for Beginners at Home');
+    $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), "/admin/navigation/{$this->menu->id}");
+    cmWaitUntil($page, '[...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Add an item")');
+    $page->script('[...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Add an item").click()');
+    cmWaitUntil($page, 'document.querySelector("#add-item-tab-content") !== null');
+    $page->click('#add-item-tab-content');
+    cmWaitUntil($page, 'document.querySelector("[role=dialog]").textContent.includes("How Do Submarines")');
+
+    $page->assertScript('(() => { const panel = document.querySelector("[role=dialog]"); const edge = panel.getBoundingClientRect().right; return [...panel.querySelectorAll("button, input")].every((control) => control.getBoundingClientRect().right <= edge && control.scrollWidth <= control.clientWidth + 1); })()', true);
+})->with([1280, 375]);
