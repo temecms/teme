@@ -38,7 +38,7 @@ final class LinkSuggester
      * @param  list<array{id: string, title: string, cornerstone: bool, linksIn: int}>  $targets
      * @param  list<string>  $skip  IDs never to suggest: those already linked, and those the person discarded
      *
-     * @return list<array{target: string, title: string, phrase: string, occurrence: int, cornerstone: bool}>
+     * @return list<array{target: string, title: string, phrase: string, occurrence: int, sentence: string|null, cornerstone: bool}>
      */
     public function suggest(Article $article, array $targets, array $skip, int $most = 10): array
     {
@@ -91,6 +91,7 @@ final class LinkSuggester
                 'title' => $candidate['target']['title'],
                 'phrase' => $match['written'],
                 'occurrence' => $match['occurrence'],
+                'sentence' => $match['sentence'],
                 'cornerstone' => $candidate['target']['cornerstone'],
                 'lower' => $candidate['phrase'],
             ];
@@ -104,14 +105,14 @@ final class LinkSuggester
      * of the phrase's matches it is, as the editor counts them; null when
      * the phrase isn't in the article's prose as whole words.
      *
-     * @return array{phrase: string, occurrence: int}|null
+     * @return array{phrase: string, occurrence: int, sentence: string|null}|null
      */
     public function locate(Article $article, string $phrase): ?array
     {
         $runs = array_map(fn (TextRun $run): array => ['lower' => mb_strtolower($run->text), 'text' => $run->text, 'linkable' => $run->linkable], $article->runs);
         $match = trim($phrase) === '' ? null : $this->find($runs, mb_strtolower(trim($phrase)), []);
 
-        return $match === null ? null : ['phrase' => $match['written'], 'occurrence' => $match['occurrence']];
+        return $match === null ? null : ['phrase' => $match['written'], 'occurrence' => $match['occurrence'], 'sentence' => $match['sentence']];
     }
 
     /**
@@ -161,7 +162,7 @@ final class LinkSuggester
      * @param  list<array{lower: string, text: string, linkable: bool}>  $runs
      * @param  list<array{0: int, 1: int, 2: int}>  $used
      *
-     * @return array{run: int, start: int, end: int, written: string, occurrence: int}|null
+     * @return array{run: int, start: int, end: int, written: string, occurrence: int, sentence: string|null}|null
      */
     private function find(array $runs, string $phrase, array $used): ?array
     {
@@ -176,7 +177,7 @@ final class LinkSuggester
                 $end = $at + $length;
 
                 if ($run['linkable'] && self::wholeWords($run['lower'], $at, $end) && ! self::overlaps($used, $index, $at, $end)) {
-                    return ['run' => $index, 'start' => $at, 'end' => $end, 'written' => mb_substr($run['text'], $at, $length), 'occurrence' => $seen];
+                    return ['run' => $index, 'start' => $at, 'end' => $end, 'written' => mb_substr($run['text'], $at, $length), 'occurrence' => $seen, 'sentence' => self::sentence($run['text'], $at, $end)];
                 }
 
                 $at = mb_strpos($run['lower'], $phrase, $end);
@@ -184,6 +185,19 @@ final class LinkSuggester
         }
 
         return null;
+    }
+
+    /**
+     * The sentence a match stands in, so the editor still finds it after
+     * other text is typed; null when it is too long to be told.
+     */
+    private static function sentence(string $text, int $start, int $end): ?string
+    {
+        $before = preg_split('/(?<=[.!?。！？])\s+/u', mb_substr($text, 0, $start)) ?: [''];
+        $after = preg_split('/(?<=[.!?。！？])\s+/u', mb_substr($text, $start), 2) ?: [''];
+        $sentence = trim($before[count($before) - 1].$after[0]);
+
+        return mb_strlen($sentence) > 1_000 || mb_stripos($sentence, mb_substr($text, $start, $end - $start)) === false ? null : $sentence;
     }
 
     /**

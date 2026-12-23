@@ -2,7 +2,7 @@
 
 /**
  * Fetches Search Console's figures for the property in Teme SEO's settings:
- * totals by day for the last 56 days Google has, and the top 100 searches
+ * totals by day for the 16 months Google keeps, and the top 100 searches
  * and pages of the last 28, replacing what was kept.
  *
  * @package teme/seo

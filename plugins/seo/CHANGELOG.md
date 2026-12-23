@@ -2,6 +2,19 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.2.0
+
+### Changed
+
+- It needs Teme 2.4.
+- **Search Console keeps 16 months of daily figures,** as long as Google does, instead of 56 days. They arrive with the next daily fetch (#1274).
+
+### Fixed
+
+- **The period menu on Search Console works.** The figures and charts follow the period you choose, and are compared with the period before when its days are kept. They always showed the last 28 days (#1274).
+- **A suggested link goes where it was meant to,** even after you type above it: the editor finds its sentence, or says it is gone (#540).
+- The tables say "Post" and "Page" instead of "post" and "page" (#506).
+
 ## 1.1.1
 
 ### Fixed

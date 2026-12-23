@@ -122,7 +122,7 @@ final readonly class AskAiForLinks implements JobHandler
                 self::PREFIX.$target['id'],
                 $target['cornerstone'] ? __('Link to cornerstone content') : __('Link to your own item'),
                 SuggestLinks::shorten($why, 500),
-                SuggestedChange::link($place['phrase'], $target['id'], $place['occurrence']),
+                SuggestedChange::link($place['phrase'], $target['id'], $place['occurrence'], $place['sentence']),
             );
         }
 

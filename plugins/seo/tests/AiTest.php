@@ -60,7 +60,7 @@ final class AiTest extends SeoTestCase
         expect($ai->asked[0]->task)->toBe('link-ideas')
             ->and($ai->asked[0]->inputs['items'])->toContain($roses->id.' | Feeding roses in spring')
             ->and($view->suggestions)->toHaveCount(1)
-            ->and($view->suggestions[0]->change->values)->toBe(['phrase' => 'my roses in spring', 'itemId' => $roses->id, 'occurrence' => 1])
+            ->and($view->suggestions[0]->change->values)->toBe(['phrase' => 'my roses in spring', 'itemId' => $roses->id, 'occurrence' => 1, 'context' => 'I feed my roses in spring and plant tulips when the leaves fall.'])
             ->and($view->suggestions[0]->detail)->toBe('Readers will want the feeding plan.');
     }
 
