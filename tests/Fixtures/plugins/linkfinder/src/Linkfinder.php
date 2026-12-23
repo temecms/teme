@@ -41,6 +41,9 @@ final class Linkfinder implements HasEditorPanels, Plugin, PluginHasJobs
     /** @var list<array{0: string, 1: bool}> the suggestions settled, and whether each was used */
     public static array $settles = [];
 
+    /** @var list<array{0: string, 1: string}> the answers of its own given to suggestions */
+    public static array $answers = [];
+
     public static function reset(): void
     {
         self::$view = null;
@@ -48,6 +51,7 @@ final class Linkfinder implements HasEditorPanels, Plugin, PluginHasJobs
         self::$panels = null;
         self::$asked = [];
         self::$settles = [];
+        self::$answers = [];
         self::$choices = null;
         self::$choiceAsks = [];
     }

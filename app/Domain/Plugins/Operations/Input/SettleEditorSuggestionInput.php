@@ -24,6 +24,8 @@ final readonly class SettleEditorSuggestionInput implements OperationInput
         public string $contentId,
         public bool $used,
         public string $actorId,
+        /** An answer of the plugin's own, given in place of Use or Discard (issue 1188). */
+        public ?string $answer = null,
     ) {}
 
     public function actorId(): string

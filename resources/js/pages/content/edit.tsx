@@ -250,6 +250,11 @@ export default function ContentEdit(page: ContentEditPage) {
                         : (type?.singular ?? 'item').toLowerCase(),
             },
             siteUrl: page.siteUrl,
+            // A region keeps its cards' fields in both places.
+            panelBeside:
+                themeRegion === null
+                    ? railOpen && !focus && !isMobile
+                    : undefined,
         }),
         [
             media,
@@ -260,6 +265,9 @@ export default function ContentEdit(page: ContentEditPage) {
             themeRegion,
             type,
             page.siteUrl,
+            railOpen,
+            focus,
+            isMobile,
         ],
     );
 

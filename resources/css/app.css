@@ -530,6 +530,12 @@ html.editor-workspace #main-content {
 /* The writing surface (docs/architecture/design-system.md, 4.39): the
    serif at the lead size and 1.7. Everything else on the screen is the
    interface face. */
+/* Where a ticked link suggestion would go (panel-suggestions.tsx). */
+::highlight(teme-suggested-link) {
+    background-color: var(--accent-soft);
+    color: var(--on-accent-soft);
+}
+
 .teme-prose {
     --editor-measure: var(--measure);
     font-family: var(--font-serif);

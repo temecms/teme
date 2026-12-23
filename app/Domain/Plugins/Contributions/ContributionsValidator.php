@@ -19,6 +19,7 @@ use App\Domain\Accounts\DeclaredAccountProviders;
 use App\Domain\Accounts\DeclaredAccounts;
 use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Cards\Attributes\CardAttributeDeclarations;
+use App\Domain\Cards\Plugin\PluginCardDefinition;
 use App\Domain\Comments\Checks\CommentField;
 use App\Domain\Comments\Checks\CommentFields;
 use App\Domain\Figures\FiguresDeclaration;
@@ -496,7 +497,7 @@ final class ContributionsValidator implements ContributionsCheck
             $id = is_string($card['id'] ?? null) ? $card['id'] : null;
 
             foreach (array_keys($card) as $key) {
-                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields', 'places', 'fallback'], true)) {
+                if (! in_array($key, ['id', 'label', 'description', 'icon', 'keywords', 'fields', 'places', 'edit', 'fallback'], true)) {
                     $errors[] = __('A card can’t have :key.', ['key' => (string) $key]);
                 }
             }
@@ -534,6 +535,10 @@ final class ContributionsValidator implements ContributionsCheck
 
             if (array_key_exists('places', $card) && (! is_array($card['places']) || ! array_is_list($card['places']) || $card['places'] === [] || array_diff($card['places'], self::CARD_PLACES) !== [] || count(array_unique($card['places'])) !== count($card['places']))) {
                 $errors[] = __('A card’s places are regions, articles or both.');
+            }
+
+            if (array_key_exists('edit', $card) && ! in_array($card['edit'], PluginCardDefinition::EDITS, true)) {
+                $errors[] = __('A card’s edit must be inline, panel or both.');
             }
 
             array_push($errors, ...$this->cardFieldErrors($card['fields'] ?? [], $version));

@@ -30,7 +30,9 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Content\WriteRefused;
 use Teme\Contracts\Editor\EditorPanel;
+use Teme\Contracts\Editor\HearsSuggestionAnswers;
 use Teme\Contracts\Editor\Suggestion;
+use Teme\Contracts\Editor\SuggestionAnswer;
 use Teme\Contracts\Operations\OperationInput;
 use Throwable;
 
@@ -58,6 +60,10 @@ final class SettleEditorSuggestion extends BaseOperation
         if (preg_match(Suggestion::ID, $input->suggestion) !== 1) {
             throw ValidationException::withMessages(['suggestion' => __('This isn’t a suggestion’s id.')]);
         }
+
+        if ($input->answer !== null && (preg_match(SuggestionAnswer::ID, $input->answer) !== 1 || ! $this->panel($input)->data instanceof HearsSuggestionAnswers)) {
+            throw ValidationException::withMessages(['suggestion' => __('This isn’t an answer the panel takes.')]);
+        }
     }
 
     protected function perform(OperationInput $input): bool
@@ -69,9 +75,12 @@ final class SettleEditorSuggestion extends BaseOperation
         $started = $this->clock->nanoseconds();
 
         try {
-            $settle = fn () => $data->settled($input->suggestion, $input->used, PanelReads::context($panel, $content, $input->actorId, $this->languages));
-            // A Discard only tells the plugin: its write doors refuse meanwhile (issue 442).
-            if ($input->used) {
+            $context = PanelReads::context($panel, $content, $input->actorId, $this->languages);
+            $settle = fn () => $input->answer !== null && $data instanceof HearsSuggestionAnswers
+                ? $data->answered($input->suggestion, $input->answer, $context)
+                : $data->settled($input->suggestion, $input->used, $context);
+            // A Discard, or an answer of its own, only tells the plugin: its write doors refuse meanwhile (issue 442).
+            if ($input->used && $input->answer === null) {
                 $settle();
             } else {
                 app(ReadingWindow::class)->during($settle);
