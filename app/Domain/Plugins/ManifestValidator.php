@@ -214,6 +214,11 @@ final readonly class ManifestValidator
         array_push($errors, ...$this->rootFiles($manifest, $read));
         array_push($errors, ...$this->handlers($read, $reading));
         array_push($errors, ...$this->imports($manifest, $read));
+
+        if (array_key_exists('worksWith', $manifest)) {
+            array_push($errors, ...$this->otherPlugins('worksWith', $manifest['worksWith'], is_string($manifest['name'] ?? null) ? $manifest['name'] : ''));
+        }
+
         array_push($errors, ...$this->asksOthers($manifest, $read));
         array_push($errors, ...$this->httpsAddress($manifest, 'author_url'));
         array_push($errors, ...$this->httpsAddress($manifest, 'homepage'));
@@ -377,33 +382,33 @@ final readonly class ManifestValidator
         }
 
         if (array_key_exists('plugins', $requires)) {
-            array_push($errors, ...$this->requiredPlugins($requires['plugins'], is_string($manifest['name'] ?? null) ? $manifest['name'] : ''));
+            array_push($errors, ...$this->otherPlugins('requires.plugins', $requires['plugins'], is_string($manifest['name'] ?? null) ? $manifest['name'] : ''));
         }
 
         return $errors;
     }
 
     /**
-     * requires.plugins: an object of other plugins' Composer names and the
-     * versions of each it works with, at most Dependencies::MOST
-     * (docs/plans/plugin-sockets-3.md).
+     * requires.plugins or worksWith, named by $key: an object of other
+     * plugins' Composer names and the versions of each it works with, at
+     * most Dependencies::MOST (docs/plans/plugin-sockets-3.md).
      *
      * @return list<string>
      */
-    private function requiredPlugins(mixed $plugins, string $own): array
+    private function otherPlugins(string $key, mixed $plugins, string $own): array
     {
         if (! is_array($plugins) || ($plugins !== [] && array_is_list($plugins))) {
-            return [__('requires.plugins must be an object of plugin names and the versions each works with.')];
+            return [__(':key must be an object of plugin names and the versions each works with.', ['key' => $key])];
         }
 
-        $errors = count($plugins) > Dependencies::MOST ? [__('requires.plugins may name at most 5 plugins.')] : [];
+        $errors = count($plugins) > Dependencies::MOST ? [__(':key may name at most 5 plugins.', ['key' => $key])] : [];
         $parser = new VersionParser;
 
         foreach ($plugins as $name => $constraint) {
             $name = (string) $name;
 
             if (preg_match(self::NAME, $name) !== 1 || $name === $own) {
-                $errors[] = __('requires.plugins names ":name", which isn’t another plugin’s Composer name.', ['name' => $name]);
+                $errors[] = __(':key names ":name", which isn’t another plugin’s Composer name.', ['key' => $key, 'name' => $name]);
 
                 continue;
             }
@@ -415,7 +420,7 @@ final readonly class ManifestValidator
 
                 $parser->parseConstraints($constraint);
             } catch (UnexpectedValueException) {
-                $errors[] = __('requires.plugins ":name" needs a version constraint, such as ^1.0.', ['name' => $name]);
+                $errors[] = __(':key ":name" needs a version constraint, such as ^1.0.', ['key' => $key, 'name' => $name]);
             }
         }
 

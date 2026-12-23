@@ -12,6 +12,7 @@
 | `label` | string | yes | The name people see. |  |
 | `description` | string | yes | One sentence on what the plugin does. |  |
 | `version` | string | yes | The plugin's own version. | ^\d+\.\d+\.\d+(-(alpha\|beta\|rc)\.\d+)?$ |
+| `worksWith` | object | no | Other plugins it does more with when they are enabled, and works without: by Composer name, each with the versions it works with as a Composer constraint. It may ask these to act, as it may those under requires.plugins. |  |
 | `requires` | object | yes | What the plugin needs to run. |  |
 | `requires.teme` | string | yes | The Teme versions it works with, as a Composer constraint. |  |
 | `requires.plugins` | object | no | Other plugins it needs enabled, by Composer name, each with the versions it works with as a Composer constraint. |  |

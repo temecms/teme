@@ -224,6 +224,27 @@ it('refuses a plugin that asks a plugin it doesn’t require, or an action that 
         ->and($dependencies->problems(new Manifest(PluginFixtures::manifest('asker'))))->toBe([]);
 });
 
+it('lets a plugin ask one it only works with, and enables it when that plugin is missing (issue 1303)', function (): void {
+    $dependencies = app(Dependencies::class);
+    $optional = fn (array $change = []): Manifest => new Manifest([...PluginFixtures::manifest('asker'), 'requires' => ['teme' => '^0.5'], 'worksWith' => ['tests/sharer' => '^1.0'], ...$change]);
+
+    expect($dependencies->problems($optional()))->toBe([])
+        ->and($dependencies->problems($optional(['asks' => ['sharer' => ['ghost']]])))->toBe([])
+        ->and($dependencies->problems($optional(['asks' => ['nobody-here' => ['wave']]])))->toBe([])
+        ->and($dependencies->unmet($optional()))->toBeNull()
+        ->and(Dependencies::names($optional(), 'tests/sharer', '1.4.0'))->toBeTrue()
+        ->and(Dependencies::names($optional(), 'tests/sharer', '2.0.0'))->toBeFalse()
+        ->and(Dependencies::names($optional(), 'tests/other', '1.0.0'))->toBeFalse();
+});
+
+it('refuses a worksWith that isn’t plugin names and versions', function (mixed $worksWith, string $error): void {
+    expect(implode(' ', app(ManifestValidator::class)->errorsGiven([...PluginFixtures::manifest('asker'), 'worksWith' => $worksWith], null, null)))->toContain($error);
+})->with([
+    'a list' => [['tests/sharer'], 'worksWith must be an object'],
+    'not a name' => [['Sharer' => '^1.0'], 'worksWith names "Sharer"'],
+    'no version' => [['tests/sharer' => ''], 'worksWith "tests/sharer" needs a version constraint'],
+]);
+
 it('checks the declared actions’ shape', function (array $action, string $error): void {
     $errors = DeclaredActions::errors([[...['name' => 'share-item', 'label' => 'Share', 'payload' => ['id' => 'string']], ...$action]], []);
 

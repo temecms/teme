@@ -2,6 +2,12 @@
 
 All notable changes to Teme SEO are listed here. Teme SEO follows [Semantic Versioning](https://semver.org/); its version is its own, apart from Teme's.
 
+## 1.3.0
+
+### Added
+
+- **Another plugin can give an item its target keyword**, such as one that brings articles in with the keyword they were written for: the action `set-keyword`, for someone who may edit the item. A keyword the item already has is never replaced (#1303).
+
 ## 1.2.0
 
 ### Changed

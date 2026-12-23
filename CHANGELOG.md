@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.8.0] — 2026-12-23
+
+More for plugins that bring articles in from outside writing tools.
+
+### Added
+
+- **Plugins can put an article that exists in review** (#1299), make one private or public again and read which it is (#1306), and give a new article their own values from its first revision (#1300).
+- **Plugins can set a featured image from its ID** (#1301), and link to where an article is edited (#1302).
+- **A plugin can do more with another without needing it.** It names the other under `worksWith`, and can be enabled with or without it. Teme SEO's **Target keyword** can be set this way by a plugin that brings articles in; one already there is never replaced (#1303).
+- The testing kit runs a plugin's management API tools (#1304).
+
 ## [2.7.1] — 2026-12-23
 
 Fixes for plugins, found by building real ones.

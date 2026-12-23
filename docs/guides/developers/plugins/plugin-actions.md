@@ -56,6 +56,20 @@ When `$answer->accepted` is false, `$answer->reason` is a sentence a person can 
 
 `ask()` never throws for a refusal. It answers *refused*, with a reason, when the action isn't agreed, the receiver is off or missing, the person may not, the payload is the wrong shape, the receiver refuses, throws or takes longer than two seconds, or you ask your own plugin.
 
+## Asking a plugin that may not be there
+
+From the next release, a plugin that does more with another, but works without it, names it under `worksWith` instead of `requires.plugins`:
+
+```json
+"worksWith": { "teme/seo": "^1.2" },
+"capabilities": ["plugins.ask"],
+"asks": { "seo": ["set-keyword"] }
+```
+
+It can be enabled while the other plugin is missing, off or older, and the other can be turned off without it. An ask is then refused with a sentence, so go on without it. The person agrees to each action when they enable the asking plugin, whether or not the other is there.
+
+Teme SEO offers `set-keyword` (`itemId`, `keyword`): it sets an item's target keyword, and refuses when the item already has another.
+
 ## Notes
 
 - The action runs for `actingPersonId`; with no person it is refused.
