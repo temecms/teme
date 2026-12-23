@@ -189,6 +189,29 @@ it('changes the picture and a field in each of Quick edit’s groups, on a phone
     'a computer, saved with Save' => [1280, 800, 'Save', 'dark'],
 ]);
 
+it('takes a tag off the moment its × is clicked, so a save right after it can’t send it (issue 1282)', function (): void {
+    $page = cmNavigate(cmSignIn($this->editor)->resize(1280, 800), '/admin/posts')
+        ->click("[aria-label=\"Actions for {$this->title}\"] [data-action=\"quick-edit\"]");
+    shellSettled($page, '[data-slot="sheet-content"], [data-slot="sheet-overlay"]');
+
+    // What the form would send once the click is handled, before the browser takes its next event.
+    $sent = $page->script(<<<'JS'
+        async () => {
+            const terms = () => document.querySelectorAll('[data-slot="sheet-content"] [name="terms[]"]').length;
+            const before = terms();
+            document.querySelector('[data-slot="sheet-content"] [aria-label="Remove Rain"]').click();
+
+            for (let turn = 0; turn < 50; turn++) {
+                await Promise.resolve();
+            }
+
+            return [before, terms()];
+        }
+        JS);
+
+    expect($sent)->toBe([6, 5]);
+});
+
 it('gives the title the full width and shows no Sorting for a type with neither pictures nor terms (issue 1234)', function (): void {
     Movies::type();
     typesDraft($this->editor, 'movie', 'The Third Man');
