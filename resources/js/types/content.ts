@@ -122,6 +122,8 @@ export type ContentIndexPage = {
     bulk: BulkReport | null;
     /** Whether the list has a Comments column: the type takes comments and they're on. */
     takesComments: boolean;
+    /** Whether the type has a featured image, which Quick edit then offers beside the title. */
+    takesFeaturedImage: boolean;
     typeTaxonomies: TypeTaxonomy[];
     /** The type's own fields a list may show as columns, in the editor's order. */
     listFields: { key: string; label: string; kind: string }[];

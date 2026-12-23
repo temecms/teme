@@ -623,7 +623,15 @@ function Combobox(props: ComboboxProps) {
               tone={option.chipTone ?? 'neutral'}
               flat
               {...multipleSelection.getSelectedItemProps({ selectedItem: option, index })}
-              onRemove={() => multipleSelection.removeSelectedItem(option)}
+              onRemove={() => {
+                // Told at once: downshift reports a removal in a later task, and a save in between sent the removed choice (issue 1282).
+                props.onValueChange(props.value.filter((chosen) => chosen.value !== option.value))
+
+                // Focus goes where downshift takes it: from the last chip to the one before it.
+                if (index === props.value.length - 1) {
+                  multipleSelection.setActiveIndex(index - 1)
+                }
+              }}
               removeLabel={props.removeLabel(option)}
               className="outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
