@@ -33,6 +33,7 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Import\WordPressRecords;
@@ -69,6 +70,7 @@ final readonly class CheckStep implements StepPhase
         private ContentTypeRegistry $types,
         private RedirectLookup $redirects,
         private ImportRunJobs $tracking,
+        private ChosenPosts $chosen,
         private int $budget = self::BUDGET,
     ) {}
 
@@ -121,6 +123,11 @@ final readonly class CheckStep implements StepPhase
             $kind = $page['kind'];
 
             foreach ($page['items'] as $item) {
+                // Posts of categories left out, and what only they use, aren't Teme's to answer (issue 1325).
+                if ($this->chosen->leavesAddress($context->choices, $context->sourceId, $page['kind'], $item)) {
+                    continue;
+                }
+
                 $n = self::itemAddresses($page['kind'], $item);
                 $messages = [...$messages, ...$this->item($page['kind'], $item, $host, $others, $files, $pages, $kept, $left)];
                 $checked += $n;

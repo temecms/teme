@@ -32,7 +32,7 @@ final readonly class AddressWalk
     /** The statuses that send readers on. */
     private const array ONWARD = [301, 302, 307, 308];
 
-    public function __construct(private SourceReaders $readers, private OldSiteUrls $urls, private ImportRuns $runs) {}
+    public function __construct(private SourceReaders $readers, private OldSiteUrls $urls, private ImportRuns $runs, private ChosenPosts $chosen) {}
 
     /**
      * Asks for every address the source lists, calling $each once for each
@@ -53,7 +53,8 @@ final readonly class AddressWalk
         $counts = ['direct' => 0, 'moved' => 0, 'away' => 0, 'bad' => 0, 'others' => 0];
         $cursor = null;
         // The kinds the last finished import left behind on Choose aren't Teme's to answer, so they aren't asked (issue 656).
-        $left = LeftBehind::of($this->runs->lastFinished((string) $source->id)->choices ?? []);
+        $choices = $this->runs->lastFinished((string) $source->id)->choices ?? [];
+        $left = LeftBehind::of($choices);
         $kinds = OldSiteUrls::kindsLeaving($left);
 
         do {
@@ -61,7 +62,7 @@ final readonly class AddressWalk
             $cursor = $page['cursor'];
 
             foreach ($page['items'] as $item) {
-                if (OldSiteUrls::leftItem($page['kind'], $item, $left)) {
+                if (OldSiteUrls::leftItem($page['kind'], $item, $left) || $this->chosen->leavesAddress($choices, (string) $source->id, $page['kind'], $item)) {
                     continue;
                 }
 

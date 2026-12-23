@@ -64,6 +64,18 @@ Under **Your choices**, every row of **What comes across** starts ticked. Untick
 
 The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they never stop the report from saying the site is ready to switch.
 
+## To bring posts from some categories only
+
+Under **Posts**, choose **Only the categories I choose**, then tick them. Ticking a category ticks the ones under it; you can untick any of them. The line below says about how many posts that is: a post in two ticked categories is counted in both, so the real number can be a little lower.
+
+- A post in two categories comes when either one is ticked. It comes once, and keeps both categories.
+- Only the pictures the chosen posts and your pages use are copied, after the articles. Other files, such as PDFs, all come.
+- Comments, people and tags: only those of the chosen posts and your pages.
+- Pages, menus and settings aren't affected.
+- The other posts stay on the old site, and their old addresses answer "not found" after the switch.
+
+The report says how many posts and pictures were left. To add more later, choose **Bring more categories** there: the plan opens again with the same choices, and you tick the others. What you already have stays.
+
 ## To list the site's other addresses
 
 Posts are often written under more than one address: a staging copy, an old domain the site once had, or a separate host that once served the site's uploads. Links and pictures on those addresses would otherwise come across as links to another site. Under **Other addresses of this site**, list them, and Teme treats them like the site's own: a link to a post there becomes a link to the post here, and a picture there from the site's uploads is matched to its file in the media library.
@@ -85,7 +97,7 @@ Under **Your choices**, the plan asks what the site can't say. Teme uses these f
 - **Include drafts and scheduled items**: whether those statuses come with the posts and pages.
 - **Items whose author is gone**: posts and pages whose WordPress author was deleted belong to the person you choose. When people are left behind, every item belongs to this person.
 - **Images from other sites**: posts that show images kept on other sites. Tick a site to bring its images into the media library. The rest become links, with each image's description as the words. Shown only when posts have such images.
-- **Media files**: how the files come across, when media is ticked.
+- **Media files**: how the files come across, when media is ticked. With only some categories chosen, there is nothing to choose: the pictures they use follow the articles.
   - **Download them with the articles** copies each file as the import reaches it.
   - **Bring the articles first, then the pictures** gets the posts and pages up sooner. Until each picture is copied here, posts show it from the old site, so keep that site up. When the import finishes, a picture pass starts by itself: it copies the pictures posts use first, then the rest, and puts each one in place as it arrives.
 - **Old attachment pages**: WordPress gave every uploaded file a page of its own, which Teme doesn't have. Teme sends anyone who follows an old one on, as one choice for the whole import: **Send them to the file**, or **Send them to the post or page the file was uploaded for** (to the file when it has none). The plan starts with what the site's SEO plugin did: the file for Yoast SEO or no plugin, the post for Rank Math. The report counts these in one line, and they don't hold up "Ready to switch".

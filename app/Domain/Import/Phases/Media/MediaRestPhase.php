@@ -21,12 +21,13 @@ use App\Domain\Import\Phases\ImportContext;
 use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\RunsInMediaPass;
 use App\Domain\Import\Phases\SourceRef;
 
-final readonly class MediaRestPhase implements ListPhase, PreparesObjects, RunsInMediaPass
+final readonly class MediaRestPhase implements ListPhase, PassesOverLeftKinds, PreparesObjects, RunsInMediaPass
 {
     public function __construct(private MediaPhase $media) {}
 
@@ -53,6 +54,12 @@ final readonly class MediaRestPhase implements ListPhase, PreparesObjects, RunsI
     public function lists(ImportContext $context): array
     {
         return $context->kind === ImportRunKind::MediaPass && $context->readsFile() ? $this->media->listsOf($context, 'without') : [];
+    }
+
+    /** A picture nothing that comes shows, as MediaPhase says (issue 1325). */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        return $this->media->leftBehind($item, $context);
     }
 
     public function identify(ImportList $list, array $item, int|string $key): SourceRef

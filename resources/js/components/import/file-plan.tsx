@@ -4,6 +4,10 @@ import { Form } from '@/components/form';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRunController';
+import {
+    CategoryInputs,
+    stillThere,
+} from '@/components/import/category-choice';
 import { KindList } from '@/components/import/kind-list';
 import { OtherStatusesLine } from '@/components/import/other-statuses-line';
 import InputError from '@/components/input-error';
@@ -17,7 +21,12 @@ import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
 import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __, __n } from '@/lib/i18n';
-import type { FileChoicesForm, ImportPlan, ImportSite } from '@/types/import';
+import type {
+    FileChoicesForm,
+    ImportCategory,
+    ImportPlan,
+    ImportSite,
+} from '@/types/import';
 
 const LEGEND = 'text-body text-ink font-semibold';
 const GROUP = 'grid gap-4';
@@ -220,6 +229,12 @@ export function FilePlan({
                     onDraftsLeft={setDraftsLeft}
                     site={site}
                     form={form}
+                    categories={plan.categoryList}
+                    chosenBefore={
+                        plan.remembered === null
+                            ? plan.chosenCategories
+                            : (plan.remembered.categories ?? null)
+                    }
                     answers={plan.oldSiteAnswers ?? false}
                     copyReady={plan.copyReady}
                     resume={plan.resumeStart}
@@ -279,6 +294,8 @@ function authorOptions(
 function FileChoices({
     site,
     form,
+    categories,
+    chosenBefore,
     answers: siteAnswers,
     copyReady,
     resume,
@@ -288,6 +305,10 @@ function FileChoices({
 }: {
     site: ImportSite;
     form: FileChoicesForm;
+    /** The old site's categories, to bring only some posts. */
+    categories: ImportCategory[];
+    /** The categories to start with, or null for every one. */
+    chosenBefore: string[] | null;
     answers: boolean;
     /** Whether a ready uploads copy is attached: the pictures can come from it. */
     copyReady: boolean;
@@ -323,6 +344,11 @@ function FileChoices({
     );
     const [drafts, setDrafts] = useState(form.drafts);
     const [left, setLeft] = useState<string[]>(form.left ?? []);
+    const [ticked, setTicked] = useState<string[] | null>(
+        stillThere(categories, chosenBefore),
+    );
+    // The posts themselves left behind leave nothing to choose from.
+    const chosen = left.includes('posts') ? null : ticked;
     const mediaLeft = left.includes('media');
     const peopleLeft = left.includes('people');
 
@@ -359,6 +385,9 @@ function FileChoices({
                             kinds={form.kinds}
                             left={left}
                             selectable
+                            categories={categories}
+                            chosen={ticked}
+                            onChosenChange={setTicked}
                             onLeftChange={(next) => {
                                 setLeft(next);
                                 if (next.includes('media')) {
@@ -375,9 +404,11 @@ function FileChoices({
                         </p>
                         <InputError
                             id="import-left-error"
-                            message={errors.left}
+                            message={errors.left ?? errors.categories}
                         />
                     </fieldset>
+
+                    <CategoryInputs chosen={chosen} />
 
                     {form.authors.length > 0 && !peopleLeft && (
                         <fieldset className={GROUP}>
@@ -558,7 +589,12 @@ function FileChoices({
                             )}
                             <RadioGroup
                                 name="media"
-                                value={media}
+                                // With chosen categories the pictures always follow the articles, so both ways are one.
+                                value={
+                                    chosen !== null && media === 'later'
+                                        ? 'download'
+                                        : media
+                                }
                                 onValueChange={setMedia}
                             >
                                 <div className="flex flex-wrap items-center gap-2">
@@ -569,6 +605,13 @@ function FileChoices({
                                         label={__('Download them from :host', {
                                             host,
                                         })}
+                                        description={
+                                            chosen === null
+                                                ? undefined
+                                                : __(
+                                                      'Only the pictures the chosen posts and your pages use, after the articles',
+                                                  )
+                                        }
                                     />
                                     {siteAnswers && (
                                         <StatusPill
@@ -579,18 +622,20 @@ function FileChoices({
                                         </StatusPill>
                                     )}
                                 </div>
-                                <RadioGroupChoice
-                                    id="import-media-later"
-                                    value="later"
-                                    disabled={!answers}
-                                    label={__(
-                                        'Bring the articles first, then the pictures',
-                                    )}
-                                    description={__(
-                                        'Posts show their pictures from :host until each is copied here',
-                                        { host },
-                                    )}
-                                />
+                                {chosen === null && (
+                                    <RadioGroupChoice
+                                        id="import-media-later"
+                                        value="later"
+                                        disabled={!answers}
+                                        label={__(
+                                            'Bring the articles first, then the pictures',
+                                        )}
+                                        description={__(
+                                            'Posts show their pictures from :host until each is copied here',
+                                            { host },
+                                        )}
+                                    />
+                                )}
                                 <RadioGroupChoice
                                     id="import-media-links"
                                     value="links"
@@ -726,7 +771,7 @@ function FileChoices({
                             type="submit"
                             data-test="import-start"
                             aria-describedby="import-choices-error"
-                            disabled={processing}
+                            disabled={processing || chosen?.length === 0}
                         >
                             {__('Start the import')}
                         </Button>

@@ -31,6 +31,7 @@ use App\Domain\Import\Phases\ImportStopped;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Source\SourceReader;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Database\Query\Builder;
@@ -49,7 +50,7 @@ final readonly class AddressClashStep implements StepPhase
 
     private const string MORE = '%s categories and tags of the old site have addresses something else in Teme already has, which Teme can’t move them from, so the import stopped before writing anything. The report lists them: rename or delete what Teme has at each, then carry on the import.';
 
-    public function __construct(private OldSiteUrls $urls, private ContentTypeRegistry $types) {}
+    public function __construct(private OldSiteUrls $urls, private ContentTypeRegistry $types, private ChosenPosts $chosen) {}
 
     public function key(): string
     {
@@ -91,7 +92,8 @@ final readonly class AddressClashStep implements StepPhase
         do {
             $page = $this->urls->page($reader, $kinds, $position);
             // What the person left behind on Choose isn't Teme's to answer, so it never clashes (issue 656).
-            $items = array_values(array_filter($page['items'], fn (array $item): bool => ! OldSiteUrls::leftItem($page['kind'], $item, $left)));
+            $items = array_values(array_filter($page['items'], fn (array $item): bool => ! OldSiteUrls::leftItem($page['kind'], $item, $left)
+                && ! $this->chosen->leavesAddress($context->choices, $context->sourceId, $page['kind'], $item)));
             $messages = [...$messages, ...$this->clashes($page['kind'], $items, $context->sourceId, $host)];
             $position = $page['cursor'];
         } while ($position !== null && microtime(true) - $started < self::BUDGET);

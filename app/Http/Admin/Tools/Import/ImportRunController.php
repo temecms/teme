@@ -23,6 +23,7 @@ use App\Domain\Import\Operations\StartMediaPass;
 use App\Domain\Import\Operations\StopImportRun;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
+use App\Domain\Import\Planning\SourceCategories;
 use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Jobs\Operations\CancelJob;
@@ -48,7 +49,7 @@ final class ImportRunController extends Controller
      */
     public const string RESUME = 'import.resume.';
 
-    public function start(Request $request, string $source, ImportScreen $screen, ImportAnalysis $analysis, ImportChoices $choices, StartImportRun $start): RedirectResponse
+    public function start(Request $request, string $source, ImportScreen $screen, ImportAnalysis $analysis, ImportChoices $choices, SourceCategories $categories, StartImportRun $start): RedirectResponse
     {
         $site = $screen->site($source);
         abort_if($site === null, 404);
@@ -59,7 +60,8 @@ final class ImportRunController extends Controller
         }
 
         $fileId = $site['file']['id'] ?? null;
-        $chosen = $fileId === null ? $choices->validated($request->all(), $kept) : $choices->validatedFile($request->all(), $kept, $fileId);
+        $known = $request->boolean('only_categories') ? array_column($categories->of($source), 'slug') : [];
+        $chosen = $fileId === null ? $choices->validated($request->all(), $kept, $known) : $choices->validatedFile($request->all(), $kept, $fileId, $known);
 
         try {
             // The site's export file when it reads from one now, else its companion. The plan's plugin leftovers and status labels are kept with the run for its report.

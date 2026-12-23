@@ -62,6 +62,18 @@ Under **Your choices**, every row of **What comes across** starts ticked. Untick
 
 The report lists what you left under **Left behind by your choice**. Those rows are not warnings, and they never stop the report from saying the site is ready to switch.
 
+## To bring posts from some categories only
+
+Under **Posts**, choose **Only the categories I choose**, then tick them. Ticking a category ticks the ones under it; you can untick any of them. The line below says about how many posts that is: a post in two ticked categories is counted in both, so the real number can be a little lower.
+
+- A post in two categories comes when either one is ticked. It comes once, and keeps both categories.
+- Only the pictures the chosen posts and your pages use are copied, after the articles. You can also keep them on the old site as links. Other files, such as PDFs, all come.
+- Comments, people and tags: only those of the chosen posts and your pages.
+- Pages, menus and settings aren't affected.
+- The other posts stay on the old site, and their old addresses answer "not found" after the switch.
+
+The report says how many posts and pictures were left. To add more later, choose **Bring more categories** there: the plan opens again with the same choices, and you tick the others. What you already have stays.
+
 ## To make your choices and start
 
 Under **Your choices**, the plan asks what the file can't say. Teme uses these for this import, and again if you import a newer file of the same site.

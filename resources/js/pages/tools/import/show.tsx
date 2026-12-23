@@ -7,6 +7,7 @@ import { ChoicesForm } from '@/components/import/choices-form';
 import { ConnectForm } from '@/components/import/connect-form';
 import { FilePlan } from '@/components/import/file-plan';
 import { ImportSteps } from '@/components/import/import-steps';
+import { stillThere } from '@/components/import/category-choice';
 import { KindList } from '@/components/import/kind-list';
 import { OtherHostsForm } from '@/components/import/other-hosts-form';
 import {
@@ -122,6 +123,14 @@ function ReadyPlan({
     const [left, setLeft] = useState<string[]>(
         plan.remembered?.left ?? plan.form?.left ?? [],
     );
+    const [ticked, setTicked] = useState<string[] | null>(
+        stillThere(
+            plan.categoryList,
+            plan.remembered === null
+                ? plan.chosenCategories
+                : (plan.remembered.categories ?? null),
+        ),
+    );
     const [draftsLeft, setDraftsLeft] = useState(false);
 
     return (
@@ -145,6 +154,9 @@ function ReadyPlan({
                             left={left}
                             selectable
                             inputs={false}
+                            categories={plan.categoryList}
+                            chosen={ticked}
+                            onChosenChange={setTicked}
                             onLeftChange={setLeft}
                         />
                     )
@@ -174,6 +186,7 @@ function ReadyPlan({
                                 form={plan.form}
                                 remembered={plan.remembered}
                                 left={left}
+                                chosen={left.includes('posts') ? null : ticked}
                                 resume={plan.resumeStart}
                             />
                         </div>

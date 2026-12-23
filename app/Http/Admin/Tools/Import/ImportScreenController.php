@@ -15,6 +15,8 @@ namespace App\Http\Admin\Tools\Import;
 use App\Domain\Import\Planning\CompanionPlugin;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
+use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Planning\SourceCategories;
 use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Import\Queries\ImportUploadCopies;
 use App\Domain\Import\Source\SourceRefused;
@@ -60,6 +62,8 @@ final class ImportScreenController extends Controller
         // An earlier import of this site, when asked for by its address; never another site's.
         $runId = is_string($asked) && $screen->sourceOf($asked) === $source ? $asked : $latestId;
         $step = $runId !== $latestId ? 'report' : (string) $screen->step($source);
+        // “Bring more categories” on the report opens the plan again, with the last import's choices (issue 1325).
+        $step = $step === 'report' && $runId === $latestId && $request->boolean('plan') && $screen->plansAgain($source) ? 'plan' : $step;
         $person = (string) $request->user()?->getAuthIdentifier();
 
         $keptHosts = $request->session()->get(ImportSourceController::REMEMBERED_HOSTS.$source);
@@ -120,14 +124,14 @@ final class ImportScreenController extends Controller
      * confirmation; or why the site couldn't be read. Suggested hosts are
      * filled from that same analysis read.
      *
-     * @return array{analysis: array<string, mixed>|null, problem: string|null, form: array<string, mixed>|null, fileForm: array<string, mixed>|null, oldSiteAnswers: bool|null, copyReady: bool, remembered: mixed, resumeStart: bool, rememberedHosts: list<string>|null, suggestedHosts: list<array{host: string, links: int}>}
+     * @return array{analysis: array<string, mixed>|null, categoryList: list<array{slug: string, name: string, depth: int, count: int}>, chosenCategories: list<string>|null, problem: string|null, form: array<string, mixed>|null, fileForm: array<string, mixed>|null, oldSiteAnswers: bool|null, copyReady: bool, remembered: mixed, resumeStart: bool, rememberedHosts: list<string>|null, suggestedHosts: list<array{host: string, links: int}>}
      */
     private static function plan(Request $request, string $source, string $person, ImportAnalysis $analysis, ImportChoices $choices, ImportScreen $screen, ImportUploadCopies $copies, SettingsReader $settings): array
     {
         try {
             $read = $analysis->read($source);
         } catch (SourceRefused|AddressRefused $refused) {
-            return ['analysis' => null, 'problem' => $refused->sentence(), 'form' => null, 'fileForm' => null, 'oldSiteAnswers' => null, 'copyReady' => false, 'remembered' => null, 'resumeStart' => false, 'rememberedHosts' => null, 'suggestedHosts' => []];
+            return ['analysis' => null, 'categoryList' => [], 'chosenCategories' => null, 'problem' => $refused->sentence(), 'form' => null, 'fileForm' => null, 'oldSiteAnswers' => null, 'copyReady' => false, 'remembered' => null, 'resumeStart' => false, 'rememberedHosts' => null, 'suggestedHosts' => []];
         }
 
         $site = $screen->site($source);
@@ -137,6 +141,9 @@ final class ImportScreenController extends Controller
         return [
             'analysis' => $read->toArray(),
             'problem' => null,
+            // The old site's categories, to bring only some posts, and those the last import brought (issue 1325).
+            'categoryList' => $read->reported ? app(SourceCategories::class)->of($source) : [],
+            'chosenCategories' => LeftBehind::of($screen->catchUpWith($source)['choices'] ?? [])->categories(),
             'form' => $read->reported && ! isset($site['file']['id']) ? $choices->form($read, $person) : null,
             // An export file's plan has its own choices: its authors, its media, its addresses.
             'fileForm' => $read->reported && isset($site['file']['id'])
@@ -146,12 +153,25 @@ final class ImportScreenController extends Controller
             'oldSiteAnswers' => isset($site['file']['id']) ? app(FileDownloader::class)->answers($site['address']) : null,
             // A ready uploads copy lets the media choices stay open when the old site doesn't answer.
             'copyReady' => $copies->forSource($source) !== null,
-            'remembered' => $request->session()->get(ImportRunController::REMEMBERED.$source),
+            'remembered' => $request->session()->get(ImportRunController::REMEMBERED.$source) ?? self::lastChoices($request, $source, $screen),
             // A start the password's confirmation interrupted: the plan sends it again once, now the password is confirmed.
             'resumeStart' => self::resumes($request, $source, $settings),
             'rememberedHosts' => $rememberedHosts,
             'suggestedHosts' => $site['suggestedHosts'] ?? [],
         ];
+    }
+
+    /**
+     * The last import's choices, for a live site planned again; null
+     * otherwise. An export file's form starts from them itself.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function lastChoices(Request $request, string $source, ImportScreen $screen): ?array
+    {
+        $last = $request->boolean('plan') ? $screen->catchUpWith($source) : null;
+
+        return $last === null ? null : [...$last['choices'], 'roles' => (array) ($last['choices']['roles'] ?? []), 'pause' => (int) ($last['options']['pause_ms'] ?? 0)];
     }
 
     /**
