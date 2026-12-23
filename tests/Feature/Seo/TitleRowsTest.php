@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Domain\Seo\TitlesAndListing;
+use App\Domain\Seo\WholeSite;
 use App\Domain\Site\Head\TitleTemplate;
+use App\Domain\Sitemaps\ArchivesSitemap;
+use App\Domain\Sitemaps\Sitemaps;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,4 +63,24 @@ it('accepts every token Teme has, and an emptied template, which reads as its de
     ])->assertSessionHasNoErrors();
 
     expect(TitlesAndListing::template('home'))->toBe(TitlesAndListing::HOME);
+});
+
+it('says what each hide switch does without the word noindex, greyed while the whole site is hidden (issue 1199)', function (): void {
+    $hides = array_filter((new TitlesAndListing)->settings(), fn (Setting $setting): bool => str_starts_with($setting->key, 'hide_'));
+    $words = array_column(array_map(fn (Setting $setting): array => [$setting->key, $setting->description], $hides), 1, 0);
+
+    expect(implode(' ', $words))->not->toContain('noindex')
+        ->and($words['hide_type_page'])->toContain('The home page is still listed.')
+        ->and($words['hide_taxonomy_category'])->toBe('Every category’s page asks search engines not to show it, and leaves the sitemap. The posts in it aren’t affected.')
+        ->and($words['hide_taxonomy_tag'])->toEndWith('The posts with it aren’t affected.')
+        // Date archives are never in the sitemap.
+        ->and($words['hide_date'])->not->toContain('sitemap');
+
+    foreach ($hides as $setting) {
+        expect($setting->enabledWhen)->toBe([WholeSite::DISCOURAGE => false]);
+    }
+});
+
+it('names the sitemap part that lists the type archive pages for what it holds (issue 1287)', function (): void {
+    expect(Sitemaps::part(ArchivesSitemap::NAME)?->label)->toBe('Archive pages');
 });

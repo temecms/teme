@@ -40,7 +40,7 @@ final class WholeSite implements SearchAndSocialSection
     public function settings(): array
     {
         return [
-            Setting::boolean(self::DISCOURAGE, 'Discourage search engines', 'Every page asks search engines not to list it and the sitemap is switched off, so search engines drop the site. For a site that isn’t ready to be found.', '0.1.0'),
+            Setting::boolean(self::DISCOURAGE, 'Discourage search engines', 'Asks search engines to leave out every page, and switches the sitemap off. Use it while the site isn’t ready to be found.', '0.1.0'),
         ];
     }
 

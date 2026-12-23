@@ -56,7 +56,11 @@ export function SettingsConditions({
 }: {
     fields: FieldDefinition[];
     values: Record<string, unknown>;
-    children: (shown: Set<string>, enabled: Set<string>) => ReactNode;
+    children: (
+        shown: Set<string>,
+        enabled: Set<string>,
+        current: Record<string, unknown>,
+    ) => ReactNode;
 }) {
     const ref = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(values);
@@ -107,6 +111,7 @@ export function SettingsConditions({
                         )
                         .map((field) => field.key),
                 ),
+                current,
             )}
         </div>
     );
@@ -126,7 +131,7 @@ export function Greyed({
     return (
         <fieldset
             disabled={greyed}
-            className="contents"
+            className="group/greyed contents"
             data-test={greyed ? 'setting-greyed' : undefined}
         >
             {children}

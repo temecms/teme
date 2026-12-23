@@ -31,6 +31,12 @@ export type ReassignOption = { value: number; label: string };
 
 export type UsersIndexPage = {
     view: string;
+    /** The role asked for; '' for all. */
+    role: string;
+    /** The words searched; '' for none. */
+    search: string;
+    /** How many of the view, matching the search, have each role. */
+    roleCounts: Record<string, number>;
     tabs: PeopleTab[];
     users: UserRow[];
     paging: ListPages;

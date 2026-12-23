@@ -70,6 +70,8 @@ The page then shows progress while the addresses are updated: "Every address is 
 
 Open **Settings › Search and social**. It sets the titles search engines show, what they may list, the cards social sites show, the sitemap and what robots.txt says. The feeds are set under **Settings › Reading**. Choose **Save**.
 
+While **Discourage search engines** is on, the whole site is hidden, so the switches that hide one kind of page are greyed out. They keep what you chose and work again when you switch it off.
+
 A copy of the site that isn't the live one asks search engines to stay away, whatever these settings say.
 
 To change these for one item, see [writing](writing.md).

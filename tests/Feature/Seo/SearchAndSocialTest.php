@@ -75,7 +75,7 @@ it('registers Search and social for administrators, with its first section, The 
         ->and($group?->screen)->toBeNull()
         ->and(array_map(fn (Setting $setting): string => $setting->key, $group?->settings ?? []))->toContain('discourage_search_engines')
         ->and($group?->setting('discourage_search_engines')?->label)->toBe('Discourage search engines')
-        ->and($group?->setting('discourage_search_engines')?->description)->toBe('Every page asks search engines not to list it and the sitemap is switched off, so search engines drop the site. For a site that isn’t ready to be found.')
+        ->and($group?->setting('discourage_search_engines')?->description)->toBe('Asks search engines to leave out every page, and switches the sitemap off. Use it while the site isn’t ready to be found.')
         ->and($group?->setting('discourage_search_engines')?->default)->toBeFalse()
         ->and(array_map(fn (SearchAndSocialSection $section): array => [$section->order(), $section->key(), $section->label()], SearchAndSocial::ordered(app()->tagged(SearchAndSocial::SECTIONS))))
         ->toContain([200, 'whole-site', 'The whole site'])

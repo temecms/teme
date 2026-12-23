@@ -20,6 +20,8 @@ type Props = {
     sensitive?: boolean;
     /** A select's chosen value, told as it is chosen. */
     onSelect?: (value: string) => void;
+    /** Why it does nothing for now, said before its help while a condition greys it. */
+    reason?: string;
 };
 
 /** A field, and the mark Find a setting puts on the one it lands on. */
@@ -41,6 +43,7 @@ export function SettingsField({
     disabled,
     sensitive = false,
     onSelect,
+    reason,
 }: Props) {
     const controlName =
         name ??
@@ -54,6 +57,11 @@ export function SettingsField({
                 id={`field-${field.key}-hint`}
                 className="text-caption text-ink-3 text-pretty"
             >
+                {reason !== undefined && (
+                    <span className="text-ink-2 block font-medium">
+                        {reason}
+                    </span>
+                )}
                 {field.description}
             </p>
             {sensitive && (
@@ -102,7 +110,7 @@ export function SettingsField({
             htmlFor={`field-${field.key}`}
             className={
                 field.type === 'boolean'
-                    ? 'text-small text-ink font-semibold'
+                    ? 'text-small text-ink group-disabled/greyed:text-ink-3 font-semibold'
                     : undefined
             }
         >

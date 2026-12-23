@@ -18,6 +18,7 @@ namespace App\Domain\Api\Delivery;
 
 use App\Domain\RobotsTxt\RobotsTxtSection;
 use App\Domain\Seo\SearchAndSocialSection;
+use App\Domain\Seo\WholeSite;
 use Teme\Contracts\Settings\Setting;
 
 final class DeliverySection implements SearchAndSocialSection
@@ -53,7 +54,7 @@ final class DeliverySection implements SearchAndSocialSection
                 'Publish an llms.txt guide to the site',
                 strtr('A short guide at :address, for AI assistants and coding tools that someone points at it, with a plain-text copy of each listed post and page. It lists only what search engines may list.', [':address' => $site.'/llms.txt']),
                 '0.3.0',
-            ),
+            )->enabledWhen([WholeSite::DISCOURAGE => false]),
             Setting::boolean(
                 RobotsTxtSection::AI,
                 'Ask AI training crawlers not to use this site',

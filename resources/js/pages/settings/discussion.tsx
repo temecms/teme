@@ -2,17 +2,31 @@ import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { Info, Lock } from 'lucide-react';
 import { useState } from 'react';
 import DiscussionSettingsController from '@/actions/App/Http/Admin/Settings/DiscussionSettingsController';
+import { GreyedSwitch } from '@/components/fields/greyed-switch';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { SettingsPage } from '@/components/patterns/settings-page';
+import { SettingsConditions } from '@/components/plugins/area/settings-parts';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Switch } from '@/components/ui/switch';
 import { __ } from '@/lib/i18n';
 import { index as settingsIndex } from '@/routes/settings';
 import type { DiscussionSettingsPage } from '@/types';
+
+/** Why a setting is greyed, by its key: another one on the page makes it useless (issues 1203 and 1204). */
+function greyedReason(key: string): string | undefined {
+    switch (key) {
+        case 'ask_website':
+            return __('Only guests are asked, and guests can’t comment now.');
+        case 'approve_returning':
+            return __('Not used while every comment is held.');
+        default:
+            return undefined;
+    }
+}
 
 /**
  * Settings › Discussion: the comments switch first, acting at once
@@ -150,50 +164,88 @@ export default function DiscussionSettings({
                                     message={errors.values}
                                 />
 
-                                {fieldsets.map((fieldset) => (
-                                    <SettingsPanel
-                                        key={fieldset.legend}
-                                        title={fieldset.legend}
-                                        description={
-                                            fieldset.description !== ''
-                                                ? fieldset.description
-                                                : undefined
-                                        }
-                                    >
-                                        {fieldset.info !== null && (
-                                            <div className="grid gap-1">
-                                                <p className="text-small text-ink-2 font-medium">
-                                                    {fieldset.info.label}
-                                                </p>
-                                                <p className="text-body">
-                                                    {fieldset.info.value}
-                                                </p>
-                                                <p className="text-caption text-ink-3 flex items-start gap-2">
-                                                    <span className="flex h-lh shrink-0 items-center">
-                                                        <Info
-                                                            aria-hidden="true"
-                                                            className="size-4"
-                                                        />
-                                                    </span>
-                                                    {fieldset.info.hint}
-                                                </p>
-                                            </div>
-                                        )}
-
-                                        {fieldset.fields.map((field) => (
-                                            <SettingsField
-                                                key={field.key}
-                                                field={field}
-                                                value={values[field.key]}
-                                                error={
-                                                    errors[
-                                                        `values.${field.key}`
-                                                    ]
+                                <SettingsConditions
+                                    fields={fieldsets.flatMap(
+                                        (fieldset) => fieldset.fields,
+                                    )}
+                                    values={values}
+                                >
+                                    {(_shown, enabled) =>
+                                        fieldsets.map((fieldset) => (
+                                            <SettingsPanel
+                                                key={fieldset.legend}
+                                                title={fieldset.legend}
+                                                description={
+                                                    fieldset.description !== ''
+                                                        ? fieldset.description
+                                                        : undefined
                                                 }
-                                            />
-                                        ))}
-                                    </SettingsPanel>
-                                ))}
+                                            >
+                                                {fieldset.info !== null && (
+                                                    <div className="grid gap-1">
+                                                        <p className="text-small text-ink-2 font-medium">
+                                                            {
+                                                                fieldset.info
+                                                                    .label
+                                                            }
+                                                        </p>
+                                                        <p className="text-body">
+                                                            {
+                                                                fieldset.info
+                                                                    .value
+                                                            }
+                                                        </p>
+                                                        <p className="text-caption text-ink-3 flex items-start gap-2">
+                                                            <span className="flex h-lh shrink-0 items-center">
+                                                                <Info
+                                                                    aria-hidden="true"
+                                                                    className="size-4"
+                                                                />
+                                                            </span>
+                                                            {fieldset.info.hint}
+                                                        </p>
+                                                    </div>
+                                                )}
+
+                                                {fieldset.fields.map(
+                                                    (field) => {
+                                                        const own = {
+                                                            field,
+                                                            value: values[
+                                                                field.key
+                                                            ],
+                                                            error: errors[
+                                                                `values.${field.key}`
+                                                            ],
+                                                        };
+                                                        return Object.keys(
+                                                            field.enabledWhen ??
+                                                                {},
+                                                        ).length > 0 ? (
+                                                            <GreyedSwitch
+                                                                key={field.key}
+                                                                {...own}
+                                                                greyed={
+                                                                    !enabled.has(
+                                                                        field.key,
+                                                                    )
+                                                                }
+                                                                reason={greyedReason(
+                                                                    field.key,
+                                                                )}
+                                                            />
+                                                        ) : (
+                                                            <SettingsField
+                                                                key={field.key}
+                                                                {...own}
+                                                            />
+                                                        );
+                                                    },
+                                                )}
+                                            </SettingsPanel>
+                                        ))
+                                    }
+                                </SettingsConditions>
                             </>
                         )}
                     </SettingsForm>
