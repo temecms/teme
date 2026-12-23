@@ -80,7 +80,7 @@ A test sends nothing out of the machine: any request a plugin sends fails the te
 
 - `answer('api.example.com', 201, ['ok' => true])` sets what a host answers; an array is sent as JSON.
 - `answerInTurn('api.example.com', [429, 200])` makes the next requests answer those statuses, one each. A turn may also be `['status' => 200, 'body' => [...], 'headers' => [...]]`.
-- `answerWith('api.example.com', fn ($request) => ['status' => 206, 'body' => ...])` works each answer out from the request, such as the bytes a `Range` header asks for.
+- `answerWith('api.example.com', fn ($request) => ['status' => 206, 'body' => ...])` works each answer out from the request, such as the bytes the request asked for with its range header.
 - `path: '/v1/session'` on any of these answers only that path, whatever its query, before the host's own answer. So each call to one service can have its own.
 - `sent()` lists what was sent, each with its `method`, `url`, `host`, `headers` and `body`, and `json()` and `form()` to read the body; `sent('api.example.com')` lists one host's.
 - `assertSent(fn ($request) => ...)` and `assertNothingSent()` check them.
