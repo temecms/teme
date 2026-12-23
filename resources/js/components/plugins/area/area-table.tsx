@@ -444,8 +444,8 @@ export function AreaTable({
                         key={filter.id}
                         aria-label={filter.label}
                         className="w-44"
-                        emptyLabel={__('All :label', {
-                            label: filter.label.toLowerCase(),
+                        emptyLabel={__(':label: all', {
+                            label: filter.label,
                         })}
                         options={filter.options}
                         value={ask.filters?.[filter.id] ?? ''}

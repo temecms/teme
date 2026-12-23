@@ -417,8 +417,10 @@ export default function NavigationEdit({
                         {tree.length === 0 ? (
                             <EmptyState
                                 kind="nothing-yet"
-                                title="This menu has no items yet"
-                                description="Add the home page, pages, posts, categories, tags or any address."
+                                title={__('This menu has no items yet')}
+                                description={__(
+                                    'Add the home page, pages, posts, categories, tags or any address.',
+                                )}
                                 action={
                                     <Button
                                         variant="neutral"
@@ -426,7 +428,7 @@ export default function NavigationEdit({
                                         ref={addItem}
                                         onClick={() => setAdding(true)}
                                     >
-                                        Add an item
+                                        {__('Add an item')}
                                     </Button>
                                 }
                             />
@@ -515,10 +517,11 @@ export default function NavigationEdit({
             <Sheet open={renaming} onOpenChange={setRenaming}>
                 <SheetContent>
                     <SheetHeader>
-                        <SheetTitle>Rename the menu</SheetTitle>
+                        <SheetTitle>{__('Rename the menu')}</SheetTitle>
                         <SheetDescription>
-                            Only the name changes. Themes that show this menu
-                            keep showing it.
+                            {__(
+                                'Only the name changes. Themes that show this menu keep showing it.',
+                            )}
                         </SheetDescription>
                     </SheetHeader>
                     <Form
@@ -535,7 +538,9 @@ export default function NavigationEdit({
                                     className="gap-2"
                                     data-test="menu-rename-fields"
                                 >
-                                    <Label htmlFor="menu-name">Name</Label>
+                                    <Label htmlFor="menu-name">
+                                        {__('Name')}
+                                    </Label>
                                     <Input
                                         id="menu-name"
                                         name="name"
@@ -555,10 +560,10 @@ export default function NavigationEdit({
                                         type="button"
                                         onClick={() => setRenaming(false)}
                                     >
-                                        Cancel
+                                        {__('Cancel')}
                                     </Button>
                                     <Button disabled={processing}>
-                                        Rename menu
+                                        {__('Rename menu')}
                                     </Button>
                                 </SheetFooter>
                             </>
