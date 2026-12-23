@@ -275,6 +275,13 @@
 | `contributes.mediaSources[].id` | string | yes | The source's ID, which HasMediaSources::mediaSource() receives. | ^[a-z][a-z0-9-]{0,39}$ |
 | `contributes.mediaSources[].label` | string | yes | The tab's name in the media picker. |  |
 | `contributes.mediaSources[].icon` | string | no | A lower-case icon name for the tab, such as photo. | ^[a-z][a-z0-9-]{0,29}$ |
+| `contributes.mediaSources[].filters` | array | no | Choices drawn beside the search box to narrow it, such as shape or licence. The source implements FiltersMediaSource. |  |
+| `contributes.mediaSources[].filters[].id` | string | yes | The filter's ID, the key searchFiltered() receives its value under. | ^[a-z][a-z0-9-]{0,39}$ |
+| `contributes.mediaSources[].filters[].label` | string | yes | What the filter is called, such as Shape. |  |
+| `contributes.mediaSources[].filters[].any` | string | no | The first choice, which narrows nothing, such as Any shape. Any when not given. |  |
+| `contributes.mediaSources[].filters[].options` | array | yes | The choices. |  |
+| `contributes.mediaSources[].filters[].options[].value` | string | yes | The value searchFiltered() receives. | ^[a-z0-9][a-z0-9-]{0,39}$ |
+| `contributes.mediaSources[].filters[].options[].label` | string | yes | What the person reads. |  |
 | `contributes.importedBlocks` | array | no | Blocks and shortcodes of an old WordPress site the plugin can take over once an import has kept them with their settings; the plugin implements ConvertsImportedBlocks. Each becomes one of the plugin's own cards, which must be allowed in articles. |  |
 | `contributes.importedBlocks[].kind` | enum | yes | Whether it was a block or a shortcode. | "block", "shortcode" |
 | `contributes.importedBlocks[].name` | string | yes | The block's name with its namespace, such as stackable/notification, or the shortcode's, such as ad_inserter. |  |

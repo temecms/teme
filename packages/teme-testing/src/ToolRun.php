@@ -5,7 +5,7 @@
  * output or the refusal, through the Operations the management API uses.
  *
  * @package Teme
- * @since   next
+ * @since   2.8.0
  * @license MIT
  */
 

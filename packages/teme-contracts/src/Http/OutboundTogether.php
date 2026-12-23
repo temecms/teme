@@ -4,7 +4,7 @@
  * The outbound door’s several requests at once.
  *
  * @package Teme
- * @since   next
+ * @since   1.30.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Http;
  * may ask for it. Every rule of the outbound door holds for each request:
  * its host, its addresses, its size and its time.
  *
- * @since next
+ * @since 1.30.0
  */
 interface OutboundTogether
 {
@@ -31,7 +31,7 @@ interface OutboundTogether
      *
      * @return array<array-key, HttpAnswer|HostRefused|AnswerTooLarge|RequestFailed>
      *
-     * @since next
+     * @since 1.30.0
      */
     public function getTogether(array $urls, array $headers = [], int $timeoutSeconds = 5): array;
 }

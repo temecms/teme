@@ -5,7 +5,7 @@
  * own item IDs (issue 1291), so one is never brought in twice.
  *
  * @package Teme
- * @since   next
+ * @since   2.8.0
  * @license MIT
  */
 

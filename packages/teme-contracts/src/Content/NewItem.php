@@ -39,7 +39,7 @@ final readonly class NewItem
      *
      * @since 1.0.0
      * @since 1.11.0 Takes $intoReview.
-     * @since next Takes $own and $private, and a media ID as $featuredImage.
+     * @since 1.30.0 Takes $own and $private, and a media ID as $featuredImage.
      */
     public function __construct(
         public string $type,

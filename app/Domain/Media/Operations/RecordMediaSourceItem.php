@@ -6,7 +6,7 @@
  * it in is.
  *
  * @package Teme
- * @since   next
+ * @since   2.8.0
  * @license MIT
  */
 

@@ -4,7 +4,7 @@
  * The set-keyword action: another plugin gives an item its target keyword.
  *
  * @package Teme\Seo
- * @since   1.2.0
+ * @since   1.3.0
  * @license MIT
  */
 

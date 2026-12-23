@@ -36,7 +36,7 @@ interface SiteInfo
      * The address in the admin where an item is edited, absolute. It is made
      * from the ID alone: whoever opens it still needs the right to edit it.
      *
-     * @since next
+     * @since 1.30.0
      */
     public function editAddress(string $itemId): string;
 

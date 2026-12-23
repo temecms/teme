@@ -35,7 +35,7 @@ final readonly class QueueQuery
      *
      * @since 1.0.0
      * @since 1.11.0 Takes $scheduledFrom, $scheduledTo, $search and $sort.
-     * @since next Takes $descending and $submissions.
+     * @since 1.30.0 Takes $descending and $submissions.
      */
     public function __construct(
         public array $statuses = ['draft', 'review', 'scheduled'],

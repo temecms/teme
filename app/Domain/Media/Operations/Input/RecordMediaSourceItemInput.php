@@ -4,7 +4,7 @@
  * Which library file an item of a plugin’s media source became.
  *
  * @package Teme
- * @since   next
+ * @since   2.8.0
  * @license MIT
  */
 

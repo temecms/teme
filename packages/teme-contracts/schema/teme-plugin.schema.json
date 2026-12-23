@@ -57,7 +57,7 @@
             "description": "The plugin's own version."
         },
         "worksWith": {
-            "$comment": "@since next",
+            "$comment": "@since 1.30.0",
             "type": "object",
             "maxProperties": 5,
             "description": "Other plugins it does more with when they are enabled, and works without: by Composer name, each with the versions it works with as a Composer constraint. It may ask these to act, as it may those under requires.plugins.",

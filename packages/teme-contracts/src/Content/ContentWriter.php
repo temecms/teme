@@ -79,7 +79,7 @@ interface ContentWriter
      *
      * @throws WriteRefused
      *
-     * @since next
+     * @since 1.30.0
      */
     public function submitForReview(ItemRef $item, string $actingPersonId): ItemRef;
 

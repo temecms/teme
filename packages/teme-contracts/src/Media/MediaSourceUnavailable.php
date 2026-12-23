@@ -4,7 +4,7 @@
  * Thrown by a media source that can’t answer now, for a reason it expects.
  *
  * @package Teme
- * @since   next
+ * @since   1.30.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use RuntimeException;
  * reached. The person reads the message in the tab, and nothing is recorded
  * as a fault.
  *
- * @since next
+ * @since 1.30.0
  */
 final class MediaSourceUnavailable extends RuntimeException
 {
@@ -28,7 +28,7 @@ final class MediaSourceUnavailable extends RuntimeException
      * @param  string  $message  one plain sentence for the person, such as "Add an API key before you search."
      * @param  bool  $inSettings  the plugin's settings put it right, so someone who may manage plugins is given a link to them
      *
-     * @since next
+     * @since 1.30.0
      */
     public function __construct(string $message, public readonly bool $inSettings = false)
     {

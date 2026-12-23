@@ -173,7 +173,7 @@ final readonly class PluginHttp implements OutboundDownloads, OutboundHttp, Outb
     }
 
     /**
-     * @since next
+     * @since 2.8.0
      */
     public function getTogether(array $urls, array $headers = [], int $timeoutSeconds = 5): array
     {

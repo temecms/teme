@@ -41,7 +41,7 @@ final readonly class ItemSnapshot
      * @since 1.0.0
      * @since 1.9.0 Takes $ownerId and $ownerName.
      * @since 1.11.0 Takes $own.
-     * @since next Takes $visibility.
+     * @since 1.30.0 Takes $visibility.
      */
     public function __construct(
         public ItemRef $item,

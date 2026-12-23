@@ -174,7 +174,7 @@ final class PluginUnderTest
      *
      * @param  array<string, mixed>  $input
      *
-     * @since next
+     * @since 2.8.0
      */
     public function tool(string $id, array $input = [], ?Person $as = null): ToolRun
     {

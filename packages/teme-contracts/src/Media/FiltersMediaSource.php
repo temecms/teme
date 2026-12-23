@@ -4,7 +4,7 @@
  * A media source whose search the person can narrow.
  *
  * @package Teme
- * @since   next
+ * @since   1.30.0
  * @license MIT
  */
 
@@ -18,7 +18,7 @@ namespace Teme\Contracts\Media;
  * picture's shape or its licence. Teme draws them beside the search box and
  * calls this instead of search().
  *
- * @since next
+ * @since 1.30.0
  */
 interface FiltersMediaSource extends MediaSource
 {
@@ -28,7 +28,7 @@ interface FiltersMediaSource extends MediaSource
      *
      * @param  array<string, string>  $filters  the values chosen, by filter ID: only declared filters and their declared values, and none left at its first choice
      *
-     * @since next
+     * @since 1.30.0
      */
     public function searchFiltered(string $query, int $page, array $filters): MediaSourcePage;
 }

@@ -34,7 +34,7 @@ final readonly class ItemChanges
      *
      * @since 1.0.0
      * @since 1.11.0 Takes $own.
-     * @since next Takes $private, and a media ID as $featuredImage; $terms leaves the taxonomies it doesn't name.
+     * @since 1.30.0 Takes $private, and a media ID as $featuredImage; $terms leaves the taxonomies it doesn't name.
      */
     public function __construct(
         public ?string $title = null,
