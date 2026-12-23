@@ -56,7 +56,7 @@ A `person` setting is drawn with core's person picker, offering the people who m
 
 A `term` setting offers the terms of the taxonomy it names, such as `category`, by name, up to the first 500. It is saved only as terms that taxonomy has, and the reader answers their slugs: one slug as a string, or with `multiple` a list of slugs (read it with `stringList()`), empty while none is chosen. A `type` setting offers the content types with public addresses, and the reader answers the chosen type's key, such as `post`, or with `multiple` a list of keys (read it with `stringList()`), empty while none is chosen. A term or type that is removed later stays saved until someone saves the group again, so check it still exists before you use it.
 
-The reader never answers a secret. Read the settings when you need them, not once in the constructor, so a saved change counts on the next request.
+The reader never answers a secret. Read the settings when you need them, not once in the constructor, so a saved change counts on the next request. Nothing may read them in the constructor, `register()`, `jobs()` or `statusChecks()`: your settings are not there yet while Teme starts the plugin, and it fails to start. The Plugins page then names the method and the line.
 
 ## Keep secrets secret
 
@@ -80,6 +80,8 @@ The outbound door reaches only the hosts listed under `hosts` in the manifest. W
 - Only exact host names count, never a wildcard or an IP address, and the plugin can never agree for itself.
 
 An update that takes hosts from another setting waits until someone agrees again.
+
+When the address belongs to a record in your own area, such as one webhook of many, name the record's field instead: see [Hosts from a record](admin-area.md#hosts-from-a-record).
 
 ## Hear when they change
 

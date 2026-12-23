@@ -70,7 +70,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "fixed top-1/2 left-1/2 z-(--z-overlay) grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-surface px-6 pt-4 pb-6 text-ink shadow-modal max-sm:inset-x-4 max-sm:w-auto max-sm:max-w-none max-sm:translate-x-0",
+          "fixed top-1/2 left-1/2 z-(--z-overlay) grid w-full grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-surface px-6 pt-4 pb-6 text-ink shadow-modal max-sm:inset-x-4 max-sm:w-auto max-sm:max-w-none max-sm:translate-x-0",
           "duration-(--dur-3) ease-(--ease) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98",
           DIALOG_SIZES[size],
           className
@@ -108,7 +108,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end",
+        "flex min-w-0 flex-col-reverse gap-2 pt-2 sm:flex-row sm:flex-wrap sm:justify-end",
         className
       )}
       {...props}

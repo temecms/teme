@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.9.0] — 2026-12-23
+
+For people who build plugins: test them more fully, hear when a card is placed, and send to an address a person types. Plugin kit 1.31.0.
+
+### Added
+
+- **A plugin's records can hold an address of their own,** such as each webhook's endpoint. The record saves, and the plugin reaches the address once someone who manages plugins agrees to its host, with their password. A plugin's Details and access lists the hosts it may reach, each with who agreed, and **Remove** (#469).
+- **A plugin hears about its own cards.** With `CardsSaved` it is told which of its cards were placed, changed or removed when an article is saved (#1116).
+- **The plugin testing kit does more.** A test can publish an article with cards in it, run a job's second or third try, answer outside calls by path or by what was asked, and use the plugin's own classes before it starts (#1141, #684, #366).
+
+### Fixed
+
+- **A plugin that fails to start says where.** The Plugins page names the method and the line, not only the message (#365).
+- **An article open while its import brings pictures in no longer says someone else changed it.** The editor takes the pictures and goes on saving (#1361).
+- **The buttons in a box stay inside it** when their words are long (#1360).
+
 ## [2.8.2] — 2026-12-23
 
 The same pages, the same panels, on every screen of the admin.

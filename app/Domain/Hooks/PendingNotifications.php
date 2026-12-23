@@ -22,7 +22,7 @@ use Teme\Contracts\Hooks\Notification;
 
 final class PendingNotifications
 {
-    /** @var array<int, list<array{0: class-string<Notification>, 1: Closure(): Notification}>> */
+    /** @var array<int, list<array{0: class-string<Notification>, 1: Closure(): Notification, 2: string|null}>> */
     private array $open = [];
 
     public function __construct(private readonly HookDispatcher $dispatcher) {}
@@ -37,14 +37,15 @@ final class PendingNotifications
 
     /**
      * Adds a notification to the innermost Operation's list, to be built
-     * after commit, when a plugin listens for it.
+     * after commit, when a plugin listens for it; with $only, for that owner
+     * alone, when it listens.
      *
      * @param  class-string<Notification>  $hook
      * @param  Closure(): Notification  $build
      *
      * @throws LogicException outside an Operation: only an Operation announces a change (rule 1)
      */
-    public function add(string $hook, Closure $build): void
+    public function add(string $hook, Closure $build, ?string $only = null): void
     {
         $innermost = array_key_last($this->open);
 
@@ -52,15 +53,15 @@ final class PendingNotifications
             throw new LogicException('Only an Operation announces a change (rule 1): announce it from inside perform().');
         }
 
-        if ($this->dispatcher->wants($hook)) {
-            $this->open[$innermost][] = [$hook, $build];
+        if ($this->dispatcher->wants($hook, $only)) {
+            $this->open[$innermost][] = [$hook, $build, $only];
         }
     }
 
     /**
      * Closes the innermost Operation's list, and returns what it announced, in order.
      *
-     * @return list<array{0: class-string<Notification>, 1: Closure(): Notification}>
+     * @return list<array{0: class-string<Notification>, 1: Closure(): Notification, 2: string|null}>
      */
     public function close(): array
     {

@@ -342,6 +342,8 @@ export type PluginRecordPageProps = {
             unusable: Record<string, string[]>;
         };
     };
+    /** The hosts this record names that no one agreed to yet, by field, and whether this person may agree (issue 469). */
+    hosts: { waiting: Record<string, string>; manager: boolean };
     /** The record's own statistics blocks (issue 892); null without a Statistics tab. */
     statistics?: (AreaFiguresBlock | AreaChartBlock)[] | null;
     /** The period those statistics follow; null without a Statistics tab. */

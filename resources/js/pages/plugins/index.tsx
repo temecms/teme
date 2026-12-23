@@ -677,7 +677,11 @@ export default function Plugins({
                     onConfirm={enable}
                 />
                 <DetailsDialog
-                    plugin={details}
+                    // The row as it is now: agreeing to a host changes it while the dialog is open.
+                    plugin={
+                        plugins.find((row) => row.name === details?.name) ??
+                        details
+                    }
                     onClose={() => setDetails(null)}
                 />
                 <RemoveDataDialog

@@ -17,6 +17,8 @@ namespace App\Domain\Notices;
 use App\Domain\Comments\CommentEmails;
 use App\Domain\Comments\CommentModeration;
 use App\Domain\Plugins\Area\CodeScripts;
+use App\Domain\Plugins\PluginAccess;
+use App\Domain\Plugins\RecordHosts;
 use App\Domain\Settings\Modules;
 use App\Domain\SiteCode\SiteCode;
 use App\Models\User;
@@ -61,6 +63,14 @@ final class BuiltInNotices
         ));
         $registry->rules(CodeScripts::NOTICE, new NoticeRules(
             offered: fn (): bool => ! SiteCode::disallowed(),
+        ));
+
+        // Only a plugin whose records name hosts ever sends it (issue 469).
+        $registry->register(new NoticeKind(
+            RecordHosts::NOTICE,
+            'Email me when a plugin asks to reach a new host',
+            audience: PluginAccess::MANAGE,
+            reason: 'You get this email because you may manage the plugins of :site.',
         ));
 
         $registry->register(new NoticeKind('backups.alert', 'Backup alerts', audience: 'backups.manage', required: true, reason: 'Every administrator of :site gets this email.'));

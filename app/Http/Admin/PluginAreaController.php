@@ -31,10 +31,12 @@ use App\Domain\Plugins\Operations\Input\RunPluginActionInput;
 use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use App\Domain\Plugins\Operations\SavePluginRecord;
+use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginRecordForm;
 use App\Domain\Plugins\Queries\PluginSettingsScreen;
+use App\Domain\Plugins\RecordHosts;
 use App\Domain\Site\Insertions\Operations\ApprovePluginScript;
 use App\Domain\Site\Insertions\Operations\Input\ApprovePluginScriptInput;
 use App\Domain\Site\Insertions\Scripts\ScriptRequests;
@@ -170,7 +172,10 @@ final class PluginAreaController extends Controller
 
         $saved = $save->execute(new SavePluginRecordInput($code, $record, $id, $values, (string) $request->user()?->getAuthIdentifier()));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $saved['waiting'] === [] ? __('Saved.') : __('Saved. :plugin can’t reach :hosts yet: it waits for someone who manages plugins to agree.', [
+            'plugin' => $areas->find($code)->label ?? $code,
+            'hosts' => implode(', ', $saved['waiting']),
+        ])]);
 
         // A key the save generated is shown once, on the form it leads to.
         if ($saved['generated'] !== []) {
@@ -321,6 +326,7 @@ final class PluginAreaController extends Controller
 
         $settingsTab = $user !== null && $areas->hasSettingsTab($code) && $settings->maySee($user);
         $frame = $screen->frame($plugin, $plugin->area->listingPage($record)['id'] ?? null, settingsTab: $settingsTab);
+        $manifest = app(PluginRegistry::class)->find($plugin->name)?->manifest;
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
         $fields = CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values']);
         // A saved record of a kind with statistics gets its Statistics tab, each block deferred (issue 892).
@@ -364,6 +370,11 @@ final class PluginAreaController extends Controller
                 'waiting' => CodeScripts::waiting($plugin->code, $fields),
                 'approver' => CodeScripts::approver($user),
                 'websites' => CodeScripts::websites($plugin->code, $fields),
+            ],
+            // The hosts this record names that no one agreed to yet, by field, and whether this person may agree (issue 469).
+            'hosts' => [
+                'waiting' => $id === null || $manifest === null ? (object) [] : (object) app(RecordHosts::class)->waitingIn($plugin->name, $manifest, $record, $found['values']),
+                'manager' => $user?->can(PluginAccess::MANAGE) === true,
             ],
             'statistics' => $statistics,
             'period' => $period,

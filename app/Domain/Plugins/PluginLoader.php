@@ -159,7 +159,7 @@ final readonly class PluginLoader
         } catch (Throwable $failure) {
             $this->subscriptions->forget($plugin->name);
             $this->faults->record($plugin->name, $plugin->name.'#boot', '', $failure);
-            $this->loaded->failed($plugin->name, $failure->getMessage());
+            $this->loaded->failed($plugin->name, $failure->getMessage().self::where($failure, $plugin));
 
             return;
         } finally {
@@ -168,6 +168,42 @@ final readonly class PluginLoader
 
         $this->loaded->started($plugin->name, $instance);
         $this->words($plugin);
+    }
+
+    /**
+     * Where in the plugin's own code a failure to start came from, to follow
+     * its message: the method and the file's line, "In jobs(), src/Shop.php
+     * line 41."; nothing for a refusal of Teme's own, or a failure outside
+     * the plugin.
+     */
+    private static function where(Throwable $failure, FoundPlugin $plugin): string
+    {
+        $folder = realpath($plugin->path);
+
+        if ($failure instanceof PluginRefused || $folder === false) {
+            return '';
+        }
+
+        // Each step's file and line are where the next one inwards was called; the method there is the step before it.
+        $steps = [['file' => $failure->getFile(), 'line' => $failure->getLine()], ...$failure->getTrace()];
+
+        foreach ($steps as $at => $step) {
+            $file = realpath((string) ($step['file'] ?? ''));
+
+            if ($file === false || ! str_starts_with($file, $folder.DIRECTORY_SEPARATOR) || str_starts_with($file, $folder.DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR)) {
+                continue;
+            }
+
+            $method = (string) ($steps[$at + 1]['function'] ?? '');
+
+            return ' '.__('In :method, :file line :line.', [
+                'method' => $method === '' || str_contains($method, '{') ? __('a function') : $method.'()',
+                'file' => str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($folder) + 1)),
+                'line' => (string) ($step['line'] ?? 0),
+            ]);
+        }
+
+        return '';
     }
 
     /**

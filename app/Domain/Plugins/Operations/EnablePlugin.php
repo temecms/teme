@@ -443,7 +443,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
      * @param  array<string, mixed>  $before  the consent recorded before
      * @param  list<string>  $agreed
      *
-     * @return array{}|array{hostsFrom: list<string>, settingHosts: list<string>, settingHostsAgreed?: list<mixed>}
+     * @return array{}|array{hostsFrom: list<string>, settingHosts: list<string>, settingHostsAgreed?: list<mixed>, recordHosts?: array<string, mixed>}
      */
     private function hostsFrom(Manifest $manifest, array $before, array $agreed): array
     {
@@ -460,6 +460,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             'hostsFrom' => $keys,
             'settingHosts' => array_values(array_unique([...$earlier, ...$agreed])),
             ...($history === [] ? [] : ['settingHostsAgreed' => $history]),
+            ...(is_array($before['recordHosts'] ?? null) ? ['recordHosts' => $before['recordHosts']] : []),
         ];
     }
 

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Regions\Operations;
 
+use App\Domain\Cards\Plugin\SavedCards;
 use App\Domain\Contents\ContentCounts;
 use App\Domain\Contents\ContentState;
 use App\Domain\Contents\Exceptions\StaleRevisionException;
@@ -90,6 +91,7 @@ final class DiscardRegionChanges extends BaseOperation
         $termsBefore = (array) (ContentRevision::query()->whereKey($content->working_revision_id)->value('terms') ?? []);
         $termsAfter = (array) (ContentRevision::query()->whereKey($target)->value('terms') ?? []);
 
+        $dropped = (string) $content->working_revision_id;
         $content->update(['working_revision_id' => $target]);
         ItemTerms::announce($content, $termsBefore, $termsAfter, $input->actorId());
         ContentCounts::apply($before, ContentState::of($content));
@@ -104,6 +106,7 @@ final class DiscardRegionChanges extends BaseOperation
         $revisionId = (string) $target;
         $actorId = $input->actorId();
         $this->notifyAfterCommit(ContentSaved::class, fn (): ContentSaved => new ContentSaved(Payloads::item($content), $revisionId, false, $actorId));
+        app(SavedCards::class)->announce($content, $dropped, $revisionId);
 
         return $content;
     }

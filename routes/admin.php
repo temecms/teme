@@ -291,6 +291,12 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('{code}/enable', [PluginsController::class, 'enable'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('enable');
+                Route::post('{code}/hosts/agree', [PluginsController::class, 'agreeHost'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('hosts.agree');
+                Route::post('{code}/hosts/remove', [PluginsController::class, 'removeHost'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('hosts.remove');
                 Route::post('{code}/migrate', [PluginsController::class, 'migrate'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('migrate');

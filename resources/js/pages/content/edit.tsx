@@ -35,6 +35,10 @@ import {
     applyLinkChanges,
     linkChangesNotice,
 } from '@/components/editor/link-changes';
+import {
+    applyPicturesArrived,
+    withArrived,
+} from '@/components/editor/pictures-arrived';
 import { LeaveDialog } from '@/components/editor/leave-dialog';
 import { PresenceLine } from '@/components/editor/presence-line';
 import { ProseEditor } from '@/components/editor/prose-editor';
@@ -365,6 +369,20 @@ export default function ContentEdit(page: ContentEditPage) {
         },
         // The server stored some links differently (I-452): the editor
         // shows what is saved, and says which links it removed.
+        onArrived: ({ cards, fields }) => {
+            const tr =
+                editor === null || editor.isDestroyed
+                    ? null
+                    : applyPicturesArrived(editor.state, cards);
+
+            if (editor !== null && tr !== null) {
+                editor.view.dispatch(tr);
+            }
+
+            if (Object.keys(fields).length > 0) {
+                setValues((current) => withArrived(current, fields));
+            }
+        },
         onLinksChanged: (changes) => {
             const tr =
                 editor === null || editor.isDestroyed

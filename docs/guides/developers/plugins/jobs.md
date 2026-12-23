@@ -24,7 +24,7 @@ A long job runs on the long queue, and each outbound call it makes may take up t
 
 ## Give Teme the handlers
 
-Implement `PluginHasJobs` beside `Plugin`. Its `jobs()` answers a `JobHandler` for each declared key; a run whose key has no handler fails at once. Teme builds your plugin with its doors for every run, so a handler can use what your constructor was given: build the handlers there, passing them the doors they need.
+Implement `PluginHasJobs` beside `Plugin`. Its `jobs()` answers a `JobHandler` for each declared key; a run whose key has no handler fails at once. Teme builds your plugin with its doors for every run, so a handler can use what your constructor was given: build the handlers there, passing them the doors they need. Read settings in the handler's `handle()`, never in `jobs()`.
 
 A handler's `handle()` receives a `JobContext`: `payload()` is what the job was queued with, `attempt()` counts the tries from 1, and `progress($done, $total, $message)` shows how far it is in **Tools › Jobs**. Call `progress()` as you go. When the run was cancelled, or your plugin was turned off while it ran, `progress()` throws `JobStopped`; let it unwind, and the run ends quietly. `summary('Wrote three lines.')` sets the closing line shown when the run finishes (first line, at most 500 characters); without it, or when that line is blank, it stays "Finished." `permissions()` answers the ids of your plugin's own permissions the person this run acts for holds — never another plugin's, and never a role. On a schedule or other background run that acts as the enabling administrator, that is that administrator's full set of your permissions.
 

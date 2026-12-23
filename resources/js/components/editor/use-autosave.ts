@@ -7,6 +7,7 @@ import { guardHistory } from '@/lib/history-guard';
 import { __ } from '@/lib/i18n';
 import type { EditorPerson } from '@/types';
 import { addressRefusalOf, post, reasonOf } from './editor-http';
+import type { PicturesArrived } from './pictures-arrived';
 import type { LinkChange } from './link-changes';
 import { retryDelay, saveFailure, versionRefused } from './save-failure';
 import type { SaveFailure } from './save-failure';
@@ -84,6 +85,7 @@ export function useAutosave({
     initialOthers,
     hasAutosave,
     onLinksChanged,
+    onArrived,
     onSlug,
     onSlugRefused,
     askPassword,
@@ -100,6 +102,8 @@ export function useAutosave({
     hasAutosave: boolean;
     /** The links the server stored differently, from each saved autosave's answer (I-452). */
     onLinksChanged?: (changes: LinkChange[]) => void;
+    /** An import brought the open article's pictures: put them in, and saving goes on (issue 1361). */
+    onArrived?: (arrived: PicturesArrived) => void;
     /** The address a checkpoint's answer gives the draft, which a first title may have changed (I-425). */
     onSlug?: (slug: string, sent?: string) => void;
     /** A taken or refused address on a draft Save that carried one. */
@@ -134,6 +138,7 @@ export function useAutosave({
     const absorb = useRef(false);
     const autosaved = useRef(hasAutosave);
     const linksChanged = useRef(onLinksChanged);
+    const picturesArrived = useRef(onArrived);
     const slugChanged = useRef(onSlug);
     const slugRefused = useRef(onSlugRefused);
     const passwordAsked = useRef(askPassword);
@@ -160,6 +165,7 @@ export function useAutosave({
 
     draft.current = { title, document: body, fields, terms };
     linksChanged.current = onLinksChanged;
+    picturesArrived.current = onArrived;
     slugChanged.current = onSlug;
     slugRefused.current = onSlugRefused;
     passwordAsked.current = askPassword;
@@ -376,6 +382,23 @@ export function useAutosave({
             }
 
             setOtherEditors((answer.body.otherEditors as EditorPerson[]) ?? []);
+
+            const arrived = answer.body.arrived as PicturesArrived | null;
+
+            // Only an import's pictures changed: they go into the open
+            // article, and the person's work is sent again on top of them.
+            if (
+                answer.body.stale === true &&
+                arrived &&
+                picturesArrived.current !== undefined
+            ) {
+                picturesArrived.current(arrived);
+                based.current = answer.body.workingRevisionId as string;
+                version.current += 1;
+                window.setTimeout(() => void flushRef.current(), 0);
+
+                return;
+            }
 
             if (answer.body.stale === true) {
                 markStale(answer.body);

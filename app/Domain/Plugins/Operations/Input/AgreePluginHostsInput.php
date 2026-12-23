@@ -24,6 +24,8 @@ final readonly class AgreePluginHostsInput implements OperationInput
         public string $name,
         public array $hosts,
         public ?string $actorId,
+        /** Whether people named them in the plugin's records, where each waits already, rather than in its settings. */
+        public bool $inRecords = false,
     ) {}
 
     public function actorId(): ?string

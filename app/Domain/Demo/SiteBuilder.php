@@ -90,10 +90,10 @@ final class SiteBuilder
      * Returns the item written and published through CreateDraft, SaveDraft's staged fields and PublishRevision.
      * $options: `by` (the author's account ID, this builder's actor when absent), `category` (a name, or a list of
      * names), `tags` (names), `body` (paragraphs), `headings` (each placed before the paragraph that follows the first),
-     * `image` (a Media to feature), `excerpt`, `sticky`, `at` (the publication date, as the clock reads it) and
-     * `language`.
+     * `image` (a Media to feature), `excerpt`, `sticky`, `at` (the publication date, as the clock reads it),
+     * `language` and `cards` (card nodes, after the paragraphs).
      *
-     * @param  array{by?: string, category?: string|list<string>, tags?: list<string>, body?: list<string>, headings?: list<string>, image?: Media|null, excerpt?: string, sticky?: bool, at?: string, language?: string}  $options
+     * @param  array{by?: string, category?: string|list<string>, tags?: list<string>, body?: list<string>, headings?: list<string>, image?: Media|null, excerpt?: string, sticky?: bool, at?: string, language?: string, cards?: list<array<string, mixed>>}  $options
      */
     public function article(string $title, string $type = CoreTypes::POST, array $options = []): Content
     {
@@ -126,7 +126,7 @@ final class SiteBuilder
         $content = app(CreateDraft::class)->execute(new CreateDraftInput(
             type: $type,
             title: $title,
-            document: self::document($options['body'] ?? [], $options['headings'] ?? []),
+            document: self::document($options['body'] ?? [], $options['headings'] ?? [], $options['cards'] ?? []),
             fields: $fields,
             actorId: $by,
             terms: $terms,
@@ -152,10 +152,11 @@ final class SiteBuilder
      *
      * @param  list<string>  $paragraphs
      * @param  list<string>  $headings
+     * @param  list<array<string, mixed>>  $cards  card nodes, after everything else
      *
      * @return array<string, mixed>
      */
-    public static function document(array $paragraphs, array $headings = []): array
+    public static function document(array $paragraphs, array $headings = [], array $cards = []): array
     {
         $nodes = [];
 
@@ -172,7 +173,7 @@ final class SiteBuilder
             $nodes[] = self::paragraph($paragraph);
         }
 
-        return ['type' => 'doc', 'content' => $nodes];
+        return ['type' => 'doc', 'content' => [...$nodes, ...$cards]];
     }
 
     /**
