@@ -33,7 +33,7 @@ beforeEach(function (): void {
     app()->forgetInstance(Elevation::class);
 });
 
-it('shows administrators the version running, every newer release with its notes, the check and the deploys', function (): void {
+it('shows administrators the version running, every newer release, the check and the deploys', function (): void {
     DB::table('deploy_runs')->insert([
         'id' => strtolower((string) Str::ulid()), 'version' => '0.1.0-rc.13', 'revision' => null,
         'outcome' => 'deployed', 'exit_code' => 0, 'sentence' => 'Deployed: no migration was waiting.', 'backup_run_id' => null,
@@ -45,10 +45,8 @@ it('shows administrators the version running, every newer release with its notes
             ->where('running', ['version' => '0.1.0-rc.13', 'tagged' => true, 'revision' => '102fb4f937d0', 'channel' => 'prerelease', 'channelSet' => false])
             ->where('newer.0.version', '0.1.0-rc.15')
             ->where('newer.0.security', true)
-            ->where('newer.0.notes', [
-                ['heading' => null, 'paragraphs' => ['Two.'], 'items' => []],
-                ['heading' => 'Security', 'paragraphs' => [], 'items' => ['Sign-in says less']],
-            ])
+            ->missing('newer.0.notes')
+            ->where('headlines', [])
             ->where('newer.1.version', '0.1.0-rc.14')
             ->has('newer', 2)
             ->where('newest.version', '0.1.0-rc.15')
@@ -86,6 +84,16 @@ it('turns a release’s notes into plain text in sections, whatever markup they 
         ['heading' => 'Added (1.13z)', 'paragraphs' => ['After.'], 'items' => ['teme:x, bold and a link', '<script>alert(1)</script>']],
     ])
         ->and(ReleaseNotes::outline(''))->toBe([]);
+});
+
+it('says what newer releases bring in the changelog’s own words, newest first, five at most (issue 1338)', function (): void {
+    $added = "Intro.\n\n### Added\n\n- **Use several at once.** In a panel, tick **some**.\n- **Change a `word`:** as [here](https://example.org).\n- No bold start.\n\n### Fixed\n\n- **A fix.** Mended.";
+    $fixed = "### Fixed\n\n- **Copy works,** and says so.";
+
+    expect(ReleaseNotes::headlines([$fixed, $added]))->toBe(['Use several at once', 'Change a word'])
+        ->and(ReleaseNotes::headlines([$fixed]))->toBe(['Copy works'])
+        ->and(ReleaseNotes::headlines([$added, $added], most: 1))->toBe(['Use several at once'])
+        ->and(ReleaseNotes::headlines(['', 'Only words.']))->toBe([]);
 });
 
 it('loads before the first check, with nothing known', function (): void {

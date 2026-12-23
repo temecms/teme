@@ -18,7 +18,7 @@ type Ask = {
  * when the confirmation window has lapsed (bootstrap/app.php answers 423), then
  * sending it again, so nothing typed in a sheet is lost.
  */
-export function useAsk(): {
+export function useAsk(text?: string): {
     ask: (request: Ask) => void;
     busy: boolean;
     password: ReactNode;
@@ -63,9 +63,12 @@ export function useAsk(): {
                     }
                 }}
                 title={__('Confirm your password')}
-                text={__(
-                    'Installing, updating and removing plugins and themes asks for your password.',
-                )}
+                text={
+                    text ??
+                    __(
+                        'Installing, updating and removing plugins and themes asks for your password.',
+                    )
+                }
                 onConfirmed={() => {
                     const again = waiting.current;
                     waiting.current = null;

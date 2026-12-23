@@ -162,7 +162,7 @@ it('gives the page why the newest can’t be requested', function (): void {
     DB::table('teme_releases')->where('version', '0.1.0-rc.15')->update(['maintenance' => true]);
 
     $this->actingAs($this->admin)->get('/admin/tools/updates')
-        ->assertInertia(fn (Assert $page) => $page->where('canUpdate', 'Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see How to update.'));
+        ->assertInertia(fn (Assert $page) => $page->where('canUpdate', 'Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see Technical details.'));
 });
 
 it('shows a finished update for seven days, and never a cancelled one', function (): void {

@@ -112,7 +112,7 @@ it('refuses on any of the doctor\'s errors, changing nothing, and shows its warn
             '           Fix: Mend it.',
             '  warning  Stub: Something is odd.',
             '           Fix: Look at it.',
-            'Nothing was changed: the doctor found 1 error. Fix it, then run php artisan teme:deploy again.',
+            'Nothing was changed: the doctor found 1 error. Something is broken. Mend it. Then run php artisan teme:deploy again.',
             '',
         ]))
         ->and($json['outcome'])->toBe('refused')

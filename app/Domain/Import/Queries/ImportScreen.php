@@ -156,7 +156,8 @@ final readonly class ImportScreen
     /**
      * Returns the step a site's page opens at (I-227): Connect while its
      * password is forgotten and nothing runs; Analyze and Choose before its
-     * first import, and before an import of a newer export file; Import
+     * first import, before an import of a newer export file, and once a site
+     * is connected live after its last import, from a file; Import
      * while its latest import runs or has stopped; Report once that has
      * finished. A site never connected live with no file left is at
      * Connect. Null when Teme has no such site.
@@ -173,11 +174,13 @@ final readonly class ImportScreen
         $file = app(SourceReaders::class)->fileOf($source);
         // A file read after the latest import began waits for its own.
         $newerFile = $file !== null && $latest !== null && $latest->state !== ImportRunState::Running && $file->id !== $latest->file_id && $file->created_at->greaterThan($latest->started_at);
+        // Connected live since its last import came from a file: the live site waits for its own import (issue 1351).
+        $nowLive = $file === null && $source->api_root !== null && $latest !== null && $latest->state !== ImportRunState::Running && $latest->file_id !== null && $source->probed_at?->greaterThan($latest->started_at) === true;
 
         return match (true) {
             $source->forgotten_at !== null && $latest?->state !== ImportRunState::Running => 'connect',
             $source->api_root === null && $file === null && $latest === null => 'connect',
-            $latest === null, $newerFile => 'plan',
+            $latest === null, $newerFile, $nowLive => 'plan',
             $latest->state === ImportRunState::Finished => 'report',
             default => 'import',
         };

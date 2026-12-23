@@ -22,7 +22,7 @@ use Teme\Contracts\Updates\UpdaterPlatform;
 final class NoPlatform implements GuardsUpdate, UpdaterPlatform
 {
     /** What every call says. */
-    public const string SENTENCE = 'No platform is set up for the updater. Update by hand: see Tools › Updates, How to update.';
+    public const string SENTENCE = 'No platform is set up for the updater. Update by hand: see Tools › Updates, Technical details.';
 
     public function name(): string
     {

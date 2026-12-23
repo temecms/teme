@@ -49,6 +49,7 @@ final readonly class UpdatesScreen
         $revision = config('teme.revision');
         $newest = $this->state->newest();
         $previous = $this->plan->previous();
+        $newer = $this->state->newer();
 
         return [
             'running' => [
@@ -58,7 +59,9 @@ final readonly class UpdatesScreen
                 'channel' => UpdateChannel::current(),
                 'channelSet' => UpdateChannel::isSet(),
             ],
-            'newer' => array_map($this->release(...), $this->state->newer()),
+            'newer' => array_map($this->release(...), $newer),
+            // What they bring, in the changelog's own words; every note is on GitHub (issue 1338).
+            'headlines' => ReleaseNotes::headlines(array_map(fn (Release $release): string => $release->notes, $newer)),
             'newest' => $newest === null ? null : $this->release($newest),
             'check' => [
                 'enabled' => (bool) config('teme.updates.check'),
@@ -123,7 +126,7 @@ final readonly class UpdatesScreen
     }
 
     /**
-     * @return array{version: string, prerelease: bool, security: bool, maintenance: bool, publishedAt: string, url: ?string, notes: list<array{heading: ?string, paragraphs: list<string>, items: list<string>}>}
+     * @return array{version: string, prerelease: bool, security: bool, maintenance: bool, publishedAt: string, url: ?string}
      */
     private function release(Release $release): array
     {
@@ -134,7 +137,6 @@ final readonly class UpdatesScreen
             'maintenance' => $release->maintenance,
             'publishedAt' => $release->publishedAt->toIso8601String(),
             'url' => $release->url,
-            'notes' => ReleaseNotes::outline($release->notes),
         ];
     }
 

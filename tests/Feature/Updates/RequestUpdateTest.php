@@ -108,7 +108,7 @@ it('refuses a pre-release on the stable channel', function (): void {
 it('refuses a release that needs maintenance mode, or one with any release between that does', function (array $releases, string $named): void {
     updSite('0.1.0-rc.14', $releases);
 
-    expect(($this->ask)('0.1.0-rc.16'))->toThrow(ValidationException::class, "Teme {$named} needs maintenance mode while it deploys, so this update is done by hand: see How to update.");
+    expect(($this->ask)('0.1.0-rc.16'))->toThrow(ValidationException::class, "Teme {$named} needs maintenance mode while it deploys, so this update is done by hand: see Technical details.");
     expect(DB::table('teme_updates')->count())->toBe(0);
 })->with([
     'the target is marked' => [fn () => [updMarked('0.1.0-rc.16'), '0.1.0-rc.15', '0.1.0-rc.14'], '0.1.0-rc.16'],
@@ -222,8 +222,8 @@ it('refuses a roll back across a release that needs maintenance mode, or a deplo
     }
 
     expect(($this->ask)('0.1.0-rc.13', UpdateKind::Rollback))->toThrow(ValidationException::class, $case === 'marked'
-        ? 'Teme 0.1.0-rc.14 needs maintenance mode while it deploys, so this update is done by hand: see How to update.'
-        : 'A migration since Teme 0.1.0-rc.13 can’t run beside it, so rolling back needs a restore: see How to update.');
+        ? 'Teme 0.1.0-rc.14 needs maintenance mode while it deploys, so this update is done by hand: see Technical details.'
+        : 'A migration since Teme 0.1.0-rc.13 can’t run beside it, so rolling back needs a restore: see Technical details.');
     expect(DB::table('teme_updates')->count())->toBe(0);
 })->with(['marked', 'ran']);
 

@@ -55,7 +55,9 @@ it('passes axe on Tools › Updates, every target 24 pixels or more, in the ligh
 
     $page = cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('2 releases after yours · Teme 0.1.0-rc.15 is the newest');
+        ->assertSee('A new Teme is ready');
+    $page->assertDontSee('Settings this needs')->click('Technical details');
+    cmWaitUntil($page, 'document.body.innerText.includes("Settings this needs")');
     cmNoAccessibilityIssues($page, 3);
 
     $screen = cmSmallTargets($page);
@@ -68,7 +70,7 @@ it('never scrolls sideways at 375 pixels', function (): void {
     cmSignIn($this->admin)
         ->resize(375, 812)
         ->navigate('/admin/tools/updates')
-        ->assertSee('2 releases after yours · Teme 0.1.0-rc.15 is the newest')
+        ->assertSee('A new Teme is ready')
         ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
 });
 
@@ -87,21 +89,24 @@ it('words the screen for a site that has never checked, and for checks that are 
 
     cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('Not checked yet. It runs within the hour')
-        ->assertSee('No release has been found yet.');
+        ->assertSee('No release has been found yet.')
+        ->click('Technical details')
+        ->assertSee('Not checked yet. It runs within the hour');
 
     config(['teme.updates.check' => false]);
 
     cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('Update checks are off on this server')
-        ->assertSee('Update checks are off, so this list isn’t kept up to date.');
+        ->assertSee('Update checks are off, so Teme can’t say whether a newer one is out.')
+        ->click('Technical details')
+        ->assertSee('Update checks are off on this server');
 });
 
 it('names the commands and settings in full inside their sentences', function (): void {
     DB::table('update_checks')->delete();
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates')
+        ->click('Technical details')
         ->click('How to update by hand');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="updates-how"] li\') !== null');
     $line = fn (string $selector): string => (string) $page->script('() => document.querySelector('.json_encode($selector, JSON_THROW_ON_ERROR).').innerText');
@@ -114,18 +119,17 @@ it('names the commands and settings in full inside their sentences', function ()
 
 it('turns the update button on, and off with the reason when the newest needs maintenance mode', function (): void {
     cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->assertSee('Update to 0.1.0-rc.15')
-        ->assertDontSee('Comes with the updater')
+        ->assertSee('Update now')
         ->assertScript('document.querySelector(\'[data-test="update-now"]\').disabled', false);
 
     DB::table('teme_releases')->where('version', '0.1.0-rc.15')->update(['maintenance' => true]);
 
     cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->assertSee('Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see How to update.')
+        ->assertSee('Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see Technical details.')
         ->assertScript('document.querySelector(\'[data-test="update-now"]\').disabled', true);
 });
 
-it('says when the list is old, labels the folded releases, and draws the deploys as a list', function (): void {
+it('says when the list is old, and draws the deploys as a list under Technical details', function (): void {
     DB::table('update_checks')->where('id', 1)->update(['error' => 'Teme couldn’t reach GitHub. It asks again within the hour.', 'succeeded_at' => now()->subDays(2)]);
     DB::table('deploy_runs')->insert([
         'id' => strtolower((string) Str::ulid()), 'version' => '0.1.0-rc.13', 'revision' => null,
@@ -141,8 +145,8 @@ it('says when the list is old, labels the folded releases, and draws the deploys
 
     cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
-        ->assertSee('the last time Teme could read it.')
-        ->assertSee('What’s new')
+        ->assertSee('Teme last read the list of releases on')
+        ->click('Technical details')
         ->assertSee('Updated to Teme 0.1.0-rc.13. 3 migrations ran, after a backup.')
         ->assertSee('took 3 min 40 s')
         ->assertSee('Another deploy was running, so this one changed nothing.')
@@ -153,8 +157,9 @@ it('names the newest release when the site is up to date', function (): void {
     config(['teme.version' => '0.1.0-rc.15']);
 
     cmSignIn($this->admin)->navigate('/admin/tools/updates')
-        ->assertSee('This site runs the newest release it gets.')
-        ->assertSee('Teme 0.1.0-rc.15, published');
+        ->assertSee('You’re on Teme 0.1.0-rc.15')
+        ->assertSee('This is the newest release.')
+        ->assertScript('document.querySelector(\'[data-test="update-releases"]\').href', 'https://github.com/temecms/teme/releases');
 });
 
 it('names the newest release when the build is untagged', function (): void {
@@ -163,4 +168,15 @@ it('names the newest release when the build is untagged', function (): void {
 
     cmSignIn($this->admin)->navigate('/admin/tools/updates')
         ->assertSee('The newest release is Teme 0.1.0-rc.15, published');
+});
+
+it('lists what is new in the changelog’s own words, and leaves the notes to GitHub (issue 1338)', function (): void {
+    DB::table('teme_releases')->where('version', '0.1.0-rc.14')->update(['notes' => "### Added\n\n- **Import chosen categories.** Tick them on the plan."]);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates')
+        ->assertSeeIn('[data-test="update-headlines"]', 'New since 0.1.0-rc.13')
+        ->assertSeeIn('[data-test="update-headlines"]', 'Import chosen categories')
+        ->assertDontSee('Tick them on the plan')
+        ->assertDontSee('Sign-in says less');
+    $page->assertScript('document.querySelector(\'[data-test="update-releases"]\').target', '_blank');
 });

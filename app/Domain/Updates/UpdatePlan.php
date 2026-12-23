@@ -97,7 +97,7 @@ final readonly class UpdatePlan
     {
         foreach ($releases as $release) {
             if ($release->maintenance && TemeVersion::compare($release->version, $older) > 0 && TemeVersion::compare($release->version, $newer) <= 0) {
-                return "Teme {$release->version} needs maintenance mode while it deploys, so this update is done by hand: see How to update.";
+                return "Teme {$release->version} needs maintenance mode while it deploys, so this update is done by hand: see Technical details.";
             }
         }
 
@@ -116,6 +116,6 @@ final readonly class UpdatePlan
             ->whereRaw("jsonb_typeof(report->'migrations'->'needs_maintenance') = 'array' AND jsonb_array_length(report->'migrations'->'needs_maintenance') > 0")
             ->exists();
 
-        return $ran ? "A migration since Teme {$version} can’t run beside it, so rolling back needs a restore: see How to update." : null;
+        return $ran ? "A migration since Teme {$version} can’t run beside it, so rolling back needs a restore: see Technical details." : null;
     }
 }
