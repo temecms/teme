@@ -17,8 +17,10 @@ declare(strict_types=1);
 namespace App\Domain\Themes;
 
 use App\Domain\Extensions\ActiveRelease;
+use Composer\Autoload\ClassLoader;
 use Composer\InstalledVersions;
 use JsonException;
+use Throwable;
 
 final class ThemeRegistry
 {
@@ -180,7 +182,15 @@ final class ThemeRegistry
 
         // Composers need their classes loaded, so they are checked here, not by the validator.
         foreach ($manifest->composers() as $composer) {
-            $refusal = ComposerRegistry::refusal($composer);
+            try {
+                if ($folderCode !== null) {
+                    $this->autoload($path, $composer);
+                }
+
+                $refusal = ComposerRegistry::refusal($composer);
+            } catch (Throwable $unreadable) {
+                $refusal = $unreadable;
+            }
 
             if ($refusal !== null) {
                 $errors[] = $refusal->getMessage();
@@ -188,6 +198,34 @@ final class ThemeRegistry
         }
 
         return new Theme($manifest->code() !== '' ? $manifest->code() : ($folderCode ?? basename($path)), $path, $manifest, $errors);
+    }
+
+    /**
+     * A theme in `teme.theme_paths` isn't in Composer's autoloader: the
+     * psr-4 folders of its own composer.json are added when it names a
+     * composer nothing else loads, as PluginLoader does for a plugin
+     * (issue 1218).
+     */
+    private function autoload(string $path, string $class): void
+    {
+        if (class_exists($class)) {
+            return;
+        }
+
+        $composer = json_decode((string) @file_get_contents($path.'/composer.json'), true);
+        $psr4 = is_array($composer) && is_array($composer['autoload']['psr-4'] ?? null) ? $composer['autoload']['psr-4'] : [];
+
+        if ($psr4 === []) {
+            return;
+        }
+
+        $loader = new ClassLoader;
+
+        foreach ($psr4 as $prefix => $folders) {
+            $loader->addPsr4((string) $prefix, array_map(fn (mixed $folder): string => $path.'/'.$folder, (array) $folders));
+        }
+
+        $loader->register();
     }
 
     /**

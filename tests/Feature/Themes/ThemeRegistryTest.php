@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Themes\ManifestValidator;
 use App\Domain\Themes\ThemeRegistry;
 use App\Domain\Updates\TemeVersion;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\ServiceProvider;
 
 beforeEach(fn () => config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good'), base_path('tests/Fixtures/themes/broken')]]));
@@ -93,5 +94,49 @@ it('finds a relative theme_paths entry when the working directory is public/', f
             ->and($good->path)->toBe(realpath(base_path('tests/Fixtures/themes/good')));
     } finally {
         chdir($cwd ?: base_path());
+    }
+});
+
+it('refuses a theme code that could share another theme’s regions (issue 81)', function (string $code, bool $refused): void {
+    $good = json_decode((string) file_get_contents(base_path('tests/Fixtures/themes/good/teme-theme.json')), true, 512, JSON_THROW_ON_ERROR);
+    $errors = implode("\n", app(ManifestValidator::class)->errors([...$good, 'code' => $code], base_path('tests/Fixtures/themes/good')));
+
+    expect(str_contains($errors, 'The theme code must be'))->toBe($refused);
+})->with([
+    'two hyphens' => ['a--b', true],
+    'a last hyphen' => ['a-', true],
+    'one letter' => ['a', true],
+    'over 40' => [str_repeat('a', 41), true],
+    'single hyphens' => ['my-own-theme', false],
+    'two letters' => ['ab', false],
+    '40' => [str_repeat('a', 40), false],
+]);
+
+it('loads a folder theme’s own view composers from its composer.json, and breaks only that theme when one can’t be read (issue 1218)', function (): void {
+    $code = 'folder'.bin2hex(random_bytes(4));
+    $namespace = 'Folder'.ucfirst($code);
+    $path = sys_get_temp_dir().'/'.$code;
+    mkdir($path.'/composers', recursive: true);
+    $good = json_decode((string) file_get_contents(base_path('tests/Fixtures/themes/good/teme-theme.json')), true, 512, JSON_THROW_ON_ERROR);
+    $manifest = ['manifest' => 1, 'code' => $code, 'name' => 'Folder', 'version' => '1.0.0', 'description' => 'A theme in a folder.', 'requires' => $good['requires'], 'composers' => ["{$namespace}\\Greets"]];
+    file_put_contents($path.'/teme-theme.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+    file_put_contents($path.'/composer.json', json_encode(['autoload' => ['psr-4' => ["{$namespace}\\" => 'composers/']]], JSON_THROW_ON_ERROR));
+    $source = (string) file_get_contents(base_path('tests/Fixtures/themes/good/composers/Greets.php'));
+    file_put_contents($path.'/composers/Greets.php', str_replace('namespace Tests\Fixtures\Themes\Good;', "namespace {$namespace};", $source));
+    file_put_contents($path.'/composers/Torn.php', "<?php namespace {$namespace}; final class Torn {");
+    config(['teme.theme_paths' => [$path, base_path('tests/Fixtures/themes/good')]]);
+
+    try {
+        $errors = implode("\n", app(ThemeRegistry::class)->find($code)->errors);
+        expect($errors)->not->toContain('Greets');
+
+        file_put_contents($path.'/teme-theme.json', json_encode([...$manifest, 'composers' => ["{$namespace}\\Torn"]], JSON_THROW_ON_ERROR));
+        app(ThemeRegistry::class)->flush();
+
+        expect(app(ThemeRegistry::class)->find($code)->usable())->toBeFalse()
+            ->and(implode("\n", app(ThemeRegistry::class)->find($code)->errors))->toContain('Unclosed')
+            ->and(app(ThemeRegistry::class)->find('good')->usable())->toBeTrue();
+    } finally {
+        File::deleteDirectory($path);
     }
 });

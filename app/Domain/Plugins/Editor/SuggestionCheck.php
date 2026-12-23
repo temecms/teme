@@ -153,7 +153,7 @@ final class SuggestionCheck
             throw new SuggestionRefused("The item {$itemId} isn’t published for everyone to read.");
         }
 
-        return ['kind' => 'link', 'phrase' => (string) $change->values['phrase'], 'itemId' => $itemId, 'occurrence' => (int) $change->values['occurrence'], 'target' => (string) ContentRevision::query()->whereKey($target->published_revision_id)->value('title')];
+        return ['kind' => 'link', 'phrase' => (string) $change->values['phrase'], 'itemId' => $itemId, 'occurrence' => (int) $change->values['occurrence'], 'context' => $change->values['context'] ?? null, 'target' => (string) ContentRevision::query()->whereKey($target->published_revision_id)->value('title')];
     }
 
     /**

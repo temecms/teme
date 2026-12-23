@@ -59,6 +59,8 @@ final readonly class Cell
         public ?string $tone,
         /** @since 1.9.0 */
         public ?string $href = null,
+        /** Whether the text is a content type's key, drawn as the type's name. @since 1.26.0 */
+        public bool $isType = false,
     ) {}
 
     /**
@@ -69,6 +71,18 @@ final readonly class Cell
     public static function text(string $text): self
     {
         return new self(self::TEXT, $text, null);
+    }
+
+    /**
+     * A content type, by its key, such as `post`, for a text column: core
+     * shows the type's name, "Post", in the site's own words. A key no type
+     * has is shown as it is.
+     *
+     * @since 1.26.0
+     */
+    public static function type(string $key): self
+    {
+        return new self(self::TEXT, $key, null, null, true);
     }
 
     /**

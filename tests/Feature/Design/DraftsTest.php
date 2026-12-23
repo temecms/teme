@@ -140,3 +140,18 @@ it('takes an accent that passes on the light background, however it reads on the
 
     expect(json_decode((string) DB::table('settings')->where('group_key', 'design')->value('draft_values'), true))->toBe(['brand' => '#0b5394']);
 });
+
+it('publishes nothing when a theme update took away an option the draft chose, and says which (issue 85)', function (): void {
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['theme.good' => ['feed_layout' => 'grid']], (string) $this->admin->id));
+    DB::table('settings')->where('group_key', 'theme.good')->update(['draft_values' => json_encode(['feed_layout' => 'mosaic'])]);
+
+    expect(fn () => app(PublishDesign::class)->execute(new PublishDesignInput((string) $this->admin->id)))
+        ->toThrow(ValidationException::class, 'The theme no longer takes the value chosen for')
+        ->and(app(SettingsReader::class)->string('theme.good', 'feed_layout'))->toBe('list')
+        ->and(DB::table('settings_changes')->where('group_key', 'theme.good')->exists())->toBeFalse();
+
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['theme.good' => ['feed_layout' => 'grid']], (string) $this->admin->id));
+    app(PublishDesign::class)->execute(new PublishDesignInput((string) $this->admin->id));
+
+    expect(app(SettingsReader::class)->string('theme.good', 'feed_layout'))->toBe('grid');
+});

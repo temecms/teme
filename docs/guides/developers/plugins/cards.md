@@ -78,7 +78,7 @@ A value can outlive what it names. When an ad your card picked is deleted, draw 
 
 ## Give the options of a choice field
 
-A card with `choice` fields implements `OffersCardChoices`. While someone fills the card in, the editor asks `choices(string $field, CardRegion $region, string $search)` and lists what it answers, at most 50 `CardChoice` values: the `value` stored, the `label` shown, a short `hint`, and `fits`, whether it fits the region's size, or null when that doesn't apply. Sort the options that fit first. The call has 250 ms; one that throws or runs over gives no options and is recorded as your plugin's fault.
+A card with `choice` fields implements `OffersCardChoices`. While someone fills the card in, the editor asks `choices(string $field, CardRegion $region, string $search)` and lists what it answers, at most 50 `CardChoice` values: the `value` stored, the `label` shown, a short `hint`, and `fits`, whether it fits the region's size, or null when that doesn't apply. Sort the options that fit first. For a card in an article there is no region: `$region->slug` and `$region->theme` are empty and the size is null. The call has 250 ms; one that throws or runs over gives no options and is recorded as your plugin's fault.
 
 ## What core does with what you draw
 
@@ -90,7 +90,7 @@ What you answer is cleaned as a page insertion is, with the same rules for scrip
 <div class="card-plugin card-plugin-{code}-{id}" data-plugin-card="{code}:{id}">…</div>
 ```
 
-and draws nothing at all when you draw nothing. Plugins load no stylesheet of their own yet: the theme styles your card, by those classes, so keep your markup plain and say in your plugin's description what it needs.
+and draws nothing at all when you draw nothing. Style it with a [stylesheet of your own](styles.md), loaded only where your card is drawn; a theme can style it too, by those classes.
 
 A page that draws one of your cards carries the cache tag `plugin:{code}`. Saving your plugin's settings purges those pages. When something else your cards draw changes, such as an ad in your own tables, ask for `CardsChanged` in your constructor and call `notify()` inside the Operation that changed it. A job can call it too, with the same rules as `InsertionsChanged`: a list of content IDs, or with no list the pages that carry `plugin:{code}`, at most once a minute.
 

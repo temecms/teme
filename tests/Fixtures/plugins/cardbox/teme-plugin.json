@@ -32,7 +32,8 @@
                 "places": ["articles"],
                 "fallback": { "field": "label", "as": "quote" },
                 "fields": [
-                    { "key": "label", "type": "text", "label": "Label", "description": "The words readers see.", "maxLength": 60 }
+                    { "key": "label", "type": "text", "label": "Label", "description": "The words readers see.", "maxLength": 60 },
+                    { "key": "size", "type": "choice", "label": "Size", "description": "One of the plugin's sizes." }
                 ]
             }
         ]

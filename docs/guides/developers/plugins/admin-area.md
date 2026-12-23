@@ -60,6 +60,8 @@ Each figures, chart and table block loads on its own, after the page, so one slo
 
 Row actions are `edit`, `duplicate`, `enable`, `disable` and `delete`, and up to two of your own actions marked `"row": true` under `contributes.actions` (never bulk). Bulk actions are the built-in ones without `edit`. Core asks before a delete, and before a custom action that declares `confirm`. A row can leave an action out by naming it in its `unavailable` list. Core re-reads that list before queuing, under the area's time budgets, and refuses a listed action, or any action when your rows can't be read in time; the job may still check.
 
+A `text` column can name a content type: give the cell as `Cell::type($key)`, with the type's key such as `post`, and core shows the type's name, "Post". Since `teme/contracts` 1.26.0.
+
 A `link` column shows an outside address: the cell is `Cell::link($text, $href)`. Core draws only an `https://` address with no user or password, in a new tab with the host under the link; anything else shows as no link. Content lists never use link cells.
 
 ## The forms
@@ -116,7 +118,7 @@ The class named under `plugin` in the manifest implements `HasPluginArea` beside
 | `save($record, $id, $values, $context)` | Stores the checked values and answers `Saved` with the record's id; `$id` is null for a new one |
 | `act($record, $action, $ids, $context)` | Runs `duplicate`, `enable`, `disable` or `delete` on those records |
 
-A row's cells are list `Cell` values by column id: `Cell::text()`, `Cell::number()`, `Cell::badge()`, or `Cell::link()` for a `link` column. Core shows everything you hand it as text, never as markup.
+A row's cells are list `Cell` values by column id: `Cell::text()`, `Cell::type()`, `Cell::number()`, `Cell::badge()`, or `Cell::link()` for a `link` column. Core shows everything you hand it as text, never as markup.
 
 ### Reading one row by id
 

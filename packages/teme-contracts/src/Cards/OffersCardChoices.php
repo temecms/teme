@@ -26,7 +26,7 @@ interface OffersCardChoices
      * The options for one choice field, at most 50, best first.
      *
      * @param  string  $field  the field's key
-     * @param  CardRegion  $region  the region the card is in, with its size when the theme gives one
+     * @param  CardRegion  $region  the region the card is in, with its size when the theme gives one; its slug and theme are '' for a card in an article
      * @param  string  $search  what the editor typed, '' for none
      *
      * @return list<CardChoice>

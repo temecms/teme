@@ -63,39 +63,63 @@ function inCodeBlock(editor: Editor, pos: number): boolean {
     return false;
 }
 
-/**
- * Wraps the `occurrence`th match of `phrase`, in text outside existing
- * links and code (marks and code blocks), with an internal link to the
- * item (rule 9: its ID, never an address). Matches are whole words only,
- * counted with a locale-independent fold. Phrases split across formatting
- * marks are not matched (same limit as Teme SEO's own counter). Says why
- * nothing changed: 'missing' when the phrase isn't there at all, 'fewer' when
- * it is but has fewer matches than `occurrence` (issue 1144).
- */
-export function applyLink(
-    editor: Editor,
-    phrase: string,
-    itemId: string,
-    occurrence: number,
-): 'linked' | 'missing' | 'fewer' {
-    const wanted = fold(phrase);
-    let seen = 0;
-    let found: { from: number; to: number } | null = null;
+/** One match of a phrase, and whether it stands in the sentence asked for. */
+type Match = { from: number; to: number; inContext: boolean };
 
-    if (wanted === '' || occurrence < 1) {
-        return 'missing';
+/**
+ * A block's text with one character for each of its positions, so an index
+ * in it is an offset in the block; every kind of space reads as a plain one.
+ */
+function blockText(block: ProseNode): string {
+    return block
+        .textBetween(0, block.content.size, undefined, ' ')
+        .replace(/\s/g, ' ');
+}
+
+/** Whether the match at `at`, in the block's own offsets, lies inside the context. */
+function insideContext(
+    block: ProseNode,
+    at: number,
+    length: number,
+    context: string,
+): boolean {
+    const text = blockText(block);
+    const folded = fold(text);
+    const wanted = fold(context.replace(/\s/g, ' ').trim());
+    const start = fold(text.slice(0, at)).length;
+    const end = fold(text.slice(0, at + length)).length;
+
+    for (
+        let found = folded.indexOf(wanted);
+        found !== -1 && found <= start;
+        found = folded.indexOf(wanted, found + 1)
+    ) {
+        if (found + wanted.length >= end) {
+            return true;
+        }
     }
 
-    editor.state.doc.descendants((node: ProseNode, pos: number) => {
+    return false;
+}
+
+/** Every whole-word match of the phrase outside links and code, in order. */
+function matches(
+    editor: Editor,
+    phrase: string,
+    context: string | null,
+): Match[] {
+    const wanted = fold(phrase);
+    const found: Match[] = [];
+
+    editor.state.doc.descendants((node, pos, parent) => {
         if (
-            found !== null ||
             !node.isText ||
             node.marks.some((mark) =>
                 ['link', 'code'].includes(mark.type.name),
             ) ||
             inCodeBlock(editor, pos)
         ) {
-            return found === null;
+            return true;
         }
 
         const original = node.text ?? '';
@@ -110,26 +134,78 @@ export function applyLink(
                 continue;
             }
 
-            if (++seen === occurrence) {
-                const from = pos + originalIndex(original, at);
-                const to = pos + originalIndex(original, at + wanted.length);
-                found = { from, to };
+            const from = pos + originalIndex(original, at);
+            const to = pos + originalIndex(original, at + wanted.length);
 
-                return false;
-            }
+            found.push({
+                from,
+                to,
+                inContext:
+                    context === null ||
+                    (parent !== null &&
+                        insideContext(
+                            parent,
+                            from - editor.state.doc.resolve(pos).start(),
+                            to - from,
+                            context,
+                        )),
+            });
         }
 
         return true;
     });
 
-    if (found === null) {
-        return seen === 0 ? 'missing' : 'fewer';
+    return found;
+}
+
+/**
+ * Wraps the `occurrence`th match of `phrase`, in text outside existing
+ * links and code (marks and code blocks), with an internal link to the
+ * item (rule 9: its ID, never an address). Matches are whole words only,
+ * counted with a locale-independent fold. Phrases split across formatting
+ * marks are not matched (same limit as Teme SEO's own counter).
+ *
+ * With the sentence the plugin meant, a match that unsaved typing moved is
+ * still found: the nth match is taken only inside that sentence, else the
+ * one match that is (issue 540).
+ *
+ * Says why nothing changed: 'missing' when the phrase isn't there at all,
+ * 'fewer' when it is but has fewer matches than `occurrence` (issue 1144),
+ * 'moved' when no single match stands in the sentence any more.
+ */
+export function applyLink(
+    editor: Editor,
+    phrase: string,
+    itemId: string,
+    occurrence: number,
+    context: string | null = null,
+): 'linked' | 'missing' | 'fewer' | 'moved' {
+    if (phrase === '' || occurrence < 1) {
+        return 'missing';
+    }
+
+    const all = matches(editor, phrase, context);
+    const inside = all.filter((match) => match.inContext);
+    const nth = all[occurrence - 1];
+    const found =
+        nth?.inContext === true
+            ? nth
+            : context !== null && inside.length === 1
+              ? inside[0]
+              : undefined;
+
+    if (found === undefined) {
+        if (all.length === 0) {
+            return 'missing';
+        }
+
+        return context === null ? 'fewer' : 'moved';
     }
 
     // No focus(): the panel already has the editor; focus() fails headless in tests.
     return editor
         .chain()
-        .setTextSelection(found)
+        .setTextSelection({ from: found.from, to: found.to })
         .setLink({ href: `teme:content/${itemId}` })
         .run()
         ? 'linked'

@@ -187,6 +187,70 @@ function check(name, ok) {
     editor.destroy();
 }
 
+// #540: with its sentence, a match that unsaved typing moved is still the one linked
+{
+    const moved = (...texts) =>
+        editorWith(
+            texts.map((text) => ({
+                type: 'paragraph',
+                content: [{ type: 'text', text }],
+            })),
+        );
+    const linkedIn = (editor) => {
+        let where = null;
+
+        editor.state.doc.descendants((node, _pos, parent) => {
+            if (node.isText && node.marks.some((m) => m.type.name === 'link')) {
+                where = parent.textContent;
+            }
+        });
+
+        return where;
+    };
+    const sentence = 'Feed your roses in spring.';
+
+    const shifted = moved('New roses here.', `First. ${sentence} Last.`);
+    check(
+        '#540 links the match in its sentence after an earlier match was typed',
+        applyLink(shifted, 'roses', itemId, 1, sentence) === 'linked' &&
+            linkedIn(shifted) === `First. ${sentence} Last.`,
+    );
+    shifted.destroy();
+
+    const gone = moved('Prune your roses in winter.');
+    check(
+        '#540 changes nothing when the sentence is gone',
+        applyLink(gone, 'roses', itemId, 1, sentence) === 'moved' &&
+            linkedIn(gone) === null,
+    );
+    gone.destroy();
+
+    const twice = moved('Roses love roses.');
+    check(
+        '#540 the count still picks between two matches in one sentence',
+        applyLink(twice, 'roses', itemId, 2, 'Roses love roses.') ===
+            'linked' && linkedText(twice) === 'roses',
+    );
+    twice.destroy();
+
+    const formatted = editorWith([
+        {
+            type: 'paragraph',
+            content: [
+                { type: 'text', text: 'Feed ' },
+                { type: 'text', text: 'your', marks: [{ type: 'bold' }] },
+                { type: 'hardBreak' },
+                { type: 'text', text: 'roses in spring.' },
+            ],
+        },
+    ]);
+    check(
+        '#540 reads the sentence across bold words and line breaks',
+        applyLink(formatted, 'roses', itemId, 1, sentence) === 'linked',
+    );
+    formatted.destroy();
+}
+
 if (failed > 0) {
     console.error(`${failed} failed`);
     process.exit(1);

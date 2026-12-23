@@ -39,7 +39,7 @@ final readonly class ThemeScaffold
     public function refusal(string $code, string $parent): ?string
     {
         return match (true) {
-            preg_match(self::CODE, $code) !== 1 => __('A theme’s code is two to forty lowercase letters, digits and hyphens, starting with a letter or a digit.'),
+            preg_match(self::CODE, $code) !== 1 => __('A theme’s code is two to forty lowercase letters, digits and single hyphens, starting and ending with a letter or a digit.'),
             $this->themes->find($code) !== null => __('A theme with the code “:code” is already installed.', ['code' => $code]),
             $this->files->exists($parent.'/'.$code) => __('The folder :folder already exists.', ['folder' => $parent.'/'.$code]),
             ! $this->files->isDirectory($this->starter()) => __('The blank starter theme is not in this install (docs/examples/themes/blank). Run this from a checkout of Teme.'),
