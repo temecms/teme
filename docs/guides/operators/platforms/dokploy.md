@@ -58,7 +58,7 @@ Dokploy keeps the service's environment as one text, so to change `TEME_IMAGE` t
 
 ## Updating from the admin
 
-**Tools › Updates › Update to …** asks for the update. The updater sets `TEME_IMAGE` on this service, only that line.
+**Tools › Updates › Update now** asks for the update. The updater sets `TEME_IMAGE` on this service, only that line.
 
 It also brings the template's newest compose file when the service's file is an older one. The template repository publishes [`compose-hashes.json`](https://github.com/temecms/temecms-for-dokploy/blob/main/compose-hashes.json), listing every compose file it has released. The updater replaces the service's file, in the same step, only when its hash is in that list. A file edited on the server stops the update before anything changes, and Tools › Updates says to paste the new template first. So does a list the updater can't read. A service that reads its compose file from Git keeps it: Dokploy's own Pull brings the new one. To read the list from somewhere else, set `TEME_DOKPLOY_COMPOSE_HASHES_URL` to its `https://` address.
 

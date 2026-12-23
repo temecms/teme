@@ -84,6 +84,40 @@ final class ReleaseNotes
         }
     }
 
+    /**
+     * What these releases bring, in the changelog's own words: the bold start
+     * of each line under Added, in the order given, or of those under Fixed
+     * when nothing was added.
+     *
+     * @param  list<string>  $notes  each release's notes, newest first
+     *
+     * @return list<string>
+     */
+    public static function headlines(array $notes, int $most = 5): array
+    {
+        foreach (['Added', 'Fixed'] as $wanted) {
+            $found = [];
+
+            foreach ($notes as $markdown) {
+                $heading = '';
+
+                foreach (preg_split('/\R/', $markdown) ?: [] as $line) {
+                    if (preg_match('/^#{2,3}\s+(.*)$/', trim($line), $title) === 1) {
+                        $heading = $title[1];
+                    } elseif (str_starts_with($heading, $wanted) && preg_match('/^[-*]\s+\*\*(.+?)\*\*/', trim($line), $bold) === 1) {
+                        $found[] = rtrim(self::plain($bold[1]), '.,:;');
+                    }
+                }
+            }
+
+            if ($found !== []) {
+                return array_slice(array_values(array_unique($found)), 0, $most);
+            }
+        }
+
+        return [];
+    }
+
     /** The text with bold, italic marks and backticks removed and links reduced to their text. */
     private static function plain(string $text): string
     {

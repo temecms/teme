@@ -698,7 +698,7 @@ it('refuses before touching the platform', function (string $case, string $sente
     expect($row->status)->toBe('failed')->and($row->error)->toBe($sentence)->and($this->platform->calls)->toBe([]);
 })->with([
     ['GitHub no longer lists it', 'GitHub no longer lists Teme 0.1.0-rc.15, so nothing was changed.'],
-    ['GitHub now marks it for maintenance', 'Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see How to update.'],
+    ['GitHub now marks it for maintenance', 'Teme 0.1.0-rc.15 needs maintenance mode while it deploys, so this update is done by hand: see Technical details.'],
     ['another version runs', 'This site runs Teme 0.1.0-rc.13 now, not 0.1.0-rc.14. Request the update again.'],
 ]);
 
@@ -720,7 +720,7 @@ it('ends a request failed, saying how to update by hand, when no platform is set
     ($this->tick)();
 
     expect(($this->row)()->status)->toBe('failed')
-        ->and(($this->row)()->error)->toBe('No platform is set up for the updater. Update by hand: see Tools › Updates, How to update.');
+        ->and(($this->row)()->error)->toBe('No platform is set up for the updater. Update by hand: see Tools › Updates, Technical details.');
 });
 
 it('refuses before anything moves when an image setting isn’t on the old image', function (string $case, string $sentence): void {
@@ -767,7 +767,7 @@ it('re-checks every rule at begin, for a roll back too', function (string $case,
     expect(($this->row)()->status)->toBe('failed')->and(($this->row)()->error)->toBe($sentence)->and($this->platform->calls)->toBe([]);
 })->with([
     ['it is no longer the previous release', 'Teme 0.1.0-rc.13 isn’t the release this site ran before, so it can’t be rolled back to.'],
-    ['a maintenance migration ran since', 'A migration since Teme 0.1.0-rc.13 can’t run beside it, so rolling back needs a restore: see How to update.'],
+    ['a maintenance migration ran since', 'A migration since Teme 0.1.0-rc.13 can’t run beside it, so rolling back needs a restore: see Technical details.'],
 ]);
 
 it('keeps an update done when the updater can’t be asked to restart', function (string $case): void {

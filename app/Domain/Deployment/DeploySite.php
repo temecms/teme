@@ -130,9 +130,12 @@ final readonly class DeploySite
         }
 
         if ($errors > 0) {
+            // The history and Tools › Updates show this sentence alone, so it names the first error (issue 1339).
+            $first = array_find($shown, fn (DoctorResult $result): bool => $result->finding->severity === Severity::Error)?->finding;
+            $why = trim(($first->message ?? '').' '.($first->fix ?? ''));
             $report->step('preflight', 'failed')->end(DeployOutcome::Refused, $errors === 1
-                ? 'Nothing was changed: the doctor found 1 error. Fix it, then run php artisan teme:deploy again.'
-                : "Nothing was changed: the doctor found {$errors} errors. Fix them, then run php artisan teme:deploy again.");
+                ? "Nothing was changed: the doctor found 1 error. {$why} Then run php artisan teme:deploy again."
+                : "Nothing was changed: the doctor found {$errors} errors. The first: {$why} Fix them all, then run php artisan teme:deploy again.");
 
             return false;
         }

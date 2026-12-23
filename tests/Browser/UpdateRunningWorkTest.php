@@ -54,15 +54,13 @@ beforeEach(function (): void {
     $this->actingAs($this->admin)->get(route('tools.updates.index'))->assertOk();
 });
 
-it('warns of the work still running before the update is asked for, and points the button at the warning (issue 796)', function (): void {
+it('warns of the work still running before the update is asked for, and ties the button to the warning (issue 796)', function (): void {
     $page = cmSignIn($this->admin)
         ->navigate('/admin/tools/updates')
         ->assertSee('Work is still running')
         ->assertSee('1 import')
         ->assertSee('1 bulk change to many items')
         ->assertSee('An update waits up to 15 minutes for the jobs a worker has in hand, then goes ahead.')
-        ->assertSee('2 kinds of work are still running: see below')
-        ->assertScript("document.querySelector('[data-test=\"update-now\"]').getAttribute('aria-describedby')", 'update-running')
-        ->assertScript("document.querySelector('#update-running a').getAttribute('href')", '#update-running-work');
+        ->assertScript("document.querySelector('[data-test=\"update-now\"]').getAttribute('aria-describedby')", 'update-running-work');
     cmNoAccessibilityIssues($page, 3);
 });

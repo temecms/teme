@@ -75,24 +75,26 @@ it('passes axe in the light and dark schemes, every target 24 pixels or more, in
         'switched back' => ($this->row)('switched_back', ['done', 'done', 'done', 'done', 'done', 'switched-back', 'pending']),
         'failed' => ($this->row)('failed', ['failed', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending']),
     };
+    app(Heartbeats::class)->beat(Heartbeats::UPDATER);
+    $state === 'done' && config(['teme.version' => '0.1.0-rc.15']);
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     ($this->seen)($page, match ($state) {
-        'requested' => 'Update to Teme 0.1.0-rc.15 requested by Ada Admin at',
-        'running' => 'Updating to Teme 0.1.0-rc.15',
-        'done' => 'Updated to Teme 0.1.0-rc.15 at',
-        'switched back' => 'The update to Teme 0.1.0-rc.15 was switched back at',
-        'failed' => 'The update to Teme 0.1.0-rc.15 stopped:',
+        'requested', 'running' => 'Updating to Teme 0.1.0-rc.15',
+        'done' => 'You’re on Teme 0.1.0-rc.15',
+        'switched back' => 'The site went back to Teme 0.1.0-rc.14',
+        'failed' => 'The update to Teme 0.1.0-rc.15 didn’t work',
     });
 
     cmNoAccessibilityIssues($page, 3);
     $screen = cmSmallTargets($page);
 
-    expect($screen['small'])->toBe([])->and($screen['checked'])->toBeGreaterThan(0);
+    // While it runs there is nothing to press.
+    expect($screen['small'])->toBe([])->and($screen['checked'] > 0)->toBe($state !== 'running');
 })->with(['light', 'dark'])->with(['requested', 'running', 'done', 'switched back', 'failed']);
 
-it('shows the wait for a quiet moment under the deploy step while the update is running', function (): void {
+it('says what the update waits for before it starts', function (): void {
     ($this->row)('running', ['pending', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending']);
     DB::table('teme_updates')->update(['steps' => json_encode(array_map(fn (string $step): array => [
         'step' => $step, 'state' => 'pending', 'startedAt' => null, 'finishedAt' => null,
@@ -102,7 +104,7 @@ it('shows the wait for a quiet moment under the deploy step while the update is 
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     ($this->seen)($page, 'Waiting for a backup or a job to finish first.');
-    $page->assertSee('0 of 7 steps');
+    $page->assertDontSee('steps');
 });
 
 it('never scrolls sideways at 375 pixels in the running state', function (): void {
@@ -113,172 +115,157 @@ it('never scrolls sideways at 375 pixels in the running state', function (): voi
     $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
 });
 
-it('asks for the password on the password screen, then carries on by itself', function (): void {
+/** Presses the button, agrees, and gives the password in place when $password. */
+function updAsk(mixed $page, string $button, bool $password = true): void
+{
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="'.$button.'"]\') !== null');
+    $page->click('[data-test="'.$button.'"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-confirm"]\') !== null');
+    $page->click('[data-test="update-confirm"]');
+
+    if ($password) {
+        cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+        $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    }
+}
+
+it('says what will happen, asks for the password in place, then shows one waiting screen', function (): void {
+    app(Heartbeats::class)->beat(Heartbeats::UPDATER);
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Update to 0.1.0-rc.15');
-    $page->click('[data-test="update-now"]');
-    ($this->seen)($page, 'Confirm password');
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    // Back on Tools › Updates, the request is already made: the button is not pressed again.
-    ($this->seen)($page, 'Update to Teme 0.1.0-rc.15 requested by Ada Admin at');
-    ($this->seen)($page, 'The updater starts it within a minute.');
-    $page->assertScript('location.pathname', '/admin/tools/updates');
-    $page->assertScript('sessionStorage.getItem("teme.updates.pending") === null', true);
+    updAsk($page, 'update-now');
+    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
+    $page->assertScript('location.pathname', '/admin/tools/updates')
+        ->assertScript('document.getElementById("app").inert', true)
+        ->assertScript('document.activeElement.tagName', 'H1');
 
     expect(DB::table('teme_updates')->count())->toBe(1);
-});
 
-it('does nothing when the person comes back without the password', function (): void {
-    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Update to 0.1.0-rc.15');
-    $page->click('[data-test="update-now"]');
-    ($this->seen)($page, 'Confirm password');
-    $page->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Update to 0.1.0-rc.15');
-    cmWaitUntil($page, 'sessionStorage.getItem("teme.updates.pending") === null');
-    // The one request the page sends on its own has been answered (with 423),
-    // and the page has had the chance to react to it.
-    cmWaitUntil($page, "performance.getEntriesByType('resource').some((entry) => entry.initiatorType === 'xmlhttprequest' && entry.responseEnd > 0)");
-    cmSettled($page);
-
-    $page->assertScript('location.pathname', '/admin/tools/updates')
-        ->assertScript('document.querySelector(\'[data-test="update-now"]\').disabled', false);
-    expect(DB::table('teme_updates')->count())->toBe(0);
-});
-
-it('rolls back the same way, from the done state', function (): void {
-    ($this->row)('done', array_fill(0, 7, 'done'));
-
-    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Roll back to 0.1.0-rc.13');
-    $page->click('[data-test="update-rollback"]');
-    ($this->seen)($page, 'Confirm password');
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    ($this->seen)($page, 'Roll back to Teme 0.1.0-rc.13 requested by Ada Admin at');
-    $page->assertScript('location.pathname', '/admin/tools/updates');
-
-    expect(DB::table('teme_updates')->where('kind', 'rollback')->count())->toBe(1);
-});
-
-it('goes straight through with a recent password check, one click', function (): void {
-    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Update to 0.1.0-rc.15');
-    $page->click('[data-test="update-now"]');
-    ($this->seen)($page, 'Confirm password');
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    ($this->seen)($page, 'Update to Teme 0.1.0-rc.15 requested by Ada Admin at');
+    // Cancelled, then asked for again: the password is recent now.
     $page->click('[data-test="update-cancel"]');
-    ($this->seen)($page, 'The update was cancelled.');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-now"]\') !== null');
-
-    $page->click('[data-test="update-now"]');
-    ($this->seen)($page, 'Update to Teme 0.1.0-rc.15 requested by Ada Admin at');
-    $page->assertScript('location.pathname', '/admin/tools/updates')
-        ->assertScript('sessionStorage.getItem("teme.updates.pending") === null', true);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-waiting"]\') === null && ! document.getElementById("app").inert');
+    updAsk($page, 'update-now', password: false);
+    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
 
     expect(DB::table('teme_updates')->where('status', 'requested')->count())->toBe(1);
 });
 
-it('cancels the request that waits', function (): void {
-    ($this->row)('requested');
-    app(Heartbeats::class)->beat(Heartbeats::UPDATER);
-
+it('asks for nothing when the person changes their mind', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'Update to Teme 0.1.0-rc.15 requested by Ada Admin at');
-    $page->click('[data-test="update-cancel"]');
-    ($this->seen)($page, 'The update was cancelled.');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-block"]\') === null');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-now"]\') !== null');
+    $page->click('[data-test="update-now"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-confirm"]\') !== null');
+    $page->keys(':focus', 'Escape');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="update-confirm"]\') === null');
+
+    expect(DB::table('teme_updates')->count())->toBe(0);
 });
 
-// How a poll is made to fail: Pest's in-process server cannot drop a connection or answer as the
-// platform's proxy does while the Compose service restarts, so the page's XMLHttpRequest is
-// replaced by a stand-in. The next poll (the one asking for partial props) is answered with a
-// plain-text 404 or fails to connect, and window.__failed counts those; every other request goes
-// to the server as usual.
-beforeEach(function (): void {
-    $this->failNextPoll = fn (string $how): string => str_replace('__HOW__', json_encode($how, JSON_THROW_ON_ERROR), <<<'JS'
+it('goes back the same way, from the done state', function (): void {
+    app(Heartbeats::class)->beat(Heartbeats::UPDATER);
+    ($this->row)('done', array_fill(0, 7, 'done'));
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    updAsk($page, 'update-rollback');
+    ($this->seen)($page, 'Going back to Teme 0.1.0-rc.13');
+
+    expect(DB::table('teme_updates')->where('kind', 'rollback')->count())->toBe(1);
+});
+
+it('stays on the page, saying how to go on, when no updater has looked at the request', function (): void {
+    ($this->row)('requested');
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'No updater has looked for requests yet.');
+    $page->assertScript('document.querySelector(\'[data-test="update-waiting"]\') === null', true)
+        ->click('[data-test="update-cancel"]');
+    ($this->seen)($page, 'The update was cancelled.');
+});
+
+/**
+ * Makes the page's questions meet a site that is away, as Pest's in-process
+ * server never is: 'hangs' never answers until it is given up, 'proxy' is
+ * the server in front with its own 404, 'release' is a new release asking
+ * for its own page. null answers as usual. window.__asked counts them.
+ */
+function updAway(?string $how): string
+{
+    return str_replace('__HOW__', json_encode($how, JSON_THROW_ON_ERROR), <<<'JS'
     (() => {
-        const Real = window.XMLHttpRequest;
-        window.__failed = 0;
-        window.__failNext = __HOW__;
-
-        class StandIn extends Real {
-            setRequestHeader(name, value) {
-                if (name.toLowerCase() === 'x-inertia-partial-data') {
-                    this.isPoll = true;
-                }
-
-                super.setRequestHeader(name, value);
-            }
-
-            send(body) {
-                if (!this.isPoll || window.__failNext === null) {
-                    super.send(body);
-
-                    return;
-                }
-
-                const how = window.__failNext;
-                window.__failNext = null;
-                window.setTimeout(() => {
-                    window.__failed++;
-
-                    if (how === 'network') {
-                        this.dispatchEvent(new ProgressEvent('error'));
-
-                        return;
-                    }
-
-                    Object.defineProperty(this, 'status', { value: 404 });
-                    Object.defineProperty(this, 'responseText', { value: '404 page not found' });
-                    this.getAllResponseHeaders = () => 'content-type: text/plain; charset=utf-8\r\n';
-                    this.dispatchEvent(new ProgressEvent('load'));
-                }, 50);
-            }
-        }
-
-        window.XMLHttpRequest = StandIn;
-
+        window.__real ??= window.fetch;
+        window.__asked = 0;
+        window.fetch = (url, options = {}) => {
+            if (options.headers?.['X-Inertia-Partial-Data'] !== 'update') { return window.__real(url, options); }
+            window.__asked++;
+            const how = __HOW__;
+            if (how === 'proxy') { return Promise.resolve(new Response('404 page not found', { status: 404 })); }
+            if (how === 'release') { return Promise.resolve(new Response('', { status: 409, headers: { 'X-Inertia-Location': location.href } })); }
+            if (how === null) { return window.__real(url, options); }
+            return new Promise((_, no) => options.signal.addEventListener('abort', () => no(options.signal.reason)));
+        };
         return true;
     })()
     JS);
-});
+}
 
-it('keeps its last block and goes on polling when one poll gets a 404 or loses its connection', function (string $how): void {
+/** Waits as cmWaitUntil() does, for several of the screen's own rounds of three seconds and a question's five. */
+function updWaitLong(mixed $page, string $condition): void
+{
+    for ($round = 0; $round < 6 && $page->script("Boolean({$condition})") !== true; $round++) {
+        $page->script("async () => { const until = Date.now() + 4000; while (Date.now() < until && !({$condition})) { await new Promise((next) => setTimeout(next, 100)); } return true; }");
+    }
+
+    expect($page->script("Boolean({$condition})"))->toBeTrue("The page did not satisfy [{$condition}].");
+}
+
+it('goes on asking while the site is away, however it is away, and opens the result once it is back (issue 1337)', function (string $how): void {
     ($this->row)('running', ['done', 'started', 'pending', 'pending', 'pending', 'pending', 'pending']);
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
     ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
-    $page->script(($this->failNextPoll)($how));
-    cmWaitUntil($page, 'window.__failed === 1');
-    // The failed poll says the site is restarting, in place of an error.
-    $page->assertSee('The site is restarting. This page reconnects by itself and carries on from the step it reached.');
-    // Inertia has had the chance to show the answer, if it were going to.
-    cmSettled($page);
+    $page->script(updAway($how));
+    // A question left hanging is given up, so a second one is asked.
+    updWaitLong($page, 'window.__asked >= 2');
+    $page->assertSee('This page opens the result by itself.')
+        ->assertScript('document.querySelector("iframe") === null', true);
 
-    // No box over the admin, and the block as it was.
-    $page->assertScript('document.querySelector("iframe") === null', true)
-        ->assertScript('document.body.innerText.includes("404 page not found")', false)
-        ->assertSee('Updating to Teme 0.1.0-rc.15');
+    config(['teme.version' => '0.1.0-rc.15']);
+    DB::table('teme_updates')->update(['status' => 'done', 'finished_at' => now()]);
+    $page->script(updAway(null));
+    updWaitLong($page, 'document.body.innerText.includes("You’re on Teme 0.1.0-rc.15")');
+    $page->assertScript('document.querySelector(\'[data-test="update-waiting"]\') === null', true);
+})->with(['a question that hangs' => 'hangs', 'the proxy’s own 404' => 'proxy']);
 
-    // The update finishes while the site is away; the next poll that gets through shows it.
-    DB::table('teme_updates')->update([
-        'status' => 'done', 'finished_at' => now(),
-        'steps' => json_encode(array_map(fn (string $step): array => [
-            'step' => $step, 'state' => 'done', 'startedAt' => now()->subMinute()->toIso8601String(),
-            'finishedAt' => now()->toIso8601String(), 'detail' => null, 'asks' => 1, 'runsAfter' => null, 'mark' => null,
-        ], ['deploy', 'web', 'worker', 'worker-long', 'scheduler', 'check', 'updater']), JSON_THROW_ON_ERROR),
-    ]);
-    ($this->seen)($page, 'Updated to Teme 0.1.0-rc.15 at');
-    $page->assertDontSee('The site is restarting.')->assertSee('Teme 0.1.0-rc.15 is running');
-})->with(['a plain-text 404' => 'plain-404', 'a lost connection' => 'network']);
+it('opens the page afresh when another release answers', function (): void {
+    ($this->row)('running', ['done', 'started', 'pending', 'pending', 'pending', 'pending', 'pending']);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
+    $page->script('window.__same = true');
+    $page->script(updAway('release'));
+    // Loaded again: what the script left on the window is gone, and it still waits.
+    updWaitLong($page, 'window.__same === undefined && document.querySelector(\'[data-test="update-waiting"]\') !== null');
+});
+
+it('says so when the site has been away for ten minutes, and asks again when told to', function (): void {
+    ($this->row)('running', ['done', 'started', 'pending', 'pending', 'pending', 'pending', 'pending']);
+
+    $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
+    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
+    $page->script(updAway('proxy'));
+    $page->script('(() => { const now = Date.now; Date.now = () => now() + 11 * 60000; return true; })()');
+    updWaitLong($page, 'document.body.innerText.includes("This is taking longer than usual")');
+    $page->assertSee('Teme goes back to 0.1.0-rc.14 by itself');
+    cmNoAccessibilityIssues($page, 3);
+    $page->click('[data-test="update-try-again"]');
+    ($this->seen)($page, 'Updating to Teme 0.1.0-rc.15');
+});
 
 it('links Settings › Updates where a stopped update says to paste the Dokploy key there (#534)', function (): void {
     ($this->row)('failed', ['failed', 'pending', 'pending', 'pending', 'pending', 'pending', 'pending'], ['error' => 'Teme has no Dokploy API key. Paste one in Settings › Updates.']);
 
     $page = cmSignIn($this->admin)->navigate('/admin/tools/updates');
-    ($this->seen)($page, 'The update to Teme 0.1.0-rc.15 stopped: Teme has no Dokploy API key. Paste one in Settings › Updates.');
+    ($this->seen)($page, 'Teme has no Dokploy API key. Paste one in Settings › Updates.');
 
-    $page->assertScript("document.querySelector('#update-lead a')?.textContent", 'Settings › Updates')
-        ->assertScript("new URL(document.querySelector('#update-lead a').href).pathname", '/admin/settings/updates');
+    $page->assertScript("document.querySelector('[data-test=\"update-why\"] a')?.textContent", 'Settings › Updates')
+        ->assertScript("new URL(document.querySelector('[data-test=\"update-why\"] a').href).pathname", '/admin/settings/updates');
 });

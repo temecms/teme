@@ -288,6 +288,8 @@ export type UpdatesPage = {
         channelSet: boolean;
     };
     newer: UpdateRelease[];
+    /** What the newer releases bring, in the changelog's own words; at most five. */
+    headlines: string[];
     newest: UpdateRelease | null;
     check: {
         enabled: boolean;
