@@ -16,6 +16,7 @@ namespace App\Http\Admin\Contents;
 
 use App\Domain\Contents\Operations\Input\SaveAutosaveInput;
 use App\Domain\Contents\Operations\SaveAutosave;
+use App\Domain\Contents\Queries\PicturesArrived;
 use App\Domain\Contents\Queries\RevisionAuthor;
 use App\Domain\Contents\SaveAutosaveResult;
 use App\Http\Controllers\Controller;
@@ -44,8 +45,11 @@ final class AutosaveController extends Controller
             saveNumber: $numbered ? $number : null,
         ));
 
+        // An import's pictures arriving is no one's change: the editor takes them and goes on (issue 1361).
+        $basedOn = $request->input('based_on_revision_id');
+        $arrived = $result->stale ? PicturesArrived::between($content, is_string($basedOn) ? $basedOn : null, $result->workingRevisionId) : null;
         // A stale save says who changed the article and when (Task 5).
-        $author = $result->stale ? RevisionAuthor::of($result->workingRevisionId) : null;
+        $author = $result->stale && $arrived === null ? RevisionAuthor::of($result->workingRevisionId) : null;
 
         return response()->json([
             'savedAt' => $result->savedAt,
@@ -55,6 +59,7 @@ final class AutosaveController extends Controller
             'links' => $result->links,
             'changedBy' => $author['name'] ?? null,
             'changedAt' => $author['at'] ?? null,
+            'arrived' => $arrived === null ? null : ['cards' => (object) $arrived['cards'], 'fields' => (object) $arrived['fields']],
         ]);
     }
 }

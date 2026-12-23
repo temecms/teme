@@ -40,6 +40,9 @@ use Teme\Contracts\Operations\OperationInput;
 
 final class SaveAutosave extends BaseOperation
 {
+    /** Whether validate() found the article at another revision, so what was sent isn't checked yet. */
+    private bool $behind = false;
+
     protected function authorize(OperationInput $input): void
     {
         /** @var SaveAutosaveInput $input */
@@ -61,6 +64,17 @@ final class SaveAutosave extends BaseOperation
     protected function validate(OperationInput $input): void
     {
         /** @var SaveAutosaveInput $input */
+        // Written on another revision than the article is at now, it is answered as stale and stored nowhere. Checked
+        // first, because an import's arrived pictures would refuse the old site's addresses still in it (issue 1361).
+        $this->behind = $input->basedOnRevisionId !== Content::query()->whereKey($input->contentId)->value('working_revision_id');
+
+        if (! $this->behind) {
+            $this->check($input);
+        }
+    }
+
+    private function check(SaveAutosaveInput $input): void
+    {
         // The person is mid-sentence: a card they have just inserted may not be
         // filled in yet. The checkpoint that makes it a revision checks it all.
         DraftChecks::validate($input->contentId, $input->title, $input->document, $input->fields, $input->terms, allowUnfinishedCards: true);
@@ -89,6 +103,11 @@ final class SaveAutosave extends BaseOperation
             ContentAutosave::query()->where('content_id', $content->id)->where('user_id', (int) $actorId)->delete();
 
             return new SaveAutosaveResult(null, true, $content->working_revision_id, EditorPresence::othersIn($content->id, $actorId));
+        }
+
+        // The article went back to the revision this is based on since validate() read it.
+        if ($this->behind) {
+            $this->check($input);
         }
 
         // What is kept is what a checkpoint will store: the normalised
