@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Plugins\PluginWords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Teme\Contracts\Plugins\Capability;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
 uses(RefreshDatabase::class);
@@ -47,7 +49,7 @@ it('enables a plugin from the console only with --agree, saying first what it as
 
     expect($exit)->toBe(1)
         ->and($output)->toContain('Widened 1.0.0 asks to:')
-        ->toContain('Read your posts and pages, including drafts')
+        ->toContain('Read your posts, pages and other content, including drafts')
         ->toContain('Connect to services outside this site: api.example.com')
         ->toContain('Run it again with --agree to enable it with these.')
         ->and(PluginRecord::query()->count())->toBe(0);
@@ -123,4 +125,17 @@ it('says why a manifest that is not valid JSON can’t be read, when enabling it
     expect($exit)->toBe(1)
         ->and(Artisan::output())->toContain('teme-plugin.json')->toContain('not valid JSON')
         ->not->toContain('No plugin is named');
+});
+
+it('says every capability in words, never by its code (issue 1297)', function (): void {
+    PluginFixtures::use('toolbox');
+    Artisan::call('teme:plugins:enable', ['name' => PluginFixtures::manifest('toolbox')['name']]);
+    $said = Artisan::output();
+
+    expect($said)->toContain('that can be run from the management API')
+        ->and(array_values(array_filter(array_map(trim(...), explode("\n", $said)), fn (string $line): bool => Capability::tryFrom($line) !== null)))->toBe([]);
+
+    foreach (Capability::cases() as $capability) {
+        expect(PluginWords::capability($capability->value))->not->toBe($capability->value);
+    }
 });

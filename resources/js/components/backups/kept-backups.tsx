@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataTable } from '@/components/list/data-table';
@@ -24,7 +25,7 @@ export const RESTORING_ID = 'backup-restoring';
 /** Puts $text on the clipboard, and says so or says to copy it by hand. */
 async function copy(text: string, done: string): Promise<void> {
     try {
-        await navigator.clipboard.writeText(text);
+        await copyText(text);
         toast.success(done);
     } catch {
         toast.error(

@@ -22,7 +22,7 @@ The person's own permissions then apply as in the editor: an author can publish 
 
 ## What it can do
 
-- `create(new NewItem(...), $personId)` makes a draft of a type, with a title, a body, fields, terms, a featured image and a language, and answers its `ItemRef`. The body is a Tiptap document, the same JSON the editor stores; fields are keyed by their handle; terms are listed by taxonomy, as slugs or names. A name that is not yet a term is created under the person's rights; for creating, renaming or removing terms of a taxonomy your plugin brought, use [Creating terms from a plugin](terms.md) instead.
+- `create(new NewItem(...), $personId)` makes a draft of a type, with a title, a body, fields, terms, a featured image and a language, and answers its `ItemRef`. The body is a Tiptap document, the same JSON the editor stores; fields are keyed by their handle; terms are listed by taxonomy, as slugs or names. A name that is not yet a term is created under the person's rights; for creating, renaming or removing terms of a taxonomy your plugin brought, use [Creating terms from a plugin](terms.md) instead. `change()` replaces the terms of the taxonomies you name and leaves every other taxonomy's; an empty list clears one.
 - `change($item, new ItemChanges(...), $personId)` saves a new revision of the item's draft; each part left null stays as it is.
 - `publish($item, $personId)` publishes the item's latest revision now.
 - `unpublish($item, $personId)` takes a published item off the site, back to a draft, with its revisions kept. Only a published item can be; anything else is refused. From the next release.
@@ -53,7 +53,7 @@ Each value is checked against its field as a person's save is, and one that does
 
 ## When a write is refused
 
-Every refusal is a `WriteRefused` exception, with a message that says why: no person, the wrong person, a permission the person lacks, an item that doesn't exist, a field the type doesn't have, or a value that fails the type's checks. Nothing is written when one is thrown. Catch it where you can tell the person, and let it fail a job otherwise, so the run is marked failed with that message.
+Every refusal is a `WriteRefused` exception, with a message that says why: no person, the wrong person, a permission the person lacks, an item that doesn't exist, a field the type doesn't have, or a value that fails the type's checks. When it is about one value, its `key` names it: `slug`, `title`, `terms.category`, or `fields.seo_title` by the field's handle. So a plugin can try another address when `slug` is refused, and stop for anything else. Nothing is written when one is thrown. Catch it where you can tell the person, and let it fail a job otherwise, so the run is marked failed with that message.
 
 ## Bodies written as HTML
 

@@ -115,6 +115,19 @@ final class Paths
     }
 
     /**
+     * The current address of each of these targets that has one, by its ID, in one query.
+     *
+     * @param  list<string>  $ids
+     *
+     * @return array<string, string>
+     */
+    public static function currentOf(string $type, array $ids): array
+    {
+        return $ids === [] ? [] : DB::table('paths')->where('target_type', $type)->whereIn('target_id', $ids)->where('is_current', true)
+            ->pluck('path', 'target_id')->map(strval(...))->all();
+    }
+
+    /**
      * The account a target names: its ID when the target is an account's
      * and the ID is written as the users table holds one, or null for any
      * other kind, a kind a later release adds among them, or any other ID.

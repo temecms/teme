@@ -16,6 +16,7 @@ namespace App\Domain\Hooks;
 
 use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\AddressSettings;
+use App\Domain\Addresses\Paths;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Visibility;
@@ -47,6 +48,37 @@ final class Payloads
     }
 
     /**
+     * Returns each item as item() does, by its ID, with the addresses and
+     * published revisions of all of them read together, so a longer list
+     * makes no more queries (issue 1308).
+     *
+     * @param  iterable<Content>  $contents
+     *
+     * @return array<string, ItemRef>
+     */
+    public static function items(iterable $contents): array
+    {
+        $contents = collect($contents);
+        $paths = Paths::currentOf('content', $contents->map(fn (Content $content): string => (string) $content->id)->values()->all());
+        $revisions = ContentRevision::query()
+            ->whereKey($contents->filter(fn (Content $content): bool => isset($paths[(string) $content->id]))->pluck('published_revision_id')->filter()->all())
+            ->get(['id', 'title', 'fields'])->keyBy(fn (ContentRevision $revision): string => (string) $revision->id);
+        $items = [];
+
+        foreach ($contents as $content) {
+            $path = $paths[(string) $content->id] ?? null;
+            $items[(string) $content->id] = self::made(
+                $content,
+                $path === null ? null : Addresses::absolute($path, (string) $content->type),
+                self::readRevision($revisions->get((string) $content->published_revision_id)),
+                false,
+            );
+        }
+
+        return $items;
+    }
+
+    /**
      * Returns the item as hooks tell of it for a live reference: the same
      * fields as item(), with the published revision's title, never a saved,
      * unpublished draft's (issue 847). It makes no query item() does not.
@@ -65,6 +97,15 @@ final class Payloads
     {
         $url = Addresses::urlFor($content);
         $revision = $live || $url !== null ? self::publishedRevision($content) : ['title' => null, 'fields' => []];
+
+        return self::made($content, $url, $revision, $live);
+    }
+
+    /**
+     * @param  array{title: ?string, fields: array<string, mixed>}  $revision
+     */
+    private static function made(Content $content, ?string $url, array $revision, bool $live): ItemRef
+    {
         $title = $live && $revision['title'] !== null ? $revision['title'] : (string) $content->title;
 
         return new ItemRef(
@@ -92,7 +133,14 @@ final class Payloads
             return ['title' => null, 'fields' => []];
         }
 
-        $revision = ContentRevision::query()->whereKey($content->published_revision_id)->first(['title', 'fields']);
+        return self::readRevision(ContentRevision::query()->whereKey($content->published_revision_id)->first(['title', 'fields']));
+    }
+
+    /**
+     * @return array{title: ?string, fields: array<string, mixed>}
+     */
+    private static function readRevision(?ContentRevision $revision): array
+    {
         $fields = $revision?->getAttribute('fields');
 
         return [

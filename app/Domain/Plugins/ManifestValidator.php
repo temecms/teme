@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins;
 
+use App\Domain\Ai\Plugins\DeclaredAiTask;
+use App\Domain\Ai\Plugins\PluginAiTasks;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Hooks\Reference\HookCatalogue;
 use App\Domain\Import\PluginData\WordPressNames;
@@ -35,11 +37,13 @@ use Composer\Autoload\ClassLoader;
 use Composer\Semver\VersionParser;
 use ReflectionClass;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\HookContract;
 use Teme\Contracts\Hooks\HookSender;
+use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
@@ -51,6 +55,7 @@ use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
+use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Taxonomy\TermWriter;
 use UnexpectedValueException;
 
@@ -499,6 +504,12 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for PluginActions, but the plugin doesn’t ask for plugins.ask.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteMeaning::class) && ! in_array(Capability::MeaningRead->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for SiteMeaning, but the plugin doesn’t ask for meaning.read.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(OutboundDownloads::class) && ! in_array(Capability::Http->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for OutboundDownloads, but the plugin doesn’t ask for http.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(PluginSecretStore::class) && ! array_any((array) ($read->contributes()['settings'] ?? []), fn (mixed $setting): bool => is_array($setting) && ($setting['type'] ?? null) === 'secret')) {
+                $errors[] = __(':class asks for PluginSecretStore, but the plugin declares no secret setting.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(SiteAiRuns::class) && (! in_array(Capability::Ai->value, $read->capabilities(), true) || ! array_any(PluginAiTasks::of($read), fn (DeclaredAiTask $task): bool => $task->runs()))) {
+                $errors[] = __(':class asks for SiteAiRuns, but the plugin declares no AI task that uses tools.', ['class' => $class]);
             }
         }
 

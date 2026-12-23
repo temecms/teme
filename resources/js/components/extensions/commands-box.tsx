@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import type { ExtensionCommands } from '@/types';
 function Command({ label, command }: { label: string; command: string }) {
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(command);
+            await copyText(command);
             toast.success(__('Copied the command.'));
         } catch {
             toast.error(

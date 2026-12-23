@@ -362,3 +362,41 @@ it('writes nothing when an item into review is refused', function (): void {
         ->toThrow(WriteRefused::class)
         ->and(($this->counts)())->toBe($before);
 });
+
+it('changes only the taxonomies it names, and clears one given an empty list (issue 1305)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $news = taxonomyTerm('category', 'News');
+    $boats = taxonomyTerm('category', 'Boats');
+    $tides = taxonomyTerm('tag', 'Tides');
+    $writer = ($this->door)();
+    $terms = fn (string $id): array => Content::query()->findOrFail($id)->workingRevision->terms;
+    $item = $writer->create(new NewItem('post', 'Harbour', ['type' => 'doc', 'content' => []], terms: ['category' => ['news'], 'tag' => ['tides']]), (string) $editor->id);
+
+    $writer->change($item, new ItemChanges(terms: ['category' => ['boats']]), (string) $editor->id);
+    expect($terms($item->id))->toEqualCanonicalizing([(string) $boats->id, (string) $tides->id]);
+
+    $writer->change($item, new ItemChanges(terms: []), (string) $editor->id);
+    expect($terms($item->id))->toEqualCanonicalizing([(string) $boats->id, (string) $tides->id]);
+
+    $writer->change($item, new ItemChanges(terms: ['tag' => []]), (string) $editor->id);
+    expect($terms($item->id))->toBe([(string) $boats->id])->not->toContain((string) $news->id);
+});
+
+it('names the value a refusal is about, a field by its handle (issue 1298)', function (Closure $write, string $key): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $this->actingAs($editor);
+    $writer = ($this->door)();
+    $writer->create(new NewItem('post', 'Taken', ['type' => 'doc', 'content' => []], slug: 'taken'), (string) $editor->id);
+
+    try {
+        $write($writer, (string) $editor->id);
+        $this->fail('Nothing was refused.');
+    } catch (WriteRefused $refused) {
+        expect($refused->key)->toBe($key)->and($refused->reason)->toBe($refused->getMessage())->not->toBe('');
+    }
+})->with([
+    'an address already used' => [fn ($writer, string $id) => $writer->create(new NewItem('post', 'Other', ['type' => 'doc', 'content' => []], slug: 'taken'), $id), 'slug'],
+    'a title too long' => [fn ($writer, string $id) => $writer->create(new NewItem('post', str_repeat('a', 600), ['type' => 'doc', 'content' => []]), $id), 'title'],
+    'a field’s value' => [fn ($writer, string $id) => $writer->create(new NewItem('post', 'Other', ['type' => 'doc', 'content' => []], fields: ['seo_title' => ['not', 'text']]), $id), 'fields.seo_title'],
+]);

@@ -16,6 +16,7 @@ namespace App\Domain\Plugins\Seams;
 
 use Teme\Contracts\Accounts\ConnectedAccounts;
 use Teme\Contracts\Ai\SiteAi;
+use Teme\Contracts\Ai\SiteAiRuns;
 use Teme\Contracts\Ai\SiteEmbeddings;
 use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentReader;
@@ -30,6 +31,7 @@ use Teme\Contracts\Directory\VerifiedDirectory;
 use Teme\Contracts\Fediverse\FediverseFollowers;
 use Teme\Contracts\Fediverse\FediverseSender;
 use Teme\Contracts\Hooks\HookSender;
+use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Insertions\InlineScripts;
 use Teme\Contracts\Insertions\InsertionsChanged;
@@ -44,6 +46,7 @@ use Teme\Contracts\Redirects\RedirectWriter;
 use Teme\Contracts\Security\GateRules;
 use Teme\Contracts\Security\SecurityLines;
 use Teme\Contracts\Security\SecurityReader;
+use Teme\Contracts\Settings\PluginSecretStore;
 use Teme\Contracts\Settings\PluginSettingsWriter;
 use Teme\Contracts\Settings\SecretReader;
 use Teme\Contracts\Settings\SettingsReader;
@@ -55,7 +58,7 @@ use Teme\Contracts\Taxonomy\TermWriter;
 interface PluginServices
 {
     /** The contracts a plugin's constructor may ask for, in the first release. */
-    public const array OFFERED = [SettingsReader::class, SecretReader::class, ContentWriter::class, MediaWriter::class, OutboundHttp::class, Jobs::class, InsertionsChanged::class, FediverseFollowers::class, FediverseSender::class, SiteInfo::class, PluginSettingsWriter::class, InlineScripts::class, ContentReader::class, PeopleReader::class, SiteAi::class, HookSender::class, Notices::class, HtmlToDocument::class, VerifiedDirectory::class, Submissions::class, CardsChanged::class, RedirectWriter::class, TermWriter::class, SecurityLines::class, ItemCardReader::class, GateRules::class, WebsiteSuggestions::class, QueueCounter::class, ItemBodyReader::class, ItemLinksReader::class, SitemapPartsReader::class, RequestMemo::class, SiteEmbeddings::class, SiteMeaning::class, PluginActions::class, SecurityReader::class, ConnectedAccounts::class];
+    public const array OFFERED = [SettingsReader::class, SecretReader::class, ContentWriter::class, MediaWriter::class, OutboundHttp::class, Jobs::class, InsertionsChanged::class, FediverseFollowers::class, FediverseSender::class, SiteInfo::class, PluginSettingsWriter::class, InlineScripts::class, ContentReader::class, PeopleReader::class, SiteAi::class, HookSender::class, Notices::class, HtmlToDocument::class, VerifiedDirectory::class, Submissions::class, CardsChanged::class, RedirectWriter::class, TermWriter::class, SecurityLines::class, ItemCardReader::class, GateRules::class, WebsiteSuggestions::class, QueueCounter::class, ItemBodyReader::class, ItemLinksReader::class, SitemapPartsReader::class, RequestMemo::class, SiteEmbeddings::class, SiteMeaning::class, PluginActions::class, SecurityReader::class, ConnectedAccounts::class, PluginSecretStore::class, OutboundDownloads::class, SiteAiRuns::class];
 
     /**
      * What this plugin's constructor may be given, by interface.

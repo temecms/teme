@@ -45,7 +45,7 @@ Next: [Feeds and the site](feeds-and-site.md), and the generated [contracts refe
 
 ## Downloading a large file
 
-A plugin with `http` that keeps a large file, such as a country database of several megabytes served through a redirect to a storage host, can use two more calls beside the ones above. They are offered as their own door, `OutboundDownloads`, to a plugin that asks for `http` and only inside a long job. Outside one, a download is refused:
+A plugin with `http` that keeps a large file, such as a country database of several megabytes served through a redirect to a storage host, can use two more calls beside the ones above. They are their own door, `OutboundDownloads`, which the constructor of a plugin granted `http` may ask for. A download works only inside a long job; outside one it is refused:
 
 - `head($url)` asks for an address's headers with no body, for a freshness check such as its size or last change.
 - `download($url)` streams the answer into a file in the plugin's own private folder and returns an `HttpDownload`, with the file's `path`, its `bytes`, the final `status` and its `contentType`.

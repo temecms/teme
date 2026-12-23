@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -132,19 +133,17 @@ export function StaleDialog({
                         type="button"
                         variant="outline"
                         onClick={() => {
-                            void navigator.clipboard
-                                .writeText(
-                                    `${title}\n\n${documentText(document)}`,
-                                )
-                                .then(
-                                    () => setCopied(true),
-                                    () =>
-                                        setProblem(
-                                            __(
-                                                'The browser would not copy. Select the text and copy it yourself.',
-                                            ),
+                            void copyText(
+                                `${title}\n\n${documentText(document)}`,
+                            ).then(
+                                () => setCopied(true),
+                                () =>
+                                    setProblem(
+                                        __(
+                                            'The browser would not copy. Select the text and copy it yourself.',
                                         ),
-                                );
+                                    ),
+                            );
                         }}
                     >
                         {copied ? __('Copied') : __('Copy my text')}

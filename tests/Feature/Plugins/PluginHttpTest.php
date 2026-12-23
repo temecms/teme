@@ -165,3 +165,13 @@ it('sends a body of exactly 1 MB, as JSON', function (): void {
         && $sent->hasHeader('Content-Type', 'application/json')
         && $sent->data() === $json);
 });
+
+it('names Teme as the client, unless the plugin names itself (issue 1295)', function (): void {
+    Http::fake(['https://api.example.com/*' => Http::response('ok')]);
+
+    apiDoor()->get('https://api.example.com/a');
+    apiDoor()->get('https://api.example.com/b', ['user-agent' => 'Harbour/1.0']);
+
+    Http::assertSent(fn (Request $sent): bool => str_ends_with($sent->url(), '/a') && $sent->header('User-Agent') === [PluginHttp::USER_AGENT]);
+    Http::assertSent(fn (Request $sent): bool => str_ends_with($sent->url(), '/b') && $sent->header('User-Agent') === ['Harbour/1.0']);
+});

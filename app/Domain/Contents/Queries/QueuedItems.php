@@ -82,10 +82,11 @@ final readonly class QueuedItems
         $more = $rows->count() > $query->limit;
         $page = $rows->take($query->limit)->values();
         $last = $page->last();
+        $items = Payloads::items($page);
 
         return new QueuePage(
             $page->map(fn (Content $item): QueuedItem => new QueuedItem(
-                Payloads::item($item),
+                $items[(string) $item->id],
                 $item->scheduled_for === null ? null : Payloads::date(CarbonImmutable::parse($item->scheduled_for)),
             ))->all(),
             $more && $last instanceof Content ? self::cursorAfter($last, $bySchedule) : null,
