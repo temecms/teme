@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.8.2] — 2026-12-23
+
+The same pages, the same panels, on every screen of the admin.
+
+### Added
+
+- **Page numbers on every list.** The inbox, and Jobs, Redirects, Not found and AI activity under Tools, now say how many there are and go to any page, as Posts and Comments do (#1070).
+- **Media has page numbers in its list, and Load more with a count in its grid,** so you can see how many files there are. The picture picker follows the grid (#1350).
+
+### Changed
+
+- **Every side panel is the same panel.** Only its middle scrolls, a long word wraps, and its buttons stay in view with the main one last. Comments, redirects, connected accounts, site code, fields, AI activity, site status and the panels for adding a plugin or theme are among those that moved (#1349).
+- **Closing a panel with unsaved changes asks first,** where its buttons are (#1349).
+
 ## [2.8.1] — 2026-12-23
 
 A simpler Updates page, that doesn't stand still.
