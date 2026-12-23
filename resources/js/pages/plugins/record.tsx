@@ -8,7 +8,7 @@ import {
     usePage,
 } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { FormPanel } from '@/components/patterns/form-page';
@@ -26,6 +26,7 @@ import {
     PeriodMenu,
     usePeriodChange,
 } from '@/components/plugins/area/period-menu';
+import { HostNotice } from '@/components/plugins/area/host-notice';
 import { RecordView } from '@/components/plugins/area/record-view';
 import { Button } from '@/components/ui/button';
 import {
@@ -469,19 +470,31 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                                         }
                                     >
                                         {visible.map((field) => (
-                                            <AreaFieldInput
-                                                key={field.key}
-                                                field={field}
-                                                value={values[field.key]}
-                                                onChange={(next) =>
-                                                    setValues((now) => ({
-                                                        ...now,
-                                                        [field.key]: next,
-                                                    }))
-                                                }
-                                                errors={errors}
-                                                path={`values.${field.key}`}
-                                            />
+                                            <Fragment key={field.key}>
+                                                <AreaFieldInput
+                                                    field={field}
+                                                    value={values[field.key]}
+                                                    onChange={(next) =>
+                                                        setValues((now) => ({
+                                                            ...now,
+                                                            [field.key]: next,
+                                                        }))
+                                                    }
+                                                    errors={errors}
+                                                    path={`values.${field.key}`}
+                                                />
+                                                <HostNotice
+                                                    plugin={plugin}
+                                                    waiting={
+                                                        props.hosts.waiting[
+                                                            field.key
+                                                        ]
+                                                    }
+                                                    manager={
+                                                        props.hosts.manager
+                                                    }
+                                                />
+                                            </Fragment>
                                         ))}
                                     </FormPanel>
                                 </div>

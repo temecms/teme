@@ -81,6 +81,8 @@ The outbound door reaches only the hosts listed under `hosts` in the manifest. W
 
 An update that takes hosts from another setting waits until someone agrees again.
 
+When the address belongs to a record in your own area, such as one webhook of many, name the record's field instead: see [Hosts from a record](admin-area.md#hosts-from-a-record).
+
 ## Hear when they change
 
 To act when someone saves your settings, list `SettingsChanged` under `hooks` in the manifest and subscribe to it in `register()`. It needs no capability. It carries the group's key, the keys that changed (never their values) and who saved them, and it arrives after the save commits. Check the group's key first: you hear every group's saves.

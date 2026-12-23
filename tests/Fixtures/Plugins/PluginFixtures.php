@@ -130,6 +130,25 @@ final class PluginFixtures
     }
 
     /**
+     * What placard's manifest needs to send each ad's figures to an address
+     * typed into the ad, on a host someone agrees to (issue 469).
+     *
+     * @return array<string, mixed>
+     */
+    public static function reportingPlacard(): array
+    {
+        $manifest = self::manifest('placard');
+        $manifest['contributes']['area']['records'][0]['sections'][0]['fields'][] = ['key' => 'report_url', 'type' => 'url', 'label' => 'Report address', 'visibleWhen' => ['location' => 'between_items']];
+
+        return [
+            'capabilities' => [...$manifest['capabilities'], 'http'],
+            'hosts' => ['api.example.com'],
+            'hostsFrom' => ['ad.report_url'],
+            'contributes' => $manifest['contributes'],
+        ];
+    }
+
+    /**
      * The fixture plugin's composer.json, decoded.
      *
      * @return array<string, mixed>

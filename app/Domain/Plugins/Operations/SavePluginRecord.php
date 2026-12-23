@@ -23,8 +23,11 @@ use App\Domain\Plugins\Area\AreaReads;
 use App\Domain\Plugins\Area\AreaSecrets;
 use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Plugins\Area\CodeScripts;
+use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Operations\Concerns\WritesPluginArea;
 use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
+use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\RecordHosts;
 use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Admin\PluginArea;
@@ -70,7 +73,7 @@ final class SavePluginRecord extends BaseOperation
     }
 
     /**
-     * @return array{id: string, changed: bool, generated: array<string, string>}
+     * @return array{id: string, changed: bool, generated: array<string, string>, waiting: list<string>}
      */
     protected function perform(OperationInput $input): array
     {
@@ -123,7 +126,30 @@ final class SavePluginRecord extends BaseOperation
 
         $generated = AreaSecrets::apply($plugin->code, $input->record, $saved->id, $actions, $lengths, $input->actorId);
 
-        return ['id' => $saved->id, 'changed' => $saved->changed || $actions !== [], 'generated' => $generated];
+        return ['id' => $saved->id, 'changed' => $saved->changed || $actions !== [], 'generated' => $generated, 'waiting' => $this->hosts($plugin, $input, $values)];
+    }
+
+    /**
+     * The outside hosts this record names that no one has agreed to yet; a
+     * hidden field's value isn't among the checked values, so it names none.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @return list<string>
+     */
+    private function hosts(AreaPlugin $plugin, SavePluginRecordInput $input, array $values): array
+    {
+        $record = PluginRecord::query()->where('name', $plugin->name)->first();
+        $manifest = app(PluginRegistry::class)->find($plugin->name)?->manifest;
+
+        if ($record === null || $manifest === null) {
+            return [];
+        }
+
+        $declared = $plugin->area->record($input->record) ?? [];
+        $title = $values[$declared['titleField'] ?? ''] ?? '';
+
+        return app(RecordHosts::class)->named($record, $plugin->label, is_string($title) && $title !== '' ? $title : AreaWords::text($plugin->code, (string) ($declared['label'] ?? '')), RecordHosts::in($record->consent, $manifest, $input->record, $values), $input->actorId);
     }
 
     /**
