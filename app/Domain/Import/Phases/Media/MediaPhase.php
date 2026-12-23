@@ -29,11 +29,13 @@ use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\RunsInMediaPass;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\Terms\WordPressText;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Uploads\SourceUploads;
 use App\Domain\Media\Downloads\DownloadedFile;
@@ -52,7 +54,7 @@ use Illuminate\Validation\ValidationException;
 use LogicException;
 use Teme\Contracts\Settings\SettingsReader;
 
-final readonly class MediaPhase implements ListPhase, PreparesObjects, RunsInMediaPass
+final readonly class MediaPhase implements ListPhase, PassesOverLeftKinds, PreparesObjects, RunsInMediaPass
 {
     /** Attachments a page: a page job starts none after ImportListPage::SECONDS and leaves the rest to the next (#254). */
     public const int PAGE = 20;
@@ -75,6 +77,7 @@ final readonly class MediaPhase implements ListPhase, PreparesObjects, RunsInMed
         private FileInspector $inspector,
         private SettingsReader $settings,
         private SourceUploads $uploads,
+        private ChosenPosts $chosen,
     ) {}
 
     public function key(): string
@@ -141,6 +144,16 @@ final readonly class MediaPhase implements ListPhase, PreparesObjects, RunsInMed
             fn (int $lane): ImportList => new ImportList('media', [...$query, 'lane' => $lane, 'lanes' => $lanes], self::PAGE),
             range(0, $lanes - 1),
         );
+    }
+
+    /**
+     * A picture nothing that comes shows, when only chosen categories' posts
+     * do (issue 1325). Their pictures always come after them, so what the
+     * posts wait for is known by now.
+     */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        return $context->kind === ImportRunKind::MediaPass && ChosenPosts::activeIn($context) && ! $this->chosen->bringsMedia($context->sourceId, $item);
     }
 
     public function identify(ImportList $list, array $item, int|string $key): SourceRef

@@ -107,7 +107,9 @@ final readonly class CommentsPhase implements ListPhase, PassesOverLeftKinds
      */
     public function leftBehind(array $item, ImportContext $context): bool
     {
-        if (LeftBehind::of($context->choices)->contentKindsLeft() === []) {
+        $left = LeftBehind::of($context->choices);
+
+        if ($left->contentKindsLeft() === [] && $left->categories() === null) {
             return false;
         }
 

@@ -122,6 +122,16 @@ export type ImportKindRow = {
     count: number | null;
 };
 
+/** A category of the old site, to bring only some posts (issue 1325). */
+export type ImportCategory = {
+    slug: string;
+    name: string;
+    /** How many categories are above it. */
+    depth: number;
+    /** The posts in it, not counting those under it. */
+    count: number;
+};
+
 export type ImportLeftover = { key: string; title: string; line: string };
 
 export type SiteAnalysisView = {
@@ -229,10 +239,16 @@ export type RememberedChoices = {
     pause: number;
     left?: string[];
     drafts?: boolean;
+    /** The only categories whose posts come; absent for every one. */
+    categories?: string[];
 };
 
 export type ImportPlan = {
     analysis: SiteAnalysisView | null;
+    /** The old site's categories, each after the one above it; empty when it has fewer than two. */
+    categoryList: ImportCategory[];
+    /** The categories the last import was limited to; null when it brought every one. */
+    chosenCategories: string[] | null;
     problem: string | null;
     form: ChoicesForm | null;
     /** An export file's choices, in place of form. */
@@ -268,6 +284,8 @@ export type RunReport = {
     leftOut: LeftOut | null;
     /** Kinds left behind on Choose, with the counts kept at the start. */
     leftBehind: ImportKindRow[];
+    /** Whether the import was limited to chosen categories, and more can be brought now. */
+    moreCategories: boolean;
     /** Posts and pages that came across as drafts, by their status on WordPress. */
     drafts: { status: string; name: string; count: number }[];
     /** Plugins' data the plan said stays on the old site. */

@@ -231,6 +231,12 @@ function accSteps(): array
     $terms = fn (string $name): Term => Term::query()->where('name', $name)->firstOrFail();
 
     return [
+        // Only a run of chosen categories (#1325) has it.
+        'choose-posts' => ['choose-posts', function (ImportRun $run): ImportRun {
+            $this->travel(1)->hours();
+
+            return $this->site->import($this->source, choices: ['categories' => ['harbour']]);
+        }],
         'address-clash' => ['address-clash', $alone],
         'address-settings' => ['address-settings', function (ImportRun $run): null {
             expect(DB::table('import_map')->where('object_type', 'setting')->where('object_id', 'address-settings')->value('outcome'))->toBe('created')
@@ -297,6 +303,7 @@ function accSteps(): array
             return null;
         }],
         // A picture pass (#716): the media posts wait for, then the rest, then a word on what's left on the old site.
+        'setting-pictures' => ['setting-pictures', fn (ImportRun $run): ImportRun => accPicturePass()],
         'media-rest' => ['media-rest', fn (ImportRun $run): ImportRun => accPicturePass()],
         'pictures-left' => ['pictures-left', fn (ImportRun $run): ImportRun => accPicturePass()],
         'plugin-options' => ['plugin-options', $alone],

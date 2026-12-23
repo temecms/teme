@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Import\ImportRunKind;
 use App\Domain\Import\ImportRunState;
 use App\Domain\Import\Models\ImportRun;
+use App\Domain\Import\Phases\Content\ChoosePostsStep;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Terms\TermsPhase;
 use App\Domain\Import\Planning\LeftBehind;
@@ -146,6 +147,6 @@ it('keeps left kinds on a catch-up, and an old run without left brings everythin
     $catchUp = importRun($source, $this->admin, ImportRunKind::CatchUp, $kept['choices'], $kept['options']);
 
     expect($catchUp->choices['left'] ?? null)->toBe(['tags'])
-        ->and(LeftBehind::of([])->phaseKeys())->toBe([])
-        ->and(LeftBehind::of(['media' => 'download'])->phaseKeys())->toBe([]);
+        ->and(LeftBehind::of([])->phaseKeys())->toBe([ChoosePostsStep::KEY])
+        ->and(LeftBehind::of(['media' => 'download'])->phaseKeys())->toBe([ChoosePostsStep::KEY]);
 });

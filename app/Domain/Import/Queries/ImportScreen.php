@@ -184,6 +184,21 @@ final readonly class ImportScreen
     }
 
     /**
+     * Returns whether a finished import's site can be planned again, to
+     * bring more of its categories (issue 1325): its latest import has
+     * finished, and Teme can still read it, live or from its file.
+     */
+    public function plansAgain(string $sourceId): bool
+    {
+        $source = ImportSource::query()->find($sourceId);
+
+        return $source !== null
+            && $source->forgotten_at === null
+            && $this->runs->latest($sourceId)?->state === ImportRunState::Finished
+            && ($source->api_root !== null || app(SourceReaders::class)->fileOf($source) !== null);
+    }
+
+    /**
      * Returns the ID of the site's latest import, or null when it has had none.
      */
     public function latestRun(string $sourceId): ?string
@@ -227,6 +242,31 @@ final readonly class ImportScreen
     }
 
     /**
+     * The report's lines for an import of chosen categories (issue 1325):
+     * the posts in none of them, and, once the pictures have come, the media
+     * files not copied; none for an import of every category.
+     *
+     * @return list<array{key: string, label: string, count: int|null}>
+     */
+    private function postsLeft(ImportRun $run): array
+    {
+        if (LeftBehind::of($run->choices)->categories() === null) {
+            return [];
+        }
+
+        $source = (string) $run->source_id;
+        $rows = [['key' => 'post-categories', 'label' => __('Posts in categories you didn’t choose'), 'count' => app(ChosenPosts::class)->left($source)]];
+        $media = $run->choices['media_total'] ?? null;
+
+        if (is_int($media) && $this->runs->passOf((string) $run->id)?->state === ImportRunState::Finished) {
+            $here = DB::table('import_map')->where('source_id', $source)->where('object_type', 'attachment')->whereNotNull('teme_id')->count();
+            $rows[] = ['key' => 'post-pictures', 'label' => __('Pictures only those posts use'), 'count' => max(0, $media - $here)];
+        }
+
+        return $rows;
+    }
+
+    /**
      * The picture pass that follows an import that brought the articles
      * first, as its page shows it under the import; null for any other run.
      *
@@ -247,6 +287,8 @@ final readonly class ImportScreen
         $analysis = $run->file_id === null ? app(ImportAnalysis::class)->kept((string) $run->source_id)?->toArray() : null;
         $media = $analysis === null ? null : collect($analysis['comes'])->firstWhere('key', 'media');
         $total = $run->file_id === null ? ($media['count'] ?? null) : app(ImportFiles::class)->counts((string) $run->file_id)['mediaCount'];
+        // With chosen categories, how many pictures they use is known only once they have come (issue 1325).
+        $total = LeftBehind::of($run->choices)->categories() === null ? $total : null;
         $files = $pass === null ? 0 : DB::table('import_map')->where('run_id', $pass->id)
             ->where('object_type', 'attachment')
             ->whereIn('outcome', [ImportOutcome::Created->value, ImportOutcome::Updated->value])
@@ -423,7 +465,7 @@ final readonly class ImportScreen
     /**
      * Returns an import's report: its objects by kind and outcome, its messages grouped by code (errors first) with a plain group name and sentence, whether more codes exist than are listed, how many errors need attention, and whether it is ready to switch (null until it has finished and the address check exists). Null when Teme has no such import.
      *
-     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, drafts: list<array{status: string, name: string, count: int}>, notImported: list<array{key: string, title: string, line: string}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
+     * @return array{types: list<array{type: string, label: string, created: int, updated: int, skipped: int, failed: int, warnings: int|null}>, leftBehind: list<array{key: string, label: string, count: int|null}>, moreCategories: bool, drafts: list<array{status: string, name: string, count: int}>, notImported: list<array{key: string, title: string, line: string}>, messages: list<array{code: string, level: string, levelLabel: string, words: string, count: int, group: string, sentence: string|null}>, more: bool, levels: array{error: int, warning: int}, problems: int, ready: bool|null}|null
      */
     public function report(string $runId): ?array
     {
@@ -543,7 +585,8 @@ final readonly class ImportScreen
             'types' => $types,
             'pictures' => self::pictures($runId),
             'leftOut' => app(ImportUploadCopies::class)->forSource($run->source_id)['leftOut'] ?? null,
-            'leftBehind' => LeftBehind::of($run->choices)->report(),
+            'leftBehind' => [...LeftBehind::of($run->choices)->report(), ...$this->postsLeft($run)],
+            'moreCategories' => LeftBehind::of($run->choices)->categories() !== null && $this->plansAgain((string) $run->source_id),
             'drafts' => $drafts,
             'notImported' => LeftBehind::notImported($run->choices),
             'messages' => $messages,

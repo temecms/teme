@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.7.0] — 2026-12-23
+
+Bring only the categories you want from WordPress.
+
+### Added
+
+- **Import posts from chosen categories.** On the import's plan, under Posts, choose **Only the categories I choose** and tick them. It works for a live site and for an export file. Only the pictures, comments, people and tags those posts and your pages use come with them. The report says what was left, and **Bring more categories** adds others later (#1325).
+
+### Fixed
+
+- **The logo and icon come with pictures brought later.** With **Bring the articles first, then the pictures**, the old site's logo, icon and default social image were never set (#1327).
+
+### Database
+
+- New table `import_chosen`: what an import of chosen categories brings and leaves. No existing data changes.
+
 ## [2.6.0] — 2026-12-23
 
 Suggestions in the editor are quicker to use, and a plugin's card is filled in in one place. Plugin kit 1.29.0.

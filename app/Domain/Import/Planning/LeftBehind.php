@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Import\Planning;
 
+use App\Domain\Import\Phases\Content\ChoosePostsStep;
 use App\Domain\Types\CoreTypes;
 
 final readonly class LeftBehind
@@ -110,10 +111,12 @@ final readonly class LeftBehind
     /**
      * @param  list<string>  $kinds
      * @param  array<string, int|null>  $counts
+     * @param  list<string>|null  $categories  the slugs of the only categories whose posts come, or null for every one
      */
     private function __construct(
         private array $kinds,
         private array $counts,
+        private ?array $categories = null,
     ) {}
 
     /**
@@ -146,7 +149,20 @@ final readonly class LeftBehind
             }
         }
 
-        return new self($kinds, $counts);
+        $categories = is_array($choices['categories'] ?? null) ? array_values(array_filter($choices['categories'], fn (mixed $slug): bool => is_string($slug) && $slug !== '')) : [];
+
+        return new self($kinds, $counts, $categories === [] || in_array(self::POSTS, $kinds, true) ? null : $categories);
+    }
+
+    /**
+     * The slugs of the only categories whose posts come (issue 1325), or
+     * null when every post does, or none.
+     *
+     * @return list<string>|null
+     */
+    public function categories(): ?array
+    {
+        return $this->categories;
     }
 
     /**
@@ -299,6 +315,11 @@ final readonly class LeftBehind
                     $keys[] = $key;
                 }
             }
+        }
+
+        // Nothing to choose from when every category comes.
+        if ($this->categories === null) {
+            $keys[] = ChoosePostsStep::KEY;
         }
 
         return $keys;

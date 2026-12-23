@@ -14,6 +14,7 @@ namespace App\Domain\Import\Queries;
 
 use App\Domain\Import\Models\ImportRun;
 use App\Domain\Import\Planning\ImportAnalysis;
+use App\Domain\Import\Planning\LeftBehind;
 use Illuminate\Support\Facades\DB;
 
 final readonly class PhaseProgress
@@ -33,7 +34,7 @@ final readonly class PhaseProgress
         'menus' => ['menu', 'menus'],
     ];
 
-    public function __construct(private ImportAnalysis $analysis) {}
+    public function __construct(private ImportAnalysis $analysis, private ChosenPosts $chosen) {}
 
     /**
      * The objects done and the total expected for a phase of the run; the total is null when the analysis doesn't count that kind.
@@ -55,6 +56,18 @@ final readonly class PhaseProgress
             if (in_array($row['key'], explode('|', $kind[1]), true) && is_int($row['count'])) {
                 $total = ($total ?? 0) + $row['count'];
             }
+        }
+
+        // With chosen categories, only what they bring is expected (issue 1325).
+        if (LeftBehind::of($run->choices)->categories() !== null) {
+            $source = (string) $run->source_id;
+            $total = match ($phase) {
+                'users' => $this->chosen->count($source, ChosenPosts::USER),
+                'terms' => $this->chosen->count($source, ChosenPosts::TERM),
+                'content' => $total === null ? null : max($done, $total - $this->chosen->left($source)),
+                'menus' => $total,
+                default => null,
+            };
         }
 
         return ['done' => $done, 'total' => $total];

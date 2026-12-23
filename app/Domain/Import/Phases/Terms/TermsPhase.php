@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Source\FileReader;
 use App\Domain\Import\Translations\ImportedLanguages;
@@ -35,6 +36,7 @@ use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\Operations\ImportTerm;
 use App\Domain\Taxonomy\Operations\Input\ImportTermInput;
 use App\Domain\Taxonomy\TermSlugs;
+use App\Domain\Types\CoreTypes;
 use App\Domain\Types\Taxonomy;
 use App\Domain\Types\TaxonomyRegistry;
 
@@ -43,7 +45,7 @@ final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
     /** WordPress's taxonomy for post formats, which Teme doesn't carry (I-447). */
     public const string POST_FORMAT = 'post_format';
 
-    public function __construct(private ImportMap $map, private ImportedTerms $terms, private TaxonomyRegistry $taxonomies) {}
+    public function __construct(private ImportMap $map, private ImportedTerms $terms, private TaxonomyRegistry $taxonomies, private ChosenPosts $chosen) {}
 
     public function key(): string
     {
@@ -83,7 +85,13 @@ final readonly class TermsPhase implements ListPhase, PassesOverLeftKinds
     {
         $taxonomy = $this->taxonomyFor((string) ($item['taxonomy'] ?? ''), ($item['reader'] ?? false) === true);
 
-        return $taxonomy !== null && LeftBehind::of($context->choices)->hasTaxonomy($taxonomy->key);
+        if ($taxonomy === null) {
+            return false;
+        }
+
+        // With chosen categories, only those on what comes, and the ones above them (issue 1325).
+        return LeftBehind::of($context->choices)->hasTaxonomy($taxonomy->key)
+            || (in_array($taxonomy->key, [CoreTypes::CATEGORY, CoreTypes::TAG], true) && ChosenPosts::activeIn($context) && ! $this->chosen->bringsTerm($context->sourceId, (int) ($item['id'] ?? 0)));
     }
 
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult

@@ -159,6 +159,20 @@ export function RunReport({
                             </div>
                         ))}
                     </dl>
+                    {report.moreCategories && latest && (
+                        <Button
+                            variant="outline"
+                            className="justify-self-start"
+                            asChild
+                        >
+                            <Link
+                                href={show(site.id, { query: { plan: 1 } })}
+                                data-test="import-more-categories"
+                            >
+                                {__('Bring more categories')}
+                            </Link>
+                        </Button>
+                    )}
                 </section>
             )}
 

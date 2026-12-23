@@ -110,6 +110,12 @@ final readonly class SiteSettingsStep implements StepPhase
         $messages = [...$messages, ...$said];
         $plugin = is_string($answer['seo_plugin'] ?? null) ? $answer['seo_plugin'] : null;
         [$pictures, $said] = $this->pictures($options, $plugin, $context->sourceId);
+
+        // Brought after the articles, they aren't here yet: SettingPicturesStep sets them once they are.
+        if ($context->bringsMediaLater()) {
+            $said = array_filter($said, fn (ImportMessage $message): bool => $message->code !== self::PICTURE_MISSING);
+        }
+
         $messages = [...$messages, ...$said];
         $kept = [];
 
@@ -217,7 +223,7 @@ final readonly class SiteSettingsStep implements StepPhase
      *
      * @return array{0: array<string, array<string, string>>, 1: list<ImportMessage>}
      */
-    private function pictures(array $options, ?string $plugin, string $sourceId): array
+    public function pictures(array $options, ?string $plugin, string $sourceId): array
     {
         /** @var list<array{0: string, 1: string, 2: mixed, 3: string}> $wanted */
         $wanted = [
