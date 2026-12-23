@@ -10,6 +10,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Teme\Contracts\Settings\SettingsReader;
 
 uses(RefreshDatabase::class);
 
@@ -60,7 +61,6 @@ it('passes axe on Home\'s warning and on Settings › Search and social, every t
 
     $page->navigate('/admin/settings/seo')
         ->assertSee('This copy isn’t the live site.')
-        ->assertSee('Search engines are asked to keep away.')
         ->assertPresent('[data-test="pairs-row"]')
         ->assertSee('What readers’ robots will see');
     cmNoAccessibilityIssues($page, 3);
@@ -121,4 +121,40 @@ it('asks search engines to stay away, says so, warns on Home until it is undone,
         ->assertDontSee('Search engines are asked to stay away from this site.');
 
     expect(WholeSite::discouraged())->toBeFalse();
+});
+
+it('greys what Discourage search engines makes useless as it is flipped, keeps each choice, and saves one made before it (issues 1199 and 1202)', function (): void {
+    cmSettings(['hide_taxonomy_tag' => true, 'llms_txt' => true], SearchAndSocial::KEY);
+    $state = fn (string $key): string => "(() => { const one = document.getElementById('field-{$key}'); return (one.matches(':disabled') ? 'grey ' : 'live ') + one.getAttribute('aria-checked'); })()";
+
+    $page = cmSignIn($this->admin)->navigate('/admin/settings/seo')
+        ->assertScript($state('hide_taxonomy_tag'), 'live true')
+        ->assertScript($state('llms_txt'), 'live true')
+        ->assertDontSee('While this is on, every page is hidden')
+        // A choice not saved yet.
+        ->click('#field-hide_author')
+        ->click('#field-discourage_search_engines')
+        ->assertSee('While this is on, every page is hidden, so the choices below have no effect.')
+        ->assertSee('Off while search engines are discouraged.')
+        ->assertScript($state('hide_type_post'), 'grey false')
+        ->assertScript($state('hide_taxonomy_tag'), 'grey true')
+        ->assertScript($state('hide_author'), 'grey true')
+        ->assertScript($state('llms_txt'), 'grey true')
+        ->assertScript($state('discourage_search_engines'), 'live true');
+    cmNoAccessibilityIssues($page, 3);
+
+    // Greying a setting is no change of its own: only the two flipped count.
+    cmWaitUntil($page, "document.body.innerText.includes('2 unsaved changes')");
+    $page->click('[data-test="settings-save"]')->assertSee('Search engines are asked to stay away from every page');
+
+    $saved = app(SettingsReader::class)->group(SearchAndSocial::KEY);
+    expect($saved['hide_taxonomy_tag'])->toBeTrue()
+        ->and($saved['hide_author'])->toBeTrue()
+        ->and($saved['llms_txt'])->toBeTrue()
+        ->and($saved['hide_type_post'])->toBeFalse();
+
+    $page->click('#field-discourage_search_engines')
+        ->assertScript($state('hide_taxonomy_tag'), 'live true')
+        ->assertScript($state('hide_type_post'), 'live false')
+        ->assertDontSee('While this is on, every page is hidden');
 });

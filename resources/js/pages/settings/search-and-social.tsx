@@ -4,12 +4,14 @@ import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import SearchAndSocialController from '@/actions/App/Http/Admin/Settings/SearchAndSocialController';
 import TextLink from '@/components/text-link';
 import { PairsSetting } from '@/components/fields/pairs-setting';
+import { GreyedSwitch } from '@/components/fields/greyed-switch';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
 import { SettingsPanel } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { WhoPublishesSection } from '@/components/seo/who-publishes';
+import { SettingsConditions } from '@/components/plugins/area/settings-parts';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
@@ -33,6 +35,10 @@ const FILE_COLUMNS = {
 const SEPARATOR = 'values[title_separator]';
 const POST_TEMPLATE = 'values[title_type_post]';
 
+/** The switch that hides the whole site, and the one it greys with a reason of its own. */
+const DISCOURAGE = 'discourage_search_engines';
+const LLMS = 'llms_txt';
+
 /** The hint's own look, as SettingsField draws it under a control. */
 const hintClass = 'text-caption text-ink-3 text-pretty';
 
@@ -45,7 +51,7 @@ function describe(key: string): string | undefined {
             );
         case 'listing':
             return __(
-                'Every kind of page can be kept out of search results, one kind at a time.',
+                'Keep the whole site, or one kind of page, out of search results.',
             );
         case 'site-verification':
             return __(
@@ -184,18 +190,29 @@ export default function SearchAndSocialSettings({
                     })}
                 >
                     {({ errors }) => (
-                        <SearchAndSocialSections
-                            discouraged={discouraged}
-                            sections={sections}
-                            titles={titles}
-                            robots={robots}
-                            siteCodeUrl={siteCodeUrl}
+                        <SettingsConditions
+                            fields={sections.flatMap(
+                                (section) => section.fields,
+                            )}
                             values={values}
-                            media={media}
-                            publisher={publisher}
-                            version={version}
-                            errors={errors}
-                        />
+                        >
+                            {(_shown, enabled, current) => (
+                                <SearchAndSocialSections
+                                    discouraged={discouraged}
+                                    sections={sections}
+                                    titles={titles}
+                                    robots={robots}
+                                    siteCodeUrl={siteCodeUrl}
+                                    values={values}
+                                    media={media}
+                                    publisher={publisher}
+                                    version={version}
+                                    errors={errors}
+                                    enabled={enabled}
+                                    discouraging={current[DISCOURAGE] === true}
+                                />
+                            )}
+                        </SettingsConditions>
                     )}
                 </SettingsForm>
             </SettingsPage>
@@ -214,7 +231,13 @@ type SectionsProps = Pick<
     | 'media'
     | 'publisher'
     | 'version'
-> & { errors: Record<string, string> };
+> & {
+    errors: Record<string, string>;
+    /** The settings no other one greys now, as the form stands. */
+    enabled: Set<string>;
+    /** Whether Discourage search engines is on, as the form stands. */
+    discouraging: boolean;
+};
 
 /**
  * The form's sections: drawn inside SettingsForm, so Discard draws them
@@ -232,6 +255,8 @@ function SearchAndSocialSections({
     publisher,
     version,
     errors,
+    enabled,
+    discouraging,
 }: SectionsProps) {
     const [separator, setSeparator] = useState(
         typeof values.title_separator === 'string'
@@ -249,15 +274,30 @@ function SearchAndSocialSections({
         ),
     );
     const error = (key: string) => errors[`values.${key}`];
-    const generic = (field: FieldDefinition) => (
-        <SettingsField
-            key={field.key}
-            field={field}
-            value={values[field.key]}
-            media={media[field.key] ?? null}
-            error={error(field.key)}
-        />
-    );
+    // What a condition greys follows the switch as it is flipped, before saving (issues 1199 and 1202).
+    const generic = (field: FieldDefinition) =>
+        Object.keys(field.enabledWhen ?? {}).length > 0 ? (
+            <GreyedSwitch
+                key={field.key}
+                field={field}
+                value={values[field.key]}
+                error={error(field.key)}
+                greyed={!enabled.has(field.key)}
+                reason={
+                    field.key === LLMS
+                        ? __('Off while search engines are discouraged.')
+                        : undefined
+                }
+            />
+        ) : (
+            <SettingsField
+                key={field.key}
+                field={field}
+                value={values[field.key]}
+                media={media[field.key] ?? null}
+                error={error(field.key)}
+            />
+        );
     const keep = (event: FormEvent<HTMLDivElement>) => {
         const input = event.target as HTMLInputElement;
 
@@ -347,19 +387,24 @@ function SearchAndSocialSections({
             'listing',
             __('What search engines may list'),
             <>
-                {discouraged && (
-                    <Notice tone="warn" data-test="seo-titles-discouraged">
-                        <p className="font-medium">
-                            {__('Search engines are asked to keep away.')}
-                        </p>
-                        <p>
-                            {__(
-                                'Every page asks not to be listed and the sitemap is switched off, so the site drops out of search results.',
+                {discourage !== undefined && (
+                    <div>
+                        {generic(discourage)}
+                        {/* Always in the page, so it is read out as the switch is flipped. */}
+                        <div role="status">
+                            {discouraging && (
+                                <p
+                                    data-test="seo-discouraging"
+                                    className="bg-surface-3 text-small mt-2 rounded-md px-4 py-2 text-pretty"
+                                >
+                                    {__(
+                                        'While this is on, every page is hidden, so the choices below have no effect. They apply again as soon as you switch it off.',
+                                    )}
+                                </p>
                             )}
-                        </p>
-                    </Notice>
+                        </div>
+                    </div>
                 )}
-                {discourage !== undefined && generic(discourage)}
                 {titles.rows.map((row) => {
                     const field =
                         row.hide === null ? undefined : allFields.get(row.hide);

@@ -58,8 +58,8 @@ beforeEach(function (): void {
 it('shows every view with its count, and the invitations in a table of their own', function (): void {
     $page = cmSignIn($this->admin)
         ->navigate('/admin/users')
-        // All seven views show, none under More.
-        ->assertScript("[...document.querySelectorAll('nav[aria-label=\"Views\"] a')].map((tab) => tab.textContent.trim()).join('|')", 'All3|Administrators1|Editors1|Authors1|Contributors0|Suspended0|Invited1')
+        // All three views show, none under More; the roles are in a list beside the search (issue 1209).
+        ->assertScript("[...document.querySelectorAll('nav[aria-label=\"Views\"] a')].map((tab) => tab.textContent.trim()).join('|')", 'All3|Suspended0|Invited1')
         ->assertScript("document.querySelector('nav[aria-label=\"Views\"] button') === null", true)
         ->assertScript("document.querySelector('table').innerText.includes('Ivy Invited')", false)
         ->navigate('/admin/users?view=invited')
@@ -134,7 +134,7 @@ it('keeps the invite dialog open, with the error under its field, for an address
 
 it('changes a role in a dialog from the row\'s menu, and says what happened, on the view it was on', function (): void {
     $page = ($this->signInConfirmed)()
-        ->navigate('/admin/users?view=author')
+        ->navigate('/admin/users?role=author')
         ->click('[aria-label="Actions for Bea Author"] >> text="Change role…"');
 
     ($this->gone)($page, '[role="menu"]');
@@ -149,7 +149,7 @@ it('changes a role in a dialog from the row\'s menu, and says what happened, on 
         ->click('[data-test="role-dialog"] >> text="Change role"');
 
     ($this->seen)($page, 'Role changed. Bea Author is now an editor and was signed out everywhere.')
-        ->assertScript("new URLSearchParams(window.location.search).get('view')", 'author');
+        ->assertScript("new URLSearchParams(window.location.search).get('role')", 'author');
 
     expect($this->author->refresh()->hasRole('editor'))->toBeTrue();
 });
@@ -189,7 +189,7 @@ it('revokes an invitation after a confirmation that names it, without asking for
 
 it('asks in the delete dialog who should own their content, and says their name stays', function (): void {
     $page = ($this->signInConfirmed)()
-        ->navigate('/admin/users?view=author')
+        ->navigate('/admin/users?role=author')
         ->click('[aria-label="More actions for Bea Author"]');
     shellSettled($page, '[role="menu"]');
     $page->click('[role="menu"] >> text="Delete…"');
@@ -246,7 +246,7 @@ it('shows each person’s picture, and lets an administrator remove another’s 
         File::link(storage_path('app/public'), public_path('storage'));
     }
 
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/users?view=author');
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/users?role=author');
     cmWaitUntil($page, 'document.querySelector(\'tbody [data-slot="person-picture"] img\') !== null');
 
     $page->click('[aria-label="More actions for Bea Author"]');
@@ -262,7 +262,7 @@ it('shows each person’s picture, and lets an administrator remove another’s 
 
 it('asks for the password inside the change-role dialog, keeping the role chosen', function (): void {
     $page = cmSignIn($this->admin)
-        ->navigate('/admin/users?view=author')
+        ->navigate('/admin/users?role=author')
         ->click('[aria-label="Actions for Bea Author"] >> text="Change role…"');
 
     ($this->gone)($page, '[role="menu"]');
@@ -309,11 +309,11 @@ it('pages People at a computer and a phone, and shows no pager for one page (iss
         User::factory()->create(['name' => "Writer {$n}"])->assignRole('author');
     }
 
-    cmNavigate($page, '/admin/users?view=author');
+    cmNavigate($page, '/admin/users?role=author');
     ($this->seen)($page, 'Writer 18')->assertDontSee('Writer 19')->click('[aria-label="Next page"]');
     ($this->seen)($page, 'Writer 19')
         ->assertDontSee('Writer 18')
-        ->assertScript("location.search.includes('view=author') && location.search.includes('page=2')");
+        ->assertScript("location.search.includes('role=author') && location.search.includes('page=2')");
     cmNoAccessibilityIssues($page, 3);
     expect(cmSmallTargets($page)['small'])->toBe([]);
 })->with([[1440, 900], [375, 812]]);
@@ -323,7 +323,7 @@ it('offers in the delete dialog people from every page, asked for as it opens (i
         User::factory()->create(['name' => "Writer {$n}"])->assignRole('author');
     }
 
-    $page = ($this->signInConfirmed)()->navigate('/admin/users?view=author')->click('[aria-label="More actions for Bea Author"]');
+    $page = ($this->signInConfirmed)()->navigate('/admin/users?role=author')->click('[aria-label="More actions for Bea Author"]');
     shellSettled($page, '[role="menu"]');
     $page->click('[role="menu"] >> text="Delete…"');
     ($this->gone)($page, '[role="menu"]');
@@ -335,4 +335,61 @@ it('offers in the delete dialog people from every page, asked for as it opens (i
     ($this->seen)($page, 'Deleted.');
 
     expect(User::query()->find($this->author->id))->toBeNull();
+});
+
+it('names the page at the top, on a computer and a phone (issue 1288)', function (int $width, int $height, string $address, string $words): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, $height), $address);
+
+    cmWaitUntil($page, '(document.querySelector(\'[data-slot="app-header"]\')?.innerText ?? "").includes('.json_encode($words, JSON_THROW_ON_ERROR).')');
+    expect($page->script('document.querySelectorAll("h1").length'))->toBe(1);
+})->with([
+    'People' => [1440, 900, '/admin/users', 'People'],
+    'People on a phone' => [375, 812, '/admin/users', 'People'],
+    'Connected accounts' => [1440, 900, '/admin/settings/connected_accounts', 'Connected accounts'],
+]);
+
+it('searches as it is typed, keeps the search and role in the address and across views, and says where someone else is (issue 1209)', function (int $width, int $height): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, $height), '/admin/users');
+    ($this->seen)($page, 'Eve Editor')->type('[data-test="people-search"]', 'bea');
+    cmWaitUntil($page, "location.search === '?search=bea' && !document.body.innerText.includes('Eve Editor') && document.body.innerText.includes('Bea Author')");
+    $page->assertScript('document.activeElement?.dataset.test', 'people-search')
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth');
+    cmNoAccessibilityIssues($page, 3);
+    expect(cmSmallTargets($page)['small'])->toBe([]);
+
+    // Ivy is only invited: All has nobody, and says where she is.
+    $page->clear('[data-test="people-search"]')->type('[data-test="people-search"]', 'ivy');
+    ($this->seen)($page, 'Nobody here matches “ivy”')
+        ->assertSee('There is 1 match under Invited.')
+        ->click('Show Invited');
+    cmWaitUntil($page, "new URLSearchParams(location.search).get('view') === 'invited' && new URLSearchParams(location.search).get('search') === 'ivy'");
+    ($this->seen)($page, 'Ivy Invited')
+        ->assertScript('document.querySelector(\'[data-test="people-search"]\').value', 'ivy');
+
+    // Reloaded, the same list; then a role nobody found has.
+    $page->navigate('/admin/users?view=invited&search=ivy')->click('[role="search"] [role="combobox"]')
+        ->click('[role="option"] >> text="Editor (0)"');
+    ($this->seen)($page, 'Try all roles, or another view.')
+        ->assertScript("new URLSearchParams(location.search).get('role')", 'editor')
+        ->click('Clear filters');
+    cmWaitUntil($page, "location.search === '?view=invited'");
+    ($this->seen)($page, 'Ivy Invited')
+        ->assertScript('document.querySelector(\'[data-test="people-search"]\').value', '');
+})->with([[1440, 900], [375, 812]]);
+
+it('shows a new invitation on Invited though a search was on, and does not search again (issue 1209)', function (): void {
+    $page = ($this->signInConfirmed)()->navigate('/admin/users');
+    $page->type('[data-test="people-search"]', 'bea');
+    cmWaitUntil($page, "location.search === '?search=bea'");
+    $page->click('[data-test="people-invite"]');
+    shellSettled($page, '[data-test="invite-dialog"]')
+        ->type('#invite-name', 'Noor New')
+        ->type('#invite-email', 'noor@example.com')
+        ->click('[data-test="invite-dialog"] >> text="Send invitation"');
+    ($this->seen)($page, 'Noor New');
+
+    // Longer than the field waits after a key.
+    $page->wait(1)
+        ->assertScript('location.search', '?view=invited')
+        ->assertScript('document.querySelector(\'[data-test="people-search"]\').value', '');
 });

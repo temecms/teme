@@ -236,7 +236,7 @@ final class Sitemaps
 
         return match (true) {
             $name === HomeSitemap::NAME => new SitemapPart(SitemapPart::HOME, null, __('Home page')),
-            $name === ArchivesSitemap::NAME => new SitemapPart(SitemapPart::ARCHIVES, null, __('Date archives')),
+            $name === ArchivesSitemap::NAME => new SitemapPart(SitemapPart::ARCHIVES, null, __('Archive pages')),
             $name === AuthorsSitemap::NAME => new SitemapPart(SitemapPart::AUTHORS, null, __('Author pages')),
             $type !== null && $types->has($type) => new SitemapPart(SitemapPart::ITEMS, $type, __($types->get($type)->plural)),
             $taxonomy !== null && $taxonomies->has($taxonomy) => new SitemapPart(SitemapPart::TERMS, $taxonomy, __($taxonomies->get($taxonomy)->plural)),

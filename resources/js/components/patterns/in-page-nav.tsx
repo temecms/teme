@@ -58,11 +58,13 @@ export function InPageNav({
     label,
     items,
     shown: showing = SHOWN,
+    className,
 }: {
     label: string;
     items: InPageNavItem[];
-    /** How many show before More: People shows all seven of its views. */
+    /** How many show before More: People shows all of its views. */
     shown?: number;
+    className?: string;
 }) {
     const shown = items.slice(0, showing);
     const more = items.slice(showing);
@@ -72,7 +74,7 @@ export function InPageNav({
         <nav
             aria-label={label}
             data-slot="in-page-nav"
-            className="mb-4 max-w-full min-w-0"
+            className={cn('mb-4 max-w-full min-w-0', className)}
         >
             <ScrollArea axis="x" className="w-full">
                 <ul className="flex w-max gap-1">

@@ -111,7 +111,7 @@ it('says what each empty view holds, and offers an invitation where one would fi
 
     expect($source)
         ->toContain("title={__('No pending invitations')}")
-        ->toContain("title={__('No :role yet', { role: tabLabel.toLowerCase() })}")
+        ->toContain("title={__('Nobody has this role yet')}")
         ->and(($this->words)('pages/users/index.tsx'))
         ->toContain('People you invite get an email with a link that works for :days.')
         ->toContain('Invite someone and give them this role.')

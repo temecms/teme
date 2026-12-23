@@ -44,10 +44,13 @@ final class UserController extends Controller
 {
     public function index(Request $request, UserList $users, RoleOptions $roles): Response
     {
-        $screen = $users->screen($request->string('view')->toString(), $request->query('page'), (int) PreferencesFor::user($request->user())['lists.per_page']);
+        $screen = $users->screen($request->query(), (int) PreferencesFor::user($request->user())['lists.per_page']);
 
         return Inertia::render('users/index', [
             'view' => $screen['view'],
+            'role' => $screen['role'],
+            'search' => $screen['search'],
+            'roleCounts' => $screen['roleCounts'],
             'tabs' => $screen['tabs'],
             'users' => $screen['users'],
             'paging' => $screen['paging'],
@@ -161,12 +164,12 @@ final class UserController extends Controller
     }
 
     /**
-     * The view and page the screen was on: the previous address's `view` and
-     * `page`, only when that address was this screen, the view one of its own
-     * and the page a number past the first; nothing else the previous address
-     * carries is kept, as on the Comments screen.
+     * The place the screen was on: the previous address's view, role, search
+     * and page, only when that address was this screen, each one it can show
+     * (UserList::asked()) and the page a number past the first; nothing else
+     * the previous address carries is kept, as on the Comments screen.
      *
-     * @return array{view?: string, page?: int}
+     * @return array{view?: string, role?: string, search?: string, page?: int}
      */
     private function previousPlace(): array
     {
@@ -178,14 +181,8 @@ final class UserController extends Controller
 
         $query = [];
         parse_str((string) parse_url($previous, PHP_URL_QUERY), $query);
-        $view = $query['view'] ?? null;
         $page = ListPages::requested($query['page'] ?? null);
-
-        $place = [];
-
-        if (is_string($view) && $view !== 'all' && in_array($view, UserList::VIEWS, true)) {
-            $place['view'] = $view;
-        }
+        $place = UserList::asked($query);
 
         if ($page > 1) {
             $place['page'] = $page;

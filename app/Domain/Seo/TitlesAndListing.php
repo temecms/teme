@@ -57,6 +57,8 @@ final class TitlesAndListing implements SearchAndSocialSection, SettingsCheck
     public function settings(): array
     {
         $since = '0.1.0';
+        // While the whole site is hidden, none of the hide settings changes anything, so the screen greys them (issue 1199).
+        $live = [WholeSite::DISCOURAGE => false];
         $settings = [Setting::text('title_separator', 'Separator', 'Goes between the parts of every title. Empty uses the one the active theme suggests.', $since)->maxLength(5)];
 
         foreach (app(ContentTypeRegistry::class)->all() as $type) {
@@ -68,7 +70,7 @@ final class TitlesAndListing implements SearchAndSocialSection, SettingsCheck
             $singular = mb_strtolower($type->singular);
             $template = "The title search results and browser tabs show for each {$singular}, made from tokens such as {title}, {sep} and {site}. A {$singular}’s own SEO title takes its place, word for word.";
             $settings[] = Setting::text("title_type_{$type->key}", "Title template for {$plural}", $template, $since)->default(self::ITEM)->maxLength(200);
-            $settings[] = Setting::boolean("hide_type_{$type->key}", "Hide {$plural} from search engines", "Marks every {$singular} noindex, so search engines leave them out. One {$singular} can also be hidden on its own, in the editor.", $since);
+            $settings[] = Setting::boolean("hide_type_{$type->key}", "Hide {$plural} from search engines", "Every {$singular} asks search engines not to show it, and {$plural} leave the sitemap.".($type->key === 'page' ? ' The home page is still listed.' : '')." To hide one {$singular}, use Search and social in the editor.", $since)->enabledWhen($live);
         }
 
         $settings[] = Setting::text('title_home', 'Title template for the home page', 'The title of the site’s address. {page} gives “Page 2 of 7” from the second page on, and empty tokens and doubled separators are dropped.', $since)->default(self::HOME)->maxLength(200);
@@ -76,7 +78,7 @@ final class TitlesAndListing implements SearchAndSocialSection, SettingsCheck
         foreach (TypeArchives::types() as $key) {
             $type = app(ContentTypeRegistry::class)->get($key);
             $settings[] = Setting::text("title_archive_{$key}", 'Title template for the '.mb_strtolower($type->plural).' archive page', 'The title of the page listing every published '.mb_strtolower($type->singular).'. {title} is “'.$type->plural.'”.', '0.2.0')->default(self::ARCHIVE)->maxLength(200);
-            $settings[] = Setting::boolean("hide_archive_{$key}", 'Hide the '.mb_strtolower($type->plural).' archive page from search engines', 'Marks it noindex and leaves it out of the sitemap. Each '.mb_strtolower($type->singular).' follows its own row.', '0.2.0');
+            $settings[] = Setting::boolean("hide_archive_{$key}", 'Hide the '.mb_strtolower($type->plural).' archive page from search engines', 'The page that lists every '.mb_strtolower($type->singular).' asks search engines not to show it, and leaves the sitemap. Each '.mb_strtolower($type->singular).' follows its own switch.', '0.2.0')->enabledWhen($live);
         }
 
         foreach (app(TaxonomyRegistry::class)->all() as $taxonomy) {
@@ -85,16 +87,18 @@ final class TitlesAndListing implements SearchAndSocialSection, SettingsCheck
             }
 
             $singular = mb_strtolower($taxonomy->singular);
+            $filed = in_array($taxonomy->key, ['category', 'tag'], true) ? 'posts' : 'items';
+            $where = $taxonomy->hierarchical ? 'in' : 'with';
             $settings[] = Setting::text("title_taxonomy_{$taxonomy->key}", "Title template for {$singular} archives", 'The title of each archive. {title} is the archive’s own name.', $since)->default(self::ARCHIVE)->maxLength(200);
-            $settings[] = Setting::boolean("hide_taxonomy_{$taxonomy->key}", "Hide {$singular} archives from search engines", 'Marks every archive noindex, so search engines leave them out.', $since);
+            $settings[] = Setting::boolean("hide_taxonomy_{$taxonomy->key}", "Hide {$singular} archives from search engines", "Every {$singular}’s page asks search engines not to show it, and leaves the sitemap. The {$filed} {$where} it aren’t affected.", $since)->enabledWhen($live);
         }
 
         return [
             ...$settings,
             Setting::text('title_author', 'Title template for author archives', 'The title of each author’s archive. {title} is the author’s name.', $since)->default(self::ARCHIVE)->maxLength(200),
-            Setting::boolean('hide_author', 'Hide author archives from search engines', 'Marks every author’s archive noindex, so search engines leave them out.', $since),
+            Setting::boolean('hide_author', 'Hide author archives from search engines', 'Every author’s page asks search engines not to show it, and leaves the sitemap. Their posts aren’t affected.', $since)->enabledWhen($live),
             Setting::text('title_date', 'Title template for date archives', 'The title of each year’s, month’s and day’s archive. {title} is the date.', $since)->default(self::ARCHIVE)->maxLength(200),
-            Setting::boolean('hide_date', 'Hide date archives from search engines', 'Marks every date archive noindex, so search engines leave them out.', $since),
+            Setting::boolean('hide_date', 'Hide date archives from search engines', 'Every year, month and day page asks search engines not to show it. The posts on them aren’t affected.', $since)->enabledWhen($live),
             Setting::text('title_search', 'Title template for search results', 'The title of a search’s results, which search engines are always asked not to list. {title} names the words searched; {search} gives the words alone, as plain text.', $since)->default(self::ARCHIVE)->maxLength(200),
             Setting::text('title_not_found', 'Title template for the “page not found” page', 'The title of the page shown for an address with nothing at it.', $since)->default(self::ITEM)->maxLength(200),
         ];

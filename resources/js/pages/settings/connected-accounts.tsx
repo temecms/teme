@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
 import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import ConnectedAccountsController from '@/actions/App/Http/Admin/Settings/ConnectedAccountsController';
@@ -35,6 +35,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
+import { index as settingsIndex } from '@/routes/settings';
 
 type Use = { label: string; why: string };
 
@@ -607,6 +608,16 @@ function disconnectWords(account: Account): string {
 }
 
 export default function ConnectedAccounts(props: Props) {
+    setLayoutProps({
+        breadcrumbs: [
+            { title: __('Settings'), href: settingsIndex() },
+            {
+                title: __('Connected accounts'),
+                href: ConnectedAccountsController.show(),
+            },
+        ],
+    });
+
     const [tab, setTab] = useState<Tab>('all');
     const [connecting, setConnecting] = useState(false);
     const [details, setDetails] = useState<Account | null>(null);
