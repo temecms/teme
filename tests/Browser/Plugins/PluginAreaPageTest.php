@@ -34,7 +34,7 @@ beforeEach(function (): void {
     $this->actingAs($this->admin)->get('/admin/_catalogue')->assertOk();
 });
 
-it('heads the area with the plugin’s icon at 32 pixels inside the header before the title, and its mark', function (): void {
+it('heads the area with the plugin’s icon at 32 pixels inside the header before the title, and names the plugin once', function (): void {
     $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/_catalogue#plugin-area');
     cmWaitUntil($page, $this->ready);
 
@@ -66,7 +66,8 @@ it('heads the area with the plugin’s icon at 32 pixels inside the header befor
         'initials' => 'LC',
         'title' => 'Link checker',
         'beforeTitle' => true,
-        'markAfter' => 'plugin-mark',
+        // Its area is named after it, so the plugin is named once (issue 1192).
+        'markAfter' => null,
     ]);
 });
 

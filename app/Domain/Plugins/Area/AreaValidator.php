@@ -61,6 +61,12 @@ final class AreaValidator
     /** The most pages, blocks a page, records, sections a form, fields a section and fields a form. */
     public const int MOST_PAGES = 8;
 
+    /** The most pages of an area whose pages are a list at the side. @since next */
+    public const int MOST_SIDE_PAGES = 16;
+
+    /** How an area's pages are drawn: a row of tabs, or a list at the side. @since next */
+    public const array NAVIGATIONS = ['tabs', 'sidebar'];
+
     public const int MOST_BLOCKS = 8;
 
     public const int MOST_RECORDS = 6;
@@ -184,7 +190,7 @@ final class AreaValidator
         }
 
         foreach (array_keys($area) as $key) {
-            if (! in_array($key, ['label', 'description', 'permission', 'menu', 'icon', 'purges', 'pages', 'records'], true)) {
+            if (! in_array($key, ['label', 'description', 'permission', 'menu', 'icon', 'purges', 'navigation', 'pages', 'records'], true)) {
                 $errors[] = __('An area can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -215,6 +221,12 @@ final class AreaValidator
             $errors[] = __('An area may purge only insertions and page-insertions.');
         }
 
+        $sidebar = ($area['navigation'] ?? null) === 'sidebar';
+
+        if (array_key_exists('navigation', $area) && ! in_array($area['navigation'], self::NAVIGATIONS, true)) {
+            $errors[] = __('An area’s navigation must be tabs or sidebar.');
+        }
+
         $records = $area['records'] ?? [];
         $recordIds = [];
 
@@ -237,8 +249,8 @@ final class AreaValidator
 
         $pages = $area['pages'] ?? null;
 
-        if (! is_array($pages) || ! array_is_list($pages) || $pages === [] || count($pages) > self::MOST_PAGES) {
-            $errors[] = __('An area needs 1 to 8 pages.');
+        if (! is_array($pages) || ! array_is_list($pages) || $pages === [] || count($pages) > ($sidebar ? self::MOST_SIDE_PAGES : self::MOST_PAGES)) {
+            $errors[] = $sidebar ? __('An area with its pages at the side needs 1 to 16 pages.') : __('An area needs 1 to 8 pages.');
             $pages = [];
         }
 
@@ -253,8 +265,14 @@ final class AreaValidator
                 $errors[] = __('Two pages can’t share the id :id.', ['id' => $id]);
             }
 
+            if (array_key_exists('group', $page) && ! $sidebar) {
+                $errors[] = __('Only an area whose navigation is sidebar groups its pages.');
+            }
+
             $pageIds[] = $id;
         }
+
+        array_push($errors, ...$this->readOnlyErrors($records, $pages));
 
         return array_values(array_unique($errors));
     }
@@ -341,6 +359,51 @@ final class AreaValidator
     }
 
     /**
+     * Why a record that is only for reading can't be used, or nothing: core
+     * writes nothing to it, so it takes no settings file and no secret, and
+     * its tables offer no action of core's but opening a row.
+     *
+     * @param  array<array-key, mixed>  $records
+     * @param  array<array-key, mixed>  $pages
+     *
+     * @return list<string>
+     */
+    private function readOnlyErrors(array $records, array $pages): array
+    {
+        $errors = [];
+        $readOnly = [];
+
+        foreach ($records as $record) {
+            if (! is_array($record) || ($record['readOnly'] ?? false) !== true || ! is_string($record['id'] ?? null)) {
+                continue;
+            }
+
+            $readOnly[] = $record['id'];
+            $fields = array_merge(...array_values(array_map(fn (mixed $section): array => is_array($section) && is_array($section['fields'] ?? null) ? array_values($section['fields']) : [], is_array($record['sections'] ?? null) ? $record['sections'] : [])));
+
+            if (array_key_exists('transfer', $record) || array_any($fields, fn (mixed $field): bool => is_array($field) && ($field['type'] ?? null) === 'secret')) {
+                $errors[] = __('A record that is only for reading can’t have transfer or a secret field.');
+            }
+        }
+
+        foreach ($pages as $page) {
+            foreach (is_array($page) && is_array($page['blocks'] ?? null) ? $page['blocks'] : [] as $block) {
+                if (! is_array($block) || ($block['type'] ?? null) !== 'table' || ! in_array($block['record'] ?? null, $readOnly, true)) {
+                    continue;
+                }
+
+                $writes = array_intersect([...(is_array($block['rowActions'] ?? null) ? $block['rowActions'] : []), ...(is_array($block['bulkActions'] ?? null) ? $block['bulkActions'] : [])], ['duplicate', 'enable', 'disable', 'delete']);
+
+                if ($writes !== [] || ($block['add'] ?? false) === true) {
+                    $errors[] = __('A table of a record that is only for reading can’t offer Add, Duplicate, Enable, Disable or Delete.');
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
      * @param  array<array-key, mixed>  $page
      * @param  list<string>  $records
      * @param  list<string>  $actions
@@ -354,7 +417,7 @@ final class AreaValidator
         $errors = [];
 
         foreach (array_keys($page) as $key) {
-            if (! in_array($key, ['id', 'label', 'blocks'], true)) {
+            if (! in_array($key, ['id', 'label', 'group', 'blocks'], true)) {
                 $errors[] = __('A page can’t have :key.', ['key' => (string) $key]);
             }
         }
@@ -365,6 +428,10 @@ final class AreaValidator
 
         if (! $this->text($page['label'] ?? null, 40)) {
             $errors[] = __('A page needs a label of 1 to 40 characters.');
+        }
+
+        if (array_key_exists('group', $page) && ! $this->text($page['group'], 40)) {
+            $errors[] = __('A page’s group must be text of 1 to 40 characters.');
         }
 
         $blocks = $page['blocks'] ?? null;
@@ -638,7 +705,11 @@ final class AreaValidator
      */
     private function recordErrors(array $record): array
     {
-        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer', 'item']);
+        $errors = $this->unknownKeys($record, ['id', 'label', 'plural', 'titleField', 'sections', 'statistics', 'transfer', 'item', 'readOnly']);
+
+        if (array_key_exists('readOnly', $record) && ! is_bool($record['readOnly'])) {
+            $errors[] = __('A record’s readOnly must be true or false.');
+        }
 
         if (array_key_exists('item', $record) && ! is_bool($record['item'])) {
             $errors[] = __('A record’s item must be true or false.');

@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Columns;
 
 use App\Domain\Hooks\ListenerFaults;
+use App\Domain\Plugins\Area\AreaPlugin;
+use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Doors\ReadingWindow;
 use App\Domain\Plugins\LoadedPlugins;
@@ -22,7 +24,9 @@ use App\Domain\Plugins\ManifestText;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Support\Facades\Auth;
 use Teme\Contracts\Lists\Cell;
+use Teme\Contracts\Lists\CellPart;
 use Teme\Contracts\Lists\HasListColumns;
 use Teme\Contracts\Lists\ListColumn;
 use Teme\Contracts\Lists\ListRow;
@@ -112,6 +116,7 @@ final class PluginColumns
                 $width = ContributionsValidator::COLUMN_WIDTHS[$widthKey]
                     ?? match ($kind) {
                         'text' => ContributionsValidator::COLUMN_WIDTHS['medium'],
+                        'group' => ContributionsValidator::GROUP_WIDTH,
                         default => ContributionsValidator::COLUMN_WIDTHS['narrow'],
                     };
 
@@ -218,12 +223,14 @@ final class PluginColumns
     /**
      * @param  array<string, true>  $ids
      *
-     * @return array<string, array{kind: string, value: string|int|float, tone?: string}>
+     * @return array<string, array{kind: string, value?: string|int|float, tone?: string, parts?: list<array{count: int|null, icon: string, label: string, tone: string, href: string|null}>}>
      */
     private function kept(DeclaredColumn $column, mixed $given, array $ids): array
     {
         $kept = [];
         $refused = false;
+        // A part opens a record of the plugin's own area, for a person who may open it.
+        $area = $column->kind === Cell::GROUP ? $this->openArea($column->code) : null;
 
         if (! is_array($given)) {
             $this->fault($column, new ColumnAnswerRefused("{$column->key} answered with the wrong shape."));
@@ -234,6 +241,16 @@ final class PluginColumns
         foreach ($given as $id => $cell) {
             if (! is_string($id) || ! isset($ids[$id]) || ! $cell instanceof Cell || $cell->kind !== $column->kind) {
                 $refused = true;
+
+                continue;
+            }
+
+            if ($column->kind === Cell::GROUP) {
+                $parts = $this->parts($column, $cell->parts, $area, $refused);
+
+                if ($parts !== []) {
+                    $kept[$id] = ['kind' => Cell::GROUP, 'parts' => $parts];
+                }
 
                 continue;
             }
@@ -285,5 +302,48 @@ final class PluginColumns
         } catch (Throwable) {
             //
         }
+    }
+
+    /**
+     * The plugin's area, when the signed-in person may open it.
+     */
+    private function openArea(string $code): ?AreaPlugin
+    {
+        $area = app(PluginAreas::class)->find($code);
+
+        return $area !== null && Auth::user()?->can($area->ability()) === true ? $area : null;
+    }
+
+    /**
+     * A group's parts, their labels cleaned, each with the address it opens.
+     *
+     * @param  array<array-key, mixed>  $given  what the plugin put in the group
+     *
+     * @return list<array{count: int|null, icon: string, label: string, tone: string, href: string|null}>
+     */
+    private function parts(DeclaredColumn $column, array $given, ?AreaPlugin $area, bool &$refused): array
+    {
+        $parts = [];
+
+        foreach ($given as $part) {
+            $label = $part instanceof CellPart ? CellText::clean($part->label, self::MOST_TEXT) : null;
+
+            if (! $part instanceof CellPart || $label === null || $label === '') {
+                $refused = true;
+
+                continue;
+            }
+
+            $opens = $area !== null && $part->record !== null && $area->area->record($part->record) !== null;
+            $parts[] = [
+                'count' => $part->count,
+                'icon' => $part->icon,
+                'label' => $label,
+                'tone' => $part->tone,
+                'href' => $opens ? route('plugins.area.edit', ['code' => $column->code, 'record' => $part->record, 'id' => $part->recordId], false) : null,
+            ];
+        }
+
+        return $parts;
     }
 }

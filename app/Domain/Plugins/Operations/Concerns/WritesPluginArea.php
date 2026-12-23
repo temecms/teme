@@ -47,6 +47,11 @@ trait WritesPluginArea
             throw new AuthorizationException(__('Not permitted.'));
         }
 
+        // A report is never written, whatever is posted (issue 1187).
+        if ($plugin->area->record($record)['readOnly']) {
+            throw new AuthorizationException(__('This record is only for reading.'));
+        }
+
         return $plugin;
     }
 

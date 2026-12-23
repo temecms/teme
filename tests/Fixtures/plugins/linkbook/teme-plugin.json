@@ -1,0 +1,209 @@
+{
+    "manifest": 1,
+    "name": "tests/linkbook",
+    "code": "linkbook",
+    "label": "Linkbook",
+    "description": "A plugin the tests enable: its pages are a list at the side, its records are reports, and one list column holds several counts.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Linkbook\\Linkbook",
+    "capabilities": [
+        "content.read"
+    ],
+    "contributes": {
+        "permissions": [
+            {
+                "id": "see",
+                "label": "See link reports",
+                "description": "Open the link reports.",
+                "roles": [
+                    "editor"
+                ]
+            }
+        ],
+        "columns": [
+            {
+                "id": "links",
+                "label": "Links",
+                "kind": "group"
+            }
+        ],
+        "area": {
+            "label": "Linkbook",
+            "description": "Links between your posts, and where they are missing.",
+            "permission": "see",
+            "menu": "content",
+            "navigation": "sidebar",
+            "pages": [
+                {
+                    "id": "overview",
+                    "label": "Overview",
+                    "blocks": [
+                        {
+                            "type": "notice",
+                            "id": "about",
+                            "text": "Overview of the fixture.",
+                            "tone": "info"
+                        }
+                    ]
+                },
+                {
+                    "id": "report",
+                    "label": "Link report",
+                    "blocks": [
+                        {
+                            "type": "table",
+                            "id": "posts",
+                            "record": "post",
+                            "columns": [
+                                {
+                                    "id": "title",
+                                    "label": "Post",
+                                    "kind": "text"
+                                },
+                                {
+                                    "id": "in",
+                                    "label": "Links in",
+                                    "kind": "number"
+                                }
+                            ],
+                            "rowActions": [
+                                "edit"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "orphans",
+                    "label": "Orphaned posts",
+                    "blocks": [
+                        {
+                            "type": "notice",
+                            "id": "about",
+                            "text": "Orphaned posts of the fixture.",
+                            "tone": "info"
+                        }
+                    ]
+                },
+                {
+                    "id": "broken",
+                    "label": "Broken links",
+                    "blocks": [
+                        {
+                            "type": "notice",
+                            "id": "about",
+                            "text": "Broken links of the fixture.",
+                            "tone": "info"
+                        }
+                    ]
+                },
+                {
+                    "id": "anchors",
+                    "label": "Anchor text",
+                    "group": "More",
+                    "blocks": [
+                        {
+                            "type": "notice",
+                            "id": "about",
+                            "text": "Anchor text of the fixture.",
+                            "tone": "info"
+                        }
+                    ]
+                },
+                {
+                    "id": "exports",
+                    "label": "Exports",
+                    "group": "More",
+                    "blocks": [
+                        {
+                            "type": "notice",
+                            "id": "about",
+                            "text": "Exports of the fixture.",
+                            "tone": "info"
+                        }
+                    ]
+                },
+                {
+                    "id": "logs",
+                    "label": "Logs",
+                    "group": "More",
+                    "blocks": [
+                        {
+                            "type": "notice",
+                            "id": "about",
+                            "text": "Logs of the fixture.",
+                            "tone": "info"
+                        }
+                    ]
+                }
+            ],
+            "records": [
+                {
+                    "id": "post",
+                    "label": "Post",
+                    "plural": "Posts",
+                    "titleField": "title",
+                    "readOnly": true,
+                    "sections": [
+                        {
+                            "id": "links",
+                            "label": "Links",
+                            "fields": [
+                                {
+                                    "key": "title",
+                                    "type": "text",
+                                    "label": "Post"
+                                },
+                                {
+                                    "key": "healthy",
+                                    "type": "boolean",
+                                    "label": "Healthy"
+                                },
+                                {
+                                    "key": "linked",
+                                    "type": "items",
+                                    "label": "Links out"
+                                },
+                                {
+                                    "key": "from",
+                                    "type": "repeater",
+                                    "label": "Links in",
+                                    "itemLabel": "Link",
+                                    "fields": [
+                                        {
+                                            "key": "post",
+                                            "type": "text",
+                                            "label": "Post"
+                                        },
+                                        {
+                                            "key": "words",
+                                            "type": "text",
+                                            "label": "Words"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "key": "address",
+                                    "type": "url",
+                                    "label": "Address"
+                                },
+                                {
+                                    "key": "checked",
+                                    "type": "datetime",
+                                    "label": "Last checked"
+                                },
+                                {
+                                    "key": "remark",
+                                    "type": "textarea",
+                                    "label": "Remark"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

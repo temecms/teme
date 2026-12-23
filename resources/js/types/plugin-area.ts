@@ -61,6 +61,8 @@ export type AreaTableBlock = {
     }[];
     /** Whether a new record can be started; false for a report. */
     add: boolean;
+    /** A report's rows open to read. */
+    readOnly: boolean;
     search: boolean;
     filters: {
         id: string;
@@ -193,10 +195,19 @@ export type AreaTableAsk = {
 
 export type PluginAreaPageProps = {
     plugin: AreaPluginRef;
-    area: { label: string; description: string };
+    area: {
+        label: string;
+        description: string;
+        /** Its pages as a row of tabs, or as a list at the side (issue 1186). */
+        navigation: 'tabs' | 'sidebar';
+        /** The menu section its entry is in. */
+        section: string;
+    };
     tabs: {
         id: string;
         label: string;
+        /** The heading it is listed under at the side; null for none. */
+        group?: string | null;
         current: boolean;
         href?: string;
         /** Drawn beside the tab label when the page has a count. */
@@ -264,7 +275,13 @@ export type AreaField = {
     /** The line shown when the plugin couldn't list its options this time; null when it could. */
     choicesFailed?: string | null;
     /** The chosen items, or the stored slugs, with the name each one has now (null: none). */
-    chips: { value: string; label: string | null; kind?: string }[];
+    chips: {
+        value: string;
+        label: string | null;
+        kind?: string;
+        /** Where a chosen item opens. */
+        href?: string;
+    }[];
     /** The slugs a terms field stores that no term has now. */
     stale: string[];
     /** The taxonomy a terms field draws its terms from. */
@@ -287,8 +304,13 @@ export type AreaField = {
 export type PluginRecordPageProps = {
     plugin: AreaPluginRef;
     back: string;
-    /** The area's label, for the top-bar crumbs (design system 4.31). */
-    area: { label: string };
+    /** The area, its pages and their counts, for the crumbs and the list at the side. */
+    area: PluginAreaPageProps['area'];
+    parent: PluginAreaPageProps['parent'];
+    tabs: PluginAreaPageProps['tabs'];
+    counts?: Record<string, number> | null;
+    /** A report: opened to read, with no Save (issue 1187). */
+    readOnly: boolean;
     record: { id: string; label: string; plural: string };
     id: string | null;
     title: string;

@@ -30,7 +30,13 @@ const ITEM =
     'text-body text-ink-2 hover:bg-surface-3 hover:text-ink aria-[current=page]:bg-surface-3 aria-[current=page]:text-ink focus-visible:outline-ring inline-flex h-(--ctl-h) shrink-0 items-center gap-2 rounded-md px-3 font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2';
 
 /** An item's count, after its label, for information. */
-function Count({ count, counting }: { count?: number; counting?: boolean }) {
+export function Count({
+    count,
+    counting,
+}: {
+    count?: number;
+    counting?: boolean;
+}) {
     if (counting) {
         return (
             <span

@@ -32,9 +32,10 @@ Put the area under `contributes.area`:
 - `icon`, optional: the Lucide name for the menu entry and Tools card (`plug` when absent); the same set editor panels may use;
 - `purges`, the page-cache tags a write clears after it commits: `insertions`, `page-insertions`, or neither;
 - `pages`, one to eight, each with an `id`, a `label` and up to eight `blocks` (the ids `records` and `settings` are reserved);
+- `navigation` (optional, since `teme/contracts` 1.28.0): `tabs`, the default, or `sidebar`, which lists the pages at the side of the area from 1024 px wide and allows sixteen of them. There a page may have a `group`, the heading it is listed under; pages without one come first. On a narrower screen the pages are tabs;
 - `records`, up to six kinds of thing the area keeps, each with a form.
 
-The menu entry and the area's heading show the area's own label, with the plugin's name as a plug mark beside it. The admin menu holds five plugin entries at most, in the order the plugins were enabled; a sixth area, and any area whose `menu` is `tools`, gets a card on the Tools page instead.
+The menu entry and the trail at the top of the page show the area's own label: the menu's section, the area, then the page. When the label isn't the plugin's name, a plug mark names the plugin beside the area's description; when it is, the plugin is named once. The admin menu holds five plugin entries at most, in the order the plugins were enabled; a sixth area, and any area whose `menu` is `tools`, gets a card on the Tools page instead.
 
 When the plugin also declares settings, Teme adds a **Settings** tab as the last tab of the area and draws the settings form there; see [Plugin settings and secrets](settings.md#where-they-appear).
 
@@ -65,6 +66,8 @@ A `text` column can name a content type: give the cell as `Cell::type($key)`, wi
 A `link` column shows an outside address: the cell is `Cell::link($text, $href)`. Core draws only an `https://` address with no user or password, in a new tab with the host under the link; anything else shows as no link. Content lists never use link cells.
 
 ## The forms
+
+A record can be a report: something to read, such as one post's links, that nobody edits. Give it `"readOnly": true` (since `teme/contracts` 1.28.0). Its table's `edit` row action then says **Open** and shows the fields as text, lists and links, with no Save; there is no Add, and core never calls `save()` or `act()` for it, whatever is posted. Such a record can't have a `secret` field or `transfer`, and its tables can offer no built-in action but `edit`. Your own row actions still work.
 
 Each record has an `id`, a `label`, a `plural`, a `titleField` whose value heads its form, and up to eight `sections` of fields, at most 30 a section and 60 a form. A field has a `key`, a `type` and a `label`, and may have a `description`, `required`, `min`, `max`, `maxLength`, `options` and `default`, as settings do.
 

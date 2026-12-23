@@ -55,7 +55,13 @@ export function PageHeader({
             }
         >
             {leading}
-            <div className="grid min-w-0 flex-1 basis-80 gap-1">
+            <div
+                className={cn(
+                    'grid min-w-0 flex-1 basis-80 gap-1',
+                    // Beside an icon, a line alone sits level with it.
+                    leading !== undefined && !showTitle && 'self-center',
+                )}
+            >
                 <div
                     className={
                         showTitle || marked

@@ -26,6 +26,7 @@ import {
     PeriodMenu,
     usePeriodChange,
 } from '@/components/plugins/area/period-menu';
+import { RecordView } from '@/components/plugins/area/record-view';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -42,6 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { __, __n } from '@/lib/i18n';
+import { areaPages, useAreaTrail } from '@/lib/plugin-area';
 import { visibleKeys } from '@/lib/visible-when';
 import type {
     AreaChartData,
@@ -193,6 +195,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         header,
     } = props;
     const page = usePage();
+    const trail = useAreaTrail(props);
     const errors = (page.props.errors ?? {}) as Record<string, string>;
     const [values, setValues] = useState<Record<string, unknown>>(props.values);
     const [processing, setProcessing] = useState(false);
@@ -221,7 +224,9 @@ export default function PluginRecord(props: PluginRecordPageProps) {
               : record.label;
     // The tab names a saved record with its kind, as the editor's does.
     const tabHeading =
-        id !== null && title !== '' ? __('Edit: :title', { title }) : heading;
+        id !== null && title !== '' && !props.readOnly
+            ? __('Edit: :title', { title })
+            : heading;
     const visibleSections = sections.filter((section) =>
         section.fields.some((field) => shown.has(field.key)),
     );
@@ -268,10 +273,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         ) : undefined;
 
     setLayoutProps({
-        breadcrumbs: [
-            { title: area.label, href: back },
-            { title: heading, href: page.url },
-        ],
+        breadcrumbs: [...trail, { title: heading, href: page.url }],
     });
 
     const submit = (event: FormEvent) => {
@@ -311,6 +313,13 @@ export default function PluginRecord(props: PluginRecordPageProps) {
             plugin={{ name: plugin.name, icon: plugin.icon }}
             title={heading}
             showTitle
+            areaLabel={area.label}
+            navigation={area.navigation}
+            pages={
+                area.navigation === 'sidebar'
+                    ? areaPages(plugin, props.tabs, props.counts)
+                    : undefined
+            }
             description={dataLine}
             actions={
                 <div className="flex flex-wrap gap-2 max-sm:w-full">
@@ -379,7 +388,7 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                 </Tabs>
             )}
             {!onDetails && <RecordStatistics {...props} />}
-            {onDetails && sections.length > 3 && (
+            {onDetails && !props.readOnly && sections.length > 3 && (
                 <SectionTabs
                     label={__('Sections of this form')}
                     sections={sections.map((section) => ({
@@ -408,75 +417,85 @@ export default function PluginRecord(props: PluginRecordPageProps) {
                           )}
                 </Notice>
             )}
-            <AreaScriptsProvider value={scripts}>
-                {/* Kept while Statistics shows, so what was typed stays and the Save bar still knows it. */}
-                <form
-                    onSubmit={submit}
-                    noValidate
-                    data-test="record-form"
-                    hidden={!onDetails}
-                >
-                    {(failed !== null || errors.record !== undefined) && (
-                        <Notice
-                            tone="danger"
-                            className="mb-4"
-                            data-test="record-refused"
-                        >
-                            {errors.record ?? failed}
-                        </Notice>
-                    )}
-                    {visibleSections.map((section) => {
-                        const visible = section.fields.filter((field) =>
-                            shown.has(field.key),
-                        );
-
-                        return (
-                            <div
-                                key={section.id}
-                                id={`record-section-${section.id}`}
-                                tabIndex={-1}
-                                className="scroll-mt-16 [&+&]:mt-4"
+            {props.readOnly && onDetails && (
+                <RecordView
+                    sections={visibleSections}
+                    shown={shown}
+                    values={values}
+                    failed={failed}
+                />
+            )}
+            {!props.readOnly && (
+                <AreaScriptsProvider value={scripts}>
+                    {/* Kept while Statistics shows, so what was typed stays and the Save bar still knows it. */}
+                    <form
+                        onSubmit={submit}
+                        noValidate
+                        data-test="record-form"
+                        hidden={!onDetails}
+                    >
+                        {(failed !== null || errors.record !== undefined) && (
+                            <Notice
+                                tone="danger"
+                                className="mb-4"
+                                data-test="record-refused"
                             >
-                                <FormPanel
-                                    title={
-                                        sections.length > 1 ||
-                                        section.label !== ''
-                                            ? section.label
-                                            : undefined
-                                    }
-                                    description={
-                                        section.description !== ''
-                                            ? section.description
-                                            : undefined
-                                    }
+                                {errors.record ?? failed}
+                            </Notice>
+                        )}
+                        {visibleSections.map((section) => {
+                            const visible = section.fields.filter((field) =>
+                                shown.has(field.key),
+                            );
+
+                            return (
+                                <div
+                                    key={section.id}
+                                    id={`record-section-${section.id}`}
+                                    tabIndex={-1}
+                                    className="scroll-mt-16 [&+&]:mt-4"
                                 >
-                                    {visible.map((field) => (
-                                        <AreaFieldInput
-                                            key={field.key}
-                                            field={field}
-                                            value={values[field.key]}
-                                            onChange={(next) =>
-                                                setValues((now) => ({
-                                                    ...now,
-                                                    [field.key]: next,
-                                                }))
-                                            }
-                                            errors={errors}
-                                            path={`values.${field.key}`}
-                                        />
-                                    ))}
-                                </FormPanel>
-                            </div>
-                        );
-                    })}
-                    <SaveBar
-                        dirty={dirty}
-                        processing={processing}
-                        onDiscard={() => setValues(props.values)}
-                        what={heading}
-                    />
-                </form>
-            </AreaScriptsProvider>
+                                    <FormPanel
+                                        title={
+                                            sections.length > 1 ||
+                                            section.label !== ''
+                                                ? section.label
+                                                : undefined
+                                        }
+                                        description={
+                                            section.description !== ''
+                                                ? section.description
+                                                : undefined
+                                        }
+                                    >
+                                        {visible.map((field) => (
+                                            <AreaFieldInput
+                                                key={field.key}
+                                                field={field}
+                                                value={values[field.key]}
+                                                onChange={(next) =>
+                                                    setValues((now) => ({
+                                                        ...now,
+                                                        [field.key]: next,
+                                                    }))
+                                                }
+                                                errors={errors}
+                                                path={`values.${field.key}`}
+                                            />
+                                        ))}
+                                    </FormPanel>
+                                </div>
+                            );
+                        })}
+                        <SaveBar
+                            dirty={dirty}
+                            processing={processing}
+                            onDiscard={() => setValues(props.values)}
+                            what={heading}
+                        />
+                    </form>
+                </AreaScriptsProvider>
+            )}
             <Dialog open={deleting} onOpenChange={setDeleting}>
                 <DialogContent size="sm" data-test="record-delete-confirm">
                     <DialogHeader>

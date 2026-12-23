@@ -201,7 +201,8 @@ export function AreaTable({
             return {
                 id: action,
                 owner: 'core',
-                label: actionLabel(action),
+                // A report opens to read (issue 1187).
+                label: block.readOnly ? __('Open') : actionLabel(action),
                 href: editHref(row),
             };
         }
