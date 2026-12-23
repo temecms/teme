@@ -14,11 +14,9 @@ declare(strict_types=1);
 namespace App\Http\Admin\Contents;
 
 use App\Domain\Cards\Plugin\Queries\PluginCardChoices;
-use App\Domain\Contents\Models\Content;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * The options a plugin's card offers for one of its choice fields
@@ -30,10 +28,7 @@ final class PluginCardChoicesController extends Controller
 {
     public function __invoke(Request $request, string $content, string $card, string $field, PluginCardChoices $choices): JsonResponse
     {
-        $item = Content::query()->findOrFail($content);
-        Gate::authorize('update', $item);
-
-        $options = $choices->for($item, $card, $field, (string) $request->query('q', ''));
+        $options = $choices->for($content, $card, $field, (string) $request->query('q', ''), $request->user());
 
         abort_if($options === null, 404);
 

@@ -18,6 +18,9 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Themes\ThemeRegistry;
 use App\Domain\Types\CoreTypes;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
 use Teme\Contracts\Cards\CardChoice;
 use Teme\Contracts\Cards\CardRegion;
 
@@ -38,11 +41,23 @@ final readonly class PluginCardChoices
     /**
      * The options, each {value, label, hint, fits}; null when no running
      * plugin offers the card there, or no theme declares the region.
+     * Refuses a person who may not edit the item.
+     *
      *
      * @return list<array{value: string, label: string, hint: string|null, fits: bool|null}>|null
+     *
+     * @throws AuthorizationException
      */
-    public function for(Content $content, string $card, string $field, string $search): ?array
+    public function for(string $contentId, string $card, string $field, string $search, ?Authenticatable $person): ?array
     {
+        $content = Content::query()->find($contentId);
+
+        if ($content === null) {
+            return null;
+        }
+
+        Gate::forUser($person)->authorize('update', $content);
+
         $definition = $this->cards->find($card);
         $inRegion = $content->type === CoreTypes::REGION;
 
