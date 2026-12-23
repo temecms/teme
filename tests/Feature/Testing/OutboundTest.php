@@ -51,3 +51,32 @@ it('answers in turn, then 200', function (): void {
         ->and(kitDoor()->get('https://api.example.com/a')->status)->toBe(503)
         ->and(kitDoor()->get('https://api.example.com/a')->status)->toBe(200);
 });
+
+it('answers each path of a host its own way, before the host’s own answer (issue 366)', function (): void {
+    $this->outbound()
+        ->answer('api.example.com', 200, ['any' => true])
+        ->answer('api.example.com', 201, ['session' => 'abc'], path: '/v1/session')
+        ->answerInTurn('api.example.com', [500, ['status' => 200, 'body' => ['id' => 7], 'headers' => ['X-Left' => '4']]], path: '/v1/posts');
+
+    $first = kitDoor()->get('https://api.example.com/v1/posts?page=2');
+    $second = kitDoor()->get('https://api.example.com/v1/posts');
+
+    expect(kitDoor()->get('https://api.example.com/v1/session')->json())->toBe(['session' => 'abc'])
+        ->and($first->status)->toBe(500)
+        ->and($second->json())->toBe(['id' => 7])
+        ->and(kitDoor()->get('https://api.example.com/v1/posts')->json())->toBe(['any' => true]);
+});
+
+it('answers from what was asked, such as a Range request with its bytes (issue 366)', function (): void {
+    $file = 'abcdefghij';
+    $this->outbound()->answerWith('api.example.com', function (SentRequest $request) use ($file): array {
+        if (preg_match('/bytes=(\d+)-(\d+)/', (string) $request->header('Range'), $range) !== 1) {
+            return ['status' => 302, 'headers' => ['Location' => 'https://api.example.com/file']];
+        }
+
+        return ['status' => 206, 'body' => substr($file, (int) $range[1], $range[2] - $range[1] + 1), 'headers' => ['Content-Range' => "bytes {$range[1]}-{$range[2]}/10"]];
+    });
+
+    expect(kitDoor()->get('https://api.example.com/file', headers: ['Range' => 'bytes=2-4']))->status->toBe(206)->body->toBe('cde')
+        ->and(kitDoor()->get('https://api.example.com/file')->status)->toBe(302);
+});

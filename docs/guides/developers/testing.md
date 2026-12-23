@@ -32,6 +32,8 @@ uses(Teme\Testing\TemeTestCase::class);
 
 If you keep a base test case of your own, use the `InteractsWithTeme` trait in it instead, with Laravel's RefreshDatabase trait; Laravel readies the kit before each test.
 
+The kit loads your plugin's classes, from the `psr-4` folders in its `composer.json`, for every test inside the plugin's folder. So a plain class can be tested without `plugin()`.
+
 ## What the kit gives a test
 
 | Method | What it does |
@@ -41,10 +43,10 @@ If you keep a base test case of your own, use the `InteractsWithTeme` trait in i
 | `->enable($person)` | Enables it as that person, a new administrator when you name none, agreeing to what its manifest asks for, and starts it. A refusal fails the test with its words. |
 | `->disable($person)` | Disables it. |
 | `->changeSettings([...])` | Saves its settings, secrets included, as the person who enabled it; `changeSettings('general', [...])` saves another group. |
-| `->runJob('key', [...])` | Queues one of its jobs and answers the run: its `state` and `message`. |
+| `->runJob('key', [...])` | Queues one of its jobs and answers the run: its `state` and `message`. `attempt: 3` runs it as its third try. |
 | `->tool('id', [...], as: $person)` | Runs one of its management API tools as a key would, previewing it first when it changes things. Answers the `summary`, the `output` and the `changes` the preview named; or, when it was refused, `refused` with the kind and `errors` by field. |
 | `->runSchedules($moment)` | One pass of the schedules at that moment, now when you give none; answers how many jobs it queued. |
-| `draft('Title')`, `publish('Title')` | A draft, or a published item, written as an editor; each answers an `ItemRef`, as hooks carry it. `publish()` takes `options:` for a richer item: `author`, `category`, `tags`, `body`, `headings`, `image` (`true` draws a picture, or give a file's path), `excerpt`, `sticky`, `at` and `comments`. |
+| `draft('Title')`, `publish('Title')` | A draft, or a published item, written as an editor; each answers an `ItemRef`, as hooks carry it. `publish()` takes `options:` for a richer item: `author`, `category`, `tags`, `body`, `headings`, `image` (`true` draws a picture, or give a file's path), `excerpt`, `sticky`, `at`, `comments` and `cards` (a plugin's cards, each its key and its values). |
 | `unpublish($item)`, `trash($item)` | Takes an item back to a draft, or to the trash. |
 | `outbound()` | The fake behind your plugin's outbound door, described below. |
 | `fetch('/path/')` | The site's answer to one request for that exact path, with the method, headers and body you give. |
@@ -77,7 +79,9 @@ it('hears an item being published', function (): void {
 A test sends nothing out of the machine: any request a plugin sends fails the test, unless the test calls `outbound()` first. From then on every request is answered, 200 with an empty body unless you say otherwise, and recorded:
 
 - `answer('api.example.com', 201, ['ok' => true])` sets what a host answers; an array is sent as JSON.
-- `answerInTurn('api.example.com', [429, 200])` makes the next requests answer those statuses, one each.
+- `answerInTurn('api.example.com', [429, 200])` makes the next requests answer those statuses, one each. A turn may also be `['status' => 200, 'body' => [...], 'headers' => [...]]`.
+- `answerWith('api.example.com', fn ($request) => ['status' => 206, 'body' => ...])` works each answer out from the request, such as the bytes a `Range` header asks for.
+- `path: '/v1/session'` on any of these answers only that path, whatever its query, before the host's own answer. So each call to one service can have its own.
 - `sent()` lists what was sent, each with its `method`, `url`, `host`, `headers` and `body`, and `json()` and `form()` to read the body; `sent('api.example.com')` lists one host's.
 - `assertSent(fn ($request) => ...)` and `assertNothingSent()` check them.
 
@@ -85,7 +89,7 @@ The fake sits behind the door, so the door's own checks still run: a host your m
 
 ## Jobs
 
-The test's queue is `sync`, so `runJob()` runs the job at once and answers how it ended: `finished`, or `failed` with the first line of what it threw, or `cancelled`. A failed run is not tried again in the same test: call `runJob()` again for another try. A job runs as the person who enabled the plugin, as on a site; `runSchedules()` queues what is due as the schedules runner would, and answers how many it queued.
+The test's queue is `sync`, so `runJob()` runs the job at once and answers how it ended: `finished`, or `failed` with the first line of what it threw, or `cancelled`. A failed run is not tried again in the same test: call `runJob()` again for another try. To test what a job does on its last one, name it: `runJob('share', [...], attempt: 3)`, which is what `JobContext::attempt()` then answers. A job runs as the person who enabled the plugin, as on a site; `runSchedules()` queues what is due as the schedules runner would, and answers how many it queued.
 
 A schedule is due at the first pass after the plugin is enabled, then each time its interval has passed since its last run was queued, as [Jobs and schedules](plugins/jobs.md#schedules) describes. To fire one twice, give the second pass a later moment. For an `hour` schedule, the first pass queues one run, a second pass at the same moment queues none, and a pass an hour later queues one again:
 

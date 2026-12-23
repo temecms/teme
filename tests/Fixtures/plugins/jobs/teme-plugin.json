@@ -18,6 +18,7 @@
         { "key": "fail-for-good", "label": "Fail for good", "tries": 3, "backoff": [1, 2, 3] },
         { "key": "summarise", "label": "Summarise", "tries": 1, "backoff": [1] },
         { "key": "list-permissions", "label": "List permissions", "tries": 1, "backoff": [1] },
+        { "key": "say-attempt", "label": "Say which try", "tries": 3, "backoff": [1, 2, 3] },
         { "key": "nest-queue", "label": "Nest a queue", "tries": 1, "backoff": [1] }
     ],
     "schedules": [
