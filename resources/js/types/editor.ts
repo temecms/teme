@@ -88,6 +88,8 @@ export type PluginCardEntry = {
     keywords: string[];
     /** Where the card may go: "regions", "articles" or both. */
     places: ('regions' | 'articles')[];
+    /** Where its fields are drawn in an article (issue 1150). */
+    edit: 'inline' | 'panel' | 'both';
     /** Drawn as plugin settings are; a field whose options the plugin gives is of type "choice". */
     fields: (Omit<FieldDefinition, 'type'> & {
         type: FieldDefinition['type'] | 'choice';
@@ -611,6 +613,8 @@ export type PanelChange =
           occurrence: number;
           /** The sentence the match is in, when the plugin gave it (issue 540). */
           context: string | null;
+          /** Whether the person may link fewer or more of the sentence's words (issue 1188). */
+          adjustable: boolean;
           target: string;
       }
     | { kind: 'body'; document: EditorDocument };
@@ -621,6 +625,8 @@ export type PanelSuggestion = {
     label: string;
     detail: string;
     change: PanelChange;
+    /** The plugin's own answers, beside Use and Discard (issue 1188). */
+    answers: { id: string; label: string }[];
 };
 
 /** One of a panel's jobs on this item. */

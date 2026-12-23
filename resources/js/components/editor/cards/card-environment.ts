@@ -17,6 +17,8 @@ export type CardEnvironment = {
     uploadedFor: UploadTarget;
     /** The site's address, so a card's link box reads one to the site itself. */
     siteUrl?: string;
+    /** An article with the side panel beside it, where a plugin card's fields show once (issue 1150). */
+    panelBeside?: boolean;
 };
 
 export const CardEnvironmentContext = createContext<CardEnvironment | null>(

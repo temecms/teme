@@ -34,7 +34,7 @@ final class CardManifest
      *     cards: list<array{name: string, label: string, description: string, menuLabel: string, group: string, keywords: list<string>, icon: string, inMenus: bool, regionOnly: bool, attributes: list<array{name: string, default: mixed, options: list<string>|null}>}>,
      *     embedProviders: list<array{name: string, match: string, frame: string, kind: string}>,
      *     imageSizes: array<string, string>,
-     *     pluginCards: list<array{key: string, code: string, plugin: string, label: string, description: string, icon: string, keywords: list<string>, places: list<string>, fields: list<array<string, mixed>>}>,
+     *     pluginCards: list<array{key: string, code: string, plugin: string, label: string, description: string, icon: string, keywords: list<string>, places: list<string>, edit: string, fields: list<array<string, mixed>>}>,
      *     themeCards: list<array{key: string, theme: string, themeName: string, label: string, description: string, icon: string, keywords: list<string>, fields: list<array<string, mixed>>}>,
      *     cardAttributes: list<array{card: string, code: string, plugin: string, key: string, type: string, label: string, default: mixed, options: list<array{value: string, label: string}>}>,
      *     importedConverters: list<array{kind: string, name: string, plugin: string, pluginLabel: string, card: string}>,
@@ -92,7 +92,7 @@ final class CardManifest
      * draws them, a choice field as type "choice", and its plugin's words in
      * the current locale (docs/guides/developers/plugins/cards.md).
      *
-     * @return list<array{key: string, code: string, plugin: string, label: string, description: string, icon: string, keywords: list<string>, places: list<string>, fields: list<array<string, mixed>>}>
+     * @return list<array{key: string, code: string, plugin: string, label: string, description: string, icon: string, keywords: list<string>, places: list<string>, edit: string, fields: list<array<string, mixed>>}>
      */
     private static function pluginCards(): array
     {
@@ -126,6 +126,7 @@ final class CardManifest
                 'icon' => $definition->icon,
                 'keywords' => $definition->keywords,
                 'places' => $definition->places,
+                'edit' => $definition->edit(),
                 'fields' => $fields,
             ];
         }

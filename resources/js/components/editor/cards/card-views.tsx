@@ -25,7 +25,7 @@ import {
     ImportedContentSettings,
 } from './imported-content-card';
 import {
-    PluginCardSettings,
+    PluginCardRail,
     PluginCardView,
     ThemeCardSettings,
     ThemeCardView,
@@ -77,7 +77,7 @@ export const cardSettings: Record<string, ComponentType<CardSettingsProps>> = {
     'featured-posts': FeaturedPostsSettings,
     faq: FaqSettings,
     steps: StepsSettings,
-    'plugin-card': PluginCardSettings,
+    'plugin-card': PluginCardRail,
     'theme-card': ThemeCardSettings,
     'imported-block': ImportedBlockSettings,
 };

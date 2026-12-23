@@ -8,12 +8,13 @@ use Teme\Contracts\Admin\FieldChoice;
 use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Editor\EditorPanel;
 use Teme\Contracts\Editor\EditorPanelContext;
+use Teme\Contracts\Editor\HearsSuggestionAnswers;
 use Teme\Contracts\Editor\PanelView;
 
 /**
  * The link suggestions panel: what the test set, else a quiet status line.
  */
-final class LinksPanel implements EditorPanel, OffersFieldChoices
+final class LinksPanel implements EditorPanel, HearsSuggestionAnswers, OffersFieldChoices
 {
     /**
      * The options of a choices select, asked with the action's id.
@@ -51,5 +52,10 @@ final class LinksPanel implements EditorPanel, OffersFieldChoices
         if (Linkfinder::$settled !== null) {
             (Linkfinder::$settled)($suggestionId, $used, $context);
         }
+    }
+
+    public function answered(string $suggestionId, string $answerId, EditorPanelContext $context): void
+    {
+        Linkfinder::$answers[] = [$suggestionId, $answerId];
     }
 }

@@ -155,3 +155,28 @@ it('fills in a choice field of a card in an article (#1139)', function (): void 
     cmWaitUntil($page, "document.querySelector('.ProseMirror #field-size')?.textContent.includes('For an article') || document.querySelector('.ProseMirror #field-size')?.value === 'For an article'");
     cmNoJavaScriptErrors($page);
 });
+
+it('shows a card’s fields once in an article: in the article for a few, in the side panel for many (#1150)', function (): void {
+    $post = lifecycleDraft($this->editor, 'A post');
+    $card = fn (string $key, string $value): array => ['type' => 'plugin-card', 'attrs' => ['id' => (string) Str::ulid(), 'card' => "cardbox:{$key}", 'values' => [$key === 'slot' ? 'label' : 'title' => $value]]];
+    docSave($post, $this->editor, docWith($card('slot', 'Slot words'), $card('banner', 'Banner words'), docText('The end.')));
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1280, 900), "/admin/content/{$post->id}/edit"));
+    cmWaitUntil($page, "document.querySelector('.ProseMirror #field-label') !== null");
+    // The banner has four fields: none is in the article.
+    $page->assertScript("document.querySelector('.ProseMirror #field-title') === null", true)
+        ->assertScript("document.querySelector('.ProseMirror').innerText.includes('Banner words')", true);
+
+    // Up from the last line selects the banner: its fields are in the panel.
+    $page->click('.ProseMirror > p:last-child')->keys('.ProseMirror', 'ArrowUp');
+    cmWaitUntil($page, "document.querySelector('#field-title')?.closest('.ProseMirror') === null && document.querySelector('#field-title') !== null");
+
+    // Past the gap between them is the slot: the panel says where it is filled in, and can copy it.
+    $page->keys('.ProseMirror', 'ArrowUp')->keys('.ProseMirror', 'ArrowUp');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-card-in-article\"]') !== null");
+    $page->assertScript("document.querySelectorAll('#field-label').length", 1);
+    expect(cmAxeViolations($page))->toBe([]);
+    $page->click('[data-test="plugin-card-in-article"] button:has-text("Duplicate")');
+    cmWaitUntil($page, "document.querySelectorAll('.ProseMirror #field-label').length === 2");
+    cmNoJavaScriptErrors($page);
+});

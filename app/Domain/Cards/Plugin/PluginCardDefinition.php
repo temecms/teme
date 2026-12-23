@@ -22,6 +22,12 @@ use Teme\Contracts\Settings\Setting;
  */
 final readonly class PluginCardDefinition
 {
+    /** Where an article's card is filled in: in the article, in the side panel, or both (issue 1152). */
+    public const array EDITS = ['inline', 'panel', 'both'];
+
+    /** The most fields of a card that names no place and is filled in in the article. */
+    private const int FEW_FIELDS = 3;
+
     /**
      * @param  string  $owner  the plugin's Composer name, which its faults are recorded under
      * @param  string  $code  the plugin's code
@@ -44,7 +50,18 @@ final readonly class PluginCardDefinition
         public array $choiceKeys,
         public PluginCard $card,
         public array $places = ['regions'],
+        public ?string $edit = null,
     ) {}
+
+    /**
+     * Where the card's fields are drawn in an article: as its manifest says,
+     * else in the article for three fields or fewer, and in the side panel
+     * for more (issue 1150).
+     */
+    public function edit(): string
+    {
+        return $this->edit ?? (count($this->fields) <= self::FEW_FIELDS ? 'inline' : 'panel');
+    }
 
     /**
      * The card's key, "{code}:{id}", as a region's document stores it.

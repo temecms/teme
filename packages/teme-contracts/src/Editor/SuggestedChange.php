@@ -121,13 +121,17 @@ final readonly class SuggestedChange
      * move the nth match into another sentence, and core then links the
      * match in yours, or refuses the suggestion when your sentence is gone.
      *
-     * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since 1.26.0
+     * With $adjustable the person may make the link's words fewer or more,
+     * within that sentence, before using it.
      *
-     * @throws InvalidArgumentException for an empty or over-long phrase, an empty ID, an occurrence outside 1 to 50, or a context that doesn't hold the phrase or is over 1,000 characters
+     * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since 1.26.0
+     * @param  bool  $adjustable  whether the person may change how many of the sentence's words are linked; needs $context. @since 1.29.0
+     *
+     * @throws InvalidArgumentException for an empty or over-long phrase, an empty ID, an occurrence outside 1 to 50, or a context that doesn't hold the phrase or is over 1,000 characters, or an adjustable link with no context
      *
      * @since 1.0.0
      */
-    public static function link(string $phrase, string $itemId, int $occurrence = 1, ?string $context = null): self
+    public static function link(string $phrase, string $itemId, int $occurrence = 1, ?string $context = null, bool $adjustable = false): self
     {
         if (trim($phrase) === '' || mb_strlen($phrase) > 200) {
             throw new InvalidArgumentException('A linked phrase must be 1 to 200 characters.');
@@ -145,7 +149,11 @@ final readonly class SuggestedChange
             throw new InvalidArgumentException('A link’s context must hold the phrase, in at most 1,000 characters.');
         }
 
-        return new self(self::LINK, ['phrase' => $phrase, 'itemId' => $itemId, 'occurrence' => $occurrence, ...($context === null ? [] : ['context' => $context])]);
+        if ($adjustable && $context === null) {
+            throw new InvalidArgumentException('A link whose words may be changed needs its sentence.');
+        }
+
+        return new self(self::LINK, ['phrase' => $phrase, 'itemId' => $itemId, 'occurrence' => $occurrence, ...($context === null ? [] : ['context' => $context]), ...($adjustable ? ['adjustable' => true] : [])]);
     }
 
     /**

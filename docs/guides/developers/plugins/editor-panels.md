@@ -58,12 +58,28 @@ new Suggestion('link-roses', 'Link “feeding roses”', 'To Feeding roses in sp
 | `title($title)` | A new title | Up to 512 characters |
 | `field($handle, $value)` | A field's value | The type has the field, and the value is of its kind: text, textarea and URL take text, number a number, a yes-or-no a boolean, a select one of its options |
 | `terms($taxonomy, $slugsOrNames)` | Up to ten terms to add | The type uses the taxonomy. Terms are found by slug or name; one that doesn't exist yet is created when the person uses the suggestion, by their own rights |
-| `link($phrase, $itemId, $occurrence, $context)` | An internal link on a phrase | The item is published for everyone to read, and isn't the article itself |
+| `link($phrase, $itemId, $occurrence, $context, $adjustable)` | An internal link on a phrase | The item is published for everyone to read, and isn't the article itself |
 | `body($document)` | The whole article | The editor's own document validator accepts it |
 
 A suggestion that fails its check is dropped and recorded once as your plugin's fault. Every word reaches the page as plain text, never as markup.
 
 Using a suggestion changes the open draft as one change the person can undo; nothing is saved until they save. A title, a field or terms are set at once. A link wraps the phrase's match, counting only text outside links and code, and stores the item's ID, never its address. Give the sentence the match is in as `$context` (since `teme/contracts` 1.26.0): when unsaved typing has moved the matches, core links the one in your sentence, or changes nothing when that sentence is gone. A whole article opens first as a proposal with its word differences, and Use replaces the document.
+
+With `adjustable: true` and a `$context` (since `teme/contracts` 1.29.0), the suggestion shows the phrase in its sentence with − and +, so the person can link one word fewer or more before using it. The words never leave that sentence, or run over a comma. A phrase that stands twice in the sentence keeps its words.
+
+When a panel has two suggestions or more, core lets the person tick several, or all, and use or discard them together. Using several is one change with one Undo. Links are all placed before any is made, so none moves another; one that can't be placed stays, and says why. A whole-article suggestion is always reviewed on its own. You are told of each through `settled()`, as if it had been used alone.
+
+## Answers of your own
+
+A suggestion takes up to two answers beside Use and Discard, such as "Never suggest this page" (since `teme/contracts` 1.29.0). Give them on the suggestion, and implement `HearsSuggestionAnswers` on the panel:
+
+```php
+new Suggestion('link-roses', 'Feeding roses in spring', '', $change, [new SuggestionAnswer('never', 'Never suggest this page')]);
+
+public function answered(string $suggestionId, string $answerId, EditorPanelContext $context): void
+```
+
+Choosing one takes the suggestion away and calls `answered()`, which runs as `settled()` does for a Discard: keep what you need in your own tables, and leave the page out of what you suggest next. Both ids come from the browser, so check that they are ones you gave. A panel that doesn't implement the interface shows no answers.
 
 ## When a suggestion is used or discarded
 

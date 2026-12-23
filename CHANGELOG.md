@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.6.0] — 2026-12-23
+
+Suggestions in the editor are quicker to use, and a plugin's card is filled in in one place. Plugin kit 1.29.0.
+
+### Added
+
+- **Use several suggestions at once.** In a plugin's panel in the editor, tick the suggestions you want, or **Select all**, then use or discard them together. The article shows where each link would go. One **Undo** takes them all back, and one that can't be placed stays and says why (#1157).
+- **Change a link's words first.** Where the plugin allows it, − and + make a suggested link one word shorter or longer before you use it (#1188).
+- **Answers of the plugin's own.** A suggestion can carry an answer such as "Never suggest this page" (#1188).
+
+### Changed
+
+- **A plugin's card shows its fields once in an article.** A card with three fields or fewer is filled in in the article. One with more is filled in in the side panel, and the article shows one line about it. A plugin can choose either for its card (#1150, #1152).
+
 ## [2.5.0] — 2026-12-23
 
 Clearer pages for plugins: named once, listed at the side, with reports to read. Plugin kit 1.28.0.

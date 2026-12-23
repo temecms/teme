@@ -685,6 +685,11 @@
                                 },
                                 "description": "Where the card may be put: a theme's regions, an article's body, or both. Defaults to regions."
                             },
+                            "edit": {
+                                "enum": ["inline", "panel", "both"],
+                                "$comment": "@since 1.29.0",
+                                "description": "Where the card's fields are filled in when it is in an article: inside the article, in the editor's side panel, or both. Without it, in the article for three fields or fewer, and in the panel for more."
+                            },
                             "fields": {
                                 "type": "array",
                                 "maxItems": 20,
