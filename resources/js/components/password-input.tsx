@@ -2,8 +2,12 @@ import { Eye, EyeOff } from 'lucide-react';
 import type { ComponentProps, Ref } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldInline } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { __ } from '@/lib/i18n';
+import { Notice } from '@/components/ui/notice';
+import { __, __n } from '@/lib/i18n';
+import { passwordLength, SHORT_BELOW } from '@/lib/password';
 import { cn } from '@/lib/utils';
 
 /**
@@ -14,24 +18,35 @@ import { cn } from '@/lib/utils';
  * characters typed shows once typing starts, and a password that is too
  * short stops the submit in the browser, with the same sentence the hint
  * above uses.
+ *
+ * `onShort` is for a password somebody is choosing: one that is allowed but
+ * easy to guess says so under the field, with a tick to use it anyway, and
+ * the page is told while that tick is missing, so it holds its button back
+ * (issue 1241).
  */
 export default function PasswordInput({
     className,
     ref,
     id,
     minimum = null,
+    onShort,
     onInput,
     ...props
 }: Omit<ComponentProps<'input'>, 'type'> & {
     ref?: Ref<HTMLInputElement>;
     minimum?: number | null;
+    onShort?: (waiting: boolean) => void;
 }) {
     const [showPassword, setShowPassword] = useState(false);
     const [typed, setTyped] = useState(0);
+    const [accepted, setAccepted] = useState(false);
     const field = useRef<HTMLInputElement | null>(null);
     const ownId = useId();
     const inputId = id ?? ownId;
     const tooShort = minimum !== null && typed > 0 && typed < minimum;
+    const choosing = onShort !== undefined;
+    const short = choosing && typed > 0 && !tooShort && typed < SHORT_BELOW;
+    const waiting = short && !accepted;
 
     useEffect(() => {
         const input = field.current;
@@ -41,7 +56,7 @@ export default function PasswordInput({
         }
 
         input.setCustomValidity(
-            input.value.length < minimum
+            passwordLength(input.value) < minimum
                 ? __('At least :count characters.', { count: minimum })
                 : '',
         );
@@ -49,12 +64,21 @@ export default function PasswordInput({
 
     useEffect(() => {
         const form = field.current?.form;
-        const clear = () => setTyped(0);
+        const clear = () => {
+            setTyped(0);
+            setAccepted(false);
+        };
 
         form?.addEventListener('reset', clear);
 
         return () => form?.removeEventListener('reset', clear);
     }, []);
+
+    useEffect(() => {
+        onShort?.(waiting);
+
+        return () => onShort?.(false);
+    }, [onShort, waiting]);
 
     return (
         <div>
@@ -73,7 +97,17 @@ export default function PasswordInput({
                         }
                     }}
                     onInput={(event) => {
-                        setTyped(event.currentTarget.value.length);
+                        const length = passwordLength(
+                            event.currentTarget.value,
+                        );
+
+                        setTyped(length);
+
+                        // The tick is for the short password it was given to.
+                        if (length === 0 || length >= SHORT_BELOW) {
+                            setAccepted(false);
+                        }
+
                         onInput?.(event);
                     }}
                     {...props}
@@ -97,7 +131,7 @@ export default function PasswordInput({
                     )}
                 </Button>
             </div>
-            {minimum !== null ? (
+            {minimum !== null || choosing ? (
                 <p
                     data-test="password-count"
                     aria-live="polite"
@@ -106,13 +140,49 @@ export default function PasswordInput({
                         tooShort ? 'text-danger-ink' : 'text-ink-3',
                     )}
                 >
-                    {typed > 0
-                        ? __(':typed of at least :count characters', {
-                              typed,
-                              count: minimum,
-                          })
-                        : null}
+                    {typed === 0
+                        ? null
+                        : minimum === null
+                          ? __n(':count character|:count characters', typed)
+                          : __(':typed of at least :count characters', {
+                                typed,
+                                count: minimum,
+                            })}
                 </p>
+            ) : null}
+            {choosing ? (
+                <div aria-live="polite" className="empty:hidden">
+                    {short ? (
+                        <Notice
+                            tone="warn"
+                            className="mt-2"
+                            data-test="short-password"
+                            title={__(
+                                'This password is short, so it’s easy to guess.',
+                            )}
+                        >
+                            <p>
+                                {__(
+                                    'A longer one, such as a few words together, keeps the site safer.',
+                                )}
+                            </p>
+                            <FieldInline
+                                className="mt-3"
+                                htmlFor={`${inputId}-short`}
+                                label={__('Use this short password anyway')}
+                            >
+                                <Checkbox
+                                    id={`${inputId}-short`}
+                                    name="short_password"
+                                    checked={accepted}
+                                    onCheckedChange={(ticked) =>
+                                        setAccepted(ticked === true)
+                                    }
+                                />
+                            </FieldInline>
+                        </Notice>
+                    ) : null}
+                </div>
             ) : null}
         </div>
     );

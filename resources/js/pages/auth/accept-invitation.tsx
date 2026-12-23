@@ -1,4 +1,5 @@
 import { Form } from '@/components/form';
+import { useState } from 'react';
 import InvitationController from '@/actions/App/Http/Admin/Auth/InvitationController';
 import PasswordInput from '@/components/password-input';
 import { AuthPage } from '@/components/patterns/auth-page';
@@ -42,6 +43,7 @@ export default function AcceptInvitation({
     invitation,
 }: Props) {
     const minimum = passwordMinimum(passwordRules);
+    const [tickMissing, setTickMissing] = useState(false);
     const site = invitation?.site ?? null;
     const lead =
         invitation?.invitedBy && site
@@ -143,6 +145,7 @@ export default function AcceptInvitation({
                                 autoFocus
                                 passwordrules={passwordRules}
                                 minimum={minimum}
+                                onShort={setTickMissing}
                             />
                         </Field>
 
@@ -164,6 +167,7 @@ export default function AcceptInvitation({
                             variant="primary"
                             className="w-full"
                             loading={processing}
+                            disabled={tickMissing}
                             data-test="accept-invitation-button"
                         >
                             {site === null

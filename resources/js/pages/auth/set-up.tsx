@@ -54,6 +54,7 @@ export default function SetUp({
     const [choice, setChoice] = useState('new');
     const bringing = choice === 'bring';
     const minimum = passwordMinimum(passwordRules);
+    const [tickMissing, setTickMissing] = useState(false);
 
     return (
         <AuthPage
@@ -220,6 +221,7 @@ export default function SetUp({
                                         required
                                         passwordrules={passwordRules}
                                         minimum={minimum}
+                                        onShort={setTickMissing}
                                     />
                                 </Field>
 
@@ -244,6 +246,7 @@ export default function SetUp({
                             variant="primary"
                             className="w-full"
                             loading={processing}
+                            disabled={tickMissing}
                             data-test="set-up-button"
                         >
                             {bringing ? __('Continue') : __('Set up the site')}

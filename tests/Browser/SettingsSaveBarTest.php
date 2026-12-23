@@ -176,7 +176,7 @@ it('answers a number below its minimum with Teme’s line under the field, never
 
     expect($page->script('() => document.querySelector("#field-password_min_length").form.noValidate'))->toBeTrue();
 
-    $page->type('#field-password_min_length', '0')->click('[data-test="settings-save"]');
+    $page->type('#field-password_min_length', '-1')->click('[data-test="settings-save"]');
     shellSettled($page, '[data-slot="dialog-content"]');
     $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
 
@@ -184,6 +184,21 @@ it('answers a number below its minimum with Teme’s line under the field, never
     cmWaitUntil($page, 'document.querySelector("#field-password_min_length").getAttribute("aria-invalid") === "true"');
     $line = $page->script('() => document.getElementById(document.querySelector("#field-password_min_length").getAttribute("aria-describedby").split(" ").pop()).textContent');
 
-    expect($line)->toBe('The Shortest password field must be at least 1.')
-        ->and(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(1);
+    expect($line)->toBe('The Shortest password field must be at least 0.')
+        ->and(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(0);
+});
+
+it('shows no shortest password as an empty box, and clearing one saves as none (issue 1241)', function (): void {
+    cmSettings(['password_min_length' => 12], 'security');
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/people');
+    cmWaitUntil($page, 'document.querySelector("#field-password_min_length")?.value === "12"');
+
+    $page->clear('#field-password_min_length')->click('[data-test="settings-save"]');
+    shellSettled($page, '[data-slot="dialog-content"]');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="save-bar"]\').hidden');
+
+    expect(app(SettingsReader::class)->int('security', 'password_min_length'))->toBe(0)
+        ->and($page->script('() => document.querySelector("#field-password_min_length").value'))->toBe('')
+        ->and($page->script('() => document.querySelector("#field-password_min_length").placeholder'))->toBe('No minimum');
 });

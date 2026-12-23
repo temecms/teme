@@ -89,12 +89,12 @@ it('puts a menu\'s editor under the Navigation trail, with All menus, Rename…,
 it('offers a Heading after Home page in Add an item, and says what a heading’s row needs, in their own words', function (): void {
     $panel = uiComponent('components/navigation/add-item-panel.tsx');
 
-    expect(strpos($panel, "{ key: 'heading', label: 'Heading' }"))->toBeGreaterThan(strpos($panel, "{ key: 'home', label: 'Home page' }"))
+    expect(strpos($panel, "{ key: 'heading', label: __('Heading') }"))->toBeGreaterThan(strpos($panel, "{ key: 'home', label: __('Home page') }"))
         ->and($panel)->toContain('A label that leads nowhere and opens the items under it, such as “Services” over your service pages.')
         ->toContain('Add heading')
         ->toContain('Give the heading a label.')
         ->toContain('”. Move the items it opens under it.')
-        ->toContain('aria-label="What to add"')
+        ->toContain("aria-label={__('What to add')}")
         ->not->toContain('What the item points at')
         ->and(uiComponent('components/navigation/tree-editor.tsx'))
         ->toContain('Needs an item under it')

@@ -128,28 +128,6 @@ components/list/empty-state.tsx	Clear filters
 components/list/pager.tsx	Pages
 components/list/row-links.tsx	, opens in a new tab
 components/nav-main.tsx	Main
-components/navigation/add-item-panel.tsx	A link to the front page of the site. The label starts as “Home”.
-components/navigation/add-item-panel.tsx	Add
-components/navigation/add-item-panel.tsx	Add an item
-components/navigation/add-item-panel.tsx	Add heading
-components/navigation/add-item-panel.tsx	Add the home page
-components/navigation/add-item-panel.tsx	Address
-components/navigation/add-item-panel.tsx	Content
-components/navigation/add-item-panel.tsx	Find by name
-components/navigation/add-item-panel.tsx	Find by name
-components/navigation/add-item-panel.tsx	Find by title
-components/navigation/add-item-panel.tsx	Find by title
-components/navigation/add-item-panel.tsx	Heading
-components/navigation/add-item-panel.tsx	Home page
-components/navigation/add-item-panel.tsx	Items are added at the end of the menu. Move them into place, then save.
-components/navigation/add-item-panel.tsx	Label
-components/navigation/add-item-panel.tsx	Label
-components/navigation/add-item-panel.tsx	Nothing found.
-components/navigation/add-item-panel.tsx	Nothing found.
-components/navigation/add-item-panel.tsx	Terms
-components/navigation/add-item-panel.tsx	Web address
-components/navigation/add-item-panel.tsx	What to add
-components/navigation/add-item-panel.tsx	https://example.org/
 components/navigation/tree-editor.tsx	Label
 components/navigation/tree-editor.tsx	Label for {}
 components/navigation/tree-editor.tsx	Move down
@@ -255,14 +233,6 @@ lib/discussion.ts	Closed
 lib/discussion.ts	Hidden
 lib/discussion.ts	Open
 pages/dashboard.tsx	Home
-pages/navigation/edit.tsx	Add an item
-pages/navigation/edit.tsx	Add the home page, pages, posts, categories, tags or any address.
-pages/navigation/edit.tsx	Cancel
-pages/navigation/edit.tsx	Name
-pages/navigation/edit.tsx	Only the name changes. Themes that show this menu keep showing it.
-pages/navigation/edit.tsx	Rename menu
-pages/navigation/edit.tsx	Rename the menu
-pages/navigation/edit.tsx	This menu has no items yet
 pages/regions/index.tsx	Theme no longer installed
 pages/taxonomies/show.tsx	, which keeps every old address working as a redirect.
 pages/taxonomies/show.tsx	/admin/

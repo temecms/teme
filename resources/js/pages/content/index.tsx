@@ -7,9 +7,14 @@ import {
     usePage,
 } from '@inertiajs/react';
 import { Form } from '@/components/form';
-import { ChevronDown, Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
+import { ChevronDown, ImagePlus, Plus, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type {
+    ComponentProps,
+    FormEvent,
+    KeyboardEvent,
+    ReactNode,
+} from 'react';
 import BulkContentController from '@/actions/App/Http/Admin/Contents/BulkContentController';
 import BulkMatchingController from '@/actions/App/Http/Admin/Contents/BulkMatchingController';
 import ContentActionController from '@/actions/App/Http/Admin/Contents/ContentActionController';
@@ -71,6 +76,7 @@ import {
 } from '@/components/ui/sheet';
 import { StatusPill } from '@/components/ui/status-pill';
 import { TermChips } from '@/components/ui/term-chips';
+import { TextButton } from '@/components/ui/text-button';
 import {
     Tooltip,
     TooltipContent,
@@ -100,7 +106,7 @@ import type {
 } from '@/types';
 import type { CardLayout } from '@/types/list-pages';
 import { useSectionCrumb } from '@/lib/crumbs';
-import { formatDate, formatTime } from '@/lib/dates';
+import { formatDate, formatRecent, formatTime } from '@/lib/dates';
 
 /** A title box saves on Enter, as a one-line field does: a title never holds a line break (issue 1216). */
 function saveOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -117,6 +123,29 @@ function oneLine(event: FormEvent<HTMLTextAreaElement>) {
     if (/[\r\n]/.test(box.value)) {
         box.value = box.value.replace(/\s*[\r\n]+\s*/g, ' ');
     }
+}
+
+/** One of Quick edit's short groups, under its heading (issue 1234). */
+function QuickEditGroup({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    const id = useId();
+
+    return (
+        <section aria-labelledby={id} className="grid gap-4 pt-2">
+            <h3
+                id={id}
+                className="text-caption text-ink-3 font-semibold uppercase"
+            >
+                {title}
+            </h3>
+            {children}
+        </section>
+    );
 }
 
 function QuickEdit({
@@ -158,217 +187,81 @@ function QuickEdit({
         >
             {({ processing, errors }) => (
                 <>
-                    {/* The fields scroll under the heading; Save and Cancel stay in view below them (issue 1216). */}
+                    {/* The fields scroll under the heading; the footer stays in view below them (issue 1216). */}
                     <SheetBody data-test="quick-edit-fields">
                         <input
                             type="hidden"
                             name="expected_revision_id"
                             value={row.workingRevisionId ?? ''}
                         />
-                        <div className="grid gap-2">
-                            <Label htmlFor={`title-${row.id}`}>
-                                {__('Title')}
-                            </Label>
-                            <Textarea
-                                id={`title-${row.id}`}
-                                aria-describedby={`title-${row.id}-error`}
-                                name="title"
-                                rows={1}
-                                defaultValue={row.title}
-                                required
-                                onKeyDown={saveOnEnter}
-                                onInput={oneLine}
-                                className="field-sizing-content resize-none"
-                            />
-                            <InputError
-                                id={`title-${row.id}-error`}
-                                message={errors.title}
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor={`slug-${row.id}`}>
-                                {__('Address')}
-                            </Label>
-                            <Input
-                                id={`slug-${row.id}`}
-                                aria-describedby={`slug-${row.id}-error`}
-                                name="slug"
-                                defaultValue={row.slug}
-                            />
-                            {row.status === 'published' && (
-                                <p className="text-ink-2 text-caption">
-                                    {__(
-                                        'Changing a published address takes effect at once. The old one sends readers to the new one.',
-                                    )}
-                                </p>
-                            )}
-                            <InputError
-                                id={`slug-${row.id}-error`}
-                                message={errors.slug}
-                            />
-                        </div>
-                        {page.can.changeAuthor && (
-                            <div className="grid gap-2">
-                                <Label htmlFor={`author-${row.id}`}>
-                                    {__('Author')}
-                                </Label>
-                                <SelectField
-                                    id={`author-${row.id}`}
-                                    name="author_id"
-                                    // With no author, the first one, as the native select picked.
-                                    defaultValue={String(
-                                        row.authorId ??
-                                            page.authors[0]?.value ??
-                                            '',
-                                    )}
-                                    options={
-                                        // An author who can no longer write is not in the list; add the row's own, so the name shows and is kept (issue 67).
-                                        row.authorId === null ||
-                                        page.authors.some(
-                                            (author) =>
-                                                author.value === row.authorId,
-                                        )
-                                            ? page.authors
-                                            : [
-                                                  {
-                                                      value: row.authorId,
-                                                      label:
-                                                          row.authorName ?? '—',
-                                                  },
-                                                  ...page.authors,
-                                              ]
-                                    }
-                                />
-                            </div>
-                        )}
-                        {row.status === 'published' && (
-                            <div className="grid gap-2">
-                                <Label htmlFor={`date-${row.id}`}>
-                                    {__('Published')}
-                                </Label>
-                                <Input
-                                    id={`date-${row.id}`}
-                                    aria-describedby={`date-${row.id}-error`}
-                                    type="datetime-local"
-                                    name="published_at"
-                                    defaultValue={
-                                        row.publishedAt?.slice(0, 16) ?? ''
-                                    }
-                                />
-                                <InputError
-                                    id={`date-${row.id}-error`}
-                                    message={errors.published_at}
-                                />
-                            </div>
-                        )}
-                        {row.discussion !== null && (
-                            <div className="grid gap-2">
-                                <Label htmlFor={`discussion-${row.id}`}>
-                                    {__('Discussion')}
-                                </Label>
-                                <SelectField
-                                    id={`discussion-${row.id}`}
-                                    aria-describedby={`discussion-${row.id}-meaning discussion-${row.id}-error`}
-                                    // Sent only when changed, so a form opened
-                                    // before someone else's change can't undo it.
-                                    name={
-                                        row.discussion.canSet &&
-                                        discussion !== row.discussion.value
-                                            ? 'discussion'
-                                            : undefined
-                                    }
-                                    value={discussion}
-                                    onValueChange={(next) =>
-                                        setDiscussion(next as Discussion)
-                                    }
-                                    disabled={!row.discussion.canSet}
-                                    options={DISCUSSION_CHOICES.map(
-                                        (choice) => ({
-                                            value: choice.value,
-                                            label: choice.label,
-                                        }),
-                                    )}
-                                />
-                                <p
-                                    id={`discussion-${row.id}-meaning`}
-                                    className="text-ink-2 text-caption"
-                                >
-                                    {choiceOf(discussion).meaning}
-                                    {!row.discussion.canSet &&
-                                        ` ${__('Whoever publishes it sets this.')}`}
-                                </p>
-                                <InputError
-                                    id={`discussion-${row.id}-error`}
-                                    message={errors.discussion}
-                                />
-                            </div>
-                        )}
-                        {page.typeTaxonomies.map((taxonomy) => (
-                            <TermPicker
-                                key={taxonomy.key}
-                                taxonomy={taxonomy.key}
-                                singular={taxonomy.singular}
-                                label={taxonomy.plural}
-                                canCreate={taxonomy.canCreate}
-                                segment={taxonomy.segment}
-                                value={terms[taxonomy.key] ?? []}
-                                onChange={(value) =>
-                                    setTerms((current) => ({
-                                        ...current,
-                                        [taxonomy.key]: value,
-                                    }))
-                                }
-                            />
-                        ))}
-                        <div className="grid gap-2">
-                            <span className="text-small font-medium">
-                                {__('Featured image')}
-                            </span>
-                            <input
-                                type="hidden"
-                                name="featured_image_id"
-                                value={image?.id ?? ''}
-                            />
-                            <div className="flex items-center gap-3">
-                                {image?.thumbUrl ? (
-                                    <img
-                                        src={image.thumbUrl}
-                                        alt=""
-                                        className="size-16 rounded-md object-cover"
+                        <div className="flex items-start gap-3">
+                            {page.takesFeaturedImage && (
+                                <>
+                                    <input
+                                        type="hidden"
+                                        name="featured_image_id"
+                                        value={image?.id ?? ''}
                                     />
-                                ) : (
-                                    <span className="text-ink-2 text-small">
-                                        {__('None')}
-                                    </span>
-                                )}
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    aria-describedby={`image-${row.id}-error`}
-                                    onClick={() => setPicking(true)}
-                                >
-                                    {image ? __('Change…') : __('Choose…')}
-                                </Button>
-                                {image && (
                                     <Button
                                         type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setImage(null)}
+                                        variant="outline"
+                                        data-test="quick-edit-image"
+                                        aria-label={
+                                            image
+                                                ? __(
+                                                      'Change the featured image',
+                                                  )
+                                                : __('Choose a featured image')
+                                        }
+                                        aria-describedby={`image-${row.id}-error`}
+                                        onClick={() => setPicking(true)}
+                                        className="text-ink-3 h-16 w-20 shrink-0 overflow-hidden p-0"
                                     >
-                                        {__('Remove')}
+                                        {image?.thumbUrl ? (
+                                            <img
+                                                src={image.thumbUrl}
+                                                alt=""
+                                                className="size-full object-cover"
+                                            />
+                                        ) : (
+                                            <ImagePlus
+                                                aria-hidden="true"
+                                                className="size-5"
+                                            />
+                                        )}
                                     </Button>
-                                )}
+                                </>
+                            )}
+                            <div className="grid min-w-0 flex-1 gap-2">
+                                <Label htmlFor={`title-${row.id}`}>
+                                    {__('Title')}
+                                </Label>
+                                <Textarea
+                                    id={`title-${row.id}`}
+                                    aria-describedby={`title-${row.id}-error`}
+                                    name="title"
+                                    rows={1}
+                                    defaultValue={row.title}
+                                    required
+                                    onKeyDown={saveOnEnter}
+                                    onInput={oneLine}
+                                    className="field-sizing-content resize-none"
+                                />
+                                <InputError
+                                    id={`title-${row.id}-error`}
+                                    message={errors.title}
+                                />
                             </div>
-                            {image && (
-                                <div className="grid gap-1">
-                                    <Label htmlFor={`alt-${row.id}`}>
-                                        {__('Alt text for this :singular', {
-                                            singular:
-                                                page.labels.singular.toLowerCase(),
-                                        })}
-                                    </Label>
+                        </div>
+                        {page.takesFeaturedImage && image && (
+                            <div className="grid gap-2">
+                                <Label htmlFor={`alt-${row.id}`}>
+                                    {__('Alt text for this :singular', {
+                                        singular:
+                                            page.labels.singular.toLowerCase(),
+                                    })}
+                                </Label>
+                                <div className="flex items-center gap-2">
                                     <Input
                                         id={`alt-${row.id}`}
                                         name="featured_image_alt"
@@ -377,26 +270,40 @@ function QuickEdit({
                                             "Leave empty to use the image's own",
                                         )}
                                     />
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setImage(null)}
+                                    >
+                                        {__('Remove picture')}
+                                    </Button>
                                 </div>
-                            )}
-                            <InputError
-                                id={`image-${row.id}-error`}
-                                message={
-                                    errors[`fields.01K5Z0F1ED00000000000000F6`]
-                                }
-                            />
-                            <MediaModal
-                                open={picking}
-                                onOpenChange={setPicking}
-                                kinds={['image']}
-                                action={__('Set featured image')}
-                                onChoose={([id]) => {
-                                    if (!id) {
-                                        return;
+                            </div>
+                        )}
+                        {page.takesFeaturedImage && (
+                            <>
+                                <InputError
+                                    id={`image-${row.id}-error`}
+                                    message={
+                                        errors[
+                                            `fields.01K5Z0F1ED00000000000000F6`
+                                        ]
                                     }
+                                />
+                                <MediaModal
+                                    open={picking}
+                                    onOpenChange={setPicking}
+                                    kinds={['image']}
+                                    action={__('Set featured image')}
+                                    onChoose={([id]) => {
+                                        if (!id) {
+                                            return;
+                                        }
 
-                                    void submit(showMedia({ media: id })).then(
-                                        (details) => {
+                                        void submit(
+                                            showMedia({ media: id }),
+                                        ).then((details) => {
                                             const item =
                                                 details as MediaDetailsData;
                                             setImage({
@@ -406,11 +313,165 @@ function QuickEdit({
                                                 alt: null,
                                                 decorative: false,
                                             });
-                                        },
-                                    );
-                                }}
-                            />
-                        </div>
+                                        });
+                                    }}
+                                />
+                            </>
+                        )}
+                        <QuickEditGroup
+                            title={__('The :singular', {
+                                singular: page.labels.singular.toLowerCase(),
+                            })}
+                        >
+                            <div className="grid gap-2">
+                                <Label htmlFor={`slug-${row.id}`}>
+                                    {__('Address')}
+                                </Label>
+                                <Input
+                                    id={`slug-${row.id}`}
+                                    aria-describedby={`slug-${row.id}-error`}
+                                    name="slug"
+                                    defaultValue={row.slug}
+                                />
+                                {row.status === 'published' && (
+                                    <p className="text-ink-2 text-caption">
+                                        {__(
+                                            'Changing a published address takes effect at once. The old one sends readers to the new one.',
+                                        )}
+                                    </p>
+                                )}
+                                <InputError
+                                    id={`slug-${row.id}-error`}
+                                    message={errors.slug}
+                                />
+                            </div>
+                            <div className="grid items-start gap-4 sm:grid-cols-2">
+                                {page.can.changeAuthor && (
+                                    <div className="grid gap-2">
+                                        <Label htmlFor={`author-${row.id}`}>
+                                            {__('Author')}
+                                        </Label>
+                                        <SelectField
+                                            id={`author-${row.id}`}
+                                            name="author_id"
+                                            className="w-full"
+                                            // With no author, the first one, as the native select picked.
+                                            defaultValue={String(
+                                                row.authorId ??
+                                                    page.authors[0]?.value ??
+                                                    '',
+                                            )}
+                                            options={
+                                                // An author who can no longer write is not in the list; add the row's own, so the name shows and is kept (issue 67).
+                                                row.authorId === null ||
+                                                page.authors.some(
+                                                    (author) =>
+                                                        author.value ===
+                                                        row.authorId,
+                                                )
+                                                    ? page.authors
+                                                    : [
+                                                          {
+                                                              value: row.authorId,
+                                                              label:
+                                                                  row.authorName ??
+                                                                  '—',
+                                                          },
+                                                          ...page.authors,
+                                                      ]
+                                            }
+                                        />
+                                    </div>
+                                )}
+                                {row.discussion !== null && (
+                                    <div className="grid gap-2">
+                                        <Label htmlFor={`discussion-${row.id}`}>
+                                            {__('Discussion')}
+                                        </Label>
+                                        <SelectField
+                                            id={`discussion-${row.id}`}
+                                            aria-describedby={`discussion-${row.id}-meaning discussion-${row.id}-error`}
+                                            // Sent only when changed, so a form opened
+                                            // before someone else's change can't undo it.
+                                            name={
+                                                row.discussion.canSet &&
+                                                discussion !==
+                                                    row.discussion.value
+                                                    ? 'discussion'
+                                                    : undefined
+                                            }
+                                            className="w-full"
+                                            value={discussion}
+                                            onValueChange={(next) =>
+                                                setDiscussion(
+                                                    next as Discussion,
+                                                )
+                                            }
+                                            disabled={!row.discussion.canSet}
+                                            options={DISCUSSION_CHOICES.map(
+                                                (choice) => ({
+                                                    value: choice.value,
+                                                    label: choice.label,
+                                                }),
+                                            )}
+                                        />
+                                        <p
+                                            id={`discussion-${row.id}-meaning`}
+                                            className="text-ink-2 text-caption"
+                                        >
+                                            {choiceOf(discussion).meaning}
+                                            {!row.discussion.canSet &&
+                                                ` ${__('Whoever publishes it sets this.')}`}
+                                        </p>
+                                        <InputError
+                                            id={`discussion-${row.id}-error`}
+                                            message={errors.discussion}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                            {row.status === 'published' && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor={`date-${row.id}`}>
+                                        {__('Published')}
+                                    </Label>
+                                    <Input
+                                        id={`date-${row.id}`}
+                                        aria-describedby={`date-${row.id}-error`}
+                                        type="datetime-local"
+                                        name="published_at"
+                                        defaultValue={
+                                            row.publishedAt?.slice(0, 16) ?? ''
+                                        }
+                                    />
+                                    <InputError
+                                        id={`date-${row.id}-error`}
+                                        message={errors.published_at}
+                                    />
+                                </div>
+                            )}
+                        </QuickEditGroup>
+                        {page.typeTaxonomies.length > 0 && (
+                            <QuickEditGroup title={__('Sorting')}>
+                                {page.typeTaxonomies.map((taxonomy) => (
+                                    <TermPicker
+                                        key={taxonomy.key}
+                                        taxonomy={taxonomy.key}
+                                        singular={taxonomy.singular}
+                                        label={taxonomy.plural}
+                                        canCreate={taxonomy.canCreate}
+                                        segment={taxonomy.segment}
+                                        value={terms[taxonomy.key] ?? []}
+                                        onChange={(value) =>
+                                            setTerms((current) => ({
+                                                ...current,
+                                                [taxonomy.key]: value,
+                                            }))
+                                        }
+                                    />
+                                ))}
+                            </QuickEditGroup>
+                        )}
                         {/* Sent when every term is removed, so clearing them
                         saves. A type with no taxonomies sends no terms at all,
                         so its kept terms stay as they are (I-417). */}
@@ -435,6 +496,14 @@ function QuickEdit({
                             id={`quick-edit-${row.id}-error`}
                             message={errors.expected_revision_id}
                         />
+                        <TextButton
+                            asChild
+                            className="text-ink-2 ms-auto shrink-0 font-normal"
+                        >
+                            <Link href={contentEdit(row.id)}>
+                                {__('Open in the editor')}
+                            </Link>
+                        </TextButton>
                     </div>
                 </>
             )}
@@ -479,81 +548,104 @@ const describe = (typeKey: string): string =>
 /** A row's title for a sentence: "Untitled" when it has none. */
 const titleOf = (row: ContentRow): string => row.title.trim() || __('Untitled');
 
-/**
- * A row's state as a word on its pill, in the Status column
- * (docs/proposals/content-lists.md): in the
- * trash, a schedule that cannot run, a review, or its status, and Private
- * for a live item only some may read.
- */
-function StatusCell({ row, inTrash }: { row: ContentRow; inTrash: boolean }) {
+/** The state's tone and word: in the trash, a schedule that cannot run, a review, or its status, and Private for a live item only some may read. */
+function stateOf(
+    row: ContentRow,
+    inTrash = false,
+): { tone: ComponentProps<typeof StatusPill>['tone']; word: string } {
     // Later (I-1451): Sticky, Home page and Posts page, as WordPress lists them.
     if (inTrash || row.trashed) {
-        return <StatusPill tone="neutral">{__('In Trash')}</StatusPill>;
-    }
-
-    if (row.status === 'scheduled' && row.scheduleIssue !== null) {
-        return (
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <StatusPill tone="warn" tabIndex={0}>
-                        {__('Schedule held')}
-                    </StatusPill>
-                </TooltipTrigger>
-                <TooltipContent>{scheduleReason(row)}</TooltipContent>
-            </Tooltip>
-        );
+        return { tone: 'neutral', word: __('In Trash') };
     }
 
     if (row.status === 'published') {
         // A live item's update waiting for review says so first; then who may read it (I-1700).
         if (row.review !== null) {
-            return (
-                <StatusPill tone="warn">{__('Update in review')}</StatusPill>
-            );
+            return { tone: 'warn', word: __('Update in review') };
         }
 
         if (row.visibility === 'private') {
-            return <StatusPill tone="neutral">{__('Private')}</StatusPill>;
+            return { tone: 'neutral', word: __('Private') };
         }
 
         if (row.visibility === 'protected') {
-            return (
-                <StatusPill tone="neutral">
-                    {__('Password protected')}
-                </StatusPill>
-            );
+            return { tone: 'neutral', word: __('Password protected') };
         }
 
-        return <StatusPill tone="ok">{__('Published')}</StatusPill>;
+        return { tone: 'ok', word: __('Published') };
     }
 
     if (row.status === 'scheduled') {
-        return <StatusPill tone="info">{__('Scheduled')}</StatusPill>;
+        return row.scheduleIssue === null
+            ? { tone: 'info', word: __('Scheduled') }
+            : { tone: 'warn', word: __('Schedule held') };
     }
 
     // Amber, with its triangle: someone has to act on it.
     if (row.status === 'review') {
-        return <StatusPill tone="warn">{__('In review')}</StatusPill>;
+        return { tone: 'warn', word: __('In review') };
     }
 
-    // A stage is a kind of draft: the pill says it, with its plugin's mark; a stage whose plugin is off stays, grey and unmarked (issue 972).
+    // A stage is a kind of draft: the pill says it; a stage whose plugin is off stays, grey (issue 972).
     if (row.stage !== null) {
-        return (
-            <span className="inline-flex items-center gap-1">
-                <StatusPill
-                    tone={row.stage.on ? row.stage.tone : 'neutral'}
-                    data-test="stage-pill"
-                >
-                    {stageWords(row.stage)}
-                </StatusPill>
-                {row.stage.on && (
-                    <PluginMark name={row.stage.plugin} iconOnly />
-                )}
-            </span>
-        );
+        return {
+            tone: row.stage.on ? row.stage.tone : 'neutral',
+            word: stageWords(row.stage),
+        };
     }
 
-    return <StatusPill tone="neutral">{__('Draft')}</StatusPill>;
+    return { tone: 'neutral', word: __('Draft') };
+}
+
+/** Quick edit's line under its heading: "Draft · last changed today" (issue 1234). */
+const lastChanged = (row: ContentRow, zone: string): string =>
+    __(':state · last changed :when', {
+        state: stateOf(row).word,
+        when: formatRecent(
+            row.updatedAt,
+            { today: () => __('today'), yesterday: () => __('yesterday') },
+            Date.now(),
+            zone,
+        ),
+    });
+
+/**
+ * A row's state as a word on its pill, in the Status column
+ * (docs/proposals/content-lists.md), with why a held schedule cannot run and
+ * the mark of the plugin a stage comes from.
+ */
+function StatusCell({ row, inTrash }: { row: ContentRow; inTrash: boolean }) {
+    const { tone, word } = stateOf(row, inTrash);
+
+    if (!inTrash && !row.trashed) {
+        if (row.status === 'scheduled' && row.scheduleIssue !== null) {
+            return (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <StatusPill tone={tone} tabIndex={0}>
+                            {word}
+                        </StatusPill>
+                    </TooltipTrigger>
+                    <TooltipContent>{scheduleReason(row)}</TooltipContent>
+                </Tooltip>
+            );
+        }
+
+        if (row.status === 'draft' && row.stage !== null) {
+            return (
+                <span className="inline-flex items-center gap-1">
+                    <StatusPill tone={tone} data-test="stage-pill">
+                        {word}
+                    </StatusPill>
+                    {row.stage.on && (
+                        <PluginMark name={row.stage.plugin} iconOnly />
+                    )}
+                </span>
+            );
+        }
+    }
+
+    return <StatusPill tone={tone}>{word}</StatusPill>;
 }
 
 /** Why a scheduled item cannot publish as things stand, in today's words. */
@@ -2263,7 +2355,8 @@ export default function ContentIndex(page: ContentIndexPage) {
                     <SheetHeader>
                         <SheetTitle>{__('Quick edit')}</SheetTitle>
                         <SheetDescription>
-                            {shownTitle(editingRow?.title)}
+                            {editingRow &&
+                                lastChanged(editingRow, page.siteTimezone)}
                         </SheetDescription>
                     </SheetHeader>
                     {editingRow && (

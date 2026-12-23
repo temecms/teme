@@ -26,6 +26,7 @@ use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Operations\Input\SetUpSiteInput;
 use App\Domain\Users\Queries\FirstRun;
 use App\Domain\Users\Roles;
+use App\Domain\Users\Security\NewPassword;
 use App\Domain\Users\SetupCode;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,7 +34,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use LogicException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
@@ -80,7 +80,7 @@ final class SetUpSite extends BaseOperation
                 'timezone' => ['required', ...SettingRules::for($zone)],
                 'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email', 'max:255'],
-                'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+                'password' => NewPassword::rules($input->shortPasswordIsFine),
             ],
         )->validate();
     }

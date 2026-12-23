@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.2.0] — 2026-12-23
+
+A clearer Quick edit with the picture first, and a warning before a short password is used.
+
+### Added
+
+- **A warning for a short password.** A new password under 8 characters now says it's easy to guess, and is used only once you tick **Use this short password anyway**. It applies on the setup page, an invitation, a password reset and **Account › Security**, never at sign-in (#1241).
+
+### Changed
+
+- **Quick edit is laid out in groups, the picture first.** The featured image sits beside the title: choose it to pick or replace the picture. The other fields fall under two headings, one for the item and one for sorting. The item's state and last change show at the top, and the footer has a link to the editor (#1234).
+- **Shortest password can be left empty.** In **Settings › People**, an empty box means no minimum. Set a number to refuse anything shorter (#1241).
+
+### Fixed
+
+- **The × on a chosen category or tag works.** In Quick edit, and wherever the same picker is used, it did nothing (#1282).
+- **The menu editor can be translated.** Its words, and those of its **Add an item** panel, were fixed in English (#1260).
+- **A plugin table's filter reads right.** With nothing chosen it says "Status: all" instead of "All status" (#1273).
+
 ## [2.1.0] — 2026-12-22
 
 What plugins need to bring their own data and show clearer pages: plugin kit 1.25.0. Teme SEO 1.1.0, with a target keyword for each post, is built on it.

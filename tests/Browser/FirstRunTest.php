@@ -265,3 +265,55 @@ it('says nothing of length on the setup page while the site sets no shortest pas
     expect($page->script('() => document.body.innerText.includes("At least")'))->toBeFalse()
         ->and($page->script('() => document.querySelector("#password").validity.valid'))->toBeTrue();
 });
+
+it('warns under a short password and holds the button back until it is ticked or longer (issue 1241)', function (string $scheme): void {
+    $page = visit('/admin/setup');
+    $page = $scheme === 'dark' ? $page->inDarkMode() : $page->inLightMode();
+    ($this->seen)($page, 'Set up your site');
+    $held = '() => document.querySelector(\'[data-test="set-up-button"]\').disabled';
+
+    expect($page->script($held))->toBeFalse()
+        ->and($page->script('() => document.querySelector(\'[data-test="short-password"]\')'))->toBeNull();
+
+    $page->type('password', 'ab12');
+    ($this->seen)($page, 'This password is short, so it’s easy to guess.');
+    ($this->seen)($page, '4 characters');
+
+    expect($page->script($held))->toBeTrue()
+        ->and(cmAxeViolations($page))->toBe([])
+        ->and(cmSmallTargets($page)['small'])->toBe([]);
+
+    $page->click('#password-short');
+    cmWaitUntil($page, '! document.querySelector(\'[data-test="set-up-button"]\').disabled');
+
+    // A longer password takes the warning away; a short one again asks again.
+    $page->type('password', 'a-brand-new-long-passphrase');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="short-password"]\') === null');
+    expect($page->script($held))->toBeFalse();
+
+    $page->type('password', 'ab12');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="set-up-button"]\').disabled');
+    expect($page->script('() => document.querySelector("#password-short").getAttribute("aria-checked")'))->toBe('false');
+
+    // Bringing a site asks for no password, so nothing is held back.
+    $page->click('#setup-bring');
+    cmWaitUntil($page, '! document.querySelector(\'[data-test="set-up-button"]\').disabled');
+})->with(['light', 'dark']);
+
+it('sets the site up with a short password once it is ticked', function (): void {
+    cmSettings(['password_check_breached' => false], 'security');
+    $page = visit('/admin/setup');
+    ($this->seen)($page, 'Set up your site');
+
+    $page->type('code', app(SetupCode::class)->forThisSite())
+        ->type('site_title', 'The Garden City Ledger')
+        ->type('name', 'Ada Obi')
+        ->type('email', 'ada@example.com')
+        ->type('password', 'ab12')
+        ->type('password_confirmation', 'ab12')
+        ->click('#password-short')
+        ->click('[data-test="set-up-button"]');
+
+    cmWaitUntil($page, 'location.pathname !== "/admin/setup"');
+    expect(User::query()->where('email', 'ada@example.com')->exists())->toBeTrue();
+});

@@ -58,7 +58,7 @@ it('connects a site, keeping its application password encrypted, and logs it wit
 
     expect((int) $event->user_id)->toBe($this->admin->id)
         ->and(json_decode((string) $event->context, true))->toEqualCanonicalizing(['source' => $source->id, 'address' => 'https://old.example', 'plugin_version' => '0.2.0'])
-        ->and((string) $event->context)->not->toContain('abcd');
+        ->and((string) $event->context)->not->toContain('ijkl');
 });
 
 it('updates a site it already knows, taking its password back if it was forgotten', function (): void {

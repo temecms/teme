@@ -21,6 +21,12 @@ final readonly class ResetPasswordInput implements OperationInput
         public string $token,
         public string $password,
         public string $passwordConfirmation,
+        /**
+         * Whether the person ticked "Use this short password anyway".
+         *
+         * @since 2.2.0
+         */
+        public bool $shortPasswordIsFine = false,
     ) {}
 
     public function actorId(): ?string

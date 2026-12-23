@@ -183,6 +183,9 @@ it('searches, filters, sorts and pages the table, and acts on rows', function ()
     $page->click('[data-test="area-table"] thead button:has-text("Impressions")');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="area-table"] tbody tr\')?.innerText.includes("Ad 25")');
 
+    // With nothing chosen, the filter says its own name and that it shows all (issue 1273).
+    expect($page->script('() => document.querySelector(\'[data-test="area-table"] [role="combobox"]\').innerText.trim()'))->toBe('Status: all');
+
     // Searched, then filtered to paused ones.
     $page->type('[data-test="area-table-search"]', 'Ad 1')->keys('[data-test="area-table-search"]', 'Enter');
     cmWaitUntil($page, "{$this->rows} === 10");
