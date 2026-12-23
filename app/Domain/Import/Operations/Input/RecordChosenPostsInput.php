@@ -5,7 +5,7 @@
  * and the old site's numbers to keep, by kind.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 

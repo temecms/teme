@@ -6,7 +6,7 @@
  * and the categories and tags on them. Skipped when every category comes.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 

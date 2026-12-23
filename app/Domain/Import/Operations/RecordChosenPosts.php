@@ -5,7 +5,7 @@
  * site's own numbers (issue 1325). Only an import's actor may call it.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 

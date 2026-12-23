@@ -4,7 +4,7 @@
  * Migration: creates import chosen table.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 

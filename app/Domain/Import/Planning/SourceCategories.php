@@ -6,7 +6,7 @@
  * it holds itself. Read once and kept, as the site's analysis is.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 

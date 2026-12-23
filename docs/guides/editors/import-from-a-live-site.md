@@ -66,7 +66,7 @@ The report lists what you left under **Left behind by your choice**. Those rows 
 
 ## To bring posts from some categories only
 
-Under **Posts**, choose **Only the categories I choose**, then tick them. Ticking a category ticks the ones under it; you can untick any of them. The line below says about how many posts that is: a post in two ticked categories is counted in both, so the real number can be a little lower.
+Under the tick for posts, choose **Only the categories I choose**, then tick them. Ticking a category ticks the ones under it; you can untick any of them. The line below says about how many posts that is: a post in two ticked categories is counted in both, so the real number can be a little lower.
 
 - A post in two categories comes when either one is ticked. It comes once, and keeps both categories.
 - Only the pictures the chosen posts and your pages use are copied, after the articles. Other files, such as PDFs, all come.

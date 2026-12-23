@@ -6,7 +6,7 @@
  * site is part of it. Anything an earlier import brought always is.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 

@@ -6,7 +6,7 @@
  * its articles first writes its settings before any picture has come.
  *
  * @package Teme
- * @since   next
+ * @since   2.7.0
  * @license MIT
  */
 
