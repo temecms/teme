@@ -88,7 +88,7 @@ it('starts no plugin on the pages an administrator needs to set up two-factor, a
     (new ReflectionProperty(app(), 'isRunningInConsole'))->setValue(app(), null);
 
     expect($subscriptions->calls('for'))->toHaveCount($starts ? 1 : 0)
-        ->and(app(LoadedPlugins::class)->failure('tests/broken-start'))->toBe($starts ? 'The broken plugin broke.' : null);
+        ->and(app(LoadedPlugins::class)->failure('tests/broken-start'))->toBe($starts ? 'The broken plugin broke. In register(), src/BrokenStart.php line 21.' : null);
 
     $admin = User::factory()->create()->assignRole('administrator');
     test()->withElevation();

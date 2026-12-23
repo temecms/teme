@@ -72,7 +72,7 @@ it('shows the reason an enabled plugin was skipped at load', function (): void {
         'badge' => 'Can’t be used',
         'enabled' => true,
         'needsAttention' => true,
-        'reason' => 'It failed to start: The broken plugin broke.',
+        'reason' => 'It failed to start: The broken plugin broke. In register(), src/BrokenStart.php line 21.',
         'action' => 'disable',
     ]);
 });
