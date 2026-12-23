@@ -183,5 +183,9 @@
     "Your Google Search Console connection. Teme SEO reads your figures once a day.": "आपका Google Search Console कनेक्शन। Teme SEO आपके आँकड़े दिन में एक बार पढ़ता है।",
     "Your most important items: they come first in link suggestions and in the orphaned report.": "आपके सबसे महत्वपूर्ण आइटम: वे लिंक सुझावों और अनाथ आइटम की रिपोर्ट में पहले आते हैं।",
     "Your property as Search Console names it: a domain property such as sc-domain:example.com, or an address prefix such as https://example.com/.": "आपकी प्रॉपर्टी, जैसे Search Console उसे नाम देता है: sc-domain:example.com जैसी डोमेन प्रॉपर्टी, या https://example.com/ जैसा URL प्रीफ़िक्स।",
-    "“:title” has it too, so the two compete in search.": "“:title” का भी यही है, इसलिए दोनों खोज में प्रतिस्पर्धा करते हैं।"
+    "“:title” has it too, so the two compete in search.": "“:title” का भी यही है, इसलिए दोनों खोज में प्रतिस्पर्धा करते हैं।",
+    "Give a keyword.": "एक कीवर्ड दें।",
+    "Set an item's target keyword": "किसी आइटम का लक्ष्य कीवर्ड सेट करना",
+    "Teme SEO doesn’t offer that.": "Teme SEO यह सुविधा नहीं देता।",
+    "This item already has a target keyword.": "इस आइटम में पहले से एक लक्ष्य कीवर्ड है।"
 }
