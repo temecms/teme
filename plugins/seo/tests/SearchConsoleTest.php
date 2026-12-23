@@ -42,10 +42,11 @@ final class SearchConsoleTest extends SeoTestCase
         expect(collect($queries[0]->headers)->mapWithKeys(fn (mixed $value, string $name): array => [strtolower($name) => $value])->get('authorization'))->toContain('Bearer token-1');
     }
 
-    #[TestDox('shows the last 28 days, each figure with its change from the 28 before')]
-    public function test_it_shows_the_last_28_days_each_figure_with_its_change_from_the_28_before(): void
+    #[TestDox('shows the chosen period, each figure with its change from the days before that Google has as many figures for')]
+    public function test_it_shows_the_chosen_period_with_its_change(): void
     {
-        foreach (range(55, 0) as $ago) {
+        foreach (range(99, 0) as $ago) {
+            // The last 30 days hold 28 with figures, as Google is two days behind; the 30 before are compared on as many.
             DB::table('seo_search_days')->insert(['day' => date('Y-m-d', strtotime('-'.($ago + 2).' days')), 'clicks' => $ago < 28 ? 20 : 10, 'impressions' => 400, 'position' => 8.0]);
         }
 
@@ -79,7 +80,7 @@ final class SearchConsoleTest extends SeoTestCase
     #[TestDox('shows a better average position as a good change, because lower is better')]
     public function test_it_shows_a_better_average_position_as_a_good_change_because_lower_is_better(): void
     {
-        foreach (range(55, 0) as $ago) {
+        foreach (range(99, 0) as $ago) {
             // Recent 28 days: position 5; the 28 before: position 10. Lower is better.
             DB::table('seo_search_days')->insert([
                 'day' => date('Y-m-d', strtotime('-'.($ago + 2).' days')),
@@ -97,6 +98,29 @@ final class SearchConsoleTest extends SeoTestCase
                 ->where('block_search-totals.items.3.value', 5)
                 // Improvement (5 vs 10) must show as a positive change so core draws it green/up.
                 ->where('block_search-totals.items.3.change', 0.5)));
+    }
+
+    #[TestDox('follows the period menu, groups long periods, and compares nothing it has no days for')]
+    public function test_it_follows_the_period_menu(): void
+    {
+        foreach (range(299, 0) as $ago) {
+            DB::table('seo_search_days')->insert(['day' => date('Y-m-d', strtotime('-'.($ago + 2).' days')), 'clicks' => 1, 'impressions' => 10, 'position' => 3.0]);
+        }
+
+        $this->signIn($this->admin);
+        $figure = fn (string $period, int $clicks, ?int $change): mixed => $this->get(route('plugins.area.show', ['code' => 'seo', 'page' => 'search-console', 'period' => $period]))
+            ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('block_search-totals', fn (Assert $reload) => $reload
+                ->where('block_search-totals.items.0.value', $clicks)
+                ->where('block_search-totals.items.0.change', $change)));
+
+        $figure('last_7_days', 5, 0);
+        $figure('last_90_days', 88, 0);
+        // A year before isn't kept, so there is nothing to compare with.
+        $figure('last_12_months', 300, null);
+
+        $this->get(route('plugins.area.show', ['code' => 'seo', 'page' => 'search-console', 'period' => 'last_12_months']))
+            ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('block_search-clicks', fn (Assert $reload) => $reload
+                ->where('block_search-clicks.labels', fn (iterable $labels): bool => count(iterator_to_array($labels)) <= 12 && preg_match('/^\d{4}-\d{2}$/', (string) iterator_to_array($labels)[0]) === 1)));
     }
 
     #[TestDox('fails the run with a plain sentence when Google refuses the token, keeping what it had')]
