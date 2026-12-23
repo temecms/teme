@@ -33,7 +33,7 @@ final readonly class AcceptInvitationInput implements OperationInput
         /**
          * Whether the person ticked "Use this short password anyway".
          *
-         * @since next
+         * @since 2.2.0
          */
         public bool $shortPasswordIsFine = false,
     ) {}

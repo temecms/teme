@@ -6,7 +6,7 @@
  * at sign-in.
  *
  * @package Teme
- * @since   next
+ * @since   2.2.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ final class NewPassword
      * A password with fewer characters than this needs the tick; password.ts
      * has the same number for the browser.
      *
-     * @since next
+     * @since 2.2.0
      */
     public const int SHORT_BELOW = 8;
 
@@ -32,7 +32,7 @@ final class NewPassword
      *
      * @return list<mixed>
      *
-     * @since next
+     * @since 2.2.0
      */
     public static function rules(bool $shortIsFine): array
     {
