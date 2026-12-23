@@ -51,7 +51,7 @@ The default theme's source is `themes/default` in this repository, installed thr
 `ThemeRegistry` finds every theme once per request or job:
 
 - **Composer's themes,** from Composer's runtime data, `InstalledVersions` (`vendor/composer/installed.php`, which OPcache keeps compiled): each package of type `teme-theme`, at its install path, each once.
-- **`config('teme.theme_paths')`,** plain folders for tests and local work, **always read live**, never cached.
+- **`config('teme.theme_paths')`,** plain folders for tests and local work, **always read live**, never cached. The `psr-4` folders of such a theme's own `composer.json` are loaded for its composers, as a plugin folder's are (issue 1218).
 
 `teme:themes:cache` writes Composer's themes, validated, to `config('teme.theme_cache')` (`bootstrap/cache/teme-themes.php`) as a PHP array, and `teme:themes:clear` removes it; `optimize` and `optimize:clear` run them. Without the cache, each boot finds Composer's themes through `InstalledVersions` and validates their manifests; the cache saves the validating (B-226). A theme whose code an earlier one took is listed under its folder's path, broken (B-222).
 

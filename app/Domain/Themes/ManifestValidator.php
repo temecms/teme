@@ -34,8 +34,13 @@ final class ManifestValidator
     /** A theme's code, as a route constrains its parameter: 2 to 40 lower-case letters, digits and hyphens. */
     public const string CODE_PATTERN = '[a-z0-9][a-z0-9-]{1,39}';
 
-    /** A theme's code, with its delimiters, as the schema's pattern says it. */
-    public const string CODE = '/^'.self::CODE_PATTERN.'$/';
+    /**
+     * A theme's code, with its delimiters, as the schema's pattern says it.
+     * No two hyphens together and none at the end: a region is stored as
+     * `{theme}--{region}`, so either would let two themes share one region
+     * (issue 81).
+     */
+    public const string CODE = '/^(?!.*--)[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/';
 
     /**
      * The manifest's `screenshot`: a path inside the theme, with no `..`
@@ -141,7 +146,7 @@ final class ManifestValidator
         $code = $manifest['code'] ?? null;
 
         if (! is_string($code) || preg_match(self::CODE, $code) !== 1) {
-            $errors[] = 'The theme code must be 2 to 40 lower-case letters, digits and hyphens, starting with a letter or digit.';
+            $errors[] = 'The theme code must be 2 to 40 lower-case letters, digits and single hyphens, starting and ending with a letter or digit.';
         }
 
         foreach (['name', 'version', 'description'] as $key) {

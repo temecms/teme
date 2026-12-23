@@ -61,6 +61,15 @@ final class PublishDesign extends BaseOperation
         foreach ($records as $record) {
             $definition = $this->registry->find($record->group_key);
 
+            // A theme updated since the draft was saved may no longer take a
+            // value, such as an option it removed (issue 85).
+            $stale = $definition === null ? [] : $this->valuesValidator($definition, $record->draft_values ?? [])->errors()->keys();
+
+            foreach ($stale as $path) {
+                $key = explode('.', $path)[0];
+                $problems["groups.{$record->group_key}.{$key}"] = __('The theme no longer takes the value chosen for :setting. Choose another.', ['setting' => $definition->setting($key)->label ?? $key]);
+            }
+
             foreach ($record->draft_values ?? [] as $key => $value) {
                 $setting = $definition?->setting($key);
 

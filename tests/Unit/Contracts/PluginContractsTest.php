@@ -240,7 +240,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ListColumn::class, '1.0.0'],
     [ListRows::class, '1.0.0'],
     [ListRow::class, '1.0.0'],
-    [Cell::class, '1.0.0', ['link' => '1.9.0']],
+    [Cell::class, '1.0.0', ['link' => '1.9.0', 'type' => 'next']],
     [SiteInfo::class, '1.0.0', ['timeZone' => '1.9.0']],
     [PluginSettingsWriter::class, '1.0.0'],
     [QueueOptions::class, '1.0.0'],

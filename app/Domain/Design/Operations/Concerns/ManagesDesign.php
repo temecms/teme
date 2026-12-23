@@ -16,11 +16,16 @@ namespace App\Domain\Design\Operations\Concerns;
 
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\Models\SettingsGroupRecord;
+use App\Domain\Settings\SettingRules;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Teme\Contracts\Operations\OperationInput;
+use Teme\Contracts\Settings\SettingsGroup;
+use Teme\Contracts\Settings\SettingType;
 
 trait ManagesDesign
 {
@@ -43,6 +48,44 @@ trait ManagesDesign
     private function isDesignGroup(string $group): bool
     {
         return $group === self::DESIGN_GROUP || str_starts_with($group, ThemeSlotSettings::GROUP_PREFIX);
+    }
+
+    /**
+     * One group's values against what each setting takes now, keyed by
+     * setting key. One group at a time: a group key such as theme.good has a
+     * dot, which the validator would read as nesting.
+     *
+     * @param  array<array-key, mixed>  $values  a key that is no setting, or a secret, is left out
+     */
+    private function valuesValidator(SettingsGroup $definition, array $values): Validator
+    {
+        $rules = [];
+        $labels = [];
+
+        foreach (array_keys($values) as $key) {
+            $key = (string) $key;
+            $setting = $definition->setting($key);
+
+            if ($setting === null || $setting->type === SettingType::Secret) {
+                continue;
+            }
+
+            $rules[$key] = SettingRules::for($setting);
+            $labels[$key] = $setting->label;
+
+            // A repeater's items and fields, as SettingRules::validateValues
+            // does for live settings (theme links among them).
+            if ($setting->type === SettingType::Repeater) {
+                $rules["{$key}.*"] = ['array'];
+
+                foreach ($setting->fields as $field) {
+                    $rules["{$key}.*.{$field->key}"] = SettingRules::for($field);
+                    $labels["{$key}.*.{$field->key}"] = $field->label;
+                }
+            }
+        }
+
+        return ValidatorFacade::make($values, $rules, attributes: $labels);
     }
 
     /**

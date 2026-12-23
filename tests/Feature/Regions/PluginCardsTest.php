@@ -180,6 +180,19 @@ it('gives the plugin’s options for a choice field, told the region’s size, o
     $this->actingAs($this->editor)->getJson("/admin/content/{$region->id}/card-choices/cardbox:gone/pick")->assertNotFound();
 });
 
+it('gives a card in an article its options with an empty region, only to people who may edit the article (issue 1139)', function (): void {
+    ($this->enable)();
+    $post = lifecycleDraft($this->editor, 'A post');
+    $author = User::factory()->create()->assignRole('author');
+
+    $this->actingAs($author)->getJson("/admin/content/{$post->id}/card-choices/cardbox:slot/size")->assertForbidden();
+    $this->actingAs($this->editor)->getJson("/admin/content/{$post->id}/card-choices/cardbox:slot/size")
+        ->assertOk()
+        ->assertExactJson(['choices' => [['value' => 'article', 'label' => 'For an article', 'hint' => null, 'fits' => null]]]);
+    // A card for regions only has nothing to say in an article.
+    $this->actingAs($this->editor)->getJson("/admin/content/{$post->id}/card-choices/cardbox:note/pick")->assertNotFound();
+});
+
 it('gives no options, and records the plugin’s fault, when its choices throw', function (): void {
     ($this->enable)();
     $region = regionCreate($this->editor, 'open', 'sidebar');

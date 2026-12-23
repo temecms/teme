@@ -24,3 +24,12 @@ it('keeps link text and its address', function (): void {
 it('refuses a link with empty text', function (): void {
     expect(fn () => Cell::link('', 'https://ads.example/r/1'))->toThrow(InvalidArgumentException::class);
 });
+
+it('keeps a content type’s key as text that core names', function (): void {
+    $cell = Cell::type('post');
+
+    expect($cell->kind)->toBe(Cell::TEXT)
+        ->and($cell->value)->toBe('post')
+        ->and($cell->isType)->toBeTrue()
+        ->and(Cell::text('post')->isType)->toBeFalse();
+});

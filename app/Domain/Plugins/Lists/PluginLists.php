@@ -231,7 +231,7 @@ final readonly class PluginLists
                     continue;
                 }
 
-                $clean = CellText::clean((string) $cell->value, $kind === Cell::BADGE ? PluginColumns::MOST_BADGE : PluginColumns::MOST_TEXT);
+                $clean = CellText::clean(CellText::of($cell), $kind === Cell::BADGE ? PluginColumns::MOST_BADGE : PluginColumns::MOST_TEXT);
 
                 if ($clean === null) {
                     $refused = true;

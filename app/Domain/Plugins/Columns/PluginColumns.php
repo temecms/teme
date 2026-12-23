@@ -250,7 +250,7 @@ final class PluginColumns
                 continue;
             }
 
-            $clean = CellText::clean((string) $cell->value, $column->kind === Cell::BADGE ? self::MOST_BADGE : self::MOST_TEXT);
+            $clean = CellText::clean(CellText::of($cell), $column->kind === Cell::BADGE ? self::MOST_BADGE : self::MOST_TEXT);
             if ($clean === null) {
                 $refused = true;
 

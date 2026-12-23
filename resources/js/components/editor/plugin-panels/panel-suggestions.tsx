@@ -165,6 +165,7 @@ export function PanelSuggestions({
                       change.phrase,
                       change.itemId,
                       change.occurrence,
+                      change.context,
                   );
 
         if (result === 'linked') {
@@ -173,7 +174,7 @@ export function PanelSuggestions({
             setProblems((was) => ({
                 ...was,
                 [suggestion.id]: __(
-                    result === 'fewer' ? WORDS.matchGone : WORDS.phraseGone,
+                    result === 'missing' ? WORDS.phraseGone : WORDS.matchGone,
                 ),
             }));
         }

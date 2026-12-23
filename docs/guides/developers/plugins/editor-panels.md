@@ -58,12 +58,12 @@ new Suggestion('link-roses', 'Link “feeding roses”', 'To Feeding roses in sp
 | `title($title)` | A new title | Up to 512 characters |
 | `field($handle, $value)` | A field's value | The type has the field, and the value is of its kind: text, textarea and URL take text, number a number, a yes-or-no a boolean, a select one of its options |
 | `terms($taxonomy, $slugsOrNames)` | Up to ten terms to add | The type uses the taxonomy. Terms are found by slug or name; one that doesn't exist yet is created when the person uses the suggestion, by their own rights |
-| `link($phrase, $itemId, $occurrence)` | An internal link on a phrase | The item is published for everyone to read, and isn't the article itself |
+| `link($phrase, $itemId, $occurrence, $context)` | An internal link on a phrase | The item is published for everyone to read, and isn't the article itself |
 | `body($document)` | The whole article | The editor's own document validator accepts it |
 
 A suggestion that fails its check is dropped and recorded once as your plugin's fault. Every word reaches the page as plain text, never as markup.
 
-Using a suggestion changes the open draft as one change the person can undo; nothing is saved until they save. A title, a field or terms are set at once. A link wraps the phrase's match, counting only text outside links and code, and stores the item's ID, never its address. A whole article opens first as a proposal with its word differences, and Use replaces the document.
+Using a suggestion changes the open draft as one change the person can undo; nothing is saved until they save. A title, a field or terms are set at once. A link wraps the phrase's match, counting only text outside links and code, and stores the item's ID, never its address. Give the sentence the match is in as `$context` (since `teme/contracts` 1.26.0): when unsaved typing has moved the matches, core links the one in your sentence, or changes nothing when that sentence is gone. A whole article opens first as a proposal with its word differences, and Use replaces the document.
 
 ## When a suggestion is used or discarded
 
