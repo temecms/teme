@@ -4,7 +4,7 @@
  * One more answer a person may give a suggestion, beside Use and Discard.
  *
  * @package Teme
- * @since   next
+ * @since   1.29.0
  * @license MIT
  */
 
@@ -20,11 +20,11 @@ use InvalidArgumentException;
  * takes the suggestion away and tells the panel, which implements
  * HearsSuggestionAnswers.
  *
- * @since next
+ * @since 1.29.0
  */
 final readonly class SuggestionAnswer
 {
-    /** An answer's id. @since next */
+    /** An answer's id. @since 1.29.0 */
     public const string ID = '/^[a-z][a-z0-9-]{0,39}$/D';
 
     /**
@@ -33,7 +33,7 @@ final readonly class SuggestionAnswer
      *
      * @throws InvalidArgumentException for an id or label outside those bounds
      *
-     * @since next
+     * @since 1.29.0
      */
     public function __construct(
         public string $id,

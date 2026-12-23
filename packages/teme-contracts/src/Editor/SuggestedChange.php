@@ -121,15 +121,11 @@ final readonly class SuggestedChange
      * move the nth match into another sentence, and core then links the
      * match in yours, or refuses the suggestion when your sentence is gone.
      *
-<<<<<<< HEAD
-     * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since 1.26.0
-=======
      * With $adjustable the person may make the link's words fewer or more,
      * within that sentence, before using it.
->>>>>>> fix/2.6.0
      *
      * @param  string|null  $context  the words around the match, from one paragraph, as they stand in the article; since 1.26.0
-     * @param  bool  $adjustable  whether the person may change how many of the sentence's words are linked; needs $context. @since next
+     * @param  bool  $adjustable  whether the person may change how many of the sentence's words are linked; needs $context. @since 1.29.0
      *
      * @throws InvalidArgumentException for an empty or over-long phrase, an empty ID, an occurrence outside 1 to 50, or a context that doesn't hold the phrase or is over 1,000 characters, or an adjustable link with no context
      *

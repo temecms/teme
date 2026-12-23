@@ -4,7 +4,7 @@
  * An editor panel whose suggestions take answers of its own.
  *
  * @package Teme
- * @since   next
+ * @since   1.29.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ use Teme\Contracts\Content\WriteRefused;
  * Discard. Implemented on the same class as EditorPanel; without it, core
  * draws no answer a suggestion carries.
  *
- * @since next
+ * @since 1.29.0
  */
 interface HearsSuggestionAnswers
 {
@@ -31,7 +31,7 @@ interface HearsSuggestionAnswers
      *
      * @throws WriteRefused with one plain sentence; nothing is kept
      *
-     * @since next
+     * @since 1.29.0
      */
     public function answered(string $suggestionId, string $answerId, EditorPanelContext $context): void;
 }
