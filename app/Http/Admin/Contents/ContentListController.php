@@ -126,6 +126,8 @@ final class ContentListController extends Controller
                 'confirm' => $action['confirm'],
             ], $listActions->all()),
             'takesComments' => $takesComments,
+            // Whether Quick edit offers a featured image: a type may have none.
+            'takesFeaturedImage' => $contentType->supports('featured_image'),
             // Not 'taxonomies': that is the shared prop the sidebar draws, and
             // a page prop of the same name would replace it.
             'typeTaxonomies' => array_map(fn (Taxonomy $taxonomy): array => [

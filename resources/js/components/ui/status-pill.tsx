@@ -66,7 +66,11 @@ function StatusPill({
           type="button"
           data-slot="status-pill-remove"
           aria-label={removeLabel}
-          onClick={onRemove}
+          onClick={(event) => {
+            // Not a click on the pill too: in a Combobox that second one undid the removal (issue 1282).
+            event.stopPropagation()
+            onRemove()
+          }}
           className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full outline-none hover:bg-surface-4 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <XIcon aria-hidden="true" className="size-3.5" />
