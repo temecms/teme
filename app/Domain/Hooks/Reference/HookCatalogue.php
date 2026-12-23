@@ -19,6 +19,7 @@ use App\Domain\Plugins\Hooks\PluginHookCatalogue;
 use App\Domain\Plugins\ManifestValidator;
 use Teme\Contracts\Cache\PagesPurged;
 use Teme\Contracts\Comments\CommentStatusChanged;
+use Teme\Contracts\Cards\CardsSaved;
 use Teme\Contracts\Content\ArticleLinks;
 use Teme\Contracts\Content\BeforeSave;
 use Teme\Contracts\Content\BeforeSaveChange;
@@ -94,6 +95,7 @@ final class HookCatalogue
         ObjectBuilt::class,
         ActorDocumentBuilt::class,
         FeedsChanged::class,
+        CardsSaved::class,
         ArticleLinks::class,
         BeforeSave::class,
         BeforeSaveChange::class,

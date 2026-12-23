@@ -77,24 +77,31 @@ final class HookDispatcher
 
     /**
      * Returns whether anyone listens for $hook, so that what only a listener
-     * needs is read or built only then.
+     * needs is read or built only then; with $only, whether that owner does.
      *
      * @param  class-string  $hook
      */
-    public function wants(string $hook): bool
+    public function wants(string $hook, ?string $only = null): bool
     {
-        return ($this->listeners[$hook] ?? []) !== [];
+        $listeners = $this->listeners[$hook] ?? [];
+
+        return $only === null ? $listeners !== [] : array_any($listeners, fn (Listener $listener): bool => $listener->owner === $only);
     }
 
     /**
-     * Tells every listener; a listener that fails is recorded, and the rest go on.
+     * Tells every listener, or with $only that owner's alone; a listener that
+     * fails is recorded, and the rest go on.
      */
-    public function notify(Notification $hook): void
+    public function notify(Notification $hook, ?string $only = null): void
     {
         $listeners = $this->enter($hook);
 
         try {
             foreach ($listeners as $listener) {
+                if ($only !== null && $listener->owner !== $only) {
+                    continue;
+                }
+
                 try {
                     ($listener->callback)($hook);
                 } catch (Throwable $failure) {
@@ -318,11 +325,11 @@ final class HookDispatcher
      * notification is built, then told; one that can't be built is core's
      * failure, reported, and the others still go.
      *
-     * @param  list<array{0: class-string<Notification>, 1: Closure(): Notification}>  $pending
+     * @param  list<array{0: class-string<Notification>, 1: Closure(): Notification, 2: string|null}>  $pending
      */
     public function deliver(array $pending): void
     {
-        foreach ($pending as [$hook, $build]) {
+        foreach ($pending as [$hook, $build, $only]) {
             try {
                 $notification = $build();
             } catch (Throwable $failure) {
@@ -337,7 +344,7 @@ final class HookDispatcher
                 continue;
             }
 
-            $this->notify($notification);
+            $this->notify($notification, $only);
         }
     }
 

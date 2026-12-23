@@ -39,6 +39,9 @@ use Teme\Contracts\Settings\SettingsGroup;
  */
 final class PluginCardNode implements CardType, PlacedCard
 {
+    /** The node's type in a document. */
+    public const string NAME = 'plugin-card';
+
     /** A card's key: the plugin's code, a colon, the card's id. */
     public const string KEY = '/^[a-z0-9][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,40}$/';
 
@@ -47,7 +50,7 @@ final class PluginCardNode implements CardType, PlacedCard
 
     public function name(): string
     {
-        return 'plugin-card';
+        return self::NAME;
     }
 
     public function label(): string

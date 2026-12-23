@@ -23,6 +23,7 @@ use App\Domain\Cards\DocumentNormaliser;
 use App\Domain\Cards\DocumentValidator;
 use App\Domain\Cards\OutsidePictures;
 use App\Domain\Cards\PlainText;
+use App\Domain\Cards\Plugin\SavedCards;
 use App\Domain\Comments\DiscussionSettings;
 use App\Domain\Contents\AuthorSort;
 use App\Domain\Contents\BeforeSaveCheck;
@@ -330,6 +331,7 @@ final class CreateDraft extends BaseOperation
         $revisionId = (string) $revision->id;
         ItemTerms::announce($content, [], (array) $revision->terms, $actorId);
         app(PendingNotifications::class)->add(ContentSaved::class, fn (): ContentSaved => new ContentSaved(Payloads::item($content), $revisionId, true, $actorId));
+        app(SavedCards::class)->announce($content, null, $revisionId);
 
         return $content;
     }
