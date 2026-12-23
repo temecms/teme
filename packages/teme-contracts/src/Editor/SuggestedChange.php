@@ -145,7 +145,7 @@ final readonly class SuggestedChange
             throw new InvalidArgumentException('A link’s context must hold the phrase, in at most 1,000 characters.');
         }
 
-        return new self(self::LINK, ['phrase' => $phrase, 'itemId' => $itemId, 'occurrence' => $occurrence, 'context' => $context]);
+        return new self(self::LINK, ['phrase' => $phrase, 'itemId' => $itemId, 'occurrence' => $occurrence, ...($context === null ? [] : ['context' => $context])]);
     }
 
     /**

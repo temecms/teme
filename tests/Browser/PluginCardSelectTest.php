@@ -142,3 +142,16 @@ it('keeps a choice made in the rail’s card panel, after another field there is
     expect(($this->stored)())->toMatchArray(['style' => 'full', 'body' => 'Hi there']);
     cmNoJavaScriptErrors($page);
 });
+
+it('fills in a choice field of a card in an article (#1139)', function (): void {
+    $post = lifecycleDraft($this->editor, 'A post');
+    docSave($post, $this->editor, docWith(['type' => 'plugin-card', 'attrs' => ['id' => $this->cardId, 'card' => 'cardbox:slot', 'values' => []]]));
+
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1280, 900), "/admin/content/{$post->id}/edit"));
+    cmWaitUntil($page, "document.querySelector('.ProseMirror #field-size') !== null");
+    $page->click('.ProseMirror #field-size');
+    cmWaitUntil($page, "[...document.querySelectorAll('[role=\"option\"]')].some((option) => option.textContent.includes('For an article'))");
+    $page->click('[role="option"]:has-text("For an article")');
+    cmWaitUntil($page, "document.querySelector('.ProseMirror #field-size')?.textContent.includes('For an article') || document.querySelector('.ProseMirror #field-size')?.value === 'For an article'");
+    cmNoJavaScriptErrors($page);
+});
