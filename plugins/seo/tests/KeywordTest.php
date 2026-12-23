@@ -16,6 +16,7 @@ use Teme\Contracts\Editor\CheckedItem;
 use Teme\Contracts\Editor\CheckResult;
 use Teme\Contracts\Plugins\ActionAnswer;
 use Teme\Contracts\Plugins\ActionRequest;
+use Teme\Contracts\Plugins\HandlesActions;
 use Teme\Seo\Keywords\Keyword;
 use Teme\Seo\Keywords\KeywordChecks;
 use Teme\Seo\Storage\ItemIndex;
@@ -221,6 +222,7 @@ final class KeywordTest extends SeoTestCase
         $item = $this->draft('Ferry guide');
         $this->signIn($this->editor);
         $plugin = app(LoadedPlugins::class)->running()['teme/seo'];
+        assert($plugin instanceof HandlesActions);
         $ask = fn (string $keyword, ?Person $as = null): ActionAnswer => $plugin->handle(new ActionRequest('writer', 'set-keyword', ['itemId' => $item->id, 'keyword' => $keyword], (string) ($as ?? $this->editor)->id));
         $keyword = fn (): mixed => (array) Content::query()->findOrFail($item->id)->workingRevision->fields['plugin_seo'];
 
