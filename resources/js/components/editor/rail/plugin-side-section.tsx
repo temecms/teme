@@ -1,10 +1,10 @@
 import { Label } from '@/components/ui/label';
 import { RailSection } from '@/components/editor/rail/rail-section';
 import {
-    PluginFieldControl,
     pluginFieldId,
     tabValues,
 } from '@/components/editor/search-social/plugin-tab';
+import { OwnFieldControl } from '@/components/editor/spots/own-field-control';
 import type { PluginSearchTab } from '@/types/editor';
 
 type Values = Record<string, unknown>;
@@ -63,7 +63,9 @@ export function PluginSideSection({
                             {field.type !== 'boolean' && (
                                 <Label htmlFor={id}>{field.label}</Label>
                             )}
-                            <PluginFieldControl
+                            <OwnFieldControl
+                                code={tab.code}
+                                plugin={tab.plugin}
                                 id={id}
                                 hint={hint}
                                 field={field}

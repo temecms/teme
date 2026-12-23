@@ -1785,8 +1785,20 @@
                             },
                             "place": {
                                 "type": "string",
-                                "enum": ["content", "tools", "settings"],
-                                "description": "The menu section the page sits in."
+                                "enum": [
+                                    "content",
+                                    "tools",
+                                    "settings",
+                                    "editor",
+                                    "editor-field",
+                                    "picker"
+                                ],
+                                "description": "Where the page sits: a menu section, a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), or a tab in the picture picker (picker)."
+                            },
+                            "field": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                "description": "For editor-field: the key of the field in contributes.searchSection whose control the page draws."
                             },
                             "entry": {
                                 "type": "string",
@@ -1801,7 +1813,7 @@
                             "permission": {
                                 "type": "string",
                                 "pattern": "^[a-z][a-z0-9_.-]{1,63}$",
-                                "description": "The permission a person needs to open the page. Defaults to plugins.manage."
+                                "description": "The permission a person needs to open the page. Defaults to plugins.manage, and in the editor and the picker to content.create."
                             },
                             "proposals": {
                                 "type": "boolean",

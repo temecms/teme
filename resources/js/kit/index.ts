@@ -106,5 +106,12 @@ export { PluginMark } from '@/components/ui/plugin-mark';
 
 export { usePluginPage } from './use-plugin-page';
 export type { PluginPage, PluginPageAnswer } from './use-plugin-page';
+export { FullScreen } from '@/components/plugins/full-screen';
+export type {
+    PluginEditor,
+    EditorPartProps,
+    FieldPartProps,
+    PickerPartProps,
+} from '@/components/plugins/spot-props';
 export { openMediaPicker } from '@/components/media/media-picker';
 export { Icon } from '@/components/ui/icon';

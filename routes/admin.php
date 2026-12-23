@@ -260,6 +260,9 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::get('plugin/{code}/page/{page}', [PluginPageController::class, 'show'])
             ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}'])
             ->name('plugins.page');
+        Route::get('plugin/{code}/page/{page}/data', [PluginPageController::class, 'data'])
+            ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}'])
+            ->name('plugins.page.data');
         Route::post('plugin/{code}/page/{page}/actions/{action}', [PluginPageActionController::class, 'run'])
             ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}', 'action' => '[a-z][a-z0-9-]{1,39}'])
             ->name('plugins.page.act');

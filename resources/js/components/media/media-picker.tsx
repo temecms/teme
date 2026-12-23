@@ -1,5 +1,5 @@
 import { router, useHttp } from '@inertiajs/react';
-import { Upload, X } from 'lucide-react';
+import { PlugIcon, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -21,6 +21,11 @@ import {
     useMediaUploads,
 } from '@/components/media/use-media-uploads';
 import type { UploadedBatch } from '@/components/media/use-media-uploads';
+import { PluginSpot } from '@/components/plugins/plugin-spot';
+import type {
+    PickerPartProps,
+    PluginSpotEntry,
+} from '@/components/plugins/spot-props';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -69,6 +74,8 @@ type PickerPage = {
     months: MediaMonth[];
     /** The tabs plugins add beside Library and Upload. */
     sources?: MediaSourceTab[];
+    /** The tabs plugins draw themselves (issue 1362). */
+    spots?: PluginSpotEntry[];
 };
 
 const NO_FILTERS: MediaFilterValues = {
@@ -80,6 +87,11 @@ const NO_FILTERS: MediaFilterValues = {
     missingAlt: false,
     uploadedFor: '',
 };
+
+/** The value of a tab a plugin draws itself. */
+function spotTab(spot: PluginSpotEntry): string {
+    return `spot:${spot.code}:${spot.id}`;
+}
 
 /** The picker's tile width (docs/architecture/design-system.md, section 4.35). */
 const PICKER_TILE = { wide: 160, phone: 148 };
@@ -175,6 +187,7 @@ export function MediaPickerDialog({
     const { submit } = useHttp();
     const [tab, setTab] = useState<string>('library');
     const [sources, setSources] = useState<MediaSourceTab[]>([]);
+    const [spots, setSpots] = useState<PluginSpotEntry[]>([]);
     const [sourceItem, setSourceItem] = useState<MediaSourceItem | null>(null);
     const [rows, setRows] = useState<MediaRow[]>([]);
     const [older, setOlder] = useState<string | null>(null);
@@ -242,6 +255,7 @@ export function MediaPickerDialog({
 
             setMonths(page.months);
             setSources(page.sources ?? []);
+            setSpots(page.spots ?? []);
         },
         [submit, kindNames, values, remember],
     );
@@ -572,6 +586,24 @@ export function MediaPickerDialog({
                                     {each.label}
                                 </TabsTrigger>
                             ))}
+                            {spots.map((each) => (
+                                <TabsTrigger
+                                    key={spotTab(each)}
+                                    value={spotTab(each)}
+                                    data-test="picker-spot-tab"
+                                >
+                                    {each.label}
+                                    <PlugIcon
+                                        aria-hidden="true"
+                                        className="text-ink-3 size-3.5"
+                                    />
+                                    <span className="sr-only">
+                                        {__('From :name', {
+                                            name: each.plugin,
+                                        })}
+                                    </span>
+                                </TabsTrigger>
+                            ))}
                         </TabsList>
                     </div>
 
@@ -710,6 +742,26 @@ export function MediaPickerDialog({
                                         onUse={(item) =>
                                             void useSourceItem(item)
                                         }
+                                    />
+                                </TabsContent>
+                            ))}
+                            {spots.map((each) => (
+                                <TabsContent
+                                    key={spotTab(each)}
+                                    value={spotTab(each)}
+                                    data-test="picker-spot"
+                                >
+                                    <PluginSpot<PickerPartProps>
+                                        spot={each}
+                                        itemId={uploadedFor?.id}
+                                        given={{
+                                            choose: onExisting,
+                                            several: multi,
+                                        }}
+                                        failure={__(
+                                            ':plugin couldn’t show its tab. Library and Upload still work.',
+                                            { plugin: each.plugin },
+                                        )}
                                     />
                                 </TabsContent>
                             ))}

@@ -1,0 +1,64 @@
+{
+    "manifest": 1,
+    "name": "tests/drafter",
+    "code": "drafter",
+    "label": "Drafter",
+    "description": "A plugin the tests enable, which draws its own parts in the editor: a pane with a full screen, a field's control and a tab in the picture picker.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Drafter\\Drafter",
+    "adminApi": 1,
+    "capabilities": [
+        "admin.code"
+    ],
+    "contributes": {
+        "searchSection": {
+            "label": "Drafter",
+            "placement": "side",
+            "types": [
+                "post"
+            ],
+            "fields": [
+                {
+                    "key": "networks",
+                    "type": "list",
+                    "label": "Share schedule",
+                    "description": "Where the article is shared when it goes out."
+                }
+            ]
+        },
+        "pages": [
+            {
+                "id": "improve",
+                "label": "Improve this draft",
+                "icon": "pen-line",
+                "place": "editor",
+                "entry": "dist/pane.js"
+            },
+            {
+                "id": "schedule",
+                "label": "Share schedule",
+                "icon": "send",
+                "place": "editor-field",
+                "field": "networks",
+                "entry": "dist/field.js"
+            },
+            {
+                "id": "photos",
+                "label": "Drafter photos",
+                "icon": "image",
+                "place": "picker",
+                "entry": "dist/picker.js"
+            },
+            {
+                "id": "broken",
+                "label": "Broken pane",
+                "icon": "plug",
+                "place": "editor",
+                "entry": "dist/broken.js"
+            }
+        ]
+    }
+}
