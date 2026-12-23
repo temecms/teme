@@ -73,8 +73,8 @@ it('lists the site’s languages, for a key with site.read (issue 1214)', functi
     $this->getJson('/api/manage/v1/languages', ManageApiFixture::headers($this->secret))
         ->assertOk()
         ->assertExactJson(['data' => [
-            ['tag' => 'en', 'name' => 'English', 'native_name' => 'English', 'default' => true, 'shown' => true, 'right_to_left' => false],
-            ['tag' => 'fr', 'name' => 'French', 'native_name' => 'Français', 'default' => false, 'shown' => false, 'right_to_left' => false],
+            ['language' => 'en', 'name' => 'English', 'native_name' => 'English', 'default' => true, 'shown' => true, 'right_to_left' => false],
+            ['language' => 'fr', 'name' => 'French', 'native_name' => 'Français', 'default' => false, 'shown' => false, 'right_to_left' => false],
         ]]);
     $this->getJson('/api/manage/v1/languages', ManageApiFixture::headers($other))->assertForbidden();
 });

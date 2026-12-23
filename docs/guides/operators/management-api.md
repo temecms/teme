@@ -81,7 +81,7 @@ curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/people
 
 ### Languages
 
-`GET /languages` answers the site's languages, the default first, each with its tag, its name, its own name, and whether it is the default, is shown to readers and is written right to left. It needs `site.read`.
+`GET /languages` answers the site's languages, the default first, each with its tag (`language`), its name, its own name, and whether it is the default, is shown to readers and is written right to left. It needs `site.read`.
 
 ```sh
 curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/languages

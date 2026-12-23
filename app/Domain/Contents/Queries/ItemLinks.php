@@ -30,16 +30,33 @@ final readonly class ItemLinks implements ItemLinksReader
     /** The most IDs one call answers or takes. */
     public const int MOST = 500;
 
+    /**
+     * Returns the IDs of the open items this one links to, after a cursor.
+     *
+     * @return list<string>
+     */
     public function linksFrom(string $itemId, ?string $after = null, int $limit = 100): array
     {
         return self::page('from_content_id', 'to_content_id', $itemId, $after, $limit);
     }
 
+    /**
+     * Returns the IDs of the open items that link to this one, after a cursor.
+     *
+     * @return list<string>
+     */
     public function linksTo(string $itemId, ?string $after = null, int $limit = 100): array
     {
         return self::page('to_content_id', 'from_content_id', $itemId, $after, $limit);
     }
 
+    /**
+     * Returns how many open items each links to and is linked from, by ID.
+     *
+     * @param  list<string>  $itemIds
+     *
+     * @return array<string, ItemLinkCounts>
+     */
     public function counts(array $itemIds): array
     {
         if (count($itemIds) > self::MOST) {

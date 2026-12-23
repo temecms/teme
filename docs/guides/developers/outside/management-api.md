@@ -42,7 +42,7 @@ curl -H "Authorization: Bearer $KEY" https://example.com/api/manage/v1/me
 | `POST /media` | `media.write` | Uploads a file, as multipart form data in `file`, or as the whole body with a `Content-Disposition` header naming it |
 | `PATCH /media/{id}` | `media.write` | Changes a media item's `title`, `alt`, `caption` or `credit` |
 | `POST /items` | `content.write` | Creates an item as the key's person |
-| `GET /languages` | `site.read` | Answers the site's languages, the default first, each with its tag, name, own name, and whether it is the default, shown to readers and written right to left |
+| `GET /languages` | `site.read` | Answers the site's languages, the default first, each with its tag (`language`), name, own name, and whether it is the default, shown to readers and written right to left |
 | `GET /tools` | `site.read` | Answers the plugin tools the key and its person may run, each with its plugin, id, label, description, effect, whether it is destructive, and its input and output schemas; none without `tools.run` |
 | `POST /tools/{plugin}/{tool}/preview` | `tools.run` | Answers what a run would change, with a token for the run |
 | `POST /tools/{plugin}/{tool}/run` | `tools.run` | Runs the tool |

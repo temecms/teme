@@ -14,10 +14,9 @@ declare(strict_types=1);
 namespace App\Http\Api\Manage;
 
 use App\Domain\ManageApi\Queries\CreditablePeople;
+use App\Domain\ManageApi\Queries\LanguageList;
 use App\Domain\ManageApi\Queries\TermChoices;
-use App\Domain\Site\CoreSiteInfo;
 use Illuminate\Http\JsonResponse;
-use Teme\Contracts\Site\SiteLanguage;
 
 final class LookupController
 {
@@ -31,15 +30,8 @@ final class LookupController
         return ManageAnswer::data($people->all());
     }
 
-    public function languages(CoreSiteInfo $site): JsonResponse
+    public function languages(LanguageList $languages): JsonResponse
     {
-        return ManageAnswer::data(array_map(fn (SiteLanguage $language): array => [
-            'tag' => $language->tag,
-            'name' => $language->name,
-            'native_name' => $language->nativeName,
-            'default' => $language->default,
-            'shown' => $language->shown,
-            'right_to_left' => $language->rightToLeft,
-        ], $site->languages()));
+        return ManageAnswer::data($languages->all());
     }
 }
