@@ -9,6 +9,7 @@ import { showToast } from '@/components/flash-toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { TextButton } from '@/components/ui/text-button';
 import { __, __n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
@@ -400,13 +401,13 @@ export function PanelSuggestions({
                 >
                     {resultLine(result)}{' '}
                     {result.used > 0 && (
-                        <button
+                        <TextButton
                             type="button"
-                            className="focus-visible:outline-ring font-semibold underline underline-offset-2 focus-visible:outline-2"
+                            className="text-inherit"
                             onClick={result.undo}
                         >
                             {__('Undo')}
-                        </button>
+                        </TextButton>
                     )}
                 </div>
             )}
@@ -463,7 +464,6 @@ export function PanelSuggestions({
                             <div className="flex items-start gap-2">
                                 {selectable && (
                                     <Checkbox
-                                        className="mt-0.5"
                                         checked={on}
                                         aria-label={__('Select “:label”', {
                                             label: suggestion.label,
