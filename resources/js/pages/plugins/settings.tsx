@@ -1,9 +1,9 @@
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import { Head, setLayoutProps } from '@inertiajs/react';
-import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SettingsTransfer } from '@/components/plugins/settings-transfer';
 import { __ } from '@/lib/i18n';
+import { areaPages, useAreaTrail } from '@/lib/plugin-area';
 import SettingsGroup from '@/pages/settings/group';
 import type { SettingsGroupPage } from '@/types';
 import type { PluginAreaPageProps } from '@/types/plugin-area';
@@ -48,42 +48,23 @@ export default function PluginAreaSettings(
         current: _current,
         ...settings
     } = props;
-    const areaHome =
-        tabs[0]?.href ?? PluginAreaController.show.url({ code: plugin.code });
-
-    setLayoutProps({
-        breadcrumbs: [
-            { title: area.label, href: areaHome },
-            {
-                title: __('Settings'),
-                href: PluginAreaController.settings.url({ code: plugin.code }),
-            },
-        ],
-    });
+    setLayoutProps({ breadcrumbs: useAreaTrail(props) });
 
     return (
         <>
             <Head title={`${__('Settings')} · ${area.label}`} />
             <PluginAreaPage
                 plugin={{ name: plugin.name, icon: plugin.icon }}
-                title={area.label}
-                showTitle
+                title={__('Settings')}
+                areaLabel={area.label}
                 description={area.description || undefined}
                 actions={
                     settings.pluginTransfer ? (
                         <SettingsTransfer transfer={settings.pluginTransfer} />
                     ) : undefined
                 }
-                pages={tabs.map((one) => ({
-                    href:
-                        one.href ??
-                        PluginAreaController.show.url({
-                            code: plugin.code,
-                            page: one.id,
-                        }),
-                    label: one.label,
-                    current: one.current,
-                }))}
+                navigation={area.navigation}
+                pages={areaPages(plugin, tabs, null)}
             >
                 <SettingsGroup
                     {...(settings as SettingsGroupPage & {

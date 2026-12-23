@@ -79,7 +79,7 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('crumbs the area root as Ads alone, keeps the menu current on records and Settings, and names the plugin for screen readers', function (): void {
+it('crumbs the area root as its menu section, then Ads, keeps the menu current on records and Settings, and names the plugin for screen readers', function (): void {
     $id = ($this->id)('Ad 02');
     $admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
     $this->actingAs($admin)->get('/admin/plugin/placard')->assertOk();
@@ -94,7 +94,7 @@ it('crumbs the area root as Ads alone, keeps the menu current on records and Set
             const crumbs = [...document.querySelectorAll('[data-test="crumbs"] li')]
                 .map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim())
                 .filter((text) => text !== '/' && text !== '');
-            return crumbs.length === 1 && crumbs[0].includes('Ads');
+            return crumbs.length === 2 && crumbs[0].startsWith('Site') && crumbs[1] === 'Ads';
         }
         JS)
         ->assertScript(<<<'JS'

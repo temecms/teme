@@ -69,7 +69,7 @@ final readonly class PluginAreaScreen
      * page the area doesn't declare. Pass settingsTab when the person may
      * see the Settings tab; settingsCurrent when that tab is open.
      *
-     * @return array{plugin: array{code: string, name: string, icon: string|null}, area: array{label: string, description: string}, tabs: list<array{id: string, label: string, current: bool, href?: string}>, current: array{id: string, label: string}, blocks: list<array<string, mixed>>}|null
+     * @return array{plugin: array{code: string, name: string, icon: string|null}, area: array{label: string, description: string, navigation: string, section: string}, tabs: list<array{id: string, label: string, group: string|null, current: bool, href?: string}>, current: array{id: string, label: string}, blocks: list<array<string, mixed>>}|null
      */
     public function frame(AreaPlugin $plugin, ?string $page, bool $settingsTab = false, bool $settingsCurrent = false): ?array
     {
@@ -96,7 +96,7 @@ final readonly class PluginAreaScreen
         }
 
         $tabs = array_map(
-            fn (array $one): array => ['id' => $one['id'], 'label' => $words($one['label']), 'current' => ! $settingsCurrent && $one['id'] === $current['id']],
+            fn (array $one): array => ['id' => $one['id'], 'label' => $words($one['label']), 'group' => $one['group'] === null ? null : $words($one['group']), 'current' => ! $settingsCurrent && $one['id'] === $current['id']],
             $plugin->area->pages,
         );
 
@@ -104,6 +104,8 @@ final readonly class PluginAreaScreen
             $tabs[] = [
                 'id' => 'settings',
                 'label' => __('Settings'),
+                // Last in the list, so under its last heading.
+                'group' => $tabs === [] ? null : $tabs[count($tabs) - 1]['group'],
                 'current' => $settingsCurrent,
                 'href' => route('plugins.area.settings', ['code' => $plugin->code], false),
             ];
@@ -111,7 +113,7 @@ final readonly class PluginAreaScreen
 
         return [
             'plugin' => ['code' => $plugin->code, 'name' => $plugin->label, 'icon' => $this->iconUrl($plugin)],
-            'area' => ['label' => $words($plugin->area->label), 'description' => $words($plugin->area->description)],
+            'area' => ['label' => $words($plugin->area->label), 'description' => $words($plugin->area->description), 'navigation' => $plugin->area->navigation, 'section' => $plugin->area->menu],
             'tabs' => $tabs,
             'current' => ['id' => $current['id'], 'label' => $settingsCurrent ? __('Settings') : $words($current['label'])],
             'blocks' => $blocks,
@@ -539,7 +541,9 @@ final readonly class PluginAreaScreen
 
                 return $frame;
             }, $entries('columns'));
-            $frame['add'] = ($block['add'] ?? true) !== false;
+            $frame['add'] = ($block['add'] ?? true) !== false && ($record['readOnly'] ?? false) !== true;
+            // A report's rows open to read, so its link says Open, not Edit (issue 1187).
+            $frame['readOnly'] = ($record['readOnly'] ?? false) === true;
             $frame['search'] = ($block['search'] ?? false) === true;
             $frame['filters'] = array_map(fn (array $filter): array => [
                 'id' => (string) ($filter['id'] ?? ''),

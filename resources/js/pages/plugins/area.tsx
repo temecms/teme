@@ -25,6 +25,7 @@ import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { __ } from '@/lib/i18n';
+import { areaPages, useAreaTrail } from '@/lib/plugin-area';
 import type {
     AreaBlock,
     AreaChartData,
@@ -95,11 +96,9 @@ export default function PluginArea(props: PluginAreaPageProps) {
         waitingNouns = __('items'),
         reviewScripts,
     } = props;
-    const areaHome =
-        tabs[0]?.href ?? PluginAreaController.show.url({ code: plugin.code });
-    // The area's home page is the area alone; other pages add the tab after it.
-    const onHome =
-        tabs[0] !== undefined && (tabs[0].current || current.id === tabs[0].id);
+    // The area's first page is the area alone; the others add their name.
+    const onHome = tabs[0] !== undefined && current.id === tabs[0].id;
+    const trail = useAreaTrail(props);
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const statisticsBlocks = blocks
         .filter(
@@ -120,22 +119,7 @@ export default function PluginArea(props: PluginAreaPageProps) {
     });
     const periodLoading = periodChange.loading;
 
-    setLayoutProps({
-        breadcrumbs: onHome
-            ? [{ title: area.label, href: areaHome }]
-            : [
-                  { title: area.label, href: areaHome },
-                  {
-                      title: current.label,
-                      href:
-                          tabs.find((one) => one.current)?.href ??
-                          PluginAreaController.show.url({
-                              code: plugin.code,
-                              page: current.id,
-                          }),
-                  },
-              ],
-    });
+    setLayoutProps({ breadcrumbs: trail });
 
     const ask = (block: string, next: AreaTableAsk) =>
         router.get(
@@ -168,7 +152,19 @@ export default function PluginArea(props: PluginAreaPageProps) {
             ? areaTableAdd(plugin, tableBlocks[0])
             : null;
 
-    const countsReady = counts !== undefined;
+    // The current page's first table total fills its count when the server sent none.
+    const listed = blocks.find(
+        (block): block is AreaTableBlock => block.type === 'table',
+    );
+    const total =
+        listed === undefined
+            ? undefined
+            : (
+                  props[`block_${listed.id}` as `block_${string}`] as
+                      | AreaRowsData
+                      | undefined
+              )?.total;
+
     const periodSelect =
         period !== null && period !== undefined ? (
             <PeriodMenu
@@ -184,8 +180,8 @@ export default function PluginArea(props: PluginAreaPageProps) {
             <Head title={`${current.label} · ${area.label}`} />
             <PluginAreaPage
                 plugin={{ name: plugin.name, icon: plugin.icon }}
-                title={area.label}
-                showTitle
+                title={onHome ? area.label : current.label}
+                areaLabel={area.label}
                 description={area.description || undefined}
                 actions={
                     <div className="flex flex-wrap items-end gap-2 max-sm:w-full">
@@ -203,65 +199,13 @@ export default function PluginArea(props: PluginAreaPageProps) {
                         ) : null}
                     </div>
                 }
-                pages={tabs.map((one) => {
-                    let count = one.count;
-                    let counting = false;
-                    // The current page's first table total fills the tab when the server sent none.
-                    if (count === undefined && one.current) {
-                        const table = blocks.find(
-                            (block): block is AreaTableBlock =>
-                                block.type === 'table',
-                        );
-                        const data =
-                            table === undefined
-                                ? undefined
-                                : (props[
-                                      `block_${table.id}` as `block_${string}`
-                                  ] as AreaRowsData | undefined);
-                        if (
-                            data !== undefined &&
-                            typeof data.total === 'number'
-                        ) {
-                            count = data.total;
-                        }
-                    }
-
-                    if (
-                        count === undefined &&
-                        !one.current &&
-                        countsReady &&
-                        counts !== null &&
-                        typeof counts[one.id] === 'number'
-                    ) {
-                        count = counts[one.id];
-                    }
-
-                    if (count === undefined && !one.current && !countsReady) {
-                        counting = true;
-                    }
-
-                    if (
-                        count === undefined &&
-                        !one.current &&
-                        countsReady &&
-                        counts === null
-                    ) {
-                        counting = false;
-                    }
-
-                    return {
-                        href:
-                            one.href ??
-                            PluginAreaController.show.url({
-                                code: plugin.code,
-                                page: one.id,
-                            }),
-                        label: one.label,
-                        current: one.current,
-                        count,
-                        counting,
-                    };
-                })}
+                navigation={area.navigation}
+                pages={areaPages(
+                    plugin,
+                    tabs,
+                    counts,
+                    typeof total === 'number' ? total : undefined,
+                )}
             >
                 {period !== null && period !== undefined && (
                     <p

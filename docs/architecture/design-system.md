@@ -899,7 +899,7 @@ No page sets its own padding, width or header: it renders one **Page** pattern, 
 | **Dashboard** (Home) | `DashboardPage` | 1280 | Page header (greeting, date, quick actions: + Post primary, + Page, Upload media, Customise); figure tiles (5 across, gap 12; 3 then 2 on narrower screens); "Your work" panels; "From plugins" panels | "+ Post" | None |
 | **Detail with side panel** | `DetailPage` | 1280; grid `minmax(0, 1fr) 360px`, gap 24; the panel sticky | Page header | Header's end (Upload; Save on Edit image) | In the side panel's actions (Trash) |
 | **Editor** | `EditorPage` | Full height: grid writing column \| rail 344; no page padding; the sidebar folded | The editor's top bar (4.39) instead of a page header; the `h1` is the post title field | The rail's Publish | Move to trash at the rail's foot |
-| **A plugin's own area** | `PluginAreaPage` | As List | Page header with the plugin mark after the `h1`; InPageNav under it (first five pages, the rest under More) | As its pages need, under these rules | As its pages need |
+| **A plugin's own area** | `PluginAreaPage` | As List | Page header with the plugin's icon, the area's description, and the plugin mark only when the area isn't named after the plugin; InPageNav under it (first five pages, the rest under More), or, when the area asks for it, SideNav: the pages in a 192px list at the side from 1024px, under their headings | As its pages need, under these rules | As its pages need |
 | **Full-screen workspace** | `Workspace` | Full screen; body padding 32; content up to 960 | Workspace top bar (4.39) | The top bar's end | Inside, with Undo |
 
 **Responsive behaviour**, for all patterns (section 2.12):
@@ -952,7 +952,7 @@ A plugin's own screens (its pages, panes, dialogs, workspaces) look native by **
 | Kind | In the kit |
 |---|---|
 | Tokens | Every CSS variable in section 2 (colours, elevation, radii, sizes, motion, layers); the six text classes through the plugin's own Tailwind preset |
-| Page patterns | `PluginAreaPage`, `ListPage`, `FormPage`, `DetailPage`, `Workspace`, `PageHeader`, `InPageNav` |
+| Page patterns | `PluginAreaPage`, `ListPage`, `FormPage`, `DetailPage`, `Workspace`, `PageHeader`, `InPageNav`, `SideNav` |
 | Controls | `Button`, `IconButton`, `TextButton`, `Input`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `RadioGroup`, `Switch`, `Segmented`, `Field`, `Form`, `FormPanel`, `FormFooter` |
 | Feedback | `toast()`, `Notice`, `EmptyState`, `Skeleton`, `Spinner`, `ErrorState`, `Progress` |
 | Overlays | `Menu`, `Popover`, `Tooltip`, `Dialog` (all sizes), `Sheet` |

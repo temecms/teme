@@ -127,7 +127,7 @@
 | `contributes.columns` | array | no | Columns the plugin adds to the content lists. |  |
 | `contributes.columns[].id` | string | yes | The column's id. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.columns[].label` | string | yes | The heading and the name in Columns. |  |
-| `contributes.columns[].kind` | enum | yes |  | "text", "number", "badge" |
+| `contributes.columns[].kind` | enum | yes | What a cell holds; group is several small counts and icons. | "text", "number", "badge", "group" |
 | `contributes.columns[].width` | enum | no |  | "narrow", "medium", "wide" |
 | `contributes.columns[].types` | array | no | Content type keys; absent means every listed type. |  |
 | `contributes.feedLinks` | array | no | Links core writes in every feed, after its own rel="self". Needs feeds.links. |  |
@@ -339,9 +339,12 @@
 | `contributes.area.menu` | enum | no | Where its entry goes. | "content", "site", "tools" |
 | `contributes.area.icon` | enum | no | The menu and Tools-card icon; plug when absent. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
 | `contributes.area.purges` | array | no | What core purges after a write that changed something. | "insertions", "page-insertions" |
-| `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks. |  |
+| `contributes.area.navigation` | enum | no | How its pages are drawn: a row of tabs, the default, or a list at the side, which may group them. | "tabs", "sidebar" |
+| `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. |  |
+| `contributes.area.pages[].group` | string | no | The heading the page is listed under, when the area's navigation is sidebar. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |
 | `contributes.area.records[].item` | boolean | no | Whether the record's rows are the site's own items, by their IDs; its form then opens the item in the editor (docs/guides/developers/plugins/admin-area.md). |  |
+| `contributes.area.records[].readOnly` | boolean | no | Whether the record is a report: its rows open to read, with no Save and no Add, and core never writes to it. |  |
 | `contributes.area.records[].transfer` | object | no | Lets the record's values go to and come from a settings file with the settings, when the plugin answers TransfersRecords (docs/guides/developers/plugins/settings.md). Key names one field of the record, other than a secret, whose value identifies the record in the file. |  |
 | `contributes.area.records[].transfer.key` | string | yes |  | ^[a-z][a-z0-9_]{0,39}$ |
 | `contributes.homePanels` | array | no | Panels on the admin's Home, each built from one page's blocks of the plugin's area; shown to people with the area's permission. |  |

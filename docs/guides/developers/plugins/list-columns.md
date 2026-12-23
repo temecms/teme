@@ -37,8 +37,8 @@ A plugin can add its own column to the admin's Posts, Pages and other content li
 
 - `id`: lower-case letters, digits and hyphens, starting with a letter (2 to 40 characters). Unique within the plugin.
 - `label`: the heading and the name in Columns (1 to 40 characters).
-- `kind`: `text`, `number` or `badge`.
-- `width` (optional): `narrow` (100 px), `medium` (128) or `wide` (168). Default: `narrow` for number and badge, `medium` for text.
+- `kind`: `text`, `number`, `badge` or `group` (since `teme/contracts` 1.28.0), several small counts and icons in one cell.
+- `width` (optional): `narrow` (100 px), `medium` (128) or `wide` (168). Default: `narrow` for number and badge, `medium` for text; a group is 216 px when it names none.
 - `types` (optional): content type keys. Absent means every listed type.
 - At most **3** columns per plugin.
 - Do not set `sortable`: Teme does not sort a list by a plugin's column yet.
@@ -79,6 +79,21 @@ final class SeoPlugin implements HasListColumns, Plugin
 ```
 
 `listColumns()` must return a `ListColumn` for every declared id, and nothing else. A badge's tone is one of `ok`, `neutral`, `info`, `warn` or `danger`.
+
+## Several counts in one cell
+
+A `group` column's cell is `Cell::group()` with one to five parts. A part is an icon with a count, or an icon alone:
+
+```php
+$in = CellPart::count(12, 'arrow-down-left', '12 links in from other posts')->opens('post', $row->id);
+$alone = CellPart::icon('triangle-alert', 'No link leads out of this post', 'warn');
+$cells[$row->id] = Cell::group($in, $alone);
+```
+
+- The icon is one of `CellPart::ICONS`, and the tone one of a badge's.
+- The label says the whole thing in words, the count included. It is the tooltip, and what a screen reader hears.
+- A count of 0 is drawn quietly, whatever its tone.
+- `opens($record, $id)` leads to one record of your plugin's own [area](admin-area.md). It is a link only for a person who may open the area.
 
 ## How Teme asks
 

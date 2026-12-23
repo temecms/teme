@@ -1,12 +1,15 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 import { InPageNav } from '@/components/patterns/in-page-nav';
+import { SideNav } from '@/components/patterns/side-nav';
 import { Page } from '@/components/patterns/page';
 import { PageHeader } from '@/components/patterns/page-header';
 import { ErrorState } from '@/components/ui/error-state';
 import { Panel } from '@/components/ui/panel';
 import { PluginIcon } from '@/components/ui/plugin-icon';
+import { PluginMark } from '@/components/ui/plugin-mark';
 import { __ } from '@/lib/i18n';
+import { sameName } from '@/lib/same-name';
 
 export type PluginAreaPageProps = {
     /** The plugin whose area this is: its name, and its picture once plugins can ship one. */
@@ -22,7 +25,13 @@ export type PluginAreaPageProps = {
         counting?: boolean;
         current?: boolean;
         soon?: boolean;
+        /** The heading it is listed under at the side. */
+        group?: string | null;
     }[];
+    /** The pages as a row of tabs, or as a list at the side from 1024px (issue 1186). */
+    navigation?: 'tabs' | 'sidebar';
+    /** The area's own name, when the title is a page's or a record's: the plugin's mark shows only when it differs from the plugin's. */
+    areaLabel?: string;
     /** `div` where the page already has its h1, as in the catalogue. */
     titleAs?: 'h1' | 'div';
     /** Keep the large title when it is not the breadcrumb's last crumb. */
@@ -63,8 +72,9 @@ class PluginAreaBoundary extends Component<
 
 /**
  * A plugin's own area (docs/architecture/design-system.md, section 5): the
- * plugin's icon at 32 leading the page header, its mark after the title, the
- * area's pages as in-page navigation, five shown and the rest under More,
+ * plugin's icon at 32 leading the page header, its mark when the area has
+ * another name, the area's pages as in-page navigation, five shown and the
+ * rest under More, or as a list at the side when the area asks for one,
  * then what the plugin draws, inside a boundary that keeps a failure to one
  * sentence naming the plugin.
  */
@@ -76,18 +86,38 @@ export function PluginAreaPage({
     pages = [],
     titleAs,
     showTitle,
+    navigation = 'tabs',
+    areaLabel,
     children,
 }: PluginAreaPageProps) {
+    // The plugin is named once: its mark only beside a different name (issue 1192).
+    const marked = !sameName(plugin.name, areaLabel ?? title);
+    const sidebar = navigation === 'sidebar' && pages.length > 1;
     // A new page of the area starts afresh, so a failure doesn't follow it.
     const current = pages.find((page) => page.current)?.href ?? title;
+
+    const drawn = (
+        <PluginAreaBoundary key={current} plugin={plugin.name}>
+            {children}
+        </PluginAreaBoundary>
+    );
 
     return (
         <Page>
             <PageHeader
                 title={title}
-                description={description}
+                description={
+                    marked && !showTitle ? (
+                        <span className="flex flex-wrap items-center gap-x-2">
+                            {description}
+                            <PluginMark name={plugin.name} />
+                        </span>
+                    ) : (
+                        description
+                    )
+                }
                 actions={actions}
-                plugin={plugin.name}
+                plugin={marked && showTitle ? plugin.name : undefined}
                 showTitle={showTitle}
                 as={titleAs}
                 leading={
@@ -103,11 +133,20 @@ export function PluginAreaPage({
                 <InPageNav
                     label={__(':name pages', { name: plugin.name })}
                     items={pages}
+                    className={sidebar ? 'lg:hidden' : undefined}
                 />
             )}
-            <PluginAreaBoundary key={current} plugin={plugin.name}>
-                {children}
-            </PluginAreaBoundary>
+            {sidebar ? (
+                <div className="items-start gap-6 lg:flex">
+                    <SideNav
+                        label={__(':name pages', { name: plugin.name })}
+                        items={pages}
+                    />
+                    <div className="min-w-0 flex-1">{drawn}</div>
+                </div>
+            ) : (
+                drawn
+            )}
         </Page>
     );
 }

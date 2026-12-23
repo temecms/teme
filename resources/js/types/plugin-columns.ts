@@ -2,7 +2,7 @@ export type PluginColumn = {
     key: string;
     label: string;
     plugin: string;
-    kind: 'text' | 'number' | 'badge';
+    kind: 'text' | 'number' | 'badge' | 'group';
     width: number;
 };
 
@@ -19,4 +19,16 @@ export type PluginCellValue =
           value: string;
           href: string | null;
           host: string | null;
-      };
+      }
+    | { kind: 'group'; value?: undefined; parts: PluginCellPart[] };
+
+type Tone = 'ok' | 'neutral' | 'info' | 'warn' | 'danger';
+
+/** One count or icon of a grouped cell, and where it leads. */
+export type PluginCellPart = {
+    count: number | null;
+    icon: string;
+    label: string;
+    tone: Tone;
+    href: string | null;
+};

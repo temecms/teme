@@ -42,6 +42,20 @@ final readonly class Cell
     public const string LINK = 'link';
 
     /**
+     * Several small counts and icons, drawn only in a content list's column.
+     *
+     * @since 1.28.0
+     */
+    public const string GROUP = 'group';
+
+    /**
+     * The most parts a group holds.
+     *
+     * @since 1.28.0
+     */
+    public const int MOST_PARTS = 5;
+
+    /**
      * The tones a badge may take: the Status pill's.
      *
      * @since 1.0.0
@@ -50,6 +64,7 @@ final readonly class Cell
 
     /**
      * @param  string|null  $href  the link's address when kind is link; null otherwise
+     * @param  list<CellPart>  $parts  a group's parts
      *
      * @since 1.0.0
      */
@@ -61,6 +76,8 @@ final readonly class Cell
         public ?string $href = null,
         /** Whether the text is a content type's key, drawn as the type's name. @since 1.26.0 */
         public bool $isType = false,
+        /** @since 1.28.0 */
+        public array $parts = [],
     ) {}
 
     /**
@@ -119,6 +136,23 @@ final readonly class Cell
         }
 
         return new self(self::BADGE, $label, $tone);
+    }
+
+    /**
+     * Several counts and icons in one cell, in this order, for a content
+     * list's column of kind `group`.
+     *
+     * @throws InvalidArgumentException for no part, or more than MOST_PARTS
+     *
+     * @since 1.28.0
+     */
+    public static function group(CellPart ...$parts): self
+    {
+        if ($parts === [] || count($parts) > self::MOST_PARTS) {
+            throw new InvalidArgumentException('A list cell group holds 1 to 5 parts.');
+        }
+
+        return new self(self::GROUP, '', null, null, false, array_values($parts));
     }
 
     /**

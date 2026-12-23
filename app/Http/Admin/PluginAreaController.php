@@ -311,12 +311,16 @@ final class PluginAreaController extends Controller
     private function form(Request $request, string $code, string $record, ?string $id, PluginAreaScreen $screen, PluginRecordForm $form): Response
     {
         $plugin = $this->plugin($request, $code, $screen);
+        $areas = app(PluginAreas::class);
+        $settings = app(PluginSettingsScreen::class);
         $user = $request->user();
         $personId = (string) $user?->getAuthIdentifier();
         $found = $form->find($plugin, $record, $id, $personId);
 
         abort_if($found === null || ($id === null && ! $plugin->area->adds($record)), 404);
 
+        $settingsTab = $user !== null && $areas->hasSettingsTab($code) && $settings->maySee($user);
+        $frame = $screen->frame($plugin, $plugin->area->listingPage($record)['id'] ?? null, settingsTab: $settingsTab);
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
         $fields = CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values']);
         // A saved record of a kind with statistics gets its Statistics tab, each block deferred (issue 892).
@@ -346,7 +350,13 @@ final class PluginAreaController extends Controller
             // Where the form's top bar leads: the page listing these records.
             'back' => $this->listing($code, $record),
             // The area's label in the crumbs (design system 4.31), not the plugin's name.
-            'area' => ['label' => AreaWords::text($plugin->code, $plugin->area->label)],
+            'area' => $frame['area'] ?? ['label' => AreaWords::text($plugin->code, $plugin->area->label), 'description' => '', 'navigation' => 'tabs', 'section' => $plugin->area->menu],
+            'parent' => app(AreaEntries::class)->onTools($code) ? ['title' => __('Tools'), 'href' => route('tools.index', [], false)] : null,
+            // The area's pages: the trail above the record, and the list at the side when the area has one.
+            'tabs' => $frame['tabs'] ?? [],
+            'counts' => $plugin->area->navigation === 'sidebar' && $plugin->data instanceof HasAreaCounts
+                ? Inertia::defer(fn (): ?array => $screen->counts($plugin, $personId), 'counts')
+                : null,
             ...$found,
             'header' => $header,
             // The code fields' scripts that wait, and whether this person may approve them here (the decided Q2).
@@ -434,9 +444,7 @@ final class PluginAreaController extends Controller
      */
     private function listing(string $code, string $record): string
     {
-        $plugin = app(PluginAreas::class)->find($code);
-        $table = $plugin?->area->tables($record)[0] ?? null;
-        $page = $table === null ? null : array_find($plugin->area->pages, fn (array $one): bool => in_array($table, $one['blocks'], true));
+        $page = app(PluginAreas::class)->find($code)?->area->listingPage($record);
 
         return route('plugins.area.show', [$code, $page['id'] ?? null], false);
     }

@@ -18,9 +18,9 @@ namespace App\Domain\Plugins\Area;
 /**
  * @phpstan-type Field array{key: string, type: string, label: string, description: string, required: bool, maxLength: int|null, min: int|null, max: int|null, options: array<string, string>, default: mixed, visibleWhen: array<string, mixed>, scripts: bool, taxonomy: string|null, storeAs: string|null, choices: string|null, multiple: bool, generate: int|null, fields: list<array<string, mixed>>, minItems: int, maxItems: int, itemLabel: string, itemTitle: string|null}
  * @phpstan-type Block array<string, mixed>
- * @phpstan-type Page array{id: string, label: string, blocks: list<array<string, mixed>>}
+ * @phpstan-type Page array{id: string, label: string, group: string|null, blocks: list<array<string, mixed>>}
  * @phpstan-type Section array{id: string, label: string, description: string, fields: list<Field>}
- * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool}
+ * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool, readOnly: bool}
  */
 final readonly class DeclaredArea
 {
@@ -39,6 +39,8 @@ final readonly class DeclaredArea
         public array $records,
         /** The menu icon; plug when the area names none. @since 1.5.0 */
         public string $icon = 'plug',
+        /** How its pages are drawn: `tabs`, or `sidebar`, a list at the side. @since 2.5.0 */
+        public string $navigation = 'tabs',
     ) {}
 
     /**
@@ -55,6 +57,8 @@ final readonly class DeclaredArea
             $pages[] = [
                 'id' => self::string($page, 'id'),
                 'label' => self::string($page, 'label'),
+                // The heading it is listed under at the side, or null (issue 1186).
+                'group' => self::string($page, 'group') !== '' ? self::string($page, 'group') : null,
                 'blocks' => array_map(fn (array $block): array => array_filter($block, fn (mixed $value, mixed $key): bool => is_string($key), ARRAY_FILTER_USE_BOTH), self::list($page['blocks'] ?? null)),
             ];
         }
@@ -85,6 +89,8 @@ final readonly class DeclaredArea
                 'transfer' => is_array($record['transfer'] ?? null) && is_string($record['transfer']['key'] ?? null) ? $record['transfer']['key'] : null,
                 // Whether its rows are the site's own items, by their IDs.
                 'item' => ($record['item'] ?? false) === true,
+                // Whether it is a report: opened to read, never written by core (issue 1187).
+                'readOnly' => ($record['readOnly'] ?? false) === true,
             ];
         }
 
@@ -99,6 +105,7 @@ final readonly class DeclaredArea
             pages: $pages,
             records: $records,
             icon: $icon !== '' ? $icon : 'plug',
+            navigation: ($area['navigation'] ?? null) === 'sidebar' ? 'sidebar' : 'tabs',
         );
     }
 
@@ -141,12 +148,16 @@ final readonly class DeclaredArea
 
     /**
      * Whether a new record of this kind can be started: false once every
-     * table that lists it says it has no Add.
+     * table that lists it says it has no Add, and for one only for reading.
      *
      * @since 2.1.0
      */
     public function adds(string $record): bool
     {
+        if (($this->record($record)['readOnly'] ?? false) === true) {
+            return false;
+        }
+
         $tables = [];
 
         foreach ($this->pages as $page) {
@@ -219,6 +230,18 @@ final readonly class DeclaredArea
         }
 
         return array_values(array_unique($offered));
+    }
+
+    /**
+     * The page whose table lists this record, or the area's first page.
+     *
+     * @return Page|null
+     */
+    public function listingPage(string $record): ?array
+    {
+        $table = $this->tables($record)[0] ?? null;
+
+        return $table === null ? $this->page(null) : array_find($this->pages, fn (array $page): bool => in_array($table, $page['blocks'], true));
     }
 
     /**

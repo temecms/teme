@@ -1,11 +1,13 @@
 import { ExternalLink } from 'lucide-react';
+import { PluginCellGroup } from '@/components/list/plugin-cell-group';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
 import type { PluginCellValue } from '@/types/plugin-columns';
 
 /**
  * One cell of a plugin list column: plain text, a tabular number, a Status
- * pill, an outside link (area tables only), or an empty dash. Never
+ * pill, several counts and icons, an outside link (area tables only), or
+ * an empty dash. Never
  * interprets markup.
  */
 export function PluginCell({
@@ -73,6 +75,10 @@ export function PluginCell({
                 </span>
             </span>
         );
+    }
+
+    if (value.kind === 'group') {
+        return <PluginCellGroup parts={value.parts} />;
     }
 
     return <span className="block truncate">{value.value}</span>;

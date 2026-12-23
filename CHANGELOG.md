@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.5.0] — 2026-12-23
+
+Clearer pages for plugins: named once, listed at the side, with reports to read. Plugin kit 1.28.0.
+
+### Added
+
+- **A plugin's pages as a list at the side.** A plugin with many pages can list them beside its content, under headings and with counts, such as "Broken links 2". On a small screen they are tabs, as before (#1186).
+- **Reports to read.** A plugin's report, such as one post's links, opens to be read: no Save, no Add, and nothing to type in (#1187).
+- **Several counts in one column.** A plugin can show small counts with icons in one column of the Posts list, each opening its report. Pointing at one says what it is (#1185).
+
+### Changed
+
+- **A plugin's pages say where you are, as Teme's own do.** The top of the page reads "Content / Links / Link report" (#1191).
+
+### Fixed
+
+- **A plugin is named once.** One that names its pages after itself showed its name three times at the top (#1191, #1192).
+
 ## [2.4.0] — 2026-12-23
 
 More for plugins to work with: links between posts, reviews, and the site's languages. Plugin kit 1.27.0.
