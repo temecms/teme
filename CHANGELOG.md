@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.8.1] — 2026-12-23
+
+A simpler Updates page, that doesn't stand still.
+
+### Changed
+
+- **Tools › Updates shows one thing at a time.** Before an update: what is new in a few lines, and **Update now**. While it runs: one screen that says so, with no steps and no bar. Afterwards: that it worked, and going back. The rest is under **Technical details**, and every release's notes are on GitHub (#1338).
+- **The password is asked in place** when you update, instead of on another page (#1338).
+
+### Fixed
+
+- **The page no longer looks stuck during an update.** It gives up a question the restarting site leaves unanswered and asks again, opens the result by itself, and says so after ten minutes without an answer (#1337).
+- **A site connected after its file was imported opens its plan.** It opened the old import's report, so the live import and its choice of categories couldn't be reached (#1351).
+- **A refused deploy says why.** It named only how many errors there were. It now says what the first one is and how to put it right (#1339).
+
 ## [2.8.0] — 2026-12-23
 
 More for plugins: stock photos in the picture picker, and articles from outside writing tools. Plugin kit 1.30.0. Teme SEO 1.3.0.

@@ -40,7 +40,7 @@ An update is a new image. You never change code on a running server. You change 
 
 ## Seeing new releases
 
-Teme asks GitHub once an hour which releases exist. It sends nothing about the site. Tools › Updates shows the version running, the releases after it and what changed, and the deploys; a banner says when one is available.
+Teme asks GitHub once an hour which releases exist. It sends nothing about the site. Tools › Updates shows the version running, the newest release and what it brings, with a link to every release on GitHub; a banner says when one is available.
 
 To ask now, run the check in the scheduler's container, the only one with the token:
 
@@ -50,19 +50,21 @@ docker compose exec scheduler php artisan teme:updates:check
 
 ## Updating from the admin
 
-On Dokploy, with the `updater` service running and a Dokploy API key pasted in **Settings › Updates** ([Running Teme on Dokploy](platforms/dokploy.md#switch-on-update-from-the-admin) says how), open **Tools › Updates** and press **Update to …**. Teme asks for your password again, records the request, and emails every administrator. The updater starts it within a minute, and the page shows each step as it is taken: the deploy (which backs up and migrates), then `web`, the workers and the scheduler on the new release, then a last check, then the updater itself.
+On Dokploy, with the `updater` service running and a Dokploy API key pasted in **Settings › Updates** ([Running Teme on Dokploy](platforms/dokploy.md#switch-on-update-from-the-admin) says how), open **Tools › Updates** and press **Update now**. Teme says what will happen, asks for your password, records the request, and emails every administrator. The updater starts it within a minute: the deploy (which backs up and migrates), then `web`, the workers and the scheduler on the new release, then a last check, then the updater itself.
+
+While it runs, one screen says that Teme is updating. It shows no steps, because the site that would report them is the part being restarted. It asks the site every few seconds and opens the result by itself, and you can close it: the update carries on. After ten minutes with no answer it says so. **Technical details** keeps the steps of the last update, the deploys, the settings updating needs and how to update by hand.
 
 When Teme runs as [one container](platforms/one-container.md), the admin's **Update** says to update from the host's own panel, except on a Dokploy Application that runs from the image, where the same button changes the image and redeploys it.
 
 The site is down for a short while as the service deploys, as when updating by hand. [Running Teme on Dokploy](platforms/dokploy.md) says how long and why. If the new release isn't healthy, the updater switches every part back, and the page says so. The database keeps the new release's additions, which the old one runs beside.
 
-**Roll back** is offered after an update, as an update to the release before. It can't undo a release that needs maintenance mode (see below), or a failed migration: for that, restore the backup taken just before it with `teme:backup:restore`, as [Restoring and moving](restore-and-moving.md) says.
+**Go back** is offered after an update, as an update to the release before. It can't undo a release that needs maintenance mode (see below), or a failed migration: for that, restore the backup taken just before it with `teme:backup:restore`, as [Restoring and moving](restore-and-moving.md) says.
 
 From the shell, in any Teme container, `php artisan teme:updates:request <version>` asks for an update, and `php artisan teme:updates:cancel` cancels one that hasn't started. The updater carries it out.
 
 ## Work that is running when you update
 
-Before you press **Update to …**, **Tools › Updates** lists the long-running work still under way, each kind with how many: imports, exports of the site, bulk changes, address and search rebuilds, media jobs, page cache jobs, fediverse deliveries, plugin jobs, AI requests and emails. Teme pauses none of it. If you can, update once the list is gone.
+Before you press **Update now**, **Tools › Updates** lists the long-running work still under way, each kind with how many: imports, exports of the site, bulk changes, address and search rebuilds, media jobs, page cache jobs, fediverse deliveries, plugin jobs, AI requests and emails. Teme pauses none of it. If you can, update once the list is gone.
 
 What an update does to that work:
 
@@ -109,7 +111,7 @@ With `teme:deploy --json` it prints one line of JSON and nothing else, for a pro
 
 ## What `teme:deploy` does
 
-1. Runs the preflight: the doctor's checks. An error stops the deploy, with exit code 2, before anything changes.
+1. Runs the preflight: the doctor's checks. An error stops the deploy, with exit code 2, before anything changes, and the deploy's own line names the first one.
 2. Takes the lock, so only one deploy runs on a database at a time. A second one waits, then finds nothing to do.
 3. Takes a backup, only when migrations are waiting and backups are set up. If the release needs maintenance mode and the site is not in it, the deploy refuses first. If the backup fails, the deploy stops with exit code 3 and changes nothing. With backups not set up it says so, and carries on. A new database skips it: there is nothing to lose.
 4. Runs `php artisan migrate --force`, also only when migrations are waiting.
