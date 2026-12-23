@@ -5,6 +5,7 @@ import ImportRunController from '@/actions/App/Http/Admin/Tools/Import/ImportRun
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CategoryInputs } from '@/components/import/category-choice';
 import { Field, FieldInline } from '@/components/ui/field';
 import { RadioGroup, RadioGroupChoice } from '@/components/ui/radio-group';
 import { SelectField } from '@/components/ui/select-field';
@@ -28,6 +29,7 @@ export function ChoicesForm({
     form,
     remembered,
     left,
+    chosen = null,
     resume = false,
     onDraftsLeft,
 }: {
@@ -36,6 +38,8 @@ export function ChoicesForm({
     remembered: RememberedChoices | null;
     /** The kinds left behind, ticked under What comes across (issue 656). */
     left: string[];
+    /** The only categories whose posts come, or null for every one. */
+    chosen?: string[] | null;
     /** Send the form once at once: a start the password's confirmation interrupted. */
     resume?: boolean;
     /** Told whether drafts, or posts and pages, are left behind. */
@@ -101,7 +105,11 @@ export function ChoicesForm({
                             value={kind}
                         />
                     ))}
-                    <InputError id="import-left-error" message={errors.left} />
+                    <CategoryInputs chosen={chosen} />
+                    <InputError
+                        id="import-left-error"
+                        message={errors.left ?? errors.categories}
+                    />
 
                     <FieldInline
                         htmlFor="import-drafts"
@@ -237,7 +245,20 @@ export function ChoicesForm({
                         </fieldset>
                     )}
 
-                    {!mediaLeft && (
+                    {!mediaLeft && chosen !== null && (
+                        <>
+                            <input type="hidden" name="media" value="later" />
+                            <p
+                                className="text-body text-ink-2"
+                                data-test="import-media-used"
+                            >
+                                {__(
+                                    'Media files: only the pictures the chosen posts and your pages use are copied, after the articles. Posts show them from the old site until then.',
+                                )}
+                            </p>
+                        </>
+                    )}
+                    {!mediaLeft && chosen === null && (
                         <fieldset
                             className={GROUP}
                             aria-describedby="import-media-error"
@@ -349,7 +370,7 @@ export function ChoicesForm({
                             type="submit"
                             data-test="import-start"
                             aria-describedby="import-choices-error"
-                            disabled={processing}
+                            disabled={processing || chosen?.length === 0}
                         >
                             {__('Start the import')}
                         </Button>

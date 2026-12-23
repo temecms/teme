@@ -24,6 +24,7 @@ use App\Domain\Import\Phases\Check\CheckStep;
 use App\Domain\Import\Phases\Comments\CommentCountsStep;
 use App\Domain\Import\Phases\Comments\CommentPagesStep;
 use App\Domain\Import\Phases\Comments\CommentsPhase;
+use App\Domain\Import\Phases\Content\ChoosePostsStep;
 use App\Domain\Import\Phases\Content\ContentPhase;
 use App\Domain\Import\Phases\Content\ContentVisibilityStep;
 use App\Domain\Import\Phases\Content\ContentWaitingStep;
@@ -45,6 +46,7 @@ use App\Domain\Import\Phases\Menus\MenusPhase;
 use App\Domain\Import\Phases\Menus\UnplacedMenusStep;
 use App\Domain\Import\Phases\Redirects\RedirectsStep;
 use App\Domain\Import\Phases\SecondPass\SecondPassStep;
+use App\Domain\Import\Phases\Settings\SettingPicturesStep;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
 use App\Domain\Import\Phases\Terms\TermParentsStep;
 use App\Domain\Import\Phases\Terms\TermsPhase;
@@ -88,7 +90,7 @@ final class ImportServiceProvider extends ServiceProvider
 
         $this->app->tag([ContentVisibilityStep::class], ImportPhases::TAG);
 
-        $this->app->tag([ContentWaitingStep::class, ContentPhase::class, PageParentsStep::class], ImportPhases::TAG);
+        $this->app->tag([ChoosePostsStep::class, ContentWaitingStep::class, ContentPhase::class, PageParentsStep::class], ImportPhases::TAG);
 
         $this->app->tag([PluginOptionsStep::class, PluginDataPhase::class, PluginDataGoneStep::class], ImportPhases::TAG);
 
@@ -102,7 +104,7 @@ final class ImportServiceProvider extends ServiceProvider
 
         $this->app->tag([RedirectsStep::class, OldAddressesStep::class], ImportPhases::TAG);
 
-        $this->app->tag([SiteSettingsStep::class], ImportPhases::TAG);
+        $this->app->tag([SiteSettingsStep::class, SettingPicturesStep::class], ImportPhases::TAG);
 
         $this->app->tag([TranslationsStep::class, LanguageWordsStep::class], ImportPhases::TAG);
         $this->app->tag([FediverseStep::class], ImportPhases::TAG);

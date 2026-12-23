@@ -24,12 +24,14 @@ use App\Domain\Import\Phases\ImportList;
 use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportResult;
 use App\Domain\Import\Phases\ListPhase;
+use App\Domain\Import\Phases\PassesOverLeftKinds;
 use App\Domain\Import\Phases\PreparedObject;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Phases\Terms\WordPressSlugs;
 use App\Domain\Import\Phases\Terms\WordPressText;
 use App\Domain\Import\Planning\ImportChoices;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Plugins\Readers\ImportReaders;
 use App\Domain\Users\ImportedHashes;
@@ -41,7 +43,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
-final readonly class UsersPhase implements ListPhase
+final readonly class UsersPhase implements ListPhase, PassesOverLeftKinds
 {
     /** @var array<string, string> */
     private const array ARTICLED = [
@@ -51,7 +53,7 @@ final readonly class UsersPhase implements ListPhase
         'contributor' => 'a Contributor',
     ];
 
-    public function __construct(private ImportMap $map, private ImportedPeople $people) {}
+    public function __construct(private ImportMap $map, private ImportedPeople $people, private ChosenPosts $chosen) {}
 
     public function key(): string
     {
@@ -86,6 +88,15 @@ final readonly class UsersPhase implements ListPhase
     public function identify(ImportList $list, array $item, int|string $key): SourceRef
     {
         return SourceRef::of('user', (int) $item['id']);
+    }
+
+    /**
+     * Someone who wrote nothing that comes, when only chosen categories'
+     * posts do (issue 1325): never written, never said.
+     */
+    public function leftBehind(array $item, ImportContext $context): bool
+    {
+        return ChosenPosts::activeIn($context) && ! $this->chosen->bringsUser($context->sourceId, (int) ($item['id'] ?? 0));
     }
 
     public function import(SourceRef $ref, array $item, ImportContext $context, ?PreparedObject $prepared): ImportResult
@@ -130,7 +141,7 @@ final readonly class UsersPhase implements ListPhase
                 throw new ImportFailed(ImportMessage::error('user.role-unknown', "Their WordPress role {$role} isn’t one Teme knows, and this import’s choices don’t place it, so they weren’t imported. Give them one of WordPress’s own roles there and catch up, or invite them in People.", ['role' => $role]));
             }
 
-            return ImportResult::skipped(self::leftBehind($roles, $place['placed']));
+            return ImportResult::skipped(self::noPlace($roles, $place['placed']));
         }
 
         $email = Str::lower(trim((string) ($item['email'] ?? '')));
@@ -427,7 +438,7 @@ final readonly class UsersPhase implements ListPhase
      * @param  list<string>  $roles
      * @param  array<string, string|null>  $placed
      */
-    private static function leftBehind(array $roles, array $placed): ImportMessage
+    private static function noPlace(array $roles, array $placed): ImportMessage
     {
         if (in_array('subscriber', $roles, true)) {
             return new ImportMessage('user.subscriber', 'A subscriber: Teme has no accounts for readers yet, so they weren’t imported.');

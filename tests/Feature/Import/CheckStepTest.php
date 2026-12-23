@@ -12,6 +12,8 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\ImportPhases;
 use App\Domain\Import\Phases\Redirects\RedirectsStep;
 use App\Domain\Import\Phases\Settings\SiteSettingsStep;
+use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Import\Tracking\ImportRunJobs;
 use App\Domain\Redirects\Queries\SiteAnswers;
@@ -192,7 +194,7 @@ it('checks no address of WordPress’s own records, such as a theme’s custom C
 
 it('raises the phase share after each check job, staying between this phase and the next', function (): void {
     $units = ImportRunJobs::PHASE_UNITS;
-    $phases = app(ImportRunJobs::class)->steps(ImportRunKind::Full);
+    $phases = app(ImportRunJobs::class)->steps(ImportRunKind::Full, false, LeftBehind::of([])->phaseKeys());
     $stepCount = count($phases);
     $phase = array_search('check', array_map(fn ($phase): string => $phase->key(), $phases), true);
     expect($phase)->toBeInt();
@@ -224,6 +226,7 @@ it('raises the phase share after each check job, staying between this phase and 
         app(ContentTypeRegistry::class),
         app(RedirectLookup::class),
         app(ImportRunJobs::class),
+        app(ChosenPosts::class),
         budget: 0,
     );
     $progress = fn (): object => DB::table('tracked_jobs')->where('id', $jobId)->first(['done', 'total', 'message']);
@@ -259,7 +262,7 @@ it('raises the phase share after each check job, staying between this phase and 
 
 it('does not walk every old-site address page only to count them when the check starts', function (): void {
     $units = ImportRunJobs::PHASE_UNITS;
-    $phases = app(ImportRunJobs::class)->steps(ImportRunKind::Full);
+    $phases = app(ImportRunJobs::class)->steps(ImportRunKind::Full, false, LeftBehind::of([])->phaseKeys());
     $phase = array_search('check', array_map(fn ($phase): string => $phase->key(), $phases), true);
     $jobId = JobsFixtures::job([
         'kind' => 'import',
@@ -285,6 +288,7 @@ it('does not walk every old-site address page only to count them when the check 
         app(ContentTypeRegistry::class),
         app(RedirectLookup::class),
         app(ImportRunJobs::class),
+        app(ChosenPosts::class),
         budget: 0,
     );
 

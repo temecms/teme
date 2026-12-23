@@ -102,15 +102,22 @@ final readonly class ImportChoices
      * asked, and any sent, as an earlier release's form did, is ignored.
      *
      * @param  array<string, mixed>  $input
+     * @param  list<string>  $known  the slugs of the old site's categories, to choose from
      *
-     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, media: string, attachment_pages: string, left: list<string>, left_counts: array<string, int|null>, drafts: bool}, pauseMs: int}
+     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, media: string, attachment_pages: string, left: list<string>, left_counts: array<string, int|null>, drafts: bool, ...}, pauseMs: int}
      *
      * @throws ValidationException under each field that doesn't fit
      */
-    public function validated(array $input, SiteAnalysis $analysis): array
+    public function validated(array $input, SiteAnalysis $analysis, array $known = []): array
     {
         $errors = [];
         [$left, $errors] = self::leftOf($input, LeftBehind::LIVE, $errors);
+        [$categories, $wrong] = self::categoriesOf($input, $left, $known);
+
+        if ($wrong !== null) {
+            $errors['categories'] = $wrong;
+        }
+
         $peopleLeft = in_array('people', $left, true);
 
         [$roles, $errors] = $peopleLeft
@@ -159,7 +166,7 @@ final readonly class ImportChoices
         $left = self::withForcedComments($left);
 
         return [
-            'choices' => [
+            'choices' => self::withCategories([
                 // Every role was checked above, so none is empty here.
                 'roles' => array_map(fn (?string $role): string => (string) $role, $roles),
                 'owner' => $owner,
@@ -169,7 +176,7 @@ final readonly class ImportChoices
                 'left' => $left,
                 'left_counts' => self::countsOf($left, $analysis),
                 'drafts' => filter_var($input['drafts'] ?? true, FILTER_VALIDATE_BOOL),
-            ],
+            ], $categories, $analysis),
             'pauseMs' => (int) $pause,
         ];
     }
@@ -243,15 +250,22 @@ final readonly class ImportChoices
      * sent, each checked against the file and what Teme offers.
      *
      * @param  array<string, mixed>  $input
+     * @param  list<string>  $known  the slugs of the old site's categories, to choose from
      *
-     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, authors: array<string, string>, media: string, attachment_pages: string, category_base: string, tag_base: string, types: array<string, string|null>, drafts: bool, comments: bool, left: list<string>, left_counts: array<string, int|null>}, pauseMs: int}
+     * @return array{choices: array{roles: array<string, string>, owner: string, outside_images: list<string>, authors: array<string, string>, media: string, attachment_pages: string, category_base: string, tag_base: string, types: array<string, string|null>, drafts: bool, comments: bool, left: list<string>, left_counts: array<string, int|null>, ...}, pauseMs: int}
      *
      * @throws ValidationException under each field that doesn't fit
      */
-    public function validatedFile(array $input, SiteAnalysis $analysis, string $fileId): array
+    public function validatedFile(array $input, SiteAnalysis $analysis, string $fileId, array $known = []): array
     {
         $errors = [];
         [$left, $errors] = self::leftOf($input, LeftBehind::FILE, $errors);
+        [$categories, $wrong] = self::categoriesOf($input, $left, $known);
+
+        if ($wrong !== null) {
+            $errors['categories'] = $wrong;
+        }
+
         $peopleLeft = in_array('people', $left, true);
 
         try {
@@ -261,6 +275,8 @@ final readonly class ImportChoices
                 'roles' => [],
                 'outside_images' => [],
                 'media' => 'download',
+                // Checked above, against the file's own.
+                'only_categories' => false,
                 // People left relaxes roles the same way a live import does.
                 'left' => $peopleLeft ? ['people'] : [],
             ], $analysis);
@@ -339,7 +355,7 @@ final readonly class ImportChoices
         }
 
         return [
-            'choices' => [
+            'choices' => self::withCategories([
                 ...$companion['choices'],
                 'authors' => $authors,
                 'media' => (string) $media,
@@ -350,7 +366,7 @@ final readonly class ImportChoices
                 'comments' => ! in_array('comments', $left, true),
                 'left' => $left,
                 'left_counts' => self::countsOf($left, $analysis),
-            ],
+            ], $categories, $analysis),
             'pauseMs' => $companion['pauseMs'],
         ];
     }
@@ -405,6 +421,57 @@ final readonly class ImportChoices
     public static function suggestedRole(array $capabilities): ?string
     {
         return WordPressRoles::nearest($capabilities);
+    }
+
+    /**
+     * The categories whose posts are the only ones to come (issue 1325), by
+     * slug, or null for every one; with what is wrong with those sent.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  list<string>  $left
+     * @param  list<string>  $known  the slugs of the old site's categories
+     *
+     * @return array{0: list<string>|null, 1: string|null}
+     */
+    private static function categoriesOf(array $input, array $left, array $known): array
+    {
+        if (in_array(LeftBehind::POSTS, $left, true) || filter_var($input['only_categories'] ?? false, FILTER_VALIDATE_BOOL) === false) {
+            return [null, null];
+        }
+
+        $sent = is_array($input['categories'] ?? null) ? array_values(array_unique(array_filter($input['categories'], is_string(...)))) : [];
+
+        return match (true) {
+            $sent === [] => [null, 'Choose at least one category, or bring every category.'],
+            array_diff($sent, $known) !== [] => [null, 'Choose from the categories listed. If they have changed on the old site, analyze it again.'],
+            default => [$sent, null],
+        };
+    }
+
+    /**
+     * What a run of chosen categories is given besides: its slugs, how many
+     * media files the site has, for the report, and its pictures after its
+     * posts, so only those the posts show are copied.
+     *
+     * @param  array<string, mixed>  $choices
+     * @param  list<string>|null  $categories
+     *
+     * @return array<string, mixed>
+     */
+    private static function withCategories(array $choices, ?array $categories, SiteAnalysis $analysis): array
+    {
+        if ($categories === null) {
+            return $choices;
+        }
+
+        $media = array_column($analysis->toArray()['comes'], 'count', 'key')[LeftBehind::MEDIA] ?? null;
+
+        return [
+            ...$choices,
+            LeftBehind::CATEGORIES => $categories,
+            'media' => ($choices['media'] ?? null) === 'download' ? 'later' : ($choices['media'] ?? null),
+            ...(is_int($media) ? ['media_total' => $media] : []),
+        ];
     }
 
     /**

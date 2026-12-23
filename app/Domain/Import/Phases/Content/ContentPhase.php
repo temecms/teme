@@ -55,6 +55,7 @@ use App\Domain\Import\Phases\PreparesObjects;
 use App\Domain\Import\Phases\SourceRef;
 use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Queries\ImportMap;
 use App\Domain\Import\Queries\ImportSources;
 use App\Domain\Import\Source\SourceReaders;
@@ -67,6 +68,7 @@ use App\Domain\Support\Network\AddressRefused;
 use App\Domain\Taxonomy\TermRules;
 use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\CoreTypes;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -115,6 +117,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
         private readonly SettingsReader $settings,
         private readonly ImportSources $sources,
         private readonly SourceReaders $readers,
+        private readonly ChosenPosts $chosen,
     ) {}
 
     public function key(): string
@@ -169,6 +172,11 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
         $type = $this->typeOf($item);
 
         if ($type !== null && LeftBehind::of($context->choices)->hasContentType($type->key)) {
+            return true;
+        }
+
+        // Only chosen categories' posts come (issue 1325).
+        if ($type !== null && $type->key === CoreTypes::POST && ChosenPosts::activeIn($context) && ! $this->chosen->bringsPost($context->sourceId, $item)) {
             return true;
         }
 

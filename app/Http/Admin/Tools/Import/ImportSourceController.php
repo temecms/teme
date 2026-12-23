@@ -19,6 +19,7 @@ use App\Domain\Import\Operations\Input\ForgetImportSourceInput;
 use App\Domain\Import\Operations\Input\SetImportSourceHostsInput;
 use App\Domain\Import\Operations\SetImportSourceHosts;
 use App\Domain\Import\Planning\ImportAnalysis;
+use App\Domain\Import\Planning\SourceCategories;
 use App\Domain\Import\Queries\ImportScreen;
 use App\Domain\Support\Security\ElevationRequiredException;
 use App\Http\Controllers\Controller;
@@ -56,11 +57,12 @@ final class ImportSourceController extends Controller
         return redirect()->route('tools.importer.show', ['source' => $result['sourceId']]);
     }
 
-    public function analyze(string $source, ImportScreen $screen, ImportAnalysis $analysis): RedirectResponse
+    public function analyze(string $source, ImportScreen $screen, ImportAnalysis $analysis, SourceCategories $categories): RedirectResponse
     {
         abort_if($screen->site($source) === null, 404);
 
         $analysis->forget($source);
+        $categories->forget($source);
 
         return self::told('Teme will read the site report again.');
     }

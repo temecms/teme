@@ -27,6 +27,7 @@ use App\Domain\Import\Phases\ImportMessage;
 use App\Domain\Import\Phases\StepPhase;
 use App\Domain\Import\Phases\StepResult;
 use App\Domain\Import\Planning\LeftBehind;
+use App\Domain\Import\Queries\ChosenPosts;
 use App\Domain\Import\Source\SourceReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,7 +43,7 @@ final readonly class OldAddressesStep implements StepPhase
     /** The targets whose rows an old address may point at, and their tables. */
     private const array TABLES = ['term' => 'terms', 'user' => 'users'];
 
-    public function __construct(private OldSiteUrls $urls) {}
+    public function __construct(private OldSiteUrls $urls, private ChosenPosts $chosen) {}
 
     public function key(): string
     {
@@ -84,7 +85,8 @@ final readonly class OldAddressesStep implements StepPhase
 
         do {
             $page = $this->urls->page($reader, $kinds, $position);
-            $items = array_values(array_filter($page['items'], fn (array $item): bool => ! OldSiteUrls::leftItem($page['kind'], $item, $left)));
+            $items = array_values(array_filter($page['items'], fn (array $item): bool => ! OldSiteUrls::leftItem($page['kind'], $item, $left)
+                && ! $this->chosen->leavesAddress($context->choices, $context->sourceId, $page['kind'], $item)));
             $messages = [...$messages, ...$this->keep($page['kind'], $items, $context, $host)];
             $position = $page['cursor'];
         } while ($position !== null && microtime(true) - $started < self::BUDGET);

@@ -23,9 +23,9 @@ uses(RefreshDatabase::class);
  * validation keys, config keys, SQL aliases, route names and note keys.
  */
 const IMPORT_NOT_CODES = [
-    'address.max', 'address.required', 'app.key', 'app.url', 'bytes.max', 'bytes.min', 'c.id', 'c.title',
+    'address.max', 'address.required', 'app.key', 'app.url', 'bytes.max', 'bytes.min', 'c.id', 'c.kind', 'c.title',
     'contents.id', 'contents.status', 'contents.title', 'contents.type', 'contents.visibility', 'embeds.providers',
-    'figcaption.blocks-gallery-caption', 'import.page-parents', 'imports.run', 'languages.default-prefixed',
+    'figcaption.blocks-gallery-caption', 'filed.id', 'import.page-parents', 'imports.run', 'languages.default-prefixed',
     'languages.from-content', 'm.facts', 'm.id', 'm.status', 'media.id', 'media.kind', 'name.max', 'name.required',
     'row.list', 'size.min', 'teme.import.blocks', 'teme.import.phases', 'teme.import.shortcodes', 'terms.id',
     'terms.slug', 'terms.taxonomy', 'tools.importer.download', 'tools.importer.show', 'values.language', 'x.level',

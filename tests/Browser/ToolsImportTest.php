@@ -580,3 +580,36 @@ it('hides the line about posts that come across as drafts once drafts are untick
     tiWaitUntil($page, tiPresent('[data-test="import-other-statuses"]'));
     $page->assertNoJavaScriptErrors();
 });
+
+it('chooses categories under Posts: a parent ticks those under it, the count follows, and Start waits for one (issue 1325)', function (): void {
+    $term = fn (int $id, string $name, int $parent, int $count): array => [
+        'id' => $id, 'term_id' => $id, 'taxonomy' => 'category', 'name' => $name, 'slug' => strtolower($name), 'description' => '',
+        'parent' => $parent, 'count' => $count, 'link' => FakeCompanion::SITE.'/category/'.strtolower($name).'/', 'seo' => null,
+    ];
+    $this->fake->items('terms', [$term(1, 'Fishing', 0, 40), $term(2, 'Boats', 0, 5), $term(3, 'Kayaks', 2, 3)]);
+    $source = importSource($this->admin);
+
+    $page = cmSignIn($this->admin)->navigate("/admin/tools/import/{$source->id}");
+    tiWaitUntil($page, tiPresent('[data-test="import-categories"]'));
+    $page->assertMissing('[data-test="import-categories-list"]')
+        ->click('#import-categories-chosen');
+    tiWaitUntil($page, tiPresent('[data-test="import-categories-list"]'));
+
+    $page->assertSeeIn('[data-test="import-categories-total"]', 'No posts yet: tick a category')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'Choose at least one category to start')
+        ->assertDisabled('[data-test="import-start"]')
+        ->click('[data-test="import-category-boats"]');
+    tiWaitUntil($page, "document.querySelector('[data-test=\"import-category-kayaks\"]')?.getAttribute('data-state') === 'checked'");
+
+    $page->assertSeeIn('[data-test="import-categories-total"]', 'About 8 of')
+        ->assertSeeIn('[data-test="import-kinds-summary"]', 'Bringing posts from 2 of 3 categories')
+        ->assertSeeIn('[data-test="import-media-used"]', 'only the pictures the chosen posts and your pages use')
+        ->assertEnabled('[data-test="import-start"]')
+        ->fill('[data-test="import-categories-find"]', 'fish')
+        ->assertMissing('[data-test="import-category-boats"]')
+        ->assertVisible('[data-test="import-category-fishing"]');
+    cmNoAccessibilityIssues($page, 3);
+    $page->resize(390, 844);
+    cmNoAccessibilityIssues($page, 3)
+        ->assertNoJavaScriptErrors();
+});

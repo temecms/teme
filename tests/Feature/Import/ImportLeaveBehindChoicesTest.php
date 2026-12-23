@@ -122,9 +122,12 @@ it('names the phases each left kind skips', function (): void {
     expect($left->has('tags'))->toBeTrue()
         ->and($left->has('posts'))->toBeFalse()
         ->and($left->phaseKeys())->toEqualCanonicalizing([
+            // Every category comes, so there is nothing to choose.
+            'choose-posts',
             'comments', 'fediverse-replies', 'comment-pages', 'comment-counts', 'menus', 'unplaced-menus', 'users', 'authors-waiting',
         ])
-        ->and(LeftBehind::of([])->phaseKeys())->toBe([]);
+        ->and(LeftBehind::of([])->phaseKeys())->toBe(['choose-posts'])
+        ->and(LeftBehind::of(['categories' => ['news']])->phaseKeys())->toBe([]);
 });
 
 it('asks an export file for no author when people are left behind, and keeps the owner chosen (issue 656)', function (): void {

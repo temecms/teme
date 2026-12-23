@@ -6,7 +6,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { __ } from '@/lib/i18n';
-import type { ImportKindRow } from '@/types/import';
+import { CategoryChoice, postsIn } from '@/components/import/category-choice';
+import type { ImportCategory, ImportKindRow } from '@/types/import';
+
+/** The kind whose row holds the choice of categories. */
+const POSTS = 'posts';
 
 /** Plain words under an unticked row: what that does to the rest. */
 function effectOf(key: string): string {
@@ -47,6 +51,21 @@ function isFixed(key: string): boolean {
     return key.startsWith('type.') || key.startsWith('taxonomy.');
 }
 
+/** What stands for a kind's count when only what the chosen posts use comes. */
+function usedOnly(key: string): string | null {
+    switch (key) {
+        case 'media':
+        case 'categories':
+        case 'tags':
+            return __('only what’s used');
+        case 'people':
+        case 'comments':
+            return __('only theirs');
+        default:
+            return null;
+    }
+}
+
 /**
  * Shared list of kinds for the plan and Choose: ticks when selectable,
  * yellow lines under unticked rows, and a summary of what is left behind.
@@ -58,6 +77,9 @@ export function KindList({
     name = 'left',
     inputs = true,
     onLeftChange,
+    categories = [],
+    chosen = null,
+    onChosenChange,
 }: {
     kinds: ImportKindRow[];
     left?: string[];
@@ -66,6 +88,11 @@ export function KindList({
     /** Whether the list draws its own hidden left[] inputs; off when a form elsewhere sends them. */
     inputs?: boolean;
     onLeftChange?: (left: string[]) => void;
+    /** The old site's categories, to bring only some posts; empty for no such choice. */
+    categories?: ImportCategory[];
+    /** The categories ticked, or null for every one. */
+    chosen?: string[] | null;
+    onChosenChange?: (chosen: string[] | null) => void;
 }) {
     const [left, setLeft] = useState<string[]>(initialLeft);
 
@@ -98,6 +125,26 @@ export function KindList({
                 : current.includes(key)
                   ? current
                   : [...current, key],
+        );
+    };
+
+    const postTotal = kinds.find((row) => row.key === POSTS)?.count ?? null;
+    // Choosing categories means nothing while the posts themselves stay behind.
+    const picked = effective.includes('posts') ? null : chosen;
+
+    const countOf = (row: ImportKindRow): string => {
+        if (picked !== null && row.key === POSTS && row.count !== null) {
+            return __(':count of :total', {
+                count: postsIn(categories, picked, row.count).toLocaleString(),
+                total: row.count.toLocaleString(),
+            });
+        }
+
+        return (
+            (picked === null ? null : usedOnly(row.key)) ??
+            (row.count === null
+                ? __('Not counted in the report')
+                : row.count.toLocaleString())
         );
     };
 
@@ -147,9 +194,7 @@ export function KindList({
                                     {row.label}
                                 </label>
                                 <span className="shrink-0 text-end tabular-nums">
-                                    {row.count === null
-                                        ? __('Not counted in the report')
-                                        : row.count.toLocaleString()}
+                                    {countOf(row)}
                                 </span>
                             </div>
                             {selectable && behind && (
@@ -164,6 +209,18 @@ export function KindList({
                                         : effectOf(row.key)}
                                 </p>
                             )}
+                            {selectable &&
+                                row.key === POSTS &&
+                                !behind &&
+                                categories.length > 0 &&
+                                onChosenChange !== undefined && (
+                                    <CategoryChoice
+                                        categories={categories}
+                                        total={postTotal}
+                                        chosen={chosen}
+                                        onChange={onChosenChange}
+                                    />
+                                )}
                         </li>
                     );
                 })}
@@ -183,8 +240,19 @@ export function KindList({
                     className="text-small text-ink-2"
                     data-test="import-kinds-summary"
                 >
+                    {picked !== null &&
+                        (picked.length === 0
+                            ? __('Choose at least one category to start')
+                            : __(
+                                  'Bringing posts from :count of :total categories',
+                                  {
+                                      count: picked.length.toLocaleString(),
+                                      total: categories.length.toLocaleString(),
+                                  },
+                              ))}
+                    {picked !== null && leftLabels.length > 0 && ' · '}
                     {leftLabels.length === 0
-                        ? __('Bringing everything')
+                        ? picked === null && __('Bringing everything')
                         : __('Leaving behind: :kinds', {
                               kinds: leftLabels.join(', '),
                           })}
@@ -192,9 +260,11 @@ export function KindList({
             )}
             {selectable && (
                 <p className="text-small text-ink-2">
-                    {__(
-                        'Changing the kinds later means importing again, not a catch-up.',
-                    )}
+                    {picked === null
+                        ? __(
+                              'Changing the kinds later means importing again, not a catch-up.',
+                          )
+                        : __('A later catch-up keeps these categories.')}
                 </p>
             )}
         </div>
