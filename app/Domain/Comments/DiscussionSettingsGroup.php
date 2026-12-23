@@ -55,7 +55,7 @@ final class DiscussionSettingsGroup
                     ->default($open),
                 Setting::boolean('signed_in_only', 'Only signed-in people can comment', 'On, only people with an account on this site can comment, and guests see no comment form. Off, guests comment with a name and an email address.', '0.1.0'),
                 Setting::boolean('ask_website', 'Ask guests for their website', 'On, the comment form has an optional Website field, and a guest’s name links to it.', '0.1.0')
-                    ->default(true),
+                    ->default(true)->enabledWhen(['signed_in_only' => false]),
                 Setting::number('close_after_days', 'Close comments after', 'Days after an item is published when it stops taking new comments; its comments stay shown. 0 keeps comments open.', '0.1.0')
                     ->default(0)->min(0)->max(3650)->unit('days'),
                 Setting::number('thread_depth', 'Thread depth', 'How deep replies go, up to 10. A reply to a comment at the deepest level is placed beside it.', '0.1.0')
@@ -64,7 +64,7 @@ final class DiscussionSettingsGroup
                     ->default(50)->min(1)->max(200)->unit('comments'),
                 Setting::boolean('hold_all', 'Hold every comment for approval', 'Every new comment waits until someone approves it.', '0.1.0'),
                 Setting::boolean('approve_returning', 'Approve returning commenters', 'On, a comment is approved at once when its email address has an approved comment sent from the same browser, and a first comment waits once.', '0.1.0')
-                    ->default(true),
+                    ->default(true)->enabledWhen(['hold_all' => false]),
                 Setting::number('hold_links', 'Hold comments with at least this many links', 'Many links are a sign of spam. 0 holds no comment for its links.', '0.1.0')
                     ->default(2)->min(0)->max(100)->unit('links'),
                 Setting::textarea('hold_list', 'Hold list', 'One word or phrase a line. A comment whose words, name, email address, website, IP address or browser holds one waits for approval.', '0.1.0')

@@ -8,6 +8,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Teme\Contracts\Settings\SettingsReader;
 
 uses(RefreshDatabase::class);
 
@@ -57,4 +58,29 @@ it('switches comments off, leaving the switch alone on the page, and on again (E
         ->assertSee('Where comments are open');
 
     expect(Modules::on(Modules::COMMENTS))->toBeTrue();
+});
+
+it('greys the settings another one makes useless, says why, and keeps them (issues 1203 and 1204)', function (): void {
+    $state = fn (string $key): string => "(() => { const one = document.getElementById('field-{$key}'); return (one.matches(':disabled') ? 'grey ' : 'live ') + one.getAttribute('aria-checked'); })()";
+
+    $page = cmSignIn($this->admin)->navigate('/admin/settings/discussion')
+        ->assertScript($state('ask_website'), 'live true')
+        ->assertScript($state('approve_returning'), 'live true')
+        ->click('#field-signed_in_only')
+        ->assertSee('Only guests are asked, and guests can’t comment now.')
+        ->assertScript($state('ask_website'), 'grey true')
+        ->assertScript($state('approve_returning'), 'live true')
+        ->click('#field-hold_all')
+        ->assertSee('Not used while every comment is held.')
+        ->assertScript($state('approve_returning'), 'grey true')
+        // The hold list and the links rule still work, so they stay live.
+        ->assertScript("document.getElementById('field-hold_links').matches(':disabled') || document.getElementById('field-hold_list').matches(':disabled')", false);
+    cmNoAccessibilityIssues($page, 3);
+
+    $page->click('[data-test="settings-save"]')->assertSee('Settings saved.');
+
+    $saved = app(SettingsReader::class)->group('discussion');
+    expect($saved['signed_in_only'])->toBeTrue()
+        ->and($saved['ask_website'])->toBeTrue()
+        ->and($saved['approve_returning'])->toBeTrue();
 });

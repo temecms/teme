@@ -8,8 +8,6 @@ use App\Domain\Users\Operations\Input\InviteUserInput;
 use App\Domain\Users\Operations\Input\ResendInvitationInput;
 use App\Domain\Users\Operations\InviteUser;
 use App\Domain\Users\Operations\ResendInvitation;
-use App\Domain\Users\Queries\UserList;
-use App\Domain\Users\Roles;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
@@ -39,7 +37,7 @@ beforeEach(function (): void {
     $this->screen = fn (array $query = []) => $this->actingAs($this->admin)->get(route('users.index', $query));
 });
 
-it('shows every view, always, in order, each counted as its list is: invitations only under Invited, the suspended under their role too', function (): void {
+it('shows every view, always, in order, each counted as its list is: invitations only under Invited, and counts each role in the view', function (): void {
     ($this->screen)()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -47,30 +45,71 @@ it('shows every view, always, in order, each counted as its list is: invitations
             ->where('view', 'all')
             ->where('tabs', [
                 ['key' => 'all', 'label' => 'All', 'count' => 4],
-                ['key' => 'administrator', 'label' => 'Administrators', 'count' => 1],
-                ['key' => 'editor', 'label' => 'Editors', 'count' => 1],
-                ['key' => 'author', 'label' => 'Authors', 'count' => 2],
-                ['key' => 'contributor', 'label' => 'Contributors', 'count' => 0],
                 ['key' => 'suspended', 'label' => 'Suspended', 'count' => 1],
                 ['key' => 'invited', 'label' => 'Invited', 'count' => 1],
-            ]));
+            ])
+            ->where('roleCounts', ['administrator' => 1, 'editor' => 1, 'author' => 2, 'contributor' => 0]));
+
+    ($this->screen)(['view' => 'invited'])->assertInertia(fn (Assert $page) => $page
+        ->where('roleCounts', ['administrator' => 0, 'editor' => 0, 'author' => 0, 'contributor' => 1]));
 });
 
-it('gives every core role a view, most powerful first, between All and Suspended', function (): void {
-    expect(UserList::VIEWS)->toBe(['all', ...array_keys(Roles::LABELS), 'suspended', 'invited']);
+it('finds people by name, email or author slug, in every view, and counts the matches (issue 1209)', function (string $search, string $view, array $names, array $counts): void {
+    $this->author->forceFill(['email' => 'pen_name@example.com', 'slug' => 'harbour-reporter'])->save();
+
+    ($this->screen)(['view' => $view, 'search' => $search])->assertInertia(fn (Assert $page) => $page
+        ->where('search', trim($search))
+        ->where('users', fn ($users): bool => collect($users)->pluck('name')->all() === $names)
+        ->where('tabs', fn ($tabs): bool => collect($tabs)->pluck('count')->all() === $counts)
+        ->where('paging.total', count($names)));
+})->with([
+    'a name, whatever its case' => ['bea', 'all', ['Bea Author'], [1, 0, 0]],
+    'an email' => ['PEN_name@', 'all', ['Bea Author'], [1, 0, 0]],
+    'a slug' => ['harbour-rep', 'all', ['Bea Author'], [1, 0, 0]],
+    'spaces around it' => ['  sam ', 'suspended', ['Sam Suspended'], [1, 1, 0]],
+    'someone who is only invited, from All' => ['ivy', 'all', [], [0, 0, 1]],
+    'someone who is only invited, from Invited' => ['ivy', 'invited', ['Ivy Invited'], [0, 0, 1]],
+    'a wildcard is only itself' => ['%', 'all', [], [0, 0, 0]],
+    'an underscore is only itself' => ['n_n', 'all', ['Bea Author'], [1, 0, 0]],
+]);
+
+it('narrows a view to a role, with the search (issue 1209)', function (): void {
+    ($this->screen)(['view' => 'suspended', 'role' => 'author'])->assertInertia(fn (Assert $page) => $page
+        ->where('view', 'suspended')
+        ->where('role', 'author')
+        ->where('users', fn ($users): bool => collect($users)->pluck('name')->all() === ['Sam Suspended']));
+
+    // Each role's count is of the search, whichever role is chosen; the views' are of both.
+    ($this->screen)(['role' => 'editor', 'search' => 'e'])->assertInertia(fn (Assert $page) => $page
+        ->where('users', fn ($users): bool => collect($users)->pluck('name')->all() === ['Eve Editor'])
+        ->where('tabs.0.count', 1)
+        ->where('tabs.2.count', 0)
+        ->where('roleCounts.author', 2));
 });
 
-it('lists the people of the view asked for, by name, and All for a view that is not one', function (string $asked, string $view, array $names): void {
+it('ignores a role, a search and a page that are not one', function (array $query): void {
+    ($this->screen)($query)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('role', '')
+        ->where('search', '')
+        ->has('users', 4));
+})->with([
+    'a role that is not one' => [['role' => 'owner']],
+    'lists' => [['view' => ['all'], 'role' => ['author'], 'search' => ['x'], 'page' => ['2']]],
+    'spaces' => [['search' => '   ']],
+]);
+
+it('lists the people of the view asked for, by name, All for a view that is not one, and a role for an address kept from when it was a view', function (string $asked, string $view, string $role, array $names): void {
     ($this->screen)(['view' => $asked])->assertInertia(fn (Assert $page) => $page
         ->where('view', $view)
+        ->where('role', $role)
         ->where('users', fn ($users): bool => collect($users)->pluck('name')->all() === $names));
 })->with([
-    'all' => ['all', 'all', ['Ada Admin', 'Bea Author', 'Eve Editor', 'Sam Suspended']],
-    'a role, its suspended member too' => ['author', 'author', ['Bea Author', 'Sam Suspended']],
-    'a role only an invitation has' => ['contributor', 'contributor', []],
-    'suspended' => ['suspended', 'suspended', ['Sam Suspended']],
-    'invited' => ['invited', 'invited', ['Ivy Invited']],
-    'a view that is not one' => ['owners', 'all', ['Ada Admin', 'Bea Author', 'Eve Editor', 'Sam Suspended']],
+    'all' => ['all', 'all', '', ['Ada Admin', 'Bea Author', 'Eve Editor', 'Sam Suspended']],
+    'a role, its suspended member too' => ['author', 'all', 'author', ['Bea Author', 'Sam Suspended']],
+    'a role only an invitation has' => ['contributor', 'all', 'contributor', []],
+    'suspended' => ['suspended', 'suspended', '', ['Sam Suspended']],
+    'invited' => ['invited', 'invited', '', ['Ivy Invited']],
+    'a view that is not one' => ['owners', 'all', '', ['Ada Admin', 'Bea Author', 'Eve Editor', 'Sam Suspended']],
 ]);
 
 it('tells each invitation when it was sent, by whom, and until when its link works', function (): void {
@@ -101,7 +140,7 @@ it('tells each invitation when it was sent, by whom, and until when its link wor
 });
 
 it('offers every account, and never an invitation, as whom to give content to, whatever the view', function (): void {
-    ($this->screen)(['view' => 'contributor'])->assertInertia(fn (Assert $page) => $page
+    ($this->screen)(['role' => 'contributor'])->assertInertia(fn (Assert $page) => $page
         ->where('invitationDays', 7)
         // Everyone is read only once the delete dialog asks (issue 1210).
         ->missing('reassignOptions')
@@ -138,10 +177,10 @@ it('still sends the person to the password page when the form does not ask in pl
 it('says what a role change did, on the view the page was on', function (string $who, string $role, string $type, string $message): void {
     $person = $who === 'Bea' ? $this->author : $this->invited;
 
-    $this->actingAs($this->admin)->withSession($this->confirmed)->from(route('users.index', ['view' => 'author']))
+    $this->actingAs($this->admin)->withSession($this->confirmed)->from(route('users.index', ['role' => 'author']))
         ->put(route('users.role.update', ['user' => $person->id]), ['role' => $role])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('users.index', ['view' => 'author']))
+        ->assertRedirect(route('users.index', ['role' => 'author']))
         ->assertInertiaFlash('toast', ['type' => $type, 'message' => $message]);
 })->with([
     'a person' => ['Bea', 'editor', 'success', 'Role changed. Bea Author is now an editor and was signed out everywhere.'],
@@ -207,8 +246,8 @@ it('lists people a page at a time, counting every one, and holds a page past the
     });
 
     // Bea, Sam and the 22: 24 authors, 10 a page.
-    ($this->screen)(['view' => 'author', 'page' => '2'])->assertInertia(fn (Assert $page) => $page
-        ->where('tabs.3', ['key' => 'author', 'label' => 'Authors', 'count' => 24])
+    ($this->screen)(['role' => 'author', 'page' => '2'])->assertInertia(fn (Assert $page) => $page
+        ->where('tabs.0', ['key' => 'all', 'label' => 'All', 'count' => 24])
         ->has('users', 10)
         ->where('users.0.name', 'Writer 18')
         ->where('paging.number', 2)
@@ -220,7 +259,7 @@ it('lists people a page at a time, counting every one, and holds a page past the
     // The page's ten, never everyone.
     expect($read)->toBe(10);
 
-    ($this->screen)(['view' => 'author', 'page' => '99'])->assertInertia(fn (Assert $page) => $page
+    ($this->screen)(['role' => 'author', 'page' => '99'])->assertInertia(fn (Assert $page) => $page
         ->has('users', 4)
         ->where('paging.number', 3));
     ($this->screen)(['page' => 'x'])->assertInertia(fn (Assert $page) => $page->where('paging.number', 1));
@@ -232,7 +271,9 @@ it('answers an action on the page it was on (issue 1210)', function (string $fro
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('users.index', $to));
 })->with([
-    'a view and a page' => ['/admin/users?view=author&page=3', ['view' => 'author', 'page' => 3]],
+    'a role, a search and a page' => ['/admin/users?role=author&search=bea%20a&page=3', ['role' => 'author', 'search' => 'bea a', 'page' => 3]],
+    'a view and a page' => ['/admin/users?view=suspended&page=3', ['view' => 'suspended', 'page' => 3]],
+    'a role from when it was a view' => ['/admin/users?view=author', ['role' => 'author']],
     'a page of All' => ['/admin/users?page=2', ['page' => 2]],
     'the first page' => ['/admin/users?page=1', []],
     'no number' => ['/admin/users?page=https://elsewhere.example', []],

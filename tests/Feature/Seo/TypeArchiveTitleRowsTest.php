@@ -34,7 +34,7 @@ it('declares the row’s template and hide box in Search and social, with their 
         ->and($group?->setting('title_archive_film')?->default)->toBe(TitlesAndListing::ARCHIVE)
         ->and($group?->setting('title_archive_film')?->since)->toBe('0.2.0')
         ->and($group?->setting('hide_archive_film')?->label)->toBe('Hide the films archive page from search engines')
-        ->and($group?->setting('hide_archive_film')?->description)->toBe('Marks it noindex and leaves it out of the sitemap. Each film follows its own row.')
+        ->and($group?->setting('hide_archive_film')?->description)->toBe('The page that lists every film asks search engines not to show it, and leaves the sitemap. Each film follows its own switch.')
         ->and($group?->setting('title_archive_post'))->toBeNull();
 });
 

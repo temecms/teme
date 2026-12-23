@@ -1,10 +1,11 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DataTable } from '@/components/list/data-table';
 import type { Column } from '@/components/list/data-table';
 import { EmptyState } from '@/components/list/empty-state';
 import { NumberedPager } from '@/components/list/numbered-pager';
+import { SearchField } from '@/components/list/search-field';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
 import { DeleteDialog } from '@/components/people/delete-dialog';
@@ -21,8 +22,10 @@ import {
 } from '@/components/people/row-actions';
 import type { Managing } from '@/components/people/row-actions';
 import { Button } from '@/components/ui/button';
+import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useShellWidth } from '@/hooks/use-shell-width';
+import { useSectionCrumb } from '@/lib/crumbs';
 import { __, __n } from '@/lib/i18n';
 import { index as usersIndex } from '@/routes/users';
 import type { RoleOption, UserRow, UsersIndexPage } from '@/types';
@@ -77,12 +80,15 @@ function InvitationPills({ user }: { user: UserRow }) {
 }
 
 /**
- * People: everyone who can sign in, by view, with their pictures; cards on
- * a phone; inviting, changing a role and deleting each in a dialog that
+ * People: everyone who can sign in, by view, by role and by a search, with
+ * their pictures; cards on a phone; inviting, changing a role and deleting each in a dialog that
  * asks for the password in place.
  */
 export default function UsersIndex({
     view,
+    role,
+    search,
+    roleCounts,
     tabs,
     users,
     paging,
@@ -91,6 +97,67 @@ export default function UsersIndex({
     invitationDays,
     currentUserId,
 }: UsersIndexPage) {
+    const siteCrumb = useSectionCrumb('site');
+
+    setLayoutProps({
+        breadcrumbs: [siteCrumb, { title: __('People'), href: usersIndex() }],
+    });
+
+    /** The screen's address with these; the usual view, no role and no search are left out. */
+    const at = (
+        to: { view?: string; role?: string; search?: string },
+        paged: Record<string, string | number | null | undefined> = {},
+    ) => {
+        const place = { view, role, search, ...to };
+
+        return usersIndex({
+            query: {
+                ...(place.view === 'all' ? {} : { view: place.view }),
+                ...(place.role === '' ? {} : { role: place.role }),
+                ...(place.search === '' ? {} : { search: place.search }),
+                ...paged,
+            },
+        }).url;
+    };
+
+    // The search filters as it is typed, a moment after the last key, as Categories' does.
+    const [words, setWords] = useState(search);
+    // The search the page last came with, and the one the field last asked for.
+    const [came, setCame] = useState(search);
+    const [asked, setAsked] = useState(search);
+
+    if (came !== search) {
+        setCame(search);
+        setAsked(search);
+
+        // Changed by something other than the field, such as an invitation landing on Invited.
+        if (search !== asked) {
+            setWords(search);
+        }
+    }
+
+    const show = (to: { role?: string; search?: string }) => {
+        setAsked(to.search ?? search);
+        router.get(
+            at(to),
+            {},
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
+
+    useEffect(() => {
+        if (words.trim() === search) {
+            return;
+        }
+
+        const timer = window.setTimeout(
+            () => show({ search: words.trim() }),
+            250,
+        );
+
+        return () => window.clearTimeout(timer);
+    });
+
     const [inviting, setInviting] = useState(false);
     // Holds the row a dialog is for, and keeps it after the dialog closes, so
     // its words stay as it fades, even once the view's list has lost the row.
@@ -108,7 +175,6 @@ export default function UsersIndex({
     const close = () => setOpen(false);
     const small = useShellWidth() === 'small';
     const invited = view === 'invited';
-    const tabLabel = tabs.find((tab) => tab.key === view)?.label ?? '';
     const inviteButton = (
         <Button type="button" onClick={() => setInviting(true)}>
             {__('Invite someone')}
@@ -127,7 +193,72 @@ export default function UsersIndex({
               ? invitationMoreActions(user)
               : accountMoreActions(user, manage);
 
+    const clear = (kind: 'neutral' | 'ghost') => (
+        <Button variant={kind} asChild>
+            <Link href={at({ role: '', search: '' })}>
+                {role === '' ? __('Clear the search') : __('Clear filters')}
+            </Link>
+        </Button>
+    );
+
     const empty = (() => {
+        if (search !== '') {
+            // The other view that has them: who waits under Invited is not under All.
+            const other = tabs.find(
+                (tab) =>
+                    tab.key !== view &&
+                    tab.key !== 'suspended' &&
+                    tab.count > 0,
+            );
+
+            return (
+                <EmptyState
+                    kind="nothing-matches"
+                    title={__('Nobody here matches “:search”', { search })}
+                    description={
+                        other !== undefined
+                            ? __n(
+                                  'There is :count match under :view.|There are :count matches under :view.',
+                                  other.count,
+                                  { view: other.label },
+                              )
+                            : role !== ''
+                              ? __('Try all roles, or another view.')
+                              : __(
+                                    'Check the spelling, or search for part of the name or email.',
+                                )
+                    }
+                    action={
+                        other !== undefined ? (
+                            <div className="flex flex-wrap justify-center gap-2">
+                                <Button variant="neutral" asChild>
+                                    <Link href={at({ view: other.key })}>
+                                        {__('Show :view', {
+                                            view: other.label,
+                                        })}
+                                    </Link>
+                                </Button>
+                                {clear('ghost')}
+                            </div>
+                        ) : (
+                            clear('neutral')
+                        )
+                    }
+                />
+            );
+        }
+
+        if (role !== '' && view !== 'all') {
+            return (
+                <EmptyState
+                    kind="nothing-matches"
+                    title={__('Nobody here has this role')}
+                    description={__('Try all roles, or another view.')}
+                    action={clear('neutral')}
+                />
+            );
+        }
+
         if (invited) {
             return (
                 <EmptyState
@@ -157,7 +288,7 @@ export default function UsersIndex({
         return (
             <EmptyState
                 kind="nothing-yet"
-                title={__('No :role yet', { role: tabLabel.toLowerCase() })}
+                title={__('Nobody has this role yet')}
                 description={__('Invite someone and give them this role.')}
                 action={inviteButton}
             />
@@ -263,14 +394,7 @@ export default function UsersIndex({
 
     // One page of people needs no pager.
     const pager = paging.last > 1 && (
-        <NumberedPager
-            pages={paging}
-            href={(query) =>
-                usersIndex({
-                    query: { ...(view === 'all' ? {} : { view }), ...query },
-                }).url
-            }
-        />
+        <NumberedPager pages={paging} href={(query) => at({}, query)} />
     );
     const caption = invited ? __('Pending invitations') : __('People');
     let list: ReactNode;
@@ -329,19 +453,56 @@ export default function UsersIndex({
                     </Button>
                 }
             >
-                <InPageNav
-                    label={__('Views')}
-                    shown={tabs.length}
-                    items={tabs.map((tab) => ({
-                        label: tab.label,
-                        count: tab.count,
-                        current: tab.key === view,
-                        href:
-                            tab.key === 'all'
-                                ? usersIndex().url
-                                : usersIndex({ query: { view: tab.key } }).url,
-                    }))}
-                />
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                    <InPageNav
+                        label={__('Views')}
+                        className="mb-0"
+                        items={tabs.map((tab) => ({
+                            label: tab.label,
+                            count: tab.count,
+                            current: tab.key === view,
+                            href: at({ view: tab.key }),
+                        }))}
+                    />
+                    <div
+                        role="search"
+                        className="flex w-full flex-wrap gap-2 sm:w-auto"
+                    >
+                        <SelectField
+                            value={role}
+                            onValueChange={(next) =>
+                                show({ role: next, search: words.trim() })
+                            }
+                            aria-label={__('Role')}
+                            emptyLabel={__('All roles')}
+                            options={roles.map((option) => ({
+                                value: option.value,
+                                label: __(':role (:count)', {
+                                    role: option.label,
+                                    count: roleCounts[option.value] ?? 0,
+                                }),
+                            }))}
+                            className="w-full sm:w-48"
+                        />
+                        <SearchField
+                            data-test="people-search"
+                            value={words}
+                            onChange={(event) => setWords(event.target.value)}
+                            placeholder={__('Search by name or email')}
+                            aria-label={__('Search people')}
+                            autoComplete="off"
+                            className="w-full sm:w-70"
+                        />
+                    </div>
+                </div>
+
+                <p role="status" className="sr-only">
+                    {(search !== '' || role !== '') &&
+                        __n(
+                            ':count person found|:count people found',
+                            paging.total ?? 0,
+                        )}
+                </p>
 
                 {list}
 

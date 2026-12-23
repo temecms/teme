@@ -1,8 +1,9 @@
 <?php
 
 /**
- * The People screen: its views, each counted, and exactly what the screen
- * shows of the people in the one asked for, a page at a time.
+ * The People screen: its views and roles, each counted, and exactly what
+ * the screen shows of the people in the view asked for, with the role and
+ * the words searched, a page at a time.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -15,6 +16,7 @@ namespace App\Domain\Users\Queries;
 
 use App\Domain\Security\SecurityEventType;
 use App\Domain\Support\Queries\ListPages;
+use App\Domain\Users\Roles;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,35 +32,69 @@ final class UserList
 
     /**
      * Every view, in the order its tab is drawn: everyone with an account,
-     * each core role as Roles::LABELS lists them, the suspended, then the
-     * invitations waiting.
+     * the suspended, then the invitations waiting. A role is a filter beside
+     * them, so any number of roles fits (issue 1209).
      *
      * @var list<string>
      */
-    public const array VIEWS = ['all', 'administrator', 'editor', 'author', 'contributor', 'suspended', 'invited'];
+    public const array VIEWS = ['all', 'suspended', 'invited'];
 
-    /** @var array<string, string> Each core role's tab, in the plural. */
-    private const array ROLE_TABS = [
-        'administrator' => 'Administrators',
-        'editor' => 'Editors',
-        'author' => 'Authors',
-        'contributor' => 'Contributors',
-    ];
+    /** The longest search read, in characters. */
+    private const int SEARCH_MAX = 200;
 
     /**
-     * The view asked for, or All when it isn't one; every view's tab with
-     * its count; and one page of the people in that view, by name, with its
-     * place among the pages.
+     * What an address of the screen asks for: its view, role and search, each
+     * only when it is one, and never when it is the usual. A role was a view
+     * of its own before 2.3.0, so an address kept from then still finds it.
      *
-     * @return array{view: string, tabs: list<array{key: string, label: string, count: int}>, users: list<PersonRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
+     * @param  array<array-key, mixed>  $query
+     *
+     * @return array{view?: string, role?: string, search?: string}
      */
-    public function screen(string $requested, mixed $page = 1, int $perPage = 10): array
+    public static function asked(array $query): array
     {
-        $view = in_array($requested, self::VIEWS, true) ? $requested : 'all';
-        $counts = $this->counts();
+        $view = $query['view'] ?? null;
+        $role = $query['role'] ?? (is_string($view) && isset(Roles::LABELS[$view]) ? $view : null);
+        $search = is_string($query['search'] ?? null) ? mb_substr(trim($query['search']), 0, self::SEARCH_MAX) : '';
+
+        return [
+            ...(is_string($view) && $view !== 'all' && in_array($view, self::VIEWS, true) ? ['view' => $view] : []),
+            ...(is_string($role) && isset(Roles::LABELS[$role]) ? ['role' => $role] : []),
+            ...($search !== '' ? ['search' => $search] : []),
+        ];
+    }
+
+    /**
+     * The view asked for, or All; the role and search, '' for none; every
+     * view's tab with how many people it has of that role matching the
+     * search, and how many of the view each role has; and one page of the
+     * people, by name, with its place among the pages.
+     *
+     * @param  array<array-key, mixed>  $query  the address's: view, role, search and page
+     *
+     * @return array{view: string, role: string, search: string, roleCounts: array<string, int>, tabs: list<array{key: string, label: string, count: int}>, users: list<PersonRow>, paging: array{number: int|null, last: int, more: bool, from: int|null, to: int|null, total: int|null, newer: string|null, older: string|null}}
+     */
+    public function screen(array $query, int $perPage = 10): array
+    {
+        $asked = self::asked($query);
+        $view = $asked['view'] ?? 'all';
+        $role = $asked['role'] ?? '';
+        $search = $asked['search'] ?? '';
+        $page = $query['page'] ?? 1;
+        $counts = [];
+        $roleCounts = [];
+
+        foreach (self::VIEWS as $each) {
+            $counts[$each] = $this->in($each, $role, $search)->count();
+        }
+
+        foreach (array_keys(Roles::LABELS) as $each) {
+            $roleCounts[$each] = $this->in($view, $each, $search)->count();
+        }
+
         // A page past the last, as after its only person was deleted, is the last.
         $number = ListPages::within(ListPages::requested($page, $perPage), $counts[$view], $perPage);
-        $users = $this->rows($this->in($view)
+        $users = $this->rows($this->in($view, $role, $search)
             ->with('roles:id,name')
             ->orderBy('name')
             ->orderBy('id')
@@ -68,6 +104,9 @@ final class UserList
 
         return [
             'view' => $view,
+            'role' => $role,
+            'search' => $search,
+            'roleCounts' => $roleCounts,
             'tabs' => array_map(fn (string $key): array => ['key' => $key, 'label' => $this->label($key), 'count' => $counts[$key]], self::VIEWS),
             'users' => $users,
             'paging' => ListPages::describe($number, $perPage, count($users), $counts[$view], 0, null, null),
@@ -92,46 +131,41 @@ final class UserList
 
     /**
      * The people a view lists: an invitation waits under Invited only;
-     * anyone else is under All, under their role's tab, and under Suspended
-     * while suspended.
+     * anyone else is under All, and under Suspended while suspended. Of
+     * those, the ones with the role, and whose name, email or slug holds the
+     * search; '' for either leaves nobody out.
      *
      * @return Builder<User>
      */
-    private function in(string $view): Builder
+    private function in(string $view, string $role = '', string $search = ''): Builder
     {
         $people = User::query();
 
-        return match ($view) {
-            'all' => $people->whereNull('invited_at'),
-            'suspended' => $people->whereNull('invited_at')->whereNotNull('suspended_at'),
-            'invited' => $people->whereNotNull('invited_at'),
-            default => $people->whereNull('invited_at')->whereHas('roles', fn (Builder $role): Builder => $role->where('name', $view)),
-        };
-    }
-
-    /**
-     * How many people each view lists.
-     *
-     * @return array<string, int>
-     */
-    private function counts(): array
-    {
-        $counts = [];
-
-        foreach (self::VIEWS as $view) {
-            $counts[$view] = $this->in($view)->count();
+        if ($role !== '') {
+            $people->whereHas('roles', fn (Builder $with): Builder => $with->where('name', $role));
         }
 
-        return $counts;
+        if ($search !== '') {
+            $like = '%'.addcslashes($search, '%_\\').'%';
+            $people->where(fn (Builder $found): Builder => $found
+                ->where('name', 'ilike', $like)
+                ->orWhere('email', 'ilike', $like)
+                ->orWhere('slug', 'ilike', $like));
+        }
+
+        return match ($view) {
+            'suspended' => $people->whereNull('invited_at')->whereNotNull('suspended_at'),
+            'invited' => $people->whereNotNull('invited_at'),
+            default => $people->whereNull('invited_at'),
+        };
     }
 
     private function label(string $view): string
     {
         return __(match ($view) {
-            'all' => 'All',
             'suspended' => 'Suspended',
             'invited' => 'Invited',
-            default => self::ROLE_TABS[$view] ?? $view,
+            default => 'All',
         });
     }
 
