@@ -14,6 +14,17 @@ Plugins can draw their own parts inside the editor and the picture picker. Plugi
 - **A plugin can add a tab to the picture picker** and bring a picture from there into the library (#1362).
 
 A part that breaks shows one line that names its plugin, and the article stays as it was.
+## [2.9.1] — 2026-12-24
+
+Security updates for the packages Teme is built on. There is nothing new to learn, and nothing changes on the screen.
+
+### Security
+
+- **Symfony, Laravel, Fortify, Guzzle, CommonMark and others are on versions with their published security fixes** (#1384). Updating is recommended for every site.
+
+### Fixed
+
+- **Teme's own nightly checks run again,** so a security fix in a package Teme uses is noticed the day it comes out (#1386).
 
 ## [2.9.0] — 2026-12-23
 
