@@ -15,7 +15,7 @@ The editor says what your readers will see, takes a picture you paste, and tells
 ### Changed
 
 - **On a live article the buttons say what readers see:** Update the live post, or Save, not live yet. A line above says whether there are changes readers can't see (#1377).
-- **The side panel starts calm.** When, address, categories and tags are open; checks, outline and More settings are folded. Visibility, comments, author, template, history and the trash are under More settings (#1377).
+- **The side panel starts calm.** When, address, visibility, comments, author, categories and tags are in view; checks and outline are folded, and the template, history and trash are under More settings (#1377).
 
 ### Fixed
 

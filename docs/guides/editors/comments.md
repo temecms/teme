@@ -57,7 +57,7 @@ Choose **Quick edit**. You can change the **Name**, **Email**, **Website** and t
 
 ## To stop comments on one item
 
-Open the item and use the **Discussion** row in its panel, under More settings. See [publishing](publishing.md).
+Open the item and use the **Discussion** row in its panel. See [publishing](publishing.md).
 
 ## To turn comments off for the whole site, or change how they are held
 

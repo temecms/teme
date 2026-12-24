@@ -105,7 +105,12 @@ it('offers no sharing for a post only the team may read (issue 1377)', function 
     app(ChangeVisibility::class)->execute(new ChangeVisibilityInput((string) $live->id, 'private', null, (string) $this->editor->id));
 
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($live)));
-    $page->assertSeeIn('[data-test="rail-section-more"] h2', 'Private')->click('[data-test="editor-live-card"]');
+    // Who reads it, its comments and its author stay in view, as people know them; the rest waits under More settings.
+    $page->assertSeeIn('[data-test="publish-section"] #editor-visibility', 'Private')
+        ->assertPresent('[data-test="publish-section"] #editor-discussion')
+        ->assertPresent('[data-test="publish-section"] #editor-author')
+        ->assertNotPresent('[data-test="editor-unpublish"]')
+        ->click('[data-test="editor-live-card"]');
     ($this->textShown)($page, 'Only the people you chose can read it.', $this->card);
     $page->assertDontSeeIn($this->card, 'Share it');
 });

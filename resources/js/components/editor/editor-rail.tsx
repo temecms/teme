@@ -979,7 +979,7 @@ export function EditorRail({
 
     useCardPane(editor, cards);
 
-    // When and where it goes live, at the top; what is set once, folded at the end (issue 1377).
+    // When and where it goes live, who reads it and who wrote it, at the top; what is rarely changed, folded at the end (issue 1377).
     const publishPart = (part: 'when' | 'more') => (
         <PublishPanel
             part={part}
@@ -1121,13 +1121,6 @@ export function EditorRail({
                         title={__('More settings')}
                         testId="rail-section-more"
                         defaultOpen={false}
-                        summary={
-                            visibility === 'private'
-                                ? __('Private')
-                                : visibility === 'protected'
-                                  ? __('Password protected')
-                                  : undefined
-                        }
                     >
                         {publishPart('more')}
                         {status === 'published' && session.can.publish && (

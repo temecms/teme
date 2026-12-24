@@ -171,7 +171,7 @@ export function PublishPanel({
     sticky,
     onChangeSticky,
 }: {
-    /** `when`: when and where it goes live, always in view. `more`: what is set once, in More settings (issue 1377). */
+    /** `when`: when and where it goes live, who reads it, its comments and its author, always in view. `more`: what is rarely changed, in More settings (issue 1377). */
     part: 'when' | 'more';
     status: string;
     /** The pending or returned review: who decides when it publishes. */
@@ -365,203 +365,6 @@ export function PublishPanel({
             className={part === 'when' ? 'px-2' : '-mx-3'}
         >
             <dl className="grid gap-2 px-3 pb-2">
-                {part === 'more' && !themeRegion && (
-                    <>
-                        <Row label={__('Visibility')}>
-                            {canSetVisibility ? (
-                                <>
-                                    {/* The row draws no help line (4.39); screen readers still hear what the choice means. */}
-                                    <p
-                                        id="editor-visibility-meaning"
-                                        className="sr-only"
-                                    >
-                                        {visibilityMeaning}
-                                    </p>
-                                    <SelectField
-                                        id="editor-visibility"
-                                        aria-label={__('Visibility')}
-                                        aria-describedby={
-                                            visibilityProblem !== null
-                                                ? 'editor-visibility-meaning editor-visibility-error'
-                                                : 'editor-visibility-meaning'
-                                        }
-                                        options={visibilityOptions.map(
-                                            (option) => ({
-                                                value: option.value,
-                                                label: option.label,
-                                            }),
-                                        )}
-                                        value={shown}
-                                        disabled={visibilitySaving}
-                                        onValueChange={(next) => {
-                                            setVisibilityProblem(null);
-                                            setPasswordProblem(null);
-
-                                            if (next === 'protected') {
-                                                if (!protectedAlready) {
-                                                    setPending(true);
-                                                    setTyped('');
-                                                }
-
-                                                return;
-                                            }
-
-                                            setPending(false);
-
-                                            if (next !== visibility) {
-                                                saveVisibility(
-                                                    next as Visibility,
-                                                    null,
-                                                );
-                                            }
-                                        }}
-                                        className="text-small h-8 w-full"
-                                    />
-                                    {protectedAlready && passwordUnreadable && (
-                                        <p className="text-warn-ink text-caption mt-1">
-                                            {__(
-                                                'Its password can’t be read on this server, so nobody can open the :noun. Set a new one.',
-                                                { noun },
-                                            )}
-                                        </p>
-                                    )}
-                                    {visibilityProblem !== null && (
-                                        <p
-                                            id="editor-visibility-error"
-                                            role="alert"
-                                            className="text-danger-ink text-caption mt-1"
-                                        >
-                                            {visibilityProblem}
-                                        </p>
-                                    )}
-                                    {shown === 'protected' && (
-                                        <div className="mt-2 grid gap-2">
-                                            <Label htmlFor="editor-password">
-                                                {__('Password')}
-                                            </Label>
-                                            <Input
-                                                id="editor-password"
-                                                type="text"
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                maxLength={255}
-                                                value={typed}
-                                                disabled={visibilitySaving}
-                                                aria-invalid={
-                                                    passwordProblem !== null
-                                                        ? true
-                                                        : undefined
-                                                }
-                                                aria-describedby={
-                                                    passwordProblem !== null
-                                                        ? 'editor-password-hint editor-password-error'
-                                                        : 'editor-password-hint'
-                                                }
-                                                onChange={(event) =>
-                                                    setTyped(event.target.value)
-                                                }
-                                            />
-                                            <p
-                                                id="editor-password-hint"
-                                                className="text-ink-2 text-caption"
-                                            >
-                                                {__(
-                                                    'Give it to the people who should read this :noun. Changing it asks everyone for the new one.',
-                                                    { noun },
-                                                )}
-                                            </p>
-                                            {passwordProblem !== null && (
-                                                <p
-                                                    id="editor-password-error"
-                                                    role="alert"
-                                                    className="text-danger-ink text-caption"
-                                                >
-                                                    {passwordProblem}
-                                                </p>
-                                            )}
-                                            {(!protectedAlready ||
-                                                passwordDiffers) && (
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    data-test="visibility-protect"
-                                                    disabled={visibilitySaving}
-                                                    onClick={() =>
-                                                        saveVisibility(
-                                                            'protected',
-                                                            typed,
-                                                        )
-                                                    }
-                                                >
-                                                    {protectedAlready
-                                                        ? __('Change password')
-                                                        : __(
-                                                              'Protect with this password',
-                                                          )}
-                                                </Button>
-                                            )}
-                                        </div>
-                                    )}
-                                </>
-                            ) : (
-                                <span title={visibilityMeaning}>
-                                    {visibilityChoice.label}
-                                </span>
-                            )}
-                        </Row>
-                    </>
-                )}
-                {part === 'more' && !themeRegion && discussion !== null && (
-                    <>
-                        <Row label={__('Discussion')}>
-                            {canSetDiscussion ? (
-                                <>
-                                    <SelectField
-                                        id="editor-discussion"
-                                        aria-label={__('Discussion')}
-                                        aria-describedby={
-                                            discussionProblem !== null
-                                                ? 'editor-discussion-error'
-                                                : undefined
-                                        }
-                                        options={DISCUSSION_CHOICES.map(
-                                            (option) => ({
-                                                value: option.value,
-                                                label: option.label,
-                                            }),
-                                        )}
-                                        value={discussion.value}
-                                        disabled={discussionSaving}
-                                        onValueChange={(next) => {
-                                            setDiscussionSaving(true);
-                                            setDiscussionProblem(null);
-                                            void onChangeDiscussion(
-                                                next as Discussion,
-                                            ).then((error) => {
-                                                setDiscussionSaving(false);
-                                                setDiscussionProblem(error);
-                                            });
-                                        }}
-                                        className="text-small h-8 w-full"
-                                    />
-
-                                    {discussionProblem !== null && (
-                                        <p
-                                            id="editor-discussion-error"
-                                            role="alert"
-                                            className="text-danger-ink text-caption mt-1"
-                                        >
-                                            {discussionProblem}
-                                        </p>
-                                    )}
-                                </>
-                            ) : (
-                                <span>{choiceOf(discussion.value).label}</span>
-                            )}
-                        </Row>
-                    </>
-                )}
                 {part === 'when' && status === 'published' && (
                     <Row label={__('Published')}>
                         <span data-test="published-at">
@@ -789,39 +592,204 @@ export function PublishPanel({
                         </Row>
                     </>
                 )}
-                {part === 'more' &&
-                    !themeRegion &&
-                    template !== null &&
-                    (templates.length > 0 || missingNote !== null) && (
-                        <>
-                            <Row label={__('Template')}>
-                                {templates.length > 0 && (
+                {part === 'when' && !themeRegion && (
+                    <>
+                        <Row label={__('Visibility')}>
+                            {canSetVisibility ? (
+                                <>
+                                    {/* The row draws no help line (4.39); screen readers still hear what the choice means. */}
+                                    <p
+                                        id="editor-visibility-meaning"
+                                        className="sr-only"
+                                    >
+                                        {visibilityMeaning}
+                                    </p>
                                     <SelectField
-                                        aria-label={__('Template')}
+                                        id="editor-visibility"
+                                        aria-label={__('Visibility')}
                                         aria-describedby={
-                                            missingNote !== null
-                                                ? 'editor-template-missing'
-                                                : undefined
+                                            visibilityProblem !== null
+                                                ? 'editor-visibility-meaning editor-visibility-error'
+                                                : 'editor-visibility-meaning'
                                         }
-                                        emptyLabel="Default"
-                                        options={choice.options}
-                                        value={template}
-                                        onValueChange={onChangeTemplate}
+                                        options={visibilityOptions.map(
+                                            (option) => ({
+                                                value: option.value,
+                                                label: option.label,
+                                            }),
+                                        )}
+                                        value={shown}
+                                        disabled={visibilitySaving}
+                                        onValueChange={(next) => {
+                                            setVisibilityProblem(null);
+                                            setPasswordProblem(null);
+
+                                            if (next === 'protected') {
+                                                if (!protectedAlready) {
+                                                    setPending(true);
+                                                    setTyped('');
+                                                }
+
+                                                return;
+                                            }
+
+                                            setPending(false);
+
+                                            if (next !== visibility) {
+                                                saveVisibility(
+                                                    next as Visibility,
+                                                    null,
+                                                );
+                                            }
+                                        }}
                                         className="text-small h-8 w-full"
                                     />
-                                )}
-                                {missingNote !== null && (
-                                    <p
-                                        id="editor-template-missing"
-                                        className="text-ink-2 text-caption mt-1"
-                                    >
-                                        {missingNote}
-                                    </p>
-                                )}
-                            </Row>
-                        </>
-                    )}
-                {part === 'more' && !themeRegion && (
+                                    {protectedAlready && passwordUnreadable && (
+                                        <p className="text-warn-ink text-caption mt-1">
+                                            {__(
+                                                'Its password can’t be read on this server, so nobody can open the :noun. Set a new one.',
+                                                { noun },
+                                            )}
+                                        </p>
+                                    )}
+                                    {visibilityProblem !== null && (
+                                        <p
+                                            id="editor-visibility-error"
+                                            role="alert"
+                                            className="text-danger-ink text-caption mt-1"
+                                        >
+                                            {visibilityProblem}
+                                        </p>
+                                    )}
+                                    {shown === 'protected' && (
+                                        <div className="mt-2 grid gap-2">
+                                            <Label htmlFor="editor-password">
+                                                {__('Password')}
+                                            </Label>
+                                            <Input
+                                                id="editor-password"
+                                                type="text"
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                                maxLength={255}
+                                                value={typed}
+                                                disabled={visibilitySaving}
+                                                aria-invalid={
+                                                    passwordProblem !== null
+                                                        ? true
+                                                        : undefined
+                                                }
+                                                aria-describedby={
+                                                    passwordProblem !== null
+                                                        ? 'editor-password-hint editor-password-error'
+                                                        : 'editor-password-hint'
+                                                }
+                                                onChange={(event) =>
+                                                    setTyped(event.target.value)
+                                                }
+                                            />
+                                            <p
+                                                id="editor-password-hint"
+                                                className="text-ink-2 text-caption"
+                                            >
+                                                {__(
+                                                    'Give it to the people who should read this :noun. Changing it asks everyone for the new one.',
+                                                    { noun },
+                                                )}
+                                            </p>
+                                            {passwordProblem !== null && (
+                                                <p
+                                                    id="editor-password-error"
+                                                    role="alert"
+                                                    className="text-danger-ink text-caption"
+                                                >
+                                                    {passwordProblem}
+                                                </p>
+                                            )}
+                                            {(!protectedAlready ||
+                                                passwordDiffers) && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    data-test="visibility-protect"
+                                                    disabled={visibilitySaving}
+                                                    onClick={() =>
+                                                        saveVisibility(
+                                                            'protected',
+                                                            typed,
+                                                        )
+                                                    }
+                                                >
+                                                    {protectedAlready
+                                                        ? __('Change password')
+                                                        : __(
+                                                              'Protect with this password',
+                                                          )}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <span title={visibilityMeaning}>
+                                    {visibilityChoice.label}
+                                </span>
+                            )}
+                        </Row>
+                    </>
+                )}
+                {part === 'when' && !themeRegion && discussion !== null && (
+                    <>
+                        <Row label={__('Discussion')}>
+                            {canSetDiscussion ? (
+                                <>
+                                    <SelectField
+                                        id="editor-discussion"
+                                        aria-label={__('Discussion')}
+                                        aria-describedby={
+                                            discussionProblem !== null
+                                                ? 'editor-discussion-error'
+                                                : undefined
+                                        }
+                                        options={DISCUSSION_CHOICES.map(
+                                            (option) => ({
+                                                value: option.value,
+                                                label: option.label,
+                                            }),
+                                        )}
+                                        value={discussion.value}
+                                        disabled={discussionSaving}
+                                        onValueChange={(next) => {
+                                            setDiscussionSaving(true);
+                                            setDiscussionProblem(null);
+                                            void onChangeDiscussion(
+                                                next as Discussion,
+                                            ).then((error) => {
+                                                setDiscussionSaving(false);
+                                                setDiscussionProblem(error);
+                                            });
+                                        }}
+                                        className="text-small h-8 w-full"
+                                    />
+
+                                    {discussionProblem !== null && (
+                                        <p
+                                            id="editor-discussion-error"
+                                            role="alert"
+                                            className="text-danger-ink text-caption mt-1"
+                                        >
+                                            {discussionProblem}
+                                        </p>
+                                    )}
+                                </>
+                            ) : (
+                                <span>{choiceOf(discussion.value).label}</span>
+                            )}
+                        </Row>
+                    </>
+                )}
+                {part === 'when' && !themeRegion && (
                     <>
                         <Row label={__('Author')}>
                             {authors !== null ? (
@@ -879,6 +847,38 @@ export function PublishPanel({
                         </Row>
                     </>
                 )}
+                {part === 'more' &&
+                    !themeRegion &&
+                    template !== null &&
+                    (templates.length > 0 || missingNote !== null) && (
+                        <>
+                            <Row label={__('Template')}>
+                                {templates.length > 0 && (
+                                    <SelectField
+                                        aria-label={__('Template')}
+                                        aria-describedby={
+                                            missingNote !== null
+                                                ? 'editor-template-missing'
+                                                : undefined
+                                        }
+                                        emptyLabel="Default"
+                                        options={choice.options}
+                                        value={template}
+                                        onValueChange={onChangeTemplate}
+                                        className="text-small h-8 w-full"
+                                    />
+                                )}
+                                {missingNote !== null && (
+                                    <p
+                                        id="editor-template-missing"
+                                        className="text-ink-2 text-caption mt-1"
+                                    >
+                                        {missingNote}
+                                    </p>
+                                )}
+                            </Row>
+                        </>
+                    )}
                 {part === 'more' && (
                     <Row label={__('History')}>
                         <TextButton

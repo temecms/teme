@@ -95,7 +95,7 @@ In the side panel, under **More settings**, is **Move to trash**. In the list, c
 
 ## To make an item private
 
-In the side panel, under **More settings**, **Visibility** has three choices.
+In the side panel, **Visibility** has three choices.
 
 - **Public**: anyone can read it once it's published.
 - **Private**: only people who can edit it can read it, here in the admin. On the site its address answers "not found". Private items never take comments.
@@ -115,7 +115,7 @@ In the panel, **Address** shows where the item lives. Choose **Change address**,
 
 ## To change the author
 
-Under **More settings**, choose a name in **Author**. Changing it changes the published item at once.
+In the side panel, choose a name in **Author**. Changing it changes the published item at once.
 
 ## To choose a template
 
@@ -123,7 +123,7 @@ If the theme offers more than one layout for this kind of item, pick one in **Te
 
 ## To decide who may comment on one item
 
-Use **Discussion**, under **More settings**, to allow or stop comments on this item alone. Whoever publishes it sets this. For the whole site, see [comments](comments.md).
+Use **Discussion** in the side panel to allow or stop comments on this item alone. Whoever publishes it sets this. For the whole site, see [comments](comments.md).
 
 ## What the status labels mean
 

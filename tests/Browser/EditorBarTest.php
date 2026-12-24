@@ -221,7 +221,7 @@ it('lets an editor credit someone else, saved at once, and shows an author only 
     $own = lifecycleDraft($ada, 'Market day');
     $this->actingAs($ada)->get(($this->edit)($own))->assertOk();
 
-    $page = cmRailOpen(cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft))), 'rail-section-more')
+    $page = cmEditorSettled(cmSignIn($this->editor)->navigate(($this->edit)($this->draft)))
         ->click('#editor-author')
         ->click('[role="option"] >> text="Ada Okafor"');
 
@@ -230,7 +230,7 @@ it('lets an editor credit someone else, saved at once, and shows an author only 
 
     expect((int) Content::query()->findOrFail($this->draft->id)->author_id)->toBe($ada->id);
 
-    $page = cmRailOpen(cmEditorSettled(cmSignIn($ada)->navigate(($this->edit)($own))), 'rail-section-more');
+    $page = cmEditorSettled(cmSignIn($ada)->navigate(($this->edit)($own)));
 
     ($this->textShown)($page, 'Ada Okafor', '[aria-label="Post settings"]');
 
