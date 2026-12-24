@@ -4,7 +4,7 @@
 
 ## General
 
-The site’s name, tagline, contact address, time zone, language and brand color.
+The site’s name, tagline, contact address, time zone, language, social links and brand color.
 
 Changing these requires `settings.general.manage`. Since 0.1.0.
 
@@ -15,6 +15,7 @@ Changing these requires `settings.general.manage`. Since 0.1.0.
 | `general.admin_email` | email | `""` | Where Teme sends notices meant for the site's administrators. | 0.1.0 |
 | `general.timezone` | timezone | `"UTC"` | Used to show and schedule dates. | 0.1.0 |
 | `general.language` | select | `"en"` | The language your site is written in. It sets what search engines and screen readers are told, how dates read, and how search matches words. Changing it treats existing items as the new language and rebuilds search in the background. | 0.1.0 |
+| `general.social_links` | repeater | `[]` | Where else readers can follow the site. Your theme shows them, and search engines are told the same list. | 3.1.0 |
 
 ## Reading
 
@@ -184,7 +185,7 @@ Changing these requires `settings.seo.manage`. Since 0.1.0.
 | `seo.publisher_name` | text | `""` | As the organization calls itself. Empty uses the site’s title. | 0.1.0 |
 | `seo.publisher_alternate_name` | text | `""` | A shorter name or initials it also goes by, if any. Search engines may show it in place of the name. | 0.1.0 |
 | `seo.publisher_logo` | media | `""` | At least 112 pixels wide and high, and clear on a white background; a square suits most. Search engines may show it beside the site. | 0.1.0 |
-| `seo.publisher_profiles` | urls | `[]` | Its pages on other sites, one address a line: social profiles, a Wikipedia article, a Wikidata entry. They help search engines tell who publishes the site. | 0.1.0 |
+| `seo.publisher_profiles` | urls | `[]` | Its other pages, one address a line, such as a Wikipedia article or a Wikidata entry. The social links under Settings › General are told already. They help search engines tell who publishes the site. | 0.1.0 |
 | `seo.publisher_person` | person | `""` | From the people with an account here. Search engines are told their name and bio, from their profile, and that their author page is about them. | 0.1.0 |
 | `seo.business_street_address` | text | `""` | The building’s number and street. Search engines leave out a business without one. | 0.1.0 |
 | `seo.business_locality` | text | `""` | Where the business is. | 0.1.0 |

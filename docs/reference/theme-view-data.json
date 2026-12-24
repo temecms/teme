@@ -14,9 +14,10 @@
             "type": "PageLanguageView"
         },
         "$navigation": {
-            "type": "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null>",
+            "type": "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null>",
             "was": [
-                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null>"
+                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, children: list<mixed>}>|null>",
+                "array<string, list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null>"
             ]
         },
         "$page": {
@@ -128,6 +129,15 @@
             "type": "string"
         },
         "<x-teme::share> url": {
+            "type": "?string"
+        },
+        "<x-teme::writers> limit": {
+            "type": "int"
+        },
+        "<x-teme::writers> order": {
+            "type": "string"
+        },
+        "<x-teme::writers> partial": {
             "type": "?string"
         },
         "Alternate::$current": {
@@ -502,6 +512,9 @@
         "ListingItem::field()": {
             "type": "(string $handle): ?FieldView"
         },
+        "ListingItem::opening()": {
+            "type": "(): ?string"
+        },
         "ListingView::$breadcrumbs": {
             "type": "list<Crumb>|null"
         },
@@ -700,6 +713,12 @@
         "SiteView::$postsUrl": {
             "type": "string"
         },
+        "SiteView::$published": {
+            "type": "int"
+        },
+        "SiteView::$social": {
+            "type": "list<SocialLink>"
+        },
         "SiteView::$tagline": {
             "type": "string"
         },
@@ -708,6 +727,18 @@
         },
         "SiteView::$year": {
             "type": "int"
+        },
+        "SocialLink::$name": {
+            "type": "string"
+        },
+        "SocialLink::$network": {
+            "type": "?string"
+        },
+        "SocialLink::$url": {
+            "type": "string"
+        },
+        "SocialLink::icon()": {
+            "type": "(): string"
         },
         "Subject::$children": {
             "type": "list<TermLink>"
@@ -753,6 +784,9 @@
         },
         "TermLink::$url": {
             "type": "string"
+        },
+        "TermLink::count()": {
+            "type": "(): int"
         },
         "field boolean": {
             "type": "bool"

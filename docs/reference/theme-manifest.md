@@ -95,7 +95,7 @@
 | `cards.provides.*.keywords` | array | no | Words Add card also finds the card by. |  |
 | `cards.provides.*.fields` | array | no | The card's fields, declared as a plugin card's are, without choice. |  |
 | `cards.provides.*.fields[].key` | string | yes | The field's key. | ^[a-z][a-z0-9_]{1,40}$ |
-| `cards.provides.*.fields[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "color", "person", "term", "type" |
+| `cards.provides.*.fields[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "color", "person", "content", "term", "type" |
 | `cards.provides.*.fields[].label` | string | yes | The name people see. |  |
 | `composers` | array | no | Class names of the theme's view composers, each asking only for Teme\Contracts interfaces. |  |
 | `per_page` | integer | no | Items per page of a listing; 10 when absent. |  |

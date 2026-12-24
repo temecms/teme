@@ -729,6 +729,7 @@
                                                 "email",
                                                 "color",
                                                 "person",
+                                                "content",
                                                 "term",
                                                 "type",
                                                 "choice"

@@ -174,10 +174,11 @@ Nobody wrote those words as a summary, so don't label them as one. A list that n
 `$site->social` lists the links typed under Settings › General, in their order. Each has its `url`, a `name` that is never empty, its `network` (the same keys a navigation item's `network` has, or `null` for any other site) and `icon()`, an inline SVG 1em wide in the text's colour.
 
 ```blade
+{{-- views/partials/footer.blade.php --}}
 @if ($site->social !== [])
     <ul class="social">
         @foreach ($site->social as $link)
-            <li><a href="{{ $link->url }}" rel="me noopener">{{ $link->icon() }} {{ $link->name }}</a></li>
+            <li><a href="{{ $link->url }}" rel="me noopener">{!! $link->icon() !!} {{ $link->name }}</a></li>
         @endforeach
     </ul>
 @endif
@@ -187,7 +188,7 @@ The icon is hidden from screen readers. When you show it without the name, put t
 
 ## How many there are
 
-- `$term->count()` on any `TermLink`, such as `$item->kicker` or an entry of `$tags`, is the number of published items its own page lists: the same as that page's `$listing->total`.
+- `$term->count()` on any link to a category or a tag, such as `$item->kicker` or an entry of `$tags`, is the number of published items its own page lists: the same as that page's `$listing->total`.
 - `$site->published` is the number of published items on the site, in the page's language, of every type with an archive page.
 
 ```blade
@@ -200,7 +201,7 @@ Each is read only when you ask, and the page is drawn again when the number chan
 
 A view that draws a core card, such as your `views/cards/featured-posts.blade.php`, gets `$region`, the region's slug as a string, beside `$heading`, `$items`, `$images` and `$term`, and `$regionInfo`, the region's `slug`, `theme`, `size`, `width` and `height`. A card drawn outside a region has an empty slug. Your own cards' views get the same `$regionInfo`; their `$region` stays the same object as before, which prints as the slug too.
 
-`$term` is the one category or tag the list is filed under, as a `TermLink` with its `name`, `url` and `taxonomy`, or `null` when the card names none. Use it to link the heading, or an "All stories" link beside it, to that category.
+`$term` is the one category or tag the list is filed under, as a link with its `name`, `url` and `taxonomy`, or `null` when the card names none. Use it to link the heading, or an "All stories" link beside it, to that category.
 
 ```blade
 @php($tag = $region === 'sidebar' ? 'ol' : 'ul')

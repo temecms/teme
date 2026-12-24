@@ -16,6 +16,7 @@ namespace App\Domain\Cards\Plugin;
 use App\Domain\Cache\RenderRecord;
 use App\Domain\Cards\CardAttribute;
 use App\Domain\Cards\CardMenuEntry;
+use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
 use App\Domain\Cards\ChangeList;
 use App\Domain\Cards\DocumentSchema;
@@ -177,7 +178,9 @@ final class PluginCardNode implements CardType, PlacedCard
 
     public function references(array $attrs): array
     {
-        return [];
+        $definition = app(PluginCards::class)->find((string) ($attrs['card'] ?? ''));
+
+        return $definition === null ? [] : CardReference::chosenItems($definition->fields, is_array($attrs['values'] ?? null) ? $attrs['values'] : []);
     }
 
     /**

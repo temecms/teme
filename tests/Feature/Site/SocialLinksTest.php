@@ -29,8 +29,8 @@ it('gives a theme each link with its network’s name and icon, in order', funct
 
     expect(array_map(fn (SocialLink $link): array => [$link->name, $link->network], $links))
         ->toBe([['Instagram', 'instagram'], ['harbour.example.org', null], ['Our Bluesky', 'bluesky']])
-        ->and((string) $links[0]->icon())->toContain('aria-hidden="true"')->not->toBe((string) $links[1]->icon())
-        ->and(Blade::render('{{ $link->icon() }}', ['link' => $links[0]]))->toStartWith('<svg');
+        ->and($links[0]->icon())->toContain('aria-hidden="true"')->not->toBe($links[1]->icon())
+        ->and(Blade::render('{!! $link->icon() !!}', ['link' => $links[0]]))->toStartWith('<svg');
 });
 
 it('knows an icon for every network a link can be', function (): void {

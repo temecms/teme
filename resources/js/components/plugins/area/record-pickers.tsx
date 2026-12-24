@@ -93,7 +93,7 @@ type FoundItem = {
  * The posts and pages a search finds for the words typed, after a short
  * wait: the shown items, how many match in all, and whether the search ran.
  */
-function useItemSearch(query: string) {
+export function useItemSearch(query: string) {
     const [items, setItems] = useState<FoundItem[]>([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(false);

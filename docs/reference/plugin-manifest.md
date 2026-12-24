@@ -106,7 +106,7 @@
 | `contributes.cards[].edit` | enum | no | Where the card's fields are filled in when it is in an article: inside the article, in the editor's side panel, or both. Without it, in the article for three fields or fewer, and in the panel for more. | "inline", "panel", "both" |
 | `contributes.cards[].fields` | array | no | The card's fields, declared as settings are, without secret, code and repeater, and with choice: options the plugin's OffersCardChoices gives while the card is filled in. |  |
 | `contributes.cards[].fields[].key` | string | yes | The field's key. | ^[a-z][a-z0-9_]{1,40}$ |
-| `contributes.cards[].fields[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "color", "person", "term", "type", "choice" |
+| `contributes.cards[].fields[].type` | enum | yes |  | "text", "textarea", "number", "boolean", "select", "multiselect", "url", "urls", "email", "color", "person", "content", "term", "type", "choice" |
 | `contributes.cards[].fields[].label` | string | yes | The name people see. |  |
 | `contributes.cards[].fields[].description` | string | no | What the field is for. |  |
 | `contributes.admin` | array | no | Entries the plugin adds to the admin. |  |

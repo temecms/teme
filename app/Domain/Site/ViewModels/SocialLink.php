@@ -12,8 +12,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
-use Illuminate\Support\HtmlString;
-
 /**
  * One of the site's social links (issue 1345), from `$site->social`, in the
  * order someone put them in under Settings › General.
@@ -34,10 +32,10 @@ final readonly class SocialLink
     ) {}
 
     /**
-     * The network's icon as an inline SVG in the text's colour, 1em wide and hidden from screen readers: name the link beside it, or with `aria-label`.
+     * The network's icon as an inline SVG in the text's colour, 1em wide and hidden from screen readers: name the link beside it, or with `aria-label`. It is core's own markup, so print it unescaped.
      */
-    public function icon(): HtmlString
+    public function icon(): string
     {
-        return new HtmlString('<svg class="teme-social-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="'.$this->path.'"/></svg>');
+        return '<svg class="teme-social-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="'.$this->path.'"/></svg>';
     }
 }

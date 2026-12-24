@@ -21,6 +21,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -115,7 +116,7 @@ it('tells the editor the theme’s cards and the regions that take them', functi
     $mode = app(RegionScreens::class)->editorMode((string) $region->id);
 
     expect($card)->toMatchArray(['theme' => 'open', 'themeName' => 'Fixture Open', 'label' => 'About me', 'icon' => 'user', 'keywords' => ['bio']])
-        ->and(collect($card['fields'])->pluck('key')->all())->toBe(['heading', 'show_photo'])
+        ->and(collect($card['fields'])->pluck('key')->all())->toBe(['heading', 'show_photo', 'story'])
         ->and($mode['cards'] ?? [])->toContain('open:about-me')
         ->and($mode['cardLabels'] ?? [])->toContain('About me')
         ->and(app(RegionScreens::class)->index()['regions'][2])->toMatchArray(['key' => 'own', 'cards' => ['open:about-me'], 'cardLabels' => ['About me']]);
@@ -152,4 +153,29 @@ it('warns on Themes before a switch, and says on the switch what it kept', funct
 
     $this->actingAs($this->admin)->post('/admin/themes/good/activate')
         ->assertInertiaFlash('toast.message', 'Fixture Good is live. 1 region stays empty until you fill it in Content › Regions. Kept: 1 theme card, under Regions › Other themes.');
+});
+
+it('gives a card’s view the item it chose, as a list has it, and nothing once it isn’t published (issue 1409)', function (): void {
+    $story = pageArticle($this->editor, 'The ferry');
+    $card = app(CardRegistry::class)->find('theme-card');
+    $attrs = ($this->about)(['heading' => 'Hello', 'story' => (string) $story->id])['attrs'];
+    $draw = fn (): string => $card->renderHtml($attrs, new RenderContext(app(LinkResolver::class)));
+
+    $card->validate($attrs);
+    expect($draw())->toContain('>The ferry</a>')
+        ->and(array_map(fn ($reference): string => $reference->id, $card->references($attrs)))->toBe([(string) $story->id])
+        // Never set, as on a card placed before the theme had the field.
+        ->and($card->renderHtml(($this->about)()['attrs'], new RenderContext(app(LinkResolver::class))))->not->toContain('<a href');
+
+    pageTrash($story, $this->editor);
+    expect($draw())->toContain('Hello')->not->toContain('The ferry')
+        ->and(fn () => $card->validate(($this->about)(['story' => 'not an id'])['attrs']))->toThrow(ValidationException::class);
+});
+
+it('names the chosen item for the picker, only to someone who may read it', function (): void {
+    $draft = lifecycleDraft($this->admin, 'Not yet');
+    $author = User::factory()->create()->assignRole('author');
+
+    $this->actingAs($this->editor)->getJson(route('content.item-choices', ['id' => $draft->id]))->assertOk()->assertJsonPath('item.title', 'Not yet');
+    $this->actingAs($author)->getJson(route('content.item-choices', ['id' => $draft->id]))->assertOk()->assertJsonPath('item', null);
 });

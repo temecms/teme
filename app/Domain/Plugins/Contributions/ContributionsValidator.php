@@ -213,7 +213,7 @@ final class ContributionsValidator implements ContributionsCheck
      *
      * @since 1.5.0
      */
-    public const array CARD_FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'url', 'urls', 'email', 'color', 'person', 'term', 'type', 'choice'];
+    public const array CARD_FIELD_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'multiselect', 'url', 'urls', 'email', 'color', 'person', 'content', 'term', 'type', 'choice'];
 
     /**
      * At most this many cards per plugin.

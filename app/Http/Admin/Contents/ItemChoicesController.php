@@ -27,6 +27,11 @@ final class ItemChoicesController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
+        // The one already chosen, to show by its title.
+        if ($request->string('id')->isNotEmpty()) {
+            return response()->json(['item' => ItemChoices::chosen($request->string('id')->limit(26, '')->toString(), (string) $request->user()?->getAuthIdentifier())]);
+        }
+
         return response()->json(ItemChoices::search($request->string('q')->limit(200, '')->toString(), (string) $request->user()?->getAuthIdentifier()));
     }
 }

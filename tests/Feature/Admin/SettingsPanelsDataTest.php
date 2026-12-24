@@ -21,7 +21,7 @@ it('splits General, Writing, Reading, Media and People into the approved design\
     expect(array_column($props['panels'], 'title'))->toBe($titles)
         ->and(array_merge(...array_column($props['panels'], 'keys')))->toEqualCanonicalizing(array_column($props['fields'], 'key'));
 })->with([
-    'general' => ['general', ['Site', 'Contact', 'Time and language']],
+    'general' => ['general', ['Site', 'Contact', 'Time and language', 'Social links']],
     'writing' => ['writing', ['Trash']],
     'reading' => ['reading', ['Listings', 'Sorting on lists', 'Feeds']],
     'media' => ['media', ['Uploads', 'Copies', 'Imports']],

@@ -74,6 +74,13 @@ enum SettingType: string
      */
     case Time = 'time';
 
+    /**
+     * One of the site's items, stored as its ID, or `''` when none is chosen.
+     *
+     * @since 1.36.0
+     */
+    case Content = 'content';
+
     /** @since 1.0.0 */
     case Term = 'term';
 
