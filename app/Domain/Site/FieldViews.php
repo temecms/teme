@@ -174,8 +174,11 @@ final readonly class FieldViews
 
         foreach ($values as $fields) {
             foreach ($fields as [$field, $value]) {
-                if ($field->type instanceof MediaField && ($shown = $field->type->render($field, $value)) !== null) {
-                    $ids[] = $shown->id;
+                if ($field->type instanceof MediaField) {
+                    // By its reference, not drawn: drawing one reads it alone, before the rest are known (issue 1215).
+                    foreach ($field->type->references($field, $value) as $reference) {
+                        $ids[] = $reference->id;
+                    }
                 }
             }
         }
