@@ -40,7 +40,7 @@ beforeEach(function (): void {
         PluginFixtures::use(...$folders);
 
         foreach ($folders as $folder) {
-            ($this->enable)(basename($folder), str_starts_with($folder, '/') ? $folder : null);
+            ($this->enable)(basename($folder), is_dir($folder) ? $folder : null);
         }
 
         app(PluginLoader::class)->load();
@@ -180,6 +180,28 @@ it('refuses to start a plugin whose declared hook isn’t one it may send', func
         ['relay-pro'],
     ],
 ]);
+
+it('refuses a declared hook in the plugin’s own namespace whose file lives outside the plugin (issue 415)', function (): void {
+    $elsewhere = sys_get_temp_dir().'/teme-hook-elsewhere-'.bin2hex(random_bytes(4));
+    mkdir($elsewhere);
+    file_put_contents($elsewhere.'/Strayed.php', "<?php\nnamespace Tests\\Fixtures\\Plugins\\Relay\\Hooks;\nuse Teme\\Contracts\\Hooks\\Notification;\nuse Teme\\Contracts\\Hooks\\HookContract;\n#[HookContract]\nfinal class Strayed implements Notification {}\n");
+
+    $copy = PluginFixtures::copy('relay', ['contributes' => ['hooks' => [
+        ...PluginFixtures::manifest('relay')['contributes']['hooks'],
+        ['name' => 'Strayed', 'class' => 'Tests\\Fixtures\\Plugins\\Relay\\Hooks\\Strayed', 'description' => 'Kept somewhere else.'],
+    ]]]);
+
+    try {
+        require_once $elsewhere.'/Strayed.php';
+        ($this->start)($copy);
+
+        expect(app(LoadedPlugins::class)->running())->not->toHaveKey('tests/relay')
+            ->and(app(LoadedPlugins::class)->failure('tests/relay'))->toBe('Its hook Strayed names Tests\\Fixtures\\Plugins\\Relay\\Hooks\\Strayed, which isn’t in the plugin’s own files.');
+    } finally {
+        unlink($elsewhere.'/Strayed.php');
+        rmdir($elsewhere);
+    }
+});
 
 it('refuses a listener without the capability the declaring plugin’s hook needs', function (): void {
     $copy = PluginFixtures::copy('relay-pro', ['plugin' => 'Tests\\Fixtures\\Plugins\\RelayPro\\RelayProReader', 'hooks' => ['relay:DraftShared']]);
