@@ -105,7 +105,7 @@ function NavBadge({
 
     return (
         <>
-            <SidebarMenuBadge className={besideArrow ? 'end-9' : undefined}>
+            <SidebarMenuBadge className={besideArrow ? 'end-8' : undefined}>
                 <span className="sr-only">, </span>
                 {count > 99 ? '99+' : count}
                 <span className="sr-only">
