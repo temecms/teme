@@ -20,6 +20,7 @@ use App\Domain\Cards\CardRegistry;
 use App\Domain\Cards\Plugin\PluginCards;
 use App\Domain\Cards\Theme\ThemeCards;
 use App\Domain\Contents\Queries\EditorSession;
+use App\Domain\Plugins\ManifestText;
 use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Regions\RegionWords;
 use App\Domain\Themes\ActiveTheme;
@@ -68,6 +69,8 @@ final readonly class RegionScreens
             ->keyBy('slug');
 
         $regions = [];
+        $words = $theme === null ? null : ManifestText::in($theme->path);
+        $locale = app()->getLocale();
         // Each declared row's blocks, counted in one query.
         $used = DB::table('content_revisions')
             ->whereIn('id', $rows->only(array_map(fn (string $key): string => RegionDeclarations::slug($theme === null ? '' : $theme->code, $key), array_keys($declared)))->pluck('working_revision_id')->filter()->all())
@@ -80,8 +83,9 @@ final readonly class RegionScreens
 
             $regions[] = [
                 'key' => $key,
-                'label' => $region['label'],
-                'group' => $region['group'],
+                // In the person's language where the theme has the words (issue 803).
+                'label' => $words?->text($region['label'], $locale) ?? $region['label'],
+                'group' => $region['group'] === null ? null : ($words?->text($region['group'], $locale) ?? $region['group']),
                 // Whether it takes every card rather than the ones it names.
                 'every' => $region['cards'] === RegionDeclarations::EVERY,
                 'cards' => $names,
@@ -217,7 +221,7 @@ final readonly class RegionScreens
         $names = RegionDeclarations::names($declared['cards'], $owner->code);
 
         return [
-            'label' => $declared['label'],
+            'label' => ManifestText::in($owner->path)->text($declared['label'], app()->getLocale()),
             'themeName' => $owner->manifest?->name() ?? $owner->code,
             'inUse' => $this->active->get()?->code === $owner->code,
             'cards' => $names,

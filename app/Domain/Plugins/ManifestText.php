@@ -32,11 +32,21 @@ final class ManifestText
     {
         foreach (app(PluginRegistry::class)->all() as $plugin) {
             if ($plugin->code === $code) {
-                return new self($plugin->path);
+                return self::in($plugin->path);
             }
         }
 
         return new self(null);
+    }
+
+    /**
+     * The words kept in a package's own `lang` folder, a plugin's or a theme's (issue 803).
+     *
+     * @since 3.3.3
+     */
+    public static function in(string $path): self
+    {
+        return app(ManifestTexts::class)->kept[$path] ??= new self($path);
     }
 
     /**

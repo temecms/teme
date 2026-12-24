@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $prompt_version
  * @property string $prompt_hash
  * @property AiSubjectType $subject_type
- * @property string $subject_id
+ * @property string|null $subject_id
  * @property AiOutcome $outcome
  * @property AiFailureType|null $error_type
  * @property int $input_tokens
@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $cost_microunits
  * @property int $latency_ms
  * @property string|null $revision_id
+ * @property string|null $plugin
  * @property CarbonImmutable $created_at
  */
 final class AiActivity extends Model

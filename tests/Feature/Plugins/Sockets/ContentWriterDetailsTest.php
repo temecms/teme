@@ -160,6 +160,7 @@ it('refuses a create, writing nothing, when a detail is refused', function (Clos
 
         return new NewItem('post', 'Seul', cwBody(), language: 'fr', translationOf: $site->alone);
     }, 'Restore it first.'],
+    'a translation of an item the person can’t edit' => [fn (LanguageSite $site): NewItem => new NewItem('post', 'Seul', cwBody(), language: 'fr', translationOf: $site->alone), 'Not permitted to link these translations.', 'author'],
 ]);
 
 it('refuses a change, writing nothing, when its slug or credits are refused', function (Closure $changes, string $words, string $who = 'editor'): void {
@@ -182,6 +183,17 @@ it('refuses to link versions, writing nothing, when they can’t be linked', fun
     expect(fn () => ($this->writer)()->linkTranslations([$this->site->alone, $this->site->post], $person))->toThrow(WriteRefused::class, 'Each language can have one version.')
         ->and(fn () => ($this->writer)()->linkTranslations([$this->site->alone], $person))->toThrow(WriteRefused::class)
         ->and(fn () => ($this->writer)()->linkTranslations([$this->site->alone, $this->site->pageFr], $person))->toThrow(WriteRefused::class, 'a translation is of the same type.');
+    expect(($this->written)())->toBe($before);
+});
+
+it('refuses to link versions, writing nothing, when the person can’t edit one of them (issue 408)', function (): void {
+    $author = User::factory()->create()->assignRole('author');
+    $person = ($this->as)($author);
+    $own = ($this->writer)()->create(new NewItem('post', 'Seul', cwBody(), language: 'fr'), $person);
+    $before = ($this->written)();
+
+    expect(fn () => ($this->writer)()->linkTranslations([$own->id, $this->site->alone], $person))
+        ->toThrow(WriteRefused::class, 'Not permitted to link these translations.');
     expect(($this->written)())->toBe($before);
 });
 

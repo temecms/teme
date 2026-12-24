@@ -20,6 +20,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -178,4 +179,27 @@ it('names the chosen item for the picker, only to someone who may read it', func
 
     $this->actingAs($this->editor)->getJson(route('content.item-choices', ['id' => $draft->id]))->assertOk()->assertJsonPath('item.title', 'Not yet');
     $this->actingAs($author)->getJson(route('content.item-choices', ['id' => $draft->id]))->assertOk()->assertJsonPath('item', null);
+});
+
+it('names a theme\'s regions and their groups in the person\'s language, where the theme has the words (issue 803)', function (): void {
+    $copy = sys_get_temp_dir().'/teme-region-words-'.bin2hex(random_bytes(4)).'/open';
+    File::copyDirectory(base_path('tests/Fixtures/themes/open'), $copy);
+    File::ensureDirectoryExists($copy.'/lang');
+    File::put($copy.'/lang/es.json', (string) json_encode(['Sidebar' => 'Barra lateral', 'Ad placements' => 'Espacios publicitarios'], JSON_UNESCAPED_UNICODE));
+    config(['teme.theme_paths' => [$copy]]);
+    themeActivate('open');
+    $region = regionCreate($this->admin, 'open', 'sidebar');
+
+    try {
+        app()->setLocale('es');
+        $regions = collect(app(RegionScreens::class)->index()['regions'])->keyBy('key');
+
+        expect([$regions['sidebar']['label'], $regions['sidebar']['group']])->toBe(['Barra lateral', 'Espacios publicitarios'])
+            // No word for it: the manifest's own.
+            ->and($regions['narrow']['label'])->toBe('Narrow')
+            ->and(app(RegionScreens::class)->editorMode((string) $region->id)['label'])->toBe('Barra lateral');
+    } finally {
+        app()->setLocale('en');
+        File::deleteDirectory(dirname($copy));
+    }
 });

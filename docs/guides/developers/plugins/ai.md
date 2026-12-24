@@ -67,6 +67,21 @@ Call `standing()` with a task's id to learn before asking whether it can be aske
 $standing = $this->ai->standing('article');
 ```
 
+`standing()` answers for the site and your plugin, not for a request, so a task that is ready can still be refused:
+
+| Checked | `standing()` | `ask()` |
+| --- | --- | --- |
+| The task is declared, and an administrator has agreed to it | Yes | Yes |
+| AI is on for the site and the plugin, and web search if the task needs it | Yes | Yes |
+| A model is chosen that can do what the task needs | Yes | Yes |
+| The budgets for the month and the requests for the hour | Yes | Yes |
+| The call is outside a database transaction | No | Yes |
+| The person is the one the work acts for, and may use AI | No | Yes |
+| The task needs no tools; one that does is run through `SiteAiRuns` | No | Yes |
+| The request keeps to the task's declaration and the run's time | No | Yes |
+
+Always catch `AiRefused` from `ask()`, even straight after `standing()` said yes.
+
 ## Searching the web
 
 A task that needs `web-search` lets the AI service search the web while it answers. The search is the service's own: the model picks its search words, reads the pages it finds and cites them. Teme runs no search itself and your plugin needs no search key.

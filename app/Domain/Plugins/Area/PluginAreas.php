@@ -88,18 +88,15 @@ final readonly class PluginAreas
             return null;
         }
 
-        $running = $this->loaded->running()[$name] ?? null;
-        $data = null;
+        return new AreaPlugin($name, $code, AreaWords::text($code, $manifest->label()), DeclaredArea::from($area), function () use ($name): ?PluginArea {
+            $running = $this->loaded->running()[$name] ?? null;
 
-        if ($running instanceof HasPluginArea) {
             try {
-                $data = $running->pluginArea();
+                return $running instanceof HasPluginArea ? $running->pluginArea() : null;
             } catch (Throwable) {
                 // A plugin that can't hand over its area shows each block's failure line.
-                $data = null;
+                return null;
             }
-        }
-
-        return new AreaPlugin($name, $code, AreaWords::text($code, $manifest->label()), DeclaredArea::from($area), $data instanceof PluginArea ? $data : null);
+        });
     }
 }

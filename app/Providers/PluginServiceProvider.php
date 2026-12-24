@@ -33,6 +33,7 @@ use App\Domain\Plugins\Images\ImageServices;
 use App\Domain\Plugins\ImportedBlocks\ImportedBlockConversionJobKind;
 use App\Domain\Plugins\Jobs\PluginJobKind;
 use App\Domain\Plugins\LoadedPlugins;
+use App\Domain\Plugins\ManifestTexts;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\RequestMemos;
@@ -69,6 +70,8 @@ final class PluginServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PluginRegistry::class);
         $this->app->singleton(LoadedPlugins::class);
+        // The plugins' language files, read once a request (issue 421).
+        $this->app->scoped(ManifestTexts::class);
         $this->app->scoped(PluginCommands::class);
         // Scoped: holds the job actor for one job/request only (I-087).
         $this->app->scoped(CurrentJobActor::class);

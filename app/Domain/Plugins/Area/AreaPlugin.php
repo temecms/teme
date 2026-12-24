@@ -13,16 +13,35 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Area;
 
+use Closure;
 use Teme\Contracts\Admin\PluginArea;
 
-final readonly class AreaPlugin
+final class AreaPlugin
 {
+    /**
+     * What the running plugin hands over for its own screens and writes; null
+     * when it has none or fails to. Asked for once, the first time it is
+     * read: the menu needs only the declaration (issue 427).
+     */
+    public ?PluginArea $data {
+        get {
+            if ($this->given instanceof Closure) {
+                $this->given = ($this->given)();
+            }
+
+            return $this->given;
+        }
+    }
+
+    /**
+     * @param  PluginArea|(Closure(): ?PluginArea)|null  $given  the area's data, or what asks the plugin for it
+     */
     public function __construct(
-        public string $name,
-        public string $code,
-        public string $label,
-        public DeclaredArea $area,
-        public ?PluginArea $data,
+        public readonly string $name,
+        public readonly string $code,
+        public readonly string $label,
+        public readonly DeclaredArea $area,
+        private PluginArea|Closure|null $given,
     ) {}
 
     /**
