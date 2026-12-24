@@ -30,6 +30,7 @@ final readonly class PluginPageEntries
         private PluginRecords $records,
         private PluginRegistry $registry,
         private PluginPages $pages,
+        private PartOrder $order,
     ) {}
 
     /**
@@ -91,7 +92,7 @@ final readonly class PluginPageEntries
     /**
      * The parts plugins draw in one spot (issue 1362) that this person may see, each with its
      * files' addresses; one whose file is missing is left out, and so is one that names other
-     * lists or Settings pages than $where.
+     * lists or Settings pages than $where. In the order a person who manages plugins gave them.
      *
      * @return list<array{code: string, id: string, plugin: string, label: string, icon: string, field: string|null, at: string|null, script: string, style: string|null}>
      */
@@ -121,7 +122,65 @@ final readonly class PluginPageEntries
             }
         }
 
-        return $spots;
+        return $this->order->sort($spot, $spots);
+    }
+
+    /**
+     * The parts of one place (PartOrder), by their names there, as the plugins come.
+     *
+     * @return list<string>
+     *
+     * @since next
+     */
+    public function partsAt(string $place): array
+    {
+        [$spot] = explode('.', $place);
+        $parts = array_filter($this->placed($spot), fn (array $page): bool => PartOrder::placeOf($spot, $page['at']) === $place);
+
+        return array_values(array_map(fn (array $page): string => PartOrder::partKey($page['code'], $page['id']), $parts));
+    }
+
+    /**
+     * Every place where two parts or more can meet on one screen, with those parts in order, for Provider choices.
+     *
+     * @return list<array{place: string, label: string, parts: list<array{key: string, label: string, plugin: string}>}>
+     *
+     * @since next
+     */
+    public function shared(): array
+    {
+        $shared = [];
+
+        foreach (PartOrder::places() as $place => $label) {
+            [$spot] = explode('.', $place);
+            $all = array_filter($this->placed($spot), fn (array $page): bool => PartOrder::placeOf($spot, $page['at']) === $place);
+            $met = array_filter($all, fn (array $page): bool => array_any($all, fn (array $other): bool => $other !== $page && self::meet($page['on'], $other['on'])));
+
+            if ($met !== []) {
+                $shared[] = [
+                    'place' => $place,
+                    'label' => $label,
+                    'parts' => array_map(fn (array $page): array => [
+                        'key' => PartOrder::partKey($page['code'], $page['id']),
+                        'label' => $page['label'],
+                        'plugin' => $page['pluginLabel'],
+                    ], $this->order->sort($spot, array_values($met))),
+                ];
+            }
+        }
+
+        return $shared;
+    }
+
+    /**
+     * Whether two parts can be on one screen, from the screens each names; none named is every one.
+     *
+     * @param  list<string>  $one
+     * @param  list<string>  $other
+     */
+    private static function meet(array $one, array $other): bool
+    {
+        return $one === [] || $other === [] || in_array('*', $one, true) || in_array('*', $other, true) || array_intersect($one, $other) !== [];
     }
 
     /**

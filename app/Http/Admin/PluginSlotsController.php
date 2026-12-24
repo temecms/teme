@@ -3,7 +3,8 @@
 /**
  * Site › Plugins › Provider choices (docs/guides/developers/plugins/provider-slots.md):
  * the screen where an administrator picks which enabled plugin fills each
- * provider slot, or none. Each change goes through ChooseSlotProvider.
+ * provider slot, or none, and what comes first where plugins' parts share a
+ * place. Each change goes through ChooseSlotProvider or OrderPluginParts.
  *
  * @package Teme
  * @since   1.8.0
@@ -18,6 +19,9 @@ use App\Domain\Figures\Operations\Input\SyncFiguresInput;
 use App\Domain\Figures\Operations\SyncFigures;
 use App\Domain\Plugins\Operations\ChooseSlotProvider;
 use App\Domain\Plugins\Operations\Input\ChooseSlotProviderInput;
+use App\Domain\Plugins\Operations\Input\OrderPluginPartsInput;
+use App\Domain\Plugins\Operations\OrderPluginParts;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Slots\PluginSlots;
 use App\Domain\Plugins\Slots\ScreenSlots;
@@ -36,7 +40,7 @@ final class PluginSlotsController extends Controller
     /**
      * Every fillable slot, with the plugins that can fill it and the one chosen now.
      */
-    public function index(SlotProviders $providers, PluginRegistry $registry, ScreenSlots $screens): Response
+    public function index(SlotProviders $providers, PluginRegistry $registry, ScreenSlots $screens, PluginPageEntries $entries): Response
     {
         $slots = [];
 
@@ -68,7 +72,40 @@ final class PluginSlotsController extends Controller
                 'providers' => array_map(fn (string $name, string $plugin): array => ['name' => $name, 'label' => $plugin], array_keys($screens->offers($screen)), array_values($screens->offers($screen))),
             ], array_keys($screens->screens()), array_values($screens->screens())),
             'slots' => $slots,
+            'orders' => $entries->shared(),
         ]);
+    }
+
+    /**
+     * Puts the parts of one place in a new order, from here or from the screen they are on, and stays there.
+     */
+    public function order(Request $request, OrderPluginParts $order): RedirectResponse
+    {
+        $given = $request->validate([
+            'place' => ['required', 'string', 'max:40'],
+            'parts' => ['required', 'array', 'list', 'max:500'],
+            'parts.*' => ['string', 'max:100'],
+            'before' => ['sometimes', 'array', 'list', 'max:500'],
+            'before.*' => ['string', 'max:100'],
+        ]);
+
+        try {
+            $order->execute(new OrderPluginPartsInput($given['place'], $given['parts'], (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+
+            return back();
+        }
+
+        $toast = ['type' => 'success', 'message' => isset($given['before']) ? __('Order saved for everyone.') : __('Undone.')];
+
+        if (isset($given['before'])) {
+            $toast['undo'] = ['href' => route('plugins.slots.order', [], false), 'data' => ['place' => $given['place'], 'parts' => $given['before']]];
+        }
+
+        Inertia::flash('toast', $toast);
+
+        return back();
     }
 
     /**

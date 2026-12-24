@@ -116,7 +116,7 @@ In a file's details your PHP reads the open file's ID from `$request->query['med
 
 A part on a Settings page isn't part of Teme's form: it saves what is its own, in `pageAct()`, when the person presses its button. To add plain settings, declare them in [`settings`](settings.md) instead, and Teme draws and saves them.
 
-Several plugins may fill one spot, one above another, so keep a part short: a line and a button, not a screen. A panel of figures, a chart or a table needs no script at all: see [Home panels](home-panels.md).
+Several plugins may fill one spot, one above another. They come in the order an administrator gave them, on the part's own menu or in **Plugins → Provider choices**, and a part has no say in it. So keep a part short: a line and a button, not a screen. A panel of figures, a chart or a table needs no script at all: see [Home panels](home-panels.md).
 
 ## A screen of its own, in Teme's place
 

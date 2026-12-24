@@ -21,6 +21,7 @@ use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Languages\AdminWords;
 use App\Domain\Navigation\Queries\AdminNavigation;
 use App\Domain\Plugins\Pages\ScreenSpots;
+use App\Domain\Plugins\PluginAccess;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Settings\Queries\SettingsNavigation;
 use App\Domain\Site\SiteCopy;
@@ -119,6 +120,8 @@ final class HandleInertiaRequests extends Middleware
             'updatesWaiting' => fn (): int => $request->user()?->can('updates.manage') === true ? count(app(UpdateState::class)->newerSummaries()) : 0,
             // The parts plugins draw on this screen (issue 1362), by spot.
             'pluginSpots' => fn (): array => app(ScreenSpots::class)->for($request),
+            // Whether the person may move those parts, for everyone.
+            'canOrderParts' => fn (): bool => $request->user()?->can(PluginAccess::MANAGE) === true,
             'contentTypes' => $userId === null ? [] : $this->contentTypes($request),
             'taxonomies' => $userId === null ? [] : $this->taxonomies(),
             // The signed-in person's own preferences, defaults applied: every

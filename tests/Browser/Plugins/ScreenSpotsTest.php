@@ -124,3 +124,27 @@ it('draws a part beside, below or above the screen it names, and never widens it
     $page->assertScript("document.querySelector('[data-test=\"decorator-under\"]').getBoundingClientRect().top > document.querySelector('h1').getBoundingClientRect().bottom");
     $page->screenshot(true, 'spots-under');
 });
+
+it('moves a part on its screen and in Provider choices, and can undo it', function (): void {
+    lifecycleDraft($this->admin, 'Harbour news');
+    $first = fn (string $page): string => "document.querySelector('[data-test^=\"decorator-\"]')?.dataset.test === 'decorator-{$page}'";
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/posts');
+    cmWaitUntil($page, spotSays('everywhere', 'everywhere, post'));
+    cmWaitUntil($page, spotSays('orphans', 'orphans, post'));
+    $page->assertScript($first('orphans'));
+
+    $page->click('[aria-label="Move Posts nothing links to"]')->click('[role="menuitem"]:has-text("Move down")');
+    cmWaitUntil($page, $first('everywhere'));
+    $page->assertSee('Order saved for everyone.');
+    $page->screenshot(false, 'order-moved');
+    $page->click('button:has-text("Undo")');
+    cmWaitUntil($page, $first('orphans'));
+
+    $page = cmNavigate($page->resize(375, 800), '/admin/plugins/slots');
+    cmWaitUntil($page, 'document.body.innerText.includes("Everyone sees this order.")');
+    expect(cmAxeViolations($page))->toBe([]);
+    $page->click('[aria-label="Move Posts nothing links to down"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"order-list.top\"] li').innerText.includes('On every list')");
+    $page->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    $page->screenshot(false, 'order-choices-375');
+});
