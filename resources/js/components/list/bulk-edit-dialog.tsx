@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { inTreeOrder } from '@/lib/term-tree';
 import BulkContentController from '@/actions/App/Http/Admin/Contents/BulkContentController';
 import { TermPicker } from '@/components/term-picker';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -17,6 +18,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { DISCUSSION_CHOICES } from '@/lib/discussion';
+import { __ } from '@/lib/i18n';
 import type { ContentIndexPage, ContentRow, TermChip } from '@/types';
 import { shownTitle } from '@/lib/titles';
 
@@ -58,6 +60,9 @@ const NO_BATCH: Batch = {
     author_id: null,
 };
 
+/** What an edit of every match changes, as the server takes it. */
+export type BulkChanges = Omit<Batch, 'action' | 'ids' | 'titles'>;
+
 /** One report for the whole edit, added up from its batches. */
 export type BulkEditReport = Answer & {
     /** Items never sent, because a request before them failed. */
@@ -75,11 +80,20 @@ export function BulkEditDialog({
     rows,
     onClose,
     onFinished,
+    matching,
 }: {
     page: ContentIndexPage;
+    /** The items on screen: what is edited, or with `matching`, a taste of it. */
     rows: ContentRow[];
     onClose: () => void;
     onFinished: (report: BulkEditReport) => void;
+    /** Edits every match in the background instead of these rows (issue 1376); the count is null past what the pager counts. */
+    matching?: {
+        count: number | null;
+        processing: boolean;
+        error: string | null;
+        onApply: (changes: BulkChanges) => void;
+    };
 }) {
     const id = useId();
     const http = useHttp<Batch, Answer>(NO_BATCH);
@@ -92,6 +106,11 @@ export function BulkEditDialog({
     );
     // What the selection has now, per term: the state an untouched box keeps.
     const initialOf = (taxonomy: string, termId: string): TriState => {
+        // Most of the matches are on other pages, so nobody knows who has it.
+        if (matching !== undefined) {
+            return 'mixed';
+        }
+
         const having = rows.filter((row) =>
             (row.terms[taxonomy] ?? []).some((term) => term.id === termId),
         ).length;
@@ -146,6 +165,20 @@ export function BulkEditDialog({
                     initialOf(key.split(':')[0], key.split(':')[1]) !== 'off',
             )
             .map(([key]) => key.split(':')[1]);
+        const chosen: BulkChanges = {
+            add_terms: addTerms,
+            remove_terms: removeTerms,
+            status: status === '' ? 'keep' : status,
+            discussion: discussion === '' ? 'keep' : discussion,
+            author_id: author === '' ? null : Number(author),
+        };
+
+        if (matching !== undefined) {
+            matching.onApply(chosen);
+
+            return;
+        }
+
         const report: BulkEditReport = {
             done: 0,
             changed: [],
@@ -163,11 +196,7 @@ export function BulkEditDialog({
                 titles: Object.fromEntries(
                     batch.map((item) => [item.id, item.title]),
                 ),
-                add_terms: addTerms,
-                remove_terms: removeTerms,
-                status: status === '' ? 'keep' : status,
-                discussion: discussion === '' ? 'keep' : discussion,
-                author_id: author === '' ? null : Number(author),
+                ...chosen,
             }));
 
             try {
@@ -195,49 +224,79 @@ export function BulkEditDialog({
         onFinished(report);
     };
 
-    const working = sent !== null;
+    const working = sent !== null || matching?.processing === true;
+    const singular = page.labels.singular.toLowerCase();
+    const plural = page.labels.plural.toLowerCase();
+    const many =
+        matching === undefined
+            ? items.length.toLocaleString()
+            : (matching.count?.toLocaleString() ?? null);
+    const noun =
+        (matching === undefined ? items.length : matching.count) === 1
+            ? singular
+            : plural;
 
     return (
         <Dialog open onOpenChange={(open) => !open && !working && onClose()}>
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>
-                        Edit {items.length}{' '}
-                        {items.length === 1
-                            ? page.labels.singular.toLowerCase()
-                            : page.labels.plural.toLowerCase()}
+                        {many === null
+                            ? __('Edit all matching :noun', { noun })
+                            : __('Edit :count :noun', { count: many, noun })}
                     </DialogTitle>
                     <DialogDescription>
-                        Each change applies to every item listed. Anything left
-                        alone stays as it is on each item.
+                        {matching === undefined
+                            ? __(
+                                  'Each change applies to every item listed. Anything left alone stays as it is on each item.',
+                              )
+                            : [
+                                  many === null
+                                      ? __(
+                                            'This changes every matching :singular, on this page and the others.',
+                                            { singular },
+                                        )
+                                      : __(
+                                            'This changes :count :noun, on this page and the others.',
+                                            { count: many, noun },
+                                        ),
+                                  __(
+                                      'Anything you leave alone stays as it is. It runs in the background, and any you may not change are skipped.',
+                                  ),
+                              ].join(' ')}
                     </DialogDescription>
                 </DialogHeader>
 
-                <ul aria-label="Items to edit" className="flex flex-wrap gap-1">
-                    {items.map((item) => (
-                        <li
-                            key={item.id}
-                            className="border-line bg-surface-2 inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-[13px]"
-                        >
-                            {shownTitle(item.title)}
-                            <button
-                                type="button"
-                                disabled={working || items.length === 1}
-                                onClick={() =>
-                                    setItems((current) =>
-                                        current.filter(
-                                            (kept) => kept.id !== item.id,
-                                        ),
-                                    )
-                                }
-                                aria-label={`Leave “${shownTitle(item.title)}” out of this edit`}
-                                className="hover:bg-surface-3 rounded-full p-0.5 disabled:opacity-50"
+                {matching === undefined && (
+                    <ul
+                        aria-label="Items to edit"
+                        className="flex flex-wrap gap-1"
+                    >
+                        {items.map((item) => (
+                            <li
+                                key={item.id}
+                                className="border-line bg-surface-2 inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-[13px]"
                             >
-                                <X className="size-3.5" />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
+                                {shownTitle(item.title)}
+                                <button
+                                    type="button"
+                                    disabled={working || items.length === 1}
+                                    onClick={() =>
+                                        setItems((current) =>
+                                            current.filter(
+                                                (kept) => kept.id !== item.id,
+                                            ),
+                                        )
+                                    }
+                                    aria-label={`Leave “${shownTitle(item.title)}” out of this edit`}
+                                    className="hover:bg-surface-3 rounded-full p-0.5 disabled:opacity-50"
+                                >
+                                    <X className="size-3.5" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     {hierarchical.map((taxonomy) => (
@@ -374,8 +433,10 @@ export function BulkEditDialog({
 
                 <DialogFooter className="items-center">
                     <p role="status" className="text-ink-2 text-xs">
-                        {working && `Updating ${sent} of ${items.length}…`}
+                        {sent !== null &&
+                            `Updating ${sent} of ${items.length}…`}
                     </p>
+                    <InputError message={matching?.error ?? undefined} />
                     <span className="flex-1" />
                     <Button
                         type="button"
@@ -390,7 +451,14 @@ export function BulkEditDialog({
                         disabled={working}
                         onClick={() => void apply()}
                     >
-                        Apply to {items.length}
+                        {many === null
+                            ? __('Change them all')
+                            : matching === undefined
+                              ? __('Apply to :count', { count: many })
+                              : __('Change :count :noun', {
+                                    count: many,
+                                    noun,
+                                })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

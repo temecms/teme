@@ -120,6 +120,8 @@ export type ContentIndexPage = {
     authors: { value: number; label: string }[];
     can: { changeAuthor: boolean; publish: boolean };
     bulk: BulkReport | null;
+    /** The person's last move of every match to the trash, while it can be undone (issue 1376). */
+    undoable: { id: string; count: number } | null;
     /** Whether the list has a Comments column: the type takes comments and they're on. */
     takesComments: boolean;
     /** Whether the type has a featured image, which Quick edit then offers beside the title. */

@@ -18,7 +18,7 @@ use App\Domain\Types\ContentType;
 final readonly class BulkRunWords
 {
     /** The actions a run takes, as the bar names them. */
-    public const array ACTIONS = ['trash', 'restore', 'delete'];
+    public const array ACTIONS = ['trash', 'restore', 'delete', 'edit'];
 
     /** Skipped: the person may not change the item. */
     public const string NOT_ALLOWED = 'not-allowed';
@@ -33,11 +33,21 @@ final readonly class BulkRunWords
      * A run's name in Tools › Jobs, the header and the inbox: its action, the
      * list's tab, and whether a search or a filter narrows it.
      */
-    public function label(ContentType $type, string $action, string $tab, string $tabLabel, bool $narrowed): string
+    public function label(ContentType $type, string $action, string $tab, string $tabLabel, bool $narrowed, bool $undo = false): string
     {
         $plural = mb_strtolower($type->plural);
 
+        if ($undo) {
+            return __('Put the :plural just moved to the trash back', ['plural' => $plural]);
+        }
+
         return match ($action) {
+            'edit' => match (true) {
+                $narrowed => __('Edit matching :plural', ['plural' => $plural]),
+                $tab === 'all' => __('Edit all :plural', ['plural' => $plural]),
+                $tab === 'mine' => __('Edit all your :plural', ['plural' => $plural]),
+                default => __('Edit all :plural in the :tab tab', ['plural' => $plural, 'tab' => $tabLabel]),
+            },
             'restore' => $narrowed
                 ? __('Restore matching :plural from the trash', ['plural' => $plural])
                 : __('Restore all :plural from the trash', ['plural' => $plural]),
@@ -68,9 +78,11 @@ final readonly class BulkRunWords
         $done = match (true) {
             $changed === 0 && $action === 'trash' => __('No :plural were moved to the trash.', ['plural' => $plural]),
             $changed === 0 && $action === 'restore' => __('No :plural were restored.', ['plural' => $plural]),
+            $changed === 0 && $action === 'edit' => __('No :plural were edited.', ['plural' => $plural]),
             $changed === 0 => __('No :plural were deleted.', ['plural' => $plural]),
             $action === 'trash' => __('Moved :count :noun to the trash.', ['count' => $count, 'noun' => $noun]),
             $action === 'restore' => __('Restored :count :noun.', ['count' => $count, 'noun' => $noun]),
+            $action === 'edit' => __('Edited :count :noun.', ['count' => $count, 'noun' => $noun]),
             default => __('Deleted :count :noun permanently.', ['count' => $count, 'noun' => $noun]),
         };
 

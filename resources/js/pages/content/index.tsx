@@ -26,7 +26,10 @@ import { ConfirmAction } from '@/components/confirm-action';
 import InputError from '@/components/input-error';
 import { BulkBar } from '@/components/list/bulk-bar';
 import { BulkEditDialog } from '@/components/list/bulk-edit-dialog';
-import type { BulkEditReport } from '@/components/list/bulk-edit-dialog';
+import type {
+    BulkChanges,
+    BulkEditReport,
+} from '@/components/list/bulk-edit-dialog';
 import { ColumnChooser } from '@/components/list/column-chooser';
 import { ConfirmItems } from '@/components/list/confirm-items';
 import { DataTable } from '@/components/list/data-table';
@@ -49,6 +52,7 @@ import { RowMenu } from '@/components/list/row-menu';
 import { SavedViews } from '@/components/list/saved-views';
 import { SearchField } from '@/components/list/search-field';
 import {
+    matchingCount,
     ConfirmMatching,
     SelectAllMatching,
 } from '@/components/list/select-all-matching';
@@ -111,6 +115,7 @@ import type {
 } from '@/types';
 import type { CardLayout } from '@/types/list-pages';
 import type { PluginCellValue } from '@/types/plugin-columns';
+import { showToast } from '@/components/flash-toast';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { formatDate, formatRecent, formatTime } from '@/lib/dates';
 
@@ -971,6 +976,9 @@ export default function ContentIndex(page: ContentIndexPage) {
     const [deleting, setDeleting] = useState(false);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
+    const [undoClosed, setUndoClosed] = useState(() =>
+        sessionStorage.getItem('teme:undo-closed'),
+    );
     const [dateOpen, setDateOpen] = useState(false);
     const searchRef = useRef<HTMLInputElement>(null);
 
@@ -1067,10 +1075,15 @@ export default function ContentIndex(page: ContentIndexPage) {
         );
     // Select all matching sends the list's filters, never its rows; the
     // server pages through the matches as a job (I-143).
-    const startMatching = (action: MatchingAction) =>
+    const startMatching = (
+        action: MatchingAction | 'edit',
+        changes?: BulkChanges,
+    ) =>
         router.post(
             BulkMatchingController.url({ type: page.type }),
-            { action, filters: page.filters },
+            changes === undefined
+                ? { action, filters: page.filters }
+                : { action, filters: page.filters, changes },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -1084,6 +1097,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 onSuccess: () => {
                     setSelected([]);
                     setAllMatching(false);
+                    setBulkEditing(false);
                 },
                 onError: (errors) =>
                     setBulkError(
@@ -1091,6 +1105,26 @@ export default function ContentIndex(page: ContentIndexPage) {
                     ),
             },
         );
+    // The run that moved every match to the trash, undone as another (issue 1376).
+    const undoRun = (undoes: string) =>
+        router.post(
+            BulkMatchingController.url({ type: page.type }),
+            { action: 'restore', undoes },
+            {
+                preserveScroll: true,
+                onStart: () => setBulkBusy(true),
+                onFinish: () => setBulkBusy(false),
+                onError: (errors) =>
+                    showToast({
+                        type: 'error',
+                        message: errors.action ?? __('Something went wrong.'),
+                    }),
+            },
+        );
+    const closeUndo = (run: string) => {
+        sessionStorage.setItem('teme:undo-closed', run);
+        setUndoClosed(run);
+    };
     const scopeCount =
         page.tabs.find((tab) => tab.key === activeTab)?.count ??
         page.tabs[0]?.count ??
@@ -2164,6 +2198,42 @@ export default function ContentIndex(page: ContentIndexPage) {
                 </div>
             )}
 
+            {page.undoable !== null && page.undoable.id !== undoClosed && (
+                <Notice tone="info" role="status">
+                    <div
+                        data-test="undo-run"
+                        className="flex flex-wrap items-center gap-2"
+                    >
+                        <p>
+                            {__(':count :noun moved to the trash.', {
+                                count: page.undoable.count.toLocaleString(),
+                                noun:
+                                    page.undoable.count === 1
+                                        ? singular
+                                        : plural,
+                            })}
+                        </p>
+                        <Button
+                            type="button"
+                            variant="neutral"
+                            size="sm"
+                            disabled={bulkBusy}
+                            onClick={() => undoRun(page.undoable?.id ?? '')}
+                        >
+                            {__('Undo')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => closeUndo(page.undoable?.id ?? '')}
+                        >
+                            {__('Close')}
+                        </Button>
+                    </div>
+                </Notice>
+            )}
+
             {editReport && (
                 <Notice
                     tone={editReport.notSent.length > 0 ? 'warn' : 'info'}
@@ -2238,13 +2308,13 @@ export default function ContentIndex(page: ContentIndexPage) {
             {selected.length > 0 && (
                 <BulkBar
                     count={
-                        allMatching && !page.filtered
-                            ? scopeCount
+                        allMatching
+                            ? (matchingCount(page) ?? selected.length)
                             : selected.length
                     }
                     noun={{ one: singular, many: plural }}
                     selectedLabel={
-                        allMatching && page.filtered
+                        allMatching && matchingCount(page) === null
                             ? __('All matching :plural selected', { plural })
                             : undefined
                     }
@@ -2287,17 +2357,25 @@ export default function ContentIndex(page: ContentIndexPage) {
                         </>
                     ) : (
                         <>
-                            {!allMatching && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="neutral"
-                                    className="bg-surface"
-                                    onClick={() => setBulkEditing(true)}
-                                >
-                                    {__('Edit…')}
-                                </Button>
-                            )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="neutral"
+                                className="bg-surface"
+                                disabled={bulkBusy}
+                                onClick={() => {
+                                    setBulkError(null);
+                                    setBulkEditing(true);
+                                }}
+                            >
+                                {allMatching && matchingCount(page) !== null
+                                    ? __('Edit all :count…', {
+                                          count: (
+                                              matchingCount(page) ?? 0
+                                          ).toLocaleString(),
+                                      })
+                                    : __('Edit…')}
+                            </Button>
                             <Button
                                 type="button"
                                 size="sm"
@@ -2413,6 +2491,17 @@ export default function ContentIndex(page: ContentIndexPage) {
                     page={page}
                     rows={page.rows.filter((row) => selected.includes(row.id))}
                     onClose={() => setBulkEditing(false)}
+                    matching={
+                        allMatching
+                            ? {
+                                  count: matchingCount(page),
+                                  processing: bulkBusy,
+                                  error: bulkError,
+                                  onApply: (changes) =>
+                                      startMatching('edit', changes),
+                              }
+                            : undefined
+                    }
                     onFinished={(report) => {
                         setBulkEditing(false);
                         setSelected([]);

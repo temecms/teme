@@ -16,14 +16,26 @@ export type MatchingAction = 'trash' | 'restore' | 'delete';
 
 /**
  * The words after "Select all": the active tab's own exact count when nothing
- * narrows the list, and no count under a search or a filter, which has none to
- * give (I-140).
+ * narrows the list, and the pager's under a search or a filter, which stops
+ * counting past its cap (I-140, issue 1376).
  */
 export function matchingScope(page: ContentIndexPage): string {
     const plural = page.labels.plural.toLowerCase();
     const singular = page.labels.singular.toLowerCase();
     const key = page.filters.tab ?? 'all';
     const inTrash = key === 'trash';
+
+    if (page.filtered && page.paging.total !== null) {
+        const total = page.paging.total;
+        const words = {
+            count: total.toLocaleString(),
+            noun: total === 1 ? singular : plural,
+        };
+
+        return inTrash
+            ? __(':count matching :noun in the trash', words)
+            : __(':count matching :noun', words);
+    }
 
     if (page.filtered) {
         return inTrash
@@ -53,6 +65,21 @@ export function matchingScope(page: ContentIndexPage): string {
         noun,
         tab: tab?.label ?? key,
     });
+}
+
+/** How many items every match is, or null where the pager has stopped counting. */
+export function matchingCount(page: ContentIndexPage): number | null {
+    if (page.filtered) {
+        return page.paging.total;
+    }
+
+    const key = page.filters.tab ?? 'all';
+
+    return (
+        page.tabs.find((candidate) => candidate.key === key)?.count ??
+        page.tabs[0]?.count ??
+        null
+    );
 }
 
 /**

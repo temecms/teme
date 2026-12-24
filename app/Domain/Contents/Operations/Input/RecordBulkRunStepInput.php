@@ -22,6 +22,7 @@ final readonly class RecordBulkRunStepInput implements OperationInput
      * @param  string|null  $from  the run's cursor as the step found it; null at the top
      * @param  string|null  $after  the cursor past this step's page; null on the last page
      * @param  array<string, int>  $skipped  the count for each reason
+     * @param  list<string>  $moved  the items a trash run moved, kept for its undo (issue 1376)
      */
     public function __construct(
         public string $runId,
@@ -31,6 +32,7 @@ final readonly class RecordBulkRunStepInput implements OperationInput
         public array $skipped,
         public ?string $refusal,
         public ?string $actorId,
+        public array $moved = [],
     ) {}
 
     public function actorId(): ?string

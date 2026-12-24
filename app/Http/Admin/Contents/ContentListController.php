@@ -22,6 +22,7 @@ use App\Domain\Contents\Queries\ContentListFilters;
 use App\Domain\Contents\Queries\HeldSchedules;
 use App\Domain\Contents\Queries\ListFields;
 use App\Domain\Contents\Queries\SingleItem;
+use App\Domain\Contents\Queries\UndoableRun;
 use App\Domain\Contents\SaveWarnings;
 use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Languages\SiteLanguages;
@@ -65,10 +66,11 @@ final class ContentListController extends Controller
             return to_route('content.edit', ['content' => $singleItem['id']]);
         }
 
-        $left = $viewer === null ? [] : PreferencesFor::user($viewer)["lists.{$contentType->key}.kept_filters"] ?? [];
+        $kept = $viewer === null ? null : PreferencesFor::user($viewer)["lists.{$contentType->key}.kept_filters"] ?? null;
+        $left = array_filter(array_filter(is_array($kept) ? $kept : [], is_string(...)), is_string(...), ARRAY_FILTER_USE_KEY);
 
         // Opened with nothing asked for, the list is as the person left it (issue 1375).
-        if ($request->query() === [] && is_array($left) && $left !== []) {
+        if ($request->query() === [] && $left !== []) {
             ksort($left);
 
             return to_route('content.index', ['type' => $type, ...$left]);
@@ -81,7 +83,7 @@ final class ContentListController extends Controller
         // The plugins' filters offered here, read once: the select and the list both take this result (issue 802).
         $offeredFilters = $pluginListFilters->forType($contentType->key);
         $filters = ContentListFilters::read($request->query(), $contentType, $settings->string('general', 'timezone'), $offeredFilters);
-        $this->keep($request, $contentType, $filters, is_array($left) ? $left : [], $updatePreferences);
+        $this->keep($request, $contentType, $filters, $left, $updatePreferences);
         $listRequest = $filters->request(
             $contentType,
             (int) $viewer?->getAuthIdentifier(),
@@ -128,6 +130,8 @@ final class ContentListController extends Controller
                 'publish' => (bool) $viewer?->can($contentType->ability('publish')),
             ],
             'bulk' => $request->session()->get('bulk'),
+            // Their last move of every match to the trash, while it can be undone (issue 1376).
+            'undoable' => $viewer === null ? null : UndoableRun::latest((string) $viewer->getAuthIdentifier(), $contentType->key),
             // The plugins' list actions (contributes.listActions), each offered where its row or bulk scope says; the run checks each item.
             'listActions' => array_map(fn (array $action): array => [
                 'code' => $action['code'],

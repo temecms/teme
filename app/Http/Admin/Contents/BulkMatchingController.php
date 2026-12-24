@@ -30,6 +30,8 @@ final class BulkMatchingController extends Controller
         $validated = $request->validate([
             'action' => ['required', 'string'],
             'filters' => ['sometimes', 'array'],
+            'changes' => ['sometimes', 'array'],
+            'undoes' => ['sometimes', 'string'],
         ]);
 
         // Its ValidationException goes back to the bar under `action`, and its AuthorizationException is a 403.
@@ -38,6 +40,8 @@ final class BulkMatchingController extends Controller
             (string) $validated['action'],
             $validated['filters'] ?? [],
             (string) $request->user()?->getAuthIdentifier(),
+            $validated['changes'] ?? null,
+            $validated['undoes'] ?? null,
         ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $words->started($started['label'])]);
