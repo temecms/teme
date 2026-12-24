@@ -20,6 +20,7 @@ use App\Domain\Inbox\Queries\InboxFor;
 use App\Domain\Jobs\Queries\TrackedJobList;
 use App\Domain\Languages\AdminWords;
 use App\Domain\Navigation\Queries\AdminNavigation;
+use App\Domain\Plugins\Pages\ScreenSpots;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Settings\Queries\SettingsNavigation;
 use App\Domain\Site\SiteCopy;
@@ -116,6 +117,8 @@ final class HandleInertiaRequests extends Middleware
             },
             // How many releases wait for this site, for the count on Tools › Updates; only for someone who may update (issue 1002).
             'updatesWaiting' => fn (): int => $request->user()?->can('updates.manage') === true ? count(app(UpdateState::class)->newerSummaries()) : 0,
+            // The parts plugins draw on this screen (issue 1362), by spot.
+            'pluginSpots' => fn (): array => app(ScreenSpots::class)->for($request),
             'contentTypes' => $userId === null ? [] : $this->contentTypes($request),
             'taxonomies' => $userId === null ? [] : $this->taxonomies(),
             // The signed-in person's own preferences, defaults applied: every

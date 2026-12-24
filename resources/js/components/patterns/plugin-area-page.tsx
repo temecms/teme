@@ -28,8 +28,8 @@ export type PluginAreaPageProps = {
         /** The heading it is listed under at the side. */
         group?: string | null;
     }[];
-    /** The pages as a row of tabs, or as a list at the side from 1024px (issue 1186). */
-    navigation?: 'tabs' | 'sidebar';
+    /** The pages as a row of tabs, or from 1024px as a list at the side (issue 1186) or under the area's entry in the menu (issue 1180). */
+    navigation?: 'tabs' | 'sidebar' | 'menu';
     /** The area's own name, when the title is a page's or a record's: the plugin's mark shows only when it differs from the plugin's. */
     areaLabel?: string;
     /** `div` where the page already has its h1, as in the catalogue. */
@@ -75,7 +75,7 @@ class PluginAreaBoundary extends Component<
  * plugin's icon at 32 leading the page header, its mark when the area has
  * another name, the area's pages as in-page navigation, five shown and the
  * rest under More, or as a list at the side when the area asks for one,
- * then what the plugin draws, inside a boundary that keeps a failure to one
+ * or only under its entry in the menu, then what the plugin draws, inside a boundary that keeps a failure to one
  * sentence naming the plugin.
  */
 export function PluginAreaPage({
@@ -133,7 +133,11 @@ export function PluginAreaPage({
                 <InPageNav
                     label={__(':name pages', { name: plugin.name })}
                     items={pages}
-                    className={sidebar ? 'lg:hidden' : undefined}
+                    className={
+                        sidebar || navigation === 'menu'
+                            ? 'lg:hidden'
+                            : undefined
+                    }
                 />
             )}
             {sidebar ? (

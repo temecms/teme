@@ -80,6 +80,8 @@ final class SeoPlugin implements HasListColumns, Plugin
 
 `listColumns()` must return a `ListColumn` for every declared id, and nothing else. A badge's tone is one of `ok`, `neutral`, `info`, `warn` or `danger`.
 
+A badge takes a tone from `Cell::TONES`: `ok`, `neutral` (the default), `info`, `warn` or `danger`. Any other word is refused.
+
 ## Several counts in one cell
 
 A `group` column's cell is `Cell::group()` with one to five parts. A part is an icon with a count, or an icon alone:

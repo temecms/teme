@@ -56,6 +56,22 @@ final readonly class AreaEntries
                 pluginLabel: $plugin->label,
                 owner: $plugin->name,
             );
+
+            // Its pages under its entry, when the area asks for that (issue 1180).
+            foreach ($plugin->area->navigation === 'menu' && count($plugin->area->pages) > 1 ? $plugin->area->pages : [] as $place => $page) {
+                $entries[] = new NavEntry(
+                    key: "plugin.{$plugin->code}.{$page['id']}",
+                    label: AreaWords::text($plugin->code, $page['label']),
+                    icon: $plugin->area->icon,
+                    section: $plugin->area->menu === 'site' ? NavSection::Site : NavSection::Content,
+                    order: self::ORDER + self::MOST_ENTRIES + $index * 100 + $place,
+                    route: 'plugins.area.show',
+                    routeParameters: [$plugin->code, $page['id']],
+                    ability: $plugin->ability(),
+                    parent: "plugin.{$plugin->code}",
+                    owner: $plugin->name,
+                );
+            }
         }
 
         return $entries;

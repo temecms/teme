@@ -34,6 +34,7 @@ Your role decides what the admin lets you do. Find your role across the top.
 | Change settings | No | No | No | Yes |
 | Manage people | No | No | No | Yes |
 | Manage backups | No | No | No | Yes |
+| Add and switch on plugins and themes | No | No | No | Yes |
 
 A contributor writes a draft and sends it for review. Someone with more access publishes it.
 
@@ -52,6 +53,7 @@ Pages, such as About and Contact, are the site's structure, so editors and admin
 - [To read, approve and answer comments](comments.md)
 - [To send an old address to a new one](redirects.md)
 - [To change the site's settings](settings.md)
+- [To add, switch on or remove a plugin, or change the theme](plugins-and-themes.md)
 - [To clear the page cache](page-cache.md)
 - [To act on a banner at the top of the admin](status-banners.md)
 - [To see whether the backups are safe](backups.md)
@@ -66,4 +68,4 @@ For every setting and its default, see the [settings reference](../../reference/
 
 ## What this guide leaves out
 
-Themes and plugins are an administrator's work and are not here yet. Importing a WordPress site, from the live site or from its export file, is.
+Putting Teme on a server is in the operators' guide, and building a plugin or a theme is in the developers' handbook. Both sit beside this one.

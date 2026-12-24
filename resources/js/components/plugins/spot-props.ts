@@ -1,6 +1,6 @@
 import type { EditorDocument } from '@/types';
 
-/** A part a plugin draws in a spot of the editor or the picker, as the server gives it (issue 1362). */
+/** A part a plugin draws in a spot of one of Teme's screens, as the server gives it (issue 1362). */
 export type PluginSpotEntry = {
     code: string;
     id: string;
@@ -53,6 +53,20 @@ export type FieldPartProps = {
     /** Changes the value; null clears it. Saved with the article, and checked as the field's type. */
     onChange: (value: unknown) => void;
     editor: PluginEditor | null;
+};
+
+/** What a part above a list is given: the key of the type listed, or `media`. */
+export type ListPartProps = { list: string };
+
+/** What a part in a file's details is given. */
+export type MediaPartProps = {
+    media: {
+        id: string;
+        title: string;
+        filename: string;
+        kind: string;
+        previewUrl: string | null;
+    };
 };
 
 /** What a part in the picture picker is given. */

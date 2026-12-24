@@ -25,6 +25,7 @@ final class EditorGuide
         'redirects.md',
         'settings.md',
         'page-cache.md',
+        'plugins-and-themes.md',
         'status-banners.md',
         'backups.md',
         'import-from-an-export-file.md',
@@ -57,6 +58,7 @@ final class EditorGuide
         'Change settings' => 'settings.general.manage',
         'Manage people' => 'users.manage',
         'Manage backups' => 'backups.manage',
+        'Add and switch on plugins and themes' => 'plugins.manage',
     ];
 
     /**

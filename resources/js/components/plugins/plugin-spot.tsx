@@ -52,12 +52,15 @@ function useStyle(href: string | null): void {
 export function PluginSpot<Props extends object>({
     spot,
     itemId,
+    mediaId,
     given,
     failure,
 }: {
     spot: PluginSpotEntry;
     /** The item open in the editor, which the plugin's data and actions are told. */
     itemId?: string;
+    /** The file whose details are open, told the same way. */
+    mediaId?: string;
     given: Props;
     /** The line for a part that failed. */
     failure: string;
@@ -100,8 +103,13 @@ export function PluginSpot<Props extends object>({
     }, [script, attempt]);
 
     const query = useMemo(
-        () => (itemId === undefined ? {} : { query: { item: itemId } }),
-        [itemId],
+        () => ({
+            query: {
+                ...(itemId === undefined ? {} : { item: itemId }),
+                ...(mediaId === undefined ? {} : { media: mediaId }),
+            },
+        }),
+        [itemId, mediaId],
     );
 
     const load = useCallback(async () => {

@@ -33,6 +33,8 @@ import type { UploadedBatch } from '@/components/media/use-media-uploads';
 import { useWide } from '@/components/media/use-wide';
 import { MediaDetailPanel } from '@/components/media-drawer';
 import { DetailPage } from '@/components/patterns/detail-page';
+import { PluginSpots } from '@/components/plugins/plugin-spots';
+import type { ListPartProps } from '@/components/plugins/spot-props';
 import { Button } from '@/components/ui/button';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -571,6 +573,10 @@ export default function MediaIndex(page: MediaIndexPage) {
                 panel={wide ? details : null}
             >
                 <div className="grid gap-4">
+                    <PluginSpots<ListPartProps>
+                        at="list"
+                        given={{ list: 'media' }}
+                    />
                     {rows.length === 0 ? (
                         page.filtered ? (
                             <EmptyState

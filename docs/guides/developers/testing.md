@@ -22,6 +22,11 @@ The kit boots that checkout for each test, with a fresh PostgreSQL database: sta
 
 Before the first test refreshes that database, the kit checks it is a test database, and stops the whole run, saying why, when it isn't: when Laravel's configuration is cached, because the tests would then use the site's own database from the cache, and when the database's name doesn't end in `_test`, as `teme_test` in the checkout's `phpunit.xml` does. Refreshing a database drops every table, so this keeps a test run from wiping your site. Run `php artisan config:clear` before testing on a checkout whose configuration you cached. Teme's own tests make the same check.
 
+Two things catch people out:
+
+- **Two runs at once need two databases.** Every run on one machine uses `teme_test` unless you say otherwise, and two at once fail with a deadlock or a missing table. Give each its own, with a name that ends in `_test`: `DB_DATABASE=my_plugin_test php artisan test ../my-plugin/tests`. Create it first.
+- **The site's own plugin folders count.** The checkout's `.env` is read, so a plugin listed in `TEME_PLUGIN_PATHS` is there in a test too. Testing a second copy of it fails with "The plugin code … is already used": take the folder out of `TEME_PLUGIN_PATHS`, or test the copy that is listed.
+
 ## The first line of every test file
 
 Every test file starts by naming the kit's test case:

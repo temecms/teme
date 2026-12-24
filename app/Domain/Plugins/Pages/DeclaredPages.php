@@ -26,8 +26,15 @@ final class DeclaredPages
     /** The menu sections a page may sit in. */
     public const array MENU = ['content', 'tools', 'settings'];
 
-    /** The spots of the editor a page may fill (issue 1362): a pane beside the article, one of its own fields' control, and a tab in the picture picker. */
-    public const array SPOTS = ['editor', 'editor-field', 'picker'];
+    /**
+     * The spots of Teme's screens a page may fill (issue 1362): a pane beside the article, one of its own
+     * fields' control and a tab in the picture picker; a panel on Home, a part above a list, in a file's
+     * details, and under one of Settings' own pages.
+     */
+    public const array SPOTS = ['editor', 'editor-field', 'picker', 'home', 'list', 'media', 'settings-page'];
+
+    /** How wide a part on Home may be drawn to begin with. */
+    public const array SIZES = ['small', 'medium', 'large', 'full'];
 
     /** Everywhere a page may sit. */
     public const array PLACES = [...self::MENU, ...self::SPOTS];
@@ -51,7 +58,7 @@ final class DeclaredPages
      *
      * @param  array<string, mixed>  $contributes
      *
-     * @return list<array{id: string, label: string, icon: string, place: string, field: string|null, entry: string, style: string|null, permission: string|null, proposals: bool}>
+     * @return list<array{id: string, label: string, icon: string, place: string, field: string|null, on: list<string>, size: string|null, entry: string, style: string|null, permission: string|null, proposals: bool}>
      */
     public static function entries(array $contributes): array
     {
@@ -73,6 +80,9 @@ final class DeclaredPages
                 'place' => is_string($page['place'] ?? null) ? $page['place'] : 'tools',
                 // The plugin's own field whose control an editor-field page draws.
                 'field' => is_string($page['field'] ?? null) ? $page['field'] : null,
+                // The lists or the Settings pages its part shows on; none is every list.
+                'on' => is_array($page['on'] ?? null) ? array_values(array_filter($page['on'], is_string(...))) : [],
+                'size' => in_array($page['size'] ?? null, self::SIZES, true) ? $page['size'] : null,
                 'entry' => $page['entry'],
                 'style' => is_string($page['style'] ?? null) ? $page['style'] : null,
                 'permission' => is_string($page['permission'] ?? null) ? $page['permission'] : null,
@@ -148,6 +158,8 @@ final class DeclaredPages
                 $errors[] = __('The page :id must name the field it draws, one of those in contributes.searchSection.', ['id' => $page['id']]);
             }
 
+            array_push($errors, ...self::whereErrors($page));
+
             if (! is_string($page['entry'] ?? null) || preg_match(self::SCRIPT, $page['entry']) !== 1) {
                 $errors[] = __('The page :id needs an entry: a .js file inside the plugin’s package.', ['id' => $page['id']]);
             }
@@ -159,6 +171,34 @@ final class DeclaredPages
             if (array_key_exists('style', $page) && (! is_string($page['style']) || preg_match(self::STYLE, $page['style']) !== 1)) {
                 $errors[] = __('The page :id’s style must be a .css file inside the plugin’s package.', ['id' => $page['id']]);
             }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * What is wrong with the lists or Settings pages a part names, and with its width on Home.
+     *
+     * @param  array<array-key, mixed>  $page
+     *
+     * @return list<string>
+     */
+    private static function whereErrors(array $page): array
+    {
+        $errors = [];
+        $place = $page['place'] ?? null;
+        $on = $page['on'] ?? null;
+
+        if ($on !== null && (! is_array($on) || ! array_is_list($on) || $on === [] || array_any($on, fn (mixed $one): bool => ! is_string($one) || preg_match('/^[a-z][a-z0-9_-]{0,39}$/D', $one) !== 1))) {
+            $errors[] = __('The page :id’s on must be a list of names, such as "post" or "media".', ['id' => $page['id']]);
+        } elseif ($on !== null && ! in_array($place, ['list', 'settings-page'], true)) {
+            $errors[] = __('The page :id names where it shows with on, which only a list or a settings-page may.', ['id' => $page['id']]);
+        } elseif ($on === null && $place === 'settings-page') {
+            $errors[] = __('The page :id must name the Settings pages it shows on, such as "on": ["media"].', ['id' => $page['id']]);
+        }
+
+        if (array_key_exists('size', $page) && ($place !== 'home' || ! in_array($page['size'], self::SIZES, true))) {
+            $errors[] = __('The page :id’s size must be small, medium, large or full, and only a part on Home has one.', ['id' => $page['id']]);
         }
 
         return $errors;

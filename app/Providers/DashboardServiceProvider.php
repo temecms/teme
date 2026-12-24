@@ -23,6 +23,7 @@ use App\Domain\Dashboard\Panels\ReturnedToMe;
 use App\Domain\Dashboard\Panels\Scheduled;
 use App\Domain\Dashboard\Panels\WaitingForMyReview;
 use App\Domain\Plugins\Area\PluginHomePanels;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use Illuminate\Support\ServiceProvider;
 
 final class DashboardServiceProvider extends ServiceProvider
@@ -54,6 +55,11 @@ final class DashboardServiceProvider extends ServiceProvider
             // Plugins' panels come after core's, each owned by its plugin (docs/guides/developers/plugins/home-panels.md).
             foreach (app(PluginHomePanels::class)->declared() as $declared) {
                 $registry->register($declared->panel());
+            }
+
+            // Then the panels plugins draw themselves (docs/guides/developers/plugins/pages.md, issue 1362).
+            foreach (app(PluginPageEntries::class)->homeParts() as $index => $part) {
+                $registry->register(new DashboardPanel($part['key'], $part['label'], PluginHomePanels::FIRST_ORDER + 100 + $index, null, owner: $part['name'], size: $part['size'], kind: 'part'));
             }
 
             return $registry;

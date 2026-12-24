@@ -67,7 +67,7 @@ final class PluginPages
     /**
      * What an enabled plugin declares for one of its pages, without its files: the plugin's
      * name and label, the page's own words and place, and the permission a person needs,
-     * which defaults to plugins.manage, or for a spot of the editor to content.create. Null when the page
+     * which defaults to plugins.manage, or for a spot people work in to content.create. Null when the page
      * isn't declared or the plugin isn't enabled.
      *
      * @return array{name: string, pluginLabel: string, id: string, label: string, icon: string, place: string, entry: string, style: string|null, permission: string, proposals: bool}|null
@@ -105,11 +105,11 @@ final class PluginPages
 
     /**
      * Whom a page is for when its manifest doesn't say: whoever manages plugins, or for a spot
-     * of the editor, whoever writes.
+     * where people work, whoever writes. A part under a Settings page is for whoever manages plugins.
      */
     public static function permissionFor(string $place): string
     {
-        return in_array($place, DeclaredPages::SPOTS, true) ? 'content.create' : PluginAccess::MANAGE;
+        return in_array($place, DeclaredPages::SPOTS, true) && $place !== 'settings-page' ? 'content.create' : PluginAccess::MANAGE;
     }
 
     /**

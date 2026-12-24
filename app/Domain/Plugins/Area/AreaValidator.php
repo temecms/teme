@@ -65,7 +65,7 @@ final class AreaValidator
     public const int MOST_SIDE_PAGES = 16;
 
     /** How an area's pages are drawn: a row of tabs, or a list at the side. @since 2.5.0 */
-    public const array NAVIGATIONS = ['tabs', 'sidebar'];
+    public const array NAVIGATIONS = ['tabs', 'sidebar', 'menu'];
 
     public const int MOST_BLOCKS = 8;
 
@@ -224,7 +224,7 @@ final class AreaValidator
         $sidebar = ($area['navigation'] ?? null) === 'sidebar';
 
         if (array_key_exists('navigation', $area) && ! in_array($area['navigation'], self::NAVIGATIONS, true)) {
-            $errors[] = __('An area’s navigation must be tabs or sidebar.');
+            $errors[] = __('An area’s navigation must be tabs, sidebar or menu.');
         }
 
         $records = $area['records'] ?? [];

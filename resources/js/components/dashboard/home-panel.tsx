@@ -5,6 +5,8 @@ import { useRef, useState } from 'react';
 import { DashboardPanelRows } from '@/components/dashboard/dashboard-panel';
 import type { Section } from '@/components/dashboard/home-layout';
 import { PluginPanelBlocks } from '@/components/dashboard/plugin-panel-blocks';
+import { PluginSpot } from '@/components/plugins/plugin-spot';
+import { spotFailure } from '@/components/plugins/plugin-spots';
 import { panelSpanClass } from '@/components/dashboard/panel-grid';
 import { QuickDraft } from '@/components/dashboard/quick-draft';
 import { SiteStatusPanel } from '@/components/dashboard/site-status-panel';
@@ -272,6 +274,14 @@ export function HomePanel({
                             <WeekFiguresPanel figures={panel.figures} />
                         ) : (
                             <Skeleton className="h-24 w-full" />
+                        )
+                    ) : entry.kind === 'part' ? (
+                        panel?.part !== undefined && (
+                            <PluginSpot<object>
+                                spot={panel.part}
+                                given={{}}
+                                failure={spotFailure(panel.part)}
+                            />
                         )
                     ) : retrying ? (
                         <div className="grid gap-2">

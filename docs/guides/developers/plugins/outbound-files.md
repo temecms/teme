@@ -31,6 +31,8 @@ $answer = $this->http->postRaw($inbox, $body, 'application/activity+json', $head
 
 The body goes out byte for byte: Teme doesn't encode, trim or change it, so a signature over it stays true. The content type you give is the one sent, on one line; a `Content-Type` header in the headers is dropped. Other headers pass as they do for `postJson()`.
 
+An answer's `headers` is a list for each name, because a header may come more than once: `['Retry-After' => ['30']]`. A name is written as the service sent it, so compare names in lower case: `array_change_key_case($answer->headers)['retry-after'][0] ?? null`.
+
 ## The limits
 
 What you send may be up to 10 MB: the body of `postMultipart()` and `postRaw()`, fields, files and the framing together. Over that, Teme throws `RequestFailed` before it looks the host up, and sends nothing. A file's size is read before the file is, so a file over the limit is never read into memory. `postJson()` and `postForm()` keep their 1 MB.

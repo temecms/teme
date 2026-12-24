@@ -20,6 +20,8 @@ Hooks are how Teme tells a plugin what happened, or asks it to take part in a de
 | Resolve | Asks listeners for one answer; the first wins. |
 | Collect | Gathers items from every listener. |
 
+A plugin that declares a Transform or a Collect of its own gives the type in a **static** method: `valueType()` for a Transform, `itemType()` for a Collect.
+
 `ContentPublished` is a Notification. It carries the item, the public revision, whether this was the first publish, when it was first published, and who acted.
 
 ## After commit
@@ -27,6 +29,23 @@ Hooks are how Teme tells a plugin what happened, or asks it to take part in a de
 Hooks fire after the change is saved, never during the database transaction. A listener that reads the item sees the committed state. If the transaction had rolled back, no listener would have run for a change that never happened.
 
 Gate and Transform hooks on a save run before the transaction; Notification hooks run after commit. So `BeforeSaveChange` and `BeforeSave` are asked before anything is written, and the `ContentSaved` that follows carries what was saved, with any change a plugin made.
+
+## Hooks for articles and comments
+
+Each needs `content.read`, except `ArticleLinks`. All but `ArticleLinks` are Notifications, sent after commit. `ContentPublished` and `ContentSaved`, above, are two more.
+
+| Hook | When it is sent |
+|---|---|
+| `ContentScheduled` | A revision was set to go live later. `ContentPublished` follows when it does |
+| `ContentUnpublished` | A public item was taken off the site |
+| `ContentReviewChanged` | An item was sent for review, or its review ended |
+| `ContentVisibilityChanged` | An item was made private, protected by a password, or public again. It never carries the password |
+| `ContentStageChanged` | A draft moved into, between or out of a plugin's [editorial stages](../plugins/editorial-stages.md) |
+| `ContentTrashed` | An item was moved to the trash |
+| `ContentRestored` | An item was taken out of the trash |
+| `ContentDeleted` | An item was deleted for good. Only its ID, type and title are left |
+| `CommentStatusChanged` | A comment arrived, or was approved, held, marked as spam or trashed. It never carries the comment's words or its author |
+| `ArticleLinks` | A Transform, asked each time an article is drawn, with the links in it: answer attributes such as `rel` for each. Needs `content.links` |
 
 ## Hooks for media, terms and purged pages
 

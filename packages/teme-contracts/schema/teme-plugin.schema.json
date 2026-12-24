@@ -1791,9 +1791,26 @@
                                     "settings",
                                     "editor",
                                     "editor-field",
-                                    "picker"
+                                    "picker",
+                                    "home",
+                                    "list",
+                                    "media",
+                                    "settings-page"
                                 ],
-                                "description": "Where the page sits: a menu section, a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), or a tab in the picture picker (picker)."
+                                "description": "Where the page sits: a menu section, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), or under one of Settings' own pages (settings-page)."
+                            },
+                            "on": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+                                },
+                                "description": "For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media."
+                            },
+                            "size": {
+                                "enum": ["small", "medium", "large", "full"],
+                                "description": "For home: how wide the panel is until the person changes it. Small when absent."
                             },
                             "field": {
                                 "type": "string",
@@ -1813,7 +1830,7 @@
                             "permission": {
                                 "type": "string",
                                 "pattern": "^[a-z][a-z0-9_.-]{1,63}$",
-                                "description": "The permission a person needs to open the page. Defaults to plugins.manage, and in the editor and the picker to content.create."
+                                "description": "The permission a person needs to open the page. Defaults to plugins.manage, and in a spot other than settings-page to content.create."
                             },
                             "proposals": {
                                 "type": "boolean",
@@ -2516,9 +2533,9 @@
                             "description": "What core purges after a write that changed something."
                         },
                         "navigation": {
-                            "enum": ["tabs", "sidebar"],
+                            "enum": ["tabs", "sidebar", "menu"],
                             "$comment": "@since 1.28.0",
-                            "description": "How its pages are drawn: a row of tabs, the default, or a list at the side, which may group them."
+                            "description": "How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or under its entry in the admin menu."
                         },
                         "pages": {
                             "type": "array",

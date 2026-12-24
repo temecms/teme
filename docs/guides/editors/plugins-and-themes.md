@@ -1,0 +1,67 @@
+---
+title: Plugins and themes
+audience: editors
+kind: task
+who: Administrators
+screens:
+  - plugins.index
+  - themes.index
+sources:
+  - resources/js/pages/plugins/index.tsx
+  - resources/js/pages/themes/index.tsx
+  - resources/js/pages/themes/settings.tsx
+  - resources/js/pages/dashboard.tsx
+  - resources/js/components/themes
+  - resources/js/components/plugins
+  - resources/js/components/extensions
+  - app/Domain/Plugins
+  - app/Domain/Extensions
+---
+
+# Plugins and themes
+
+A plugin adds something the site can do. A theme decides how the public site looks. Open **Plugins** or **Themes** in the menu.
+
+Plugins are trusted code: one runs with the same reach as Teme itself. Add only plugins from people you trust.
+
+## To add a plugin or a theme
+
+1. On **Plugins**, choose **Add plugin**. On **Themes**, choose **Add theme**.
+2. Choose where it comes from. **Directory** lists what Teme's own directory has checked. The others are for a package you know by name, a Git address, a vendor you bought from, or a ZIP file.
+3. Follow it on **Install requests**. The server does the work in the background.
+
+A new plugin arrives **Disabled**, and a new theme isn't in use yet. If nothing happens to a request, tell whoever runs the server.
+
+## To switch a plugin on
+
+1. On its row, choose **Enable**.
+2. Read **It asks to**: this is what the plugin may read, change or reach.
+3. Agree, or close the box to leave it off.
+
+When a new version asks for more than you agreed to, the plugin waits for you before that version runs.
+
+## To see what a plugin may do
+
+Choose **Details and access** on its row. It lists what you agreed to and when, the websites it may reach, and what it adds to the admin.
+
+## To find where a plugin shows
+
+A plugin can add its own pages to the menu, and parts of its own to Teme's screens: on **Home**, above a list, beside an article, in the picture picker, in a file's details and under a Settings page. Each part names its plugin.
+
+- On **Home**, move, resize or hide a plugin's panel with **Customise**.
+- Above a list, fold a part with the arrow at its end. It stays folded in your browser.
+
+When a plugin's part breaks, one line says so and names the plugin. The rest of the page still works, and nothing you wrote is lost.
+
+## To switch a plugin off, or remove it
+
+- **Disable** stops the plugin and keeps its settings and data. Its parts disappear from every screen.
+- **Uninstall…** is offered once it is disabled. The box says what goes and what stays, before you agree.
+
+If the admin or the site misbehaves, disable the newest plugin first. The **Plugins** page always opens, because plugins don't run on it.
+
+## To change how the site looks
+
+On **Themes**, choose **Theme settings**. Your changes show beside the settings as you make them, and nothing reaches readers until you choose **Save**. You can look at any page of the site, at the width of a phone, a tablet or a desktop.
+
+To try another theme, choose **Preview** on its card first. Your posts, pages and pictures stay as they are when you change theme.

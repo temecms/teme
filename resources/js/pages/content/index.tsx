@@ -56,6 +56,8 @@ import { TitleCell } from '@/components/list/title-cell';
 import { MediaModal } from '@/components/media/media-modal';
 import { InPageNav } from '@/components/patterns/in-page-nav';
 import { ListPage } from '@/components/patterns/list-page';
+import { PluginSpots } from '@/components/plugins/plugin-spots';
+import type { ListPartProps } from '@/components/plugins/spot-props';
 import { TermPicker } from '@/components/term-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1979,6 +1981,8 @@ export default function ContentIndex(page: ContentIndexPage) {
                     ) : undefined
                 }
             />
+
+            <PluginSpots<ListPartProps> at="list" given={{ list: typeKey }} />
 
             {page.pluginColumnProblems.length > 0 && (
                 <p role="status" className="text-small text-ink-2">

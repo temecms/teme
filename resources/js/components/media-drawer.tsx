@@ -20,6 +20,8 @@ import {
     savedSentence,
     useMediaSaver,
 } from '@/components/media/attachment-fields';
+import { PluginSpots } from '@/components/plugins/plugin-spots';
+import type { MediaPartProps } from '@/components/plugins/spot-props';
 import { FileAddress } from '@/components/media/file-address';
 import { FocalPoint } from '@/components/media/focal-point';
 import { Button } from '@/components/ui/button';
@@ -713,6 +715,21 @@ function DetailBody({
                     </ul>
                 )}
             </section>
+
+            {/* Only on the Media screen: the server sends the parts with it. */}
+            <PluginSpots<MediaPartProps>
+                at="media"
+                mediaId={item.id}
+                given={{
+                    media: {
+                        id: item.id,
+                        title: item.title,
+                        filename: item.filename,
+                        kind: item.kind,
+                        previewUrl: item.previewUrl,
+                    },
+                }}
+            />
 
             <section className="flex flex-wrap gap-2">
                 {item.kind === 'image' &&

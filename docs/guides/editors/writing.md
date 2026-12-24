@@ -126,7 +126,7 @@ In the editor's bar you also find:
 
 - **Outline**: a count of words, headings and images, and the outline.
 - **History**: every saved version; see [revisions and preview](revisions-and-preview.md).
-- **Tools**: every tool, Teme's and the plugins'. Pin a tool there to keep it in the bar, such as **Share** for preview links or **Assistant** for help with the text, if the site has turned it on.
+- **Tools**: every tool, Teme's and the plugins', including a pane a plugin draws beside the article. What such a pane changes, **Undo** takes back. Pin a tool there to keep it in the bar, such as **Share** for preview links or **Assistant** for help with the text, if the site has turned it on.
 
 Under the text, the count line gives the words, the characters and the minutes it takes to read.
 

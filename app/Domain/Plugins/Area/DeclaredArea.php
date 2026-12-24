@@ -39,7 +39,7 @@ final readonly class DeclaredArea
         public array $records,
         /** The menu icon; plug when the area names none. @since 1.5.0 */
         public string $icon = 'plug',
-        /** How its pages are drawn: `tabs`, or `sidebar`, a list at the side. @since 2.5.0 */
+        /** How its pages are drawn: `tabs`; `sidebar`, a list at the side; or `menu`, under its entry in the admin menu. @since 2.5.0 */
         public string $navigation = 'tabs',
     ) {}
 
@@ -105,7 +105,7 @@ final readonly class DeclaredArea
             pages: $pages,
             records: $records,
             icon: $icon !== '' ? $icon : 'plug',
-            navigation: ($area['navigation'] ?? null) === 'sidebar' ? 'sidebar' : 'tabs',
+            navigation: in_array($area['navigation'] ?? null, ['sidebar', 'menu'], true) ? $area['navigation'] : 'tabs',
         );
     }
 
