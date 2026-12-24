@@ -46,14 +46,15 @@ You can review if you can publish. Open the item that is **In review**. You can 
 ## To publish now
 
 1. Open the item and look at **Checks**. Warnings don't stop you.
-2. Choose **Publish**.
+2. Choose **Publish…**.
 3. In the confirmation, check what it says, then choose **Publish**.
+4. A card says the item is live, with its picture and address. Choose **View it**, **Copy link**, or a place under **Share it**. **Keep editing** closes the card.
 
 The status changes to **Published**, and the side panel says when it was published. The **Address** row shows where it is on the site.
 
 ## To schedule
 
-1. In the side panel, open **Publish** and choose when: **Immediately**, **At a set time…**, or **After review** (the item waits for someone to approve it). You can also choose **More publishing choices**, the arrow beside **Publish**, then **Schedule…**. For an item that is already published, it offers **Schedule the update…**.
+1. In the side panel, open **Publish** and choose when: **Immediately**, **At a set time…**, or **After review** (the item waits for someone to approve it). You can also choose **More**, at the top of the panel, then **Schedule…**. For an item that is already published, it offers **Schedule the update…**.
 2. For a set time, set it in the **At** row, or pick one of the **Quick choices**: **Tomorrow morning**, **This evening** or **Next Monday**.
 3. The times are in the site's time zone, which the panel names.
 4. Choose **Schedule** and confirm.
@@ -68,10 +69,10 @@ If a scheduled publication fails, the panel says so and why. If it says the item
 
 ## To publish changes to a published item
 
-You edit a published item without changing the site. The chip reads **Published, with unpublished changes** until you act.
+You edit a published item without changing the site. While readers see everything, the panel says **Live, and up to date.** Once you change something it says **You have changes readers can’t see yet.**
 
-1. Make your changes. They are saved but not live.
-2. Choose **Update**, and confirm.
+1. Make your changes. They are saved but not live. **Save, not live yet** saves them at once, for you only.
+2. Choose *Update the live post* (or page, or whatever kind of item it is).
 
 Readers see the new version at once. To go live at a set time instead, choose **Schedule update**.
 
@@ -84,13 +85,17 @@ The editor has no button for this. Use the list.
 
 The item goes back to a draft. Its address then answers "not found" for readers.
 
+## To take a published item off the site
+
+In the side panel, open **More settings** and choose **Take it off the site**. It becomes a draft again, with everything you wrote, and its address stops working until you publish it.
+
 ## To move an item to the trash
 
-At the bottom of the side panel is **Move to trash**. In the list, choose **Trash** under the item's title, or **Move to trash** for a selection. A trashed item can be brought back; see [lists](lists.md).
+In the side panel, under **More settings**, is **Move to trash**. In the list, choose **Trash** under the item's title, or **Move to trash** for a selection. A trashed item can be brought back; see [lists](lists.md).
 
 ## To make an item private
 
-In the publish panel, **Visibility** has three choices.
+In the side panel, under **More settings**, **Visibility** has three choices.
 
 - **Public**: anyone can read it once it's published.
 - **Private**: only people who can edit it can read it, here in the admin. On the site its address answers "not found". Private items never take comments.
@@ -110,7 +115,7 @@ In the panel, **Address** shows where the item lives. Choose **Change address**,
 
 ## To change the author
 
-Choose a name in **Author**. Changing it changes the published item at once.
+Under **More settings**, choose a name in **Author**. Changing it changes the published item at once.
 
 ## To choose a template
 
@@ -118,7 +123,7 @@ If the theme offers more than one layout for this kind of item, pick one in **Te
 
 ## To decide who may comment on one item
 
-Use **Discussion** in the panel to allow or stop comments on this item alone. Whoever publishes it sets this. For the whole site, see [comments](comments.md).
+Use **Discussion**, under **More settings**, to allow or stop comments on this item alone. Whoever publishes it sets this. For the whole site, see [comments](comments.md).
 
 ## What the status labels mean
 
