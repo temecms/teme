@@ -50,6 +50,14 @@ The time zone decides how dates are shown and when scheduled items go live. Chan
 
 The **Brand colour** is on **Settings › General** too, in its own section, and **Save** saves it with the rest of the page. Beside it, a line says how well text reads on it. It is used by the theme, so it can look different from theme to theme. The site's name, tagline and brand color stay when you change theme.
 
+## To add the site's social links
+
+1. Open **Settings › General**, and find **Social links**.
+2. Choose **Add a link** and paste the address of your page there, such as your Facebook or YouTube page. Teme knows the well-known networks from their address and gives each its icon and name. For any other site, type a name.
+3. Move the links into the order you want, and choose **Save**.
+
+Your theme decides where they show, and not every theme shows them yet: the theme that comes with Teme doesn't. When **Settings › Search and social** says who the site represents, search engines are also told that these pages are yours.
+
 ## To choose the home page and how many items a list shows
 
 Open **Settings › Reading**. Choose what the home page shows: your latest posts, or a page you choose. Then set how many items each page of a list shows. Leaving it at 0 uses the theme's own number. Under **Types on the home page and in the main feed**, tick the kinds of item the latest list and the site's feed carry: only Posts are ticked until you change it, and a new kind of item is never added on its own. A category's or a tag's page always lists everything filed under it. Choose **Save**. That saves the home page too.
