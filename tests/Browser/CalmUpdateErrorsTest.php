@@ -77,7 +77,7 @@ function calmSiteTitle(): ?string
 /** Opens General settings, types a new site title and clicks Save. */
 function calmSave(mixed $page, string $title): void
 {
-    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4");
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 5");
 
     $page->type('#field-site_title', $title);
     cmWaitUntil($page, "document.querySelector('[data-test=\"save-bar\"]').hidden === false");
