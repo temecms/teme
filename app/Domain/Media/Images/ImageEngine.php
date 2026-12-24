@@ -78,7 +78,7 @@ interface ImageEngine
      * The picture's main colour as #rrggbb, read from its bytes; null when
      * they aren't an image the driver can read, or it is all transparent.
      *
-     * @since next
+     * @since 3.1.0
      */
     public function colour(string $bytes): ?string;
 }

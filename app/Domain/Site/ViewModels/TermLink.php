@@ -36,7 +36,7 @@ final readonly class TermLink
      * How many published items the term's own page lists (issue 1405). Read
      * when first asked for, never otherwise.
      *
-     * @since next
+     * @since 3.1.0
      */
     public function count(): int
     {

@@ -83,7 +83,7 @@ final class CardMedia
      * The picture's main colour as #rrggbb (issue 1215), from what forIds()
      * remembers or reads; null when it isn't known.
      *
-     * @since next
+     * @since 3.1.0
      */
     public function colourOf(string $id): ?string
     {

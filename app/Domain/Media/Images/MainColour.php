@@ -7,7 +7,7 @@
  * hardly any colour in it gives its average, which is a grey.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

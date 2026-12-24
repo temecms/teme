@@ -4,7 +4,7 @@
  * A menu item's few words under its label (issue 1312), for a theme to draw.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

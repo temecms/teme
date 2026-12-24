@@ -7,7 +7,7 @@
  * done it costs one small query.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

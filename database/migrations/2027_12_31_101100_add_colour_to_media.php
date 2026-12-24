@@ -6,7 +6,7 @@
  * The index holds only the pictures still to be read.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

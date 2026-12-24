@@ -5,7 +5,7 @@
  * teme:media:colours. Uses the partial index media_colour_due.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

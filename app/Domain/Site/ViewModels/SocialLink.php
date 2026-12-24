@@ -4,7 +4,7 @@
  * One of the site's social links, for a theme to draw.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

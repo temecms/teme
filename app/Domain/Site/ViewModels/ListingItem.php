@@ -62,7 +62,7 @@ final readonly class ListingItem
      * that would call them one. Read when first asked for; null for a
      * protected item, and for one with no text.
      *
-     * @since next
+     * @since 3.1.0
      */
     public function opening(): ?string
     {

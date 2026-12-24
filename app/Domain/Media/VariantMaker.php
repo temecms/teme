@@ -112,7 +112,7 @@ final class VariantMaker
      * read, when the item's colour is known already or none of the copies
      * shows the picture itself, as a site icon doesn't.
      *
-     * @since next
+     * @since 3.1.0
      *
      * @param  array<string, array{path: string, width: int, height: int, bytes: int}>  $variants
      */

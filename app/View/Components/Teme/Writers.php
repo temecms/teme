@@ -5,7 +5,7 @@
  * who write for the site, for a theme's "Our writers" page or card.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 
@@ -28,7 +28,7 @@ use Illuminate\View\Component;
  * have (issue 1404). Draws the theme's own view when it names one, given
  * `$writers`, else a plain list of links; nothing when nobody has published.
  *
- * @since next
+ * @since 3.1.0
  */
 final class Writers extends Component
 {

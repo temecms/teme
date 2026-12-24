@@ -176,7 +176,7 @@ final readonly class ListingViews
      *
      * @return list<Writer>
      *
-     * @since next
+     * @since 3.1.0
      */
     public function writers(int $limit, string $order, ?string $language): array
     {
@@ -195,7 +195,7 @@ final readonly class ListingViews
     /**
      * How many items a term's page lists.
      *
-     * @since next
+     * @since 3.1.0
      */
     public function countFiled(string $taxonomy, string $id): int
     {
@@ -207,7 +207,7 @@ final readonly class ListingViews
     /**
      * A link to the term with this ID, or null when there is none.
      *
-     * @since next
+     * @since 3.1.0
      */
     public function term(string $id): ?TermLink
     {

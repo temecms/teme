@@ -146,7 +146,7 @@ final class ItemChoices
      *
      * @return array{id: string, title: string, status: string}|null
      *
-     * @since next
+     * @since 3.1.0
      */
     public static function chosen(string $id, string $personId): ?array
     {

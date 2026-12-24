@@ -54,7 +54,7 @@ final readonly class CardReference
      *
      * @return list<self>
      *
-     * @since next
+     * @since 3.1.0
      */
     public static function chosenItems(array $fields, array $values): array
     {

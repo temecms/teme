@@ -4,7 +4,7 @@
  * One of the people who write for the site, as their author page shows them.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

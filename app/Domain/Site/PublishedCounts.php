@@ -7,7 +7,7 @@
  * that asked is drawn again when the number changes.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

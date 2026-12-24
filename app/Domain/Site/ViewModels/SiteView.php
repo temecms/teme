@@ -55,7 +55,7 @@ final class SiteView
      *
      * @var list<SocialLink>
      *
-     * @since next
+     * @since 3.1.0
      */
     public array $social {
         get => $this->links?->all() ?? [];
@@ -64,7 +64,7 @@ final class SiteView
     /**
      * How many published items the site has, in the page's language, of the types with an archive page; for a line such as "Search 14,000 stories". Read the first time a template asks, never otherwise.
      *
-     * @since next
+     * @since 3.1.0
      */
     public int $published {
         get => $this->counts?->site() ?? 0;

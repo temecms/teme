@@ -5,7 +5,7 @@
  * General, for the theme to draw and for search engines to be told.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

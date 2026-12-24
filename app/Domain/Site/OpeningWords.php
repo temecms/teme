@@ -7,7 +7,7 @@
  * query and a theme that never asks costs none. One request's own.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

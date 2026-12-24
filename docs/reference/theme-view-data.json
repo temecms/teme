@@ -443,6 +443,9 @@
         "ImageRef::$caption": {
             "type": "?string"
         },
+        "ImageRef::$colour": {
+            "type": "?string"
+        },
         "ImageRef::$credit": {
             "type": "?string"
         },

@@ -5,7 +5,7 @@
  * only what their author pages show every reader.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 

@@ -268,6 +268,7 @@ An image a template draws with `<x-teme::image>`: the media item, the alt text f
 | `$decorative` | `bool` | whether the image is decoration, drawn with empty alt text |
 | `$caption` | `?string` | its caption, when known |
 | `$credit` | `?string` | its credit, when known |
+| `$colour` | `?string` | the picture's main colour as `#rrggbb`, a grey for a picture with hardly any colour; null when it isn't known |
 
 ### ItemLink
 

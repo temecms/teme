@@ -82,7 +82,7 @@ final readonly class PublishedItems
      *
      * @throws InvalidArgumentException for an unknown language, or a value outside the query's bounds
      *
-     * @since next
+     * @since 3.1.0
      */
     public function count(ItemQuery $query): int
     {

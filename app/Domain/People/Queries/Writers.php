@@ -7,7 +7,7 @@
  * nothing published isn't listed.
  *
  * @package Teme
- * @since   next
+ * @since   3.1.0
  * @license MIT
  */
 
