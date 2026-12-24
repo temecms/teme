@@ -1591,7 +1591,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                       label: __('Languages'),
                       width: 168,
                       // The marks are under the title already.
-                      fold: { order: 0, say: () => null },
+                      fold: { order: 3, say: () => null },
                       cell: (row: ContentRow) => (
                           <LanguageMarks
                               languages={siteLanguages}
