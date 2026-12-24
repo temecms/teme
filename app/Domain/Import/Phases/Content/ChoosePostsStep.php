@@ -136,7 +136,7 @@ final readonly class ChoosePostsStep implements StepPhase
      */
     private function keep(array $items, ImportContext $context): void
     {
-        $ids = [ChosenPosts::USER => [], ChosenPosts::TERM => [], ChosenPosts::LEFT => []];
+        $ids = [ChosenPosts::USER => [], ChosenPosts::TERM => [], ChosenPosts::LEFT => [], ChosenPosts::COMES => []];
 
         foreach ($items as $item) {
             if (isset($item['error'])) {
@@ -149,6 +149,10 @@ final readonly class ChoosePostsStep implements StepPhase
                 }
 
                 continue;
+            }
+
+            if ($this->content->becomesItem($item)) {
+                $ids[ChosenPosts::COMES][] = (int) ($item['id'] ?? 0);
             }
 
             if (is_numeric($item['author'] ?? null) && (int) $item['author'] !== 0) {

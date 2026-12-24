@@ -108,7 +108,7 @@ With no `partial`, it draws a plain list of links. It never gives an email addre
 
 ## Reading time on every listing item
 
-Each listing item has `readingMinutes`, the same estimate its article has, read from the stored word count, so no body is loaded. It is `null` for a password-protected item, whose length isn't shown any more than its words are. Public listings take no sort order, so there is no shortest-read sort.
+Each listing item has `readingMinutes`, the same estimate its article has, read from the stored word count, so no body is loaded. It is `null` for a password-protected item, whose length isn't shown any more than its words are. There is no sort by it. The sorts a reader may choose on a listing are in `$listing->sorts`; see [figures](../plugins/figures.md).
 
 ```blade
 @if ($item->readingMinutes) <span>{{ $item->readingMinutes }} {{ __('min read') }}</span> @endif

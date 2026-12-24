@@ -350,7 +350,9 @@ $holdDeployLock = function (): Closure {
     $other = DB::connectUsing('test_lock_holder', [...$config, 'name' => 'test_lock_holder'], force: true);
     $other->select('SELECT pg_advisory_lock(hashtext(?))', [DeployLock::KEY]);
 
-    return function (): void {
+    return function () use ($other): void {
+        // Let go before leaving: PostgreSQL ends a session in its own time, and the lock could still be listed (issue 1324).
+        $other->select('SELECT pg_advisory_unlock(hashtext(?))', [DeployLock::KEY]);
         DB::purge('test_lock_holder');
     };
 };

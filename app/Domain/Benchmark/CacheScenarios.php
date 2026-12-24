@@ -30,7 +30,6 @@ use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
-use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Redis\Events\CommandExecuted;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -523,7 +522,7 @@ final class CacheScenarios
             Redis::enableEvents();
             Redis::purge($connection);
 
-            if (! Redis::connection($connection) instanceof PhpRedisConnection) {
+            if (config('database.redis.client') !== 'phpredis') {
                 throw new RuntimeException('the Redis store needs phpredis (REDIS_CLIENT=phpredis)');
             }
 

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.1] — 2026-12-24
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **Scrolling a long list is smooth again.** Each step of a scroll made the browser restyle every row; now only the headings move (#1365).
+- **On a site with several languages, a page's breadcrumb trail** starts at the home page of its own language, and says Home in it (#1422).
+- **An import of chosen categories says how many posts and pages are coming,** counted one by one, not from the older site report (#1357).
+- **The count on Tools in the menu** sits beside its arrow, not under it (#1332).
+- **`teme:plugins:schedules` shows each plugin's code,** which `teme:plugins:run-due-schedules` asks for (#418).
+- **Two pages of the theme handbook** said the opposite of what Teme does, on sorting lists and on custom HTML in a region (#1408).
+
 ## [3.3.0] — 2026-12-24
 
 The editor says what your readers will see, takes a picture you paste, and tells you what to do once an article is live. Plugin kit 1.36.0.

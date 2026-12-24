@@ -61,10 +61,16 @@ final readonly class PhaseProgress
         // With chosen categories, only what they bring is expected (issue 1325).
         if (LeftBehind::of($run->choices)->categories() !== null) {
             $source = (string) $run->source_id;
+            // What the choosing step read, one by one; the report's number less what was left, for a run that began before it kept them (issue 1357).
+            $comes = $this->chosen->count($source, ChosenPosts::COMES);
             $total = match ($phase) {
                 'users' => $this->chosen->count($source, ChosenPosts::USER),
                 'terms' => $this->chosen->count($source, ChosenPosts::TERM),
-                'content' => $total === null ? null : max($done, $total - $this->chosen->left($source)),
+                'content' => match (true) {
+                    $comes > 0 => max($done, $comes),
+                    $total === null => null,
+                    default => max($done, $total - $this->chosen->left($source)),
+                },
                 'menus' => $total,
                 default => null,
             };

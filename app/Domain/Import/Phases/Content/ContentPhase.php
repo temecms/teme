@@ -184,6 +184,18 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
             && ! in_array($item['status'] ?? null, explode(',', self::PUBLISHED_STATUSES), true);
     }
 
+    /**
+     * Whether an item becomes one of Teme's: a post, a page or a type of its own, not a reusable block or a type Teme has no place for.
+     *
+     * @param  array<string, mixed>  $item
+     *
+     * @since 3.3.1
+     */
+    public function becomesItem(array $item): bool
+    {
+        return $this->typeOf($item) !== null;
+    }
+
     public function identify(ImportList $list, array $item, int|string $key): SourceRef
     {
         return SourceRef::of('post', (int) $item['id']);

@@ -31,6 +31,7 @@ use stdClass;
 
 /**
  * @property string $slug
+ * @property CarbonInterface|null $email_verified_at
  * @property CarbonInterface|null $invited_at
  * @property CarbonInterface|null $suspended_at
  * @property array<string, mixed>|null $preferences

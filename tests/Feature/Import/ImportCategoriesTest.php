@@ -10,6 +10,7 @@ use App\Domain\Import\Planning\ImportAnalysis;
 use App\Domain\Import\Planning\ImportChoices;
 use App\Domain\Import\Planning\SourceCategories;
 use App\Domain\Import\Queries\ImportScreen;
+use App\Domain\Import\Queries\PhaseProgress;
 use App\Domain\Media\Models\Media;
 use App\Domain\Taxonomy\Models\Term;
 use App\Models\User;
@@ -70,6 +71,17 @@ it('brings only the posts of a chosen category, with their people, terms, commen
         // What was left says nothing as a problem.
         ->and(DB::table('import_messages')->whereIn('run_id', ImportRun::query()->where('source_id', $this->source->id)->pluck('id'))->where('level', 'error')->pluck('message')->all())->toBe([])
         ->and(DB::table('import_messages')->whereIn('run_id', ImportRun::query()->where('source_id', $this->source->id)->pluck('id'))->whereIn('code', ['check.left-behind', 'fidelity.left-behind', 'term.left-behind', 'post.author-missing', 'comment.item-missing'])->count())->toBe(0);
+});
+
+it('expects exactly the posts and pages the choice brings, whatever the site report counted (issue 1357)', function (): void {
+    $this->site->import($this->source, choices: ($this->only)(['harbour']));
+    $run = ImportRun::query()->where('source_id', $this->source->id)->where('kind', ImportRunKind::Full)->sole();
+    expect(DB::table('import_chosen')->where('source_id', $this->source->id)->where('kind', 'comes')->orderBy('object_id')->pluck('object_id')->all())->toBe([21, 41, 42])
+        ->and(app(PhaseProgress::class)->of($run, 'content'))->toBe(['done' => 3, 'total' => 3]);
+
+    DB::table('import_map')->where('run_id', $run->id)->where('object_type', 'post')->where('object_id', '42')->delete();
+
+    expect(app(PhaseProgress::class)->of($run, 'content'))->toBe(['done' => 2, 'total' => 3]);
 });
 
 it('says on the report how many media files were not needed once the pictures have come', function (): void {

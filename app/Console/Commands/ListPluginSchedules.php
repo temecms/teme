@@ -52,6 +52,8 @@ final class ListPluginSchedules extends Command
                 $next = $why === '' && $own === null ? $due->nextDue($record, $schedule['job']) : null;
                 $rows[] = [
                     $record->name,
+                    // What teme:plugins:run-due-schedules takes after --plugin (issue 418).
+                    (string) $record->code,
                     $schedule['job'],
                     $schedule['every'],
                     $record->schedule_runs[$schedule['job']] ?? __('never'),
@@ -67,7 +69,7 @@ final class ListPluginSchedules extends Command
             return self::SUCCESS;
         }
 
-        $this->table([__('Plugin'), __('Job'), __('Every'), __('Last queued'), __('Next due'), __('Why it can’t run')], $rows);
+        $this->table([__('Plugin'), __('Code'), __('Job'), __('Every'), __('Last queued'), __('Next due'), __('Why it can’t run')], $rows);
 
         return self::SUCCESS;
     }

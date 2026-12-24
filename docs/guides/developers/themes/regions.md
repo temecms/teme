@@ -83,7 +83,7 @@ Teme wraps what the view draws in `<div class="card-theme card-theme-{id}" data-
 
 ## Site code: the administrator's own HTML
 
-There is no custom HTML card for a region. An administrator who needs their own HTML, such as an analytics tag or a verification meta tag, adds it under **Settings › Site code**, in one of three places: the head, the start of the body, or the end of the body, on every public page.
+HTML for one region, such as an ad unit, goes in a **Custom HTML** card, which only an administrator pastes and which a region takes unless its `cards` leave out `site-code`. HTML for every page, such as an analytics tag or a verification meta tag, goes under **Settings › Site code**, in one of three places: the head, the start of the body, or the end of the body, on every public page.
 
 Your theme does nothing to carry it, as long as every template is wrapped in `<x-teme::document>`, which writes those three places with what core and plugins add there. Core adds what that code needs, its inline scripts' hashes and the origins it loads from, to the page's content security policy. It leaves the code out of the signed-in preview, and out of every page when the host has switched site code off.
 

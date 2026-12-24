@@ -267,7 +267,7 @@ final class PluginAreaController extends Controller
             }
         }
 
-        if ($declared === null || ! is_string($kind) || $declared['titleField'] === '') {
+        if ($declared === null || $declared['titleField'] === '') {
             return null;
         }
 

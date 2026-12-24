@@ -41,8 +41,11 @@ final class ChosenPosts
     /** The posts in no chosen category. */
     public const string LEFT = 'left';
 
+    /** The posts and pages that come. */
+    public const string COMES = 'comes';
+
     /** Every kind kept. */
-    public const array KINDS = [self::CATEGORY, self::USER, self::TERM, self::MEDIA, self::LEFT];
+    public const array KINDS = [self::CATEGORY, self::USER, self::TERM, self::MEDIA, self::LEFT, self::COMES];
 
     /** The endings that say a file is a picture, for an export file, which names no media types. */
     private const string PICTURE = '/\.(jpe?g|png|gif|webp|avif|heic|svg|bmp|tiff?)$/i';

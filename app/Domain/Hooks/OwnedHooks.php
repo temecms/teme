@@ -47,6 +47,11 @@ final class OwnedHooks implements Hooks
         private readonly array $quarantined,
     ) {}
 
+    /**
+     * @template H of Hook
+     *
+     * @param  class-string<H>|PluginHookEvent::ALL  $hook  a hook's class, or every plugin's announcements
+     */
     public function on(string $hook, callable $listener, ?Order $order = null): Subscription
     {
         // Every plugin's announcements: the one hook that carries them (docs/guides/developers/plugins/hearing-plugins.md).

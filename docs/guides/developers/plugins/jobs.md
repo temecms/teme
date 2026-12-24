@@ -74,7 +74,7 @@ Teme's own `teme:plugins:run-due-schedules` queues the due ones. Laravel's sched
 php artisan teme:plugins:run-due-schedules --plugin=your-code
 ```
 
-`teme:plugins:schedules` lists each enabled plugin's schedules: the job, how often, when it was last queued, when it is next due, and why it can't run, if it can't.
+`teme:plugins:schedules` lists each enabled plugin's schedules: its code, the job, how often, when it was last queued, when it is next due, and why it can't run, if it can't.
 
 Scheduled work runs as the administrator who enabled the plugin, with that person's normal permissions. When that person can't, the schedules don't run, and the Plugins screen and `teme:plugins` say why on the plugin's row: it was enabled from the command line without naming an administrator, the administrator no longer has an account, or they can no longer manage plugins. Disabling the plugin and enabling it again fixes it.
 
