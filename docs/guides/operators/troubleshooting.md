@@ -56,6 +56,24 @@ Every role writes its log to its container's standard error. Read it with `docke
 
 The image writes each line as one JSON object, with `level_name`, `level`, `message`, `context` and `datetime`, so a host that reads log levels can tell an error from information. To read plain text lines instead, set `LOG_STDERR_FORMATTER=default` on every role: see [Configuring Teme](configure.md).
 
+#### Keeping logs on a Swarm platform
+
+On Dokploy, or any platform that runs Teme on Docker Swarm, a container's log is deleted with the container. The queue workers end cleanly every hour and Swarm keeps only the last five of each, so what a worker wrote during a failure can be gone within hours.
+
+Have Docker write to the server's own journal, which keeps lines after the container is gone. In `/etc/docker/daemon.json`:
+
+```json
+{ "log-driver": "journald", "log-opts": { "tag": "{{.Name}}" } }
+```
+
+The tag puts each container's name on its lines. Add both settings to what the file holds already, restart Docker at a quiet moment, since that restarts every container on the server, then deploy Teme again: only new containers use it. To read one hour of the workers:
+
+```sh
+journalctl --since "2 hours ago" --until "1 hour ago" | grep worker
+```
+
+The journal's size is limited by `SystemMaxUse` in `/etc/systemd/journald.conf`.
+
 ## What the doctor checks
 
 Each check has a heading here, named as the doctor names it.

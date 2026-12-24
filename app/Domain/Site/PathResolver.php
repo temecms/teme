@@ -575,12 +575,12 @@ final class PathResolver
     }
 
     /**
-     * The item when it is published, live, dated now or earlier and not private, or null.
+     * The item when it is published, live, dated now or earlier, not private and of a type the site shows, or null.
      */
     private static function live(string $id): ?Content
     {
         // An item in a hidden language is as missing as one never published (D7).
-        return app(SiteLanguages::class)->whereShown(Content::query())
+        $item = app(SiteLanguages::class)->whereShown(Content::query())
             ->whereKey($id)
             ->where('status', 'published')
             ->whereNull('deleted_at')
@@ -589,6 +589,9 @@ final class PathResolver
             // Private items are read in the admin, never here (I-1700).
             ->where('visibility', '<>', 'private')
             ->first();
+
+        // So is one of a type the site no longer shows (issue 146).
+        return $item === null || app(ContentTypeRegistry::class)->hides((string) $item->type) ? null : $item;
     }
 
     /**

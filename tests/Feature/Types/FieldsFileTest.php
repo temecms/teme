@@ -119,6 +119,27 @@ it('refuses a file that changes a field’s type in place, or a handle a removed
         ->and(DB::table('content_type_definitions')->count())->toBe(1);
 });
 
+it('refuses a file’s field in place of a stored one nobody can read, while items hold values of its kind (issue 179)', function (): void {
+    StoredFieldRows::movieType();
+    StoredFieldRows::store(StoredFieldRows::entry(FBF_RUNTIME, 'runtime', ['fieldType' => 'number']), 1);
+    $editor = User::factory()->create()->assignRole('editor');
+    $movie = lifecycleDraft($editor, 'Arrival', 'movie');
+    DB::table('content_revisions')->where('id', $movie->working_revision_id)->update(['fields' => json_encode([FBF_RUNTIME => 116])]);
+    // A definition with no label can't be read.
+    DB::statement("UPDATE field_definitions SET definition = definition - 'label' WHERE key = ?", [FBF_RUNTIME]);
+    expect(fn () => app(StoredFields::class)->find(FBF_RUNTIME))->toThrow(InvalidArgumentException::class);
+    $before = fbfRows();
+    $file = fn (string $kind): array => ctFile([fbfMovie()], ['fields' => [StoredFieldRows::entry(FBF_RUNTIME, 'runtime', ['fieldType' => $kind])]]);
+
+    expect(fn () => ($this->import)($file('text')))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors()['fields.0.fieldType'])->toBe(['Can’t replace the stored field: 1 item holds a value of its kind, Number. Give the file’s field that kind.']))
+        ->and(fbfRows())->toBe($before);
+
+    ($this->import)($file('number'));
+
+    expect(app(StoredFields::class)->find(FBF_RUNTIME)?->label)->toBe('Runtime');
+});
+
 it('refuses a file that moves a field to another type, writes nothing, and the movie still saves its value', function (): void {
     StoredFieldRows::movieType();
     StoredFieldRows::store(StoredFieldRows::entry(FBF_RUNTIME, 'runtime', ['fieldType' => 'number']), 1);

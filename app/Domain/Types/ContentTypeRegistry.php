@@ -145,6 +145,17 @@ final class ContentTypeRegistry
     }
 
     /**
+     * Whether the type is registered and not public, so its items have no
+     * page readers may open. A type nobody registered isn't judged here.
+     *
+     * @since next
+     */
+    public function hides(string $key): bool
+    {
+        return $this->has($key) && ! $this->types[$key]->public;
+    }
+
+    /**
      * The ability that governs $action on items of $typeKey: the type's own,
      * or the global default when the type isn't registered — so an unknown
      * type reaches validation, which refuses it, instead of throwing here.

@@ -24,6 +24,7 @@ use App\Domain\Cards\InternalLinks;
 use App\Domain\Cards\LinkResolver;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Media\MediaLocations;
+use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\Facades\DB;
 
 final class PathLinkResolver implements InternalLinks, LinkResolver
@@ -51,8 +52,8 @@ final class PathLinkResolver implements InternalLinks, LinkResolver
                 ->where('paths.is_current', true)
                 ->first(['paths.path', 'contents.type']);
 
-            // An item in a hidden language has no address readers may follow (D7).
-            $this->cache[$contentId] = $row === null || app(SiteLanguages::class)->isHiddenPath((string) $row->path) ? null : Addresses::toUrl((string) $row->path, (string) $row->type);
+            // An item in a hidden language, or of a type the site no longer shows, has no address readers may follow (D7, issue 146).
+            $this->cache[$contentId] = $row === null || app(ContentTypeRegistry::class)->hides((string) $row->type) || app(SiteLanguages::class)->isHiddenPath((string) $row->path) ? null : Addresses::toUrl((string) $row->path, (string) $row->type);
         }
 
         return $this->cache[$contentId];
