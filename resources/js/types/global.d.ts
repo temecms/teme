@@ -49,6 +49,8 @@ declare module '@inertiajs/core' {
                 screen?: PluginScreenEntry[];
                 'any-screen'?: PluginPartEntry[];
             };
+            /** Whether the person may move plugins' parts, for everyone. */
+            canOrderParts: boolean;
             /** The admin's words (@/lib/i18n), sent once a visit and remembered after. */
             i18n: Words;
             /** The site's zone, as an IANA name: every date the admin writes is on its clock (@/lib/dates). */

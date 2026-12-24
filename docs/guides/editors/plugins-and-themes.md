@@ -52,6 +52,9 @@ A plugin can add its own pages to the menu, and parts of its own to Teme's scree
 
 - On **Home**, move, resize or hide a plugin's panel with **Customise**.
 - Everywhere else, fold a part with the arrow at its end. It stays folded in your browser.
+- Where several parts stand together, someone who manages plugins can move one. Choose **⋯** on the part, then **Move up** or **Move down**. Everyone sees the new order.
+
+**Provider choices**, on the **Plugins** page, lists every place parts share under **Order**. Use it for the tools beside an article and the tabs of the picture picker, which have no **⋯** of their own.
 
 When a plugin's part breaks, one line says so and names the plugin. The rest of the page still works, and nothing you wrote is lost.
 

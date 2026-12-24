@@ -1,9 +1,17 @@
-import { usePage } from '@inertiajs/react';
-import { ChevronDown } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { ArrowDown, ArrowUp, ChevronDown, Ellipsis } from 'lucide-react';
+import PluginSlotsController from '@/actions/App/Http/Admin/PluginSlotsController';
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { PluginSpot } from '@/components/plugins/plugin-spot';
 import type { PluginSpotEntry } from '@/components/plugins/spot-props';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { PluginMark } from '@/components/ui/plugin-mark';
 import { __ } from '@/lib/i18n';
@@ -36,15 +44,81 @@ export const spotFailure = (spot: PluginSpotEntry): string =>
         plugin: spot.plugin,
     });
 
+/** What a part is called in the order of its place. */
+const partKey = (spot: PluginSpotEntry): string => `${spot.code}:${spot.id}`;
+
+/** Saves the parts of one place in a new order, for everyone; the toast can undo it. */
+export function orderParts(
+    place: string,
+    before: string[],
+    from: number,
+    to: number,
+): void {
+    const parts = [...before];
+    parts.splice(to, 0, ...parts.splice(from, 1));
+    router.post(
+        PluginSlotsController.order.url(),
+        { place, parts, before },
+        { preserveScroll: true, preserveState: true },
+    );
+}
+
+/** Moves a part among the others on this screen; for whoever manages plugins. */
+function MoveMenu({
+    label,
+    index,
+    count,
+    onMove,
+}: {
+    label: string;
+    index: number;
+    count: number;
+    onMove: (to: number) => void;
+}) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={__('Move :label', { label })}
+                >
+                    <Ellipsis aria-hidden="true" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                    disabled={index === 0}
+                    onSelect={() => onMove(index - 1)}
+                >
+                    <ArrowUp aria-hidden="true" />
+                    {__('Move up')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    disabled={index === count - 1}
+                    onSelect={() => onMove(index + 1)}
+                >
+                    <ArrowDown aria-hidden="true" />
+                    {__('Move down')}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 /** One part in its frame: its name, its plugin, and a button that folds it. */
-export function SpotPanel<Props extends object>({
+function SpotPanel<Props extends object>({
     spot,
     given,
     mediaId,
+    menu,
 }: {
     spot: PluginSpotEntry;
     given: Props;
     mediaId?: string;
+    /** Moves it, where there are others to move among. */
+    menu?: ReactNode;
 }) {
     const id = useId();
     const [folded, setFolded] = useState(() => wasFolded(spot));
@@ -60,6 +134,7 @@ export function SpotPanel<Props extends object>({
                     iconOnly={sameName(spot.plugin, spot.label)}
                 />
                 <span className="flex-1" />
+                {menu}
                 <Button
                     type="button"
                     variant="ghost"
@@ -98,6 +173,43 @@ export function SpotPanel<Props extends object>({
     );
 }
 
+/** The parts that stand together in one place of the screen, one above another, in their order. */
+export function SpotPanels<Props extends object>({
+    place,
+    spots,
+    given,
+    mediaId,
+}: {
+    /** The place, as the order is kept: where the parts sit, with their position. */
+    place: string;
+    spots: PluginSpotEntry[];
+    given: Props;
+    mediaId?: string;
+}) {
+    const { canOrderParts } = usePage().props;
+    const keys = spots.map(partKey);
+
+    return spots.map((spot, index) => (
+        <SpotPanel
+            key={partKey(spot)}
+            spot={spot}
+            given={given}
+            mediaId={mediaId}
+            menu={
+                canOrderParts &&
+                spots.length > 1 && (
+                    <MoveMenu
+                        label={spot.label}
+                        index={index}
+                        count={spots.length}
+                        onMove={(to) => orderParts(place, keys, index, to)}
+                    />
+                )
+            }
+        />
+    ));
+}
+
 /**
  * The parts plugins draw in one spot of the screen that is open (issue 1362),
  * each in a frame of Teme's. The server sends the parts with the screen; a
@@ -118,14 +230,12 @@ export function PluginSpots<Props extends object>({
 }) {
     const spots = usePage().props.pluginSpots?.[at] ?? [];
 
-    return spots
-        .filter((spot) => spot.at === position)
-        .map((spot) => (
-            <SpotPanel
-                key={`${spot.code}:${spot.id}`}
-                spot={spot}
-                given={given}
-                mediaId={mediaId}
-            />
-        ));
+    return (
+        <SpotPanels
+            place={`${at}.${position}`}
+            spots={spots.filter((spot) => spot.at === position)}
+            given={given}
+            mediaId={mediaId}
+        />
+    );
 }
