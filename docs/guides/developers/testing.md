@@ -119,6 +119,10 @@ vendor/bin/phpstan analyse -c phpstan-plugins.neon --no-progress
 
 `composer check:plugins` runs both. On GitHub, the plugins workflow runs them only when a plugin, the contracts or the core code the plugin sockets stand on changes, and only when some plugin has a `tests` folder. Teme's own suite and `composer check` never run them.
 
+### Your own plugin's style and analysis
+
+Teme formats PHP with Pint and analyses it with PHPStan. To hold your plugin to the same rules, copy [`pint.json`](https://github.com/temecms/teme/blob/main/pint.json) into it and run `vendor/bin/pint`. [`phpstan-plugins.neon`](https://github.com/temecms/teme/blob/main/phpstan-plugins.neon) is what Teme's first-party plugins are analysed with; its paths and its second include belong to this repository, so take the level and the Larastan include from it and name your own `src`.
+
 ## Themes
 
 `theme()` takes the folder that holds `teme-theme.json`, or the code of a theme Teme already knows. Check it, activate it, publish an item and `fetch()` the front page and the item's address to see your templates draw them.

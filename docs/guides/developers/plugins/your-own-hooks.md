@@ -16,6 +16,8 @@ The contracts are in `teme/contracts` from Teme 1.0.0.
 
 A hook is a small class in your plugin's own namespace that implements one verb: `Notification` to tell listeners something happened, `Transform` to let them change a value, or `Collect` to gather items from each. Mark it with the `HookContract` attribute, as Teme's own hooks are; name a capability there when only plugins granted it may listen. Its properties are plain values.
 
+A `Transform` says what it hands on in `valueType()`, and a `Collect` what it gathers in `itemType()`. Both are static methods, since Teme reads them from the class before any hook is made: `public static function itemType(): string { return 'string'; }`.
+
 List each one in the manifest under `contributes.hooks`, at most ten, each with a `name`, the `class` and a one-line `description`. The name starts with a capital letter and has only letters, three to 48 of them, such as PromptModules. Teme refuses to start a plugin whose declared class is outside its namespace, isn't one of the three verbs, or needs a capability the plugin itself doesn't ask for, and shows why on the Plugins page.
 
 Other plugins know each hook by its full name, your plugin's `code`, a colon and the name, such as `shop:OrderPlaced`.

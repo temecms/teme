@@ -148,7 +148,7 @@ final class ContentTypeRegistry
      * Whether the type is registered and not public, so its items have no
      * page readers may open. A type nobody registered isn't judged here.
      *
-     * @since next
+     * @since 3.3.5
      */
     public function hides(string $key): bool
     {
