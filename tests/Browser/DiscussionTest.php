@@ -35,16 +35,16 @@ beforeEach(function (): void {
     $this->actingAs($this->editor)->get(route('content.edit', ['content' => $this->harbour->id]))->assertOk();
 });
 
-it('sets Discussion from the editor\'s Publish section at once, and keeps it after a reload (I-687)', function (): void {
-    cmSignIn($this->editor)
-        ->navigate("/admin/content/{$this->harbour->id}/edit")
+it('sets Discussion from the editor\'s side panel at once, and keeps it after a reload (I-687)', function (): void {
+    $edit = "/admin/content/{$this->harbour->id}/edit";
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $edit))
         ->assertSeeIn('#editor-discussion', 'Open')
         ->click('#editor-discussion')
         ->click('[role="option"] >> text="Closed"')
         ->assertSeeIn('#editor-discussion', 'Closed')
         // The save is its own request; let it land before reading the page again.
-        ->waitForEvent('networkidle')
-        ->navigate("/admin/content/{$this->harbour->id}/edit")
+        ->waitForEvent('networkidle');
+    cmEditorSettled(cmNavigate($page, $edit))
         ->assertSeeIn('#editor-discussion', 'Closed');
 
     expect(($this->discussionOf)($this->harbour))->toBe(Discussion::Closed);

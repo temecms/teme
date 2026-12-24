@@ -74,7 +74,7 @@ To take a link off, open it again and choose **Remove link**.
 
 ## To add an image
 
-Insert an **Image** card, then choose one from the library, or upload a file. You can also paste or drop an image into the text.
+Paste a picture into the text, such as a screenshot, or drop one from your computer where you want it. It goes into the article and into **Media**; then describe it for readers who can't see it. If Teme has the same file already, it uses that one. You can also insert an **Image** card and choose a picture from the library.
 
 Fill in these on the card:
 
@@ -120,7 +120,7 @@ If you are offline, keep the tab open. Your changes are saved when the connectio
 
 The editor has a side panel for the item's settings, named after the kind of item, such as **Post settings**. The last button in the editor's bar hides it to give the text more room, and shows it again.
 
-At the top of the panel are **Preview**, **Save draft** and **Publish**. Under them come the item's settings, then sections you can fold: the categories and tags, **Outline** (the headings; choose one to go to it), and **Checks**. Each section's header says what it holds, such as "6 headings" or "1 to look at".
+At the top of the panel are **Preview**, **Publish…** and **Save draft**. Under them are when the item goes live, its address, who may read it, its comments and its author, then the categories and the tags. The rest is folded until you open it: **Checks**, **Outline** (the headings; choose one to go to it) and **More settings**, which has the template, the history and moving the item to the trash. Each section's header says what it holds, such as "6 headings" or "1 to look at".
 
 In the editor's bar you also find:
 

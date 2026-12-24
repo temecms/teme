@@ -30,7 +30,7 @@ beforeEach(function (): void {
     $this->actingAs($this->editor)->get(route('content.edit', ['content' => $this->harbour->id]))->assertOk();
 });
 
-it('makes a post private from the Publish panel at once, says what that means, and keeps it after a reload (I-1700)', function (string $scheme): void {
+it('makes a post private from the side panel at once, says what that means, and keeps it after a reload (I-1700)', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     // In one attempt each: navigate()'s one-second attempts, on a slow page, leave a timed-out answer that a
     // later call reads as its own, "Timeout 1000ms exceeded" (issue 415).

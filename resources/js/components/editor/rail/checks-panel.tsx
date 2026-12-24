@@ -116,6 +116,7 @@ export function ChecksPanel({
             title={__('Checks')}
             triggerId="rail-checks-trigger"
             testId="rail-checks-section"
+            defaultOpen={false}
             summary={
                 failing === 0
                     ? __('All clear')

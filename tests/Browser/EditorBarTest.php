@@ -83,7 +83,7 @@ it('shows the item\'s state as a chip beside the way back, and says a live item 
     ($this->chipIs)($page, 'Status: Published, with unpublished changes');
     ($this->settled)($page);
 
-    $page->click('[aria-label="Post settings"] button:text-is("Update")');
+    $page->click('[aria-label="Post settings"] button:text-is("Update the live post")');
 
     ($this->textShown)($page, 'Updated.');
     ($this->chipIs)($page, 'Status: Published');
@@ -150,6 +150,9 @@ it('schedules a draft at a set time on the site\'s clock, confirmed first, and s
 
     $page->click('[role="dialog"] button:text-is("Schedule")');
 
+    // What comes next, on a card of its own; sharing waits until it is live (issue 1377).
+    ($this->textShown)($page, 'Your post is scheduled', '[data-test="live-card"]');
+    $page->assertDontSeeIn('[data-test="live-card"]', 'Share it')->click('[data-test="live-card"] button:text-is("Keep editing")');
     ($this->dialogGone)($page);
     ($this->textShown)($page, 'Scheduled for', '[data-test="publish-when"]');
     ($this->chipIs)($page, 'Status: Scheduled');

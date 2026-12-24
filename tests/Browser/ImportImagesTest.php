@@ -138,12 +138,56 @@ it('passes axe with pasted images waiting, in the light and dark schemes, every 
     'dark' => ['dark'],
 ]);
 
-it('says how many images were not pasted when a picture comes from the clipboard as a file, and pastes nothing (issue 8)', function (): void {
+it('uploads pasted pictures into the library and the article where the cursor is, and Undo takes them out (issue 1370)', function (): void {
     $page = cmSignIn($this->editor)->navigate($this->edit)->assertPresent('.teme-prose');
 
-    $page->script('(() => { const body = document.querySelector(".teme-prose"); body.focus(); const data = new DataTransfer(); data.items.add(new File(["x"], "screenshot.png", { type: "image/png" })); data.items.add(new File(["y"], "second.png", { type: "image/png" })); body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })); return true; })()');
+    $page->script("async () => { const file = async (name, colour) => { const canvas = document.createElement('canvas'); canvas.width = 400; canvas.height = 300; const pen = canvas.getContext('2d'); pen.fillStyle = colour; pen.fillRect(0, 0, 400, 300); return new File([await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))], name, { type: 'image/png' }); }; window.pictureFile = file; const body = document.querySelector('.teme-prose'); body.focus(); const data = new DataTransfer(); data.items.add(await file('image.png', 'teal')); data.items.add(await file('harbour.png', 'orange')); body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); return true; }");
 
-    cmWaitUntil($page, "(document.querySelector('[data-test=\"flash-toast\"]')?.innerText ?? '').includes('2 images weren’t pasted')");
+    cmWaitUntil($page, "document.querySelectorAll('.teme-prose figure img').length === 2 && document.querySelector('[data-arriving-picture]') === null");
+    ($this->settled)($page);
 
-    $page->assertScript("document.querySelector('.teme-prose').querySelector('img, [data-pasted-image]') === null");
+    $media = DB::table('media')->orderBy('id')->get();
+    $kept = collect(($this->saved)()['content'])->where('type', 'image')->pluck('attrs.mediaId');
+
+    expect($media)->toHaveCount(2)
+        ->and($media->pluck('original_filename')->sort()->values()->all())->toBe(['harbour.png', 'pasted-'.gmdate('Y-m-d').'.png'])
+        ->and($media->pluck('uploaded_for')->unique()->all())->toBe([(string) $this->draft->id])
+        ->and($kept->sort()->values()->all())->toBe($media->pluck('id')->sort()->values()->all());
+
+    $page->script("document.querySelector('.teme-prose').focus()");
+    $page->keys('.teme-prose', 'ControlOrMeta+z');
+    $page->keys('.teme-prose', 'ControlOrMeta+z');
+    cmWaitUntil($page, "document.querySelector('.teme-prose figure img') === null && document.querySelector('[data-arriving-picture]') === null");
+});
+
+it('takes a picture dropped on the article, once however often, and refuses any other file (issue 1370)', function (): void {
+    $page = cmSignIn($this->editor)->navigate($this->edit)->assertPresent('.teme-prose');
+    $drop = fn (string $file): string => "async () => { const body = document.querySelector('.teme-prose'); const box = body.getBoundingClientRect(); const data = new DataTransfer(); data.items.add({$file}); const event = new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true, clientX: box.left + 60, clientY: box.top + 24 }); body.dispatchEvent(event); return event.defaultPrevented; }";
+    $picture = "await (async () => { const canvas = document.createElement('canvas'); canvas.width = 400; canvas.height = 300; canvas.getContext('2d').fillRect(0, 0, 400, 300); return new File([await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))], 'ferry.png', { type: 'image/png' }); })()";
+
+    expect($page->script($drop($picture)))->toBeTrue();
+    cmWaitUntil($page, "document.querySelectorAll('.teme-prose figure img').length === 1");
+
+    // The same file again is the library's own copy, used again.
+    $page->script($drop($picture));
+    cmWaitUntil($page, "document.querySelectorAll('.teme-prose figure img').length === 2");
+    expect(DB::table('media')->count())->toBe(1);
+
+    expect($page->script($drop("new File(['notes'], 'notes.txt', { type: 'text/plain' })")))->toBeTrue();
+    $page->assertSee('Only pictures can be dropped here.');
+    cmNoAccessibilityIssues($page, 3);
+});
+
+it('says why a pasted picture didn’t go in, and tries again', function (): void {
+    $page = cmSignIn($this->editor)->navigate($this->edit)->assertPresent('.teme-prose');
+
+    $page->script("(() => { const body = document.querySelector('.teme-prose'); body.focus(); const data = new DataTransfer(); data.items.add(new File(['x'], 'broken.png', { type: 'image/png' })); body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); return true; })()");
+    cmWaitUntil($page, "document.querySelector('[data-arriving-picture] [role=\"alert\"]') !== null");
+    $page->click('[data-arriving-picture] button:has-text("Try again")');
+    cmWaitUntil($page, "document.querySelector('[data-arriving-picture] [role=\"alert\"]') !== null");
+    $page->assertNotPresent('[data-test="pasted-images"]')
+        ->click('[data-arriving-picture] button:has-text("Remove")');
+    cmWaitUntil($page, "document.querySelector('[data-arriving-picture]') === null");
+
+    expect(DB::table('media')->count())->toBe(0);
 });

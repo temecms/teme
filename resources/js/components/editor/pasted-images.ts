@@ -18,6 +18,8 @@ export type PastedImageAttrs = {
     caption: string | null;
     state: PastedImageState;
     message: string | null;
+    /** Its key among the files being uploaded (arriving-pictures.ts), for a picture that came as a file; null for one at an address. */
+    upload?: string | null;
 };
 
 /** The longest alt text and caption an Image card keeps, as the server's ImageCard rules say. */
@@ -185,6 +187,7 @@ export const PastedImage = Node.create({
         caption: { default: null, ...OWN },
         state: { default: 'waiting', ...OWN },
         message: { default: null, ...OWN },
+        upload: { default: null, ...OWN },
     }),
 
     parseHTML: () => [

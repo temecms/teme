@@ -1,9 +1,10 @@
-import { Head, http, usePage } from '@inertiajs/react';
+import { Head, http, router, usePage } from '@inertiajs/react';
 import type { Editor as TiptapEditor } from '@tiptap/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
+import ContentActionController from '@/actions/App/Http/Admin/Contents/ContentActionController';
 import ContentEditorController from '@/actions/App/Http/Admin/Contents/ContentEditorController';
 import { CardEnvironmentContext } from '@/components/editor/cards/card-environment';
 import type { CardEnvironment } from '@/components/editor/cards/card-environment';
@@ -60,6 +61,8 @@ import { HistoryPanel } from '@/components/editor/rail/history-panel';
 import { MetadataProposal } from '@/components/editor/rail/metadata-proposal';
 import { PluginSideSection } from '@/components/editor/rail/plugin-side-section';
 import { PrimaryCategory } from '@/components/editor/rail/primary-category';
+import { LiveCard } from '@/components/editor/live-card';
+import type { LiveCardReason } from '@/components/editor/live-card';
 import { addressOf } from '@/components/editor/rail/publish-panel';
 import { SearchPanel } from '@/components/editor/rail/search-panel';
 import type { ChosenTerm } from '@/components/editor/rail/taxonomy-panel';
@@ -93,6 +96,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { showToast } from '@/components/flash-toast';
 import { __ } from '@/lib/i18n';
+import { largest, variant } from '@/lib/media-urls';
+import { formatInZone } from '@/lib/zoned-time';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
     index as contentIndex,
@@ -732,6 +737,9 @@ export default function ContentEdit(page: ContentEditPage) {
     // Publishing saves first, then publishes the revision that save returned;
     // PublishRevision itself never saves. A pending address travels here so
     // Update applies it with the publish (and its redirect), never earlier.
+    const [liveCard, setLiveCard] = useState<LiveCardReason | null>(null);
+    const [liveWarnings, setLiveWarnings] = useState<string[]>([]);
+
     const publishRevision = async (revisionId: string) => {
         const data: Record<string, string> = { revision_id: revisionId };
 
@@ -759,26 +767,36 @@ export default function ContentEdit(page: ContentEditPage) {
         setSchedule(null);
         const warnings = (answer.body.warnings as string[] | undefined) ?? [];
         const wasLive = status === 'published';
-        const published = wasLive ? __('Updated.') : __('Published.');
-        const live = addressOf(
-            page.siteUrl,
-            addressPattern,
-            typeof answer.body.slug === 'string' ? answer.body.slug : slug,
-        );
+        // A region has no page of its own to look at or share.
+        const hasPage = themeRegion === null;
+        const said = wasLive
+            ? [__('Updated. Readers see your changes now.'), ...warnings]
+            : hasPage
+              ? []
+              : [__('Published.'), ...warnings];
 
-        // The result is a toast with the way to see it; the images without alt
-        // text are the Checks list's to say, never part of this message. A
-        // plugin's warning goes through with the save, so each sentence is shown on its own line beside it.
-        showToast({
-            type: 'success',
-            message: [published, ...warnings].join('\n'),
-            action: {
-                label: __('View :type', {
-                    type: (type?.singular ?? __('Item')).toLowerCase(),
-                }),
-                href: live,
-            },
-        });
+        // An update is a toast, with the way to see or share it; the images
+        // without alt text are the Checks list's to say, never part of this. A
+        // plugin's warning goes through with the save, each on its own line.
+        if (said.length > 0) {
+            showToast({
+                type: 'success',
+                message: said.join('\n'),
+                action:
+                    wasLive && hasPage
+                        ? {
+                              label: __('View or share'),
+                              onClick: () => setLiveCard('asked'),
+                          }
+                        : undefined,
+            });
+        }
+
+        // The first time, what to do next has a card of its own (issue 1377).
+        if (!wasLive && hasPage) {
+            setLiveWarnings(warnings);
+            setLiveCard('published');
+        }
     };
 
     const scheduleRevision = async (
@@ -786,11 +804,15 @@ export default function ContentEdit(page: ContentEditPage) {
         runAt: string,
         action: 'publish' | 'update',
     ) => {
-        await decide(
+        const answer = await decide(
             ScheduleController.store(session.id),
             { revision_id: revisionId, action, run_at: runAt },
             'Not scheduled',
         );
+
+        if (answer !== null && action === 'publish' && themeRegion === null) {
+            setLiveCard('scheduled');
+        }
     };
 
     const submitRevision = async (revisionId: string) => {
@@ -854,6 +876,34 @@ export default function ContentEdit(page: ContentEditPage) {
                 { review_id: reviewId(), note },
                 'Not returned',
             ),
+        // Saved first, so what was typed stays with the draft it becomes.
+        unpublish: () =>
+            void checkpointThen(async () => {
+                if (type === undefined) {
+                    return;
+                }
+
+                router.post(
+                    ContentActionController.action.url({
+                        type: type.segment,
+                        content: session.id,
+                        action: 'unpublish',
+                    }),
+                    {},
+                    {
+                        preserveState: true,
+                        preserveScroll: true,
+                        onStart: () => setBusy(true),
+                        onFinish: () => setBusy(false),
+                        onSuccess: () => {
+                            openedSavedAt.current = latestSavedAt.current;
+                            setStatus('draft');
+                            setUnpublished(false);
+                            setSchedule(null);
+                        },
+                    },
+                );
+            }),
     };
 
     // Cancel publishes nothing; the revision saved before it opened stays, as any save does.
@@ -1514,6 +1564,18 @@ export default function ContentEdit(page: ContentEditPage) {
     usePaletteCommands(paletteCommands);
 
     const address = addressOf(page.siteUrl, addressPattern, slug);
+    const featuredId = (
+        featured === undefined
+            ? null
+            : (values[featured.key] as { id?: string } | null | undefined)
+    )?.id;
+    const featuredItem = featuredId ? media[featuredId] : undefined;
+    const featuredPicture =
+        featuredItem === undefined
+            ? null
+            : (variant(featuredItem.variants, 'w320') ??
+              largest(featuredItem.variants) ??
+              null);
     const railTitle =
         themeRegion !== null
             ? __('Region settings')
@@ -1655,6 +1717,9 @@ export default function ContentEdit(page: ContentEditPage) {
                                 onPreview={
                                     themeRegion === null ? openPreview : null
                                 }
+                                unpublished={unpublished}
+                                liveAddress={address}
+                                onShowLive={() => setLiveCard('asked')}
                                 actions={actions}
                                 busy={busy}
                                 schedule={schedule}
@@ -1938,6 +2003,27 @@ export default function ContentEdit(page: ContentEditPage) {
                     busy={busy}
                     onConfirm={confirm}
                     onCancel={() => setConfirming(null)}
+                />
+                <LiveCard
+                    reason={liveCard}
+                    onClose={() => setLiveCard(null)}
+                    title={title.trim() || __('Untitled')}
+                    noun={noun}
+                    address={address}
+                    picture={featuredPicture}
+                    goesLive={
+                        schedule === null
+                            ? null
+                            : formatInZone(schedule.runAt, page.siteTimezone)
+                    }
+                    shareable={visibility === 'public'}
+                    listHref={
+                        type === undefined
+                            ? null
+                            : contentIndex({ type: type.segment }).url
+                    }
+                    listLabel={type?.plural ?? __('the list')}
+                    warnings={liveCard === 'published' ? liveWarnings : []}
                 />
                 <StaleDialog
                     stale={saving.stale}

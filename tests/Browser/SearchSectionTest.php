@@ -93,8 +93,9 @@ it('shows the search result and the social card as the SEO fields are typed, wit
     $page->type('#editor-seo-title', $long)
         ->assertSeeIn('#editor-seo-title-count', '105 characters · may be cut off')
         ->click('[data-test="search-checks-toggle"]')
-        ->assertSeeIn('[data-test="search-checks"]', 'Title in results warning Too long: about')
-        ->assertSeeIn('[data-test="rail-search-note"]', 'Search and social:');
+        ->assertSeeIn('[data-test="search-checks"]', 'Title in results warning Too long: about');
+    // Checks starts folded in the side panel (issue 1377).
+    cmRailOpen($page, 'rail-checks-section')->assertSeeIn('[data-test="rail-search-note"]', 'Search and social:');
 
     ($this->settled)($page);
 
@@ -116,8 +117,8 @@ it('hides the item and names another item as its original, both in Advanced and 
     $page->assertSeeIn('[data-test="serp-note"]', 'Search engines are asked to list “Ferry fares” instead.');
     ($this->tab)($page, 'Advanced');
     $page->click('#editor-seo-noindex')
-        ->assertSeeIn('#editor-canonical-hint', 'While it’s hidden from search engines, it has no canonical link.')
-        ->assertSeeIn('[data-test="rail-search-note"]', 'things to check')
+        ->assertSeeIn('#editor-canonical-hint', 'While it’s hidden from search engines, it has no canonical link.');
+    cmRailOpen($page, 'rail-checks-section')->assertSeeIn('[data-test="rail-search-note"]', 'things to check')
         ->assertSeeIn('[data-test="advanced-summary"]', 'Hidden from search engines · Canonical: another item');
     ($this->tab)($page, 'Search');
     $page->assertSeeIn('[data-test="serp-note"]', 'Hidden from search engines, so it won’t appear in results.')
@@ -376,6 +377,7 @@ it('goes from the side panel’s Checks to Search and social under a long post: 
     docSave($this->harbour, $this->editor, docWith(...array_map(fn (int $paragraph): array => docText(trim(str_repeat('harbour tide ', 25))), range(1, 60))));
 
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1440, 900)->navigate($this->edit));
+    cmRailOpen($page, 'rail-checks-section');
     ($this->shows)($page, '[data-test="rail-search-note"]', 'Search and social:');
 
     $page->click('[data-test="rail-search-note"]');
@@ -404,13 +406,13 @@ it('closes the side panel’s sheet on a phone before going to Search and social
     $page->click('[data-test="rail-toggle"]');
     cmWaitUntil($page, "(() => { const parts = [...document.querySelectorAll('[data-slot=\"sheet-content\"], [data-slot=\"sheet-overlay\"]')]; return parts.length > 0 && parts.flatMap((element) => element.getAnimations()).every((animation) => animation.playState !== 'running'); })()");
 
-    $page->click('[data-test="rail-search-note"]');
+    cmRailOpen($page, 'rail-checks-section')->click('[data-test="rail-search-note"]');
     cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]') === null");
     cmWaitUntil($page, "document.activeElement?.id === 'editor-search-label' && document.getElementById('editor-search-fields')?.hidden === false");
 });
 
 it('keeps the side panel\'s Checks to the writing, counting Search and social\'s, and puts the cursor on what a writing check names (I-880)', function (): void {
-    $page = cmEditorSettled(cmSignIn($this->editor)->navigate($this->edit));
+    $page = cmRailOpen(cmEditorSettled(cmSignIn($this->editor)->navigate($this->edit)), 'rail-checks-section');
 
     // The draft has no excerpt, so the excerpt check warns, and its Show leads to the excerpt.
     $page->assertScript("[...document.querySelectorAll('[data-test=\"rail-checks\"] > li')].map((check) => check.dataset.test.replace('rail-check-', '')).join('|')", 'title|excerpt|featured|alt|headings')

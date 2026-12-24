@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.0] — 2026-12-24
+
+The editor says what your readers will see, takes a picture you paste, and tells you what to do once an article is live. Plugin kit 1.36.0.
+
+### Added
+
+- **Paste a picture into an article, or drop one on it.** It goes in where you put it, and into Media. A picture Teme has already is used again (#1370).
+- **After publishing, a card shows the live article** with its picture and address: view it, copy its link, or share it on WhatsApp, Facebook, X or LinkedIn (#1377).
+- **Take an article off the site** from the editor, under More settings (#1377).
+
+### Changed
+
+- **On a live article the buttons say what readers see:** Update the live post, or Save, not live yet. A line above says whether there are changes readers can't see (#1377).
+- **The side panel starts calm.** When, address, visibility, comments, author, categories and tags are in view; checks and outline are folded, and the template, history and trash are under More settings (#1377).
+
+### Fixed
+
+- **Updates, Page cache and a plugin's record pages** showed their name twice (#1425).
+- **The screen shown while Teme updates** had a scroll bar with nothing to scroll (#1424).
+- **A file dropped beside the article** opened in place of the admin (#1370).
+
 ## [3.2.0] — 2026-12-24
 
 The lists of posts and pages, redrawn: they always fit the window, remember how you left them, and let you edit everything that matches at once. Plugin kit 1.36.0.

@@ -177,6 +177,23 @@ export function ProseEditor({
         return () => onEditor(null);
     }, [editor, onEditor]);
 
+    // A file dropped beside the article would open in place of the admin, and take what isn't saved with it (issue 1370).
+    useEffect(() => {
+        const refuse = (event: DragEvent) => {
+            if (event.dataTransfer?.types.includes('Files')) {
+                event.preventDefault();
+            }
+        };
+
+        window.addEventListener('dragover', refuse);
+        window.addEventListener('drop', refuse);
+
+        return () => {
+            window.removeEventListener('dragover', refuse);
+            window.removeEventListener('drop', refuse);
+        };
+    }, []);
+
     const context = useMemo<EditorContext | null>(
         () =>
             editor === null

@@ -6,6 +6,7 @@ import {
     ArrowLeft,
     CalendarClock,
     ChevronDown,
+    CircleCheck,
     Eye,
     Send,
     Trash2,
@@ -24,6 +25,7 @@ import {
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import ContentActionController from '@/actions/App/Http/Admin/Contents/ContentActionController';
+import { ConfirmAction } from '@/components/confirm-action';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -43,7 +45,6 @@ import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { __ } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { nextWholeHour } from '@/lib/zoned-time';
 import { compare } from '@/routes/content';
 import type {
@@ -62,6 +63,7 @@ import type { PluginCheckGroup, PluginCheckResult } from '@/types/editor';
 import { ChecksPanel, RegionChecksPanel } from './rail/checks-panel';
 import { OutlineSection } from './rail/document-panel';
 import { RegionFactsSection, RegionHistory } from './rail/region-facts';
+import { RailSection } from './rail/rail-section';
 import { PublishPanel } from './rail/publish-panel';
 import type { Visibility, VisibilityRefusal } from './rail/publish-panel';
 import { TaxonomyPanel } from './rail/taxonomy-panel';
@@ -85,6 +87,8 @@ export type PublishingActions = {
     /** Publishes the submitted version now, or at `runAt` (I-437). */
     approve: (runAt?: string) => void;
     sendBack: (note: string) => void;
+    /** Takes a live item off the site, a draft again. */
+    unpublish: () => void;
 };
 
 export type RailContext = {
@@ -240,6 +244,10 @@ function ActionBar({
     when,
     onWhenChange,
     region = false,
+    noun,
+    unpublished,
+    liveAddress,
+    onShowLive,
 }: {
     session: EditorSession;
     status: string;
@@ -258,6 +266,14 @@ function ActionBar({
     onWhenChange: (next: WhenChoice) => void;
     /** A theme region: Save draft and its one decision, with no more choices. */
     region?: boolean;
+    /** The type's singular in lower case. */
+    noun: string;
+    /** Whether a live item has changes readers don't see yet. */
+    unpublished: boolean;
+    /** A live item's address on the site. */
+    liveAddress: string;
+    /** Shows a live item's card: view it, copy its link, share it. */
+    onShowLive: () => void;
 }) {
     const split = session.can.publish && !region;
     const [returning, setReturning] = useState(false);
@@ -309,9 +325,19 @@ function ActionBar({
                 : waiting
                   ? null
                   : {
-                        label: live ? __('Update') : __('Publish'),
+                        label: region
+                            ? live
+                                ? __('Update')
+                                : __('Publish')
+                            : live
+                              ? __('Update the live :noun', { noun })
+                              : __('Publish…'),
                         run: actions.publish,
                     };
+
+    // Live, nothing waiting and nothing being chosen: there is nothing to save or update, only to look at.
+    const settled =
+        live && !region && !unpublished && pending === null && !when.later;
 
     const reviewButtons = (
         <>
@@ -357,7 +383,7 @@ function ActionBar({
             data-slot="action-bar"
             className="bg-chrome sticky top-0 z-(--z-sticky) grid gap-2 p-4"
         >
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1">
                 {onPreview !== null && (
                     <Button
                         type="button"
@@ -374,91 +400,134 @@ function ActionBar({
                         </span>
                     </Button>
                 )}
+                {split && decision !== null && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={disabled}
+                                aria-label={__('More publishing choices')}
+                            >
+                                {__('More')}
+                                <ChevronDown />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem
+                                onSelect={() => {
+                                    onWhenChange({
+                                        ...when,
+                                        later: false,
+                                        error: null,
+                                    });
+                                    actions.publish();
+                                }}
+                            >
+                                <Send aria-hidden />
+                                {live ? __('Update now') : __('Publish now')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onSelect={() => {
+                                    onWhenChange({
+                                        ...when,
+                                        later: true,
+                                        error: null,
+                                    });
+                                    requestAnimationFrame(() =>
+                                        document
+                                            .getElementById('editor-when-at')
+                                            ?.focus(),
+                                    );
+                                }}
+                            >
+                                <CalendarClock aria-hidden />
+                                {live
+                                    ? __('Schedule the update…')
+                                    : __('Schedule…')}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </div>
+
+            {live && !region && pending === null && (
+                <p
+                    role="status"
+                    data-test="readers-see"
+                    className="text-small text-ink-2 flex items-center gap-2"
+                >
+                    {unpublished ? (
+                        __('You have changes readers can’t see yet.')
+                    ) : (
+                        <>
+                            <CircleCheck
+                                aria-hidden="true"
+                                className="text-ok size-4 shrink-0"
+                            />
+                            {__('Live, and up to date.')}
+                        </>
+                    )}
+                </p>
+            )}
+
+            {pending !== null && canPublish && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {reviewButtons}
+                </div>
+            )}
+            {pending === null && decision !== null && !settled && (
+                <div className="grid" data-test="editor-decision">
+                    <Button
+                        type="button"
+                        variant="primary"
+                        disabled={disabled}
+                        onClick={decision.run}
+                    >
+                        {decision.label}
+                    </Button>
+                </div>
+            )}
+            {/* Two buttons, as before an update: the panel under them must not move when it lands. */}
+            {settled ? (
+                <>
+                    <Button asChild variant="neutral">
+                        <a
+                            href={liveAddress}
+                            target="_blank"
+                            rel="noreferrer"
+                            data-test="editor-view-live"
+                        >
+                            <Eye aria-hidden="true" />
+                            {__('View it')}
+                            <span className="sr-only">
+                                {__(', opens in a new tab')}
+                            </span>
+                        </a>
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="neutral"
+                        data-test="editor-live-card"
+                        onClick={onShowLive}
+                    >
+                        {__('Copy its link or share it')}
+                    </Button>
+                </>
+            ) : (
                 <Button
                     type="button"
                     variant="neutral"
-                    size="sm"
                     data-test="editor-save"
                     disabled={saveDisabled}
                     onClick={onSave}
                 >
-                    {live && !region ? __('Save') : __('Save draft')}
+                    {live && !region
+                        ? __('Save, not live yet')
+                        : __('Save draft')}
                 </Button>
-                <span className="flex-1" />
-                {pending !== null
-                    ? canPublish && reviewButtons
-                    : decision !== null && (
-                          <div className="flex" data-test="editor-decision">
-                              <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled={disabled}
-                                  onClick={decision.run}
-                                  className={cn(
-                                      split && 'rounded-xs rounded-s-md',
-                                  )}
-                              >
-                                  {decision.label}
-                              </Button>
-                              {split && (
-                                  <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                          <Button
-                                              type="button"
-                                              size="icon-sm"
-                                              disabled={disabled}
-                                              aria-label={__(
-                                                  'More publishing choices',
-                                              )}
-                                              title={__('More choices')}
-                                              className="ms-px rounded-xs rounded-e-md"
-                                          >
-                                              <ChevronDown />
-                                          </Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent align="end">
-                                          <DropdownMenuItem
-                                              onSelect={() => {
-                                                  onWhenChange({
-                                                      ...when,
-                                                      later: false,
-                                                      error: null,
-                                                  });
-                                                  actions.publish();
-                                              }}
-                                          >
-                                              <Send aria-hidden />
-                                              {live
-                                                  ? __('Update now')
-                                                  : __('Publish now')}
-                                          </DropdownMenuItem>
-                                          <DropdownMenuItem
-                                              onSelect={() => {
-                                                  onWhenChange({
-                                                      ...when,
-                                                      later: true,
-                                                      error: null,
-                                                  });
-                                                  requestAnimationFrame(() =>
-                                                      document
-                                                          .getElementById(
-                                                              'editor-when-at',
-                                                          )
-                                                          ?.focus(),
-                                                  );
-                                              }}
-                                          >
-                                              <CalendarClock aria-hidden />
-                                              {live
-                                                  ? __('Schedule the update…')
-                                                  : __('Schedule…')}
-                                          </DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                  </DropdownMenu>
-                              )}
-                          </div>
-                      )}
-            </div>
+            )}
 
             {pending !== null && (
                 <div className="text-caption grid gap-1">
@@ -774,6 +843,9 @@ export function EditorRail({
     saveDisabled,
     onSave,
     onPreview,
+    unpublished,
+    liveAddress,
+    onShowLive,
     actions,
     busy,
     schedule,
@@ -829,6 +901,12 @@ export function EditorRail({
     onSave: () => void;
     /** Saves, then opens the latest saved version in its own tab; null for a theme region, which has no page. */
     onPreview: (() => void) | null;
+    /** Whether a live item has changes readers don't see yet. */
+    unpublished: boolean;
+    /** A live item's address on the site. */
+    liveAddress: string;
+    /** Shows a live item's card: view it, copy its link, share it. */
+    onShowLive: () => void;
     actions: PublishingActions;
     busy: boolean;
     schedule: EditorSchedule | null;
@@ -901,6 +979,73 @@ export function EditorRail({
 
     useCardPane(editor, cards);
 
+    // When and where it goes live, who reads it and who wrote it, at the top; what is rarely changed, folded at the end (issue 1377).
+    const publishPart = (part: 'when' | 'more') => (
+        <PublishPanel
+            part={part}
+            status={status}
+            review={review}
+            publishedAt={publishedAt}
+            slug={slug}
+            savedSlug={savedSlug}
+            title={title}
+            addressPattern={addressPattern}
+            siteUrl={siteUrl}
+            templates={session.templates}
+            template={template}
+            onChangeTemplate={onChangeTemplate}
+            themeRegion={themeRegion}
+            author={author}
+            authors={authors}
+            onChangeAuthor={onChangeAuthor}
+            noun={noun}
+            revisionCount={session.revisionCount}
+            canEdit={session.can.edit}
+            onChangeSlug={onChangeSlug}
+            slugProblem={slugProblem}
+            onOpenHistory={onOpenHistory}
+            schedule={schedule}
+            siteTimezone={siteTimezone}
+            discussion={discussion}
+            canSetDiscussion={session.can.publish}
+            onChangeDiscussion={onChangeDiscussion}
+            visibility={visibility}
+            readerPassword={readerPassword}
+            passwordUnreadable={passwordUnreadable}
+            canSetVisibility={session.can.publish}
+            onChangeVisibility={onChangeVisibility}
+            canPublish={session.can.publish}
+            when={when}
+            onWhenChange={setWhen}
+            onCancelSchedule={actions.cancelSchedule}
+            busy={busy}
+            sticky={sticky}
+            onChangeSticky={onChangeSticky}
+        />
+    );
+
+    const trash = session.can.delete && typeSegment !== null && (
+        <div className="mt-auto px-4 pt-4 pb-6">
+            <Form
+                {...ContentActionController.action.form({
+                    type: typeSegment,
+                    content: session.id,
+                    action: 'trash',
+                })}
+            >
+                {({ errors }) => (
+                    <>
+                        <Button type="submit" variant="danger-quiet" size="sm">
+                            <Trash2 />
+                            {__('Move to trash')}
+                        </Button>
+                        <InputError message={errors.action} />
+                    </>
+                )}
+            </Form>
+        </div>
+    );
+
     if (pane !== null) {
         return (
             <PaneView
@@ -929,6 +1074,10 @@ export function EditorRail({
                 when={when}
                 onWhenChange={setWhen}
                 region={themeRegion}
+                noun={noun}
+                unpublished={unpublished}
+                liveAddress={liveAddress}
+                onShowLive={onShowLive}
             />
             {region !== null && regionFacts !== undefined ? (
                 <RegionFactsSection
@@ -937,46 +1086,7 @@ export function EditorRail({
                     facts={regionFacts}
                 />
             ) : (
-                <PublishPanel
-                    status={status}
-                    review={review}
-                    publishedAt={publishedAt}
-                    slug={slug}
-                    savedSlug={savedSlug}
-                    title={title}
-                    addressPattern={addressPattern}
-                    siteUrl={siteUrl}
-                    templates={session.templates}
-                    template={template}
-                    onChangeTemplate={onChangeTemplate}
-                    themeRegion={themeRegion}
-                    author={author}
-                    authors={authors}
-                    onChangeAuthor={onChangeAuthor}
-                    noun={noun}
-                    revisionCount={session.revisionCount}
-                    canEdit={session.can.edit}
-                    onChangeSlug={onChangeSlug}
-                    slugProblem={slugProblem}
-                    onOpenHistory={onOpenHistory}
-                    schedule={schedule}
-                    siteTimezone={siteTimezone}
-                    discussion={discussion}
-                    canSetDiscussion={session.can.publish}
-                    onChangeDiscussion={onChangeDiscussion}
-                    visibility={visibility}
-                    readerPassword={readerPassword}
-                    passwordUnreadable={passwordUnreadable}
-                    canSetVisibility={session.can.publish}
-                    onChangeVisibility={onChangeVisibility}
-                    canPublish={session.can.publish}
-                    when={when}
-                    onWhenChange={setWhen}
-                    onCancelSchedule={actions.cancelSchedule}
-                    busy={busy}
-                    sticky={sticky}
-                    onChangeSticky={onChangeSticky}
-                />
+                publishPart('when')
             )}
             <div className="grid gap-0.5">
                 <TranslationsSection
@@ -990,10 +1100,6 @@ export function EditorRail({
                     canAdd={session.can.manageTerms}
                     primaryCategory={primaryCategory}
                 />
-                {pluginSections}
-                {editor !== null && regionFacts === undefined && (
-                    <OutlineSection editor={editor} />
-                )}
                 {regionFacts ? (
                     <RegionChecksPanel facts={regionFacts} />
                 ) : (
@@ -1006,6 +1112,43 @@ export function EditorRail({
                         onGoToPlugin={onGoToPlugin}
                     />
                 )}
+                {editor !== null && regionFacts === undefined && (
+                    <OutlineSection editor={editor} />
+                )}
+                {pluginSections}
+                {regionFacts === undefined && (
+                    <RailSection
+                        title={__('More settings')}
+                        testId="rail-section-more"
+                        defaultOpen={false}
+                    >
+                        {publishPart('more')}
+                        {status === 'published' && session.can.publish && (
+                            <ConfirmAction
+                                title={__('Take this :noun off the site?', {
+                                    noun,
+                                })}
+                                description={__(
+                                    'It becomes a draft again. Its address stops working until you publish it.',
+                                )}
+                                confirmLabel={__('Take it off')}
+                                onConfirm={actions.unpublish}
+                            >
+                                <Button
+                                    type="button"
+                                    variant="neutral"
+                                    size="sm"
+                                    disabled={busy}
+                                    data-test="editor-unpublish"
+                                    className="justify-self-start"
+                                >
+                                    {__('Take it off the site')}
+                                </Button>
+                            </ConfirmAction>
+                        )}
+                        {trash}
+                    </RailSection>
+                )}
             </div>
             {regionFacts !== undefined && (
                 <RegionHistory
@@ -1013,31 +1156,7 @@ export function EditorRail({
                     onOpenHistory={onOpenHistory}
                 />
             )}
-            {session.can.delete && typeSegment !== null && (
-                <div className="mt-auto px-4 pt-4 pb-6">
-                    <Form
-                        {...ContentActionController.action.form({
-                            type: typeSegment,
-                            content: session.id,
-                            action: 'trash',
-                        })}
-                    >
-                        {({ errors }) => (
-                            <>
-                                <Button
-                                    type="submit"
-                                    variant="danger-quiet"
-                                    size="sm"
-                                >
-                                    <Trash2 />
-                                    {__('Move to trash')}
-                                </Button>
-                                <InputError message={errors.action} />
-                            </>
-                        )}
-                    </Form>
-                </div>
-            )}
+            {regionFacts !== undefined && trash}
         </div>
     );
 }

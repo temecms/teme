@@ -2996,6 +2996,17 @@ function cmEditorSettled(mixed $page): mixed
 }
 
 /**
+ * Opens one of the editor's folded side sections (issue 1377) by its
+ * data-test: `rail-section-more`, `rail-checks-section`, `rail-outline`.
+ */
+function cmRailOpen(mixed $page, string $section): mixed
+{
+    $page->click("[data-test=\"{$section}\"] h2 button");
+
+    return cmWaitUntil($page, "document.querySelector('[data-test=\"{$section}\"] h2 button')?.getAttribute('aria-expanded') === 'true'");
+}
+
+/**
  * Opens the editor's Search and social with its Edit button and waits until
  * its fields show (I-3124); the section starts closed on every visit. Call it
  * after cmEditorSettled(), so the click lands once.

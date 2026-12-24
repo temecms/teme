@@ -313,7 +313,6 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         <PluginAreaPage
             plugin={{ name: plugin.name, icon: plugin.icon }}
             title={heading}
-            showTitle
             areaLabel={area.label}
             navigation={area.navigation}
             pages={
