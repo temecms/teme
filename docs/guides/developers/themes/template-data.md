@@ -146,9 +146,23 @@ Every heading in `$page->bodyHtml` has an `id`: the heading's permanent node id 
 
 Block HTML is core's own, safe to print with `{!! !!}`.
 
+## A line under a title when nobody wrote an excerpt
+
+`$item->standfirst` is only ever an excerpt someone wrote. When it is `null`, `$item->opening()` gives the article's own first words, as plain text of about 200 characters that ends at a sentence where it can. It is `null` for a protected item and for one with no text.
+
+```blade
+@if ($line = $item->standfirst ?? $item->opening())
+    <p>{{ $line }}</p>
+@endif
+```
+
+Nobody wrote those words as a summary, so don't label them as one. A list that never asks reads nothing more.
+
 ## Which region a card is drawn in
 
-A view that draws a core card, such as your `views/cards/featured-posts.blade.php`, gets `$region`, the region's slug as a string, beside `$heading`, `$items` and `$images`, and `$regionInfo`, the region's `slug`, `theme`, `size`, `width` and `height`. A card drawn outside a region has an empty slug. Your own cards' views get the same `$regionInfo`; their `$region` stays the same object as before, which prints as the slug too.
+A view that draws a core card, such as your `views/cards/featured-posts.blade.php`, gets `$region`, the region's slug as a string, beside `$heading`, `$items`, `$images` and `$term`, and `$regionInfo`, the region's `slug`, `theme`, `size`, `width` and `height`. A card drawn outside a region has an empty slug. Your own cards' views get the same `$regionInfo`; their `$region` stays the same object as before, which prints as the slug too.
+
+`$term` is the one category or tag the list is filed under, as a `TermLink` with its `name`, `url` and `taxonomy`, or `null` when the card names none. Use it to link the heading, or an "All stories" link beside it, to that category.
 
 ```blade
 @php($tag = $region === 'sidebar' ? 'ol' : 'ul')

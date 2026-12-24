@@ -168,6 +168,18 @@ final readonly class ListingViews
     }
 
     /**
+     * A link to the term with this ID, or null when there is none.
+     *
+     * @since next
+     */
+    public function term(string $id): ?TermLink
+    {
+        $row = self::termsWithPaths()->where('terms.id', $id)->first(['terms.id', 'terms.name', 'terms.taxonomy', 'paths.path']);
+
+        return $row === null ? null : self::linkOf($row);
+    }
+
+    /**
      * A link to a term read with its address, its page tag recorded so the
      * page changes when the term does.
      */
@@ -381,6 +393,8 @@ final readonly class ListingViews
         // <x-teme::image> draws it from memory (issue 30).
         $images = array_keys($this->media->forIds([...$imageIds, ...$this->fieldViews->mediaIds($cards)]));
         $views = $this->fieldViews->forCards($cards);
+        $opening = app(OpeningWords::class);
+        $opening->listed(array_column($cards, 'id'));
         $items = [];
 
         foreach ($ids as $id) {
@@ -414,6 +428,7 @@ final readonly class ListingViews
                 // From the revision's stored word count, as the article's is; a protected item's length is no more shown than its words.
                 readingMinutes: $protected ? null : ReadingTime::minutes((int) $row->word_count),
                 tags: $tags[(string) $id] ?? [],
+                opening: $protected ? null : fn (): ?string => $opening->of((string) $id),
             );
         }
 

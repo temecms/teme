@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use Closure;
 use DateTimeImmutable;
 
 /**
@@ -35,6 +36,7 @@ final readonly class ListingItem
      * @param  string  $type  the item's content type key
      * @param  array<string, FieldView>  $fieldViews  its published fields as a template draws them, by handle; none for a protected item
      * @param  int|null  $readingMinutes  the minutes its body takes to read, the estimate its article gives; null for a protected item
+     * @param  Closure(): ?string|null  $opening  reads the item's opening words; null for a protected item
      * @param  list<TermLink>  $tags  the terms in the item's type's flat taxonomies, as its article's `$tags` are, in the item's order; none for none
      */
     public function __construct(
@@ -50,7 +52,22 @@ final readonly class ListingItem
         public array $fieldViews = [],
         public ?int $readingMinutes = null,
         public array $tags = [],
+        private ?Closure $opening = null,
     ) {}
+
+    /**
+     * The item's opening words, as plain text cut at the end of a sentence
+     * or at about 200 characters (issue 1406): for a list to show where
+     * `$standfirst` is null. Nobody wrote them as a summary, so say nothing
+     * that would call them one. Read when first asked for; null for a
+     * protected item, and for one with no text.
+     *
+     * @since next
+     */
+    public function opening(): ?string
+    {
+        return $this->opening === null ? null : ($this->opening)();
+    }
 
     /**
      * One of the item's fields by its handle, as a FieldView that prints as

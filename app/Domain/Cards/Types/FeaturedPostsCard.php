@@ -24,6 +24,7 @@ use App\Domain\Cards\DocumentSchema;
 use App\Domain\Cards\RegionCard;
 use App\Domain\Cards\RenderContext;
 use App\Domain\Regions\FeaturedPosts;
+use App\Domain\Site\ListingViews;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\Facades\View;
@@ -107,6 +108,8 @@ final class FeaturedPostsCard implements CardType, RegionCard
             'heading' => $heading === '' ? null : $heading,
             'items' => $items,
             'images' => (bool) ($attrs['images'] ?? true),
+            // The one category or tag a latest list is filed under, to link to it (issue 1403).
+            'term' => ($attrs['source'] ?? 'latest') === 'latest' && is_string($attrs['termId'] ?? null) && $attrs['termId'] !== '' ? app(ListingViews::class)->term($attrs['termId']) : null,
             'region' => $region->slug,
             'regionInfo' => $region,
         ])->render();
