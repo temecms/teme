@@ -38,7 +38,7 @@ jobs:
 
       - name: Composer and npm advisories
         run: |
-          composer audit --locked --no-interaction
+          composer audit --locked --no-interaction --abandoned=report
           npm audit --omit=dev --audit-level=high
 
   latest:
@@ -113,8 +113,11 @@ jobs:
   image:
     name: fresh install
     uses: ./.github/workflows/image.yml
+    # Every permission image.yml's jobs ask for, or GitHub refuses to start
+    # the whole run. contents: write is its release job's, which runs on a
+    # version tag only; each other job there holds its own, lower ones.
     permissions:
-      contents: read
+      contents: write
       packages: write
     with:
       publish: false

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Process;
+use Symfony\Component\Yaml\Yaml;
 use Tests\Fixtures\Deployment\ImageFiles;
 
 /*
@@ -19,6 +20,24 @@ it('runs by hand, from the nightly run, on version tags, and for a pull request 
         ->and($on['push'])->toBe(['tags' => ['v*']])
         ->and($on['workflow_dispatch']['inputs']['publish']['default'])->toBeFalse()
         ->and($on['workflow_call']['inputs']['publish']['default'])->toBeFalse();
+});
+
+it('is granted by the nightly run every permission its jobs ask for, or GitHub refuses to start the night', function (): void {
+    $levels = ['read' => 1, 'write' => 2];
+    $granted = Yaml::parse(ImageFiles::text('.github/workflows/nightly.yml'))['jobs']['image']['permissions'];
+
+    foreach (ImageFiles::workflow()['jobs'] as $name => $job) {
+        foreach ($job['permissions'] ?? [] as $scope => $level) {
+            expect($levels[$granted[$scope] ?? ''] ?? 0)->toBeGreaterThanOrEqual($levels[$level], "{$name} asks for {$scope}: {$level}");
+        }
+    }
+
+    // What it grants is write to the repository, so only a version tag's job may hold it.
+    $writers = array_keys(array_filter(ImageFiles::workflow()['jobs'], fn (array $job): bool => ($job['permissions']['contents'] ?? '') === 'write'));
+
+    expect($writers)->toBe(['release'])
+        ->and(ImageFiles::workflow()['jobs']['release']['if'])->toContain("github.ref_type == 'tag'")
+        ->and(ImageFiles::workflow()['permissions'])->toBe(['contents' => 'read']);
 });
 
 it('starts the image as one container that runs every role, and waits for its health check', function (): void {
