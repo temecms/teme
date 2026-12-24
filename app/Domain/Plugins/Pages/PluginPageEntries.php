@@ -89,16 +89,21 @@ final readonly class PluginPageEntries
     }
 
     /**
-     * The parts plugins draw in one spot of the editor (issue 1362) that this person may see, each
-     * with its files' addresses; one whose file is missing is left out.
+     * The parts plugins draw in one spot (issue 1362) that this person may see, each with its
+     * files' addresses; one whose file is missing is left out, and so is one that names other
+     * lists or Settings pages than $where.
      *
      * @return list<array{code: string, id: string, plugin: string, label: string, icon: string, field: string|null, script: string, style: string|null}>
      */
-    public function spots(string $spot, User $person): array
+    public function spots(string $spot, User $person, ?string $where = null): array
     {
         $spots = [];
 
         foreach ($this->placed($spot) as $page) {
+            if ($where !== null && $page['on'] !== [] && ! in_array($where, $page['on'], true)) {
+                continue;
+            }
+
             $found = $person->can($page['permission']) ? $this->pages->find($page['code'], $page['id']) : null;
 
             if ($found !== null) {
@@ -119,6 +124,34 @@ final readonly class PluginPageEntries
     }
 
     /**
+     * The panels plugins draw themselves on Home, for everyone: Home asks each for whoever opens it.
+     *
+     * @return list<array{key: string, name: string, label: string, size: string|null, permission: string}>
+     *
+     * @since next
+     */
+    public function homeParts(): array
+    {
+        return array_map(fn (array $page): array => [
+            'key' => self::homeKey($page['code'], $page['id']),
+            'name' => $page['name'],
+            'label' => $page['label'],
+            'size' => $page['size'],
+            'permission' => $page['permission'],
+        ], $this->placed('home'));
+    }
+
+    /**
+     * What Home calls a part, for the person's own order, sizes and hidden panels.
+     *
+     * @since next
+     */
+    public static function homeKey(string $code, string $id): string
+    {
+        return "plugin-page.{$code}.{$id}";
+    }
+
+    /**
      * The ids of the panes this person may pin to the editor's bar, as its tools are named.
      *
      * @return list<string>
@@ -131,7 +164,7 @@ final readonly class PluginPageEntries
     /**
      * The declared pages placed in one menu section or spot, of the enabled plugins that run.
      *
-     * @return list<array{code: string, name: string, pluginLabel: string, id: string, label: string, icon: string, field: string|null, permission: string}>
+     * @return list<array{code: string, name: string, pluginLabel: string, id: string, label: string, icon: string, field: string|null, on: list<string>, size: string|null, permission: string}>
      */
     private function placed(string $place): array
     {
@@ -159,6 +192,8 @@ final readonly class PluginPageEntries
                     'label' => $declared['label'],
                     'icon' => $declared['icon'],
                     'field' => $declared['field'],
+                    'on' => $declared['on'],
+                    'size' => $declared['size'],
                     'permission' => $declared['permission'] ?? PluginPages::permissionFor($place),
                 ];
             }

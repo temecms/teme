@@ -41,6 +41,7 @@ final class PluginPageActionController
             input: is_array($input) ? $input : [],
             actorId: (string) $request->user()?->getAuthIdentifier(),
             itemId: $request->filled('item') ? $request->string('item')->toString() : null,
+            mediaId: $request->filled('media') ? $request->string('media')->toString() : null,
         ));
 
         return response()->json(['accepted' => $answer->accepted, 'reason' => $answer->reason, 'data' => $answer->data]);

@@ -54,6 +54,10 @@ final class RunPluginPageAction extends BaseOperation
         if ($input->itemId !== null && ! PageItem::open($input->itemId, $person)) {
             throw new AuthorizationException(__('Not permitted.'));
         }
+
+        if ($input->mediaId !== null && ! PageItem::file($input->mediaId)) {
+            throw new AuthorizationException(__('Not permitted.'));
+        }
     }
 
     protected function validate(OperationInput $input): void
@@ -81,7 +85,7 @@ final class RunPluginPageAction extends BaseOperation
             return ActionAnswer::refused(__('This action couldn’t run. Try again.'));
         }
 
-        $request = new PageRequest(personId: $input->actorId, locale: app()->getLocale(), query: $input->itemId === null ? [] : ['item' => $input->itemId]);
+        $request = new PageRequest(personId: $input->actorId, locale: app()->getLocale(), query: array_filter(['item' => $input->itemId, 'media' => $input->mediaId], fn (?string $id): bool => $id !== null));
 
         try {
             return $plugin->pageAct($input->page, $input->action, $input->input, $request);

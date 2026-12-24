@@ -28,6 +28,8 @@ final readonly class RunPluginPageActionInput implements OperationInput
         public string $actorId,
         /** The item open in the editor, when the page fills a spot there. */
         public ?string $itemId = null,
+        /** The file whose details are open, when the page fills the spot there. @since next */
+        public ?string $mediaId = null,
     ) {}
 
     public function actorId(): string

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PropsWithChildren } from 'react';
 import { Page } from '@/components/patterns/page';
 import { SettingsFrameContext } from '@/components/patterns/settings-frame';
+import { PluginSpots } from '@/components/plugins/plugin-spots';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -174,8 +175,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         </nav>
                     </aside>
 
-                    <div ref={main} className="min-w-0">
-                        {children}
+                    <div className="grid min-w-0 content-start gap-6">
+                        <div ref={main} className="min-w-0">
+                            {children}
+                        </div>
+                        {/* Parts of plugins, each saving what is its own (issue 1362). */}
+                        <PluginSpots<object> at="settings-page" given={{}} />
                     </div>
                 </div>
             </Page>

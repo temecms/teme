@@ -1,3 +1,4 @@
+import type { PluginSpotEntry } from '@/components/plugins/spot-props';
 import type {
     AreaBlock,
     AreaChartData,
@@ -24,7 +25,8 @@ export type PanelKind =
     | 'quick-draft'
     | 'site-status'
     | 'plugin'
-    | 'figures';
+    | 'figures'
+    | 'part';
 
 /** What the This week panel draws, from the figures cache (issue 609). */
 export type WeekFigures = {
@@ -59,6 +61,8 @@ export type DashboardPanelData = {
     blocks?: DashboardPluginBlock[];
     /** The This week panel's figures; absent for other panels. */
     figures?: WeekFigures;
+    /** A panel its plugin draws itself (issue 1362); absent for other panels. */
+    part?: PluginSpotEntry;
 };
 
 /** One block of a plugin's Home panel: its area frame, with its data read for the person (null for a notice). */

@@ -199,7 +199,7 @@ export type PluginAreaPageProps = {
         label: string;
         description: string;
         /** Its pages as a row of tabs, or as a list at the side (issue 1186). */
-        navigation: 'tabs' | 'sidebar';
+        navigation: 'tabs' | 'sidebar' | 'menu';
         /** The menu section its entry is in. */
         section: string;
     };

@@ -61,8 +61,8 @@ final class PluginPageController
     }
 
     /**
-     * The data a page reads, as JSON, for a spot of the editor (issue 1362): with `item`, the item
-     * open there, which the person must be allowed to edit.
+     * The data a page reads, as JSON, for a spot (issue 1362): with `item`, the item open in the
+     * editor, which the person must be allowed to edit; with `media`, the file whose details are open.
      *
      * @since 2.10.0
      */
@@ -73,6 +73,7 @@ final class PluginPageController
         abort_if($declared === null, 404);
         abort_unless(Gate::allows($declared['permission']), 403);
         abort_if($request->filled('item') && ! PageItem::open($request->string('item')->toString(), $request->user()), 403);
+        abort_if($request->filled('media') && ! PageItem::file($request->string('media')->toString()), 404);
 
         return response()->json($this->read($request, $code, $page, $pages));
     }

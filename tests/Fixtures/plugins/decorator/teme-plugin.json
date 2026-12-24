@@ -1,0 +1,72 @@
+{
+    "manifest": 1,
+    "name": "tests/decorator",
+    "code": "decorator",
+    "label": "Decorator",
+    "description": "A plugin the tests enable, which draws its own parts on Home, above lists, in a file’s details and under a Settings page.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Decorator\\Decorator",
+    "adminApi": 1,
+    "capabilities": [
+        "admin.code"
+    ],
+    "contributes": {
+        "pages": [
+            {
+                "id": "ideas",
+                "label": "Ideas for today",
+                "icon": "plug",
+                "place": "home",
+                "entry": "dist/part.js",
+                "size": "medium"
+            },
+            {
+                "id": "orphans",
+                "label": "Posts nothing links to",
+                "icon": "plug",
+                "place": "list",
+                "entry": "dist/part.js",
+                "on": [
+                    "post"
+                ]
+            },
+            {
+                "id": "everywhere",
+                "label": "On every list",
+                "icon": "plug",
+                "place": "list",
+                "entry": "dist/part.js"
+            },
+            {
+                "id": "broken",
+                "label": "Broken strip",
+                "icon": "plug",
+                "place": "list",
+                "entry": "dist/broken.js",
+                "on": [
+                    "page"
+                ]
+            },
+            {
+                "id": "similar",
+                "label": "Pictures like this",
+                "icon": "plug",
+                "place": "media",
+                "entry": "dist/part.js"
+            },
+            {
+                "id": "quality",
+                "label": "How photos look",
+                "icon": "plug",
+                "place": "settings-page",
+                "entry": "dist/part.js",
+                "on": [
+                    "media"
+                ]
+            }
+        ]
+    }
+}
