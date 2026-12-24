@@ -20,6 +20,7 @@ use App\Domain\Extensions\Directory\DirectoryReader;
 use App\Domain\Extensions\Directory\DirectoryRefused;
 use App\Domain\Extensions\Directory\DirectorySettings;
 use App\Domain\Extensions\ExtensionKind;
+use App\Domain\Extensions\Installer\UpdateCheck;
 use App\Domain\Plugins\PluginWords;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -225,6 +226,8 @@ final readonly class DirectoryPackages
             ...$this->card($listed),
             'readme' => is_string($detail['readme'] ?? null) ? $detail['readme'] : '',
             'changelog' => is_string($detail['changelog'] ?? null) ? $detail['changelog'] : '',
+            // What changed in the newest version, on its own (issue 1374).
+            'changes' => UpdateCheck::section(is_string($detail['changelog'] ?? null) ? $detail['changelog'] : '', is_string($listed['latest'] ?? null) ? $listed['latest'] : ''),
             'screenshots' => $screenshots,
             'permissions' => self::permissions($detail['capabilities'] ?? []),
             'links' => $links,

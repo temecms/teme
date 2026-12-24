@@ -60,6 +60,9 @@ final class PluginRecord extends Model
     /** Disabled by a person, or the operator. */
     public const string BY_USER = 'by_user';
 
+    /** Turned off with every other plugin at once, to find a fault. */
+    public const string WITH_ALL = 'with_all';
+
     /** Disabled by Teme, after it failed to start five times. */
     public const string QUARANTINED = 'quarantined';
 

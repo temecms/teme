@@ -101,7 +101,7 @@ it('records the settings it takes hosts from, and the hosts agreed in them, when
 });
 
 it('refuses to enable it when the setting hosts shown are not those its settings name now', function (): void {
-    expect(fn () => ($this->enable)(['hub.example.net']))->toThrow(ValidationException::class, 'It asks for something different now. Look again before you enable it.');
+    expect(fn () => ($this->enable)(['hub.example.net']))->toThrow(ValidationException::class, 'It asks for something different now. Look again before you turn it on.');
     expect(PluginRecord::query()->count())->toBe(0);
 });
 

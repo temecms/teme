@@ -119,7 +119,7 @@ function PackageDetail({
                 )}
                 <p className="text-caption text-ink-2">
                     {__(
-                        'You agree to these again before you enable it, and whenever an update asks for more.',
+                        'You agree to these again before you turn it on, and whenever an update asks for more.',
                     )}
                 </p>
             </div>

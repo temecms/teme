@@ -46,7 +46,7 @@ final class ChooseSlotProvider extends BaseOperation
 
         if ($screen !== null) {
             if ($input->plugin !== null && ! isset($this->screens->offers($screen)[$input->plugin])) {
-                throw ValidationException::withMessages(['plugin' => [__('That plugin is not enabled, or doesn’t offer this screen.')]]);
+                throw ValidationException::withMessages(['plugin' => [__('That plugin is off, or doesn’t offer this screen.')]]);
             }
 
             return;
@@ -64,7 +64,7 @@ final class ChooseSlotProvider extends BaseOperation
         $manifest = $this->registry->find($input->plugin)?->manifest;
 
         if ($record === null || $record->state !== PluginRecord::ENABLED || $manifest === null || ! SlotProviders::provides($manifest, $input->slot)) {
-            throw ValidationException::withMessages(['plugin' => [__('That plugin is not enabled and providing this slot.')]]);
+            throw ValidationException::withMessages(['plugin' => [__('That plugin is off, or doesn’t do this job.')]]);
         }
     }
 

@@ -52,9 +52,9 @@ it('says each state’s reason in words', function (): void {
 
     $rows = ($this->rows)();
 
-    expect($rows['tests/hello']['reason'])->toBe('Installed, not enabled yet.')
+    expect($rows['tests/hello']['reason'])->toBe('Installed, and still off.')
         ->and($rows['tests/gone']['reason'])->toBe('Its code is no longer installed. Its settings are kept.')
-        ->and($rows['tests/widened'])->toMatchArray(['badge' => 'Stopped by Teme', 'needsAttention' => true, 'reason' => 'Teme disabled it after it failed to start five times: It broke.', 'action' => 'enable']);
+        ->and($rows['tests/widened'])->toMatchArray(['badge' => 'Stopped by Teme', 'needsAttention' => true, 'reason' => 'Teme turned it off after it failed to start five times: It broke.', 'action' => 'enable']);
 });
 
 it('shows the reason an enabled plugin was skipped at load', function (): void {

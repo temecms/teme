@@ -18,8 +18,12 @@ namespace App\Domain\Extensions\Installer;
 use App\Domain\Extensions\ExtensionAction;
 use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Sources\ExtensionRequest;
+use App\Domain\Plugins\Consent;
+use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\ManifestValidator as PluginManifestValidator;
+use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Queries\PluginsScreen;
 use App\Domain\Themes\ManifestValidator as ThemeManifestValidator;
 use App\Domain\Themes\ThemeRegistry;
 use Closure;
@@ -183,6 +187,10 @@ final readonly class StageValidator
 
         if ($changes && $previous !== null) {
             $needs = [...$needs, ...$this->changesOfOrigin($request, $release, $previous)];
+        }
+
+        if ($changes && $request->kind === ExtensionKind::Plugin && $refusals === []) {
+            $needs = [...$needs, ...$this->moreAccess((string) $package, $release)];
         }
 
         return new StageOutcome(array_values(array_unique($refusals)), $needs, $warnings);
@@ -404,6 +412,39 @@ final readonly class StageValidator
         }
 
         return $needs;
+    }
+
+    /**
+     * What waits because an enabled plugin's new version asks for more than
+     * was agreed to (issue 1373): the new lines, and exactly what it asks, so
+     * the yes can be kept with the plugin once the version runs. Until then
+     * the version that runs now carries on.
+     *
+     * @return array<string, mixed>
+     */
+    private function moreAccess(string $package, string $release): array
+    {
+        $record = PluginRecord::query()->where('name', $package)->where('state', PluginRecord::ENABLED)->first();
+        $raw = self::json("{$release}/vendor/{$package}/teme-plugin.json");
+
+        if ($record === null || $raw === null) {
+            return [];
+        }
+
+        $manifest = new Manifest($raw);
+
+        if (Consent::covers($record->consent, $manifest)) {
+            return [];
+        }
+
+        return ['access' => [
+            'package' => $package,
+            'version' => $manifest->version(),
+            'words' => app(PluginsScreen::class)->newAccess($manifest, $record->consent),
+            'capabilities' => $manifest->capabilities(),
+            'hosts' => $manifest->hosts(),
+            'hooks' => $manifest->hooks(),
+        ]];
     }
 
     /**

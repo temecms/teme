@@ -35,6 +35,7 @@ final class PageCacheController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Page cache cleared. Each page is drawn afresh on its next visit.')]);
 
-        return to_route('tools.page-cache.show');
+        // From the Tools hub, which then shows it.
+        return $request->boolean('stay') ? back() : to_route('tools.page-cache.show');
     }
 }

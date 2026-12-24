@@ -7,7 +7,11 @@ use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\Installer\ComposerRunner;
 use App\Domain\Extensions\Installer\StageValidator;
 use App\Domain\Extensions\Sources\ExtensionRequest;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fixtures\Extensions\ExtensionsFolder;
+
+// It reads what an enabled plugin was agreed to (issue 1373).
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     config(['teme.version' => '0.5.0']);

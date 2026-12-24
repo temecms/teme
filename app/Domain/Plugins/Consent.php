@@ -264,7 +264,7 @@ final readonly class Consent
      *
      * @param  array{capabilities?: list<string>, hosts?: list<string>, routes?: list<string>, imports?: array<string, mixed>, csp?: array<string, list<string>>, aiTasks?: array<string, mixed>, downloads?: array{maxBytes: int}, peopleRead?: bool}  $consent
      *
-     * @return array{capabilities: list<string>, hosts: list<string>, routes: list<string>, insertionHosts?: list<string>, imports?: array{options: list<string>, postTypes: array<string, list<string>>, userMeta: list<string>, termMeta: list<string>}, aiTasks?: list<string>, notices?: list<string>, requires?: list<string>, asks?: list<string>, accounts?: list<string>}
+     * @return array{capabilities: list<string>, hosts: list<string>, routes: list<string>, insertionHosts?: list<string>, imports?: array{options: list<string>, postTypes: array<string, list<string>>, userMeta: list<string>, termMeta: list<string>}, aiTasks?: list<string>, notices?: list<string>, permissions?: list<string>, requires?: list<string>, asks?: list<string>, accounts?: list<string>}
      */
     public static function added(array $consent, Manifest $manifest): array
     {

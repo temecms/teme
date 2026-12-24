@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Http\Admin\Tools;
 
+use App\Domain\Navigation\Queries\ToolStates;
 use App\Domain\Navigation\ToolsHub;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 final class ToolsController extends Controller
 {
-    public function __invoke(Request $request, ToolsHub $hub): Response
+    public function __invoke(Request $request, ToolsHub $hub, ToolStates $states): Response
     {
         $user = $request->user();
         $pages = $user === null ? [] : $hub->pagesFor($user);
@@ -29,6 +30,6 @@ final class ToolsController extends Controller
         abort_if($pages === [], 403);
 
         // "tools", not a type's name: no type literal in app/ (tests/Architecture/NoTypeLiteralsTest.php).
-        return Inertia::render('tools/index', ['tools' => $pages]);
+        return Inertia::render('tools/index', ['tools' => $pages, ...$states->for($user, array_column($pages, 'key'))]);
     }
 }

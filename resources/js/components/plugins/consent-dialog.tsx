@@ -39,12 +39,12 @@ import type {
  */
 export function confirmLabel(plugin: PluginRowPage): string {
     if (plugin.agreedBefore && !plugin.asksMore) {
-        return __('Enable :name', { name: plugin.label });
+        return __('Turn on :name', { name: plugin.label });
     }
 
     return plugin.enabled
         ? __('Agree to :version', { version: plugin.version })
-        : __('Agree and enable :version', { version: plugin.version });
+        : __('Agree and turn on :version', { version: plugin.version });
 }
 
 /** A NEW mark as a small info pill (design system 4.13), never an accent badge. */
@@ -96,12 +96,15 @@ export function ConsentDialog({
     plugin,
     settingHosts = null,
     aiSite,
+    justInstalled = false,
     onClose,
     onConfirm,
 }: {
     plugin: PluginRowPage | null;
     settingHosts?: PluginSettingHosts | null;
     aiSite: PluginAiSite;
+    /** It ends an install: it says the plugin is ready, and No is Later. */
+    justInstalled?: boolean;
     onClose: () => void;
     onConfirm: (plugin: PluginRowPage) => void;
 }) {
@@ -127,22 +130,33 @@ export function ConsentDialog({
                             />
                             <div className="grid min-w-0 gap-1">
                                 <DialogTitle>
-                                    {plugin.state === 'waiting'
-                                        ? __(
-                                              ':name :version asks for more access',
-                                              {
-                                                  name: plugin.label,
-                                                  version: plugin.version,
-                                              },
-                                          )
-                                        : __('Enable :name :version?', {
+                                    {justInstalled
+                                        ? __(':name is ready', {
                                               name: plugin.label,
-                                              version: plugin.version,
-                                          })}
+                                          })
+                                        : plugin.state === 'waiting'
+                                          ? __(
+                                                ':name :version asks for more access',
+                                                {
+                                                    name: plugin.label,
+                                                    version: plugin.version,
+                                                },
+                                            )
+                                          : __('Turn on :name :version?', {
+                                                name: plugin.label,
+                                                version: plugin.version,
+                                            })}
                                 </DialogTitle>
+                                {justInstalled && (
+                                    <p className="text-body text-ink-2">
+                                        {__(
+                                            'It is installed and still off. Turning it on lets it do what is below.',
+                                        )}
+                                    </p>
+                                )}
                                 <DialogDescription className="sr-only">
                                     {__(
-                                        'Review what :name asks for before you enable it.',
+                                        'Review what :name asks for before you turn it on.',
                                         { name: plugin.label },
                                     )}
                                 </DialogDescription>
@@ -152,7 +166,7 @@ export function ConsentDialog({
                     <ScrollArea
                         className="grid max-h-(--dialog-xl-h) gap-4"
                         label={__(
-                            'Review what :name asks for before you enable it.',
+                            'Review what :name asks for before you turn it on.',
                             { name: plugin.label },
                         )}
                     >
@@ -163,7 +177,7 @@ export function ConsentDialog({
                                 { name: plugin.label },
                             )}{' '}
                             {__(
-                                'Teme holds it to the list below wherever it hands out services, but it cannot stop a plugin that means harm. Enable plugins only from people you trust.',
+                                'Teme holds it to the list below wherever it hands out services, but it cannot stop a plugin that means harm. Turn on plugins only from people you trust.',
                             )}
                         </Notice>
 
@@ -183,7 +197,7 @@ export function ConsentDialog({
                                           },
                                       )
                                     : __(
-                                          'You agreed to what version :agreed asks. Version :version adds the items marked New. Until you agree, :name stays disabled.',
+                                          'You agreed to what version :agreed asks. Version :version adds the items marked New. Until you agree, :name stays off.',
                                           {
                                               agreed:
                                                   plugin.agreedVersion ?? '',
@@ -437,7 +451,7 @@ export function ConsentDialog({
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button type="button" variant="outline">
-                                {__('Cancel')}
+                                {justInstalled ? __('Later') : __('Cancel')}
                             </Button>
                         </DialogClose>
                         <Button

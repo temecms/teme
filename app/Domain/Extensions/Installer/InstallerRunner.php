@@ -123,6 +123,7 @@ final class InstallerRunner
 
             // A request cancelled from the admin ended without the installer: what it left is cleared here.
             $this->sweep();
+            $this->lookForUpdates();
 
             return;
         }
@@ -211,6 +212,16 @@ final class InstallerRunner
         }
 
         return null;
+    }
+
+    /** Looks for newer versions when that is due and no request is open. */
+    private function lookForUpdates(): void
+    {
+        $check = new UpdateCheck($this->store, $this->composer, $this->pins);
+
+        if ($check->due() && ! DB::table('extension_requests')->whereIn('status', RequestExtensionChange::OPEN)->exists()) {
+            $check->run($this->auth());
+        }
     }
 
     /** Takes the request's current step and records it. */
@@ -317,7 +328,7 @@ final class InstallerRunner
         $stage = $this->stagePath($request);
         $this->checkAddresses($stage);
         $blocking = $request->action === ExtensionAction::Rebuild ? $this->compatibility->blocking($stage, $this->pins) : [];
-        $result = $this->composer->change($request, $stage, $this->auth($request), $blocking);
+        $result = $this->composer->change($request, $stage, $this->auth(), $blocking);
 
         if (! $result->ok()) {
             throw new InstallerFailed("Composer couldn’t install the packages:\n".$result->lastLines());
@@ -631,7 +642,7 @@ final class InstallerRunner
      *
      * @return array<string, mixed>
      */
-    private function auth(ExtensionRequest $request): array
+    private function auth(): array
     {
         $auth = [];
 
@@ -678,7 +689,16 @@ final class InstallerRunner
             ];
         }
 
-        return ['release' => $to, 'packages' => $packages];
+        $before = [];
+
+        // The version it had, so the screen can offer it back (issue 1373).
+        foreach ($request->action !== ExtensionAction::Update || $request->fromRelease === null || $request->fromRelease === '' ? [] : StageValidator::locked($this->store->path($request->fromRelease)) as $package) {
+            if ($package['name'] === $request->package) {
+                $before = ['before' => (string) ($package['version'] ?? '')];
+            }
+        }
+
+        return ['release' => $to, 'packages' => $packages, ...$before];
     }
 
     /**

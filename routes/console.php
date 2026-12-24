@@ -30,6 +30,8 @@ Schedule::command('teme:ai-activity:prune')->daily();
 Schedule::command('teme:ai-proposals:expire')->daily();
 Schedule::command('teme:figures:sync')->everyFifteenMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:figures:prune')->daily();
+// Costs one small query unless an update from the admin just ended (issue 1373).
+Schedule::command('teme:plugins:settle')->everyMinute()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:counts:rebuild')->weekly();
 // An address rebuild a killed worker left without its next part, queued again (issue 927).
 Schedule::command('teme:addresses:resume')->everyFiveMinutes()->withoutOverlapping(10)->onOneServer();

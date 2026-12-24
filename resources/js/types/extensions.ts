@@ -88,10 +88,46 @@ export type ExtensionsData = {
     directory: boolean;
     canRollBack: boolean;
     uploadMax: number;
+    /** When the installer last looked for newer versions, why it couldn't, and whether it was asked to look since. */
+    checked: { at: string | null; error: string | null; asked: boolean };
+    /** The newer version of each installed package, by its name. */
+    updates: Record<string, ExtensionUpdate>;
+    /** What is being changed now, or waits its turn, by the package's name. */
+    active: Record<string, ExtensionActive>;
+    /** The version each package was last updated from, while the new one runs. */
+    earlier: Record<string, { version: string; to: string; at: string }>;
+};
+
+/** A newer version of an installed package. */
+export type ExtensionUpdate = {
+    latest: string;
+    releasedAt: string | null;
+    /** What changed, from its changelog (Markdown); null when nobody says. */
+    notes: string | null;
+    /** Why it doesn't fit this Teme, in Composer's words; null when it does. */
+    blocked: string | null;
+};
+
+/** A change to a package that hasn't ended. */
+export type ExtensionActive = {
+    /** The request's; null while it waits its turn. */
+    id: string | null;
+    action: ExtensionAction;
+    status: ExtensionStatus | 'queued';
+    step: string | null;
 };
 
 /** Where a plugin or theme comes from: the site's build, or installed here. */
 export type ExtensionOrigin = 'image' | 'extensions';
 
 /** What the Add sheet's Upload tab read from an uploaded archive. */
-export type ExtensionUpload = { id: string; package: string; version: string };
+export type ExtensionUpload = {
+    id: string;
+    package: string;
+    version: string;
+    /** What its own manifest says; the package's name when it has no label. */
+    label: string;
+    summary: string;
+    author: string;
+    permissions: string[];
+};

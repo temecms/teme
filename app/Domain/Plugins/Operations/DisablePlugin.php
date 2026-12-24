@@ -64,7 +64,7 @@ final class DisablePlugin extends BaseOperation
         $enabled = PluginRecord::query()->where('name', $input->name)->where('state', PluginRecord::ENABLED)->exists();
 
         if (! $enabled) {
-            throw ValidationException::withMessages(['plugin' => ['It isn’t enabled.']]);
+            throw ValidationException::withMessages(['plugin' => ['It is already off.']]);
         }
 
         $this->refuseWhileNeeded($input->name);
@@ -77,7 +77,7 @@ final class DisablePlugin extends BaseOperation
 
         // Checked again under the lock: Teme may have stopped it since validate().
         if ($record === null || $record->state !== PluginRecord::ENABLED) {
-            throw ValidationException::withMessages(['plugin' => ['It isn’t enabled.']]);
+            throw ValidationException::withMessages(['plugin' => ['It is already off.']]);
         }
 
         // Under the lock EnablePlugin takes on the plugins a plugin requires, so an enable racing this disable is seen.
@@ -91,7 +91,7 @@ final class DisablePlugin extends BaseOperation
 
         $record->fill([
             'state' => PluginRecord::DISABLED,
-            'disabled_reason' => PluginRecord::BY_USER,
+            'disabled_reason' => $input->withAll ? PluginRecord::WITH_ALL : PluginRecord::BY_USER,
             'disabled_by' => $input->actorId() === null ? null : (int) $input->actorId(),
             'disabled_at' => CarbonImmutable::now(),
         ])->save();
@@ -152,7 +152,7 @@ final class DisablePlugin extends BaseOperation
         if ($dependents !== []) {
             $names = Arr::join(array_map(fn (string $dependent): string => $this->registry->find($dependent)?->manifest?->label() ?: $dependent, $dependents), ', ', ' '.__('and').' ');
 
-            throw ValidationException::withMessages(['plugin' => [__(':dependents needs it. Disable :dependents first.', ['dependents' => $names])]]);
+            throw ValidationException::withMessages(['plugin' => [__(':dependents needs it. Turn :dependents off first.', ['dependents' => $names])]]);
         }
     }
 

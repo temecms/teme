@@ -128,6 +128,7 @@ final readonly class PluginsScreen
                 // Whether this version was found writing scripts straight into pages, undeclared, as kept on its row: a warning on its row and in its consent dialog, never a block.
                 'undeclaredScripts' => $record !== null && UndeclaredScripts::recordedIn($record->faults, $row->version),
                 'enabled' => $enabled,
+                'offWithAll' => $record?->disabled_reason === PluginRecord::WITH_ALL,
                 'needsAttention' => in_array($row->state, self::NEEDS_ATTENTION, true),
                 'action' => $this->action($row, $enabled, $newImports || ($row->added['aiTasks'] ?? []) !== []),
                 'hasSettings' => $this->labels($manifest?->contributes()['settings'] ?? null) !== [],
@@ -199,6 +200,47 @@ final readonly class PluginsScreen
                     : [],
             ];
         }, $rows);
+    }
+
+    /**
+     * What a new version asks for that was never agreed to, in the words the consent dialog uses (issue 1373).
+     *
+     * @param  array<string, mixed>  $consent
+     *
+     * @return list<string>
+     *
+     * @since 3.0.0
+     */
+    public function newAccess(Manifest $manifest, array $consent): array
+    {
+        $added = Consent::added($consent, $manifest);
+        $notices = array_column(DeclaredNotices::of($manifest), 'label');
+        $lines = [
+            ...$this->accessLines(
+                $manifest->capabilities(),
+                $manifest->hosts(),
+                [...$added['capabilities'], ...(($added['notices'] ?? []) === [] ? [] : [Capability::NoticesSend->value]), ...(($added['accounts'] ?? []) === [] ? [] : [Capability::AccountsUse->value])],
+                $added['hosts'],
+                Consent::routeLines($manifest),
+                $added['routes'],
+                $manifest->imports(),
+                array_key_exists('imports', $added),
+                PluginAiTasks::of($manifest),
+                $added['aiTasks'] ?? [],
+                notices: $notices,
+                securityKinds: array_values(DeclaredSecurityKinds::of($manifest)),
+                downloadBytes: DeclaredDownloads::declared($manifest),
+                tools: count(DeclaredTool::all($manifest)),
+                accounts: $this->accountNames($manifest),
+                plugin: $manifest->label(),
+            ),
+            ...$this->insertionHostsLine(array_merge(...array_values(Consent::declaredInsertionHosts($manifest))), ($added['insertionHosts'] ?? []) !== []),
+            ...$this->permissionLines($manifest, null, ($added['permissions'] ?? []) !== []),
+            ...array_map(fn (string $name): array => ['words' => __('Work together with :plugin', ['plugin' => $this->labelOf($name)]), 'new' => true], $added['requires'] ?? []),
+        ];
+        $new = array_values(array_unique(array_column(array_filter($lines, fn (array $line): bool => $line['new']), 'words')));
+
+        return $new === [] ? [__('More than you agreed to before')] : $new;
     }
 
     /**

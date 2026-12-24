@@ -25,14 +25,17 @@ use App\Domain\Extensions\Operations\CancelExtensionRequest;
 use App\Domain\Extensions\Operations\Input\AddExtensionSourceInput;
 use App\Domain\Extensions\Operations\Input\AgreeToExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\CancelExtensionRequestInput;
+use App\Domain\Extensions\Operations\Input\InstallFromGitHubInput;
 use App\Domain\Extensions\Operations\Input\RemoveExtensionSourceInput;
 use App\Domain\Extensions\Operations\Input\RequestExtensionChangeInput;
 use App\Domain\Extensions\Operations\Input\UploadExtensionInput;
+use App\Domain\Extensions\Operations\InstallFromGitHub;
 use App\Domain\Extensions\Operations\RemoveExtensionSource;
 use App\Domain\Extensions\Operations\RequestExtensionChange;
 use App\Domain\Extensions\Operations\UploadExtension;
 use App\Domain\Extensions\Queries\DirectoryPackages;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
+use App\Domain\Extensions\Queries\GitHubPackage;
 use App\Domain\Extensions\Queries\PackagistSearch;
 use App\Http\Controllers\Controller;
 use Closure;
@@ -74,7 +77,7 @@ final class ExtensionsController extends Controller
             ));
             Inertia::flash('extensionRequest', $id);
 
-            return __('Request recorded. The installer carries it out; nothing is enabled until you enable it.');
+            return __('Request recorded. The installer carries it out; it stays off until you turn it on.');
         });
     }
 
@@ -168,6 +171,42 @@ final class ExtensionsController extends Controller
         return response()->json($directory->detail($body['package'], ExtensionKind::from($body['kind'] ?? ExtensionKind::Plugin->value)));
     }
 
+    /**
+     * The plugin or theme at an address on GitHub, or why it can't be read.
+     *
+     * @since 3.0.0
+     */
+    public function lookUp(Request $request, GitHubPackage $github): JsonResponse
+    {
+        $body = $request->validate([
+            'address' => ['required', 'string', 'max:500'],
+            'kind' => ['nullable', Rule::enum(ExtensionKind::class)],
+        ]);
+
+        return response()->json($github->read($body['address'], ExtensionKind::from($body['kind'] ?? ExtensionKind::Plugin->value)));
+    }
+
+    /**
+     * Asks to install what was looked up on GitHub.
+     *
+     * @since 3.0.0
+     */
+    public function installFromGitHub(Request $request, InstallFromGitHub $install): RedirectResponse
+    {
+        $body = $request->validate([
+            'kind' => ['required', Rule::enum(ExtensionKind::class)],
+            'address' => ['required', 'string', 'max:500'],
+            'package' => ['required', 'string', 'max:214'],
+            'constraint' => ['required', 'string', 'max:100'],
+        ]);
+
+        return $this->attempt(function () use ($install, $body, $request): string {
+            Inertia::flash('extensionRequest', $install->execute(new InstallFromGitHubInput(ExtensionKind::from($body['kind']), $body['address'], $body['package'], $body['constraint'], $this->actor($request))));
+
+            return __('Asked to install.');
+        });
+    }
+
     public function storeSource(Request $request, AddExtensionSource $add): RedirectResponse
     {
         $body = $request->validate([
@@ -211,7 +250,7 @@ final class ExtensionsController extends Controller
         abort_unless($file instanceof UploadedFile, 422);
 
         return $this->attempt(function () use ($upload, $file, $request): string {
-            /** @var array{id: string, package: string, version: string} $kept */
+            /** @var array{id: string, package: string, version: string, label: string, summary: string, author: string, permissions: list<string>} $kept */
             $kept = $upload->execute(new UploadExtensionInput($file->getClientOriginalName(), (string) $file->get(), $this->actor($request)));
             Inertia::flash('extensionUpload', $kept);
 

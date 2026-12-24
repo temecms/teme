@@ -1,17 +1,21 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { Plug, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Ellipsis, Plug, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import PluginsController from '@/actions/App/Http/Admin/PluginsController';
+import { useAsk } from '@/components/extensions/use-ask';
 import { useInstaller } from '@/components/extensions/installer';
 import { RequestsList } from '@/components/extensions/requests-list';
+import { BulkBar } from '@/components/list/bulk-bar';
+import { EmptyState } from '@/components/list/empty-state';
 import { ListPage } from '@/components/patterns/list-page';
+import { ResponsiveDialogContent } from '@/components/patterns/responsive-dialog';
+import { AccessDialog, accessOf } from '@/components/plugins/access-dialog';
 import { ConsentDialog } from '@/components/plugins/consent-dialog';
 import { DetailsDialog } from '@/components/plugins/details-dialog';
 import { ImportedBlockConversions } from '@/components/plugins/imported-block-conversions';
-import { ForgetDialog } from '@/components/plugins/forget-dialog';
 import { UninstallDialog } from '@/components/plugins/uninstall-dialog';
 import { PluginRow } from '@/components/plugins/plugin-row';
-import { RemoveDataDialog } from '@/components/plugins/remove-data-dialog';
+import type { PluginVersions } from '@/components/plugins/update-line';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -22,56 +26,44 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/panel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useSectionCrumb } from '@/lib/crumbs';
+import { formatDateTime } from '@/lib/dates';
 import { __ } from '@/lib/i18n';
 import {
+    add as addPlugin,
     index as pluginsIndex,
     slots as providerChoices,
 } from '@/routes/plugins';
 import type { PluginEnablePost, PluginRowPage, PluginsPage } from '@/types';
 
-type PluginTab = 'all' | 'enabled' | 'disabled' | 'attention';
+type PluginTab = 'all' | 'updates' | 'off' | 'attention';
 
 /** The plugin views, then Install requests for someone who may install. */
 type Tab = PluginTab | 'requests';
 
-/** The tabs, in order, and the plugins each one holds. */
-const TABS: {
-    key: PluginTab;
-    holds: (p: PluginRowPage) => boolean;
-}[] = [
-    { key: 'all', holds: () => true },
-    {
-        key: 'enabled',
-        holds: (p) => p.state === 'enabled' || p.state === 'some_parts_stopped',
-    },
-    {
-        key: 'disabled',
-        holds: (p) =>
-            p.state === 'not_enabled' ||
-            p.state === 'disabled' ||
-            p.state === 'disabled_on_server' ||
-            p.state === 'stopped_by_teme',
-    },
-    {
-        key: 'attention',
-        holds: (p) => p.needsAttention,
-    },
-];
+const OFF = ['not_enabled', 'disabled', 'disabled_on_server'];
 
 /** A tab's label, looked up while the page draws, never where the module loads. */
 function tabLabel(key: PluginTab): string {
     switch (key) {
         case 'all':
             return __('All');
-        case 'enabled':
-            return __('Enabled');
-        case 'disabled':
-            return __('Disabled');
+        case 'updates':
+            return __('Updates');
+        case 'off':
+            return __('Off');
         case 'attention':
-            return __('Needs attention');
+            return __('Needs a look');
     }
 }
 
@@ -81,121 +73,20 @@ function firstTab(canInstall: boolean): Tab {
         return 'all';
     }
 
-    return new URLSearchParams(window.location.search).get('tab') === 'requests'
-        ? 'requests'
-        : 'all';
+    const asked = new URLSearchParams(window.location.search).get('tab');
+
+    return asked === 'requests' || asked === 'updates' ? asked : 'all';
 }
 
-/** Where a password-gated request waits while the person types their password. */
-const PENDING_KEY = 'teme.plugins.pending';
-
-/** A request is carried on only if it was asked for in the last ten minutes. */
-const PENDING_MINUTES = 10;
-
-type Pending =
-    | { kind: 'enable'; code: string; post: PluginEnablePost; at: number }
-    | {
-          kind: 'migrate' | 'remove-data' | 'forget';
-          code: string;
-          name?: string;
-          /** Remove data only: also delete its own values on items. */
-          deleteValues?: boolean;
-          at: number;
-      };
-
-/** Storage may be missing or refuse; the page then works as it does with no marker. */
-function readPending(): Pending | null {
-    try {
-        const raw = sessionStorage.getItem(PENDING_KEY);
-
-        if (raw === null) {
-            return null;
-        }
-
-        const parsed = JSON.parse(raw) as {
-            kind?: string;
-            code?: string;
-            post?: PluginEnablePost;
-            at?: number;
-        };
-
-        if (typeof parsed.code !== 'string' || typeof parsed.at !== 'number') {
-            return null;
-        }
-
-        if (
-            parsed.kind === 'migrate' ||
-            parsed.kind === 'remove-data' ||
-            parsed.kind === 'forget'
-        ) {
-            return {
-                kind: parsed.kind,
-                code: parsed.code,
-                name:
-                    typeof (parsed as { name?: string }).name === 'string'
-                        ? (parsed as { name?: string }).name
-                        : undefined,
-                deleteValues:
-                    (parsed as { deleteValues?: unknown }).deleteValues ===
-                    true,
-                at: parsed.at,
-            };
-        }
-
-        // A saved sign-in marker with no kind is enable when it has a post.
-        if (
-            (parsed.kind === 'enable' || parsed.kind === undefined) &&
-            parsed.post !== undefined
-        ) {
-            return {
-                kind: 'enable',
-                code: parsed.code,
-                post: parsed.post,
-                at: parsed.at,
-            };
-        }
-
-        return null;
-    } catch {
-        return null;
-    }
-}
-
-function writePending(pending: Pending): void {
-    try {
-        sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
-    } catch {
-        // The person presses the button again, as without a marker.
-    }
-}
-
-function removePending(): void {
-    try {
-        sessionStorage.removeItem(PENDING_KEY);
-    } catch {
-        // Nothing to remove.
-    }
-}
-
-function pendingUrl(pending: Pending): string {
-    switch (pending.kind) {
-        case 'enable':
-            return PluginsController.enable.url({ code: pending.code });
-        case 'migrate':
-            return PluginsController.migrate.url({ code: pending.code });
-        case 'remove-data':
-            return PluginsController.removeData.url({ code: pending.code });
-        case 'forget':
-            return PluginsController.forget.url({ code: pending.code });
-    }
-}
+/** How often the page reads itself again while the installer works, in milliseconds. */
+const POLL_MS = 4000;
 
 /**
- * Site › Plugins: every plugin with its state and why, enabled through a
- * consent dialog, migrated or cleared of data after the password screen, and
- * disabled with one click (I-3353, I-3442, I-3342). Someone who may install
- * also adds, updates and removes plugins here, and follows every plugin and
- * theme request on Install requests (I-211).
+ * Site › Plugins (issue 1373): every plugin with what is wrong, a newer
+ * version and what changed in it, on its own row; turned on through the
+ * consent dialog when it asks for anything new, and off with one click;
+ * several at once, or every one off to find a fault. Someone who may install
+ * also adds, updates and uninstalls here (I-211).
  */
 export default function Plugins({
     plugins,
@@ -215,21 +106,29 @@ export default function Plugins({
                 version: plugin.version,
             })),
     );
+    const {
+        ask,
+        busy: sending,
+        password,
+    } = useAsk(__('Changing what a plugin may do asks for your password.'));
     const [asking, setAsking] = useState<PluginRowPage | null>(null);
     const [details, setDetails] = useState<PluginRowPage | null>(null);
-    const [removing, setRemoving] = useState<PluginRowPage | null>(null);
-    const [forgetting, setForgetting] = useState<PluginRowPage | null>(null);
+    const [reading, setReading] = useState(false);
     const [uninstalling, setUninstalling] = useState<PluginRowPage | null>(
         null,
     );
     const [uninstalled, setUninstalled] = useState<string[]>([]);
-    /** A disable refused because another enabled plugin needs it. */
+    const [selected, setSelected] = useState<string[]>([]);
+    const [turningAllOff, setTurningAllOff] = useState(false);
+    /** Turning it off was refused because another enabled plugin needs it. */
     const [blocked, setBlocked] = useState<{
         plugin: PluginRowPage;
         dependents: PluginRowPage[];
     } | null>(null);
-    /** The name of the plugin a disable or a database change is being sent for. */
+    /** The name of the plugin a change is being sent for. */
     const [working, setWorking] = useState<string | null>(null);
+    /** The names in the last change that may ask for the password. */
+    const [asked, setAsked] = useState<string[]>([]);
     // What opened a dialog, so closing it puts focus back there.
     const [opener, setOpener] = useState<HTMLElement | null>(null);
 
@@ -245,150 +144,104 @@ export default function Plugins({
         if (
             asking === null &&
             details === null &&
-            removing === null &&
-            forgetting === null &&
             uninstalling === null &&
             opener !== null
         ) {
             opener.focus();
         }
-    }, [asking, details, removing, forgetting, uninstalling, opener]);
+    }, [asking, details, uninstalling, opener]);
 
-    // Back from the password screen: the request is made again, once.
+    // While the installer works or looks, the rows follow it.
+    const busy =
+        extensions !== null &&
+        (Object.keys(extensions.active).length > 0 ||
+            (extensions.checked.asked && extensions.installerPresent));
+
     useEffect(() => {
-        const pending = readPending();
-
-        if (pending === null) {
+        if (!busy) {
             return;
         }
 
-        if (Date.now() - pending.at > PENDING_MINUTES * 60_000) {
-            removePending();
-
-            return;
-        }
-
-        // Removed first, so a second mount can never send it twice.
-        removePending();
-
-        const workingName =
-            plugins.find((row) => row.code === pending.code)?.name ?? null;
-
-        router.post(
-            pendingUrl(pending),
-            pending.kind === 'enable'
-                ? pending.post
-                : pending.kind === 'forget'
-                  ? { name: pending.name ?? '' }
-                  : pending.kind === 'remove-data'
-                    ? { delete_values: pending.deleteValues === true }
-                    : {},
-            {
-                headers: { 'X-Teme-Ask-In-Place': '1' },
-                onStart: () => setWorking(workingName),
-                onFinish: () => setWorking(null),
-                onHttpException: (response) => {
-                    if (response.status === 423) {
-                        return false;
-                    }
-                },
-            },
+        const timer = window.setInterval(
+            () => router.reload({ only: ['plugins', 'extensions'] }),
+            POLL_MS,
         );
-    }, []);
 
+        return () => window.clearInterval(timer);
+    }, [busy]);
+
+    // An update asked for here that turns out to need a yes says so at once.
+    const askedHere = useRef(new Set<string>());
+    const waiting =
+        extensions?.open?.status === 'waiting' ? extensions.open : null;
+    const waitingPlugin =
+        plugins.find((plugin) => plugin.name === waiting?.package) ?? null;
+
+    useEffect(() => {
+        if (
+            waiting?.package &&
+            accessOf(waiting) !== null &&
+            askedHere.current.delete(waiting.package)
+        ) {
+            setReading(true);
+        }
+    }, [waiting]);
+
+    const versionsOf = (plugin: PluginRowPage): PluginVersions => {
+        const last = extensions?.requests.find(
+            (request) => request.package === plugin.name,
+        );
+
+        return {
+            update: extensions?.updates[plugin.name],
+            active: extensions?.active[plugin.name],
+            earlier: extensions?.earlier[plugin.name],
+            failed: last?.status === 'failed' ? last : undefined,
+            installerPresent: extensions?.installerPresent ?? false,
+        };
+    };
+
+    const ready = plugins.filter((plugin) => {
+        const { update, active } = versionsOf(plugin);
+
+        return (
+            update !== undefined &&
+            update.blocked === null &&
+            active === undefined
+        );
+    });
+    const holds: Record<PluginTab, (plugin: PluginRowPage) => boolean> = {
+        all: () => true,
+        updates: (plugin) => {
+            const { update, active } = versionsOf(plugin);
+
+            return update?.blocked === null || active !== undefined;
+        },
+        off: (plugin) => OFF.includes(plugin.state),
+        attention: (plugin) => plugin.needsAttention,
+    };
+    const tabs = (['all', 'updates', 'off', 'attention'] as const).filter(
+        (key) => key !== 'updates' || extensions !== null,
+    );
+
+    /** Turns one on; what its dialog showed goes with it. */
     const enable = (plugin: PluginRowPage) => {
         setAsking(null);
+        setAsked([plugin.name]);
         // The hosts its settings name now, as the dialog showed them (docs/plans/plugin-sockets-1.md, A2).
         const post: PluginEnablePost = {
             ...plugin.shown,
             settingHosts: settingHosts[plugin.name]?.hosts ?? [],
         };
-        router.post(PluginsController.enable.url({ code: plugin.code }), post, {
-            onStart: () => setWorking(plugin.name),
-            onFinish: () => setWorking(null),
-            onBefore: () =>
-                writePending({
-                    kind: 'enable',
-                    code: plugin.code,
-                    post,
-                    at: Date.now(),
-                }),
-            onSuccess: (page) => {
-                if (page.component === 'plugins/index') {
-                    removePending();
-                }
-            },
+        ask({
+            url: PluginsController.enable.url({ code: plugin.code }),
+            data: post,
         });
     };
 
     const migrate = (plugin: PluginRowPage) => {
-        router.post(
-            PluginsController.migrate.url({ code: plugin.code }),
-            {},
-            {
-                onStart: () => setWorking(plugin.name),
-                onFinish: () => setWorking(null),
-                onBefore: () =>
-                    writePending({
-                        kind: 'migrate',
-                        code: plugin.code,
-                        at: Date.now(),
-                    }),
-                onSuccess: (page) => {
-                    if (page.component === 'plugins/index') {
-                        removePending();
-                    }
-                },
-            },
-        );
-    };
-
-    const removeData = (plugin: PluginRowPage, deleteValues: boolean) => {
-        setRemoving(null);
-        router.post(
-            PluginsController.removeData.url({ code: plugin.code }),
-            { delete_values: deleteValues },
-            {
-                onStart: () => setWorking(plugin.name),
-                onFinish: () => setWorking(null),
-                onBefore: () =>
-                    writePending({
-                        kind: 'remove-data',
-                        code: plugin.code,
-                        deleteValues,
-                        at: Date.now(),
-                    }),
-                onSuccess: (page) => {
-                    if (page.component === 'plugins/index') {
-                        removePending();
-                    }
-                },
-            },
-        );
-    };
-
-    const forget = (plugin: PluginRowPage) => {
-        setForgetting(null);
-        router.post(
-            PluginsController.forget.url({ code: plugin.code }),
-            { name: plugin.name },
-            {
-                onStart: () => setWorking(plugin.name),
-                onFinish: () => setWorking(null),
-                onBefore: () =>
-                    writePending({
-                        kind: 'forget',
-                        code: plugin.code,
-                        name: plugin.name,
-                        at: Date.now(),
-                    }),
-                onSuccess: (page) => {
-                    if (page.component === 'plugins/index') {
-                        removePending();
-                    }
-                },
-            },
-        );
+        setAsked([plugin.name]);
+        ask({ url: PluginsController.migrate.url({ code: plugin.code }) });
     };
 
     const disable = (plugin: PluginRowPage) => {
@@ -406,11 +259,29 @@ export default function Plugins({
             PluginsController.disable.url({ code: plugin.code }),
             {},
             {
+                preserveScroll: true,
                 onStart: () => setWorking(plugin.name),
                 onFinish: () => setWorking(null),
             },
         );
     };
+
+    /** Asks for versions of plugins, one after another. */
+    const update = (versions: Record<string, string>) => {
+        Object.keys(versions).forEach((name) => askedHere.current.add(name));
+        setAsked(Object.keys(versions));
+        ask({ url: PluginsController.update.url(), data: { versions } });
+    };
+
+    const updateAll = (rows: PluginRowPage[]) =>
+        update(
+            Object.fromEntries(
+                rows.map((plugin) => [
+                    plugin.name,
+                    `^${extensions?.updates[plugin.name]?.latest}`,
+                ]),
+            ),
+        );
 
     const showPlugin = (label: string) => {
         // Dependents may sit on another tab; All always holds them.
@@ -434,131 +305,160 @@ export default function Plugins({
         });
     };
 
-    /** Whole translated phrases for one or several dependents. */
-    const blockedCopy = (
-        plugin: PluginRowPage,
-        dependents: PluginRowPage[],
-    ): { title: string; body: string } => {
-        const title = __('Cannot disable :name', { name: plugin.label });
+    const chosen = plugins.filter((plugin) => selected.includes(plugin.name));
+    const chosenReady = chosen.filter((plugin) => ready.includes(plugin));
+    const names = (rows: PluginRowPage[]) => rows.map((row) => row.name);
+    const allOff =
+        plugins.some((plugin) => plugin.offWithAll) &&
+        !plugins.some((plugin) => plugin.enabled);
 
-        if (dependents.length === 1) {
-            const name = dependents[0].label;
-
-            return {
-                title,
-                body: __(':name needs it. Disable :name first.', { name }),
-            };
-        }
-
-        return {
-            title,
-            body: __(':names need it. Disable them first.', {
-                names: dependents.map((row) => row.label).join(', '),
-            }),
-        };
-    };
-
-    const onAsk = (row: PluginRowPage, button: HTMLElement) => {
-        setOpener(button);
-        setAsking(row);
-    };
-
-    const onDetails = (row: PluginRowPage, button: HTMLElement | null) => {
-        setOpener(button);
-        setDetails(row);
-    };
-
-    const onRemoveData = (row: PluginRowPage, button: HTMLElement | null) => {
-        setOpener(button);
-        setRemoving(row);
-    };
-
-    const onUninstall = (row: PluginRowPage, button: HTMLElement | null) => {
-        setOpener(button);
-        setUninstalling(row);
-    };
-
-    const onForget = (row: PluginRowPage, button: HTMLElement | null) => {
-        setOpener(button);
-        setForgetting(row);
-    };
     return (
         <>
-            <Head title={__('Plugins')} />
+            <Head title={title} />
 
             <ListPage
-                title={__('Plugins')}
-                description={__(
-                    'Plugins are Composer packages, added to the site’s build by whoever runs the server. Plugins don’t run on this page, so you can always disable one here.',
-                )}
+                title={title}
+                description={__('What your site can do beyond Teme itself.')}
                 actions={
                     <>
-                        <Button
-                            variant="outline"
-                            asChild
-                            data-test="plugins-slots"
-                        >
-                            <Link href={providerChoices.url()}>
-                                {__('Provider choices')}
-                            </Link>
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    data-test="plugins-more"
+                                >
+                                    <Ellipsis aria-hidden="true" />
+                                    {__('More')}
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                {extensions !== null && extensions.folder && (
+                                    <DropdownMenuItem
+                                        data-test="plugins-check"
+                                        disabled={extensions.checked.asked}
+                                        onSelect={() =>
+                                            router.post(
+                                                PluginsController.check.url(),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        {__('Check for updates now')}
+                                    </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem asChild>
+                                    <Link
+                                        href={providerChoices.url()}
+                                        data-test="plugins-slots"
+                                    >
+                                        {__('Provider choices')}
+                                    </Link>
+                                </DropdownMenuItem>
+                                {plugins.some((plugin) => plugin.enabled) && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            data-test="plugins-all-off"
+                                            onSelect={() =>
+                                                setTurningAllOff(true)
+                                            }
+                                        >
+                                            {__('Turn every plugin off')}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                         {extensions !== null && (
-                            <Button
-                                type="button"
-                                onClick={installer.openAdd}
-                                data-test="plugins-add"
-                            >
-                                <Plus aria-hidden="true" />
-                                {__('Add plugin')}
+                            <Button asChild data-test="plugins-add">
+                                <Link href={addPlugin.url()}>
+                                    <Plus aria-hidden="true" />
+                                    {__('Add plugin')}
+                                </Link>
                             </Button>
                         )}
                     </>
                 }
             >
+                {allOff && (
+                    <Notice
+                        tone="warn"
+                        role="status"
+                        data-test="plugins-are-off"
+                        title={__('Every plugin is off.')}
+                        action={
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="neutral"
+                                data-test="plugins-all-back"
+                                onClick={() =>
+                                    ask({
+                                        url: PluginsController.switchAll.url(),
+                                        data: { on: true },
+                                    })
+                                }
+                            >
+                                {__('Turn back on what was on')}
+                            </Button>
+                        }
+                    >
+                        {__(
+                            'If the fault has gone, turn them on one at a time to find which one causes it.',
+                        )}
+                    </Notice>
+                )}
+
+                {extensions?.checked.error && (
+                    <p role="status" className="text-small text-ink-2">
+                        {extensions.checked.error}
+                    </p>
+                )}
+
                 {plugins.length === 0 &&
                 (extensions === null || extensions.requests.length === 0) ? (
-                    <Panel
-                        data-test="plugins-empty"
-                        className="grid justify-items-center gap-3 px-6 py-12 text-center"
-                    >
-                        <Plug
-                            aria-hidden="true"
-                            className="text-ink-3 size-8"
+                    <Panel data-test="plugins-empty">
+                        <EmptyState
+                            kind="nothing-yet"
+                            icon={Plug}
+                            title={__('No plugins yet')}
+                            description={
+                                extensions === null
+                                    ? __(
+                                          'Whoever runs the server adds a plugin to the site’s build. It then shows here, off.',
+                                      )
+                                    : __(
+                                          'Add one with Add plugin. It shows here, off, until you turn it on.',
+                                      )
+                            }
                         />
-                        <p className="text-lead text-ink font-semibold">
-                            {__('No plugins are installed')}
-                        </p>
-                        <p className="text-body text-ink-2">
-                            {extensions === null
-                                ? __(
-                                      'Whoever runs the server adds a plugin to the site’s build; it then appears here, disabled.',
-                                  )
-                                : __(
-                                      'Add one with Add plugin, or whoever runs the server adds one to the site’s build. It then appears here, disabled.',
-                                  )}
-                        </p>
                     </Panel>
                 ) : (
                     <>
                         <ImportedBlockConversions rows={importedBlocks} />
                         <Tabs
                             value={tab}
-                            onValueChange={(value) => setTab(value as Tab)}
+                            onValueChange={(value) => {
+                                setTab(value as Tab);
+                                setSelected([]);
+                            }}
                         >
                             <TabsList
                                 aria-label={__('Plugins')}
                                 className="flex-wrap"
                             >
-                                {TABS.map((item) => (
+                                {tabs.map((key) => (
                                     <TabsTrigger
-                                        key={item.key}
-                                        value={item.key}
+                                        key={key}
+                                        value={key}
                                         count={
-                                            plugins.filter(item.holds).length
+                                            plugins.filter(holds[key]).length
                                         }
-                                        data-test={`plugins-tab-${item.key}`}
+                                        data-test={`plugins-tab-${key}`}
                                     >
-                                        {tabLabel(item.key)}
+                                        {tabLabel(key)}
                                     </TabsTrigger>
                                 ))}
                                 {extensions !== null && (
@@ -571,83 +471,244 @@ export default function Plugins({
                                     </TabsTrigger>
                                 )}
                             </TabsList>
-                            {TABS.map((item) => {
-                                const shown = plugins.filter(item.holds);
+
+                            {chosen.length > 0 ? (
+                                <BulkBar
+                                    count={chosen.length}
+                                    noun={{
+                                        one: __('plugin'),
+                                        many: __('plugins'),
+                                    }}
+                                    onClear={() => setSelected([])}
+                                >
+                                    {chosenReady.length > 0 && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="neutral"
+                                            data-test="plugins-bulk-update"
+                                            onClick={() => {
+                                                updateAll(chosenReady);
+                                                setSelected([]);
+                                            }}
+                                        >
+                                            {__('Update')}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="neutral"
+                                        data-test="plugins-bulk-on"
+                                        onClick={() => {
+                                            ask({
+                                                url: PluginsController.switchMethod.url(),
+                                                data: {
+                                                    names: names(chosen),
+                                                    on: true,
+                                                },
+                                            });
+                                            setSelected([]);
+                                        }}
+                                    >
+                                        {__('Turn on')}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="neutral"
+                                        data-test="plugins-bulk-off"
+                                        onClick={() => {
+                                            ask({
+                                                url: PluginsController.switchMethod.url(),
+                                                data: {
+                                                    names: names(chosen),
+                                                    on: false,
+                                                },
+                                            });
+                                            setSelected([]);
+                                        }}
+                                    >
+                                        {__('Turn off')}
+                                    </Button>
+                                </BulkBar>
+                            ) : (
+                                ready.length > 1 &&
+                                (tab === 'all' || tab === 'updates') && (
+                                    <Notice
+                                        tone="info"
+                                        action={
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="neutral"
+                                                data-test="plugins-update-all"
+                                                onClick={() => updateAll(ready)}
+                                            >
+                                                {__('Update all')}
+                                            </Button>
+                                        }
+                                    >
+                                        {__(':count plugins have updates.', {
+                                            count: ready.length,
+                                        })}
+                                    </Notice>
+                                )
+                            )}
+
+                            {tabs.map((key) => {
+                                const shown = plugins.filter(holds[key]);
 
                                 return (
-                                    <TabsContent
-                                        key={item.key}
-                                        value={item.key}
-                                    >
+                                    <TabsContent key={key} value={key}>
                                         <Panel className="overflow-hidden p-0">
                                             {shown.length === 0 ? (
-                                                <p className="text-ink-3 px-3 py-3">
-                                                    {__('Nothing in this view')}
-                                                </p>
+                                                <EmptyState
+                                                    kind="nothing-yet"
+                                                    title={
+                                                        key === 'updates'
+                                                            ? __(
+                                                                  'Everything is up to date',
+                                                              )
+                                                            : __('Nothing here')
+                                                    }
+                                                    description={
+                                                        key !== 'updates'
+                                                            ? undefined
+                                                            : extensions
+                                                                    ?.checked.at
+                                                              ? __(
+                                                                    'Teme looks for new versions every day. Last looked :when.',
+                                                                    {
+                                                                        when: formatDateTime(
+                                                                            extensions
+                                                                                .checked
+                                                                                .at,
+                                                                        ),
+                                                                    },
+                                                                )
+                                                              : __(
+                                                                    'Teme looks for new versions of the plugins added here every day.',
+                                                                )
+                                                    }
+                                                />
                                             ) : (
-                                                <>
-                                                    <div className="bg-surface text-small text-ink-3 sticky top-0 z-(--z-sticky) flex h-11 items-center gap-4 px-4 font-medium">
-                                                        <span
-                                                            className="size-14 shrink-0"
-                                                            aria-hidden="true"
+                                                <ul data-test="plugins-list">
+                                                    {shown.map((plugin) => (
+                                                        <PluginRow
+                                                            key={plugin.name}
+                                                            plugin={plugin}
+                                                            versions={versionsOf(
+                                                                plugin,
+                                                            )}
+                                                            selected={selected.includes(
+                                                                plugin.name,
+                                                            )}
+                                                            onSelect={(on) =>
+                                                                setSelected(
+                                                                    (now) =>
+                                                                        on
+                                                                            ? [
+                                                                                  ...now,
+                                                                                  plugin.name,
+                                                                              ]
+                                                                            : now.filter(
+                                                                                  (
+                                                                                      name,
+                                                                                  ) =>
+                                                                                      name !==
+                                                                                      plugin.name,
+                                                                              ),
+                                                                )
+                                                            }
+                                                            onAsk={(
+                                                                row,
+                                                                button,
+                                                            ) => {
+                                                                // Agreed to before and nothing new: on at once.
+                                                                if (
+                                                                    row.agreedBefore &&
+                                                                    !row.asksMore
+                                                                ) {
+                                                                    enable(row);
+
+                                                                    return;
+                                                                }
+
+                                                                setOpener(
+                                                                    button,
+                                                                );
+                                                                setAsking(row);
+                                                            }}
+                                                            onDisable={disable}
+                                                            onDetails={(
+                                                                row,
+                                                                button,
+                                                            ) => {
+                                                                setOpener(
+                                                                    button,
+                                                                );
+                                                                setDetails(row);
+                                                            }}
+                                                            onMigrate={migrate}
+                                                            onChange={
+                                                                extensions ===
+                                                                null
+                                                                    ? undefined
+                                                                    : installer.openChange
+                                                            }
+                                                            onUninstall={(
+                                                                row,
+                                                                button,
+                                                            ) => {
+                                                                setOpener(
+                                                                    button,
+                                                                );
+                                                                setUninstalling(
+                                                                    row,
+                                                                );
+                                                            }}
+                                                            onUpdate={(
+                                                                constraint,
+                                                            ) =>
+                                                                update({
+                                                                    [plugin.name]:
+                                                                        constraint,
+                                                                })
+                                                            }
+                                                            onRead={() =>
+                                                                accessOf(
+                                                                    waiting,
+                                                                ) !== null
+                                                                    ? setReading(
+                                                                          true,
+                                                                      )
+                                                                    : waiting !==
+                                                                          null &&
+                                                                      installer.openRequest(
+                                                                          waiting.id,
+                                                                      )
+                                                            }
+                                                            onOpen={
+                                                                installer.openRequest
+                                                            }
+                                                            working={
+                                                                working ===
+                                                                    plugin.name ||
+                                                                (sending &&
+                                                                    asked.includes(
+                                                                        plugin.name,
+                                                                    ))
+                                                            }
+                                                            uninstalled={uninstalled.includes(
+                                                                plugin.name,
+                                                            )}
+                                                            onShowPlugin={
+                                                                showPlugin
+                                                            }
                                                         />
-                                                        <span className="min-w-0 flex-1">
-                                                            {__('Plugin')}
-                                                        </span>
-                                                        <span className="w-28 shrink-0 max-md:hidden">
-                                                            {__('State')}
-                                                        </span>
-                                                        <span
-                                                            className="w-40 shrink-0 max-md:hidden"
-                                                            aria-hidden="true"
-                                                        />
-                                                    </div>
-                                                    <ul data-test="plugins-list">
-                                                        {shown.map((plugin) => (
-                                                            <PluginRow
-                                                                key={
-                                                                    plugin.name
-                                                                }
-                                                                plugin={plugin}
-                                                                onAsk={onAsk}
-                                                                onDisable={
-                                                                    disable
-                                                                }
-                                                                onDetails={
-                                                                    onDetails
-                                                                }
-                                                                onMigrate={
-                                                                    migrate
-                                                                }
-                                                                onRemoveData={
-                                                                    onRemoveData
-                                                                }
-                                                                onChange={
-                                                                    extensions ===
-                                                                    null
-                                                                        ? undefined
-                                                                        : installer.openChange
-                                                                }
-                                                                onForget={
-                                                                    onForget
-                                                                }
-                                                                onUninstall={
-                                                                    onUninstall
-                                                                }
-                                                                working={
-                                                                    working ===
-                                                                    plugin.name
-                                                                }
-                                                                uninstalled={uninstalled.includes(
-                                                                    plugin.name,
-                                                                )}
-                                                                onShowPlugin={
-                                                                    showPlugin
-                                                                }
-                                                            />
-                                                        ))}
-                                                    </ul>
-                                                </>
+                                                    ))}
+                                                </ul>
                                             )}
                                         </Panel>
                                     </TabsContent>
@@ -684,24 +745,59 @@ export default function Plugins({
                     }
                     onClose={() => setDetails(null)}
                 />
-                <RemoveDataDialog
-                    plugin={removing}
-                    onClose={() => setRemoving(null)}
-                    onConfirm={removeData}
+                <AccessDialog
+                    plugin={reading ? waitingPlugin : null}
+                    request={waiting}
+                    onClose={() => setReading(false)}
                 />
                 {installer.sheets}
+                {password}
                 <UninstallDialog
                     plugin={uninstalling}
                     onClose={() => setUninstalling(null)}
-                    onUninstalled={(row) =>
-                        setUninstalled((names) => [...names, row.name])
-                    }
+                    onUninstalled={(row, files) => {
+                        if (!files) {
+                            setUninstalled((now) => [...now, row.name]);
+                        }
+
+                        router.reload({ only: ['plugins', 'extensions'] });
+                    }}
                 />
-                <ForgetDialog
-                    plugin={forgetting}
-                    onClose={() => setForgetting(null)}
-                    onConfirm={forget}
-                />
+                <Dialog open={turningAllOff} onOpenChange={setTurningAllOff}>
+                    <ResponsiveDialogContent phone="foot">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {__('Turn every plugin off?')}
+                            </DialogTitle>
+                            <DialogDescription>
+                                {__(
+                                    'Do this to find out whether a plugin causes a fault. Their data is kept, and one button turns them back on.',
+                                )}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button type="button" variant="neutral">
+                                    {__('Leave them on')}
+                                </Button>
+                            </DialogClose>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                data-test="plugins-all-off-confirm"
+                                onClick={() => {
+                                    setTurningAllOff(false);
+                                    ask({
+                                        url: PluginsController.switchAll.url(),
+                                        data: { on: false },
+                                    });
+                                }}
+                            >
+                                {__('Turn all off')}
+                            </Button>
+                        </DialogFooter>
+                    </ResponsiveDialogContent>
+                </Dialog>
                 <Dialog
                     open={blocked !== null}
                     onOpenChange={(next) => !next && setBlocked(null)}
@@ -713,20 +809,27 @@ export default function Plugins({
                         >
                             <DialogHeader>
                                 <DialogTitle>
-                                    {
-                                        blockedCopy(
-                                            blocked.plugin,
-                                            blocked.dependents,
-                                        ).title
-                                    }
+                                    {__('Can’t turn :name off yet', {
+                                        name: blocked.plugin.label,
+                                    })}
                                 </DialogTitle>
                                 <DialogDescription>
-                                    {
-                                        blockedCopy(
-                                            blocked.plugin,
-                                            blocked.dependents,
-                                        ).body
-                                    }
+                                    {blocked.dependents.length === 1
+                                        ? __(
+                                              ':name needs it. Turn :name off first.',
+                                              {
+                                                  name: blocked.dependents[0]
+                                                      .label,
+                                              },
+                                          )
+                                        : __(
+                                              ':names need it. Turn them off first.',
+                                              {
+                                                  names: blocked.dependents
+                                                      .map((row) => row.label)
+                                                      .join(', '),
+                                              },
+                                          )}
                                 </DialogDescription>
                             </DialogHeader>
                             <DialogFooter>

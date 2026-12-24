@@ -41,7 +41,7 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
-it('shows Disable working at once, and sends nothing on a second click', function (): void {
+it('shows Turn off working at once, and sends nothing on a second click', function (): void {
     $log = sys_get_temp_dir().'/teme-pending-'.bin2hex(random_bytes(4)).'.log';
 
     // Saving the change takes two seconds, as on a slow server, and each save is noted.
@@ -58,7 +58,7 @@ it('shows Disable working at once, and sends nothing on a second click', functio
     cmClick($page, '[data-test="plugin-tables"] [data-test="plugin-disable"]');
     $page->assertScript('document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-menu"]\')?.disabled === true', true);
     $page->assertScript('(() => { const button = document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-disable"]\'); const busy = button?.getAttribute("aria-busy") === "true" && button.querySelector("[data-slot=spinner]") !== null; button?.click(); return busy; })()', true);
-    cmWaitUntil($page, 'document.body.innerText.includes("disabled. Everything it added")');
+    cmWaitUntil($page, 'document.body.innerText.includes("is off. Everything it added")');
 
     expect(PluginRecord::query()->where('name', 'tests/tables')->value('state'))->toBe('disabled')
         ->and(file($log, FILE_IGNORE_NEW_LINES))->toBe(['saved']);

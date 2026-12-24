@@ -119,7 +119,7 @@ it('refuses a plugin that can’t be used, with its first problem', function ():
 
 it('refuses consent that differs from what the plugin asks for now', function (array $changes): void {
     expect(fn () => app(EnablePlugin::class)->execute(($this->input)('widened', null, $changes)))
-        ->toThrow(ValidationException::class, 'It asks for something different now. Look again before you enable it.');
+        ->toThrow(ValidationException::class, 'It asks for something different now. Look again before you turn it on.');
     expect(PluginRecord::query()->count())->toBe(0);
 })->with([
     'without http' => [['capabilities' => ['content.read']]],

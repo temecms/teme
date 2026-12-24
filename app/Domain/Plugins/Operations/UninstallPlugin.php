@@ -132,7 +132,7 @@ final class UninstallPlugin extends BaseOperation implements RequiresElevation
         $found = $this->registry->find($name);
 
         if ($record->state === PluginRecord::ENABLED && $found !== null && $found->manifest !== null) {
-            throw ValidationException::withMessages(['plugin' => ['Disable it before you uninstall it.']]);
+            throw ValidationException::withMessages(['plugin' => ['Turn it off before you uninstall it.']]);
         }
 
         $blockers = $this->inventory->blockers($record);

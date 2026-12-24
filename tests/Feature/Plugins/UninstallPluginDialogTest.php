@@ -118,7 +118,7 @@ it('writes nothing when the operation is asked by an actor who may not', functio
 
 it('refuses an enabled plugin over the web with the reason, and removes nothing', function (): void {
     $this->actingAs($this->admin)->withSession(scConfirmed())->postJson('/admin/plugins/tables/uninstall')
-        ->assertStatus(422)->assertJsonPath('message', 'Disable it before you uninstall it.');
+        ->assertStatus(422)->assertJsonPath('message', 'Turn it off before you uninstall it.');
 
     expect(PluginRecord::query()->count())->toBe(1);
 });

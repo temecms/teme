@@ -63,16 +63,22 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
-it('greys Uninstall for an enabled plugin and says to disable it first', function (): void {
+it('uninstalls a plugin that is on in one go, turning it off first', function (): void {
     ($this->enabled)();
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
     cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-tables\"]') !== null");
 
     $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall-data\"]') !== null");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-groups\"]') !== null");
+    $page->click('[data-test="uninstall-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    expect(PluginRecord::query()->where('name', 'tests/tables')->value('state'))->toBe('enabled');
 
-    $page->assertScript("document.querySelector('[data-test=\"plugin-uninstall-data\"]').getAttribute('aria-disabled') === 'true' || document.querySelector('[data-test=\"plugin-uninstall-data\"]').hasAttribute('data-disabled')")
-        ->assertScript("document.querySelector('[data-test=\"plugin-uninstall-data\"]').innerText.includes('Disable it first to uninstall')");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-dialog\"]') === null");
+    expect(PluginRecord::query()->count())->toBe(0);
 });
 
 it('lists what goes, asks the password in place and says it is uninstalled', function (): void {
@@ -81,8 +87,8 @@ it('lists what goes, asks the password in place and says it is uninstalled', fun
     cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-tables\"]') !== null");
 
     $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall-data\"]') !== null");
-    $page->click('[data-test="plugin-uninstall-data"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
     cmWaitUntil($page, $this->settled);
     cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-groups\"]') !== null");
 
@@ -93,7 +99,7 @@ it('lists what goes, asks the password in place and says it is uninstalled', fun
     $page->click('[data-test="uninstall-confirm"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
     $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
-    cmWaitUntil($page, "document.body.innerText.includes('Uninstalled. Its data is gone; its package files can now be removed.')");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-dialog\"]') === null");
 
     $page->assertScript("document.querySelector('[data-test=\"plugin-tables\"] [data-test=\"plugin-state\"]').innerText === 'Uninstalled'");
 

@@ -281,6 +281,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->name('plugins.')
             ->group(function (): void {
                 Route::get('/', [PluginsController::class, 'index'])->name('index');
+                Route::get('add', [PluginsController::class, 'add'])->middleware('can:'.ExtensionsAccess::INSTALL)->name('add');
                 Route::get('slots', [PluginSlotsController::class, 'index'])->name('slots');
                 Route::post('slots/search/reindex', [PluginSlotsController::class, 'reindex'])->name('slots.reindex');
                 // Home's Try again when the figures source didn't answer (issue 609).
@@ -289,6 +290,13 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('slots/{slot}', [PluginSlotsController::class, 'choose'])
                     ->where('slot', '[a-z][a-z0-9._-]{1,39}')
                     ->name('slots.choose');
+                Route::post('updates', [PluginsController::class, 'update'])->middleware(['can:'.ExtensionsAccess::INSTALL, 'throttle:20,1'])->name('update');
+                Route::post('updates/check', [PluginsController::class, 'check'])->middleware(['can:'.ExtensionsAccess::INSTALL, 'throttle:6,1'])->name('check');
+                Route::post('switch', [PluginsController::class, 'switch'])->name('switch');
+                Route::post('switch-all', [PluginsController::class, 'switchAll'])->name('switch-all');
+                Route::post('{code}/take-out', [PluginsController::class, 'takeOut'])
+                    ->where('code', ManifestValidator::CODE_PATTERN)
+                    ->name('take-out');
                 Route::get('{code}/icon', [PluginsController::class, 'icon'])
                     ->where('code', ManifestValidator::CODE_PATTERN)
                     ->name('icon');
@@ -375,6 +383,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::get('search', [ExtensionsController::class, 'search'])->middleware('throttle:60,1')->name('search');
                 Route::get('directory', [ExtensionsController::class, 'directory'])->middleware('throttle:60,1')->name('directory');
                 Route::get('directory/package', [ExtensionsController::class, 'directoryPackage'])->middleware('throttle:60,1')->name('directory.package');
+                Route::get('look-up', [ExtensionsController::class, 'lookUp'])->middleware('throttle:20,1')->name('look-up');
+                Route::post('github', [ExtensionsController::class, 'installFromGitHub'])->middleware('throttle:6,1')->name('github');
                 Route::post('sources', [ExtensionsController::class, 'storeSource'])->name('sources.store');
                 Route::delete('sources/{id}', [ExtensionsController::class, 'destroySource'])->name('sources.destroy');
                 Route::post('uploads', [ExtensionsController::class, 'upload'])->middleware('throttle:6,1')->name('uploads.store');

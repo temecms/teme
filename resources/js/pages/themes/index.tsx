@@ -86,7 +86,7 @@ export default function Design(page: DesignPage) {
                         </Button>
                         <Button
                             type="button"
-                            onClick={installer.openAdd}
+                            onClick={() => installer.openAdd()}
                             data-test="themes-add"
                         >
                             <Plus aria-hidden="true" />

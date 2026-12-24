@@ -75,7 +75,7 @@ it('refuses to disable a plugin another enabled plugin requires, and writes noth
     ($this->enable)(PluginFixtures::path('relay-pro'));
 
     expect(fn () => ($this->disable)('tests/relay'))
-        ->toThrow(ValidationException::class, 'Relay Pro needs it. Disable Relay Pro first.');
+        ->toThrow(ValidationException::class, 'Relay Pro needs it. Turn Relay Pro off first.');
     expect(($this->state)('tests/relay'))->toBe('enabled');
 
     ($this->disable)('tests/relay-pro');
@@ -135,7 +135,7 @@ it('shows the refusal on the Plugins page when disabling a plugin another one ne
     $this->actingAs($admin)->post('/admin/plugins/relay/disable')
         ->assertRedirect(route('plugins.index'))
         ->assertInertiaFlash('toast.type', 'error')
-        ->assertInertiaFlash('toast.message', 'Relay Pro needs it. Disable Relay Pro first.');
+        ->assertInertiaFlash('toast.message', 'Relay Pro needs it. Turn Relay Pro off first.');
 
     expect(($this->state)('tests/relay'))->toBe('enabled');
 });

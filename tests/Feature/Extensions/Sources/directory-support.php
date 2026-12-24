@@ -109,6 +109,11 @@ if (! function_exists('dirKeys')) {
             $base = 'https://temecms.github.io/directory/';
             $path = substr($request->url(), strlen($base));
 
+            // A whole address stands for a file somewhere else, such as GitHub's.
+            if (isset($files[$request->url()])) {
+                return Http::response($files[$request->url()], 200);
+            }
+
             return str_starts_with($request->url(), $base) && isset($files[$path])
                 ? Http::response($files[$path], 200)
                 : Http::response('not here', 404);

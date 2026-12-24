@@ -35,6 +35,7 @@ final class BackUpNowController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Backup requested. It starts within a minute.')]);
 
-        return to_route('tools.backups.index');
+        // From the Tools hub, which then shows it.
+        return $request->boolean('stay') ? back() : to_route('tools.backups.index');
     }
 }

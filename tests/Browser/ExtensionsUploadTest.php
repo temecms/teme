@@ -97,27 +97,22 @@ afterEach(function (): void {
 });
 
 /**
- * Opens the Upload ZIP tab and chooses the archive.
+ * Chooses the archive on Add a plugin.
  */
 function uploadChoose($page, string $archive): void
 {
-    $page->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
-    shellSettled($page, '[data-test="extension-add-sheet"]');
-    $page->click('[data-test="extension-tab-upload"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
-    $page->attach('[data-test="extension-upload"]', $archive);
+    $page->navigate('/admin/plugins/add');
+    $page->attach('[data-test="add-upload"]', $archive);
 }
 
 /**
- * Checks the sheet's readout of the archive: its package and version, and the installed version it replaces.
+ * Checks what is read back of the archive: its package and version, and that it would replace the installed one.
  */
 function uploadReadBack($page): void
 {
-    $page->assertSeeIn('[data-test="extension-uploaded"]', 'Package tests/hello')
-        ->assertSeeIn('[data-test="extension-uploaded"]', 'Version 1.1.0')
-        ->assertSeeIn('[data-test="extension-replaces"]', 'Installed now 1.0.0')
-        ->assertSeeIn('[data-test="extension-replaces"]', 'This replaces it');
+    $page->assertSeeIn('[data-test="package-sheet"]', 'tests/hello')
+        ->assertSeeIn('[data-test="package-sheet"]', 'Version 1.1.0')
+        ->assertSeeIn('[data-test="package-install"]', 'Replace 1.0.0');
 }
 
 it('keeps the chosen ZIP byte for byte and reads it back, asking for the password in place and then with it fresh', function (): void {
@@ -129,7 +124,7 @@ it('keeps the chosen ZIP byte for byte and reads it back, asking for the passwor
     cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
     shellSettled($page, '[data-slot="dialog-content"]');
     $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-install"]\') !== null');
 
     uploadReadBack($page);
 
@@ -141,7 +136,7 @@ it('keeps the chosen ZIP byte for byte and reads it back, asking for the passwor
 
     // The confirmation is fresh now: the file goes straight through, with no password asked for.
     uploadChoose($page, $this->archive);
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-install"]\') !== null');
 
     $page->assertDontSee('Confirm your password');
     uploadReadBack($page);
@@ -161,7 +156,7 @@ it('reads a real binary ZIP, with bytes above 0x7F, unchanged', function (): voi
     cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
     shellSettled($page, '[data-slot="dialog-content"]');
     $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-uploaded"]\') !== null');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-install"]\') !== null');
 
     uploadReadBack($page);
 

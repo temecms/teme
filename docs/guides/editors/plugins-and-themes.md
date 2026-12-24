@@ -5,10 +5,12 @@ kind: task
 who: Administrators
 screens:
   - plugins.index
+  - plugins.add
   - plugins.slots
   - themes.index
 sources:
   - resources/js/pages/plugins/index.tsx
+  - resources/js/pages/plugins/add.tsx
   - resources/js/pages/plugins/slots.tsx
   - resources/js/pages/themes/index.tsx
   - resources/js/pages/themes/settings.tsx
@@ -26,25 +28,39 @@ A plugin adds something the site can do. A theme decides how the public site loo
 
 Plugins are trusted code: one runs with the same reach as Teme itself. Add only plugins from people you trust.
 
-## To add a plugin or a theme
+## To add a plugin
 
-1. On **Plugins**, choose **Add plugin**. On **Themes**, choose **Add theme**.
-2. Choose where it comes from. **Directory** lists what Teme's own directory has checked. The others are for a package you know by name, a Git address, a vendor you bought from, or a ZIP file.
-3. Follow it on **Install requests**. The server does the work in the background.
+1. On **Plugins**, choose **Add plugin**.
+2. Search for what you need, and open a plugin to see its pictures, what it may do and what is new.
+3. Choose **Install**, and type your password. Your site keeps running as it is until the plugin is ready.
+4. Read what it asks to do, then agree to turn it on. Choose **Later** to leave it installed and off.
 
-A new plugin arrives **Disabled**, and a new theme isn't in use yet. If nothing happens to a request, tell whoever runs the server.
+For a plugin that isn't listed, use **Upload a ZIP** or **From GitHub** on the same page. Teme's directory hasn't checked those, so add one only when you trust who made it. **Advanced: Packagist, or a vendor's own source** is for developers, and for plugins sold with a licence key.
 
-## To switch a plugin on
+If it waits and nothing happens, tell whoever runs the server.
 
-1. On its row, choose **Enable**.
-2. Read **It asks to**: this is what the plugin may read, change or reach.
-3. Agree, or close the box to leave it off.
+## To add a theme
 
-When a new version asks for more than you agreed to, the plugin waits for you before that version runs.
+On **Themes**, choose **Add theme**, then where it comes from. A new theme isn't in use until you choose it.
+
+## To turn a plugin on
+
+On its row, choose **Turn on**. The first time, and whenever it wants more than you agreed to, Teme shows what it asks to do first.
+
+## To update a plugin
+
+Teme looks for new versions every day. The number beside **Plugins** in the menu says how many are ready, and each shows on its own row, with **What's new** when its maker says.
+
+- Choose the button on its row, or **Update all**. They are updated one after another, and you can leave the page.
+- When a new version asks for more access, the row says it needs your yes. Choose **Read what it asks**. The version you have stays until you agree.
+- After an update, the row offers the way back to the version before it.
+- For any other version, open the row's menu and choose **Another version…**.
+
+Teme can't find new versions of a plugin you uploaded as a ZIP, or one that is part of your site's build. It also tells you when a new version doesn't work with your Teme yet.
 
 ## To see what a plugin may do
 
-Choose **Details and access** on its row. It lists what you agreed to and when, the websites it may reach, and what it adds to the admin.
+Open the menu on its row and choose **What it may do**. It lists what you agreed to and when, the websites it may reach, and what it adds to the admin.
 
 ## To find where a plugin shows
 
@@ -70,12 +86,18 @@ To go back, choose **Use Teme's instead** at the top of that screen. **Just this
 
 If the plugin's version breaks, Teme's own screen shows by itself. Signing in, Plugins, Settings, People, Backups and Updates are always Teme's.
 
-## To switch a plugin off, or remove it
+## To turn a plugin off, or uninstall it
 
-- **Disable** stops the plugin and keeps its settings and data. Its parts disappear from every screen.
-- **Uninstall…** is offered once it is disabled. The box says what goes and what stays, before you agree.
+- **Turn off** stops the plugin and keeps its settings and data. Its parts disappear from every screen.
+- **Uninstall…**, in the row's menu, takes it out. Its data is kept, and comes back if you install it again, unless you tick **Also delete its data and settings**.
 
-If the admin or the site misbehaves, disable the newest plugin first. The **Plugins** page always opens, because plugins don't run on it.
+To change several at once, tick them and use the bar that appears.
+
+## If something goes wrong
+
+If the admin or the site misbehaves, find out whether a plugin causes it. On **Plugins**, open **More** and choose **Turn every plugin off**. If the fault goes, turn them on one at a time until it comes back. **Turn back on what was on** undoes it.
+
+The **Plugins** page always opens, because plugins don't run on it.
 
 ## To change how the site looks
 

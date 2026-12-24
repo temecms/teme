@@ -64,7 +64,7 @@ it('records a request, says so, and flashes its ID for the sheet', function (): 
     $response = $this->actingAs($this->admin)->withSession($this->confirmed)->from('/admin/plugins')
         ->post('/admin/extensions/requests', ['action' => 'install', 'kind' => 'plugin', 'package' => 'acme/hello', 'constraint' => '^1.0'])
         ->assertRedirect('/admin/plugins')
-        ->assertInertiaFlash('toast.message', 'Request recorded. The installer carries it out; nothing is enabled until you enable it.');
+        ->assertInertiaFlash('toast.message', 'Request recorded. The installer carries it out; it stays off until you turn it on.');
 
     $row = DB::table('extension_requests')->first();
     $response->assertInertiaFlash('extensionRequest', $row->id);

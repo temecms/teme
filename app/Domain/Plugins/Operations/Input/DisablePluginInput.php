@@ -20,6 +20,8 @@ final readonly class DisablePluginInput implements OperationInput
     public function __construct(
         public string $name,
         public ?string $actorId,
+        /** Turned off with every other plugin at once. */
+        public bool $withAll = false,
     ) {}
 
     public function actorId(): ?string

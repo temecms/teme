@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Deployment\Health\Heartbeats;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Support\Security\Elevation;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Plugins\PluginFixtures;
 
 // Installing a plugin from Teme's directory, from the Add sheet.
 
@@ -48,37 +50,85 @@ beforeEach(function (): void {
     $this->actingAs($this->admin)->get(route('plugins.index'))->assertOk();
 });
 
-it('lists the directory’s plugins first on Add plugin, shows one’s permissions, and records its install, with axe, at each width and scheme', function (int $width, string $scheme): void {
+afterEach(fn () => PluginFixtures::forget());
+
+it('opens Add a plugin on the directory, shows one plugin’s page, and follows its install to Turn it on, with axe, at each width and scheme', function (int $width, string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
     $fits = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
 
     $page = cmSignIn($this->admin)->resize($width, $width === 375 ? 812 : 900)->navigate('/admin/plugins');
     $page->click('[data-test="plugins-add"]');
-    shellSettled($page, '[data-test="extension-add-sheet"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-directory\"]')?.dataset.state === 'active'");
     cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
-    $page->assertSee('Link suggestions')
+    $page->assertPathIs('/admin/plugins/add')
+        ->assertSee('Link suggestions')
         ->assertSee('Teme’s pick')
+        ->assertSee('Upload a ZIP')
+        ->assertSee('From GitHub')
         ->assertDontSee('Quiet');
     cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
+    $page->screenshot(true, "add-plugin-{$scheme}-{$width}");
 
-    $page->click('[data-test="directory-choose"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="directory-permissions"]\') !== null');
+    $page->click('[data-test="directory-result"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-permissions"]\') !== null');
+    shellSettled($page, '[data-test="package-sheet"]');
     $page->assertSee('Read your posts, pages and other content, including drafts')
         ->assertSee('Connects to api.example.org');
     cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
+    $page->screenshot(false, "add-plugin-sheet-{$scheme}-{$width}");
 
-    $page->click('[data-test="extension-ask"]');
+    app(Heartbeats::class)->beat(Heartbeats::INSTALLER);
+    $page->click('[data-test="package-install"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
-    shellSettled($page, '[data-slot="dialog-content"]');
     $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-request-status"]\')?.textContent === "Waiting for the installer"');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="install-dialog"]\') !== null');
+    shellSettled($page, '[data-test="install-dialog"]');
+    $page->assertSee('Installing Link suggestions')->assertSee('Checking it is safe to add');
+    cmNoAccessibilityIssues($page, 3);
 
     $row = DB::table('extension_requests')->where('package', 'acme/links')->first();
     expect($row->source_kind)->toBe('directory')->and($row->constraint)->toBe('^1.2.0');
+
+    // The installer ends with the plugin in place: the page offers to turn it on.
+    PluginFixtures::use(PluginFixtures::copy('hello', ['name' => 'acme/links', 'label' => 'Link suggestions'], files: ['composer.json' => str_replace('tests/hello', 'acme/links', (string) file_get_contents(PluginFixtures::path('hello').'/composer.json'))]));
+    DB::table('extension_requests')->where('id', $row->id)->update(['status' => 'done', 'finished_at' => now()]);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="consent-dialog"]\') !== null');
+    shellSettled($page, '[data-test="consent-dialog"]');
+    $page->assertSee('Link suggestions is ready')->assertSee('It is installed and still off.');
+    cmNoAccessibilityIssues($page, 3);
+    $page->screenshot(false, "add-plugin-ready-{$scheme}-{$width}");
+
+    $page->click('[data-test="consent-confirm"]');
+    cmWaitUntil($page, 'location.pathname === "/admin/plugins"');
+    expect(DB::table('plugins')->where('name', 'acme/links')->value('state'))->toBe('enabled');
 })->with([1280, 375])->with(['light', 'dark']);
+
+it('reads a plugin from its address on GitHub, and says why when it can’t', function (): void {
+    dirServe([
+        ...app('teme.test.directory-files'),
+        'https://api.github.com/repos/acme/tips/tags?per_page=100' => (string) json_encode([['name' => 'v1.1.0'], ['name' => 'v1.0.0']]),
+        'https://raw.githubusercontent.com/acme/tips/v1.1.0/composer.json' => (string) json_encode(['name' => 'acme/tips', 'type' => 'teme-plugin']),
+        'https://raw.githubusercontent.com/acme/tips/v1.1.0/teme-plugin.json' => (string) json_encode(['label' => 'Tip Jar', 'description' => 'A button for readers to support the site.', 'capabilities' => ['content.read']]),
+    ]);
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    $page->type('[data-test="add-github-address"]', 'https://github.com/acme/nothing')->click('[data-test="add-github-look"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("Teme can’t read that address.")');
+
+    $page->clear('[data-test="add-github-address"]')->type('[data-test="add-github-address"]', 'https://github.com/acme/tips')->click('[data-test="add-github-look"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-permissions"]\') !== null');
+    $page->assertSee('Tip Jar')->assertSee('Version 1.1.0')->assertSee('Teme’s directory hasn’t checked it.');
+
+    $page->click('[data-test="package-install"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    // No installer runs on this server, so it says so in place of waiting for ever.
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="install-stuck"]\') !== null');
+
+    expect(DB::table('extension_sources')->value('url'))->toBe('https://github.com/acme/tips')
+        ->and(DB::table('extension_requests')->where('package', 'acme/tips')->value('constraint'))->toBe('^1.1.0');
+});
 
 it('lists the directory’s themes on Add theme, apart from its plugins', function (): void {
     $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/themes');
@@ -89,36 +139,13 @@ it('lists the directory’s themes on Add theme, apart from its plugins', functi
     cmNoAccessibilityIssues($page, 3);
 });
 
-it('shows no Directory tab once the site switches the directory off', function (): void {
+it('offers a file and GitHub alone once the site switches the directory off', function (): void {
     app()->instance(Elevation::class, new OperatorElevation);
     app(UpdateSettings::class)->execute(new UpdateSettingsInput('directory', ['enabled' => false], [], [], 0, (string) $this->admin->id));
     app()->forgetInstance(Elevation::class);
 
-    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
-    shellSettled($page, '[data-test="extension-add-sheet"]');
-    $page->assertMissing('[data-test="extension-tab-directory"]')
-        ->assertScript("document.querySelector('[data-test=\"extension-tab-packagist\"]').dataset.state === 'active'", true);
-});
-
-it('reads the page’s own data again once the installer finishes the request, with no reload by hand (issue 1212)', function (): void {
-    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
-    shellSettled($page, '[data-test="extension-add-sheet"]');
-    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
-    $page->click('[data-test="directory-choose"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="directory-permissions"]\') !== null');
-    $page->click('[data-test="extension-ask"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
-    shellSettled($page, '[data-slot="dialog-content"]');
-    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="extension-request-status"]\')?.textContent === "Waiting for the installer"');
-
-    // Count the page's own reads from here on, then let the installer finish the request.
-    $page->script('() => { window.temeReads = 0; document.addEventListener("inertia:success", () => { window.temeReads += 1; }); }');
-    DB::table('extension_requests')->where('package', 'acme/links')->update(['status' => 'done', 'finished_at' => now()]);
-
-    cmWaitUntil($page, 'window.temeReads > 0');
-
-    expect($page->script('() => location.pathname'))->toBe('/admin/plugins');
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    $page->assertSee('Add a plugin from a file or from GitHub.')
+        ->assertMissing('[data-test="directory-search"]')
+        ->assertPresent('[data-test="add-choose-zip"]');
 });

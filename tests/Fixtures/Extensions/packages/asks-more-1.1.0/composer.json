@@ -1,0 +1,15 @@
+{
+    "name": "fixtures/asks-more",
+    "description": "A plugin whose newer version asks for more access.",
+    "type": "teme-plugin",
+    "version": "1.1.0",
+    "license": "MIT",
+    "require": {
+        "teme/contracts": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Fixtures\\AsksMore\\": "src/"
+        }
+    }
+}

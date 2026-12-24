@@ -53,11 +53,22 @@ final readonly class DirectorySource implements SourceKind
                 throw DirectoryRefused::notListed((string) $request->package);
             }
 
-            $bytes = $this->packages->composerRepository();
+            $this->write($extensionsPath);
         } catch (DirectoryRefused $refused) {
             throw new RuntimeException($refused->getMessage(), previous: $refused);
         }
+    }
 
+    /**
+     * Writes the directory's checked package list where Composer reads it.
+     *
+     * @throws DirectoryRefused when the list can't be used
+     *
+     * @since 3.0.0
+     */
+    public function write(string $extensionsPath): void
+    {
+        $bytes = $this->packages->composerRepository();
         $folder = rtrim($extensionsPath, '/').'/'.self::FOLDER;
 
         if (! is_dir($folder) && ! mkdir($folder, 0755, true) && ! is_dir($folder)) {

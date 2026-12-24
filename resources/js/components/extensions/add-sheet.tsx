@@ -33,7 +33,15 @@ import type {
     ExtensionUpload,
 } from '@/types';
 
-type Tab = 'directory' | 'packagist' | 'git' | 'composer' | 'upload';
+/** Where a package may come from, as the sheet's tabs name it. */
+export type SourceTabKey =
+    | 'directory'
+    | 'packagist'
+    | 'git'
+    | 'composer'
+    | 'upload';
+
+type Tab = SourceTabKey;
 
 /** One Packagist result, as the search answers it. */
 type Found = {
@@ -723,6 +731,7 @@ function UploadTab({
 export function AddSheet({
     kind,
     open,
+    start,
     data,
     installed,
     onClose,
@@ -730,6 +739,8 @@ export function AddSheet({
 }: {
     kind: ExtensionKind;
     open: boolean;
+    /** The tab it opens on; its first one otherwise. */
+    start?: SourceTabKey;
     data: ExtensionsData;
     installed: Installed[];
     onClose: () => void;
@@ -737,7 +748,12 @@ export function AddSheet({
 }) {
     const { ask, busy, password } = useAsk();
     const [tab, setTab] = useState<Tab>(
-        data.directory ? 'directory' : data.packagist ? 'packagist' : 'upload',
+        start ??
+            (data.directory
+                ? 'directory'
+                : data.packagist
+                  ? 'packagist'
+                  : 'upload'),
     );
     const [chosen, setChosen] = useState<string | null>(null);
     const [pkg, setPkg] = useState('');
@@ -953,7 +969,7 @@ export function AddSheet({
                 <SheetFooter>
                     <p className="text-small text-ink-2 basis-full">
                         {__(
-                            'Teme asks for your password, records the request, and the installer carries it out. Nothing is enabled until you enable it.',
+                            'Teme asks for your password, records the request, and the installer carries it out. It stays off until you turn it on.',
                         )}
                     </p>
                     <SheetClose asChild>

@@ -25,6 +25,9 @@ use Illuminate\Support\Str;
 
 final readonly class RestoredExtensionQueue
 {
+    /** What a run of updates asked for from the Plugins screen is called, before its own ID; every other run is a restore's. */
+    public const string UPDATES = 'updates:';
+
     public const string PENDING = 'pending';
 
     public const string ASKED = 'asked';
@@ -48,7 +51,9 @@ final readonly class RestoredExtensionQueue
             return false;
         }
 
-        return self::hasPending() || DB::table('restored_extensions')
+        $restored = DB::table('restored_extensions')->where('run_id', 'not like', self::UPDATES.'%');
+
+        return (clone $restored)->where('state', self::PENDING)->exists() || $restored
             ->join('extension_requests', 'extension_requests.id', '=', 'restored_extensions.request_id')
             ->whereIn('extension_requests.status', [RequestStatus::Requested->value, RequestStatus::Running->value])->exists();
     }
@@ -77,6 +82,7 @@ final readonly class RestoredExtensionQueue
                 $wait->source_kind === null ? null : (string) $wait->source_kind,
                 $wait->source_id === null ? null : (string) $wait->source_id,
                 $wait->upload_id === null ? null : (string) $wait->upload_id,
+                $wait->requested_by === null ? null : (string) $wait->requested_by,
             );
             $reason = $this->requests->refusal($input);
 

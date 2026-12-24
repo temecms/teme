@@ -19,6 +19,7 @@ namespace App\Providers;
 
 use App\Domain\Comments\CommentModeration;
 use App\Domain\Comments\Queries\CommentsWaiting;
+use App\Domain\Extensions\Queries\PluginUpdatesWaiting;
 use App\Domain\Navigation\NavEntry;
 use App\Domain\Navigation\NavigationRegistry;
 use App\Domain\Navigation\NavSection;
@@ -65,7 +66,7 @@ final class NavigationServiceProvider extends ServiceProvider
         // Site › Themes, before People, as the adopted prototype draws it (docs/architecture/admin-design.md).
         $registry->register(new NavEntry('themes', 'Themes', 'brush', NavSection::Site, 50, route: 'themes.index', ability: 'settings.design.manage'));
         // Site › Plugins, beside Themes (I-3356).
-        $registry->register(new NavEntry('plugins', 'Plugins', 'plug', NavSection::Site, 60, route: 'plugins.index', ability: PluginAccess::MANAGE));
+        $registry->register(new NavEntry('plugins', 'Plugins', 'plug', NavSection::Site, 60, route: 'plugins.index', badge: PluginUpdatesWaiting::class, ability: PluginAccess::MANAGE));
         // Site › Types, between Themes and People (I-3302).
         $registry->register(new NavEntry('types', 'Types', 'shapes', NavSection::Site, 75, route: 'types.index', ability: TypeAccess::MANAGE));
         // Site › Taxonomies, between Types and People (I-3319).

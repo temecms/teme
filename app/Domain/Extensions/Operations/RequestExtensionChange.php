@@ -201,7 +201,7 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
             $enabled = PluginRecord::query()->where('name', $package)->where('state', PluginRecord::ENABLED)->exists();
 
             if ($enabled) {
-                return __('Disable :name first; its data stays until you remove it.', ['name' => $package]);
+                return __('Turn :name off first; its data stays until you delete it.', ['name' => $package]);
             }
 
             // Its types' items would have no type left to be read by (docs/architecture/plugins.md, *Content types from a plugin*).
@@ -210,7 +210,7 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
             if ($items !== []) {
                 $held = Arr::join(array_map(fn (array $type): string => trans_choice(':plural have :n item at /admin/:segment|:plural have :n items at /admin/:segment', $type['items'], ['plural' => $type['plural'], 'n' => (string) $type['items'], 'segment' => $type['segment']]), array_values($items)), ', ', ' '.__('and').' ');
 
-                return __(':name can’t be removed while its content types hold items: :held, trashed ones included. Enable it, delete them and empty the trash, then disable it again.', ['name' => $package, 'held' => $held]);
+                return __(':name can’t be removed while its content types hold items: :held, trashed ones included. Turn it on, delete them and empty the trash, then turn it off again.', ['name' => $package, 'held' => $held]);
             }
 
             return null;
