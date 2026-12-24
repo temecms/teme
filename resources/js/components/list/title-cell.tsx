@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Image as ImageIcon } from 'lucide-react';
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import {
     Tooltip,
@@ -8,12 +9,14 @@ import {
 } from '@/components/ui/tooltip';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { FoldedFacts } from './folded-facts';
 
 /**
  * A list row's title cell (docs/architecture/design-system.md, section
  * 4.26): the thumbnail when the person shows them, then the title, which
  * wraps to two lines before an ellipsis with the whole title in a tooltip,
- * then the row's line of actions. Nothing else in a row adds lines (I-3399).
+ * then what the columns with no room say (issue 1364), then the row's line
+ * of actions. Nothing else in a row adds lines (I-3399).
  */
 export function TitleCell({
     title,
@@ -35,6 +38,7 @@ export function TitleCell({
     line?: ReactNode;
     className?: string;
 }) {
+    const facts = useContext(FoldedFacts);
     const words = cn(
         'text-body text-ink line-clamp-2 leading-snug font-semibold text-pretty group-data-[slot=list-card]/card:line-clamp-3',
         href !== null &&
@@ -87,6 +91,14 @@ export function TitleCell({
                     </Tooltip>
                     {after}
                 </div>
+                {facts !== '' && (
+                    <p
+                        data-test="folded-facts"
+                        className="text-small text-ink-3"
+                    >
+                        {facts}
+                    </p>
+                )}
                 {line}
             </div>
         </div>

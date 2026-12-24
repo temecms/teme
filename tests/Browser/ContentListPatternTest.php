@@ -66,6 +66,13 @@ beforeEach(function (): void {
     $this->open = fn (mixed $page, string $title): mixed => $page->click("[aria-label=\"More actions for {$title}\"]");
     $this->menu = fn (mixed $page): array => cmScriptArray($page, "[...document.querySelectorAll('[role=\"menu\"] [role=\"menuitem\"], [role=\"menu\"] [role=\"separator\"]')].map((item) => item.getAttribute('role') === 'separator' ? '|' : item.textContent.trim())", 'ContentListPatternTest');
 
+    // Posts folds its columns, so a table that still scrolls sideways is made with a column too wide for the window.
+    $this->widen = function (mixed $page): mixed {
+        $page->script("(() => { const style = document.createElement('style'); style.textContent = '[data-column=\"status\"] { min-width: 1200px !important; }'; document.head.append(style); })()");
+
+        return cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]')?.getAttribute('role') === 'region'");
+    };
+
     // Warm the screen before the browser's first visit (I-638).
     $this->actingAs($this->editor)->get(route('content.index', ['type' => 'posts']))->assertOk();
 });
@@ -126,7 +133,7 @@ it('shows Restore on the line and Delete permanently in the menu in the Trash vi
 });
 
 it('draws rows 72 pixels tall for a one-line title and 92 for two, and wraps no other column', function (): void {
-    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1280, 900)->navigate('/admin/posts'));
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1440, 900)->navigate('/admin/posts'));
     cmWaitUntil($page, $this->fontsIn);
 
     $rows = cmScriptArray($page, <<<'JS'
@@ -149,33 +156,40 @@ it('draws rows 72 pixels tall for a one-line title and 92 for two, and wraps no 
         ->and($rows['wrapped'])->toBe(0);
 });
 
-it('keeps the tick box and title pinned and brings the date fully into view beside the menu when scrolled to the end', function (): void {
-    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 900)->navigate('/admin/posts'));
-
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
-
-    $start = cmScriptArray($page, "(() => { const viewport = document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]'); return { title: document.querySelector('tr:has([aria-label=\"Actions for Post 30\"]) [data-test=\"row-title\"]').getBoundingClientRect().left, wide: viewport.scrollWidth > viewport.clientWidth }; })()", 'ContentListPatternTest');
-    $before = $start['title'];
-    $wide = $start['wide'];
-
-    $page->assertSee('More columns: scroll sideways');
-    $page->script("(() => { const viewport = document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]'); viewport.scrollLeft = viewport.scrollWidth; })()");
-    cmWaitUntil($page, "(() => { const viewport = document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]'); return viewport.scrollLeft + viewport.clientWidth >= viewport.scrollWidth - 1; })()");
-
-    $after = cmScriptArray($page, <<<'JS'
+it('writes what has no room under the title instead of scrolling sideways', function (): void {
+    typesDraft($this->editor, 'page', 'About us');
+    $read = fn (mixed $page, string $title): array => cmScriptArray($page, <<<JS
         (() => {
-            const row = document.querySelector('[aria-label="Actions for Post 30"]').closest('tr');
-            const cells = [...row.children];
-            const date = cells[cells.length - 2].getBoundingClientRect();
-            const menu = cells[cells.length - 1].getBoundingClientRect();
+            const viewport = document.querySelector('[data-slot="table-frame"] [data-slot="scroll-area"]');
 
-            return { title: row.querySelector('[data-test="row-title"]').getBoundingClientRect().left, dateRight: date.right, menuLeft: menu.left };
+            return {
+                over: viewport.scrollWidth - viewport.clientWidth,
+                columns: [...viewport.querySelectorAll('th')].map((head) => head.dataset.column).filter((id) => ! ['select', 'title', 'menu'].includes(id)).join('|'),
+                facts: document.querySelector('tr:has([aria-label="Actions for {$title}"]) [data-test="folded-facts"]')?.textContent ?? '',
+            };
         })()
         JS, 'ContentListPatternTest');
 
-    expect($wide)->toBeTrue()
-        ->and(abs($after['title'] - $before))->toBeLessThanOrEqual(1)
-        ->and($after['dateRight'])->toBeLessThanOrEqual($after['menuLeft'] + 1);
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1440, 900)->navigate('/admin/posts'));
+    expect($read($page, 'Post 30'))->toBe(['over' => 0, 'columns' => 'author|taxonomy-category|status|date', 'facts' => '']);
+
+    $page->resize(1280, 900);
+    cmWaitUntil($page, "document.querySelector('[data-test=\"folded-facts\"]') !== null");
+    expect($read($page, 'Post 30'))->toBe(['over' => 0, 'columns' => 'taxonomy-category|status|date', 'facts' => 'Eve Editor']);
+
+    $page->resize(1024, 900);
+    cmWaitUntil($page, "document.querySelector('th[data-column=\"date\"]') === null");
+    $narrow = $read($page, 'Post 30');
+    expect($narrow['over'])->toBe(0)
+        ->and($narrow['columns'])->toBe('status')
+        ->and($narrow['facts'])->toStartWith('Eve Editor · World · changed ')
+        ->and($read($page, 'Post 27')['facts'])->not->toContain('changed');
+    $page->assertDontSee('More columns: scroll sideways');
+
+    foreach ([1024, 1280] as $width) {
+        $pages = cmWaitUntil($page->resize($width, 900)->navigate('/admin/pages'), "document.querySelector('[aria-label=\"Actions for About us\"]') !== null");
+        expect($read($pages, 'About us')['over'])->toBe(0);
+    }
 });
 
 it('shows two term chips or one, then +N opening the rest', function (): void {
@@ -546,7 +560,7 @@ it('passes axe on the cards, the filters sheet and a card\'s menu, every target 
 it('sets the overscroll of a wide table to its sideways axis alone, leaving the page free to scroll up and down (#434)', function (): void {
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 700)->navigate('/admin/posts'));
 
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
+    ($this->widen)($page);
 
     $page->assertScript('document.documentElement.scrollHeight > window.innerHeight', true);
     $page->assertScript(<<<'JS'
@@ -564,7 +578,7 @@ it('sets the overscroll of a wide table to its sideways axis alone, leaving the 
 it('lets the keyboard reach a wide table by its name and scroll it sideways with the arrow keys (#435)', function (): void {
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1024, 900)->navigate('/admin/posts'));
 
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]') !== null");
+    ($this->widen)($page);
 
     $page->assertScript(<<<'JS'
         (() => {
@@ -596,6 +610,7 @@ it('lets the keyboard reach a wide table by its name and scroll it sideways with
 it('keeps the pinned title heading and cells above the headings and cells that scroll beneath them (#1134)', function (): void {
     lscrPrefer($this->editor, ['lists.post.columns' => [...app(PreferenceRegistry::class)->get('lists.post.columns')->default, 'taxonomy-tag', 'comments', 'languages']]);
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1440, 900)->navigate('/admin/posts'));
+    ($this->widen)($page);
     $area = "document.querySelector('[data-slot=\"table-frame\"] [data-slot=\"scroll-area\"]')";
 
     $page->script("(() => { {$area}.scrollLeft = 600; })()");

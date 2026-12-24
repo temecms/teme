@@ -41,7 +41,11 @@ it('gives a person the declared defaults before they change anything', function 
         'notifications.plugins.host_waiting' => ['mail'],
         'notifications.updates.available' => ['inbox'],
         'lists.post.columns' => ['featured', 'author', 'taxonomy-category', 'fields', 'date'],
+        'lists.post.kept_filters' => [],
+        'lists.post.saved_views' => [],
         'lists.page.columns' => ['featured', 'parent', 'author', 'template', 'fields', 'date'],
+        'lists.page.kept_filters' => [],
+        'lists.page.saved_views' => [],
         'nav.hidden' => [],
         'nav.order' => [],
         'nav.pinned' => [],
@@ -95,7 +99,7 @@ it('refuses a value the declaration does not allow, and writes nothing', functio
     'a boolean that is not one' => ['editor.spellcheck', 'maybe'],
     'a number above its maximum' => ['editor.rail_width', 900],
     'a number below its minimum' => ['editor.rail_width', '100'],
-    'a select value not offered' => ['lists.per_page', 30],
+    'more rows a page than it takes' => ['lists.per_page', 101],
     'a select label, not its value' => ['appearance.mode', 'Dark'],
 ]);
 
@@ -117,7 +121,7 @@ it('keeps the value through a round trip of every declared type', function (): v
     app(UpdatePreferences::class)->execute(new UpdatePreferencesInput([
         'editor.spellcheck' => '0',         // boolean, as a form sends it
         'editor.rail_width' => '400',       // number, as a form sends it
-        'lists.per_page' => '100',          // select whose values are numbers
+        'lists.per_page' => '37',           // any number in its range (issue 1363)
         'appearance.mode' => 'dark',        // select whose values are strings
         'pal.order' => ['pages', 'posts'],  // list
     ], (string) $this->author->id));
@@ -126,7 +130,7 @@ it('keeps the value through a round trip of every declared type', function (): v
 
     expect($preferences['editor.spellcheck'])->toBeFalse()
         ->and($preferences['editor.rail_width'])->toBe(400)
-        ->and($preferences['lists.per_page'])->toBe(100)
+        ->and($preferences['lists.per_page'])->toBe(37)
         ->and($preferences['appearance.mode'])->toBe('dark')
         ->and($preferences['pal.order'])->toBe(['pages', 'posts'])
         ->and(DB::table('users')->where('id', $this->author->id)->value(DB::raw("jsonb_typeof(preferences->'editor.spellcheck')")))->toBe('boolean')

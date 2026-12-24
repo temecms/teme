@@ -1,12 +1,13 @@
 // Later (I-200): row actions, bulk actions and filters from plugins wait.
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CardLayout } from '@/types/list-pages';
+import { FoldedFacts } from './folded-facts';
 import { ListCards } from './list-cards';
 import { useCards } from './use-cards';
 
@@ -33,7 +34,42 @@ export type Column<Row> = {
     width?: number;
     /** The narrowest it gets, in pixels, such as the title's 320. */
     minWidth?: number;
+    /**
+     * What the column says under the title when the table has no room for it
+     * (issue 1364), the lowest `order` leaving first; null says nothing.
+     * Without it, the column stays, and a table too wide scrolls sideways.
+     */
+    fold?: { order: number; say: (row: Row) => string | null };
 };
+
+/** The ids of the columns that don't fit in this much room, the first to leave first. */
+export function foldedColumns<Row>(
+    columns: Column<Row>[],
+    room: number | null,
+): string[] {
+    if (room === null) {
+        return [];
+    }
+
+    let needed = columns.reduce(
+        (total, column) => total + (column.minWidth ?? column.width ?? 0),
+        0,
+    );
+    const folded: string[] = [];
+
+    for (const column of columns
+        .filter((each) => each.fold !== undefined)
+        .sort((a, b) => (a.fold?.order ?? 0) - (b.fold?.order ?? 0))) {
+        if (needed <= room) {
+            break;
+        }
+
+        folded.push(column.id);
+        needed -= column.minWidth ?? column.width ?? 0;
+    }
+
+    return folded;
+}
 
 const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -111,7 +147,7 @@ function sizes(column: {
  * same frame.
  */
 export function DataTable<Row>({
-    columns,
+    columns: all,
     rows,
     rowKey,
     caption,
@@ -154,6 +190,33 @@ export function DataTable<Row>({
         end: false,
         wide: false,
     });
+    const [room, setRoom] = useState<number | null>(null);
+    const bare = rows.length === 0;
+
+    // Before the first paint, so a narrow table never shows its columns and then drops them.
+    useLayoutEffect(() => {
+        const element = scroller.current;
+
+        if (element === null) {
+            return;
+        }
+
+        const read = () => setRoom(element.clientWidth);
+        read();
+        const observer = new ResizeObserver(read);
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, [asCards, bare]);
+
+    const folded = asCards ? [] : foldedColumns(all, room);
+    const columns = all.filter((column) => !folded.includes(column.id));
+    const factsOf = (row: Row) =>
+        all
+            .filter((column) => folded.includes(column.id))
+            .map((column) => column.fold?.say(row) ?? null)
+            .filter((fact) => fact !== null && fact !== '')
+            .join(' · ');
 
     useEffect(() => {
         const element = scroller.current;
@@ -358,40 +421,45 @@ export function DataTable<Row>({
                                 const key = rowKey(row);
 
                                 return (
-                                    <tr
+                                    <FoldedFacts.Provider
                                         key={key}
-                                        {...extra}
-                                        data-selected={
-                                            selectedKeys?.has(key) || undefined
-                                        }
-                                        className={cn(
-                                            'group/row',
-                                            extra?.className,
-                                        )}
+                                        value={factsOf(row)}
                                     >
-                                        {columns.map((column) => {
-                                            const place = placed(column);
+                                        <tr
+                                            {...extra}
+                                            data-selected={
+                                                selectedKeys?.has(key) ||
+                                                undefined
+                                            }
+                                            className={cn(
+                                                'group/row',
+                                                extra?.className,
+                                            )}
+                                        >
+                                            {columns.map((column) => {
+                                                const place = placed(column);
 
-                                            return (
-                                                <td
-                                                    key={column.id}
-                                                    data-column={column.id}
-                                                    style={{
-                                                        ...sizes(column),
-                                                        ...place.style,
-                                                    }}
-                                                    className={cn(
-                                                        'bg-surface text-body text-ink-2 group-hover/row:bg-surface-2 hover:bg-surface-2 group-data-[selected]/row:bg-accent-soft px-4 py-3 align-top whitespace-nowrap',
-                                                        place.className,
-                                                        widths(column),
-                                                        column.className,
-                                                    )}
-                                                >
-                                                    {column.cell(row)}
-                                                </td>
-                                            );
-                                        })}
-                                    </tr>
+                                                return (
+                                                    <td
+                                                        key={column.id}
+                                                        data-column={column.id}
+                                                        style={{
+                                                            ...sizes(column),
+                                                            ...place.style,
+                                                        }}
+                                                        className={cn(
+                                                            'bg-surface text-body text-ink-2 group-hover/row:bg-surface-2 hover:bg-surface-2 group-data-[selected]/row:bg-accent-soft px-4 py-3 align-top whitespace-nowrap',
+                                                            place.className,
+                                                            widths(column),
+                                                            column.className,
+                                                        )}
+                                                    >
+                                                        {column.cell(row)}
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                    </FoldedFacts.Provider>
                                 );
                             })}
                         </tbody>

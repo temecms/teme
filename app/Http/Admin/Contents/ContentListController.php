@@ -30,6 +30,8 @@ use App\Domain\Plugins\Columns\PluginColumns;
 use App\Domain\Plugins\ListFilters\DeclaredListFilter;
 use App\Domain\Plugins\ListFilters\PluginListFilters;
 use App\Domain\Plugins\Lists\ListActions;
+use App\Domain\Preferences\Operations\Input\UpdatePreferencesInput;
+use App\Domain\Preferences\Operations\UpdatePreferences;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Settings\Modules;
 use App\Domain\Support\Queries\ListPages;
@@ -50,7 +52,7 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class ContentListController extends Controller
 {
-    public function index(Request $request, string $type, ContentList $list, AuthorOptions $authors, TaxonomyRegistry $taxonomies, SettingsReader $settings, TermPicker $termPicker, PluginColumns $pluginColumns, FiguresReport $figures, PluginListFilters $pluginListFilters, SiteLanguages $languages, ListActions $listActions): Response|RedirectResponse
+    public function index(Request $request, string $type, ContentList $list, AuthorOptions $authors, TaxonomyRegistry $taxonomies, SettingsReader $settings, TermPicker $termPicker, PluginColumns $pluginColumns, FiguresReport $figures, PluginListFilters $pluginListFilters, SiteLanguages $languages, ListActions $listActions, UpdatePreferences $updatePreferences): Response|RedirectResponse
     {
         $contentType = $this->type($type);
         $singleItem = $contentType->single ? SingleItem::of($contentType->key) : null;
@@ -63,6 +65,15 @@ final class ContentListController extends Controller
             return to_route('content.edit', ['content' => $singleItem['id']]);
         }
 
+        $left = $viewer === null ? [] : PreferencesFor::user($viewer)["lists.{$contentType->key}.kept_filters"] ?? [];
+
+        // Opened with nothing asked for, the list is as the person left it (issue 1375).
+        if ($request->query() === [] && is_array($left) && $left !== []) {
+            ksort($left);
+
+            return to_route('content.index', ['type' => $type, ...$left]);
+        }
+
         $typeTaxonomies = $taxonomies->forType($contentType->key);
         // The Comments column: a type that takes comments, while they're on (1.8c's D21).
         $takesComments = Modules::on(Modules::COMMENTS) && $contentType->comments !== null;
@@ -70,6 +81,7 @@ final class ContentListController extends Controller
         // The plugins' filters offered here, read once: the select and the list both take this result (issue 802).
         $offeredFilters = $pluginListFilters->forType($contentType->key);
         $filters = ContentListFilters::read($request->query(), $contentType, $settings->string('general', 'timezone'), $offeredFilters);
+        $this->keep($request, $contentType, $filters, is_array($left) ? $left : [], $updatePreferences);
         $listRequest = $filters->request(
             $contentType,
             (int) $viewer?->getAuthIdentifier(),
@@ -197,6 +209,40 @@ final class ContentListController extends Controller
 
         // The editor opening is the confirmation (I-425).
         return to_route('content.edit', ['content' => $draft->id]);
+    }
+
+    /**
+     * Keeps the filters and the order the person chose on the list itself,
+     * for when they come back (issue 1375). A link from another screen, such
+     * as a count on Home, is a look at something else and is not kept, nor
+     * is the trash.
+     *
+     * @param  array<string, string>  $left  what is kept now
+     */
+    private function keep(Request $request, ContentType $type, ContentListFilters $filters, array $left, UpdatePreferences $update): void
+    {
+        $from = parse_url((string) $request->headers->get('referer'));
+
+        if ($request->user() === null || $request->query() === [] || $filters->tab() === 'trash'
+            || ($from['host'] ?? null) !== $request->getHost() || ($from['path'] ?? null) !== $request->getPathInfo()) {
+            return;
+        }
+
+        $chosen = $filters->values;
+
+        if ($filters->tab() === 'all') {
+            unset($chosen['tab']);
+        }
+
+        ksort($chosen);
+        ksort($left);
+
+        // Too long to keep, such as a very long search: the list still answers it.
+        if ($chosen === $left || array_filter($chosen, fn (string $value): bool => mb_strlen($value) > 200) !== []) {
+            return;
+        }
+
+        $update->execute(new UpdatePreferencesInput(["lists.{$type->key}.kept_filters" => $chosen], (string) $request->user()->getAuthIdentifier()));
     }
 
     /**

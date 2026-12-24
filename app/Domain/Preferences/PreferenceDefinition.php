@@ -20,8 +20,14 @@ use Closure;
 
 final readonly class PreferenceDefinition
 {
-    /** The types a preference may have. */
-    public const array TYPES = ['boolean', 'select', 'number', 'list', 'string'];
+    /**
+     * The types a preference may have. `filters` is a list screen's query, key => value; `views` is up to
+     * MAX_VIEWS of them, each with the name its person gave it (issue 1375).
+     */
+    public const array TYPES = ['boolean', 'select', 'number', 'list', 'string', 'filters', 'views'];
+
+    /** The most views one list keeps. */
+    public const int MAX_VIEWS = 20;
 
     /**
      * @param  array<int|string, string>  $options  value => label, for a select
@@ -74,6 +80,8 @@ final readonly class PreferenceDefinition
                 && ($this->max === null || $value <= $this->max),
             'select' => (is_int($value) || is_string($value)) && in_array($value, array_keys($this->options), true),
             'list' => $this->allowsList($value),
+            'filters' => self::isFilters($value),
+            'views' => self::isViews($value),
             // A short word kept as it is, such as the release whose notice a person hid.
             'string' => is_string($value) && mb_strlen($value) <= 64,
             default => false,
@@ -116,6 +124,43 @@ final readonly class PreferenceDefinition
             'required' => false,
             'example' => null,
         ];
+    }
+
+    /** Up to 40 short keys, each with a short text value; the list reads only those it knows. */
+    private static function isFilters(mixed $value): bool
+    {
+        if (! is_array($value) || count($value) > 40) {
+            return false;
+        }
+
+        foreach ($value as $key => $text) {
+            if (! is_string($key) || mb_strlen($key) > 120 || ! is_string($text) || mb_strlen($text) > 200) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** A list of names, each its own, with the filters it stands for. */
+    private static function isViews(mixed $value): bool
+    {
+        if (! is_array($value) || ! array_is_list($value) || count($value) > self::MAX_VIEWS) {
+            return false;
+        }
+
+        $names = [];
+
+        foreach ($value as $view) {
+            if (! is_array($view) || array_diff(array_keys($view), ['name', 'filters']) !== [] || ! is_string($view['name'] ?? null)
+                || trim($view['name']) === '' || mb_strlen($view['name']) > 60 || ! self::isFilters($view['filters'] ?? null) || $view['filters'] === []) {
+                return false;
+            }
+
+            $names[] = mb_strtolower(trim($view['name']));
+        }
+
+        return count(array_unique($names)) === count($names);
     }
 
     private function allowsList(mixed $value): bool

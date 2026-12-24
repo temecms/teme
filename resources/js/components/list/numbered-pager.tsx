@@ -2,9 +2,11 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
+import { savePreferences } from '@/lib/preferences';
 import type { ListPages } from '@/types/list-pages';
 
 /** The most rows a numbered page may skip, as the server holds it (ListPages::ROW_CAP). */
@@ -54,10 +56,13 @@ export function numbersFor(current: number, last: number): (number | null)[] {
 export function NumberedPager({
     pages,
     href,
+    rows = true,
 }: {
     pages: ListPages;
     /** The list's address with these values added to the ones it keeps. */
     href: (query: Record<string, string>) => string;
+    /** Whether the person sets how many rows a page holds here; false on a list with its own number. */
+    rows?: boolean;
 }) {
     const { url } = usePage();
     const past = stepsPastCap(url);
@@ -109,9 +114,12 @@ export function NumberedPager({
             data-slot="numbered-pager"
             className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4"
         >
-            <p className="text-small text-ink-3 hidden tabular-nums sm:block">
-                {where}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="text-small text-ink-3 hidden tabular-nums sm:block">
+                    {where}
+                </p>
+                {rows && <RowsBox href={href} />}
+            </div>
             <nav
                 aria-label={__('Pages')}
                 className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-end"
@@ -246,6 +254,66 @@ function Step({
                 {icon}
             </Link>
         </Button>
+    );
+}
+
+/** How many rows a page holds, from 1 to 100, for this person on every list (issue 1363). */
+function RowsBox({
+    href,
+}: {
+    href: (query: Record<string, string>) => string;
+}) {
+    const perPage = usePage().props.preferences['lists.per_page'];
+    const [value, setValue] = useState(String(perPage));
+
+    const apply = async () => {
+        const typed = Number.parseInt(value, 10);
+
+        if (!Number.isFinite(typed)) {
+            setValue(String(perPage));
+
+            return;
+        }
+
+        const chosen = Math.min(100, Math.max(1, typed));
+        setValue(String(chosen));
+
+        if (chosen === perPage) {
+            return;
+        }
+
+        if (await savePreferences({ 'lists.per_page': chosen })) {
+            router.visit(href({ page: '1' }), { preserveScroll: true });
+        } else {
+            setValue(String(perPage));
+            toast.error(__('Couldn’t save. Try again in a moment.'));
+        }
+    };
+
+    return (
+        <label
+            data-test="pager-rows"
+            className="text-small text-ink-3 flex items-center gap-2"
+        >
+            {__('Rows on a page')}
+            <Input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={value}
+                onChange={(event) =>
+                    setValue(event.target.value.replace(/\D/g, '').slice(0, 3))
+                }
+                onBlur={() => void apply()}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void apply();
+                    }
+                }}
+                className="h-8 w-14 px-2 text-center tabular-nums"
+            />
+        </label>
     );
 }
 

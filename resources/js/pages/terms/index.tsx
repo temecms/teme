@@ -581,6 +581,7 @@ export default function TermsIndex({
                             paging.last > 1 || paging.more ? (
                                 <NumberedPager
                                     pages={paging}
+                                    rows={false}
                                     href={(query) =>
                                         termsIndex(
                                             { taxonomy },

@@ -37,7 +37,7 @@ final class BuiltInPreferences
         $registry->register(new PreferenceDefinition('editor.focus_mode_default', 'boolean', false, 'Open in focus mode', 'Open the editor with everything but the writing hidden.'));
         // Pinned to the editor's bar (DS 4.39), with the plugins' panels the signed-in person may see on some item.
         $registry->register(new PreferenceDefinition('editor.pinned_tools', 'list', ['assistant', 'share'], 'Pinned editor tools', allowed: fn (): array => ['assistant', 'share', ...app(EditorPanels::class)->toolIdsFor(Auth::id() === null ? null : (string) Auth::id()), ...app(PluginPageEntries::class)->toolIdsFor(Auth::user())], maxItems: 3));
-        $registry->register(new PreferenceDefinition('lists.per_page', 'select', 10, 'Rows per page', 'How many posts, pages, media items or comments a list shows before it starts a new page.', options: [10 => '10', 25 => '25', 50 => '50', 100 => '100']));
+        $registry->register(new PreferenceDefinition('lists.per_page', 'number', 10, 'Rows per page', 'How many posts, pages, media items or comments a list shows before it starts a new page, from 1 to 100.', min: 1, max: 100));
         $registry->register(new PreferenceDefinition('appearance.mode', 'select', 'system', 'Light or dark', 'Light, dark, or whatever your system is set to.', options: ['light' => 'Light', 'dark' => 'Dark', 'system' => 'Match the system']));
         $registry->register(new PreferenceDefinition('dashboard.getting_started_hidden', 'boolean', false, 'Hide Getting started', 'The checklist a new site shows on Home. Turn this off to see it again.'));
         // The period menu's Compare switch on a plugin's statistics (issue 891).
@@ -75,6 +75,10 @@ final class BuiltInPreferences
                 ],
                 maxItems: null,
             ));
+
+            // The list as the person left it, and the filters they saved under a name (issue 1375).
+            $registry->register(new PreferenceDefinition("lists.{$type->key}.kept_filters", 'filters', [], "{$type->plural} filters as left"));
+            $registry->register(new PreferenceDefinition("lists.{$type->key}.saved_views", 'views', [], "{$type->plural} saved views"));
         }
 
         // The menu (I-217): any key that exists for anyone, worked out when a
