@@ -52,11 +52,13 @@ final readonly class PluginSitemaps implements SitemapProvider
 
     public function starts(string $name): array
     {
-        [$plugin, $sitemap] = $this->sitemaps()[$name] ?? [null, null];
+        $found = $this->sitemaps()[$name] ?? null;
 
-        if ($plugin === null || $sitemap === null) {
+        if ($found === null) {
             return [];
         }
+
+        [$plugin, $sitemap] = $found;
 
         $starts = $this->plugins->ask($plugin, 'sitemaps', PluginSitemap::class, self::CALL_BUDGET_MS, fn (): array => $sitemap->starts());
 
@@ -65,11 +67,13 @@ final readonly class PluginSitemaps implements SitemapProvider
 
     public function page(string $name, ?string $from): SitemapPage
     {
-        [$plugin, $sitemap] = $this->sitemaps()[$name] ?? [null, null];
+        $found = $this->sitemaps()[$name] ?? null;
 
-        if ($plugin === null || $sitemap === null) {
+        if ($found === null) {
             return new SitemapPage([]);
         }
+
+        [$plugin, $sitemap] = $found;
 
         $entries = $this->plugins->ask($plugin, 'sitemaps', PluginSitemap::class, self::CALL_BUDGET_MS, fn (): array => $sitemap->entries($from));
         $entries = array_values(array_filter(array_slice(is_array($entries) ? $entries : [], 0, PluginSitemap::MOST_ENTRIES), fn (mixed $entry): bool => $entry instanceof SitemapEntry));

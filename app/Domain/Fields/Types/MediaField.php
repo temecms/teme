@@ -64,7 +64,7 @@ final class MediaField implements FieldType
             ];
         }
 
-        if (! is_array($value) || ($value['id'] ?? '') === '' || ($value['id'] ?? null) === null) {
+        if (! is_array($value) || ! isset($value['id']) || $value['id'] === '') {
             return null;
         }
 

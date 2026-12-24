@@ -114,7 +114,7 @@ final class ChangeContentLanguage extends BaseOperation
         $same = $item->working_revision_id === $item->published_revision_id;
         $published = $item->published_revision_id === null ? null : self::mapped((string) $item->published_revision_id, $terms, (int) $input->actorId());
         $item->published_revision_id = $published;
-        $item->working_revision_id = $same && $published !== null ? $published : self::mapped((string) $item->working_revision_id, $terms, (int) $input->actorId());
+        $item->working_revision_id = $same ? $published : self::mapped((string) $item->working_revision_id, $terms, (int) $input->actorId());
         $item->language = $language;
         $item->slug = $free ? $slug : Slugs::unique($type, $slug, $language);
         $item->save();
