@@ -77,6 +77,11 @@ final class UpdateTerm extends BaseOperation
     protected function perform(OperationInput $input): Term
     {
         /** @var SaveTermInput $input */
+        if (! $input->keepParent && $input->parentId !== null) {
+            $this->lockTree($input->taxonomy);
+            $this->refuseOwnBranch($input->taxonomy, $input->parentId, (string) $input->termId);
+        }
+
         $term = Term::query()->lockForUpdate()->findOrFail($input->termId);
         // It and every term beneath it, whose addresses hold its slug (I-263).
         $shown = Footprints::termAndBeneath((string) $term->id);

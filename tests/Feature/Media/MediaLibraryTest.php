@@ -147,3 +147,20 @@ it('lists where an item is used, one row per content item', function (): void {
     expect($page['rows'])->toBe([['id' => $post->id, 'title' => 'Pictured', 'type' => 'post', 'status' => 'published', 'published' => true]])
         ->and($page['older'])->toBeNull();
 });
+
+it('counts the items that use a file, each once however many of its versions do (issue 76)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $image = mediaUpload($editor, mediaJpeg(400, 300), 'harbour.jpg');
+    $uses = fn (): int => libraryPage()['rows'][0]['uses'];
+
+    expect($uses())->toBe(0);
+
+    $published = refsDraft($editor, refsFeatured($image));
+    listsPublish($published, $editor);
+
+    expect(refsUses($image))->toBe([1, 1])->and($uses())->toBe(1);
+
+    refsDraft($editor, refsFeatured($image));
+
+    expect($uses())->toBe(2);
+});

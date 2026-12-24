@@ -65,7 +65,7 @@ final readonly class RegionScreens
             ->where('type', CoreTypes::REGION)
             ->whereNull('deleted_at')
             ->orderBy('slug')
-            ->get(['id', 'slug', 'title', 'working_revision_id', 'published_revision_id', 'updated_at'])
+            ->get(['id', 'slug', 'title', 'working_revision_id', 'published_revision_id', 'scheduled_for', 'updated_at'])
             ->keyBy('slug');
 
         $regions = [];
@@ -143,8 +143,8 @@ final readonly class RegionScreens
         $groups = [];
 
         foreach ($index['regions'] as $at => $region) {
-            // Unpublished: never published with something in it, a newer working revision, or this person's autosave.
-            $region['dirty'] = in_array($region['contentId'], $autosaved, true) || $region['state'] === 'changed' || ($region['state'] === 'draft' && $region['used'] > 0);
+            // Unpublished: never published with something in it, a newer working revision, one waiting for its time, or this person's autosave.
+            $region['dirty'] = in_array($region['contentId'], $autosaved, true) || in_array($region['state'], ['changed', 'scheduled'], true) || ($region['state'] === 'draft' && $region['used'] > 0);
             $index['regions'][$at] = $region;
             $groups[$region['group'] ?? ''][] = $region;
         }
@@ -267,13 +267,15 @@ final readonly class RegionScreens
     }
 
     /**
-     * "empty" with no row; "draft" never published; "published"; or
-     * "changed", published with a newer working revision.
+     * "empty" with no row; "scheduled" with a time set for its newest work;
+     * "draft" never published; "published"; or "changed", published with a
+     * newer working revision.
      */
     private static function state(?object $row): string
     {
         return match (true) {
             $row === null => 'empty',
+            $row->scheduled_for !== null => 'scheduled',
             $row->published_revision_id === null => 'draft',
             $row->published_revision_id !== $row->working_revision_id => 'changed',
             default => 'published',

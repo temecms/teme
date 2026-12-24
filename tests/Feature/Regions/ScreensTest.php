@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Regions\Queries\RegionScreens;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,4 +81,24 @@ it('heads a region\'s editor in its column with its name, its theme and what it 
         ->toContain('description={themeRegion.takes}')
         ->and(uiComponent('components/editor/editor-header.tsx'))
         ->not->toContain('title?: string');
+});
+
+it('says a region waiting for its time is scheduled, before and after it was first published (issue 90)', function (): void {
+    $region = regionCreate($this->editor);
+    regionSave($region, $this->editor, [docText('One')]);
+    $state = fn () => app(RegionScreens::class)->workspace(null, (string) $this->editor->id)['regions'][0];
+
+    $region->refresh()->forceFill(['status' => 'scheduled', 'scheduled_for' => now()->addDay()])->saveQuietly();
+
+    expect($state()['state'])->toBe('scheduled')->and($state()['dirty'])->toBeTrue();
+
+    $region->forceFill(['status' => 'draft', 'scheduled_for' => null])->saveQuietly();
+    listsPublish($region->refresh(), $this->editor);
+    regionSave($region->refresh(), $this->editor, [docText('Two')]);
+
+    expect($state()['state'])->toBe('changed');
+
+    $region->refresh()->forceFill(['scheduled_for' => now()->addDay()])->saveQuietly();
+
+    expect($state()['state'])->toBe('scheduled');
 });

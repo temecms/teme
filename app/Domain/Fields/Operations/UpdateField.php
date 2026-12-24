@@ -102,6 +102,12 @@ final class UpdateField extends BaseOperation
     private static function comparable(FieldDefinition $field): array
     {
         $compared = $field->toArray();
+
+        // One imported without the setting reads as its default, and the sheet always sends it (issue 176).
+        if ($field->fieldType === 'datetime') {
+            $compared['settings']['dateOnly'] ??= false;
+        }
+
         ksort($compared['settings']);
 
         if (is_array($compared['settings']['choices'] ?? null)) {

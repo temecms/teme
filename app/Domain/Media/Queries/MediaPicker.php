@@ -49,7 +49,7 @@ final class MediaPicker
             ->whereIn('media.kind', $kinds)
             ->select([
                 'media.id', 'media.kind', 'media.title', 'media.original_filename', 'media.extension', 'media.width', 'media.height',
-                'media.size_bytes', 'media.variants', 'media.processing', 'media.file_version', 'media.name', 'media.working_uses', 'media.published_uses', 'media.alt', 'media.credit', 'media.licence',
+                'media.size_bytes', 'media.variants', 'media.processing', 'media.file_version', 'media.name', 'media.alt', 'media.credit', 'media.licence',
                 'media.created_at', 'users.name as uploader_name',
             ]);
 
@@ -70,6 +70,7 @@ final class MediaPicker
 
         $first = $rows->first();
         $last = $rows->last();
+        $places = MediaPlaces::counts($rows->map(fn (object $row): string => (string) $row->id)->values()->all());
 
         return [
             'rows' => $rows->map(fn (object $row): array => [
@@ -83,7 +84,7 @@ final class MediaPicker
                 'sizeBytes' => (int) $row->size_bytes,
                 'thumbUrl' => MediaUrls::thumbOf($row),
                 'processing' => (string) $row->processing,
-                'uses' => (int) $row->working_uses + (int) $row->published_uses,
+                'uses' => $places[(string) $row->id] ?? 0,
                 'hasAlt' => trim((string) $row->alt) !== '',
                 'alt' => $row->alt === null ? null : (string) $row->alt,
                 'credit' => $row->credit === null ? null : (string) $row->credit,

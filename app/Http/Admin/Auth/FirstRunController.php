@@ -17,6 +17,8 @@ use App\Domain\Backups\Operations\Input\OpenSiteMoveInput;
 use App\Domain\Backups\Operations\OpenSiteMove;
 use App\Domain\Backups\SiteMoves;
 use App\Domain\Deployment\Health\HiddenVisitorAddresses;
+use App\Domain\Security\SecurityEventType;
+use App\Domain\Security\SecurityLog;
 use App\Domain\Users\Operations\Input\SetUpSiteInput;
 use App\Domain\Users\Operations\SetUpSite;
 use App\Domain\Users\Queries\FirstRun;
@@ -51,7 +53,7 @@ final class FirstRunController extends Controller
         ]);
     }
 
-    public function store(Request $request, SetUpSite $setUpSite, SetupCode $setupCode, FirstRun $firstRun, StatefulGuard $guard, OpenSiteMove $openSiteMove): RedirectResponse
+    public function store(Request $request, SetUpSite $setUpSite, SetupCode $setupCode, FirstRun $firstRun, StatefulGuard $guard, OpenSiteMove $openSiteMove, SecurityLog $log): RedirectResponse
     {
         if (! $firstRun->needed()) {
             return $this->alreadySetUp();
@@ -99,6 +101,9 @@ final class FirstRunController extends Controller
             if (! $firstRun->needed()) {
                 return $this->alreadySetUp();
             }
+
+            // One line an address an hour, with its count, so a guesser shows and can't flood the log (issue 190).
+            $log->record(SecurityEventType::SetupCodeRefused);
 
             throw ValidationException::withMessages([
                 'code' => __('That setup code isn’t right. Copy it from the deploy log, or run php artisan teme:setup-code on the server.'),

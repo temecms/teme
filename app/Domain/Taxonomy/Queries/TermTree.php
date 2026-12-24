@@ -41,7 +41,8 @@ final class TermTree
         return array_map(fn (object $row): string => $row->id, DB::select(<<<'SQL'
             WITH RECURSIVE tree AS (
                 SELECT id FROM terms WHERE id = ?
-                UNION ALL
+                -- UNION, not UNION ALL: a term reached twice ends the walk.
+                UNION
                 SELECT t.id FROM terms t JOIN tree ON t.parent_id = tree.id
             )
             SELECT id FROM tree

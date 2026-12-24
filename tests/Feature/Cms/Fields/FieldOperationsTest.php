@@ -164,6 +164,17 @@ it('says nothing changed when a Choice is saved as it is', function (): void {
         ->and(fboTable())->toBe($before);
 });
 
+it('says nothing changed when a date field imported without its date-only setting is saved as it is (issue 176)', function (): void {
+    StoredFieldRows::store(StoredFieldRows::entry(FBO_RATING, 'released', ['fieldType' => 'datetime', 'settings' => []]), 1);
+    $before = fboTable();
+
+    // The sheet always sends the setting.
+    $result = app(UpdateField::class)->execute(new UpdateFieldInput('movie', FBO_RATING, fboEdited(FBO_RATING, ['settings' => ['dateOnly' => false]]), (string) $this->admin->id));
+
+    expect($result)->toBe(['changed' => false])
+        ->and(fboTable())->toBe($before);
+});
+
 it('refuses to change a field’s type in place, naming the two-field way', function (): void {
     StoredFieldRows::store(StoredFieldRows::entry(FBO_RUNTIME, 'runtime', ['fieldType' => 'number']), 1);
     $before = fboTable();

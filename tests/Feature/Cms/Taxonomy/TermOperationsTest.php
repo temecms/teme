@@ -12,7 +12,9 @@ use App\Domain\Taxonomy\Queries\TermTree;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -103,4 +105,31 @@ it('writes nothing for someone who may not manage terms', function (): void {
 
     expect(Term::query()->count())->toBe(1)
         ->and($term->fresh()->name)->toBe('News');
+});
+
+it('refuses a move that another person’s move, saved meanwhile, would turn into a circle (issue 157)', function (): void {
+    $news = taxonomyCreate($this->editor, 'category', 'News');
+    $local = taxonomyCreate($this->editor, 'category', 'Local');
+    $moved = false;
+
+    // Local goes under News after this move was checked, and before it is written.
+    DB::listen(function (QueryExecuted $query) use ($news, $local, &$moved): void {
+        if (! $moved && str_contains($query->sql, 'pg_advisory_xact_lock') && in_array('term-tree:category', $query->bindings, true)) {
+            $moved = true;
+            DB::table('terms')->where('id', $local->id)->update(['parent_id' => $news->id]);
+        }
+    });
+
+    expect(fn () => app(UpdateTerm::class)->execute(new SaveTermInput('category', 'News', null, $local->id, null, (string) $this->editor->id, $news->id)))
+        ->toThrow(ValidationException::class);
+    expect($moved)->toBeTrue()
+        ->and($news->fresh()->parent_id)->toBeNull();
+});
+
+it('reads a branch that is a circle once round, and stops', function (): void {
+    $news = taxonomyCreate($this->editor, 'category', 'News');
+    $local = taxonomyCreate($this->editor, 'category', 'Local', $news->id);
+    DB::table('terms')->where('id', $news->id)->update(['parent_id' => $local->id]);
+
+    expect(app(TermTree::class)->descendantIds($news->id))->toEqualCanonicalizing([$news->id, $local->id]);
 });

@@ -75,6 +75,7 @@ enum SecurityEventType: string
     case PluginForgotten = 'plugin.forgotten';
     case PluginUninstalled = 'plugin.uninstalled';
     case SiteSetUp = 'site.set_up';
+    case SetupCodeRefused = 'site.setup_code_refused';
     case SiteMadeReal = 'site.made_real';
 
     case ApiKeyCreated = 'api_key.created';
@@ -97,6 +98,6 @@ enum SecurityEventType: string
      */
     public function isCounted(): bool
     {
-        return in_array($this, [self::SignInFailed, self::SignInThrottled, self::TwoFactorFailed, self::RequestRefused, self::RequestWatched], true);
+        return in_array($this, [self::SignInFailed, self::SignInThrottled, self::TwoFactorFailed, self::SetupCodeRefused, self::RequestRefused, self::RequestWatched], true);
     }
 }

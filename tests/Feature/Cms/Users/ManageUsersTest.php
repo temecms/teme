@@ -19,6 +19,8 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -188,4 +190,16 @@ it('reassigns a deleted user\'s uploads, and insists on someone to take them', f
     usersDelete($this->admin, $this->author, $heir);
 
     expect($media->refresh()->uploaded_by)->toBe($heir->id);
+});
+
+it('ends a deleted person’s password link, so it opens no later account with their address (issue 156)', function (): void {
+    $token = Password::broker()->createToken($this->author);
+    $email = $this->author->email;
+
+    usersDelete($this->admin, $this->author);
+
+    $later = User::factory()->create(['email' => $email]);
+
+    expect(Password::broker()->tokenExists($later, $token))->toBeFalse()
+        ->and(DB::table('password_reset_tokens')->where('email', $email)->exists())->toBeFalse();
 });
