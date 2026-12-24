@@ -294,7 +294,8 @@ it('filters by author and by a tag through the Combobox by keyboard alone', func
     $page->keys(':focus', ['A', 'd', 'ArrowDown', 'Enter']);
     cmWaitUntil($page, "new URLSearchParams(location.search).get('author') === '{$this->author->id}'");
 
-    ($this->drawn)($page->navigate('/admin/posts'));
+    // The list would open with that author still chosen (issue 1375).
+    ($this->drawn)($page->navigate('/admin/posts?tab=all'));
     $page->click('[data-test="list-filters"] [data-test="more-filters"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"more-filters\"] [data-test=\"filter-tag\"]') !== null");
     $page->keys('[data-test="more-filters"] [data-test="filter-tag"] [data-slot="combobox-trigger"]', 'Enter');
