@@ -285,6 +285,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('slots/search/reindex', [PluginSlotsController::class, 'reindex'])->name('slots.reindex');
                 // Home's Try again when the figures source didn't answer (issue 609).
                 Route::post('slots/figures/sync', [PluginSlotsController::class, 'syncFigures'])->name('slots.figures-sync');
+                Route::post('slots/order', [PluginSlotsController::class, 'order'])->name('slots.order');
                 Route::post('slots/{slot}', [PluginSlotsController::class, 'choose'])
                     ->where('slot', '[a-z][a-z0-9._-]{1,39}')
                     ->name('slots.choose');

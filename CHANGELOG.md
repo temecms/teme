@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.14.0] — 2026-12-24
+
+You choose which comes first where plugins share a place.
+
+### Added
+
+- **Move a plugin's part up or down** from its own **⋯** menu, on lists, in a file's details, on Settings pages and on any other screen. Everyone sees the new order, and the message that follows can undo it (#1362).
+- **An Order section in Provider choices** lists every place where plugins' parts meet, with the tools beside an article and the picture picker's tabs (#1362).
+
 ## [2.13.0] — 2026-12-24
 
 A plugin can bring its own version of a whole screen, and add a part to any screen. Plugin kit 1.35.0.
