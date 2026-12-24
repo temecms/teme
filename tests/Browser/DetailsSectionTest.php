@@ -198,7 +198,7 @@ it('stores a decorative poster with no alt text, and draws it so after a reload'
 
 it('says under a required field why the movie can’t be published, and clears it when filled', function (): void {
     $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1440, 900), $this->edit))
-        ->click('[aria-label="Movie settings"] button:text-is("Publish")');
+        ->click('[aria-label="Movie settings"] button:text-is("Publish…")');
 
     // A first publication asks first; its Publish sends it.
     cmWaitUntil($page, "document.querySelector('[role=\"dialog\"] button') !== null");
@@ -233,7 +233,7 @@ it('passes axe on a movie with every field, filled and with an error', function 
 
     expect(cmAxeViolations($page))->toBe([]);
 
-    $page->click('[aria-label="Movie settings"] button:text-is("Publish")');
+    $page->click('[aria-label="Movie settings"] button:text-is("Publish…")');
     cmWaitUntil($page, "document.querySelector('[role=\"dialog\"] button') !== null");
     $page->click('[role="dialog"] button:text-is("Publish")');
     cmWaitUntil($page, "document.getElementById('editor-field-release_date-error') !== null && document.querySelector('[role=\"dialog\"]') === null");

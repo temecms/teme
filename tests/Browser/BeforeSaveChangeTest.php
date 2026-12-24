@@ -62,8 +62,8 @@ afterEach(fn () => PluginFixtures::forget());
 it('shows a plugin’s refusal beside its own field, and says what a plugin changed after Save draft', function (): void {
     // A refusal aimed at Rating is shown beside Rating, not under Title.
     $page = cmEditorSettled(cmSignIn($this->editor)->navigate("/admin/content/{$this->draft->id}/edit"));
-    cmWaitUntil($page, "[...document.querySelectorAll('[aria-label=\"Post settings\"] button')].some((button) => button.textContent.trim() === 'Publish' && !button.disabled)");
-    $page->click('[aria-label="Post settings"] button:text-is("Publish")');
+    cmWaitUntil($page, "[...document.querySelectorAll('[aria-label=\"Post settings\"] button')].some((button) => button.textContent.trim() === 'Publish…' && !button.disabled)");
+    $page->click('[aria-label="Post settings"] button:text-is("Publish…")');
 
     ($this->textShown)($page, 'Publish this post?');
     cmWaitUntil($page, "{$this->arrived} === 0");

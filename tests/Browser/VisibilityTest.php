@@ -30,20 +30,20 @@ beforeEach(function (): void {
     $this->actingAs($this->editor)->get(route('content.edit', ['content' => $this->harbour->id]))->assertOk();
 });
 
-it('makes a post private from the Publish panel at once, says what that means, and keeps it after a reload (I-1700)', function (string $scheme): void {
+it('makes a post private from More settings at once, says what that means, and keeps it after a reload (I-1700)', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     // In one attempt each: navigate()'s one-second attempts, on a slow page, leave a timed-out answer that a
     // later call reads as its own, "Timeout 1000ms exceeded" (issue 415).
     $page = cmNavigate(cmSignIn($this->editor), "/admin/content/{$this->harbour->id}/edit");
 
-    cmEditorSettled($page);
+    cmRailOpen(cmEditorSettled($page), 'rail-section-more');
     cmClick($page, '#editor-visibility');
     cmClick($page, '[role="option"] >> text="Private"');
     // The options close before axe or the next look: assertNotPresent never waits. The field is
     // enabled again once the save has answered, so the reload reads what was saved.
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"]') === null && document.querySelector('#editor-visibility-meaning')?.textContent.includes('here in the admin') && document.querySelector('#editor-visibility')?.disabled === false");
     cmNavigate($page, "/admin/content/{$this->harbour->id}/edit");
-    cmEditorSettled($page);
+    cmRailOpen(cmEditorSettled($page), 'rail-section-more');
     cmWaitUntil($page, "document.querySelector('#editor-visibility-meaning')?.textContent.includes('On the site its address answers')");
     expect(cmAxeViolations($page))->toBe([]);
 
@@ -55,7 +55,7 @@ it('protects a post only when Protect is pressed, shows a refusal under the fiel
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     $page = cmNavigate(cmSignIn($this->editor), "/admin/content/{$this->harbour->id}/edit");
 
-    cmEditorSettled($page);
+    cmRailOpen(cmEditorSettled($page), 'rail-section-more');
     cmClick($page, '#editor-visibility');
     cmClick($page, '[role="option"] >> text="Password protected"');
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"]') === null && document.querySelector('#editor-password') !== null");
@@ -70,7 +70,7 @@ it('protects a post only when Protect is pressed, shows a refusal under the fiel
     // In one attempt: a timed-out attempt's answer, read by the calls after it, shifts each script()'s
     // answer one call back, and axe's read the wait's true, "axe did not answer".
     cmNavigate($page, "/admin/content/{$this->harbour->id}/edit");
-    cmEditorSettled($page);
+    cmRailOpen(cmEditorSettled($page), 'rail-section-more');
     cmWaitUntil($page, "document.querySelector('#editor-password')?.value === 'Harbour 2024'");
     expect(cmAxeViolations($page))->toBe([]);
 

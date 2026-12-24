@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Operations\ChangeVisibility;
+use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -46,12 +48,13 @@ beforeEach(function (): void {
 
     // Publishes the open draft through its confirmation.
     $this->publish = function (mixed $page): void {
-        $page->click('[aria-label="Post settings"] button:text-is("Publish")');
+        $page->click('[aria-label="Post settings"] button:text-is("Publish…")');
         cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]') !== null && [...document.querySelectorAll('[data-slot=\"dialog-content\"], [data-slot=\"dialog-overlay\"]')].flatMap((element) => element.getAnimations()).filter((animation) => animation.playState === 'running').length === 0");
         $page->click('[role="dialog"] button:text-is("Publish")');
-        cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]') === null");
+        ($this->textShown)($page, 'Your post is live', $this->card);
     };
 
+    $this->card = '[data-test="live-card"]';
     // The toast's own words.
     $this->toast = '[data-test="flash-toast"]';
 
@@ -59,52 +62,73 @@ beforeEach(function (): void {
     $this->actingAs($this->editor)->get(($this->edit)($this->draft))->assertOk();
 });
 
-it('says "Published." in a toast with a link to the post, and no alt-text words', function (): void {
+it('ends a first publication with what to do next: view it, copy its link, share it (issue 1377)', function (): void {
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($this->draft)));
 
     ($this->publish)($page);
-    ($this->textShown)($page, 'Published.', $this->toast);
 
-    $page->assertSeeIn('[data-test="flash-toast-link"]', 'View post')
-        ->assertScript("new URL(document.querySelector('[data-test=\"flash-toast-link\"]').href).pathname === '/harbour-news/'")
-        ->assertScript("document.querySelector('[data-test=\"flash-toast-link\"]').target === '_blank'")
-        ->assertScript("document.querySelector('[data-test=\"flash-toast-link\"] .sr-only').textContent === '(opens in a new tab)'")
-        ->assertScript("!document.querySelector('{$this->toast}').innerText.toLowerCase().includes('alt')")
-        // The rail keeps no green box: its own notice line says nothing of it.
-        ->assertScript("![...document.querySelectorAll('[aria-label=\"Post settings\"] [role=\"status\"]')].some((line) => line.innerText.includes('Published.'))");
+    $page->assertSeeIn($this->card, '/harbour-news/')
+        ->assertScript("new URL(document.querySelector('{$this->card} a[href]').href).pathname === '/harbour-news/' && document.querySelector('{$this->card} a[href]').target === '_blank'")
+        ->assertScript("[...document.querySelectorAll('{$this->card} section a')].map((link) => link.firstChild.textContent.trim() + ':' + new URL(link.href).searchParams.toString().includes('harbour-news')).join('|')", 'WhatsApp:true|Facebook:true|X:true|LinkedIn:true')
+        ->assertScript("!document.querySelector('{$this->card}').innerText.toLowerCase().includes('alt')")
+        // The card says it, so no message says it again.
+        ->assertNotPresent($this->toast)
+        ->click("{$this->card} button:text-is(\"Keep editing\")");
+
+    // Nothing waits, so there is nothing to save or update, only to look at.
+    ($this->textShown)($page, 'Live, and up to date.', '[data-test="readers-see"]');
+    $page->assertNotPresent('[data-test="editor-save"]')
+        ->assertNotPresent('[data-test="editor-decision"]')
+        ->click('[data-test="editor-live-card"]');
+    ($this->textShown)($page, 'Your post is live', $this->card);
 });
 
-it('says "Updated." in a toast with the same link after a later save', function (): void {
-    $live = addrPublished($this->editor, 'Ferry fares');
-
-    $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($live)));
-    $page->type('#editor-title', ' rise');
-
-    cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
-    $page->click('[aria-label="Post settings"] button:text-is("Update")');
-
-    ($this->textShown)($page, 'Updated.', $this->toast);
-
-    $page->assertSeeIn('[data-test="flash-toast-link"]', 'View post');
-});
-
-it('names the page type in its link', function (): void {
-    $live = addrPublished($this->editor, 'About the ferry', 'page');
+it('says what readers see before and after an update, naming the type (issue 1377)', function (string $type, string $noun): void {
+    $live = addrPublished($this->editor, 'About the ferry', $type);
 
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($live)));
     $page->type('#editor-title', ' line');
 
+    ($this->textShown)($page, 'You have changes readers can’t see yet.', '[data-test="readers-see"]');
+    $page->assertSeeIn('[data-test="editor-save"]', 'Save, not live yet');
     cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
-    $page->click('[aria-label="Page settings"] button:text-is("Update")');
+    $page->click("[data-test=\"editor-decision\"] button:text-is(\"Update the live {$noun}\")");
 
-    ($this->textShown)($page, 'Updated.', $this->toast);
+    ($this->textShown)($page, 'Updated. Readers see your changes now.', $this->toast);
+    ($this->textShown)($page, 'Live, and up to date.', '[data-test="readers-see"]');
+    $page->click("{$this->toast} button:text-is(\"View or share\")");
+    ($this->textShown)($page, "Your {$noun} is live", $this->card);
+})->with(['a post' => ['post', 'post'], 'a page' => ['page', 'page']]);
 
-    $page->assertSeeIn('[data-test="flash-toast-link"]', 'View page');
+it('offers no sharing for a post only the team may read (issue 1377)', function (): void {
+    $live = addrPublished($this->editor, 'Ferry fares');
+    app(ChangeVisibility::class)->execute(new ChangeVisibilityInput((string) $live->id, 'private', null, (string) $this->editor->id));
+
+    $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($live)));
+    $page->assertSeeIn('[data-test="rail-section-more"] h2', 'Private')->click('[data-test="editor-live-card"]');
+    ($this->textShown)($page, 'Only the people you chose can read it.', $this->card);
+    $page->assertDontSeeIn($this->card, 'Share it');
+});
+
+it('takes a live post off the site once asked, keeping what was typed (issue 1377)', function (): void {
+    $live = addrPublished($this->editor, 'Ferry fares');
+
+    $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($live)));
+    $page->type('#editor-title', ' rise');
+    cmRailOpen($page, 'rail-section-more')->click('[data-test="editor-unpublish"]');
+    ($this->textShown)($page, 'Take this post off the site?');
+    $page->click('[role="dialog"] button:text-is("Take it off")');
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"editor-save\"]')?.textContent.trim() === 'Save draft'");
+    $item = Content::query()->findOrFail($live->id);
+
+    expect($item->status)->toBe('draft')->and($item->title)->toBe('rise');
 });
 
 it('leaves the missing alt text to Checks: Show goes to the image, and its card carries the mark', function (): void {
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($this->draft)));
 
+    cmRailOpen($page, 'rail-checks-section');
     ($this->textShown)($page, '1 image in the body has no alt text', '[data-test="rail-check-alt"]');
 
     $card = "document.querySelectorAll('.teme-prose > *')[1]";
@@ -121,6 +145,7 @@ it('does not redraw or move the side panel when an update lands', function (): v
     $live = addrPublished($this->editor, 'Ferry fares');
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($live)));
     $page->type('#editor-title', ' rise');
+    cmRailOpen($page, 'rail-checks-section');
 
     $nodes = [
         'checks' => '[data-test="rail-checks"]',
@@ -131,7 +156,7 @@ it('does not redraw or move the side panel when an update lands', function (): v
     cmWaitUntil($page, collect($nodes)->map(fn (string $selector): string => 'document.querySelector('.json_encode($selector, JSON_THROW_ON_ERROR).') !== null')->implode(' && ')." && document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
     $page->script('window.__kept = {'.collect($nodes)->map(fn (string $selector, string $name): string => $name.': document.querySelector('.json_encode($selector, JSON_THROW_ON_ERROR).')')->implode(', ').", top: document.querySelector('[data-test=\"rail-checks\"]').getBoundingClientRect().top}; true");
 
-    $page->click('[aria-label="Post settings"] button:text-is("Update")');
+    $page->click('[aria-label="Post settings"] button:text-is("Update the live post")');
     ($this->textShown)($page, 'Updated.', $this->toast);
 
     // The same nodes are still in the page, and nothing above them grew: no remount, no jump.
@@ -140,13 +165,12 @@ it('does not redraw or move the side panel when an update lands', function (): v
         ->assertScript("Math.abs(document.querySelector('[data-test=\"rail-checks\"]').getBoundingClientRect().top - window.__kept.top) < 1");
 });
 
-it('passes axe with the toast and its link on screen, light and dark', function (string $scheme): void {
+it('passes axe with the card on screen, light and dark', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
 
     $page = cmEditorSettled(cmSignIn($this->editor)->resize(1280, 900)->navigate(($this->edit)($this->draft)));
 
     ($this->publish)($page);
-    ($this->textShown)($page, 'View post', $this->toast);
     cmWaitUntil($page, "document.getAnimations().every((animation) => animation.playState !== 'running')");
 
     expect(cmAxeViolations($page))->toBe([]);

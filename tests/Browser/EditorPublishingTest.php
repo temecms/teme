@@ -64,7 +64,7 @@ beforeEach(function (): void {
 
 it('confirms a draft\'s first publication with core\'s checks, and publishes the revision it checked (I-880)', function (): void {
     $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)))
-        ->click('[aria-label="Post settings"] button:text-is("Publish")');
+        ->click('[aria-label="Post settings"] button:text-is("Publish…")');
 
     ($this->textShown)($page, 'Publish this post?');
     ($this->dialogOpen)($page);
@@ -74,8 +74,7 @@ it('confirms a draft\'s first publication with core\'s checks, and publishes the
         ->assertSee('Warnings don’t stop you.')
         ->click('[role="dialog"] button:text-is("Publish")');
 
-    ($this->dialogGone)($page);
-    ($this->textShown)($page, 'Published.');
+    ($this->textShown)($page, 'Your post is live');
 
     expect(Content::query()->findOrFail($this->draft->id)->status)->toBe('published');
 });
@@ -88,7 +87,7 @@ it('updates a published item at once, as before, with no confirmation (I-880)', 
 
     ($this->settled)($page);
 
-    $page->click('[aria-label="Post settings"] button:text-is("Update")');
+    $page->click('[aria-label="Post settings"] button:text-is("Update the live post")');
 
     ($this->textShown)($page, 'Updated.');
     ($this->dialogGone)($page);
@@ -171,7 +170,7 @@ it('offers the primary category once two are ticked, says it moves a published p
 
     ($this->settled)($page);
 
-    $page->click('[aria-label="Post settings"] button:text-is("Update")');
+    $page->click('[aria-label="Post settings"] button:text-is("Update the live post")');
 
     ($this->textShown)($page, 'Updated.');
 
@@ -193,7 +192,7 @@ it('passes axe with the Advanced fold open and with the confirmation open, in th
 
     $fold = cmSmallTargets($page);
 
-    $page->click('[aria-label="Post settings"] button:text-is("Publish")');
+    $page->click('[aria-label="Post settings"] button:text-is("Publish…")');
 
     ($this->textShown)($page, 'Publish this post?');
     ($this->dialogOpen)($page);
@@ -217,15 +216,15 @@ it('shows a plugin’s warning beside the publish notice, and publishes the post
     app(PluginLoader::class)->load();
 
     $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), ($this->edit)($this->draft)))
-        ->click('[aria-label="Post settings"] button:text-is("Publish")');
+        ->click('[aria-label="Post settings"] button:text-is("Publish…")');
 
     ($this->textShown)($page, 'Publish this post?');
     ($this->dialogOpen)($page);
     $page->click('[role="dialog"] button:text-is("Publish")');
 
-    ($this->dialogGone)($page);
-    // Each sentence on its own line: the publish, then the plugin's warning (issue 781).
-    ($this->textShown)($page, "Published.\nThis ad code looks incomplete.");
+    // On the card that says it is live (issues 781 and 1377).
+    ($this->textShown)($page, 'Your post is live');
+    ($this->textShown)($page, 'This ad code looks incomplete.');
 
     expect(Content::query()->findOrFail($this->draft->id)->status)->toBe('published');
 });

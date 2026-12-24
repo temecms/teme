@@ -152,6 +152,7 @@ export function OutlineSection({ editor }: { editor: Editor }) {
         <RailSection
             title={__('Outline')}
             testId="rail-outline"
+            defaultOpen={false}
             summary={__n(
                 ':count heading|:count headings',
                 state.headings.length,

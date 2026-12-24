@@ -301,7 +301,7 @@ it('shows the error of a form sent from the editor while a save was on its way (
     cmWaitUntil($page, 'window.heldSaves.length > 0');
 
     // The submission goes as it is, its own callbacks and all, while the save is still on its way.
-    $page->click('button:text-is("Move to trash")');
+    cmRailOpen($page, 'rail-section-more')->click('button:text-is("Move to trash")');
 
     ($this->textShown)($page, 'The trash refused this item.', 'body');
 

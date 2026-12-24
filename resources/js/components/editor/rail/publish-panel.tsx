@@ -131,6 +131,7 @@ export function addressOf(siteUrl: string, pattern: string, slug: string) {
  * pins. It never collapses (I-230).
  */
 export function PublishPanel({
+    part,
     status,
     review,
     publishedAt,
@@ -170,6 +171,8 @@ export function PublishPanel({
     sticky,
     onChangeSticky,
 }: {
+    /** `when`: when and where it goes live, always in view. `more`: what is set once, in More settings (issue 1377). */
+    part: 'when' | 'more';
     status: string;
     /** The pending or returned review: who decides when it publishes. */
     review: EditorReview | null;
@@ -355,12 +358,14 @@ export function PublishPanel({
 
     return (
         <section
-            aria-label={__('Publish')}
-            data-test="publish-section"
-            className="px-2"
+            aria-label={
+                part === 'when' ? __('When and where') : __('More settings')
+            }
+            data-test={part === 'when' ? 'publish-section' : 'publish-more'}
+            className={part === 'when' ? 'px-2' : '-mx-3'}
         >
             <dl className="grid gap-2 px-3 pb-2">
-                {!themeRegion && (
+                {part === 'more' && !themeRegion && (
                     <>
                         <Row label={__('Visibility')}>
                             {canSetVisibility ? (
@@ -507,7 +512,7 @@ export function PublishPanel({
                         </Row>
                     </>
                 )}
-                {!themeRegion && discussion !== null && (
+                {part === 'more' && !themeRegion && discussion !== null && (
                     <>
                         <Row label={__('Discussion')}>
                             {canSetDiscussion ? (
@@ -557,7 +562,7 @@ export function PublishPanel({
                         </Row>
                     </>
                 )}
-                {status === 'published' && (
+                {part === 'when' && status === 'published' && (
                     <Row label={__('Published')}>
                         <span data-test="published-at">
                             {publishedAt
@@ -566,30 +571,34 @@ export function PublishPanel({
                         </span>
                     </Row>
                 )}
-                {status === 'published' && figures !== null && (
-                    <Row label={__('Views')}>
-                        <span data-test="views-line">
-                            {figures.month === 0
-                                ? __('No views yet')
-                                : __(':week in 7 days · :month in 30', {
-                                      week: figures.week.toLocaleString(),
-                                      month: figures.month.toLocaleString(),
-                                  })}
-                        </span>
-                    </Row>
+                {part === 'when' &&
+                    status === 'published' &&
+                    figures !== null && (
+                        <Row label={__('Views')}>
+                            <span data-test="views-line">
+                                {figures.month === 0
+                                    ? __('No views yet')
+                                    : __(':week in 7 days · :month in 30', {
+                                          week: figures.week.toLocaleString(),
+                                          month: figures.month.toLocaleString(),
+                                      })}
+                            </span>
+                        </Row>
+                    )}
+                {part === 'when' && (
+                    <PublishWhen
+                        live={status === 'published'}
+                        canPublish={canPublish}
+                        review={review}
+                        schedule={schedule}
+                        siteTimezone={siteTimezone}
+                        when={when}
+                        onWhenChange={onWhenChange}
+                        onCancelSchedule={onCancelSchedule}
+                        busy={deciding}
+                    />
                 )}
-                <PublishWhen
-                    live={status === 'published'}
-                    canPublish={canPublish}
-                    review={review}
-                    schedule={schedule}
-                    siteTimezone={siteTimezone}
-                    when={when}
-                    onWhenChange={onWhenChange}
-                    onCancelSchedule={onCancelSchedule}
-                    busy={deciding}
-                />
-                {!themeRegion && (
+                {part === 'when' && !themeRegion && (
                     <>
                         <Row label={__('Address')}>
                             <Popover
@@ -780,7 +789,8 @@ export function PublishPanel({
                         </Row>
                     </>
                 )}
-                {!themeRegion &&
+                {part === 'more' &&
+                    !themeRegion &&
                     template !== null &&
                     (templates.length > 0 || missingNote !== null) && (
                         <>
@@ -811,7 +821,7 @@ export function PublishPanel({
                             </Row>
                         </>
                     )}
-                {!themeRegion && (
+                {part === 'more' && !themeRegion && (
                     <>
                         <Row label={__('Author')}>
                             {authors !== null ? (
@@ -869,17 +879,22 @@ export function PublishPanel({
                         </Row>
                     </>
                 )}
-                <Row label={__('History')}>
-                    <TextButton onClick={onOpenHistory} className="font-normal">
-                        {revisionCount === 1
-                            ? __('1 revision')
-                            : __(':count revisions', {
-                                  count: revisionCount,
-                              })}
-                    </TextButton>
-                </Row>
+                {part === 'more' && (
+                    <Row label={__('History')}>
+                        <TextButton
+                            onClick={onOpenHistory}
+                            className="font-normal"
+                        >
+                            {revisionCount === 1
+                                ? __('1 revision')
+                                : __(':count revisions', {
+                                      count: revisionCount,
+                                  })}
+                        </TextButton>
+                    </Row>
+                )}
             </dl>
-            {sticky !== null && (
+            {part === 'more' && sticky !== null && (
                 <FieldInline
                     htmlFor="editor-sticky"
                     label={__('Stick to the top of the blog')}
