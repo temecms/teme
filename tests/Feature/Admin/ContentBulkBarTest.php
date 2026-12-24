@@ -28,7 +28,12 @@ it('says what each of the bar\'s buttons did, naming the type', function (string
 
     ($this->bulk)($this->editor, 'posts', $action, [$one->id, $two->id])
         ->assertRedirect('/admin/posts')
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => $message]);
+        ->assertInertiaFlash('toast', [
+            'type' => 'success',
+            'message' => $message,
+            // The trash alone can be undone from its message (issue 1376).
+            ...($action === 'trash' ? ['undo' => ['href' => '/admin/posts/bulk', 'data' => ['action' => 'restore', 'ids' => [$one->id, $two->id]]]] : []),
+        ]);
 })->with([
     'moving to the trash' => ['trash', 'Moved 2 posts to the trash.'],
     'restoring' => ['restore', 'Restored 2 posts.'],
@@ -39,7 +44,7 @@ it('counts one item in the singular, and names Pages on Pages', function (): voi
     $about = lifecycleDraft($this->editor, 'About us', 'page');
 
     ($this->bulk)($this->editor, 'pages', 'trash', [$about->id])
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Moved 1 page to the trash.']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Moved 1 page to the trash.', 'undo' => ['href' => '/admin/pages/bulk', 'data' => ['action' => 'restore', 'ids' => [$about->id]]]]);
 });
 
 it('keeps "items changed" for the actions the bar no longer offers, and for nothing done', function (): void {
@@ -85,6 +90,10 @@ it('names each item before deleting permanently in bulk, an untitled one too, an
         ->toContain('tabIndex={0}');
 });
 
-it('keeps Undo’s signpost where it will attach (I-1450)', function (): void {
-    expect((string) file_get_contents(app_path('Http/Admin/Contents/BulkContentController.php')))->toContain('Later (I-1450)');
+it('offers to undo only what it moved, not what it skipped (issue 1376)', function (): void {
+    $mine = lifecycleDraft($this->author, 'Mine');
+    $theirs = lifecycleDraft($this->editor, 'Theirs');
+
+    ($this->bulk)($this->author, 'posts', 'trash', [$mine->id, $theirs->id])
+        ->assertInertiaFlash('toast.undo.data.ids', [$mine->id]);
 });
