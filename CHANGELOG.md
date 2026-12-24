@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versioning foll
 
 ## [3.3.3] — 2026-12-24
 
-Fixes only. Plugin kit 1.36.0.
+Fixes only. Plugin kit 1.36.1.
 
 ### Fixed
 
