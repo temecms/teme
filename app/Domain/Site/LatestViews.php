@@ -95,7 +95,7 @@ final readonly class LatestViews
             $page === 1 && $lead !== null ? ($items[(string) $lead] ?? null) : null,
             $page === 1 ? self::pick($items, $featured) : [],
             new ListingView($subject, self::pick($items, $feed), $this->listings->pagination($page, $count, $base, ListSorts::query('latest')), total: $exact ? $all : null, sorts: ListSorts::view('latest', $base)),
-            breadcrumbs: ! $this->trail->wanted() ? null : ($subject === null ? [$this->trail->home()] : $this->trail->to($subject->title, $base)),
+            breadcrumbs: ! $this->trail->wanted() ? null : ($subject === null ? [$this->trail->home($language)] : $this->trail->to($subject->title, $base, $language)),
         );
     }
 

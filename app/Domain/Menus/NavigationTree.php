@@ -24,6 +24,7 @@ namespace App\Domain\Menus;
 use App\Domain\Addresses\Addresses;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Site\Alternates;
@@ -180,7 +181,7 @@ final class NavigationTree
 
         [$url, $title] = match ((string) $item->kind) {
             // The page language's home (I-3360).
-            'home' => [app(Breadcrumbs::class)->home()->url, __('Home')],
+            'home' => [app(Breadcrumbs::class)->home(app(PageLanguage::class)->stored())->url, __('Home')],
             'content' => isset($contents[$target], $paths["content:{$target}"])
                 ? [Addresses::toUrl($paths["content:{$target}"], $contents[$target]['type']), $contents[$target]['title']]
                 : [null, ''],

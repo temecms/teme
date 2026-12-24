@@ -19,7 +19,6 @@ use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\TypeArchives;
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
-use App\Domain\Languages\PageLanguage;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Site\ViewModels\Crumb;
 use App\Domain\Themes\ActiveTheme;
@@ -36,13 +35,20 @@ final readonly class Breadcrumbs
         return $this->active->get()?->manifest?->breadcrumbs() ?? false;
     }
 
-    /** The trail's first step: the home of the page's language, the site's address for the default (I-3360). */
-    public function home(): Crumb
+    /**
+     * The trail's first step: the home of a language, named in it; the site's
+     * address for the default (I-3360). The language is given, not asked for:
+     * a page is built before its language is set (issue 1422).
+     *
+     * @param  string|null  $language  as a row stores it, null for the default
+     */
+    public function home(?string $language): Crumb
     {
         $languages = app(SiteLanguages::class);
-        $prefix = $languages->prefix(app(PageLanguage::class)->tag());
+        $tag = $languages->of($language);
+        $prefix = $languages->prefix($tag);
 
-        return new Crumb(__('Home'), $prefix === '' ? '/' : '/'.$prefix.'/');
+        return new Crumb(__('Home', [], $languages->locale($tag)), $prefix === '' ? '/' : '/'.$prefix.'/');
     }
 
     /**
@@ -55,24 +61,25 @@ final readonly class Breadcrumbs
      *
      * @param  list<Crumb>  $ancestors  the item's live parents, the top first
      * @param  string|null  $type  the item's type key
+     * @param  string|null  $language  the item's language as its row stores it, null for the default
      *
      * @return list<Crumb>
      */
-    public function toItem(string $title, string $url, ?string $categoryId, array $ancestors = [], ?string $type = null): array
+    public function toItem(string $title, string $url, ?string $categoryId, array $ancestors = [], ?string $type = null, ?string $language = null): array
     {
         if ($ancestors !== []) {
-            $home = $this->home();
+            $home = $this->home($language);
 
             return [$home, ...array_values(array_filter($ancestors, fn (Crumb $crumb): bool => $crumb->url !== $home->url)), new Crumb($title, $url)];
         }
 
-        $archive = $type === null ? null : $this->archive($type);
+        $archive = $type === null ? null : $this->archive($type, $language);
 
         if ($archive !== null) {
-            return [$this->home(), $archive, new Crumb($title, $url)];
+            return [$this->home($language), $archive, new Crumb($title, $url)];
         }
 
-        return [$this->home(), ...($categoryId === null ? [] : $this->terms($categoryId)), new Crumb($title, $url)];
+        return [$this->home($language), ...($categoryId === null ? [] : $this->terms($categoryId)), new Crumb($title, $url)];
     }
 
     /**
@@ -81,7 +88,7 @@ final readonly class Breadcrumbs
      * archive page of its own, and the first public type with an archive,
      * whose list is the latest posts, so its trail keeps its category.
      */
-    private function archive(string $type): ?Crumb
+    private function archive(string $type, ?string $language): ?Crumb
     {
         $types = app(ContentTypeRegistry::class);
         $path = $types->has($type) && ! $types->get($type)->hierarchical ? TypeArchives::path($type) : null;
@@ -90,7 +97,7 @@ final readonly class Breadcrumbs
             return null;
         }
 
-        return new Crumb($types->get($type)->plural, Addresses::toUrl(ListingViews::prefixed(app(PageLanguage::class)->stored(), $path)));
+        return new Crumb($types->get($type)->plural, Addresses::toUrl(ListingViews::prefixed($language, $path)));
     }
 
     /**
@@ -98,9 +105,9 @@ final readonly class Breadcrumbs
      *
      * @return list<Crumb>
      */
-    public function toTerm(string $termId): array
+    public function toTerm(string $termId, ?string $language): array
     {
-        return [$this->home(), ...$this->terms($termId)];
+        return [$this->home($language), ...$this->terms($termId)];
     }
 
     /**
@@ -109,9 +116,9 @@ final readonly class Breadcrumbs
      *
      * @return list<Crumb>
      */
-    public function to(string $name, string $url): array
+    public function to(string $name, string $url, ?string $language): array
     {
-        return [$this->home(), new Crumb($name, $url)];
+        return [$this->home($language), new Crumb($name, $url)];
     }
 
     /**

@@ -91,7 +91,7 @@ final readonly class ListingViews
             new Subject('term', (string) $term->name, self::text($term->description), url: $url, taxonomy: (string) $term->taxonomy, parent: $parent, children: $children),
             $this->page($items, $page, 'archives'),
             $this->pagination($page, $count, $url ?? '/', ListSorts::query('archives')),
-            breadcrumbs: $this->trail->wanted() ? $this->trail->toTerm((string) $term->id) : null,
+            breadcrumbs: $this->trail->wanted() ? $this->trail->toTerm((string) $term->id, $term->language) : null,
             total: $count,
             sorts: ListSorts::view('archives', $url ?? '/'),
         );
@@ -246,7 +246,7 @@ final readonly class ListingViews
             new Subject('type', $heading, url: $url),
             $listed,
             $this->pagination($page, $count, $url, ListSorts::query('archives')),
-            breadcrumbs: $this->trail->wanted() ? $this->trail->to($plural, $url) : null,
+            breadcrumbs: $this->trail->wanted() ? $this->trail->to($plural, $url, $language) : null,
             total: $exact ? $count : null,
             heading: $heading,
             introHtml: $intro === '' ? null : $intro,
@@ -297,7 +297,7 @@ final readonly class ListingViews
             new Subject('author', $shown->name, $shown->bio, url: $url, role: $profile['role'], coverage: $profile['coverage'], links: $profile['links'], publishedCount: $exact),
             $this->page(clone $items, $page, 'authors'),
             $this->pagination($page, $count, $url ?? '/', ListSorts::query('authors')),
-            breadcrumbs: $this->trail->wanted() ? $this->trail->to($shown->name, $url ?? '') : null,
+            breadcrumbs: $this->trail->wanted() ? $this->trail->to($shown->name, $url ?? '', $language) : null,
             total: $exact ? $count : null,
             sorts: ListSorts::view('authors', $url ?? '/'),
         );
@@ -332,7 +332,7 @@ final readonly class ListingViews
             new Subject('date', $title, url: $url),
             $listed,
             $this->pagination($page, $count, $url, ListSorts::query('archives')),
-            breadcrumbs: $this->trail->wanted() ? $this->trail->to($title, $url) : null,
+            breadcrumbs: $this->trail->wanted() ? $this->trail->to($title, $url, $language) : null,
             total: $exact ? $count : null,
             sorts: ListSorts::view('archives', $url),
         );

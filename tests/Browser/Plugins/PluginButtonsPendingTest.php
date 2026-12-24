@@ -56,8 +56,8 @@ it('shows Turn off working at once, and sends nothing on a second click', functi
     cmWaitUntil($page, 'document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-disable"]\') !== null');
 
     cmClick($page, '[data-test="plugin-tables"] [data-test="plugin-disable"]');
-    $page->assertScript('document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-menu"]\')?.disabled === true', true);
-    $page->assertScript('(() => { const button = document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-disable"]\'); const busy = button?.getAttribute("aria-busy") === "true" && button.querySelector("[data-slot=spinner]") !== null; button?.click(); return busy; })()', true);
+    // Both read, and the second click made, in one look: two could straddle the end of the save (issue 1307).
+    $page->assertScript('(() => { const menu = document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-menu"]\')?.disabled === true; const button = document.querySelector(\'[data-test="plugin-tables"] [data-test="plugin-disable"]\'); const busy = button?.getAttribute("aria-busy") === "true" && button.querySelector("[data-slot=spinner]") !== null; button?.click(); return menu && busy; })()', true);
     cmWaitUntil($page, 'document.body.innerText.includes("is off. Everything it added")');
 
     expect(PluginRecord::query()->where('name', 'tests/tables')->value('state'))->toBe('disabled')

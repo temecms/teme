@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Navigation\BadgeProvider;
+use App\Domain\Navigation\NavEntry;
+use App\Domain\Navigation\NavigationRegistry;
+use App\Domain\Navigation\NavSection;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
@@ -351,6 +355,36 @@ it('draws the menu count as an accent pill, the bell count by its weight and the
         }
         JS);
     cmNoAccessibilityIssues($page, 3);
+});
+
+it('sets the count on Tools beside its arrow, open and folded, never on top of it (issue 1332)', function (): void {
+    app()->instance('test.badge.many', new class implements BadgeProvider
+    {
+        public function countFor(User $user): int
+        {
+            return 120;
+        }
+    });
+    app(NavigationRegistry::class)->register(new NavEntry('waiting', 'Waiting', 'file', NavSection::Site, 10, route: 'dashboard', parent: 'tools', badge: 'test.badge.many'));
+
+    $page = cmSignIn($this->admin)->resize(1440, 900);
+    shellSettled($page, '[data-test="nav-hub-tools"]');
+    $apart = <<<'JS'
+        () => {
+            const row = document.querySelector('[data-test="nav-tools"]').closest('[data-sidebar="menu-item"]');
+            const count = row.querySelector('[data-sidebar="menu-badge"]').getBoundingClientRect();
+            const arrow = row.querySelector('[data-test="nav-hub-tools"]').getBoundingClientRect();
+            const entry = row.querySelector('[data-test="nav-tools"]');
+            const word = [...entry.querySelectorAll('span')].find((span) => span.textContent.trim() === 'Tools').getBoundingClientRect();
+            const middle = (box) => box.top + box.height / 2;
+
+            return count.width > 0 && count.right <= arrow.left && word.left + 30 <= count.left && Math.abs(middle(count) - middle(arrow)) <= 2;
+        }
+        JS;
+
+    $page->assertScript($apart)->click('[data-test="nav-hub-tools"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="nav-page-cache"]\') !== null');
+    $page->assertScript($apart);
 });
 
 it('opens the account menu at 1440 and passes axe', function (): void {

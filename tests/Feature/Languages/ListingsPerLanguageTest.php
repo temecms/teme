@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domain\Addresses\PathProjection;
 use App\Domain\Contents\Models\Content;
-use App\Domain\Languages\PageLanguage;
 use App\Domain\Site\Breadcrumbs;
 use App\Domain\Site\ListingViews;
 use App\Domain\Site\RelatedPosts;
@@ -45,16 +44,28 @@ it('relates a post only to posts in its own language', function (): void {
     expect($related)->toBe(['Howdy']);
 });
 
-it('leads a breadcrumb\'s Home to the page language\'s home', function (): void {
-    app(PageLanguage::class)->use('fr');
-    $trail = app(Breadcrumbs::class);
+it('leads a page\'s trail from the home of its own language, named in it, on an item, a category, a date and the home page (issue 1422)', function (): void {
+    sdTrailTheme();
+    $month = now()->format('Y/m');
+    // As the page is served, from a request that has set no language yet.
+    $first = function (string $address): array {
+        app()->forgetScopedInstances();
+        $trail = collect(sdGraph($address))->first(fn (mixed $node): bool => is_array($node) && ($node['@type'] ?? null) === 'BreadcrumbList');
 
-    expect($trail->home()->url)->toBe('/fr/')
-        ->and(array_map(fn (Crumb $crumb): string => $crumb->url, $trail->toItem('Équipe', '/fr/equipe/', null, [new Crumb('À propos', '/fr/')])))->toBe(['/fr/', '/fr/equipe/']);
+        return [$trail['itemListElement'][0]['name'] ?? null, parse_url((string) ($trail['itemListElement'][0]['item'] ?? ''), PHP_URL_PATH)];
+    };
 
-    app(PageLanguage::class)->use('en-GB');
+    foreach ([addrCurrent('content', (string) $this->site->postFr), addrCurrent('term', (string) $this->site->newsFr), "fr/{$month}"] as $address) {
+        expect($first("/{$address}/"))->toBe(['Accueil', '/fr/'], $address);
+    }
 
-    expect($trail->home()->url)->toBe('/');
+    expect($first('/'.addrCurrent('content', (string) $this->site->post).'/'))->toBe(['Home', '/']);
+});
+
+it('leaves a parent at the language\'s home out of a trail, since Home stands for it', function (): void {
+    $trail = app(Breadcrumbs::class)->toItem('Équipe', '/fr/equipe/', null, [new Crumb('À propos', '/fr/')], language: 'fr');
+
+    expect(array_map(fn (Crumb $crumb): string => $crumb->url, $trail))->toBe(['/fr/', '/fr/equipe/']);
 });
 
 it('can answer a French list from the other-language index', function (): void {

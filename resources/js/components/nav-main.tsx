@@ -91,14 +91,21 @@ const SOON =
  * What waits for the person at an entry: drawn above 0, "99+" above
  * 99, and said as "Comments, 12 need action"; a dot on the folded rail.
  */
-function NavBadge({ count }: { count: number }) {
+function NavBadge({
+    count,
+    besideArrow = false,
+}: {
+    count: number;
+    /** The row ends with an arrow that opens its screens: the count sits before it (issue 1332). */
+    besideArrow?: boolean;
+}) {
     if (count <= 0) {
         return null;
     }
 
     return (
         <>
-            <SidebarMenuBadge>
+            <SidebarMenuBadge className={besideArrow ? 'end-9' : undefined}>
                 <span className="sr-only">, </span>
                 {count > 99 ? '99+' : count}
                 <span className="sr-only">
@@ -209,7 +216,13 @@ function EntryButton({
                     isActive={isActive}
                     data-test={`nav-${item.key}`}
                     tooltip={{ children: item.label }}
-                    className={hubChevron === true ? 'pe-10' : undefined}
+                    className={
+                        hubChevron === true
+                            ? item.badge > 0
+                                ? 'pe-18'
+                                : 'pe-10'
+                            : undefined
+                    }
                 >
                     <Link
                         href={item.href}
@@ -249,8 +262,11 @@ function EntryButton({
                         />
                     </Button>
                 )}
+                <NavBadge
+                    count={item.badge}
+                    besideArrow={hubChevron === true}
+                />
             </div>
-            <NavBadge count={item.badge} />
         </>
     );
 }
