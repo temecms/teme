@@ -64,7 +64,7 @@ final class PluginPageController
      * The data a page reads, as JSON, for a spot of the editor (issue 1362): with `item`, the item
      * open there, which the person must be allowed to edit.
      *
-     * @since next
+     * @since 2.10.0
      */
     public function data(Request $request, string $code, string $page, PluginPages $pages): JsonResponse
     {

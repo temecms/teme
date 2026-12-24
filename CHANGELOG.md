@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.10.0] — 2026-12-24
+
+Plugins can draw their own parts inside the editor and the picture picker. Plugin kit 1.32.0.
+
+### Added
+
+- **A plugin can have a pane of its own beside the article,** opened from Tools or kept on the bar. It reads what you are writing, changes it, and every change can be undone (#1028).
+- **A plugin can open a full screen from its pane,** for work that needs the room. Teme draws its bar, and closing it asks first when something isn't applied yet (#1028).
+- **A plugin can draw the control for its own field** in an article's details. Teme keeps the label, the help and the saving (#1028).
+- **A plugin can add a tab to the picture picker** and bring a picture from there into the library (#1362).
+
+A part that breaks shows one line that names its plugin, and the article stays as it was.
+
 ## [2.9.0] — 2026-12-23
 
 For people who build plugins: test them more fully, hear when a card is placed, and send to an address a person types. Plugin kit 1.31.0.

@@ -5,7 +5,7 @@
  * the editor (issue 1362): only one they may edit.
  *
  * @package Teme
- * @since   next
+ * @since   2.10.0
  * @license MIT
  */
 

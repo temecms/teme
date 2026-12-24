@@ -247,10 +247,11 @@
 | `contributes.pages[].id` | string | yes | The page's id, as its link carries it. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.pages[].label` | string | yes | The name in the menu and the page's heading. |  |
 | `contributes.pages[].icon` | string | yes | A Lucide icon name. |  |
-| `contributes.pages[].place` | string | yes | The menu section the page sits in. | "content", "tools", "settings" |
+| `contributes.pages[].place` | string | yes | Where the page sits: a menu section, a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), or a tab in the picture picker (picker). | "content", "tools", "settings", "editor", "editor-field", "picker" |
+| `contributes.pages[].field` | string | no | For editor-field: the key of the field in contributes.searchSection whose control the page draws. | ^[a-z][a-z0-9_]{0,31}$ |
 | `contributes.pages[].entry` | string | yes | The built script inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.js$ |
 | `contributes.pages[].style` | string | no | The built stylesheet inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |
-| `contributes.pages[].permission` | string | no | The permission a person needs to open the page. Defaults to plugins.manage. | ^[a-z][a-z0-9_.-]{1,63}$ |
+| `contributes.pages[].permission` | string | no | The permission a person needs to open the page. Defaults to plugins.manage, and in the editor and the picker to content.create. | ^[a-z][a-z0-9_.-]{1,63}$ |
 | `contributes.pages[].proposals` | boolean | no | True to have Teme draw the approval block for this plugin's AI proposals beside the page, so the page doesn't. |  |
 | `contributes.styles` | array | no | Built stylesheets, one per card or page insertion. Linked only on a page that draws that output, in the plugins cascade layer. |  |
 | `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id>, insertion:<id>, insertions for every insertion the plugin draws, or group:<name> for the insertions it puts in that group in code (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions\|group:[a-z][a-z0-9-]{1,40})$ |
