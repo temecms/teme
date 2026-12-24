@@ -156,7 +156,7 @@ final readonly class PluginList
         $cantBeUsed = $plugin === null ? null : $this->cantBeUsed($plugin, $record !== null && $record->state === PluginRecord::ENABLED);
 
         if ($record === null) {
-            return $cantBeUsed === null ? [PluginState::NotEnabled, __('Installed, not enabled yet.')] : [PluginState::CantBeUsed, $cantBeUsed];
+            return $cantBeUsed === null ? [PluginState::NotEnabled, __('Installed, and still off.')] : [PluginState::CantBeUsed, $cantBeUsed];
         }
 
         if ($record->state === PluginRecord::DISABLED) {
@@ -164,7 +164,7 @@ final readonly class PluginList
         }
 
         if ($disabledOnServer === true || in_array($name, $disabledOnServer, true)) {
-            return [PluginState::DisabledOnServer, __('Disabled on the server.')];
+            return [PluginState::DisabledOnServer, __('Turned off on the server.')];
         }
 
         if ($plugin === null || $plugin->manifest === null) {
@@ -195,8 +195,8 @@ final readonly class PluginList
             $error = (string) (end($stopped)['error'] ?? '');
 
             return [PluginState::SomePartsStopped, count($stopped) === 1
-                ? __('1 part stopped after repeated errors: :error It starts again when the plugin is updated, or disabled and enabled again.', ['error' => $error])
-                : __(':n parts stopped after repeated errors: :error They start again when the plugin is updated, or disabled and enabled again.', ['n' => count($stopped), 'error' => $error])];
+                ? __('1 part stopped after repeated errors: :error It starts again when the plugin is updated, or turned off and on again.', ['error' => $error])
+                : __(':n parts stopped after repeated errors: :error They start again when the plugin is updated, or turned off and on again.', ['n' => count($stopped), 'error' => $error])];
         }
 
         if ($record->version !== $manifest->version()) {
@@ -218,14 +218,14 @@ final readonly class PluginList
         if ($record->disabled_reason === PluginRecord::QUARANTINED) {
             $error = $record->faults[$name.'#boot']['error'] ?? $record->quarantine[$name.'#boot']['error'] ?? '';
 
-            return [PluginState::StoppedByTeme, __('Teme disabled it after it failed to start five times: :error', ['error' => (string) $error])];
+            return [PluginState::StoppedByTeme, __('Teme turned it off after it failed to start five times: :error', ['error' => (string) $error])];
         }
 
         $date = $record->disabled_at === null ? '' : SiteDates::inSite($record->disabled_at)->format('j F Y');
 
         return [PluginState::Disabled, $record->disabled_by === null
-            ? __('Disabled from the server’s console on :date.', ['date' => $date])
-            : __('Disabled by :name on :date.', ['name' => $people[$record->disabled_by] ?? '', 'date' => $date])];
+            ? __('Turned off from the server’s console on :date.', ['date' => $date])
+            : __('Turned off by :name on :date. Its data is kept.', ['name' => $people[$record->disabled_by] ?? '', 'date' => $date])];
     }
 
     /**

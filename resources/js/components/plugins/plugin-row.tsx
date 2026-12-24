@@ -1,11 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import type { Change } from '@/components/extensions/installer';
+import { UpdateLine } from '@/components/plugins/update-line';
+import type { PluginVersions } from '@/components/plugins/update-line';
 import {
     ScriptSizeLine,
     UndeclaredScriptsLine,
 } from '@/components/plugins/script-size-line';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Collapsible,
     CollapsibleContent,
@@ -48,7 +51,7 @@ const REASON_INK = {
     danger: 'text-danger-ink',
 } as const;
 
-/** The one button a row offers: Enable, Review, Run database changes, or Disable. */
+/** The one button a row offers: Turn on, Review access, Run database changes, or Turn off. */
 function RowAction({
     plugin,
     onAsk,
@@ -73,7 +76,7 @@ function RowAction({
                 data-test="plugin-disable"
                 onClick={() => onDisable(plugin)}
             >
-                {__('Disable')}
+                {__('Turn off')}
                 <span className="sr-only"> {plugin.label}</span>
             </Button>
         );
@@ -102,7 +105,7 @@ function RowAction({
     return (
         <Button
             type="button"
-            variant="primary"
+            variant={plugin.action === 'review' ? 'primary' : 'neutral'}
             size="sm"
             loading={working}
             data-test="plugin-enable"
@@ -112,7 +115,7 @@ function RowAction({
                 ? __('Review access for :version', {
                       version: plugin.version,
                   })
-                : __('Enable')}
+                : __('Turn on')}
             {plugin.action === 'enable' && (
                 <span className="sr-only"> {plugin.label}</span>
             )}
@@ -120,36 +123,32 @@ function RowAction({
     );
 }
 
-/**
- * The ⋯ menu: Details and access, Settings, Remove its data… and Forget…
- * when allowed, and Update… and Remove… for a plugin installed here.
- */
+/** The ⋯ button of a plugin's row, to give focus back to. */
+const menuOf = (plugin: PluginRowPage): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`[data-plugin-menu="${plugin.name}"]`);
+
+/** The ⋯ menu: Settings, What it may do, Another version… for one installed here, and Uninstall…. */
 function RowMenu({
     plugin,
+    versions,
     onDetails,
-    onRemoveData,
     onChange,
-    onForget,
     onUninstall,
+    onUpdate,
     working = false,
 }: {
     plugin: PluginRowPage;
+    versions: PluginVersions;
     /** A change to this plugin is being sent: its menu waits. */
     working?: boolean;
     onDetails: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
-    onRemoveData: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onChange?: (change: Change) => void;
-    onForget: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onUninstall: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
+    onUpdate: (constraint: string) => void;
 }) {
-    const change = (action: Change['action']) =>
-        onChange?.({
-            action,
-            kind: 'plugin',
-            package: plugin.name,
-            label: plugin.label,
-            version: plugin.version,
-        });
+    const here = onChange !== undefined && plugin.origin === 'extensions';
+    const busy = versions.active !== undefined;
+    const earlier = versions.earlier;
 
     return (
         <DropdownMenu>
@@ -158,28 +157,15 @@ function RowMenu({
                     data-plugin-menu={plugin.name}
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     disabled={working}
-                    aria-label={__('Actions for :name', { name: plugin.label })}
+                    aria-label={__('More for :name', { name: plugin.label })}
                     data-test="plugin-menu"
                 >
                     <MoreHorizontal aria-hidden="true" className="size-4" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                    data-test="plugin-details"
-                    onSelect={() =>
-                        onDetails(
-                            plugin,
-                            document.querySelector<HTMLElement>(
-                                `[data-plugin-menu="${plugin.name}"]`,
-                            ),
-                        )
-                    }
-                >
-                    {__('Details and access')}
-                </DropdownMenuItem>
                 {plugin.hasSettings && (
                     <DropdownMenuItem asChild>
                         <Link
@@ -192,77 +178,49 @@ function RowMenu({
                         </Link>
                     </DropdownMenuItem>
                 )}
-                {plugin.canRemoveData && (
+                <DropdownMenuItem
+                    data-test="plugin-details"
+                    onSelect={() => onDetails(plugin, menuOf(plugin))}
+                >
+                    {__('What it may do')}
+                </DropdownMenuItem>
+                {here && !busy && earlier !== undefined && (
                     <DropdownMenuItem
-                        data-test="plugin-remove-data"
-                        variant="destructive"
-                        onSelect={() =>
-                            onRemoveData(
-                                plugin,
-                                document.querySelector<HTMLElement>(
-                                    `[data-plugin-menu="${plugin.name}"]`,
-                                ),
-                            )
-                        }
+                        data-test="plugin-menu-back"
+                        onSelect={() => onUpdate(earlier.version)}
                     >
-                        {__('Remove its data…')}
+                        {__('Go back to :version', {
+                            version: earlier.version,
+                        })}
                     </DropdownMenuItem>
                 )}
-                {onChange !== undefined && plugin.origin === 'extensions' && (
+                {here && !busy && (
+                    <DropdownMenuItem
+                        data-test="plugin-version"
+                        onSelect={() =>
+                            onChange({
+                                action: 'update',
+                                kind: 'plugin',
+                                package: plugin.name,
+                                label: plugin.label,
+                                version: plugin.version,
+                            })
+                        }
+                    >
+                        {__('Another version…')}
+                    </DropdownMenuItem>
+                )}
+                {(here || plugin.canUninstall) && !busy && (
                     <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                            data-test="plugin-update"
-                            onSelect={() => change('update')}
-                        >
-                            {__('Update…')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
                             data-test="plugin-uninstall"
                             variant="destructive"
-                            onSelect={() => change('remove')}
+                            onSelect={() => onUninstall(plugin, menuOf(plugin))}
                         >
-                            {__('Remove…')}
+                            {__('Uninstall…')}
                         </DropdownMenuItem>
                     </>
-                )}
-                {plugin.canUninstall && (
-                    <DropdownMenuItem
-                        data-test="plugin-uninstall-data"
-                        variant="destructive"
-                        disabled={plugin.enabled}
-                        onSelect={() =>
-                            onUninstall(
-                                plugin,
-                                document.querySelector<HTMLElement>(
-                                    `[data-plugin-menu="${plugin.name}"]`,
-                                ),
-                            )
-                        }
-                    >
-                        {__('Uninstall…')}
-                        {plugin.enabled && (
-                            <span className="text-ink-3 text-caption block">
-                                {__('Disable it first to uninstall')}
-                            </span>
-                        )}
-                    </DropdownMenuItem>
-                )}
-                {plugin.canForget && (
-                    <DropdownMenuItem
-                        data-test="plugin-forget"
-                        variant="destructive"
-                        onSelect={() =>
-                            onForget(
-                                plugin,
-                                document.querySelector<HTMLElement>(
-                                    `[data-plugin-menu="${plugin.name}"]`,
-                                ),
-                            )
-                        }
-                    >
-                        {__('Forget…')}
-                    </DropdownMenuItem>
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -270,38 +228,46 @@ function RowMenu({
 }
 
 /**
- * One plugin on the Plugins screen as a table row: 56px icon, name at
- * text-lead, By · Version (with author link), state, action and ⋯.
- * Composer package name stays in Details only. Requires / Required by sit
- * under the row as short names.
+ * One plugin on the Plugins screen (issue 1373): a tick to choose it, its
+ * icon, its name with a pill unless it simply runs, what it does, who made
+ * it and its version, what is wrong, then its versions' strip, one button
+ * and ⋯. The Composer package's name stays in What it may do.
  */
 export function PluginRow({
     plugin,
+    versions,
+    selected,
+    onSelect,
     onAsk,
     onDisable,
     onDetails,
     onMigrate,
-    onRemoveData,
     onChange,
-    onForget,
     onUninstall,
+    onUpdate,
+    onRead,
+    onOpen,
     uninstalled = false,
     working = false,
     onShowPlugin,
 }: {
     plugin: PluginRowPage;
+    versions: PluginVersions;
+    selected: boolean;
+    onSelect: (selected: boolean) => void;
     onAsk: (plugin: PluginRowPage, opener: HTMLElement) => void;
     onDisable: (plugin: PluginRowPage) => void;
     onDetails: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onMigrate: (plugin: PluginRowPage) => void;
-    onRemoveData: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
-    /** Asks for an update or a removal; only for someone who may install. */
+    /** Asks for another version; only for someone who may install. */
     onChange?: (change: Change) => void;
-    onForget: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
     onUninstall: (plugin: PluginRowPage, opener: HTMLElement | null) => void;
+    onUpdate: (constraint: string) => void;
+    onRead: () => void;
+    onOpen: (id: string) => void;
     /** Uninstalled in this visit: the row reads Uninstalled and offers nothing. */
     uninstalled?: boolean;
-    /** A change to this plugin (enable, disable, database changes, data or forgetting it) is being sent. */
+    /** A change to this plugin (on, off, database changes) is being sent. */
     working?: boolean;
     /** Scrolls to a dependent plugin named under the row. */
     onShowPlugin?: (label: string) => void;
@@ -311,14 +277,42 @@ export function PluginRow({
     return (
         <li
             data-test={`plugin-${plugin.code === '' ? plugin.name : plugin.code}`}
-            className="border-line hover:bg-surface-2 border-b last:border-b-0"
+            className="border-line border-b last:border-b-0"
         >
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-3 md:flex-nowrap">
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 py-5 md:flex-nowrap">
+                <span className="flex h-14 items-center">
+                    <Checkbox
+                        checked={selected}
+                        disabled={uninstalled}
+                        data-test="plugin-select"
+                        aria-label={__('Select :name', { name: plugin.label })}
+                        onCheckedChange={(checked) =>
+                            onSelect(checked === true)
+                        }
+                    />
+                </span>
                 <PluginIcon size={56} name={plugin.label} src={plugin.icon} />
                 <div className="grid min-w-0 flex-1 basis-0 gap-1">
-                    <p className="text-lead text-ink font-semibold">
-                        {plugin.label}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lead text-ink font-semibold">
+                            {plugin.label}
+                        </h2>
+                        {(uninstalled || plugin.state !== 'enabled') && (
+                            <StatusPill tone={tone} data-test="plugin-state">
+                                {uninstalled
+                                    ? __('Uninstalled')
+                                    : tone === 'neutral' &&
+                                        plugin.state !== 'disabled_on_server'
+                                      ? __('Off')
+                                      : plugin.badge}
+                            </StatusPill>
+                        )}
+                    </div>
+                    {plugin.description !== '' && (
+                        <p className="text-body text-ink">
+                            {plugin.description}
+                        </p>
+                    )}
                     <p className="text-small text-ink-3">
                         {plugin.author !== '' &&
                             (plugin.authorUrl !== '' ? (
@@ -346,11 +340,6 @@ export function PluginRow({
                                 version: plugin.version,
                             })}
                     </p>
-                    {plugin.description !== '' && (
-                        <p className="text-small text-ink-2">
-                            {plugin.description}
-                        </p>
-                    )}
                     {plugin.ai !== null && (
                         <p
                             data-test="plugin-ai"
@@ -480,16 +469,18 @@ export function PluginRow({
                             )}
                         </div>
                     )}
+                    {!uninstalled && (
+                        <UpdateLine
+                            plugin={plugin}
+                            versions={versions}
+                            working={working}
+                            onUpdate={onUpdate}
+                            onRead={onRead}
+                            onOpen={onOpen}
+                        />
+                    )}
                 </div>
-                <div
-                    className="w-28 shrink-0 max-md:w-full max-md:ps-16"
-                    data-test="plugin-state-cell"
-                >
-                    <StatusPill tone={tone} data-test="plugin-state">
-                        {uninstalled ? __('Uninstalled') : plugin.badge}
-                    </StatusPill>
-                </div>
-                <div className="flex w-40 shrink-0 flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start max-md:ps-16">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start">
                     {!uninstalled && (
                         <>
                             <RowAction
@@ -501,12 +492,12 @@ export function PluginRow({
                             />
                             <RowMenu
                                 plugin={plugin}
+                                versions={versions}
                                 working={working}
                                 onDetails={onDetails}
-                                onRemoveData={onRemoveData}
                                 onChange={onChange}
-                                onForget={onForget}
                                 onUninstall={onUninstall}
+                                onUpdate={onUpdate}
                             />
                         </>
                     )}

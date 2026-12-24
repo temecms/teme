@@ -56,6 +56,10 @@ final readonly class ExtensionsScreen
      *     directory: bool,
      *     canRollBack: bool,
      *     uploadMax: int,
+     *     checked: array{at: ?string, error: ?string, asked: bool},
+     *     updates: array<string, array{latest: string, releasedAt: ?string, notes: ?string, blocked: ?string}>,
+     *     active: array<string, array{id: ?string, action: string, status: string, step: ?string}>,
+     *     earlier: array<string, array{version: string, to: string, at: string}>,
      * }
      */
     public function data(): array
@@ -78,6 +82,74 @@ final readonly class ExtensionsScreen
             'directory' => app(DirectoryPackages::class)->enabled(),
             'canRollBack' => $this->earlierReleases() !== [],
             'uploadMax' => (int) config('teme.extensions.upload_max'),
+            ...$this->updates(),
+        ];
+    }
+
+    /**
+     * What is known of newer versions (issue 1373): when the installer last looked, the newer version of
+     * each package, what is being changed or waits its turn, and the version each was last updated from.
+     *
+     * @return array{
+     *     checked: array{at: ?string, error: ?string, asked: bool},
+     *     updates: array<string, array{latest: string, releasedAt: ?string, notes: ?string, blocked: ?string}>,
+     *     active: array<string, array{id: ?string, action: string, status: string, step: ?string}>,
+     *     earlier: array<string, array{version: string, to: string, at: string}>,
+     * }
+     *
+     * @since 3.0.0
+     */
+    public function updates(): array
+    {
+        $check = DB::table('extension_update_checks')->where('id', 1)->first();
+        $installed = $this->folderPackages();
+        $updates = [];
+
+        foreach (DB::table('extension_updates')->get() as $row) {
+            // Found for the version that ran then: one updated since has nothing waiting.
+            if (($installed[$row->package]['version'] ?? null) === $row->installed) {
+                $updates[(string) $row->package] = [
+                    'latest' => ltrim((string) $row->latest, 'v'),
+                    'releasedAt' => $row->released_at === null ? null : CarbonImmutable::parse((string) $row->released_at)->toIso8601String(),
+                    'notes' => $row->notes === null ? null : (string) $row->notes,
+                    'blocked' => $row->blocked === null ? null : (string) $row->blocked,
+                ];
+            }
+        }
+
+        $active = [];
+
+        foreach (DB::table('restored_extensions')->where('state', 'pending')->get(['package', 'action']) as $row) {
+            $active[(string) $row->package] = ['id' => null, 'action' => (string) $row->action, 'status' => 'queued', 'step' => null];
+        }
+
+        foreach (DB::table('extension_requests')->whereIn('status', ['requested', 'running', 'waiting'])->whereNotNull('package')->get(['id', 'package', 'action', 'status', 'step']) as $row) {
+            $active[(string) $row->package] = ['id' => (string) $row->id, 'action' => (string) $row->action, 'status' => (string) $row->status, 'step' => $row->step === null ? null : (string) $row->step];
+        }
+
+        $earlier = [];
+        $done = DB::table('extension_requests')->where('status', 'done')->where('action', 'update')->whereNotNull('package')
+            ->orderByDesc('finished_at')->limit(100)->get(['package', 'report', 'finished_at']);
+
+        foreach ($done as $row) {
+            $before = json_decode((string) $row->report, true)['before'] ?? null;
+            $now = $installed[$row->package]['version'] ?? null;
+
+            // The last update of each, while it runs: what it can go back to.
+            if (is_string($before) && is_string($now) && $before !== $now && ! isset($earlier[$row->package])) {
+                $earlier[(string) $row->package] = ['version' => ltrim($before, 'v'), 'to' => ltrim($now, 'v'), 'at' => CarbonImmutable::parse((string) $row->finished_at)->toIso8601String()];
+            }
+        }
+
+        return [
+            'checked' => [
+                'at' => $check?->checked_at === null ? null : CarbonImmutable::parse((string) $check->checked_at)->toIso8601String(),
+                'error' => $check?->error === null ? null : (string) $check->error,
+                'asked' => $check?->asked_at !== null && ($check->checked_at === null || CarbonImmutable::parse((string) $check->asked_at)->greaterThan(CarbonImmutable::parse((string) $check->checked_at))),
+            ],
+            'updates' => $updates,
+            'active' => $active,
+            'earlier' => $earlier,
         ];
     }
 

@@ -71,7 +71,7 @@ it('refuses to disable a plugin that isn’t enabled', function (string $name): 
     $admin = User::factory()->create()->assignRole('administrator');
 
     expect(fn () => app(DisablePlugin::class)->execute(new DisablePluginInput($name, (string) $admin->id)))
-        ->toThrow(ValidationException::class, 'It isn’t enabled.');
+        ->toThrow(ValidationException::class, 'It is already off.');
     expect(($this->events)())->toBe(0);
 })->with(['disabled' => 'tests/widened', 'never enabled' => 'tests/gone']);
 
@@ -88,7 +88,7 @@ it('checks again under the lock, so a plugin Teme stopped meanwhile stays as Tem
     });
 
     expect(fn () => app(DisablePlugin::class)->execute(new DisablePluginInput('tests/hello', (string) $admin->id)))
-        ->toThrow(ValidationException::class, 'It isn’t enabled.');
+        ->toThrow(ValidationException::class, 'It is already off.');
     expect($stopped)->toBeTrue()
         ->and($this->record->fresh()?->disabled_reason)->toBe('quarantined')
         ->and($this->record->fresh()?->disabled_by)->toBeNull()

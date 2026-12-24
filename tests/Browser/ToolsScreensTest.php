@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Jobs\JobKinds;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Filesystem\Filesystem;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -43,7 +45,7 @@ it('passes axe on Tools and Tools › Page cache, every target 24 pixels or more
 
     $page = cmSignIn($this->admin)
         ->navigate('/admin/tools')
-        ->assertSee('Teme’s tools, then the pages plugins add.');
+        ->assertSee('Look after the site');
     cmNoAccessibilityIssues($page, 3);
 
     $hub = cmSmallTargets($page);
@@ -75,7 +77,7 @@ it('clears the page cache from its screen, and then says who cleared it', functi
 it('keeps Tools hub, Redirects search and panel titles at 1440', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/tools');
     $page->resize(1440, 900)
-        ->assertSee('Teme’s tools, then the pages plugins add.');
+        ->assertSee('Look after the site');
 
     // From plugins only draws when a plugin added a tool; the line sits beside its heading when it does.
     $page->navigate('/admin/tools/redirects');
@@ -91,4 +93,32 @@ it('keeps Tools hub, Redirects search and panel titles at 1440', function (): vo
         () => [...document.querySelectorAll('[data-slot="panel-header"]')].map((h) => h.textContent.trim()).filter(Boolean)
     JS);
     expect($titles)->not->toBeEmpty();
+});
+
+it('puts what needs someone first, says how each tool is doing, and clears the cache from its row', function (): void {
+    DB::table('tracked_jobs')->insert(['id' => strtolower((string) Str::ulid()), 'kind' => array_key_first(app(JobKinds::class)->all()), 'label' => 'Resize pictures', 'starter' => 'person', 'state' => 'failed', 'created_at' => now(), 'updated_at' => now(), 'ended_at' => now()]);
+    DB::table('not_found_log')->insert([['path' => 'old', 'count' => 4, 'first_seen_at' => now(), 'last_seen_at' => now()], ['path' => 'older', 'count' => 2, 'first_seen_at' => now()->subMonth(), 'last_seen_at' => now()->subMonth()]]);
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/tools');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="tool-row-jobs"]\') !== null');
+    $needs = "document.querySelector('section[aria-label=\"Needs you\"]').innerText";
+    $page->assertScript("{$needs}.includes('One job failed and can be tried again.')")
+        ->assertScript("{$needs}.includes('Nothing on this site is backed up yet.')")
+        ->assertSee('Readers asked for one missing address this week.')
+        ->assertSee('On. Pages are kept ready');
+    cmNoAccessibilityIssues($page, 3);
+    expect(cmSmallTargets($page)['small'])->toBe([]);
+    $page->screenshot(true, 'tools-hub-1280');
+
+    $page->click('[data-test="tool-do-clear-cache"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="tool-clear-confirm"]\') !== null');
+    $page->click('[data-test="tool-clear-confirm"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("Page cache cleared.")');
+    $page->assertPathIs('/admin/tools');
+    expect(DB::table('security_events')->where('type', 'page_cache.cleared')->count())->toBe(1);
+
+    $page->resize(375, 812)->navigate('/admin/tools');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="tool-row-jobs"]\') !== null');
+    $page->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+    $page->screenshot(true, 'tools-hub-375');
 });

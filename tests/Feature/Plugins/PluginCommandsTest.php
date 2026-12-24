@@ -25,7 +25,7 @@ it('lists plugins with their version, state and why', function (): void {
     expect($exit)->toBe(0)
         ->and($output)->toContain('Plugin')->toContain('Version')->toContain('State')->toContain('Why')
         ->and($output)->toMatch('/tests\/hello\s+\|\s+1\.0\.0\s+\|\s+Enabled\s+\|\s+\|/')
-        ->and($output)->toMatch('/tests\/widened\s+\|\s+1\.0\.0\s+\|\s+Disabled\s+\|\s+Installed, not enabled yet\.\s+\|/')
+        ->and($output)->toMatch('/tests\/widened\s+\|\s+1\.0\.0\s+\|\s+Disabled\s+\|\s+Installed, and still off\.\s+\|/')
         ->and($output)->toMatch('/tests\/gone\s+\|\s+2\.0\.0\s+\|\s+Can’t be used\s+\|\s+Its code is no longer installed\. Its settings are kept\.\s+\|/');
 });
 

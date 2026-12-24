@@ -40,7 +40,7 @@ Settings you declare under `contributes.settings` form one group, keyed `plugin.
 
 ## Which Teme you require
 
-`requires.teme` names the Teme versions your package works with, as a Composer constraint. Make it accept at least the highest **Since** of every contract and hook you use, which the [contracts reference](../../../reference/contracts.md) gives for each. See [Hooks](hooks.md#since-and-the-teme-you-require).
+`requires.teme` names the Teme versions your package works with, as a Composer constraint. Make it accept at least the highest **Since** of every contract and hook you use, which the [contracts reference](../../../reference/contracts.md) gives for each. See [Hooks](hooks.md#since-and-the-teme-you-require). A new first number of Teme is a new theme of work, not a break: a package that names Teme 2, such as `^2.4`, keeps working on Teme 3 and later.
 
 ## Jobs and schedules
 

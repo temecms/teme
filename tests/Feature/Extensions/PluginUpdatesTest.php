@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Extensions\Installer\InstallerRunner;
+use App\Domain\Extensions\Installer\UpdateCheck;
+use App\Domain\Extensions\Operations\AgreeToExtensionRequest;
+use App\Domain\Extensions\Operations\AskForUpdateCheck;
+use App\Domain\Extensions\Operations\Input\AgreeToExtensionRequestInput;
+use App\Domain\Extensions\Operations\Input\AskForUpdateCheckInput;
+use App\Domain\Plugins\Operations\EnablePlugin;
+use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\PluginRegistry;
+use App\Domain\Plugins\Queries\PluginsScreen;
+use App\Domain\Support\Security\Elevation;
+use App\Domain\Support\Security\OperatorElevation;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Fixtures\Extensions\ExtensionsFolder;
+use Tests\Fixtures\Plugins\PluginFixtures;
+
+uses(RefreshDatabase::class);
+
+/*
+ * Newer versions (issue 1373): the installer finds them once a day, offers
+ * only what fits, and asks before a version that wants more access runs.
+ */
+beforeEach(function (): void {
+    $this->seed(RoleSeeder::class);
+    config(['teme.version' => '0.5.0', 'teme.extensions.packagist' => false]);
+    $this->admin = User::factory()->create()->assignRole('administrator');
+    app()->instance(Elevation::class, new OperatorElevation);
+    $this->folder = ExtensionsFolder::make();
+    config(['teme.extensions.path' => $this->folder->root]);
+    app()->instance(InstallerRunner::class, $this->folder->runner());
+
+    $this->once = fn () => $this->artisan('teme:installer', ['--once' => true])->assertExitCode(0);
+    $this->update = function (string $package, string $version): string {
+        $id = strtolower((string) Str::ulid());
+        DB::table('extension_requests')->insert(['id' => $id, 'action' => 'update', 'kind' => 'plugin', 'package' => $package, 'constraint' => $version, 'source_kind' => ExtensionsFolder::SOURCE, 'status' => 'requested', 'requested_by' => $this->admin->id, 'requested_at' => now()]);
+
+        return $id;
+    };
+    /** The plugin's row, as a fresh process that runs the current release sees it. */
+    $this->row = function (string $package): array {
+        PluginFixtures::forget();
+        $path = $this->folder->store->path((string) $this->folder->store->current()).'/vendor/'.$package;
+        $version = json_decode((string) file_get_contents($path.'/composer.json'), true)['version'];
+        PluginFixtures::installed([$package => $path], [$package => ['version' => $version]]);
+        app(PluginRegistry::class)->flush();
+
+        return collect(app(PluginsScreen::class)->rows())->firstWhere('name', $package);
+    };
+});
+
+afterEach(function (): void {
+    PluginFixtures::forget();
+    $this->folder->delete();
+});
+
+it('finds a newer version once a day, or at once when asked', function (): void {
+    $this->folder->install('fixtures/hello-extension', '1.0.0');
+    ($this->once)();
+
+    $found = DB::table('extension_updates')->sole();
+    expect($found)->toMatchObject(['package' => 'fixtures/hello-extension', 'kind' => 'plugin', 'installed' => '1.0.0', 'latest' => '1.1.0', 'blocked' => null]);
+
+    // Not again the same day, whatever changed.
+    DB::table('extension_updates')->delete();
+    ($this->once)();
+    expect(DB::table('extension_updates')->count())->toBe(0);
+
+    $this->travel(1)->minutes();
+    app(AskForUpdateCheck::class)->execute(new AskForUpdateCheckInput((string) $this->admin->id));
+    ($this->once)();
+    expect(DB::table('extension_updates')->count())->toBe(1);
+})->group('composer');
+
+it('says why a newer version doesn’t fit this Teme', function (): void {
+    $pins = ExtensionsFolder::pinsWith(['fixtures/core-lib' => '1.2.0']);
+    $this->folder->install('fixtures/grows', '1.0.0', pins: $pins);
+    app()->instance(InstallerRunner::class, $this->folder->runner($pins));
+    ($this->once)();
+
+    expect(DB::table('extension_updates')->sole())->latest->toBe('1.1.0')->blocked->toContain('fixtures/core-lib');
+})->group('composer');
+
+it('asks for the new access while the old version runs, then keeps the yes with the plugin', function (): void {
+    $this->folder->install('fixtures/asks-more', '1.0.0');
+    ($this->row)('fixtures/asks-more');
+    app(EnablePlugin::class)->execute(new EnablePluginInput('fixtures/asks-more', '1.0.0', ['content.read'], [], [], (string) $this->admin->id));
+    $before = $this->folder->store->current();
+
+    $id = ($this->update)('fixtures/asks-more', '1.1.0');
+    ($this->once)();
+    $request = DB::table('extension_requests')->where('id', $id)->first();
+    $needs = json_decode((string) $request->needs, true);
+
+    expect($request->status)->toBe('waiting', (string) $request->error)
+        ->and($needs['access'])->toMatchArray(['version' => '1.1.0', 'capabilities' => ['content.read', 'media.read']])
+        ->and($needs['access']['words'])->toHaveCount(1)
+        ->and($this->folder->store->current())->toBe($before)
+        ->and(($this->row)('fixtures/asks-more'))->toMatchArray(['version' => '1.0.0', 'state' => 'enabled']);
+
+    app(AgreeToExtensionRequest::class)->execute(new AgreeToExtensionRequestInput($id, $needs, (string) $this->admin->id));
+    ($this->once)();
+    expect(DB::table('extension_requests')->where('id', $id)->first())->status->toBe('done')
+        ->and(json_decode((string) DB::table('extension_requests')->where('id', $id)->value('report'), true)['before'])->toBe('1.0.0');
+
+    ($this->row)('fixtures/asks-more');
+    $this->artisan('teme:plugins:settle')->assertExitCode(0);
+
+    expect(($this->row)('fixtures/asks-more'))->toMatchArray(['version' => '1.1.0', 'state' => 'enabled', 'agreedVersion' => '1.1.0'])
+        ->and(DB::table('plugins')->value('consented_by'))->toBe($this->admin->id);
+})->group('composer');
+
+it('updates several one after another, says so on the screen, and can go back', function (): void {
+    $this->folder->install('fixtures/hello-extension', '1.0.0');
+    $this->folder->install('fixtures/asks-more', '1.0.0');
+    ($this->once)();
+    $screen = fn (): array => $this->actingAs($this->admin)->get(route('plugins.index'))->assertOk()->viewData('page')['props']['extensions'];
+
+    expect(array_keys($screen()['updates']))->toEqualCanonicalizing(['fixtures/hello-extension', 'fixtures/asks-more'])
+        ->and($screen()['updates']['fixtures/hello-extension'])->toMatchArray(['latest' => '1.1.0', 'blocked' => null]);
+
+    // As the installer recorded them, so an update keeps coming from where the plugin came from.
+    $source = strtolower((string) Str::ulid());
+    DB::table('extension_sources')->insert(['id' => $source, 'kind' => ExtensionsFolder::SOURCE, 'label' => 'Fixtures', 'url' => 'https://example.com/fixtures', 'created_at' => now(), 'updated_at' => now()]);
+    foreach (['fixtures/hello-extension', 'fixtures/asks-more'] as $package) {
+        DB::table('extension_requests')->insert(['id' => strtolower((string) Str::ulid()), 'action' => 'install', 'kind' => 'plugin', 'package' => $package, 'constraint' => '1.0.0', 'source_kind' => ExtensionsFolder::SOURCE, 'source_id' => $source, 'status' => 'done', 'requested_at' => now(), 'finished_at' => now(), 'settled_at' => now()]);
+    }
+
+    $this->withSession(['auth.password_confirmed_at' => time()])->actingAs($this->admin)->from('/admin/plugins')
+        ->post(route('plugins.update'), ['versions' => ['fixtures/hello-extension' => '^1.1.0', 'fixtures/asks-more' => '^1.1.0']])->assertRedirect('/admin/plugins');
+
+    expect(array_column($screen()['active'], 'status'))->toEqualCanonicalizing(['requested', 'queued']);
+
+    app()->instance(Elevation::class, new OperatorElevation);
+    ($this->once)();
+
+    $after = $screen();
+    expect($after['active'])->toBe([])->and($after['updates'])->toBe([])
+        ->and($after['earlier']['fixtures/hello-extension'])->toMatchArray(['version' => '1.0.0', 'to' => '1.1.0'])
+        ->and(DB::table('extension_requests')->where('action', 'update')->pluck('requested_by')->unique()->all())->toBe([$this->admin->id]);
+})->group('composer');
+
+it('reads what changed from a changelog, for that version only', function (): void {
+    $changelog = "# Changelog\n\n## [1.3.0] - 2026-12-01\n\n- Picks stories by what they say\n\n### Fixed\n\n- A slow page\n\n## 1.2.1\n\n- Older";
+
+    expect(UpdateCheck::section($changelog, 'v1.3.0'))->toBe("- Picks stories by what they say\n\n### Fixed\n\n- A slow page")
+        ->and(UpdateCheck::section($changelog, '1.2.1'))->toBe('- Older')
+        ->and(UpdateCheck::section($changelog, '1.3'))->toBeNull()
+        ->and(UpdateCheck::section('', '1.3.0'))->toBeNull();
+});
+
+it('looks and updates only for someone who may install', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+
+    $this->actingAs($editor)->post(route('plugins.check'))->assertForbidden();
+    $this->actingAs($editor)->post(route('plugins.update'), ['versions' => ['a/b' => '1.0.0']])->assertForbidden();
+});

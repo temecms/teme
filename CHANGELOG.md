@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.0.0] — 2026-12-24
+
+A new look for the admin begins: Plugins, Add a plugin and Tools say how things are, and put the next step beside it. The other screens follow through 3.x. Nothing a plugin or theme uses changes, and what works on Teme 2 works here. Plugin kit 1.35.0.
+
+### Added
+
+- **Teme tells you when a plugin has a new version,** on its own row with what changed and one button, and with a count in the menu. **Update all** brings them one after another, and you can leave the page (#1373).
+- **A new version that asks for more access waits for your yes** while the version you have carries on. Before, the new version went in first and the plugin stopped until someone agreed (#1373).
+- **Go back** to the version before, after an update (#1373).
+- **Turn several plugins on or off at once,** or every one, to find which causes a fault. One button turns them back on (#1373).
+- **Add a plugin is a page of its own.** It opens on Teme's directory, with each plugin's pictures, what it may do and what is new. **Upload a ZIP** and **From GitHub** are beside it: GitHub needs only the address (#1374).
+- **An install ends with turning the plugin on** (#1374).
+
+### Changed
+
+- **Tools says how each tool is doing,** and puts what needs you first with the button that deals with it. Back up and clear the page cache from there (#1379).
+- **One Uninstall,** with a tick for deleting the plugin's data too, in place of Remove, Uninstall, Remove its data and Forget (#1373).
+- **Plugins are on or off.** The admin no longer says enabled and disabled (#1373).
+- **An update runs a plugin's own database changes by itself** (#1373).
+
+### Fixed
+
+- **A plugin or theme that says it works with Teme 2 keeps working on Teme 3** (#1410).
+
 ## [2.14.0] — 2026-12-24
 
 You choose which comes first where plugins share a place.

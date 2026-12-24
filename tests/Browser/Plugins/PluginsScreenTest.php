@@ -105,7 +105,7 @@ it('draws the adopted design with no accessibility issue, in both schemes and at
     $page->screenshot(true, "plugins-dialog-{$scheme}-375");
 })->with(['light', 'dark']);
 
-it('has no accessibility issue on Remove its data or Run database changes, in both schemes and at both widths', function (string $scheme): void {
+it('has no accessibility issue on Uninstall or Run database changes, in both schemes and at both widths', function (string $scheme): void {
     $third = <<<'PHP'
 <?php
 
@@ -148,8 +148,8 @@ PHP;
     ($this->seen)($page, 'Tables');
 
     $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-remove-data\"]') !== null");
-    $page->click('[data-test="plugin-remove-data"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
     $page->assertNotPresent('[role="menu"]');
     cmWaitUntil($page, $this->settled);
     expect(cmAxeViolations($page))->toBe([]);
@@ -159,8 +159,8 @@ PHP;
     $page->resize(375, 812)->navigate('/admin/plugins');
     ($this->seen)($page, 'Tables');
     $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-remove-data\"]') !== null");
-    $page->click('[data-test="plugin-remove-data"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
     $page->assertNotPresent('[role="menu"]');
     cmWaitUntil($page, $this->settled);
     expect(cmAxeViolations($page))->toBe([])
@@ -198,31 +198,33 @@ PHP;
 
 it('opens the consent dialog, lists what it asks to, and enables the plugin after the password screen', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
-    ($this->seen)($page, 'Installed, not enabled yet.');
+    ($this->seen)($page, 'Installed, and still off.');
 
     $page->click('[data-test="plugin-hello"] [data-test="plugin-enable"]');
     cmWaitUntil($page, $this->settled);
 
-    $page->assertScript("document.querySelector('[data-test=\"consent-dialog\"] h2')?.textContent === 'Enable Hello 1.0.0?'")
+    $page->assertScript("document.querySelector('[data-test=\"consent-dialog\"] h2')?.textContent === 'Turn on Hello 1.0.0?'")
         ->assertScript("document.querySelector('[data-test=\"consent-trust\"]') !== null")
         ->assertScript("document.querySelector('[data-test=\"consent-trust\"]').innerText.includes('Plugins are trusted code.')")
         ->assertScript("document.querySelector('[data-test=\"consent-asks\"]').innerText.includes('Read your posts, pages and other content, including drafts')")
-        ->assertScript("document.querySelector('[data-test=\"consent-confirm\"]').textContent === 'Agree and enable 1.0.0'")
+        ->assertScript("document.querySelector('[data-test=\"consent-confirm\"]').textContent === 'Agree and turn on 1.0.0'")
         // No password box in the dialog (I-3342).
         ->assertScript("document.querySelector('[data-test=\"consent-dialog\"] input') === null");
 
-    // The password wasn't confirmed lately: Teme's own screen, then back here with the plugin enabled.
+    // The password wasn't confirmed lately: asked for in place, and the plugin is on.
     $page->click('[data-test="consent-confirm"]');
-    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    ($this->seen)($page, 'Hello enabled: it runs in the background; there is nothing to open.');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    ($this->seen)($page, 'Hello is on: it runs in the background; there is nothing to open.');
 
     expect(PluginRecord::query()->where('name', 'tests/hello')->value('state'))->toBe('enabled');
-    $page->assertScript("document.querySelector('[data-test=\"plugin-hello\"] [data-test=\"plugin-state\"]')?.textContent === 'Enabled'");
+    // One that simply runs has no pill, only the button that turns it off.
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-hello\"] [data-test=\"plugin-disable\"]') !== null");
+    $page->assertScript("document.querySelector('[data-test=\"plugin-hello\"] [data-test=\"plugin-state\"]') === null");
 
     // One click disables it again.
     $page->click('[data-test="plugin-hello"] [data-test="plugin-disable"]');
-    ($this->seen)($page, 'Hello disabled. Everything it added to the admin is gone until you enable it; its data is kept.');
+    ($this->seen)($page, 'Hello is off. Everything it added to the admin is gone until you turn it on; its data is kept.');
     expect(PluginRecord::query()->where('name', 'tests/hello')->value('state'))->toBe('disabled');
 });
 
@@ -243,7 +245,7 @@ it('marks new access lines with New in the consent dialog of an update that asks
 
 it('closes the dialog with Escape and returns focus to the button that opened it', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
-    ($this->seen)($page, 'Installed, not enabled yet.');
+    ($this->seen)($page, 'Installed, and still off.');
 
     $page->click('[data-test="plugin-hello"] [data-test="plugin-enable"]');
     cmWaitUntil($page, $this->settled);
@@ -266,8 +268,8 @@ it('filters by tab with each count, and the ⋯ button has a name', function ():
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
     ($this->seen)($page, 'Review access for 1.1.0');
 
-    $page->assertScript("[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent).join('|') === 'All3|Enabled0|Disabled1|Needs attention2|Install requests0'")
-        ->assertScript("document.querySelector('[data-test=\"plugin-hello\"] [data-test=\"plugin-menu\"]').getAttribute('aria-label') === 'Actions for Hello'")
+    $page->assertScript("[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent).join('|') === 'All3|Updates0|Off1|Needs a look2|Install requests0'")
+        ->assertScript("document.querySelector('[data-test=\"plugin-hello\"] [data-test=\"plugin-menu\"]').getAttribute('aria-label') === 'More for Hello'")
         ->click('[data-test="plugins-tab-attention"]');
 
     $page->assertScript("document.querySelectorAll('[data-test=\"plugins-list\"] > li').length === 2");
@@ -288,14 +290,14 @@ it('shows the empty state', function (): void {
 
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
 
-    ($this->seen)($page, 'No plugins are installed');
-    ($this->seen)($page, 'Add one with Add plugin, or whoever runs the server adds one to the site’s build. It then appears here, disabled.');
+    ($this->seen)($page, 'No plugins yet');
+    ($this->seen)($page, 'Add one with Add plugin. It shows here, off, until you turn it on.');
     expect(cmAxeViolations($page))->toBe([]);
 });
 
 it('shows each plugin’s icon, its initials at 56 pixels, beside its name', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
-    ($this->seen)($page, 'Installed, not enabled yet.');
+    ($this->seen)($page, 'Installed, and still off.');
 
     $icon = $page->script(<<<'JS'
         () => {
@@ -329,7 +331,7 @@ it('draws the plugin’s own icon in place of its initials when its manifest nam
     $this->actingAs($this->admin)->get('/admin/plugins')->assertOk();
 
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
-    ($this->seen)($page, 'Installed, not enabled yet.');
+    ($this->seen)($page, 'Installed, and still off.');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="plugin-hello"] [data-slot="plugin-icon"] img\')?.complete === true');
 
     $icon = $page->script(<<<'JS'
@@ -360,7 +362,7 @@ it('gives each state its pill and tone', function (): void {
         JS);
 
     expect($pills)->toBe([
-        'hello' => ['neutral', 'Disabled'],
+        'hello' => ['neutral', 'Off'],
         'widened' => ['warn', 'Needs attention'],
         'gone' => ['danger', 'Can’t be used'],
     ]);
@@ -381,7 +383,7 @@ it('gives each state its pill and tone', function (): void {
 
 it('shows the plugin’s icon at 56 pixels in both dialogs', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/plugins');
-    ($this->seen)($page, 'Installed, not enabled yet.');
+    ($this->seen)($page, 'Installed, and still off.');
 
     $icon = <<<'JS'
         (() => {
@@ -412,7 +414,7 @@ it('moves between the views with the arrow keys', function (): void {
     cmWaitUntil($page, "document.activeElement === document.querySelector('[data-test=\"plugins-tab-all\"]')");
 
     // Each press goes to whatever holds focus, so only the arrow keys can move it.
-    foreach (['enabled', 'disabled'] as $next) {
+    foreach (['updates', 'off'] as $next) {
         $page->page()->locator(':focus')->press('ArrowRight', ['delay' => 50]);
         cmWaitUntil($page, "document.activeElement === document.querySelector('[data-test=\"plugins-tab-{$next}\"]') && document.activeElement.getAttribute('aria-selected') === 'true'");
     }
@@ -483,15 +485,15 @@ PHP;
     $page->assertScript("document.querySelector('[data-test=\"plugin-tables\"] [data-test=\"plugin-migrate\"]')?.textContent?.includes('Run database changes') === true");
 
     $page->click('[data-test="plugin-tables"] [data-test="plugin-migrate"]');
-    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
     ($this->seen)($page, 'Tables’s database changes ran.');
 
     expect(Schema::hasTable('tables_notes'))->toBeTrue();
-    $page->assertScript("document.querySelector('[data-test=\"plugin-tables\"] [data-test=\"plugin-state\"]')?.textContent === 'Enabled'");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-tables\"] [data-test=\"plugin-state\"]') === null");
 });
 
-it('offers Remove its data for a disabled plugin with tables, and removes them after confirmation', function (): void {
+it('uninstalls a plugin of the site’s build with its tables, after the password', function (): void {
     PluginFixtures::use('tables');
     app()->instance(Elevation::class, new OperatorElevation);
     app(EnablePlugin::class)->execute(new EnablePluginInput(
@@ -511,24 +513,26 @@ it('offers Remove its data for a disabled plugin with tables, and removes them a
     ($this->seen)($page, 'Tables');
 
     $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-remove-data\"]') !== null");
-    $page->click('[data-test="plugin-remove-data"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
     cmWaitUntil($page, $this->settled);
 
-    $page->assertScript("document.querySelector('[data-test=\"remove-data-dialog\"] h2')?.textContent === 'Remove Tables’s data?'")
-        ->assertScript("document.querySelector('[data-test=\"remove-data-tables\"]').innerText.includes('tables_links')")
-        ->assertScript("document.querySelector('[data-test=\"remove-data-tables\"]').innerText.includes('tables_clicks')");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-groups\"]') !== null");
+    $page->assertScript("document.querySelector('[data-test=\"uninstall-dialog\"] h2')?.textContent === 'Uninstall Tables?'")
+        ->assertScript("document.querySelector('[data-test=\"uninstall-dialog\"]').innerText.includes('It is part of your site’s build')")
+        ->assertScript("document.querySelector('[data-test=\"uninstall-groups\"]').innerText.includes('tables_links')")
+        ->assertScript("document.querySelector('[data-test=\"uninstall-groups\"]').innerText.includes('tables_clicks')");
 
-    $page->click('[data-test="remove-data-confirm"]');
-    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    ($this->seen)($page, 'Tables’s data was removed');
+    $page->click('[data-test="uninstall-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-dialog\"]') === null");
 
     expect(Schema::hasTable('tables_links'))->toBeFalse()
         ->and(Schema::hasTable('tables_clicks'))->toBeFalse();
 });
 
-it('offers Remove its data for a code-gone plugin with tables', function (): void {
+it('uninstalls a code-gone plugin with its tables', function (): void {
     $copy = PluginFixtures::copy('tables');
     PluginFixtures::use($copy);
     app()->instance(Elevation::class, new OperatorElevation);
@@ -552,18 +556,18 @@ it('offers Remove its data for a code-gone plugin with tables', function (): voi
     ($this->seen)($page, 'Its code is no longer installed');
 
     $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-remove-data\"]') !== null");
-    $page->click('[data-test="plugin-remove-data"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
     cmWaitUntil($page, $this->settled);
-    $page->click('[data-test="remove-data-confirm"]');
-    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    ($this->seen)($page, 'data was removed');
+    $page->click('[data-test="uninstall-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-dialog\"]') === null");
 
     expect(Schema::hasTable('tables_links'))->toBeFalse();
 });
 
-it('deletes a disabled plugin’s values on items once its box is ticked, Confirm waiting for the box (issue 856)', function (): void {
+it('says how many items hold a plugin’s values, and deletes them with it (issue 856)', function (): void {
     PluginFixtures::use('fieldnotes');
     PluginRecord::factory()->enabled()->create(['name' => 'tests/fieldnotes', 'code' => 'field-notes', 'version' => '1.0.0', 'consent' => ['capabilities' => ['content.read', 'content.write'], 'hosts' => [], 'hooks' => []]]);
     app()->instance(Elevation::class, new OperatorElevation);
@@ -578,46 +582,16 @@ it('deletes a disabled plugin’s values on items once its box is ticked, Confir
     ($this->seen)($page, 'Field Notes');
 
     $page->click('[data-test="plugin-field-notes"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-remove-data\"]') !== null");
-    $page->click('[data-test="plugin-remove-data"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-uninstall\"]') !== null");
+    $page->click('[data-test="plugin-uninstall"]');
     cmWaitUntil($page, $this->settled);
-    // The dialog counts the items once it is open.
-    cmWaitUntil($page, "document.querySelector('[data-test=\"remove-data-values\"]') !== null");
-
-    $page->assertScript("document.querySelector('[data-test=\"remove-data-dialog\"]').innerText.includes('They are on 1 item, in every version.')")
-        ->assertScript("document.querySelector('[data-test=\"remove-data-confirm\"]').disabled === true");
-
-    $page->click('[data-test="remove-data-values"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"remove-data-confirm\"]').disabled === false");
-    $page->click('[data-test="remove-data-confirm"]');
-    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
-    ($this->seen)($page, 'Field Notes’s data was removed');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-groups\"]')?.innerText.includes('Its own values on items: 1') === true");
+    $page->click('[data-test="uninstall-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"uninstall-dialog\"]') === null");
 
     expect((array) json_decode((string) DB::table('content_revisions')->where('id', $post->working_revision_id)->value('fields'), true))->not->toHaveKey('plugin_field_notes');
-});
-
-it('does not offer Remove its data while the plugin is enabled', function (): void {
-    PluginFixtures::use('tables');
-    app()->instance(Elevation::class, new OperatorElevation);
-    app(EnablePlugin::class)->execute(new EnablePluginInput(
-        'tests/tables',
-        '1.0.0',
-        ['content.read'],
-        [],
-        ['ContentPublished'],
-        null,
-    ));
-    app()->forgetInstance(Elevation::class);
-
-    $this->actingAs($this->admin)->get('/admin/plugins')->assertOk();
-
-    $page = cmSignIn($this->admin)->navigate('/admin/plugins');
-    ($this->seen)($page, 'Tables');
-
-    $page->click('[data-test="plugin-tables"] [data-test="plugin-menu"]');
-    cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-details\"]') !== null");
-    $page->assertScript("document.querySelector('[data-test=\"plugin-remove-data\"]') === null");
 });
 
 it('lists Requires and Required by as short names, and Shows a dependent from the refuse-disable dialog', function (): void {
@@ -700,8 +674,8 @@ it('enabling a plugin with content types shows a short notice and a What changed
     $page->click('[data-test="plugin-recipes"] [data-test="plugin-enable"]');
     cmWaitUntil($page, $this->settled);
     $page->click('[data-test="consent-confirm"]');
-    cmWaitUntil($page, "location.pathname === '/admin/user/confirm-password'");
-    $page->type('#password', 'password')->click('[data-test="confirm-password-button"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"fresh-password-input\"]') !== null");
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="flash-toast"]\')?.innerText.includes("Added Recipes, Cuisines and 2 fields.") === true');
 

@@ -52,10 +52,10 @@ it('asks for the password, records a Packagist install, and follows it in the re
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
     $fits = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
 
-    $page = cmSignIn($this->admin)->resize($width, $width === 375 ? 812 : 900)->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
+    $page = cmSignIn($this->admin)->resize($width, $width === 375 ? 812 : 900)->navigate('/admin/plugins/add');
+    $page->click('[data-test="add-advanced"]')->click('[data-test="add-packagist"]');
     shellSettled($page, '[data-test="extension-add-sheet"]');
-    $page->assertSee('Teme asks for your password, records the request, and the installer carries it out. Nothing is enabled until you enable it.');
+    $page->assertSee('Teme asks for your password, records the request, and the installer carries it out. It stays off until you turn it on.');
     cmNoAccessibilityIssues($page, 3)
         ->assertScript($fits, true);
 
@@ -101,8 +101,8 @@ it('keeps the fields inside the sheet, and shows the form to add a Git address o
     ]);
     $this->actingAs($this->admin)->get(route('plugins.index'))->assertOk();
 
-    $page = cmSignIn($this->admin)->resize(1920, 1000)->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
+    $page = cmSignIn($this->admin)->resize(1920, 1000)->navigate('/admin/plugins/add');
+    $page->click('[data-test="add-advanced"]')->click('[data-test="add-packagist"]');
     shellSettled($page, '[data-test="extension-add-sheet"]');
     $page->click('[data-test="extension-tab-git"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-git\"]').dataset.state === 'active'");
@@ -143,8 +143,8 @@ it('shows a drop zone for a ZIP, and then the name and size of the chosen file',
 
     $zip->close();
 
-    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    $page->click('[data-test="add-advanced"]')->click('[data-test="add-packagist"]');
     shellSettled($page, '[data-test="extension-add-sheet"]');
     $page->click('[data-test="extension-tab-upload"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
@@ -184,8 +184,8 @@ it('fills the Upload ZIP panel down to the sheet footer, with no file and with o
 })()
 JS;
 
-    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
-    $page->click('[data-test="plugins-add"]');
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
+    $page->click('[data-test="add-advanced"]')->click('[data-test="add-packagist"]');
     shellSettled($page, '[data-test="extension-add-sheet"]');
     $page->click('[data-test="extension-tab-upload"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"extension-tab-upload\"]').dataset.state === 'active'");
@@ -198,7 +198,7 @@ JS;
     @unlink($archive);
 });
 
-it('keeps the five source tabs on one line in both Add sheets, and scrolls them sideways at a phone width', function (string $route, string $add): void {
+it('keeps the five source tabs on one line in the Add theme sheet, and scrolls them sideways at a phone width', function (string $route, string $add): void {
     // One row: every tab's top is the same, so none wraps onto a second line (issue 665, option A).
     $oneRow = <<<'JS'
 (() => {
@@ -230,4 +230,4 @@ JS;
     $page->assertScript($oneRow, true)
         ->assertScript($scrolls, true)
         ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
-})->with([['/admin/plugins', 'plugins-add'], ['/admin/themes', 'themes-add']]);
+})->with([['/admin/themes', 'themes-add']]);

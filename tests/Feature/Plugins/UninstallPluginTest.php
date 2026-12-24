@@ -119,7 +119,7 @@ it('refuses a plugin that is still enabled, and removes nothing', function (): v
     PluginFixtures::use('tables');
     ($this->enable)('tests/tables');
 
-    expect(fn () => ($this->uninstall)('tests/tables'))->toThrow(ValidationException::class, 'Disable it before you uninstall it.');
+    expect(fn () => ($this->uninstall)('tests/tables'))->toThrow(ValidationException::class, 'Turn it off before you uninstall it.');
 
     expect(PluginRecord::query()->count())->toBe(1)
         ->and(Schema::hasTable('tables_links'))->toBeTrue();

@@ -152,6 +152,8 @@ function needHeading(key: string): string {
             return __('Composer plugins, which won’t run here');
         case 'source':
             return __('A different source than before');
+        case 'access':
+            return __('More access than you agreed to');
         case 'replace':
             return __('An upload that replaces an installed version');
         default:
@@ -177,6 +179,11 @@ function needLines(value: unknown): string[] {
                 typeof entry.package === 'string' ? `${entry.package}: ` : '';
 
             return [`${name}${String(entry.from)} → ${String(entry.to)}`];
+        }
+
+        // More access: its own words, never the raw names kept beside them.
+        if (Array.isArray(entry.words)) {
+            return entry.words.map(String);
         }
 
         if (typeof entry.package === 'string') {
@@ -208,4 +215,19 @@ export function needsGroups(
         heading: needHeading(key),
         lines: needLines(value),
     }));
+}
+
+/** A changelog's section as plain lines: its marks are dropped, its items kept. */
+export function noteLines(notes: string): string[] {
+    return notes
+        .split('\n')
+        .map((line) =>
+            line
+                .replace(/^\s*(?:[-*+]|\d+\.|#{1,6})\s+/, '')
+                .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+                .replace(/[*_`]{1,3}/g, '')
+                .trim(),
+        )
+        .filter((line) => line !== '')
+        .slice(0, 12);
 }

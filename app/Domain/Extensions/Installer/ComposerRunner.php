@@ -57,6 +57,60 @@ class ComposerRunner
         return $this->run([...$command, ...$options], $release, $auth);
     }
 
+    /**
+     * The installed packages that have a newer version, by name, or null
+     * when their sources couldn't be asked. Changes nothing.
+     *
+     * @param  array<string, mixed>  $auth
+     *
+     * @return array<string, array{installed: string, latest: string, released: ?string}>|null
+     *
+     * @since 3.0.0
+     */
+    public function newer(string $release, #[SensitiveParameter] array $auth = []): ?array
+    {
+        $result = $this->run(['outdated', '--direct', '--locked', '--no-dev', '--format=json'], $release, $auth);
+        $start = strpos($result->output, '{');
+
+        try {
+            $report = $start === false ? null : json_decode(substr($result->output, $start, (int) strrpos($result->output, '}') - $start + 1), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $report = null;
+        }
+
+        if (! $result->ok() || ! is_array($report['locked'] ?? null)) {
+            return $result->ok() && $start === false ? [] : null;
+        }
+
+        $newer = [];
+
+        foreach ($report['locked'] as $package) {
+            if (is_array($package) && is_string($package['name'] ?? null) && is_string($package['version'] ?? null) && is_string($package['latest'] ?? null)
+                && in_array($package['latest-status'] ?? null, ['semver-safe-update', 'update-possible'], true)) {
+                $newer[$package['name']] = [
+                    'installed' => $package['version'],
+                    'latest' => $package['latest'],
+                    'released' => is_string($package['latest-release-date'] ?? null) && $package['latest-release-date'] !== '' ? $package['latest-release-date'] : null,
+                ];
+            }
+        }
+
+        return $newer;
+    }
+
+    /**
+     * Tries one version of a package without installing it, so what it needs
+     * is met by this Teme or named. Changes nothing.
+     *
+     * @param  array<string, mixed>  $auth
+     *
+     * @since 3.0.0
+     */
+    public function trial(string $package, string $version, string $release, #[SensitiveParameter] array $auth = []): ComposerResult
+    {
+        return $this->run(['require', "{$package}:{$version}", '--dry-run', '--update-with-dependencies', '--update-no-dev', '--no-progress'], $release, $auth);
+    }
+
     /** Checks that the lock matches composer.json. */
     public function validate(string $release): ComposerResult
     {

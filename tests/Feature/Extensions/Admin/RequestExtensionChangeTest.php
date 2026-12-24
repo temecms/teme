@@ -190,7 +190,7 @@ it('refuses to remove an enabled plugin, and records the removal once it is disa
     extFolder(['acme/hello' => ['type' => 'teme-plugin']]);
     $record = PluginRecord::query()->forceCreate(['name' => 'acme/hello', 'code' => 'hello', 'version' => '1.0.0', 'state' => PluginRecord::ENABLED, 'consent' => [], 'consented_at' => now()]);
 
-    expect(($this->ask)(ExtensionAction::Remove))->toThrow(ValidationException::class, 'Disable acme/hello first; its data stays until you remove it.');
+    expect(($this->ask)(ExtensionAction::Remove))->toThrow(ValidationException::class, 'Turn acme/hello off first; its data stays until you delete it.');
     expect(DB::table('extension_requests')->count())->toBe(0);
 
     $record->forceFill(['state' => PluginRecord::DISABLED])->save();
@@ -207,7 +207,7 @@ it('refuses to remove a plugin while its content types hold items, trashed ones 
     $item = Content::factory()->create(['type' => 'recipe']);
     $item->delete();
 
-    expect(($this->ask)(ExtensionAction::Remove))->toThrow(ValidationException::class, 'acme/hello can’t be removed while its content types hold items: Recipes have 1 item at /admin/recipes, trashed ones included. Enable it, delete them and empty the trash, then disable it again.');
+    expect(($this->ask)(ExtensionAction::Remove))->toThrow(ValidationException::class, 'acme/hello can’t be removed while its content types hold items: Recipes have 1 item at /admin/recipes, trashed ones included. Turn it on, delete them and empty the trash, then turn it off again.');
     expect(DB::table('extension_requests')->count())->toBe(0);
 
     $item->forceDelete();

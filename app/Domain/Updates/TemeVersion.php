@@ -20,6 +20,9 @@ use UnexpectedValueException;
 
 final class TemeVersion
 {
+    /** The last Teme whose own version plugins were told to name: every 2.14. */
+    private const string LAST_NAMED = '2.14.99';
+
     /** What a build that isn't a release reports; every theme's ^0.1 accepts it. */
     public const string UNTAGGED = '0.1.0';
 
@@ -270,12 +273,18 @@ final class TemeVersion
      * version, or by the plugin kit's. From 2.0.0 Teme's first number names
      * a theme of work, not a break, and a plugin's constraint names the kit
      * (issue 1183), so a plugin written for Teme 1.x keeps working on 2.x.
+     * One that names Teme 2 by its own version keeps working on every later
+     * Teme: what the last 2.x met is met still (issue 1410).
      *
      * @throws UnexpectedValueException when $constraint isn't a version constraint
      */
     public static function meets(string $constraint): bool
     {
         if (Semver::satisfies((string) config('teme.version'), $constraint)) {
+            return true;
+        }
+
+        if (Semver::satisfies((string) config('teme.version'), '>=3.0.0-dev') && Semver::satisfies(self::LAST_NAMED, $constraint)) {
             return true;
         }
 

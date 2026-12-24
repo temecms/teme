@@ -2,7 +2,10 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ExtensionsController from '@/actions/App/Http/Admin/ExtensionsController';
 import { AddSheet, flashed } from '@/components/extensions/add-sheet';
-import type { Installed } from '@/components/extensions/add-sheet';
+import type {
+    Installed,
+    SourceTabKey,
+} from '@/components/extensions/add-sheet';
 import { RequestSheet } from '@/components/extensions/request-sheet';
 import { useAsk } from '@/components/extensions/use-ask';
 import { Button } from '@/components/ui/button';
@@ -155,12 +158,14 @@ export function useInstaller(
     kind: ExtensionKind,
     installed: Installed[],
 ): {
-    openAdd: () => void;
+    /** Opens the Add sheet, on the source named or its first. */
+    openAdd: (source?: SourceTabKey) => void;
     openChange: (change: Change) => void;
     openRequest: (id: string) => void;
     sheets: ReactNode;
 } {
     const [adding, setAdding] = useState(false);
+    const [source, setSource] = useState<SourceTabKey | undefined>();
     const [change, setChange] = useState<Change | null>(null);
     const [requestId, setRequestId] = useState<string | null>(null);
 
@@ -171,13 +176,18 @@ export function useInstaller(
     };
 
     return {
-        openAdd: () => setAdding(true),
+        openAdd: (from) => {
+            setSource(from);
+            setAdding(true);
+        },
         openChange: setChange,
         openRequest: setRequestId,
         sheets:
             data === null ? null : (
                 <>
                     <AddSheet
+                        key={source ?? 'first'}
+                        start={source}
                         kind={kind}
                         open={adding}
                         data={data}

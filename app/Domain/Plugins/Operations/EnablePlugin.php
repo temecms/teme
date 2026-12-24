@@ -130,7 +130,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         $same = $same && ($input->settingHosts === [] || $this->sameSet($input->settingHosts, $this->settingHosts->current($manifest)));
 
         if (! $same) {
-            throw ValidationException::withMessages(['plugin' => ['It asks for something different now. Look again before you enable it.']]);
+            throw ValidationException::withMessages(['plugin' => ['It asks for something different now. Look again before you turn it on.']]);
         }
 
         $this->refuseUnmetDependencies($manifest);
@@ -349,7 +349,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
         $first = array_values(array_filter(app(ConsentProvider::class)->among($enabled), fn (string $other): bool => $other !== $name))[0] ?? null;
 
         if ($first !== null) {
-            throw ValidationException::withMessages(['plugin' => [__('The plugin :first already decides which scripts may run before a reader agrees. A site has one: disable it before you enable this one.', ['first' => $first])]]);
+            throw ValidationException::withMessages(['plugin' => [__('The plugin :first already decides which scripts may run before a reader agrees. A site has one: turn it off before you turn this one on.', ['first' => $first])]]);
         }
     }
 

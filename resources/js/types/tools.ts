@@ -13,8 +13,38 @@ export type ToolPage = {
     plugin?: string;
 };
 
+/** What a person can do about a tool from its row: go somewhere, or start it there. */
+export type ToolAction = {
+    label: string;
+    href: string | null;
+    does?: 'backup' | 'clear-cache' | null;
+};
+
+/** How a tool is doing (issue 1379). */
+export type ToolState = {
+    words: string;
+    pill: string | null;
+    tone: 'ok' | 'info' | 'warn' | 'danger';
+    /** It belongs first, under Needs you. */
+    needs: boolean;
+    action: ToolAction | null;
+};
+
+/** Something the site's checks found that no tool speaks for. */
+export type ToolCheck = {
+    key: string;
+    label: string;
+    words: string;
+    tone: 'info' | 'warn' | 'danger';
+    plugin: string | null;
+    action: ToolAction | null;
+};
+
 export type ToolsIndexPage = {
     tools: ToolPage[];
+    /** By the tool's key; one with nothing to say has none. */
+    states: Record<string, ToolState>;
+    checks: ToolCheck[];
 };
 
 export type PageCachePage = {

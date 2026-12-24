@@ -82,6 +82,7 @@ final readonly class ExtensionsFromBackup implements StatusCheck
         $names = [];
         // A restore replaces the list of the one before; it goes when the package is installed again.
         $rows = DB::table('restored_extensions')
+            ->where('restored_extensions.run_id', 'not like', RestoredExtensionQueue::UPDATES.'%')
             ->leftJoin('extension_requests', 'extension_requests.id', '=', 'restored_extensions.request_id')
             ->where(fn ($query) => $query
                 ->where('restored_extensions.state', RestoredExtensionQueue::FAILED)

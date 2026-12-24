@@ -39,7 +39,7 @@ it('enables a plugin after the consent dialog, asking for the password only when
     $this->actingAs($this->admin)->withSession(scConfirmed())
         ->post('/admin/plugins/hello/enable', $this->shown)
         ->assertRedirect(route('plugins.index'))
-        ->assertInertiaFlash('toast.message', 'Hello enabled: it runs in the background; there is nothing to open.');
+        ->assertInertiaFlash('toast.message', 'Hello is on: it runs in the background; there is nothing to open.');
 
     $record = PluginRecord::query()->sole();
 
@@ -63,7 +63,7 @@ it('refuses to enable when what was shown is no longer what the plugin asks for'
         ->post("/admin/plugins/{$code}/enable", $shown)
         ->assertRedirect(route('plugins.index'))
         ->assertInertiaFlash('toast.type', 'error')
-        ->assertInertiaFlash('toast.message', 'It asks for something different now. Look again before you enable it.');
+        ->assertInertiaFlash('toast.message', 'It asks for something different now. Look again before you turn it on.');
 
     expect(PluginRecord::query()->count())->toBe(0);
 })->with([
@@ -89,7 +89,7 @@ it('disables a plugin with one click, keeping what was agreed', function (): voi
 
     $this->actingAs($this->admin)->post('/admin/plugins/hello/disable')
         ->assertRedirect(route('plugins.index'))
-        ->assertInertiaFlash('toast.message', 'Hello disabled. Everything it added to the admin is gone until you enable it; its data is kept.');
+        ->assertInertiaFlash('toast.message', 'Hello is off. Everything it added to the admin is gone until you turn it on; its data is kept.');
 
     $record = PluginRecord::query()->sole();
 
@@ -103,7 +103,7 @@ it('says so when asked to disable a plugin that isn’t enabled, and writes noth
     $this->actingAs($this->admin)->post('/admin/plugins/hello/disable')
         ->assertRedirect(route('plugins.index'))
         ->assertInertiaFlash('toast.type', 'error')
-        ->assertInertiaFlash('toast.message', 'It isn’t enabled.');
+        ->assertInertiaFlash('toast.message', 'It is already off.');
 
     expect(PluginRecord::query()->count())->toBe(0);
 });

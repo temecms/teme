@@ -154,7 +154,7 @@ it('installs an uploaded plugin, enables it, updates it after agreement, rolls i
         ->and(($this->runs)())->toBe('1.0.0');
 
     // Removal is refused while it is enabled, and goes through once it is disabled.
-    expect(fn () => ($this->ask)(ExtensionAction::Remove))->toThrow(ValidationException::class, 'Disable fixtures/hello-extension first');
+    expect(fn () => ($this->ask)(ExtensionAction::Remove))->toThrow(ValidationException::class, 'Turn fixtures/hello-extension off first');
 
     app(DisablePlugin::class)->execute(new DisablePluginInput('fixtures/hello-extension', (string) $this->admin->id));
     $row = ($this->install)(($this->ask)(ExtensionAction::Remove));

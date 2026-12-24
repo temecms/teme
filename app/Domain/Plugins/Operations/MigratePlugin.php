@@ -83,7 +83,7 @@ final class MigratePlugin extends BaseOperation implements RequiresElevation
         $record = PluginRecord::query()->where('name', $input->name)->where('state', PluginRecord::ENABLED)->first();
 
         if ($record === null) {
-            throw ValidationException::withMessages(['plugin' => ['It isn’t enabled.']]);
+            throw ValidationException::withMessages(['plugin' => ['It isn’t on.']]);
         }
 
         if (! Consent::covers($record->consent, $manifest)) {
@@ -107,7 +107,7 @@ final class MigratePlugin extends BaseOperation implements RequiresElevation
         $record = PluginRecord::query()->where('name', $input->name)->lockForUpdate()->first();
 
         if ($record === null || $record->state !== PluginRecord::ENABLED) {
-            throw ValidationException::withMessages(['plugin' => ['It isn’t enabled.']]);
+            throw ValidationException::withMessages(['plugin' => ['It isn’t on.']]);
         }
 
         $found = $this->registry->find($input->name) ?? throw ValidationException::withMessages(['plugin' => ["No plugin is named \"{$input->name}\"."]]);

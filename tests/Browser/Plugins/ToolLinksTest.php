@@ -59,20 +59,20 @@ it('opens an outside link in a new tab and tells screen readers so', function ()
         ->and(cmAxeViolations($page))->toBe([]);
 });
 
-it('lists plugins’ links under From plugins, each with its plugin’s mark', function (): void {
+it('lists plugins’ links under From your plugins, each with its plugin’s mark', function (): void {
     $page = cmNavigate(cmSignIn($this->admin), '/admin/tools');
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"tool-plugin.example-sync.open\"]') !== null");
 
     $hub = $page->script(<<<'JS'
         () => {
-            const section = document.querySelector('section[aria-labelledby="hub-from-plugins"]');
+            const section = document.querySelector('section[aria-label="From your plugins"]');
             const card = document.querySelector('[data-test="tool-plugin.example-sync.open"]');
 
             return {
                 inSection: section?.contains(card) ?? false,
-                mark: card?.querySelector('[data-slot="plugin-mark"]')?.textContent ?? null,
-                coreInSection: [...(section?.querySelectorAll('[data-test^="tool-"]') ?? [])].filter((link) => !link.getAttribute('data-test').startsWith('tool-plugin.')).length,
+                mark: card?.closest('li')?.querySelector('[data-slot="plugin-mark"]')?.textContent ?? null,
+                coreInSection: [...(section?.querySelectorAll('a[data-test^="tool-"]') ?? [])].filter((link) => !link.getAttribute('data-test').startsWith('tool-plugin.')).length,
             };
         }
         JS);

@@ -60,7 +60,7 @@ it('shows the Update button working at once after the password, and sends nothin
     $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins');
 
     cmClick($page, '[data-test="plugin-menu"] >> nth=0');
-    cmClick($page, '[data-test="plugin-update"]');
+    cmClick($page, '[data-test="plugin-version"]');
     shellSettled($page, '[data-test="extension-change-dialog"]');
     cmClick($page, '[data-test="extension-change-confirm"]');
 
@@ -94,7 +94,7 @@ it('sends one password confirmation when Enter is pressed twice in the password 
         sleep(1);
     });
     cmClick($page, '[data-test="plugin-menu"] >> nth=0');
-    cmClick($page, '[data-test="plugin-update"]');
+    cmClick($page, '[data-test="plugin-version"]');
     shellSettled($page, '[data-test="extension-change-dialog"]');
     cmClick($page, '[data-test="extension-change-confirm"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');

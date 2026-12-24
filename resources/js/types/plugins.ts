@@ -81,6 +81,8 @@ export type PluginRowPage = {
     /** Whether this version was found writing scripts straight into pages without declaring them. A warning, never a block. */
     undeclaredScripts: boolean;
     enabled: boolean;
+    /** Turned off with every other plugin at once, to find a fault. */
+    offWithAll: boolean;
     needsAttention: boolean;
     action: 'enable' | 'review' | 'migrate' | 'disable' | null;
     hasSettings: boolean;

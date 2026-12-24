@@ -140,7 +140,7 @@ it('keeps an upload as data: name, version and checksum read from its composer.j
         ->and($row->sha256)->toBe(hash('sha256', $bytes))
         ->and((int) $row->uploaded_by)->toBe($this->admin->id)
         ->and($row->archive())->toBe($bytes)
-        ->and(glob(sys_get_temp_dir().'/teme-upload-*') ?: [])->toBe([]);
+        ->and(glob(sys_get_temp_dir().'/teme-upload-??????') ?: [])->toBe([]);
 })->with([
     'at the top' => [['composer.json' => '{"name": "acme/hello", "version": "1.0.0", "type": "teme-plugin"}', 'src/Hello.php' => '<?php echo "never run";']],
     'in one folder' => [['hello/composer.json' => '{"name": "acme/hello", "version": "1.0.0", "type": "teme-plugin"}', 'hello/src/Hello.php' => '<?php']],

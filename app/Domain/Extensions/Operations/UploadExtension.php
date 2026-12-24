@@ -17,6 +17,7 @@ namespace App\Domain\Extensions\Operations;
 
 use App\Domain\Extensions\Operations\Concerns\AuthorizesExtensionChanges;
 use App\Domain\Extensions\Operations\Input\UploadExtensionInput;
+use App\Domain\Extensions\Queries\ManifestSummary;
 use App\Domain\Support\Operations\BaseOperation;
 use Carbon\CarbonImmutable;
 use Composer\Semver\VersionParser;
@@ -35,8 +36,8 @@ final class UploadExtension extends BaseOperation implements RequiresElevation
     /** A ZIP archive's first bytes: a local file header. */
     private const string SIGNATURE = "PK\x03\x04";
 
-    /** The most of composer.json the web process reads, in bytes; a larger one is refused unread. */
-    private const int MOST_COMPOSER_BYTES = 65536;
+    /** The most of a JSON file the web process reads, in bytes; a larger one is refused unread. */
+    private const int MOST_JSON_BYTES = 65536;
 
     public function requiresElevation(OperationInput $input): bool
     {
@@ -50,7 +51,7 @@ final class UploadExtension extends BaseOperation implements RequiresElevation
     }
 
     /**
-     * @return array{id: string, package: string, version: string}
+     * @return array{id: string, package: string, version: string, label: string, summary: string, author: string, permissions: list<string>}
      */
     protected function perform(OperationInput $input): array
     {
@@ -74,7 +75,11 @@ final class UploadExtension extends BaseOperation implements RequiresElevation
             ],
         );
 
-        return ['id' => $id, 'package' => $package, 'version' => $version];
+        // What it says of itself, for the person to read before asking to install it; the installer checks it all again.
+        $manifest = self::file($input->bytes, 'teme-plugin.json') ?? self::file($input->bytes, 'teme-theme.json');
+        $decoded = $manifest === null ? null : json_decode($manifest, true);
+
+        return ['id' => $id, 'package' => $package, 'version' => $version, ...ManifestSummary::of(is_array($decoded) ? $decoded : [], $package)];
     }
 
     /**
@@ -96,7 +101,7 @@ final class UploadExtension extends BaseOperation implements RequiresElevation
             throw self::refused(__('That file isn’t a ZIP archive.'));
         }
 
-        $manifest = self::composerJson($input->bytes);
+        $manifest = self::file($input->bytes, 'composer.json');
         $decoded = $manifest === null ? null : json_decode($manifest, true);
 
         if (! is_array($decoded)) {
@@ -114,9 +119,9 @@ final class UploadExtension extends BaseOperation implements RequiresElevation
     }
 
     /**
-     * The archive's composer.json, read as data from its central directory, or null when it has none.
+     * One JSON file of the archive, at its top or inside its one top-level folder, read as data from its central directory, or null when it has none.
      */
-    private static function composerJson(string $bytes): ?string
+    private static function file(string $bytes, string $wanted): ?string
     {
         $file = tempnam(sys_get_temp_dir(), 'teme-upload-');
 
@@ -138,12 +143,12 @@ final class UploadExtension extends BaseOperation implements RequiresElevation
                 $folders[strstr((string) $zip->getNameIndex($index), '/', true) ?: ''] = true;
             }
 
-            $inside = count($folders) === 1 && array_key_first($folders) !== '' ? array_key_first($folders).'/composer.json' : null;
-            $name = $zip->statName('composer.json') !== false ? 'composer.json' : $inside;
+            $inside = count($folders) === 1 && array_key_first($folders) !== '' ? array_key_first($folders).'/'.$wanted : null;
+            $name = $zip->statName($wanted) !== false ? $wanted : $inside;
             $stat = $name === null ? false : $zip->statName($name);
 
             // Capped, and refused unread when the archive says it is larger: a small archive can hold a huge entry.
-            $found = $stat === false || $stat['size'] > self::MOST_COMPOSER_BYTES ? false : $zip->getFromName((string) $name, self::MOST_COMPOSER_BYTES);
+            $found = $stat === false || $stat['size'] > self::MOST_JSON_BYTES ? false : $zip->getFromName((string) $name, self::MOST_JSON_BYTES);
 
             $zip->close();
 

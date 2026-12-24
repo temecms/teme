@@ -15,7 +15,12 @@ declare(strict_types=1);
 namespace App\Http\Admin;
 
 use App\Domain\Ai\UsageLimits;
+use App\Domain\Extensions\ExtensionKind;
 use App\Domain\Extensions\ExtensionsAccess;
+use App\Domain\Extensions\Operations\AskForUpdateCheck;
+use App\Domain\Extensions\Operations\AskForUpdates;
+use App\Domain\Extensions\Operations\Input\AskForUpdateCheckInput;
+use App\Domain\Extensions\Operations\Input\AskForUpdatesInput;
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
 use App\Domain\Plugins\FoundPlugin;
@@ -33,14 +38,17 @@ use App\Domain\Plugins\Operations\Input\ForgetPluginInput;
 use App\Domain\Plugins\Operations\Input\MigratePluginInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginDataInput;
 use App\Domain\Plugins\Operations\Input\RemovePluginHostInput;
+use App\Domain\Plugins\Operations\Input\TakePluginOutInput;
 use App\Domain\Plugins\Operations\Input\UninstallPluginInput;
 use App\Domain\Plugins\Operations\MigratePlugin;
 use App\Domain\Plugins\Operations\RemovePluginData;
 use App\Domain\Plugins\Operations\RemovePluginHost;
+use App\Domain\Plugins\Operations\TakePluginOut;
 use App\Domain\Plugins\Operations\UninstallPlugin;
 use App\Domain\Plugins\PluginPlaces;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginSentences;
+use App\Domain\Plugins\PluginSwitches;
 use App\Domain\Plugins\PluginWords;
 use App\Domain\Plugins\Queries\PluginList;
 use App\Domain\Plugins\Queries\PluginRow;
@@ -77,6 +85,25 @@ final class PluginsController extends Controller
             'extensions' => $request->user()?->can(ExtensionsAccess::INSTALL) === true ? $extensions->data() : null,
             // Imported blocks a running plugin can take over, and how converting them goes (issue 970).
             'importedBlocks' => fn (): array => $request->user() === null ? [] : app(ImportedBlockConversionCards::class)->for($request->user()),
+        ]));
+    }
+
+    /**
+     * Add a plugin (issue 1374): the directory, a ZIP or an address on GitHub, and what is installed, so
+     * an install can end with turning it on.
+     *
+     * @since 3.0.0
+     */
+    public function add(PluginsScreen $screen, ExtensionsScreen $extensions, PluginRegistry $registry, SettingHosts $hosts): Response
+    {
+        return app(PluginSentences::class)->coreOnly(fn (): Response => Inertia::render('plugins/add', [
+            'plugins' => $this->permissionWords($screen->rows()),
+            'settingHosts' => $this->settingHosts($registry, $hosts),
+            'aiSite' => [
+                'budgetMicrounits' => UsageLimits::budgetMicrounits(),
+                'hourlyLimit' => UsageLimits::hourly(),
+            ],
+            'extensions' => $extensions->data(),
         ]));
     }
 
@@ -126,7 +153,7 @@ final class PluginsController extends Controller
         }
 
         $places = app(PluginPlaces::class)->sentence($row->name);
-        Inertia::flash('toast', ['type' => 'success', 'message' => trim(__(':name enabled: :places.', ['name' => $row->label, 'places' => $places]).' '.$list->typesReport($row->name))]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => trim(__(':name is on: :places.', ['name' => $row->label, 'places' => $places]).' '.$list->typesReport($row->name))]);
 
         return to_route('plugins.index');
     }
@@ -191,7 +218,7 @@ final class PluginsController extends Controller
             return to_route('plugins.index');
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name disabled. Everything it added to the admin is gone until you enable it; its data is kept.', ['name' => $row->label])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name is off. Everything it added to the admin is gone until you turn it on; its data is kept.', ['name' => $row->label])]);
 
         return to_route('plugins.index');
     }
@@ -225,6 +252,108 @@ final class PluginsController extends Controller
         }
 
         return response()->json(['uninstalled' => true]);
+    }
+
+    /**
+     * The one Uninstall (issue 1373): off, its data too when ticked, and its files out. Like
+     * uninstall, it answers 423 without a fresh password and nothing changes.
+     *
+     * @since 3.0.0
+     */
+    public function takeOut(Request $request, string $code, PluginList $list, TakePluginOut $take): JsonResponse
+    {
+        $row = $this->row($list, $code);
+
+        try {
+            $files = $take->execute(new TakePluginOutInput($row->name, $request->boolean('delete_data'), (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            return response()->json(['message' => (string) collect($refused->errors())->flatten()->first(), 'errors' => $refused->errors()], 422);
+        }
+
+        return response()->json(['uninstalled' => true, 'files' => $files]);
+    }
+
+    /**
+     * Asks to update the plugins named, each to the version the screen offered (issue 1373).
+     *
+     * @since 3.0.0
+     */
+    public function update(Request $request, AskForUpdates $ask): RedirectResponse
+    {
+        $given = $request->validate([
+            'versions' => ['required', 'array', 'max:200'],
+            'versions.*' => ['string', 'max:100'],
+        ]);
+
+        try {
+            $ask->execute(new AskForUpdatesInput(ExtensionKind::Plugin, $given['versions'], (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => (string) collect($refused->errors())->flatten()->first()]);
+        }
+
+        return back();
+    }
+
+    /**
+     * Asks the installer to look for newer versions now.
+     *
+     * @since 3.0.0
+     */
+    public function check(Request $request, AskForUpdateCheck $ask): RedirectResponse
+    {
+        $ask->execute(new AskForUpdateCheckInput((string) $request->user()?->getAuthIdentifier()));
+
+        return back();
+    }
+
+    /**
+     * Turns several plugins on or off, in the order their needs of each other allow. One that was never
+     * agreed to, or asks for more now, is left for its own button, where what it asks is read first.
+     *
+     * @since 3.0.0
+     */
+    public function switch(Request $request, PluginSwitches $switches): RedirectResponse
+    {
+        $given = $request->validate([
+            'names' => ['required', 'array', 'max:500'],
+            'names.*' => ['string', 'max:214'],
+            'on' => ['required', 'boolean'],
+        ]);
+        $actor = (string) $request->user()?->getAuthIdentifier();
+        $done = $given['on'] ? $switches->on($given['names'], $actor) : $switches->off($given['names'], $actor);
+        $this->said($done, $given['on']);
+
+        return back();
+    }
+
+    /**
+     * Turns every plugin off to find a fault, or on again those that were on.
+     *
+     * @since 3.0.0
+     */
+    public function switchAll(Request $request, PluginSwitches $switches): RedirectResponse
+    {
+        $on = $request->validate(['on' => ['required', 'boolean']])['on'];
+        $actor = (string) $request->user()?->getAuthIdentifier();
+        $this->said($on ? $switches->allBack($actor) : $switches->allOff($actor), (bool) $on);
+
+        return back();
+    }
+
+    /**
+     * Says how many were switched, and why each of the others wasn't.
+     *
+     * @param  array{done: list<string>, left: array<string, string>}  $result
+     */
+    private function said(array $result, bool $on): void
+    {
+        $count = count($result['done']);
+        $said = $on
+            ? trans_choice('One plugin is on.|:count plugins are on.', $count, ['count' => $count])
+            : trans_choice('One plugin is off.|:count plugins are off.', $count, ['count' => $count]);
+        $left = array_map(fn (string $label, string $why): string => "{$label}: {$why}", array_keys($result['left']), array_values($result['left']));
+
+        Inertia::flash('toast', ['type' => $left === [] ? 'success' : 'warning', 'message' => trim(($count === 0 ? '' : $said.' ').implode(' ', $left))]);
     }
 
     /**

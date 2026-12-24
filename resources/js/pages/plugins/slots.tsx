@@ -280,7 +280,7 @@ export default function PluginSlots({
                             <SlotRow
                                 key={slot.id}
                                 slot={slot}
-                                none={__('No enabled plugin fills this yet.')}
+                                none={__('No plugin that is on does this yet.')}
                                 onChoose={(plugin) => choose(slot.id, plugin)}
                             />
                         ))}
