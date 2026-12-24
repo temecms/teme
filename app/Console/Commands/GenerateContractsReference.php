@@ -308,10 +308,13 @@ final class GenerateContractsReference extends Command
             }
 
             foreach ($docs as $doc) {
-                $since = $this->sinceIn($doc);
+                // Every one: a method that takes on more later names that version too.
+                preg_match_all('/@since\s+(\d+\.\d+\.\d+)/', (string) $doc, $found);
 
-                if ($since !== null && version_compare($since, $highest, '>')) {
-                    $highest = $since;
+                foreach ($found[1] as $since) {
+                    if (version_compare($since, $highest, '>')) {
+                        $highest = $since;
+                    }
                 }
             }
         }
