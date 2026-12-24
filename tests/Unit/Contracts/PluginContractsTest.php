@@ -59,6 +59,7 @@ use Teme\Contracts\Content\ItemSnapshot;
 use Teme\Contracts\Content\LinkAttributes;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Content\OutboundLink;
+use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
@@ -136,6 +137,9 @@ use Teme\Contracts\People\PersonInvited;
 use Teme\Contracts\People\PersonJoined;
 use Teme\Contracts\People\PersonPage;
 use Teme\Contracts\People\PersonRef;
+use Teme\Contracts\People\WriterProfile;
+use Teme\Contracts\People\WriterProfilePage;
+use Teme\Contracts\People\WriterProfiles;
 use Teme\Contracts\Plugins\ActionAnswer;
 use Teme\Contracts\Plugins\ActionRequest;
 use Teme\Contracts\Plugins\Capability;
@@ -281,6 +285,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ContentReviewChanged::class, '1.27.0'],
     [ItemBody::class, '1.11.0'],
     [QueueCounter::class, '1.11.0'],
+    [PublishedCounter::class, '1.36.0'],
     [ItemQuery::class, '1.0.0'],
     [ItemPage::class, '1.0.0'],
     [ItemSnapshot::class, '1.0.0'],
@@ -289,6 +294,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [QueuedItem::class, '1.0.0'],
     [QueuePage::class, '1.0.0'],
     [PeopleReader::class, '1.0.0'],
+    [WriterProfiles::class, '1.36.0'],
+    [WriterProfile::class, '1.36.0'],
+    [WriterProfilePage::class, '1.36.0'],
     [PersonRef::class, '1.0.0'],
     [PersonPage::class, '1.0.0'],
     [HookSender::class, '1.0.0'],

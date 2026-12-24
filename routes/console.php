@@ -41,6 +41,8 @@ Schedule::command('teme:backup:due')->everyMinute()->withoutOverlapping(10)->onO
 Schedule::command('teme:backup:sweep')->daily()->onOneServer();
 Schedule::command('teme:site-move:prune')->everyMinute()->evenInMaintenanceMode()->onOneServer();
 
+// Pictures from before Teme kept a main colour; one small query once they are done (issue 1215).
+Schedule::command('teme:media:colours')->everyFiveMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:trash:purge')->daily();
 Schedule::command('teme:comments:erase-addresses')->daily();
 Schedule::command('teme:import:prune-files')->daily();

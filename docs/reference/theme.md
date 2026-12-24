@@ -75,7 +75,7 @@ Every rename, change of type or removal is named in `CHANGELOG.md` under *Theme 
 | `$page` | `LatestView\|ArticleView\|ListingView\|NotFoundView\|ErrorView\|CommentsPageView\|RespondView\|ProtectedView` | The page being drawn: its model is the one its kind of page names. |
 | `$site` | `SiteView` | The site: its name, tagline, home address, language and the current year. |
 | `$teme` | `array{version: string, release: string}` | The version of Teme the site runs, such as 1.2.0, and its release, such as 1.2: a pre-release such as 1.2.0-rc.1 is release 1.2. An untagged build gives both as UNTAGGED. |
-| `$navigation` | `array<string, list<array{label: string, url: string\|null, current: bool, opensNewTab: bool, heading: bool, network: string\|null, children: list<mixed>}>\|null>` | Each of the theme's navigation slots with its menu's tree, or null when it has none. |
+| `$navigation` | `array<string, list<array{label: string, url: string\|null, current: bool, opensNewTab: bool, heading: bool, network: string\|null, description: string\|null, children: list<mixed>}>\|null>` | Each of the theme's navigation slots with its menu's tree, or null when it has none. |
 | `$themeSettings` | `array<string, mixed>` | The active theme's own settings, key to value, without its menu places. |
 | `$isFront` | `bool` | True only on the site's home page and its numbered pages. |
 | `$language` | `PageLanguageView` | The language of the page being drawn: its tag, its own name and its home address. |
@@ -268,6 +268,7 @@ An image a template draws with `<x-teme::image>`: the media item, the alt text f
 | `$decorative` | `bool` | whether the image is decoration, drawn with empty alt text |
 | `$caption` | `?string` | its caption, when known |
 | `$credit` | `?string` | its credit, when known |
+| `$colour` | `?string` | the picture's main colour as `#rrggbb`, a grey for a picture with hardly any colour; null when it isn't known |
 
 ### ItemLink
 
@@ -308,6 +309,7 @@ One item in a listing, from its published revision: its title and address, the e
 | `$fieldViews` | `array<string, FieldView>` | its published fields as a template draws them, by handle; none for a protected item |
 | `$readingMinutes` | `?int` | the minutes its body takes to read, the estimate its article gives; null for a protected item |
 | `$tags` | `list<TermLink>` | the terms in the item's type's flat taxonomies, as its article's `$tags` are, in the item's order; none for none |
+| `opening()` | `(): ?string` | The item's opening words, as plain text cut at the end of a sentence or at about 200 characters (issue 1406): for a list to show where `$standfirst` is null. |
 | `field()` | `(string $handle): ?FieldView` | One of the item's fields by its handle, as a FieldView that prints as its text; null for a handle its type doesn't have, and for every handle on a protected item's card. |
 
 ### ListingView
@@ -458,10 +460,23 @@ The site as every theme view sees it, as `$site`: its name and tagline, its home
 | `$locale` | `string` | the site's default language as a locale for PHP, such as pt_BR |
 | `$language` | `string` | the site's default language as the BCP 47 tag `lang` takes, such as pt-BR |
 | `$year` | `int` | the current year on the site's clock |
+| `$social` | `list<SocialLink>` | The site's social links, in the order they were put in under Settings › General, each with its `url`, `name`, `network` and `icon()`. Read the first time a template asks, never otherwise. |
+| `$published` | `int` | How many published items the site has, in the page's language, of the types with an archive page; for a line such as "Search 14,000 stories". Read the first time a template asks, never otherwise. |
 | `$logo` | `?ImageRef` | The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise. |
 | `$postsUrl` | `string` | The address of the page listing the latest posts, in the page's language: the posts page when Settings › Reading names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise. |
 | `$feedUrl` | `string` | The address of the site's main feed in the page's language, made now from the current site address; for a footer's feed link. Read the first time a template asks, never otherwise. |
 | `$archives` | `array<string, string>` | The address of each public type's archive page, by type key, in the page's language; the first public type's, which lists the latest posts, is `$postsUrl` and has no key while that is empty. Read the first time a template asks, never otherwise. |
+
+### SocialLink
+
+One of the site's social links (issue 1345), from `$site->social`, in the order someone put them in under Settings › General.
+
+| Name | Type | Description |
+|---|---|---|
+| `$url` | `string` | the whole address |
+| `$name` | `string` | what to call it: the name given to it, else the network's, else the address's host |
+| `$network` | `?string` | the network's key, as a navigation item's `network` is; null for any other site |
+| `icon()` | `(): string` | The network's icon as an inline SVG in the text's colour, 1em wide and hidden from screen readers: name the link beside it, or with `aria-label`. |
 
 ### Subject
 
@@ -491,6 +506,7 @@ A term as a link: its name, its address, and its taxonomy's key.
 | `$name` | `string` | the term's name |
 | `$url` | `string` | the term's address |
 | `$taxonomy` | `string` | the key of the term's taxonomy |
+| `count()` | `(): int` | How many published items the term's own page lists (issue 1405). |
 
 ## Field values
 
@@ -666,3 +682,13 @@ No attributes.
 `<x-teme::thread-script>`: core's comments script, pushed once onto the shell's stack. The comment form uses it, and a theme that draws a thread with no form, a closed one, places it where it draws one, so a moderator's Edit links reach it.
 
 No attributes.
+
+### `<x-teme::writers>`
+
+`<x-teme::writers :limit="20" />`: the people the site's published items credit, each as their author page shows them, with how many items they have (issue 1404). Draws the theme's own view when it names one, given `$writers`, else a plain list of links; nothing when nobody has published.
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `limit` | `int` | 50 | how many people, from 1 to 200 |
+| `order` | `string` | 'name' | `name` (the default), or `published` for who has the most first |
+| `partial` | `?string` | null | the theme's own view to draw them with, such as `partials.writers` |

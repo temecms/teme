@@ -126,7 +126,7 @@ The answer holds the subject (`kind`, `title`, `url`; `null` for the latest post
 | `items[].kicker` | `{name, url, taxonomy}` of its primary category, or `null` |
 | `items[].authors` | `[{name, url}]`, main author first |
 | `items[].published`, `publishedText` | When it was published, as an ISO 8601 time in the site's time zone, and as words in the item's language |
-| `items[].image` | `{id, alt, caption, credit, html}` or `null`; `html` is the `<img>` a card draws, safe to insert |
+| `items[].image` | `{id, alt, caption, credit, colour, html}` or `null`; `colour` is the picture's main colour as `#rrggbb`, or `null`; `html` is the `<img>` a card draws, safe to insert |
 | `pagination.current`, `total` | This page's number, and how many pages there are (`null` when not known) |
 | `pagination.previous`, `next` | The data address of the newer and the older page, or `null` at either end |
 

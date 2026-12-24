@@ -24,6 +24,7 @@ use App\Domain\Media\Queries\SiteLogoUse;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Site\Document\JsonLdNode;
 use App\Domain\Site\SiteLanguage;
+use App\Domain\Site\SocialLinks;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Settings\SettingsReader;
@@ -106,7 +107,7 @@ final class PublisherNodes
             'alternateName' => $other,
             'url' => $home,
             'logo' => $logo === null ? null : ['@id' => $logo->id()],
-            'sameAs' => self::addresses($values[WhoPublishes::PROFILES] ?? null),
+            'sameAs' => self::profiles($values),
             'parentOrganization' => $owner === null ? null : ['@id' => $owner->id()],
         ];
 
@@ -258,10 +259,28 @@ final class PublisherNodes
             'name' => (string) $row->name,
             'url' => $address,
             'description' => is_string($row->bio) ? $row->bio : null,
-            'sameAs' => self::addresses($values[WhoPublishes::PROFILES] ?? null),
+            'sameAs' => self::profiles($values),
         ]);
 
         return ['reference' => ['@id' => $node->id()], 'nodes' => [$node], 'siteAlternateName' => null];
+    }
+
+    /**
+     * Where else the publisher is: the site's social links (issue 1345), then the profile links, each address once.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @return list<string>
+     */
+    private static function profiles(array $values): array
+    {
+        $addresses = [];
+
+        foreach ([...app(SocialLinks::class)->addresses(), ...self::addresses($values[WhoPublishes::PROFILES] ?? null)] as $address) {
+            $addresses[strtolower(rtrim($address, '/'))] ??= $address;
+        }
+
+        return array_values($addresses);
     }
 
     /**

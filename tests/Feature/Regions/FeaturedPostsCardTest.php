@@ -240,3 +240,14 @@ it('keeps the default theme\'s floor with both cards after the article: one h1, 
         ->and(dtHeadingsInOrder($dom))->toBeTrue()
         ->and($story->id)->not->toBe('');
 });
+
+it('tells a theme’s view which category it lists, and none when it lists several or chosen posts (issue 1403)', function (): void {
+    $reviews = typesTerm($this->admin, 'category', 'Reviews');
+    $review = pageArticle($this->editor, 'A review', categories: [$reviews]);
+    $html = fn (array $attrs): string => app(FeaturedPostsCard::class)->renderHtml(['heading' => 'Lately', ...$attrs], new RenderContext(app(LinkResolver::class)));
+
+    expect($html(['source' => 'latest', 'type' => 'post', 'termId' => $reviews->id]))->toMatch('~<h2[^>]*>\s*<a href="[^"]*reviews[^"]*">Lately</a>~')
+        ->and($html(['source' => 'latest', 'type' => 'post']))->not->toContain('>Lately</a>')
+        // A term left over from before the posts were chosen by hand says nothing about them.
+        ->and($html(['source' => 'chosen', 'items' => [$review->id], 'termId' => $reviews->id]))->not->toContain('>Lately</a>');
+});

@@ -44,7 +44,8 @@ The logo is read from the database only the first time a template reads it.
 
 - `$site->feedUrl` is the address of the site's main feed in the page's language, made from the current site address, for a footer's feed link.
 - Every listing item has `tags`: a list of term links (`name`, `url`, `taxonomy`) for the terms in its type's flat taxonomies, in the item's order, the same as an article's `$page->tags`. They are read in one query for the whole list.
-- Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
+- Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok`, `whatsapp`, `telegram`, `pinterest` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
+- Every navigation item has `description`: a few words someone wrote for it under **Details** on the menu's screen, up to 200 characters of plain text, or `null`. Draw it under the label where your design has room; core's own menu leaves it out.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
 - A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › People chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
 
@@ -84,6 +85,16 @@ Each is an item link with its `title`, `url` and `type`. A type that doesn't nes
 ```blade
 <x-teme::items type="docs" :limit="20" partial="partials.doc-list" />
 ```
+
+## The site's writers
+
+`<x-teme::writers :limit="20" partial="partials.writers" />` lists the people your published items credit, for an "Our writers" page or band. `limit` is 1 to 200 and 50 by default; `order` is `name` (the default) or `published`, who has the most first. Your view gets `$writers`, each with what their author page already shows:
+
+- `$writer->person`: the same `name`, `url`, `bio` and `picture` a byline has.
+- `$writer->role`, `$writer->coverage` and `$writer->links`, as they wrote them; `null` or empty when they didn't.
+- `$writer->published`: how many published items credit them, in the page's language.
+
+With no `partial`, it draws a plain list of links. It never gives an email address or an account's role, and leaves out anyone with nothing published.
 
 ## A listing's exact total
 
@@ -146,9 +157,56 @@ Every heading in `$page->bodyHtml` has an `id`: the heading's permanent node id 
 
 Block HTML is core's own, safe to print with `{!! !!}`.
 
+## A line under a title when nobody wrote an excerpt
+
+`$item->standfirst` is only ever an excerpt someone wrote. When it is `null`, `$item->opening()` gives the article's own first words, as plain text of about 200 characters that ends at a sentence where it can. It is `null` for a protected item and for one with no text.
+
+```blade
+@if ($line = $item->standfirst ?? $item->opening())
+    <p>{{ $line }}</p>
+@endif
+```
+
+Nobody wrote those words as a summary, so don't label them as one. A list that never asks reads nothing more.
+
+## The site's social links
+
+`$site->social` lists the links typed under Settings › General, in their order. Each has its `url`, a `name` that is never empty, its `network` (the same keys a navigation item's `network` has, or `null` for any other site) and `icon()`, an inline SVG 1em wide in the text's colour.
+
+```blade
+@foreach ($site->social as $link)
+    <a href="{{ $link->url }}" rel="me noopener">{!! $link->icon() !!} {{ $link->name }}</a>
+@endforeach
+```
+
+The icon is hidden from screen readers. When you show it without the name, put the name in the link's `aria-label`. The list is empty until someone adds a link.
+
+## A picture's main colour
+
+Every image a template gets, such as `$page->lead`, `$item->image`, `$site->logo` or a media field's, has `colour`: the picture's main colour as `#rrggbb`, for a card or a header that takes its colour from its photo, or a calm box behind a picture while it loads. A black and white picture gives a grey. It is `null` when Teme doesn't know it: for a picture still on another site, one that is all transparent, and one just added or imported whose copies aren't made yet. The page is drawn again when the colour is known.
+
+```blade
+<div @style(['background-color: '.$item->image?->colour => $item->image?->colour !== null])>
+```
+
+It says only what colour the picture is. How light or dark to make it, and which text colour can be read on it, is your theme's to decide.
+
+## How many there are
+
+- `$term->count()` on any link to a category or a tag, such as `$item->kicker` or an entry of `$tags`, is the number of published items its own page lists: the same as that page's `$listing->total`.
+- `$site->published` is the number of published items on the site, in the page's language, of every type with an archive page.
+
+```blade
+<a href="{{ $term->url }}">{{ __('All :count stories', ['count' => number_format($term->count())]) }}</a>
+```
+
+Each is read only when you ask, and the page is drawn again when the number changes. A count on a page readers open often makes that page change with every item published, so ask only where you show it.
+
 ## Which region a card is drawn in
 
-A view that draws a core card, such as your `views/cards/featured-posts.blade.php`, gets `$region`, the region's slug as a string, beside `$heading`, `$items` and `$images`, and `$regionInfo`, the region's `slug`, `theme`, `size`, `width` and `height`. A card drawn outside a region has an empty slug. Your own cards' views get the same `$regionInfo`; their `$region` stays the same object as before, which prints as the slug too.
+A view that draws a core card, such as your `views/cards/featured-posts.blade.php`, gets `$region`, the region's slug as a string, beside `$heading`, `$items`, `$images` and `$term`, and `$regionInfo`, the region's `slug`, `theme`, `size`, `width` and `height`. A card drawn outside a region has an empty slug. Your own cards' views get the same `$regionInfo`; their `$region` stays the same object as before, which prints as the slug too.
+
+`$term` is the one category or tag the list is filed under, as a link with its `name`, `url` and `taxonomy`, or `null` when the card names none. Use it to link the heading, or an "All stories" link beside it, to that category.
 
 ```blade
 @php($tag = $region === 'sidebar' ? 'ol' : 'ul')

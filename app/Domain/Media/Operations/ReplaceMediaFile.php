@@ -103,6 +103,7 @@ final class ReplaceMediaFile extends BaseOperation
                 'processing' => $media->isImage() && ! MediaCopies::onDemand() ? 'pending' : 'ready',
                 ...($media->isImage() && MediaCopies::onDemand() ? ['variants' => []] : []),
                 'processing_error' => null,
+                'colour' => null,
             ])->save();
         } catch (Throwable $exception) {
             $disk->delete($path);

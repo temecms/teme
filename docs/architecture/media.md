@@ -99,6 +99,8 @@ Registered in code, in `App\Domain\Media\MediaVariants`:
 - **Share images** for an image used as a featured, social or default social image: four more keys in the same map (*The share images*, below).
 - **`MediaVariants::SET`** is 1. Changing the widths, the thumbnail or the quality raises it, and `php artisan teme:media:regenerate` remakes every older item, a chunk at a time, resumably. The share images change no `SET`.
 
+- **The main colour** (`media.colour`, issue 1215) is `#rrggbb`, empty for a picture that has none to give, and null until it is read. `VariantMaker::colour()` reads it from the smallest copy just made, `MainColour` picks it (pixels grouped by hue, each counted by how colourful it is), and `RecordMediaVariants` stores it with the copies and purges the pages that draw the picture. A replaced file clears it. `teme:media:colours` reads the pictures stored before 3.1, 200 every five minutes, from copies they already have.
+
 The image library is **Intervention Image 4**, the current major version (decision 3A, I-167), wrapped in Teme's own `ImageEngine` interface. Its driver is `MEDIA_IMAGE_DRIVER` (`gd` by default, or `imagick`).
 
 ### The processing pipeline

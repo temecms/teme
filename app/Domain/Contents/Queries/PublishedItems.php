@@ -52,18 +52,10 @@ final readonly class PublishedItems
      */
     public function page(ItemQuery $query): ItemPage
     {
-        $this->refuseOutOfBounds($query);
+        $items = $this->matching($query);
         [$afterAt, $afterId] = $query->after === null ? [null, null] : self::decode($query->after);
-        $language = $query->language === null ? false : $this->languages->stored($query->language);
-
-        /** @var Builder<Content> $items */
-        $items = Content::query();
-        Live::publicOnly(Live::apply($items->getQuery(), $query->types === [] ? null : $query->types));
 
         $rows = $items
-            ->when($language !== false, fn (Builder $q) => $language === null ? $q->whereNull('contents.language') : $q->where('contents.language', $language))
-            ->when($query->publishedSince !== null, fn (Builder $q) => $q->where('contents.published_at', '>=', CarbonImmutable::instance($query->publishedSince)))
-            ->tap(fn (Builder $q) => self::withTerms($q->getQuery(), $query->terms))
             ->when($afterAt !== null, fn (Builder $q) => $q->whereRaw('(contents.published_at, contents.id) < (?::timestamptz, ?)', [$afterAt, $afterId]))
             ->join('content_revisions as published_revision', 'published_revision.id', '=', 'contents.published_revision_id')
             ->select('contents.*')
@@ -83,6 +75,40 @@ final readonly class PublishedItems
             $page->map(fn (Content $item): ItemRef => self::ref($item))->all(),
             $more && $last instanceof Content ? self::encode($last) : null,
         );
+    }
+
+    /**
+     * How many items the query matches, whatever its cursor and limit.
+     *
+     * @throws InvalidArgumentException for an unknown language, or a value outside the query's bounds
+     *
+     * @since 3.1.0
+     */
+    public function count(ItemQuery $query): int
+    {
+        return $this->matching($query)->count();
+    }
+
+    /**
+     * The items a query matches, in no order.
+     *
+     * @return Builder<Content>
+     *
+     * @throws InvalidArgumentException for an unknown language, or a value outside the query's bounds
+     */
+    private function matching(ItemQuery $query): Builder
+    {
+        $this->refuseOutOfBounds($query);
+        $language = $query->language === null ? false : $this->languages->stored($query->language);
+
+        /** @var Builder<Content> $items */
+        $items = Content::query();
+        Live::publicOnly(Live::apply($items->getQuery(), $query->types === [] ? null : $query->types));
+
+        return $items
+            ->when($language !== false, fn (Builder $q) => $language === null ? $q->whereNull('contents.language') : $q->where('contents.language', $language))
+            ->when($query->publishedSince !== null, fn (Builder $q) => $q->where('contents.published_at', '>=', CarbonImmutable::instance($query->publishedSince)))
+            ->tap(fn (Builder $q) => self::withTerms($q->getQuery(), $query->terms));
     }
 
     /**

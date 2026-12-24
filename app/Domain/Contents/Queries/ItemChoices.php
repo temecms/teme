@@ -142,6 +142,21 @@ final class ItemChoices
     }
 
     /**
+     * One item the person may read, by its ID, as a picker names it; null for none.
+     *
+     * @return array{id: string, title: string, status: string}|null
+     *
+     * @since 3.1.0
+     */
+    public static function chosen(string $id, string $personId): ?array
+    {
+        $person = app(Actors::class)->find($personId);
+        $item = $person === null ? null : self::readable($person)->whereKey($id)->first(['id', 'title', 'status']);
+
+        return $item === null ? null : ['id' => (string) $item->id, 'title' => (string) $item->title, 'status' => (string) $item->status];
+    }
+
+    /**
      * The IDs among these that are posts or pages the person may read now.
      *
      * @param  list<string>  $ids

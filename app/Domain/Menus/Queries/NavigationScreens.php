@@ -145,7 +145,7 @@ final readonly class NavigationScreens
     private function tree(string $navigationId): array
     {
         $items = DB::table('navigation_items')->where('navigation_id', $navigationId)->orderBy('position')
-            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'opens_new_tab']);
+            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'opens_new_tab']);
 
         $contentIds = $items->where('kind', 'content')->pluck('target_id')->unique()->values()->all();
         $termIds = $items->where('kind', 'term')->pluck('target_id')->unique()->values()->all();
@@ -172,6 +172,7 @@ final readonly class NavigationScreens
                 'targetId' => $item->target_id === null ? null : (string) $item->target_id,
                 'url' => $item->url === null ? null : (string) $item->url,
                 'label' => $item->label === null ? null : (string) $item->label,
+                'description' => $item->description === null ? null : (string) $item->description,
                 'opensNewTab' => (bool) $item->opens_new_tab,
                 'target' => $target,
                 'warning' => $warning,

@@ -15,6 +15,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Cards;
 
+use Teme\Contracts\Settings\Setting;
+use Teme\Contracts\Settings\SettingType;
+
 final readonly class CardReference
 {
     public function __construct(
@@ -41,5 +44,30 @@ final readonly class CardReference
     public static function linkTo(string $kind, string $id): self
     {
         return new self($kind, $id, true);
+    }
+
+    /**
+     * The items a card's own fields choose.
+     *
+     * @param  list<Setting>  $fields
+     * @param  array<string, mixed>  $values
+     *
+     * @return list<self>
+     *
+     * @since 3.1.0
+     */
+    public static function chosenItems(array $fields, array $values): array
+    {
+        $chosen = [];
+
+        foreach ($fields as $field) {
+            $id = $field->type === SettingType::Content ? ($values[$field->key] ?? null) : null;
+
+            if (is_string($id) && $id !== '') {
+                $chosen[] = self::content($id);
+            }
+        }
+
+        return $chosen;
     }
 }

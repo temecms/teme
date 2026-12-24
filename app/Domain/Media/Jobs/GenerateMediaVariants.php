@@ -67,7 +67,7 @@ final class GenerateMediaVariants implements ShouldQueue
         }
 
         try {
-            $result = $record->execute(new RecordMediaVariantsInput($this->mediaId, $this->fileVersion, MediaVariants::SET, $variants, null, $this->actor->userId, $this->usedBy, $this->keys !== null));
+            $result = $record->execute(new RecordMediaVariantsInput($this->mediaId, $this->fileVersion, MediaVariants::SET, $variants, null, $this->actor->userId, $this->usedBy, $this->keys !== null, $maker->colour($this->mediaId, $variants)));
         } catch (StaleMediaException) {
             $maker->discard(array_column($variants, 'path'));
 

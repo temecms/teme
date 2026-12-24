@@ -25,8 +25,10 @@ final readonly class MenuItem
      * @param  bool  $opensNewTab  whether it opens in a new tab
      * @param  list<MenuItem>  $children  the items under it
      * @param  bool  $current  whether it is the page being drawn; Teme decides this, and what a listener gives is ignored
+     * @param  string|null  $description  a few words about it, for a theme to draw under its label: plain text of up to 200 characters, or null
      *
      * @since 1.34.0
+     * @since 1.36.0 `$description`
      */
     public function __construct(
         public string $label,
@@ -34,5 +36,6 @@ final readonly class MenuItem
         public bool $opensNewTab = false,
         public array $children = [],
         public bool $current = false,
+        public ?string $description = null,
     ) {}
 }

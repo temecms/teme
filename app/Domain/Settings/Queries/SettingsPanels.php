@@ -37,6 +37,7 @@ final class SettingsPanels
             ['title' => 'Site', 'description' => 'How the site introduces itself.', 'keys' => ['site_title', 'tagline']],
             ['title' => 'Contact', 'description' => 'Who hears from Teme.', 'keys' => ['admin_email']],
             ['title' => 'Time and language', 'description' => '', 'keys' => ['timezone', 'language']],
+            ['title' => 'Social links', 'description' => 'Where else readers can follow the site. Your theme shows them, and search engines are told the same list.', 'keys' => ['social_links']],
         ],
         'writing' => [
             ['title' => 'Trash', 'description' => 'Posts, pages and comments moved to the trash wait here before they are deleted for good.', 'keys' => ['trash_days']],

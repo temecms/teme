@@ -10,6 +10,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -133,4 +134,19 @@ it('names the unbound slots in the Status banner until each has a menu', functio
     }
 
     $this->actingAs($this->editor)->get('/admin')->assertInertia(fn (Assert $page) => $page->where('siteStatus', []));
+});
+
+it('gives a theme each item’s description, and refuses one too long (issue 1312)', function (): void {
+    $nav = navCreate($this->editor);
+    navSave($this->editor, $nav, [
+        ['kind' => 'url', 'url' => 'https://films.example.com', 'label' => 'Example Films', 'description' => "  Films,\nshows and games "],
+        ['kind' => 'heading', 'label' => 'More', 'description' => 'What else we make', 'children' => [['kind' => 'home']]],
+    ]);
+    $tree = NavigationTree::for($nav->refresh(), '/');
+
+    expect($tree[0]['description'])->toBe('Films, shows and games')
+        ->and($tree[1]['description'])->toBe('What else we make')
+        ->and($tree[1]['children'][0]['description'])->toBeNull()
+        ->and(fn () => navSave($this->editor, $nav, [['kind' => 'home', 'description' => str_repeat('a', 201)]]))
+        ->toThrow(ValidationException::class, 'The description is 200 characters at most.');
 });

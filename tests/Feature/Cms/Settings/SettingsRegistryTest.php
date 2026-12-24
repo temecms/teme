@@ -30,7 +30,7 @@ it('registers the general group at boot', function (): void {
     expect($general)->not->toBeNull()
         ->and($general->ability)->toBe('settings.general.manage')
         ->and(array_map(fn (Setting $setting): string => $setting->key, $general->settings))
-        ->toBe(['site_title', 'tagline', 'admin_email', 'timezone', 'language']);
+        ->toBe(['site_title', 'tagline', 'admin_email', 'timezone', 'language', 'social_links']);
 });
 
 it('refuses a group registered twice', function (): void {

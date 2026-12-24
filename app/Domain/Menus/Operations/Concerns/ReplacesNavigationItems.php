@@ -54,6 +54,7 @@ trait ReplacesNavigationItems
                 'target_id' => in_array($item['kind'], ['content', 'term'], true) ? $item['target_id'] : null,
                 'url' => $item['kind'] === 'url' ? $item['url'] : null,
                 'label' => $item['label'],
+                'description' => $item['kind'] === 'languages' ? null : $item['description'],
                 // A heading opens nothing in a new tab.
                 'opens_new_tab' => $item['kind'] !== 'heading' && $item['opens_new_tab'],
                 // Only a switcher has options, always as an object.
@@ -80,7 +81,7 @@ trait ReplacesNavigationItems
      * @param  array<mixed>  $nodes
      * @param  list<int>  $path
      *
-     * @return list<array{key: string, parent: string|null, path: list<int>, position: int, kind: string, target_id: string|null, url: string|null, label: string|null, opens_new_tab: bool, children: int, options: array<mixed>|null}>
+     * @return list<array{key: string, parent: string|null, path: list<int>, position: int, kind: string, target_id: string|null, url: string|null, label: string|null, description: string|null, opens_new_tab: bool, children: int, options: array<mixed>|null}>
      */
     private static function flatten(array $nodes, ?string $parent = null, array $path = []): array
     {
@@ -91,6 +92,7 @@ trait ReplacesNavigationItems
             $node = is_array($node) ? $node : [];
             $key = ($parent ?? 'tree').($parent === null ? '.' : '.children.').$index;
             $label = is_string($node['label'] ?? null) ? trim($node['label']) : '';
+            $description = is_string($node['description'] ?? null) ? trim((string) preg_replace('/\s+/u', ' ', $node['description'])) : '';
 
             $items[] = [
                 'key' => $key,
@@ -101,6 +103,7 @@ trait ReplacesNavigationItems
                 'target_id' => is_string($node['target_id'] ?? null) && $node['target_id'] !== '' ? $node['target_id'] : null,
                 'url' => is_string($node['url'] ?? null) ? trim($node['url']) : null,
                 'label' => $label === '' ? null : $label,
+                'description' => $description === '' ? null : $description,
                 'opens_new_tab' => filter_var($node['opens_new_tab'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'children' => is_array($node['children'] ?? null) ? count($node['children']) : 0,
                 'options' => is_array($node['options'] ?? null) ? $node['options'] : null,

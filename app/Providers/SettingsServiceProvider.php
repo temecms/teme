@@ -23,6 +23,7 @@ use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Site\SiteCopy;
 use App\Domain\Site\SiteLanguage;
+use App\Domain\Site\SocialLinks;
 use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Support\ServiceProvider;
 use Teme\Contracts\Settings\SecretReader;
@@ -52,7 +53,7 @@ final class SettingsServiceProvider extends ServiceProvider
         $this->app->make(SettingsRegistrar::class)->group(new SettingsGroup(
             key: 'general',
             label: 'General',
-            description: 'The site’s name, tagline, contact address, time zone, language and brand color.',
+            description: 'The site’s name, tagline, contact address, time zone, language, social links and brand color.',
             section: 'general',
             ability: 'settings.general.manage',
             settings: [
@@ -68,6 +69,7 @@ final class SettingsServiceProvider extends ServiceProvider
                 // Last: SettingsPageTest reads the fourth field as the time zone.
                 Setting::select('language', 'Language', 'The language your site is written in. It sets what search engines and screen readers are told, how dates read, and how search matches words. Changing it treats existing items as the new language and rebuilds search in the background.', '0.1.0', array_map(fn (array $language): string => $language['label'], (array) config('languages')))
                     ->default(SiteLanguage::DEFAULT),
+                SocialLinks::setting(),
             ],
             since: '0.1.0',
             cacheTags: [PageTags::SETTINGS],

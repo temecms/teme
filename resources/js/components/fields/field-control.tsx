@@ -1,3 +1,4 @@
+import { ContentField } from '@/components/fields/content-field';
 import { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
@@ -318,6 +319,16 @@ export function FieldControl({
                 />
             );
         }
+        case 'content':
+            return (
+                <ContentField
+                    id={id}
+                    name={name}
+                    value={text}
+                    describedBy={describedBy}
+                    disabled={disabled}
+                />
+            );
         case 'hours':
             return (
                 <HoursSetting

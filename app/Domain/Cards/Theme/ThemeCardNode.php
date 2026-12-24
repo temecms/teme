@@ -15,17 +15,20 @@ namespace App\Domain\Cards\Theme;
 
 use App\Domain\Cards\CardAttribute;
 use App\Domain\Cards\CardMenuEntry;
+use App\Domain\Cards\CardReference;
 use App\Domain\Cards\CardType;
 use App\Domain\Cards\ChangeList;
 use App\Domain\Cards\DocumentSchema;
 use App\Domain\Cards\RegionCard;
 use App\Domain\Cards\RenderContext;
+use App\Domain\Regions\FeaturedPosts;
 use App\Domain\Settings\SettingRules;
 use App\Domain\Themes\ActiveTheme;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cards\CardRegion;
 use Teme\Contracts\Settings\SettingsGroup;
+use Teme\Contracts\Settings\SettingType;
 
 /**
  * A theme's own card in one of its regions
@@ -105,7 +108,7 @@ final class ThemeCardNode implements CardType, RegionCard
         $values = is_array($attrs['values'] ?? null) ? $attrs['values'] : [];
         $html = View::make($view, [
             'id' => (string) ($attrs['id'] ?? ''),
-            'values' => $definition->withDefaults($values),
+            'values' => self::withItems($definition, $definition->withDefaults($values)),
             'region' => $region = $context->region ?? new CardRegion('', $definition->theme),
             'regionInfo' => $region,
         ])->render();
@@ -127,7 +130,28 @@ final class ThemeCardNode implements CardType, RegionCard
 
     public function references(array $attrs): array
     {
-        return [];
+        $definition = app(ThemeCards::class)->find((string) ($attrs['card'] ?? ''));
+
+        return $definition === null ? [] : CardReference::chosenItems($definition->fields, is_array($attrs['values'] ?? null) ? $attrs['values'] : []);
+    }
+
+    /**
+     * The values with each chosen item as a listing card has it, in place of its ID: null when it isn't published, or no longer there.
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @return array<string, mixed>
+     */
+    private static function withItems(ThemeCardDefinition $definition, array $values): array
+    {
+        foreach ($definition->fields as $field) {
+            if ($field->type === SettingType::Content) {
+                $id = $values[$field->key] ?? null;
+                $values[$field->key] = is_string($id) && $id !== '' ? (app(FeaturedPosts::class)->items(['source' => 'chosen', 'items' => [$id]])[0] ?? null) : null;
+            }
+        }
+
+        return $values;
     }
 
     /**

@@ -20,8 +20,10 @@ use App\Domain\Media\Jobs\DeleteMediaFiles;
 use App\Domain\Media\Queries\MediaForProcessing;
 use App\Domain\Media\Queries\ShareImageUse;
 use App\Domain\Media\Queries\SiteIconUse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Throwable;
 
 final class VariantMaker
 {
@@ -102,6 +104,35 @@ final class VariantMaker
 
             @rmdir($work);
         }
+    }
+
+    /**
+     * The picture's main colour, read from the smallest of these copies (issue
+     * 1215): #rrggbb, or empty when it has none to give. Null, and nothing is
+     * read, when the item's colour is known already or none of the copies
+     * shows the picture itself, as a site icon doesn't.
+     *
+     * @since 3.1.0
+     *
+     * @param  array<string, array{path: string, width: int, height: int, bytes: int}>  $variants
+     */
+    public function colour(string $mediaId, array $variants): ?string
+    {
+        $widths = array_filter($variants, fn (string|int $key): bool => preg_match('/^w\d+$/', (string) $key) === 1, ARRAY_FILTER_USE_KEY);
+        usort($widths, fn (array $a, array $b): int => $a['width'] <=> $b['width']);
+        $copy = $widths[0] ?? $variants['thumb'] ?? null;
+
+        if ($copy === null || (string) DB::table('media')->where('id', $mediaId)->value('colour') !== '') {
+            return null;
+        }
+
+        try {
+            $bytes = (string) MediaDisks::public()->get($copy['path']);
+        } catch (Throwable) {
+            $bytes = '';
+        }
+
+        return $bytes === '' ? '' : (string) $this->engine->colour($bytes);
     }
 
     /**

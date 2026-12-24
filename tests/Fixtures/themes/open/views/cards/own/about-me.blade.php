@@ -1,1 +1,1 @@
-<aside class="about" data-region="{{ $region->slug }}">{{ $values['heading'] }}@if ($values['show_photo']) with photo @endif</aside>
+<aside class="about" data-region="{{ $region->slug }}">{{ $values['heading'] }}@if ($values['show_photo']) with photo @endif{{ '' }}@if ($values['story']) <a href="{{ $values['story']->url }}">{{ $values['story']->title }}</a>@endif</aside>

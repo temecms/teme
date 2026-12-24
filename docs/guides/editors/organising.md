@@ -62,6 +62,8 @@ A menu is a list of links to pages, posts, categories, tags, the home page or an
 5. Tick **Open in new tab** on an item that should leave the page, or choose **Remove** to take an item out. Removing an item removes the items under it too.
 6. Choose **Save menu**. If you have changes not yet saved, the page says **Unsaved changes**.
 
+Under an item's **Details**, a **Description** adds a few words beneath the link, on a theme that shows them. The theme that comes with Teme leaves them out.
+
 To rename a menu, choose **Rename…**; only the name changes, and themes that show it keep showing it. To delete one, choose **Delete menu…** under **Delete this menu** at the foot of its page, or in the "…" menu on its row in **Navigation**, and confirm. A place that showed it then shows no menu until you choose another.
 
 ## To choose where a menu shows

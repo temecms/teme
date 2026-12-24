@@ -122,7 +122,7 @@ final class ServeMediaCopy
             }
 
             try {
-                $this->record->execute(new RecordMediaVariantsInput($id, $version, MediaVariants::SET, $made, null, null, null, true));
+                $this->record->execute(new RecordMediaVariantsInput($id, $version, MediaVariants::SET, $made, null, null, null, true, $this->maker->colour($id, $made)));
             } catch (StaleMediaException) {
                 $this->maker->discard(array_column($made, 'path'));
 

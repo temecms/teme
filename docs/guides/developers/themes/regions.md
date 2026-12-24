@@ -63,6 +63,14 @@ A theme can bring its own cards for its regions, such as an author bio, declared
     "fields": [ { "key": "heading", "type": "text", "label": "Heading", "default": "About me" } ] } } }
 ```
 
+A field of type `content` asks for one post or page, found by its title. Teme keeps the item's ID, so the card follows it when its address or title changes. Your view gets the item as a listing has it, with its `title`, `url`, `image`, `kicker` and the rest, or `null` when none was chosen or it isn't published:
+
+```blade
+@if ($values['story'])
+    <a href="{{ $values['story']->url }}">{{ $values['story']->title }}</a>
+@endif
+```
+
 `label`, `description`, `icon`, `keywords` and `fields` are a plugin card's (see [Cards for a theme's regions](../plugins/cards.md)), except that a field can't be a `choice`, whose options only a plugin's class can give. An id can't be the name of one of Teme's cards, because a region's `cards` names both the same way. The card's key is `{code}:{id}`, such as `my-theme:about-me`; editors find it in Add card under your theme's name, in every region of your theme that takes every card or names it.
 
 Your theme draws each card with its own view, `views/cards/own/{id}.blade.php`; `teme:theme:check` refuses a card without one. The view gets `$values`, the card's fields by key with each missing one filled from its `default`, `$id`, the card's node ID, and `$region`, the region's `slug`, `theme`, `size`, `width` and `height`. The values are as an editor typed them, so print them with `{{ }}`, never `{!! !!}`:

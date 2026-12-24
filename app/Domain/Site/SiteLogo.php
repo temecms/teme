@@ -49,8 +49,8 @@ final class SiteLogo
 
         app(RenderRecord::class)->tag(PageTags::media($id));
 
-        $live = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->exists();
-        $this->image = $live ? new ImageRef($id, $this->name, false) : null;
+        $live = DB::table('media')->where('id', $id)->where('kind', 'image')->whereNull('deleted_at')->first(['colour']);
+        $this->image = $live === null ? null : new ImageRef($id, $this->name, false, colour: (string) $live->colour === '' ? null : (string) $live->colour);
 
         return $this->image;
     }

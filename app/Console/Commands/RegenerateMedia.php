@@ -70,7 +70,7 @@ final class RegenerateMedia extends Command
                         $variants = $maker->make($id, $version);
 
                         if ($variants !== null) {
-                            $maker->discard($record->execute(new RecordMediaVariantsInput($id, $version, MediaVariants::SET, $variants, null, null))->obsoletePaths);
+                            $maker->discard($record->execute(new RecordMediaVariantsInput($id, $version, MediaVariants::SET, $variants, null, null, colour: $maker->colour($id, $variants)))->obsoletePaths);
                             $done++;
                         }
                     } catch (StaleMediaException) {

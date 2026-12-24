@@ -15,8 +15,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteLogo;
+use App\Domain\Site\SocialLinks;
 
 /**
  * The site as every theme view sees it, as `$site`: its name and tagline,
@@ -44,7 +46,29 @@ final class SiteView
         public readonly int $year,
         private readonly ?SiteAddresses $addresses = null,
         private readonly ?SiteLogo $siteLogo = null,
+        private readonly ?PublishedCounts $counts = null,
+        private readonly ?SocialLinks $links = null,
     ) {}
+
+    /**
+     * The site's social links, in the order they were put in under Settings › General, each with its `url`, `name`, `network` and `icon()`. Read the first time a template asks, never otherwise.
+     *
+     * @var list<SocialLink>
+     *
+     * @since 3.1.0
+     */
+    public array $social {
+        get => $this->links?->all() ?? [];
+    }
+
+    /**
+     * How many published items the site has, in the page's language, of the types with an archive page; for a line such as "Search 14,000 stories". Read the first time a template asks, never otherwise.
+     *
+     * @since 3.1.0
+     */
+    public int $published {
+        get => $this->counts?->site() ?? 0;
+    }
 
     /**
      * The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise.

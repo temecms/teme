@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.1.0] — 2026-12-24
+
+Themes can show more of what the site already knows: its social links, its writers, its counts and its pictures' colours. Plugin kit 1.36.0.
+
+### Added
+
+- **Social links have a place of their own** in Settings › General. A theme draws them with their icons, and when Search and social says who the site represents, search engines are told the accounts are theirs (#1345).
+- **A menu item can carry a few words** under its label, for a theme to draw (#1312).
+- **A theme's or plugin's card can ask for a post or page,** found by its title. It follows the item when its address changes (#1409).
+- **For themes, the site's writers** in one list, with their picture, role, links and how many items they have published (#1404).
+- **For themes, how many published items** a category, a tag or the whole site has (#1405).
+- **For themes, an article's opening words** when nobody wrote an excerpt (#1406).
+- **For themes, the category a Featured posts card lists,** so its heading can link there, as the default theme's now does (#1403).
+- **For themes, a picture's main colour,** for a card or a header that takes its colour from its photo. Pictures already in the library are read a few at a time after the update (#1215).
+
+### Fixed
+
+- **A menu link to Pinterest, WhatsApp or Telegram** is known as a social network, so a theme can give it its icon (#1407).
+
 ## [3.0.0] — 2026-12-24
 
 A new look for the admin begins: Plugins, Add a plugin and Tools say how things are, and put the next step beside it. The other screens follow through 3.x. Nothing a plugin or theme uses changes, and what works on Teme 2 works here. Plugin kit 1.35.0.

@@ -50,6 +50,8 @@ List them under `contributes.cards`, at most 20:
 
 One more type is a card's own: `choice`, a value of up to 191 characters chosen from options your plugin gives while the card is filled in, such as the ads it keeps in its own tables.
 
+A field of type `content` asks for one post or page, found by its title, and keeps its ID, so the card follows the item when its address or title changes. `cards()` gets the ID, or an empty string; read the item with `ItemCardReader`, which needs `content.read` and throws `ReadRefused` for one that isn't published and public.
+
 ## Implement HasCards
 
 The class named under `plugin` implements `HasCards` beside `Plugin`. Its `cards()` answers one `PluginCard` for each declared id, no more and no fewer; a plugin whose ids and classes don't match doesn't start, and the reason shows on Plugins.

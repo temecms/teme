@@ -9,6 +9,7 @@ import type { WaitingScript } from '@/components/fields/code-field';
 import { HomePageSetting } from '@/components/fields/home-page-setting';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
+import { SocialLinksField } from '@/components/fields/social-links-field';
 import {
     SettingsPanel,
     SettingsPanelBody,
@@ -604,6 +605,17 @@ export default function SettingsGroup({
             ) : (
                 <Fragment key={field.key}>{greyed(node)}</Fragment>
             );
+
+        if (group.key === 'general' && field.key === 'social_links') {
+            return (
+                <SocialLinksField
+                    key={field.key}
+                    field={field}
+                    value={values[field.key]}
+                    errors={errors}
+                />
+            );
+        }
 
         if (field.type === 'repeater' || field.type === 'code') {
             return wrap(

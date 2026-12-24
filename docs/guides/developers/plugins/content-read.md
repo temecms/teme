@@ -73,9 +73,13 @@ The count is separate from the list.
 
 `QueueCounter` is given beside `ContentReader` to a plugin granted `content.read`. Its `count($query, $personId)` answers how many items the queue would list for the same filters, ignoring the cursor and the limit, so a plugin shows a total without walking every page. It counts up to 10,000; a larger queue reports 10,000. An editor who may edit anyone's items sees them all; an author sees their own. Items in the trash are never listed. Read on with `next` and `after` as for published items. The same person rule applies: another person or the operator gets `ReadRefused`, and an unknown status, a cursor the reader didn't give or a value outside the bounds throws InvalidArgumentException.
 
+`PublishedCounter`, given the same way, does it for published items: `countPublished($query)` answers how many match an `ItemQuery`, such as every story in one category, in one step.
+
 ## Name the people who write
 
 A plugin that lets someone pick who an item is for, or shows who wrote what, asks for `people.read` as well. The administrator is asked to let it "See the names and IDs of the site’s people: who writes, who is invited, who joins. Never an email or a role." A plugin enabled with `people.read` before 1.9.0 keeps running on that older grant, but gets no `PersonInvited` or `PersonJoined` and no owner names until an administrator agrees again: its row on the Plugins screen offers Review access, and the plugin keeps running while they decide. `writers()` works on the older grant as before. The plugin can then ask for `PeopleReader`, whose `writers()` lists the active people who may write content, a page of 1 to 200 at a time in account order, each a `PersonRef` with the account ID and display name only. It never gives an email address or anything else about them. Read on by passing the page's `next` back as `after`.
+
+`WriterProfiles`, given with `people.read` too, lists the people the site's published items credit, with only what their author pages show every reader: the page's address, bio, picture, role, coverage, up to six links, and how many published items credit them. Someone credited without an account is there with a null ID. Never an email address or an account's role.
 
 The IDs are the ones `ContentWriter` credits and a `person` setting stores (see [Settings](settings.md)).
 

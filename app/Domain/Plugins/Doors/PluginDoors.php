@@ -80,6 +80,7 @@ use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemLinksReader;
+use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
@@ -97,6 +98,7 @@ use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
+use Teme\Contracts\People\WriterProfiles;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
@@ -225,6 +227,7 @@ final readonly class PluginDoors implements PluginServices
             $offered[ContentReader::class] = $reader;
             $offered[ItemCardReader::class] = $reader;
             $offered[QueueCounter::class] = $reader;
+            $offered[PublishedCounter::class] = $reader;
             $offered[ItemBodyReader::class] = $reader;
             $offered[ItemLinksReader::class] = app(ItemLinks::class);
         }
@@ -235,6 +238,7 @@ final readonly class PluginDoors implements PluginServices
 
         if (in_array(Capability::PeopleRead->value, $capabilities, true)) {
             $offered[PeopleReader::class] = new PluginPeopleReader($this->authors);
+            $offered[WriterProfiles::class] = app(PluginWriterProfiles::class);
         }
 
         if (in_array(Capability::Redirects->value, $capabilities, true)) {

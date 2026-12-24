@@ -149,7 +149,7 @@ it('names the site\'s new title in the tab as soon as it is saved, without a rel
     $page = cmSignIn($this->admin)->resize(1440, 900);
     cmNavigate($page, '/admin/settings/general');
     titlesFor($page, 'The Garden City Ledger');
-    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4");
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 5");
     $page->script('() => { window.titlesSamePage = true; }');
 
     $page->type('#field-site_title', 'Harbour Notes');

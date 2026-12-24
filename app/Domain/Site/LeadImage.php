@@ -56,7 +56,7 @@ final class LeadImage
             $media = self::live($featured['id']);
 
             if ($media !== null) {
-                return ['ref' => new ImageRef($featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), self::text($media->caption), self::text($media->credit)), 'nodeId' => null];
+                return ['ref' => new ImageRef($featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), self::text($media->caption), self::text($media->credit), self::text($media->colour)), 'nodeId' => null];
             }
         }
 
@@ -69,9 +69,11 @@ final class LeadImage
                 $attrs = (array) ($node['attrs'] ?? []);
                 $id = (string) ($attrs['mediaId'] ?? '');
 
-                return self::live($id) === null
+                $media = self::live($id);
+
+                return $media === null
                     ? ['ref' => null, 'nodeId' => null]
-                    : ['ref' => new ImageRef($id, self::text($attrs['alt'] ?? null), (bool) ($attrs['decorative'] ?? false), self::text(CardCaption::text($attrs['caption'] ?? null)), self::text($attrs['credit'] ?? null)), 'nodeId' => (string) ($attrs['id'] ?? '')];
+                    : ['ref' => new ImageRef($id, self::text($attrs['alt'] ?? null), (bool) ($attrs['decorative'] ?? false), self::text(CardCaption::text($attrs['caption'] ?? null)), self::text($attrs['credit'] ?? null), self::text($media->colour)), 'nodeId' => (string) ($attrs['id'] ?? '')];
             }
 
             if (in_array($node['type'] ?? null, self::TEXT_NODES, true) && self::hasText($node)) {
@@ -83,7 +85,7 @@ final class LeadImage
     }
 
     /**
-     * The media item's caption and credit while it is live, or null when it is missing or in the trash.
+     * The media item's caption, credit and main colour while it is live, or null when it is missing or in the trash.
      */
     private static function live(string $mediaId): ?object
     {
@@ -93,7 +95,7 @@ final class LeadImage
 
         app(RenderRecord::class)->tag(PageTags::media($mediaId));
 
-        return DB::table('media')->where('id', $mediaId)->whereNull('deleted_at')->first(['caption', 'credit']);
+        return DB::table('media')->where('id', $mediaId)->whereNull('deleted_at')->first(['caption', 'credit', 'colour']);
     }
 
     /**

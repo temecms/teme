@@ -163,6 +163,8 @@ final class DeclaredSettings
             'time' => Setting::time($key, $label, $description, $version),
             'person' => Setting::person($key, $label, $description, $version, ($declared['multiple'] ?? false) === true),
             'term' => Setting::term($key, $label, $description, $version, self::text($declared, 'taxonomy'), ($declared['multiple'] ?? false) === true),
+            // A card's alone: cardField() asks for it, a settings page never.
+            'content' => $group === 'card' ? Setting::content($key, $label, $description, $version) : throw new InvalidArgumentException("Setting [{$group}.{$key}] can't be a content field: only a card's can."),
             'type' => Setting::contentType($key, $label, $description, $version, ($declared['multiple'] ?? false) === true),
             'code' => Setting::code($key, $label, $description, $version),
             // Its switches, which the plugin gives when the page opens.

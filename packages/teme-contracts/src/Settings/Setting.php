@@ -288,6 +288,18 @@ final class Setting
     }
 
     /**
+     * One of the site's posts or pages, chosen with the editor's own item
+     * picker and stored as its ID, or `''` when none is. For a card's fields:
+     * the ID follows the item when its address or title changes.
+     *
+     * @since 1.36.0
+     */
+    public static function content(string $key, string $label, string $description, string $since): self
+    {
+        return new self($key, SettingType::Content, $label, $description, $since, '');
+    }
+
+    /**
      * One of the site's content types with public addresses, stored as its
      * key, or `''` when none is chosen. With $multiple, a list of keys, empty
      * by default.

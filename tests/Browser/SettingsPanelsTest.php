@@ -78,13 +78,13 @@ it('saves the five sections from the bar', function (): void {
     expect(app(SettingsReader::class)->int('discussion', 'thread_depth'))->toBe(4);
 });
 
-it('splits Settings › General into Site, Contact, Time and language and Brand colour, saved by the one bar after them', function (): void {
+it('splits Settings › General into Site, Contact, Time and language, Social links and Brand colour, saved by the one bar after them', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/settings/general');
 
-    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4")
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 5")
         ->assertScript("document.querySelector('[data-test=\"brand-colour\"] button[type=\"submit\"]') === null");
 
-    expect(($this->panels)($page, 'title'))->toBe('Site|Contact|Time and language|Brand colour')
+    expect(($this->panels)($page, 'title'))->toBe('Site|Contact|Time and language|Social links|Brand colour')
         ->and(($this->bar)($page))->toBe('Save');
 
     $page->type('#field-site_title', 'The Garden City Ledger');
@@ -111,7 +111,7 @@ it('passes axe on Discussion and General, every target 24 pixels or more, in the
     $discussion = cmSmallTargets($page);
 
     $page->navigate('/admin/settings/general');
-    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 4");
+    cmWaitUntil($page, "document.querySelectorAll('[data-test=\"settings-panel\"]').length === 5");
     cmNoAccessibilityIssues($page, 3);
     $general = cmSmallTargets($page);
 

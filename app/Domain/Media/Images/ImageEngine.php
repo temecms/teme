@@ -73,4 +73,12 @@ interface ImageEngine
      * @return array{bytes: string, width: int, height: int}|null
      */
     public function reencode(string $bytes, int $longestSide, int $quality): ?array;
+
+    /**
+     * The picture's main colour as #rrggbb, read from its bytes; null when
+     * they aren't an image the driver can read, or it is all transparent.
+     *
+     * @since 3.1.0
+     */
+    public function colour(string $bytes): ?string;
 }

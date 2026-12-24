@@ -18,6 +18,7 @@ export type FieldType =
     | 'pairs'
     | 'urls'
     | 'person'
+    | 'content'
     | 'time'
     | 'hours'
     | 'term'

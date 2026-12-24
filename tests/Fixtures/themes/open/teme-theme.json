@@ -19,7 +19,8 @@
                 "keywords": ["bio"],
                 "fields": [
                     { "key": "heading", "type": "text", "label": "Heading", "default": "About me", "maxLength": 60 },
-                    { "key": "show_photo", "type": "boolean", "label": "Show the photo", "default": true }
+                    { "key": "show_photo", "type": "boolean", "label": "Show the photo", "default": true },
+                    { "key": "story", "type": "content", "label": "A story" }
                 ]
             }
         }

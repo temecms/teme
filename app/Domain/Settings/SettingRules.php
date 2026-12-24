@@ -91,6 +91,8 @@ final class SettingRules
             SettingType::Person => $setting->multiple
                 ? ['nullable', 'array', 'max:'.self::MOST_TERMS, self::people(...)]
                 : [$presence, 'string', self::person(...)],
+            // Its shape only: an item deleted later leaves the card as it is, drawn without it.
+            SettingType::Content => [$presence, 'string', 'regex:/^[0-9a-hjkmnp-tv-z]{26}$/'],
             SettingType::Hours => ['nullable', self::hours(...)],
             SettingType::Term => $setting->multiple
                 ? ['nullable', 'array', 'max:'.self::MOST_TERMS, self::terms($setting)]
@@ -192,6 +194,7 @@ final class SettingRules
             SettingType::Person => $setting->multiple
                 ? array_values(array_unique(array_map(strval(...), array_filter((array) $raw, fn (mixed $id): bool => is_scalar($id) && trim((string) $id) !== ''))))
                 : (is_scalar($raw) ? trim((string) $raw) : ''),
+            SettingType::Content => is_scalar($raw) ? trim((string) $raw) : '',
             SettingType::Hours => self::week($raw),
             // Drops empties and duplicates, keeping the order chosen.
             SettingType::Term => $setting->multiple

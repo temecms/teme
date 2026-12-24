@@ -42,6 +42,7 @@ use stdClass;
  * @property int $focal_y
  * @property array<string, array{path: string, width: int, height: int, bytes: int}> $variants
  * @property int $variant_set
+ * @property string|null $colour
  * @property string $processing
  * @property string|null $processing_error
  * @property int|null $uploaded_by

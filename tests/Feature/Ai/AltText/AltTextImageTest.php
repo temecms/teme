@@ -83,6 +83,11 @@ it('tries lower qualities, then a shorter side, until the copy fits under its ca
 
             return ['bytes' => str_repeat('x', count($this->asked) < 5 ? AltTextImage::MAX_BYTES + 1 : 10), 'width' => $longestSide, 'height' => $longestSide];
         }
+
+        public function colour(string $bytes): ?string
+        {
+            return null;
+        }
     };
     app()->instance(ImageEngine::class, $engine);
 

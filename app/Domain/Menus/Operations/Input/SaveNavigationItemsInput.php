@@ -2,7 +2,7 @@
 
 /**
  * What SaveNavigationItems needs: which menu, its whole new tree, and who is
- * asking. Each item is `{kind, target_id?, url?, label?, opens_new_tab?,
+ * asking. Each item is `{kind, target_id?, url?, label?, description?, opens_new_tab?,
  * children?}`, as the navigation editor sends it.
  *
  * @package Teme

@@ -33,6 +33,7 @@ use App\Domain\People\Credits;
 use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\People\PublicProfile;
 use App\Domain\People\Queries\People;
+use App\Domain\People\Queries\Writers;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Site\ViewModels\ImageRef;
 use App\Domain\Site\ViewModels\ListingItem;
@@ -41,6 +42,7 @@ use App\Domain\Site\ViewModels\Pagination;
 use App\Domain\Site\ViewModels\Person;
 use App\Domain\Site\ViewModels\Subject;
 use App\Domain\Site\ViewModels\TermLink;
+use App\Domain\Site\ViewModels\Writer;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\PrimaryCategory;
 use App\Domain\Taxonomy\TermCounts;
@@ -83,7 +85,7 @@ final readonly class ListingViews
 
         $url = Addresses::relativeUrl($term);
         [$parent, $children] = $this->family($term, $types);
-        $count = self::countsInDefault((string) $term->taxonomy) ? (self::listedInDefault([(string) $term->id], $types)[(string) $term->id] ?? 0) : app(TermCounts::class)->published((string) $term->id, ...$types);
+        $count = $this->countFiled((string) $term->taxonomy, (string) $term->id);
 
         return new ListingView(
             new Subject('term', (string) $term->name, self::text($term->description), url: $url, taxonomy: (string) $term->taxonomy, parent: $parent, children: $children),
@@ -168,6 +170,53 @@ final readonly class ListingViews
     }
 
     /**
+     * The people the published items credit, as their author pages show them (issue 1404).
+     *
+     * @param  'name'|'published'  $order
+     *
+     * @return list<Writer>
+     *
+     * @since 3.1.0
+     */
+    public function writers(int $limit, string $order, ?string $language): array
+    {
+        $found = app(Writers::class)->first($limit, $order, $language);
+        $people = $this->people(array_column($found, 'shown'), $this->picturesOf(array_column($found, 'shown')));
+        $writers = [];
+
+        foreach ($found as $index => $one) {
+            $profile = PublicProfile::shown($one['shown']->profile ?? []);
+            $writers[] = new Writer($people[$index], $one['published'], $profile['role'], $profile['coverage'], $profile['links']);
+        }
+
+        return $writers;
+    }
+
+    /**
+     * How many items a term's page lists.
+     *
+     * @since 3.1.0
+     */
+    public function countFiled(string $taxonomy, string $id): int
+    {
+        $types = ListingTypes::usingTaxonomy($taxonomy);
+
+        return self::countsInDefault($taxonomy) ? (self::listedInDefault([$id], $types)[$id] ?? 0) : app(TermCounts::class)->published($id, ...$types);
+    }
+
+    /**
+     * A link to the term with this ID, or null when there is none.
+     *
+     * @since 3.1.0
+     */
+    public function term(string $id): ?TermLink
+    {
+        $row = self::termsWithPaths()->where('terms.id', $id)->first(['terms.id', 'terms.name', 'terms.taxonomy', 'paths.path']);
+
+        return $row === null ? null : self::linkOf($row);
+    }
+
+    /**
      * A link to a term read with its address, its page tag recorded so the
      * page changes when the term does.
      */
@@ -175,7 +224,7 @@ final readonly class ListingViews
     {
         app(RenderRecord::class)->tag(PageTags::term((string) $row->id));
 
-        return new TermLink((string) $row->name, $row->path === null ? '' : Addresses::toUrl((string) $row->path), (string) $row->taxonomy);
+        return PublishedCounts::link((string) $row->id, (string) $row->name, $row->path === null ? '' : Addresses::toUrl((string) $row->path), (string) $row->taxonomy);
     }
 
     /**
@@ -381,6 +430,8 @@ final readonly class ListingViews
         // <x-teme::image> draws it from memory (issue 30).
         $images = array_keys($this->media->forIds([...$imageIds, ...$this->fieldViews->mediaIds($cards)]));
         $views = $this->fieldViews->forCards($cards);
+        $opening = app(OpeningWords::class);
+        $opening->listed(array_column($cards, 'id'));
         $items = [];
 
         foreach ($ids as $id) {
@@ -405,7 +456,7 @@ final readonly class ListingViews
                 publishedText: SiteDates::show($published, $this->language->of($row->language)),
                 image: match (true) {
                     $protected => null,
-                    is_array($featured) && in_array((string) ($featured['id'] ?? ''), $images, true) => new ImageRef((string) $featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false)),
+                    is_array($featured) && in_array((string) ($featured['id'] ?? ''), $images, true) => new ImageRef((string) $featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), colour: $this->media->colourOf((string) $featured['id'])),
                     // An outside picture, while an import copies its file (#716).
                     default => MediaField::outside($featured),
                 },
@@ -414,6 +465,7 @@ final readonly class ListingViews
                 // From the revision's stored word count, as the article's is; a protected item's length is no more shown than its words.
                 readingMinutes: $protected ? null : ReadingTime::minutes((int) $row->word_count),
                 tags: $tags[(string) $id] ?? [],
+                opening: $protected ? null : fn (): ?string => $opening->of((string) $id),
             );
         }
 
@@ -498,7 +550,7 @@ final readonly class ListingViews
 
         foreach (DB::table('terms')->whereIn('id', $ids)->get(['id', 'name', 'taxonomy']) as $term) {
             $path = $paths[$term->id] ?? null;
-            $links[(string) $term->id] = new TermLink((string) $term->name, $path === null ? '' : Addresses::toUrl((string) $path), (string) $term->taxonomy);
+            $links[(string) $term->id] = PublishedCounts::link((string) $term->id, (string) $term->name, $path === null ? '' : Addresses::toUrl((string) $path), (string) $term->taxonomy);
         }
 
         return $links;
@@ -672,7 +724,7 @@ final readonly class ListingViews
             }
 
             app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
-            $tags[(string) $term->content_id][] = new TermLink((string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), (string) $term->taxonomy);
+            $tags[(string) $term->content_id][] = PublishedCounts::link((string) $term->id, (string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), (string) $term->taxonomy);
         }
 
         return $tags;
