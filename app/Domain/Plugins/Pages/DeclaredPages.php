@@ -24,7 +24,13 @@ final class DeclaredPages
     public const int MOST_PAGES = 10;
 
     /** The menu sections a page may sit in. */
-    public const array PLACES = ['content', 'tools', 'settings'];
+    public const array MENU = ['content', 'tools', 'settings'];
+
+    /** The spots of the editor a page may fill (issue 1362): a pane beside the article, one of its own fields' control, and a tab in the picture picker. */
+    public const array SPOTS = ['editor', 'editor-field', 'picker'];
+
+    /** Everywhere a page may sit. */
+    public const array PLACES = [...self::MENU, ...self::SPOTS];
 
     /** The admin interface version this Teme draws. A plugin with pages must name it. */
     public const int ADMIN_API = 1;
@@ -45,7 +51,7 @@ final class DeclaredPages
      *
      * @param  array<string, mixed>  $contributes
      *
-     * @return list<array{id: string, label: string, icon: string, place: string, entry: string, style: string|null, permission: string|null, proposals: bool}>
+     * @return list<array{id: string, label: string, icon: string, place: string, field: string|null, entry: string, style: string|null, permission: string|null, proposals: bool}>
      */
     public static function entries(array $contributes): array
     {
@@ -65,6 +71,8 @@ final class DeclaredPages
                 'label' => $page['label'],
                 'icon' => is_string($page['icon'] ?? null) ? $page['icon'] : 'puzzle',
                 'place' => is_string($page['place'] ?? null) ? $page['place'] : 'tools',
+                // The plugin's own field whose control an editor-field page draws.
+                'field' => is_string($page['field'] ?? null) ? $page['field'] : null,
                 'entry' => $page['entry'],
                 'style' => is_string($page['style'] ?? null) ? $page['style'] : null,
                 'permission' => is_string($page['permission'] ?? null) ? $page['permission'] : null,
@@ -133,7 +141,11 @@ final class DeclaredPages
             }
 
             if (! in_array($page['place'] ?? null, self::PLACES, true)) {
-                $errors[] = __('The page :id must sit in content, tools or settings.', ['id' => $page['id']]);
+                $errors[] = __('The page :id must sit in :places.', ['id' => $page['id'], 'places' => implode(', ', self::PLACES)]);
+            }
+
+            if (($page['place'] ?? null) === 'editor-field' && ! in_array($page['field'] ?? null, self::ownFields($contributes), true)) {
+                $errors[] = __('The page :id must name the field it draws, one of those in contributes.searchSection.', ['id' => $page['id']]);
             }
 
             if (! is_string($page['entry'] ?? null) || preg_match(self::SCRIPT, $page['entry']) !== 1) {
@@ -150,6 +162,20 @@ final class DeclaredPages
         }
 
         return $errors;
+    }
+
+    /**
+     * The keys of the item fields the plugin declares in contributes.searchSection.
+     *
+     * @param  array<string, mixed>  $contributes
+     *
+     * @return list<string>
+     */
+    private static function ownFields(array $contributes): array
+    {
+        $fields = is_array($contributes['searchSection'] ?? null) ? ($contributes['searchSection']['fields'] ?? []) : [];
+
+        return is_array($fields) ? array_values(array_filter(array_column($fields, 'key'), is_string(...))) : [];
     }
 
     /**

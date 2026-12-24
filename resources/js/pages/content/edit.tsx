@@ -78,6 +78,9 @@ import { useCardMedia } from '@/components/editor/use-card-media';
 import { useLinkedContent } from '@/components/editor/use-linked-content';
 import { useSearchPreview } from '@/components/editor/use-search-preview';
 import { useStructuredData } from '@/components/editor/use-structured-data';
+import { FieldSpots } from '@/components/editor/spots/field-spots';
+import { spotTools } from '@/components/editor/spots/spot-tools';
+import { usePluginEditor } from '@/components/editor/spots/use-plugin-editor';
 import { usePluginChecks } from '@/components/editor/use-plugin-checks';
 import { pluginFieldId } from '@/components/editor/search-social/plugin-tab';
 import InputError from '@/components/input-error';
@@ -489,6 +492,15 @@ export default function ContentEdit(page: ContentEditPage) {
         markStale: saving.markStale,
         unsaved: saving.pending,
     });
+    // The article as the parts plugins draw themselves read and change it (issue 1362).
+    const pluginEditor = usePluginEditor(
+        { id: session.id, type: session.type },
+        { editor, title, setTitle, cards: page.manifest.cards, checkpoint },
+    );
+    const fieldSpots = useMemo(
+        () => ({ spots: page.spots.fields, editor: pluginEditor }),
+        [page.spots.fields, pluginEditor],
+    );
     const assistantSaving = useMemo(
         () => ({
             checkpoint,
@@ -1325,7 +1337,10 @@ export default function ContentEdit(page: ContentEditPage) {
         ),
     };
     // The plugins' panels: tools in the bar, each opening in the rail (docs/proposals/plugin-sockets-3.md).
-    const panelTools = pluginTools(page.panels, session.id, panelApply);
+    const panelTools = [
+        ...pluginTools(page.panels, session.id, panelApply),
+        ...spotTools(page.spots.panes, pluginEditor),
+    ];
     const tools = offeredTools([
         ...coreTools(panes, {
             assistant: ai !== null,
@@ -1548,8 +1563,9 @@ export default function ContentEdit(page: ContentEditPage) {
                                 : {
                                       label: type?.plural ?? __('Content'),
                                       href: type
-                                          ? contentIndex({ type: type.segment })
-                                                .url
+                                          ? contentIndex({
+                                                type: type.segment,
+                                            }).url
                                           : '/admin',
                                       type: session.type,
                                       current: session.id,
@@ -1620,116 +1636,122 @@ export default function ContentEdit(page: ContentEditPage) {
                         }
                     },
                     content: (
-                        <EditorRail
-                            session={session}
-                            editor={editor}
-                            cards={page.manifest.cards}
-                            siteUrl={page.siteUrl}
-                            typeSegment={type?.segment ?? null}
-                            status={status}
-                            publishedAt={publishedAt}
-                            slug={slug}
-                            savedSlug={savedSlug}
-                            title={title}
-                            onChangeSlug={changeSlug}
-                            slugProblem={slugProblem}
-                            saveDisabled={saving.state === 'stale'}
-                            onSave={() => void checkpoint(!live, true)}
-                            onPreview={
-                                themeRegion === null ? openPreview : null
-                            }
-                            actions={actions}
-                            busy={busy}
-                            schedule={schedule}
-                            review={review}
-                            siteTimezone={page.siteTimezone}
-                            notice={notice}
-                            writing={writing}
-                            searchCount={searchCount}
-                            regionFacts={ownFacts}
-                            region={
-                                themeRegion === null
-                                    ? null
-                                    : {
-                                          themeName: themeRegion.themeName,
-                                          inUse: themeRegion.inUse,
-                                      }
-                            }
-                            onGoToWriting={(check) => {
-                                if (check !== 'headings') {
-                                    goToCheck(check);
+                        <FieldSpots.Provider value={fieldSpots}>
+                            <EditorRail
+                                session={session}
+                                editor={editor}
+                                cards={page.manifest.cards}
+                                siteUrl={page.siteUrl}
+                                typeSegment={type?.segment ?? null}
+                                status={status}
+                                publishedAt={publishedAt}
+                                slug={slug}
+                                savedSlug={savedSlug}
+                                title={title}
+                                onChangeSlug={changeSlug}
+                                slugProblem={slugProblem}
+                                saveDisabled={saving.state === 'stale'}
+                                onSave={() => void checkpoint(!live, true)}
+                                onPreview={
+                                    themeRegion === null ? openPreview : null
                                 }
-                            }}
-                            sticky={
-                                stickyField === undefined ||
-                                themeRegion !== null
-                                    ? null
-                                    : values[stickyField.key] === true
-                            }
-                            onChangeSticky={(on) => {
-                                if (stickyField !== undefined) {
-                                    setValue(stickyField.key, on);
+                                actions={actions}
+                                busy={busy}
+                                schedule={schedule}
+                                review={review}
+                                siteTimezone={page.siteTimezone}
+                                notice={notice}
+                                writing={writing}
+                                searchCount={searchCount}
+                                regionFacts={ownFacts}
+                                region={
+                                    themeRegion === null
+                                        ? null
+                                        : {
+                                              themeName: themeRegion.themeName,
+                                              inUse: themeRegion.inUse,
+                                          }
                                 }
-                            }}
-                            pluginChecks={pluginChecks}
-                            onGoToPlugin={goToPlugin}
-                            onGoToSearch={
-                                themeRegion === null ? goToSearch : undefined
-                            }
-                            chosenTerms={chosenTerms}
-                            onTermsChange={setChosenTerms}
-                            primaryCategory={
-                                primaryField !== undefined &&
-                                sections !== undefined ? (
-                                    <PrimaryCategory
-                                        field={primaryField}
-                                        taxonomy={sections}
-                                        chosen={chosenTerms}
-                                        value={values[primaryField.key]}
-                                        onChange={setValue}
-                                        seo={page.seo}
-                                        noun={noun}
-                                        title={title.trim() || __('Untitled')}
-                                        published={status === 'published'}
-                                    />
-                                ) : undefined
-                            }
-                            pluginSections={page.searchTabs
-                                .filter((each) => each.placement === 'side')
-                                .map((each) => (
-                                    <PluginSideSection
-                                        key={each.key}
-                                        tab={each}
-                                        value={values[each.key]}
-                                        onChange={(next) =>
-                                            setValue(each.key, next)
-                                        }
-                                    />
-                                ))}
-                            onOpenHistory={openHistory}
-                            template={
-                                templateField
-                                    ? textOf(values[templateField.key])
-                                    : null
-                            }
-                            onChangeTemplate={(next) => {
-                                if (templateField) {
-                                    setValue(templateField.key, next);
+                                onGoToWriting={(check) => {
+                                    if (check !== 'headings') {
+                                        goToCheck(check);
+                                    }
+                                }}
+                                sticky={
+                                    stickyField === undefined ||
+                                    themeRegion !== null
+                                        ? null
+                                        : values[stickyField.key] === true
                                 }
-                            }}
-                            discussion={discussion}
-                            onChangeDiscussion={changeDiscussion}
-                            visibility={visibility}
-                            readerPassword={readerPassword}
-                            passwordUnreadable={passwordUnreadable}
-                            onChangeVisibility={changeVisibility}
-                            themeRegion={themeRegion !== null}
-                            author={author}
-                            authors={page.authors}
-                            onChangeAuthor={changeAuthor}
-                            noun={noun}
-                            addressPattern={addressPattern}
-                        />
+                                onChangeSticky={(on) => {
+                                    if (stickyField !== undefined) {
+                                        setValue(stickyField.key, on);
+                                    }
+                                }}
+                                pluginChecks={pluginChecks}
+                                onGoToPlugin={goToPlugin}
+                                onGoToSearch={
+                                    themeRegion === null
+                                        ? goToSearch
+                                        : undefined
+                                }
+                                chosenTerms={chosenTerms}
+                                onTermsChange={setChosenTerms}
+                                primaryCategory={
+                                    primaryField !== undefined &&
+                                    sections !== undefined ? (
+                                        <PrimaryCategory
+                                            field={primaryField}
+                                            taxonomy={sections}
+                                            chosen={chosenTerms}
+                                            value={values[primaryField.key]}
+                                            onChange={setValue}
+                                            seo={page.seo}
+                                            noun={noun}
+                                            title={
+                                                title.trim() || __('Untitled')
+                                            }
+                                            published={status === 'published'}
+                                        />
+                                    ) : undefined
+                                }
+                                pluginSections={page.searchTabs
+                                    .filter((each) => each.placement === 'side')
+                                    .map((each) => (
+                                        <PluginSideSection
+                                            key={each.key}
+                                            tab={each}
+                                            value={values[each.key]}
+                                            onChange={(next) =>
+                                                setValue(each.key, next)
+                                            }
+                                        />
+                                    ))}
+                                onOpenHistory={openHistory}
+                                template={
+                                    templateField
+                                        ? textOf(values[templateField.key])
+                                        : null
+                                }
+                                onChangeTemplate={(next) => {
+                                    if (templateField) {
+                                        setValue(templateField.key, next);
+                                    }
+                                }}
+                                discussion={discussion}
+                                onChangeDiscussion={changeDiscussion}
+                                visibility={visibility}
+                                readerPassword={readerPassword}
+                                passwordUnreadable={passwordUnreadable}
+                                onChangeVisibility={changeVisibility}
+                                themeRegion={themeRegion !== null}
+                                author={author}
+                                authors={page.authors}
+                                onChangeAuthor={changeAuthor}
+                                noun={noun}
+                                addressPattern={addressPattern}
+                            />
+                        </FieldSpots.Provider>
                     ),
                 }}
             >
@@ -1878,31 +1900,33 @@ export default function ContentEdit(page: ContentEditPage) {
                         />
                     </div>
                     {themeRegion === null && (
-                        <SearchPanel
-                            fields={fields}
-                            values={values}
-                            onChange={setValue}
-                            seo={page.seo}
-                            search={search}
-                            address={address}
-                            contentId={session.id}
-                            noun={noun}
-                            plural={plural}
-                            media={media}
-                            loading={loading}
-                            addMedia={addMedia}
-                            metadata={metadata}
-                            open={searchOpen}
-                            onOpenChange={setSearchOpen}
-                            onGoToCheck={goToCheck}
-                            tab={searchTab}
-                            onTabChange={setSearchTab}
-                            pluginTabs={page.searchTabs.filter(
-                                (each) => each.placement !== 'side',
-                            )}
-                            pluginChecks={pluginChecks}
-                            onGoToPlugin={goToPlugin}
-                        />
+                        <FieldSpots.Provider value={fieldSpots}>
+                            <SearchPanel
+                                fields={fields}
+                                values={values}
+                                onChange={setValue}
+                                seo={page.seo}
+                                search={search}
+                                address={address}
+                                contentId={session.id}
+                                noun={noun}
+                                plural={plural}
+                                media={media}
+                                loading={loading}
+                                addMedia={addMedia}
+                                metadata={metadata}
+                                open={searchOpen}
+                                onOpenChange={setSearchOpen}
+                                onGoToCheck={goToCheck}
+                                tab={searchTab}
+                                onTabChange={setSearchTab}
+                                pluginTabs={page.searchTabs.filter(
+                                    (each) => each.placement !== 'side',
+                                )}
+                                pluginChecks={pluginChecks}
+                                onGoToPlugin={goToPlugin}
+                            />
+                        </FieldSpots.Provider>
                     )}
                 </FieldControlContext.Provider>
                 <PublishConfirmation

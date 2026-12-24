@@ -17,6 +17,7 @@ use App\Domain\Media\Queries\MediaLibraryRequest;
 use App\Domain\Media\Queries\MediaMonths;
 use App\Domain\Media\Queries\MediaPicker;
 use App\Domain\Media\Sources\MediaSources;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,8 @@ final class MediaPickerController extends Controller
             'months' => $months->list(false, $zone, $month),
             'siteTimezone' => $zone,
             // The tabs plugins add beside Library and Upload: an image's source, never a file's (docs/guides/developers/plugins/media-sources.md).
+            // The tabs plugins draw themselves (issue 1362), for images as the sources are.
+            'spots' => $this->imagesAllowed($kinds) && $request->user() !== null ? app(PluginPageEntries::class)->spots('picker', $request->user()) : [],
             'sources' => array_map(fn ($offer): array => ['plugin' => $offer->plugin->code, 'id' => $offer->id, 'label' => $offer->label, 'icon' => $offer->icon, 'filters' => $offer->filters], $this->imagesAllowed($kinds) ? $sources->all() : []),
         ]);
     }

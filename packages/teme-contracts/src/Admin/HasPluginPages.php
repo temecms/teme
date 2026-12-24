@@ -31,6 +31,7 @@ interface HasPluginPages
      * @return array<string, mixed>
      *
      * @since 1.21.0
+     * @since 1.32.0 Asked for a part in the editor or the picture picker too, with the open item's ID as `$request->query['item']`.
      */
     public function pageProps(string $page, PageRequest $request): array;
 
@@ -40,6 +41,7 @@ interface HasPluginPages
      * @param  array<string, mixed>  $input  what the page sent with the action
      *
      * @since 1.21.0
+     * @since 1.32.0 Asked for a part in the editor or the picture picker too, with the open item's ID as `$request->query['item']`.
      */
     public function pageAct(string $page, string $action, array $input, PageRequest $request): ActionAnswer;
 }

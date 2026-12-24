@@ -17,7 +17,6 @@ namespace App\Domain\Plugins\Pages;
 
 use App\Domain\Navigation\NavEntry;
 use App\Domain\Navigation\NavSection;
-use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRecords;
 use App\Domain\Plugins\PluginRegistry;
 use App\Models\User;
@@ -90,9 +89,49 @@ final readonly class PluginPageEntries
     }
 
     /**
-     * The declared pages placed in one menu section, of the enabled plugins that run.
+     * The parts plugins draw in one spot of the editor (issue 1362) that this person may see, each
+     * with its files' addresses; one whose file is missing is left out.
      *
-     * @return list<array{code: string, name: string, pluginLabel: string, id: string, label: string, icon: string, permission: string}>
+     * @return list<array{code: string, id: string, plugin: string, label: string, icon: string, field: string|null, script: string, style: string|null}>
+     */
+    public function spots(string $spot, User $person): array
+    {
+        $spots = [];
+
+        foreach ($this->placed($spot) as $page) {
+            $found = $person->can($page['permission']) ? $this->pages->find($page['code'], $page['id']) : null;
+
+            if ($found !== null) {
+                $spots[] = [
+                    'code' => $page['code'],
+                    'id' => $page['id'],
+                    'plugin' => $page['pluginLabel'],
+                    'label' => $page['label'],
+                    'icon' => $page['icon'],
+                    'field' => $page['field'],
+                    'script' => $found['script'],
+                    'style' => $found['style'],
+                ];
+            }
+        }
+
+        return $spots;
+    }
+
+    /**
+     * The ids of the panes this person may pin to the editor's bar, as its tools are named.
+     *
+     * @return list<string>
+     */
+    public function toolIdsFor(?User $person): array
+    {
+        return $person === null ? [] : array_map(fn (array $spot): string => 'spot:'.$spot['code'].':'.$spot['id'], $this->spots('editor', $person));
+    }
+
+    /**
+     * The declared pages placed in one menu section or spot, of the enabled plugins that run.
+     *
+     * @return list<array{code: string, name: string, pluginLabel: string, id: string, label: string, icon: string, field: string|null, permission: string}>
      */
     private function placed(string $place): array
     {
@@ -119,7 +158,8 @@ final readonly class PluginPageEntries
                     'id' => $declared['id'],
                     'label' => $declared['label'],
                     'icon' => $declared['icon'],
-                    'permission' => $declared['permission'] ?? PluginAccess::MANAGE,
+                    'field' => $declared['field'],
+                    'permission' => $declared['permission'] ?? PluginPages::permissionFor($place),
                 ];
             }
         }

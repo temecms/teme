@@ -562,6 +562,7 @@ Two kinds, never mixed.
 | `md` | 640 | One task with a few fields; the command palette (max height 560) |
 | `lg` | 860 | Reading: long explanations, "What's new" |
 | `xl` (fixed) | `min(1120px, 100vw − 80px)` × `min(740px, 100vh − 48px)` | **The large fixed dialog**: the media picker and every "Open larger". Its size does not change with its content; its body scrolls inside |
+| `full` | The whole window, on `--page` with no corners | A plugin's full screen (`FullScreen` in the kit): Teme's bar with the title, the plugin's mark, one main action and Close; its body scrolls inside |
 
 Anatomy: `--surface`, radius `xl`, `shadow-modal`, enters in 240ms. **Head**: padding 16 16 12 24, title `text-lead` 600, optional plugin mark, optional head actions (sm ghost), close icon button at the end. **Body**: padding 0 24 24, scrolls inside (ScrollArea). **Footer**: padding 12 16 12 24, `--surface` (a tray may sit at its start), actions at the end, Cancel (neutral) then the primary (or danger).
 

@@ -1,3 +1,4 @@
+import type { PluginSpotEntry } from '@/components/plugins/spot-props';
 import type { ReactNode } from 'react';
 import type { Discussion } from '@/lib/discussion';
 import type { FieldDefinition } from './settings';
@@ -366,6 +367,8 @@ export type ContentEditPage = {
     stages: EditorStages | null;
     /** The plugins' tabs in Search and social for this type (PluginSearchFields::tabsFor). */
     searchTabs: PluginSearchTab[];
+    /** The parts plugins draw themselves here: panes, and the controls of their own fields (issue 1362). */
+    spots: { panes: PluginSpotEntry[]; fields: PluginSpotEntry[] };
     /** Only on a presence poll: who else has unsaved work in the article. */
     otherEditors?: EditorPerson[];
     editor: {

@@ -16,7 +16,10 @@ declare(strict_types=1);
 
 namespace App\Http\Admin;
 
+use App\Domain\Plugins\Pages\DeclaredPages;
+use App\Domain\Plugins\Pages\PageItem;
 use App\Domain\Plugins\Pages\PluginPages;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -34,25 +37,11 @@ final class PluginPageController
     {
         $found = $pages->find($code, $page);
 
-        abort_if($found === null, 404);
+        // A spot of the editor is drawn there, never as a page of its own.
+        abort_if($found === null || ! in_array($found['place'], DeclaredPages::MENU, true), 404);
         abort_unless(Gate::allows($found['permission']), 403);
 
-        $data = [];
-        $failed = false;
-        $plugin = $pages->running($code);
-
-        if ($plugin instanceof HasPluginPages) {
-            try {
-                $data = $plugin->pageProps($page, new PageRequest(
-                    personId: (string) $request->user()?->getAuthIdentifier(),
-                    locale: app()->getLocale(),
-                    query: $request->query(),
-                ));
-            } catch (Throwable $failure) {
-                report($failure);
-                $failed = true;
-            }
-        }
+        ['data' => $data, 'failed' => $failed] = $this->read($request, $code, $page, $pages);
 
         return Inertia::render('plugins/own-page', [
             'plugin' => ['code' => $code, 'name' => $found['name'], 'label' => $found['pluginLabel']],
@@ -69,5 +58,48 @@ final class PluginPageController
             'data' => $data,
             'failed' => $failed,
         ]);
+    }
+
+    /**
+     * The data a page reads, as JSON, for a spot of the editor (issue 1362): with `item`, the item
+     * open there, which the person must be allowed to edit.
+     *
+     * @since 2.10.0
+     */
+    public function data(Request $request, string $code, string $page, PluginPages $pages): JsonResponse
+    {
+        $declared = $pages->declaration($code, $page);
+
+        abort_if($declared === null, 404);
+        abort_unless(Gate::allows($declared['permission']), 403);
+        abort_if($request->filled('item') && ! PageItem::open($request->string('item')->toString(), $request->user()), 403);
+
+        return response()->json($this->read($request, $code, $page, $pages));
+    }
+
+    /**
+     * What the plugin gives this page; a plugin that throws is contained.
+     *
+     * @return array{data: array<string, mixed>, failed: bool}
+     */
+    private function read(Request $request, string $code, string $page, PluginPages $pages): array
+    {
+        $plugin = $pages->running($code);
+
+        if (! $plugin instanceof HasPluginPages) {
+            return ['data' => [], 'failed' => false];
+        }
+
+        try {
+            return ['data' => $plugin->pageProps($page, new PageRequest(
+                personId: (string) $request->user()?->getAuthIdentifier(),
+                locale: app()->getLocale(),
+                query: $request->query(),
+            )), 'failed' => false];
+        } catch (Throwable $failure) {
+            report($failure);
+
+            return ['data' => [], 'failed' => true];
+        }
     }
 }

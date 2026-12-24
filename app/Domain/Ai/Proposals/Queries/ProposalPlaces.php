@@ -44,7 +44,7 @@ final readonly class ProposalPlaces
             $found = $this->registry->all()[(string) $record->name] ?? null;
 
             foreach ($found === null ? [] : DeclaredPages::entries($found->manifest->contributes()) as $page) {
-                if ($page['proposals']) {
+                if ($page['proposals'] && in_array($page['place'], DeclaredPages::MENU, true)) {
                     return route('plugins.page', [$code, $page['id']], false);
                 }
             }

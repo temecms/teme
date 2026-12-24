@@ -48,10 +48,11 @@ function DialogOverlay({
 
 /** The four widths of docs/architecture/design-system.md, section 4.19. */
 const DIALOG_SIZES = {
-  sm: "max-w-(--dialog-sm)",
-  md: "max-w-(--dialog-md)",
-  lg: "max-w-(--dialog-lg)",
-  xl: "h-(--dialog-xl-h) w-(--dialog-xl-w) max-w-none max-sm:inset-0 max-sm:h-auto max-sm:w-auto max-sm:translate-0 flex flex-col",
+  sm: "rounded-xl max-w-(--dialog-sm)",
+  md: "rounded-xl max-w-(--dialog-md)",
+  lg: "rounded-xl max-w-(--dialog-lg)",
+  xl: "rounded-xl h-(--dialog-xl-h) w-(--dialog-xl-w) max-w-none max-sm:inset-0 max-sm:h-auto max-sm:w-auto max-sm:translate-0 flex flex-col",
+  full: "inset-0 h-auto w-auto max-w-none translate-0 max-sm:inset-0 flex flex-col gap-0 bg-page p-0",
 } as const
 
 function DialogContent({
@@ -60,7 +61,7 @@ function DialogContent({
   size = "sm",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  /** 480, 640, 860, or the large fixed one (section 4.19); `sm` by default. */
+  /** 480, 640, 860, the large fixed one, or the whole window (section 4.19); `sm` by default. */
   size?: keyof typeof DIALOG_SIZES
 }) {
   return (
@@ -70,7 +71,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "fixed top-1/2 left-1/2 z-(--z-overlay) grid w-full grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-surface px-6 pt-4 pb-6 text-ink shadow-modal max-sm:inset-x-4 max-sm:w-auto max-sm:max-w-none max-sm:translate-x-0",
+          "fixed top-1/2 left-1/2 z-(--z-overlay) grid w-full grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-4 bg-surface px-6 pt-4 pb-6 text-ink shadow-modal max-sm:inset-x-4 max-sm:w-auto max-sm:max-w-none max-sm:translate-x-0",
           "duration-(--dur-3) ease-(--ease) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98",
           DIALOG_SIZES[size],
           className

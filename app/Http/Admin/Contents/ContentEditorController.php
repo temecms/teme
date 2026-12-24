@@ -43,6 +43,7 @@ use App\Domain\Fields\FieldManifest;
 use App\Domain\Figures\Queries\FiguresReport;
 use App\Domain\Media\Queries\MissingAltText;
 use App\Domain\Plugins\Editor\EditorPanels;
+use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Plugins\Seo\PluginSearchFields;
 use App\Domain\Regions\Queries\RegionScreens;
 use App\Domain\Seo\Queries\EditorSearchAndSocial;
@@ -99,6 +100,11 @@ final class ContentEditorController extends Controller
             'stages' => $region === null ? app(EditorStages::class)->for($content, $request->user()) : null,
             // The plugins' panels this person sees on this item, as tools in the bar (docs/proposals/plugin-sockets-3.md).
             'panels' => $panels->toolsOn($content, $userId),
+            // The parts plugins draw themselves here: panes, and the controls of their own fields (issue 1362).
+            'spots' => $region === null ? [
+                'panes' => app(PluginPageEntries::class)->spots('editor', $request->user()),
+                'fields' => app(PluginPageEntries::class)->spots('editor-field', $request->user()),
+            ] : ['panes' => [], 'fields' => []],
             // The plugins' tabs in Search and social for this type (docs/guides/developers/plugins/seo.md).
             'searchTabs' => $region === null ? app(PluginSearchFields::class)->tabsFor($session->type) : [],
             // Asked for on its own, every half presence window, so someone
