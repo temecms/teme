@@ -174,17 +174,22 @@ Nobody wrote those words as a summary, so don't label them as one. A list that n
 `$site->social` lists the links typed under Settings › General, in their order. Each has its `url`, a `name` that is never empty, its `network` (the same keys a navigation item's `network` has, or `null` for any other site) and `icon()`, an inline SVG 1em wide in the text's colour.
 
 ```blade
-{{-- views/partials/footer.blade.php --}}
-@if ($site->social !== [])
-    <ul class="social">
-        @foreach ($site->social as $link)
-            <li><a href="{{ $link->url }}" rel="me noopener">{!! $link->icon() !!} {{ $link->name }}</a></li>
-        @endforeach
-    </ul>
-@endif
+@foreach ($site->social as $link)
+    <a href="{{ $link->url }}" rel="me noopener">{!! $link->icon() !!} {{ $link->name }}</a>
+@endforeach
 ```
 
 The icon is hidden from screen readers. When you show it without the name, put the name in the link's `aria-label`. The list is empty until someone adds a link.
+
+## A picture's main colour
+
+Every image a template gets, such as `$page->lead`, `$item->image`, `$site->logo` or a media field's, has `colour`: the picture's main colour as `#rrggbb`, for a card or a header that takes its colour from its photo, or a calm box behind a picture while it loads. A black and white picture gives a grey. It is `null` when Teme doesn't know it: for a picture still on another site, one that is all transparent, and one just added or imported whose copies aren't made yet. The page is drawn again when the colour is known.
+
+```blade
+<div @style(['background-color: '.$item->image?->colour => $item->image?->colour !== null])>
+```
+
+It says only what colour the picture is. How light or dark to make it, and which text colour can be read on it, is your theme's to decide.
 
 ## How many there are
 

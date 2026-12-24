@@ -66,6 +66,11 @@ function countingEngine(): object
         {
             return $this->real->reencode($bytes, $longestSide, $quality);
         }
+
+        public function colour(string $bytes): ?string
+        {
+            return $this->real->colour($bytes);
+        }
     };
     app()->instance(ImageEngine::class, $counter);
 

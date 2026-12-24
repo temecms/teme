@@ -150,6 +150,32 @@ final class InterventionImageEngine implements ImageEngine
         return ['bytes' => $encoded, 'width' => $image->width(), 'height' => $image->height()];
     }
 
+    public function colour(string $bytes): ?string
+    {
+        $pixels = [];
+
+        try {
+            $image = $this->manager->decodeBinary($bytes)->scaleDown(width: 40, height: 40);
+
+            for ($y = 0; $y < $image->height(); $y++) {
+                for ($x = 0; $x < $image->width(); $x++) {
+                    $colour = $image->colorAt($x, $y);
+
+                    if ($colour->alpha()->normalized() < 0.5) {
+                        continue;
+                    }
+
+                    [$red, $green, $blue] = sscanf(substr($colour->toHex(), 0, 6), '%2x%2x%2x');
+                    $pixels[] = [(int) $red, (int) $green, (int) $blue];
+                }
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        return MainColour::of($pixels);
+    }
+
     /** The source decoded as a still: an animation keeps only its first frame. */
     private function decode(string $source): ImageInterface
     {

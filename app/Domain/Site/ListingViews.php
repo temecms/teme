@@ -456,7 +456,7 @@ final readonly class ListingViews
                 publishedText: SiteDates::show($published, $this->language->of($row->language)),
                 image: match (true) {
                     $protected => null,
-                    is_array($featured) && in_array((string) ($featured['id'] ?? ''), $images, true) => new ImageRef((string) $featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false)),
+                    is_array($featured) && in_array((string) ($featured['id'] ?? ''), $images, true) => new ImageRef((string) $featured['id'], self::text($featured['alt'] ?? null), (bool) ($featured['decorative'] ?? false), colour: $this->media->colourOf((string) $featured['id'])),
                     // An outside picture, while an import copies its file (#716).
                     default => MediaField::outside($featured),
                 },

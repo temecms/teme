@@ -36,6 +36,9 @@ final class CardMedia
      */
     private array $known = [];
 
+    /** @var array<string, string|null> each live item's main colour, read with it */
+    private array $colours = [];
+
     /**
      * Every live media item among the IDs, keyed by ID: its full variants map
      * with each variant's URL added, its size, alt text, title and focal
@@ -74,6 +77,19 @@ final class CardMedia
         }
 
         return $media;
+    }
+
+    /**
+     * The picture's main colour as #rrggbb (issue 1215), from what forIds()
+     * remembers or reads; null when it isn't known.
+     *
+     * @since next
+     */
+    public function colourOf(string $id): ?string
+    {
+        $this->forIds([$id]);
+
+        return $this->colours[$id] ?? null;
     }
 
     /**
@@ -116,7 +132,7 @@ final class CardMedia
         $images = app(ImageServices::class);
 
         foreach (DB::table('media')->whereIn('id', $ids)->whereNull('deleted_at')
-            ->get(['id', 'kind', 'mime_type', 'original_path', 'title', 'alt', 'width', 'height', 'variants', 'focal_x', 'focal_y', 'created_at', 'file_version', 'name', 'extension']) as $item) {
+            ->get(['id', 'kind', 'mime_type', 'original_path', 'title', 'alt', 'width', 'height', 'variants', 'focal_x', 'focal_y', 'created_at', 'file_version', 'name', 'extension', 'colour']) as $item) {
             $variants = [];
 
             // Every width and the thumbnail are named before the copy exists: it is made when first asked for (issue 1012).
@@ -131,6 +147,7 @@ final class CardMedia
                 ];
             }
 
+            $this->colours[(string) $item->id] = (string) $item->colour === '' ? null : (string) $item->colour;
             $this->known[(string) $item->id] = [
                 'variants' => $variants,
                 'width' => (int) $item->width,

@@ -27,6 +27,7 @@ final readonly class ImageRef
      * @param  bool  $decorative  whether the image is decoration, drawn with empty alt text
      * @param  string|null  $caption  its caption, when known
      * @param  string|null  $credit  its credit, when known
+     * @param  string|null  $colour  the picture's main colour as `#rrggbb`, a grey for a picture with hardly any colour; null when it isn't known
      */
     public function __construct(
         public string $id,
@@ -34,5 +35,6 @@ final readonly class ImageRef
         public bool $decorative,
         public ?string $caption = null,
         public ?string $credit = null,
+        public ?string $colour = null,
     ) {}
 }

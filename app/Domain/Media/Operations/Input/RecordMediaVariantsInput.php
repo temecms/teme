@@ -21,6 +21,7 @@ final readonly class RecordMediaVariantsInput implements OperationInput
      * @param  array<string, array{path: string, width: int, height: int, bytes: int}>|null  $variants
      * @param  ?string  $usedBy  the item whose use of the image lets the actor record its variants (I-855)
      * @param  bool  $merge  add these copies to the ones recorded, instead of replacing the whole map; a copy made on request records only itself (issue 1012)
+     * @param  ?string  $colour  the picture's main colour, #rrggbb, or empty when it has none to give; null leaves the one recorded (issue 1215)
      */
     public function __construct(
         public string $mediaId,
@@ -31,6 +32,7 @@ final readonly class RecordMediaVariantsInput implements OperationInput
         public ?string $actorId,
         public ?string $usedBy = null,
         public bool $merge = false,
+        public ?string $colour = null,
     ) {}
 
     public function actorId(): ?string

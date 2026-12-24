@@ -111,6 +111,7 @@ final readonly class ListingData
             'alt' => $image->alt,
             'caption' => $image->caption,
             'credit' => $image->credit,
+            'colour' => $image->colour,
             'html' => $this->images->render($image->id, self::IMAGE_CONTEXT, false, $image->alt, $image->decorative),
         ];
     }

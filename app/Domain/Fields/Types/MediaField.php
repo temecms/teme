@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Fields\Types;
 
+use App\Domain\Cards\CardMedia;
 use App\Domain\Cards\CardReference;
 use App\Domain\Fields\Field;
 use App\Domain\Fields\FieldType;
@@ -109,7 +110,7 @@ final class MediaField implements FieldType
             return null;
         }
 
-        return new ImageRef($id, is_string($value['alt'] ?? null) ? $value['alt'] : null, (bool) ($value['decorative'] ?? false));
+        return new ImageRef($id, is_string($value['alt'] ?? null) ? $value['alt'] : null, (bool) ($value['decorative'] ?? false), colour: app(CardMedia::class)->colourOf($id));
     }
 
     /** Not sortable. */

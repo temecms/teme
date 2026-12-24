@@ -89,11 +89,15 @@ final class RecordMediaVariants extends BaseOperation
         $map = $input->merge ? [...(array) $media->variants, ...$input->variants] : $input->variants;
         $obsolete = $input->merge ? [] : array_values(array_diff(array_column($media->variants, 'path'), array_column($map, 'path')));
 
+        // A theme may draw with the colour, so a page made before it was known is made again (issue 1215).
+        $newColour = $input->colour !== null && $input->colour !== (string) $media->colour;
+
         $media->forceFill([
             'variants' => $map,
             'variant_set' => $input->merge ? $media->variant_set : $input->variantSet,
             'processing' => 'ready',
             'processing_error' => null,
+            'colour' => $input->colour ?? $media->colour,
         ])->save();
 
         // A remake that began before the image was first used so lands
@@ -111,7 +115,7 @@ final class RecordMediaVariants extends BaseOperation
         // request was already named by those pages, at the same address, so nothing changes for them.
         $namedAlready = $input->merge && MediaCopies::onDemand() && array_filter(array_keys($input->variants), fn (string|int $key): bool => preg_match('/^(w\d+|thumb)$/', (string) $key) !== 1) === [];
 
-        if (! $namedAlready) {
+        if (! $namedAlready || $newColour) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::MEDIA, (string) $media->id, [PageTags::media((string) $media->id)]));
         }
 
