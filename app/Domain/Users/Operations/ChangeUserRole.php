@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
+use Teme\Contracts\People\PersonRoleChanged;
 
 final class ChangeUserRole extends BaseOperation implements RequiresElevation
 {
@@ -79,6 +80,11 @@ final class ChangeUserRole extends BaseOperation implements RequiresElevation
             'to' => $input->role,
             'by' => $input->actorId() === null ? 'operator' : (int) $input->actorId(),
         ]);
+
+        $personId = (string) $user->id;
+        $name = (string) $user->name;
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(PersonRoleChanged::class, fn (): PersonRoleChanged => new PersonRoleChanged($personId, $name, $actorId));
 
         return [...$done, 'changed' => true];
     }

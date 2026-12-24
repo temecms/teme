@@ -40,6 +40,7 @@ use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
+use Teme\Contracts\People\PersonDeleted;
 
 final class DeleteUser extends BaseOperation implements RequiresElevation
 {
@@ -126,6 +127,12 @@ final class DeleteUser extends BaseOperation implements RequiresElevation
         $this->purgeAfterCommit($kept === null
             ? new CacheKeysFor(CacheKeysFor::PERSON, (string) $user->id, [...$shown, ...$receiver])
             : new CacheKeysFor(CacheKeysFor::PERSON, $kept, [...$shown, ...Footprints::guest($kept), ...$receiver]));
+
+        $personId = (string) $user->id;
+        $name = (string) $user->name;
+        $reassignedTo = $input->reassignTo === null ? null : (string) $input->reassignTo;
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(PersonDeleted::class, fn (): PersonDeleted => new PersonDeleted($personId, $name, $reassignedTo, $actorId));
 
         // No address moves: their items still credit them, so no {author} value changes (I-3366).
         return null;

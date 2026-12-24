@@ -68,6 +68,10 @@ These are all Notifications, sent after commit.
 | Hook | When it is sent | Capability |
 |---|---|---|
 | `PersonInvited` | Someone was invited to the site. Carries their account ID and display name only, never a role or email. A plugin whose `people.read` was agreed before 1.9.0 hears it only once an administrator agrees again. | `people.read` |
+| `PersonChanged` | What the site shows of a person changed: their name, biography or public profile. | `people.read` |
+| `PersonRoleChanged` | What a person may do changed. It never names the role. | `people.read` |
+| `PersonSuspended` | A person was suspended, or let back in: `suspended` says which. | `people.read` |
+| `PersonDeleted` | A person's account was deleted. `reassignedTo` is who has their work now. Remove what you keep about them. | `people.read` |
 | `PersonJoined` | An invited person chose their password and joined. Carries their account ID and display name only, never a role or email. A plugin whose `people.read` was agreed before 1.9.0 hears it only once an administrator agrees again. | `people.read` |
 
 `TermAssigned` is sent once for the item and the change, with a map keyed by taxonomy: for each taxonomy that changed, the IDs of the terms added and the IDs taken off. A save that leaves the terms as they were sends nothing. It is a separate hook from `ContentSaved`, which a save also sends: `ContentSaved` says the item was saved and carries no terms, so listen to `TermAssigned` when you care which terms moved. Changing an item's language sends one `TermAssigned`: its old terms are removed and their versions in the new language are added. Terms deleted outright are not named as removed; listen to `TermDeleted` for those.
@@ -75,6 +79,30 @@ These are all Notifications, sent after commit.
 `PagesPurged` is sent once for each purge, with the cache tags it removed. Nothing is sent when the page cache is off. The addresses it carries are only the cached pages Teme warms again after a purge, so they are empty when warming is off, and a purge can touch pages they do not list. A plugin that purges a CDN should purge by tag, and treat the addresses as a hint.
 
 An import run does not send term hooks yet, nor any of the other hooks above: what an import run writes is not announced to plugins.
+
+## Hooks that let you step in
+
+These are asked before or while something happens, and what you answer counts.
+
+| Hook | You answer | Capability |
+|---|---|---|
+| `BeforeSave`, `BeforeSaveChange` | A refusal, a warning, or a changed title and fields: see [Checking an item before it is saved](../plugins/before-save.md) | `content.read` |
+| `BeforeTrash` | A `Veto` to keep an item out of the trash, with your reason | `content.read` |
+| `BeforeUpload` | A `Veto` to refuse a file, by its name, kind, size, width or height | `media.read` |
+| `NewMediaDetails` | The title, alt text, caption and credit a new file starts with | `media.write` |
+| `MenuItems` | A menu's items as a page draws it: add, change, move or leave out | `pages.insert` |
+| `SearchWords` | The words to search for in place of what a reader typed | `search.read` |
+| `SearchOrder` | One page of results, in the order to show | `search.read` |
+
+```php
+$hooks->on(BeforeUpload::class, fn (BeforeUpload $file): ?Veto => $file->kind === 'image' && $file->width < 1200
+    ? new Veto('Pictures must be at least 1,200 pixels wide.')
+    : null);
+```
+
+Each plugin has 150 milliseconds to answer and all of them together 400, so ask nothing outside the site here. A listener that fails or takes longer is recorded, and Teme goes on as if it had not answered. None is asked during an import.
+
+What a page shows is kept in the page cache, so `MenuItems`, `SearchWords` and `SearchOrder` give every reader the same answer. Never decide by who is reading. `MenuChanged` tells you, after the change, that a menu was saved or deleted, with `content.read`.
 
 ## Capabilities
 

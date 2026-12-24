@@ -22,6 +22,7 @@ use App\Domain\Settings\SettingsWrite;
 use App\Domain\Settings\SettingsWriter;
 use App\Domain\Support\Operations\BaseOperation;
 use Teme\Contracts\Cache\CacheKeysFor;
+use Teme\Contracts\Menus\MenuChanged;
 use Teme\Contracts\Operations\OperationInput;
 
 final class DeleteNavigation extends BaseOperation
@@ -59,6 +60,11 @@ final class DeleteNavigation extends BaseOperation
         // Every page that drew it; SettingsWriter above purges the design's
         // when it was in a place (I-263).
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::MENU, (string) $navigation->handle, [PageTags::menu((string) $navigation->handle)]));
+
+        $handle = (string) $navigation->handle;
+        $name = (string) $navigation->name;
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(MenuChanged::class, fn (): MenuChanged => new MenuChanged($handle, $name, true, $actorId));
 
         return $navigation;
     }

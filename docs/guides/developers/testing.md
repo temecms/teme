@@ -52,7 +52,10 @@ The kit loads your plugin's classes, from the `psr-4` folders in its `composer.j
 | `->tool('id', [...], as: $person)` | Runs one of its management API tools as a key would, previewing it first when it changes things. Answers the `summary`, the `output` and the `changes` the preview named; or, when it was refused, `refused` with the kind and `errors` by field. |
 | `->runSchedules($moment)` | One pass of the schedules at that moment, now when you give none; answers how many jobs it queued. |
 | `draft('Title')`, `publish('Title')` | A draft, or a published item, written as an editor; each answers an `ItemRef`, as hooks carry it. `publish()` takes `options:` for a richer item: `author`, `category`, `tags`, `body`, `headings`, `image` (`true` draws a picture, or give a file's path), `excerpt`, `sticky`, `at`, `comments` and `cards` (a plugin's cards, each its key and its values). |
-| `unpublish($item)`, `trash($item)` | Takes an item back to a draft, or to the trash. |
+| `unpublish($item)`, `trash($item)`, `restore($item)`, `deleteForGood($item)` | Takes an item back to a draft, to the trash, out of it, or deletes it for good. |
+| `schedule($item, $at)` | Sets the item's latest draft to go live then. |
+| `upload('Ferry.png')` | Adds a small picture the kit draws to the library, or the file at `path:`; answers its `MediaRef`. |
+| `comment($item, 'Words')`, `moderate($id, 'spam')` | Leaves a visitor's comment, approved, and answers its ID; then moves it to `approved`, `pending`, `spam` or `trash`. |
 | `outbound()` | The fake behind your plugin's outbound door, described below. |
 | `fetch('/path/')` | The site's answer to one request for that exact path, with the method, headers and body you give. |
 | `theme($folderOrCode)` | Your theme. `->check()` answers the problems `teme:theme:check` finds, empty when it passes; `->activate()` makes it the site's theme; `->changeSettings([...])`, `->fillRegion('slug', [...])` and `->menu('place', [...])` set up what the theme draws. |

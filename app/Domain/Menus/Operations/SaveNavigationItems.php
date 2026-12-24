@@ -29,6 +29,7 @@ use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
+use Teme\Contracts\Menus\MenuChanged;
 use Teme\Contracts\Operations\OperationInput;
 
 final class SaveNavigationItems extends BaseOperation
@@ -80,6 +81,11 @@ final class SaveNavigationItems extends BaseOperation
 
         // Every page that draws it (I-263).
         $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::MENU, (string) $navigation->handle, [PageTags::menu((string) $navigation->handle)]));
+
+        $handle = (string) $navigation->handle;
+        $name = (string) $navigation->name;
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(MenuChanged::class, fn (): MenuChanged => new MenuChanged($handle, $name, false, $actorId));
 
         return $navigation;
     }

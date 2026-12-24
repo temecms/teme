@@ -14,6 +14,17 @@ declare(strict_types=1);
 
 namespace App\Domain\Hooks\Reference;
 
+use Teme\Contracts\People\PersonChanged;
+use Teme\Contracts\People\PersonRoleChanged;
+use Teme\Contracts\People\PersonSuspended;
+use Teme\Contracts\People\PersonDeleted;
+use Teme\Contracts\Menus\MenuChanged;
+use Teme\Contracts\Menus\MenuItems;
+use Teme\Contracts\Content\BeforeTrash;
+use Teme\Contracts\Media\BeforeUpload;
+use Teme\Contracts\Media\NewMediaDetails;
+use Teme\Contracts\Search\SearchWords;
+use Teme\Contracts\Search\SearchOrder;
 use App\Domain\Plugins\Hooks\DeclaredHooks;
 use App\Domain\Plugins\Hooks\PluginHookCatalogue;
 use App\Domain\Plugins\ManifestValidator;
@@ -104,6 +115,17 @@ final class HookCatalogue
         PersonSignedIn::class,
         SignInFailed::class,
         PersonSignedOut::class,
+        PersonChanged::class,
+        PersonRoleChanged::class,
+        PersonSuspended::class,
+        PersonDeleted::class,
+        MenuChanged::class,
+        MenuItems::class,
+        BeforeTrash::class,
+        BeforeUpload::class,
+        NewMediaDetails::class,
+        SearchWords::class,
+        SearchOrder::class,
         // Connected accounts (lane A).
         AccountReconnectNeeded::class,
         AccountRemoved::class,

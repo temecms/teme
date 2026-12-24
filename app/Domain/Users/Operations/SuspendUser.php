@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
+use Teme\Contracts\People\PersonSuspended;
 
 final class SuspendUser extends BaseOperation implements RequiresElevation
 {
@@ -72,6 +73,12 @@ final class SuspendUser extends BaseOperation implements RequiresElevation
             $user->id,
             context: ['by' => $input->actorId() === null ? 'operator' : (int) $input->actorId()],
         );
+
+        $personId = (string) $user->id;
+        $name = (string) $user->name;
+        $suspended = $input->suspended;
+        $actorId = $input->actorId();
+        $this->notifyAfterCommit(PersonSuspended::class, fn (): PersonSuspended => new PersonSuspended($personId, $name, $suspended, $actorId));
 
         return null;
     }

@@ -5,11 +5,18 @@ declare(strict_types=1);
 use App\Domain\Comments\Models\Comment;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
+use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Taxonomy\Models\Term;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\AssertionFailedError;
+use Teme\Contracts\Comments\CommentStatusChanged;
+use Teme\Contracts\Content\ContentDeleted;
+use Teme\Contracts\Content\ContentRestored;
+use Teme\Contracts\Content\ContentScheduled;
 use Teme\Contracts\Content\ItemRef;
+use Teme\Contracts\Media\MediaStored;
 use Teme\Testing\InteractsWithTeme;
 use Teme\Testing\SentRequest;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -119,4 +126,35 @@ it('publishes an article holding a plugin’s card, checked as the editor checks
         ->assertSeeInOrder(['Intro.', 'data-plugin-card="cardbox:slot"', 'Our pick'], false);
 
     expect(fn () => $this->publish('Wrong', options: ['cards' => [['card' => 'cardbox:slot', 'values' => ['nothing' => 'like it']]]]))->toThrow(AssertionFailedError::class);
+});
+
+it('schedules, restores and deletes an item, uploads a file and leaves a comment, each heard as on a site', function (): void {
+    Storage::fake('media');
+    Storage::fake('media-originals');
+    $heard = [];
+
+    foreach ([ContentScheduled::class, ContentRestored::class, ContentDeleted::class, MediaStored::class, CommentStatusChanged::class] as $hook) {
+        app(HookDispatcher::class)->subscriber('core')->on($hook, function () use (&$heard, $hook): void {
+            $heard[class_basename($hook)] = ($heard[class_basename($hook)] ?? 0) + 1;
+        });
+    }
+
+    expect($this->schedule($this->draft('Later'), now()->addDay())->status)->toBe('scheduled');
+
+    $item = $this->publish('Harbour news');
+    $this->trash($item);
+    expect($this->restore($item)->status)->toBe('published');
+
+    $first = $this->upload('Ferry.png');
+    $second = $this->upload();
+    expect($first->filename)->toBe('Ferry.png')->and($second->id)->not->toBe($first->id);
+
+    $comment = $this->comment($item, 'Lovely piece.');
+    $approved = $heard['CommentStatusChanged'];
+    $this->moderate($comment, 'spam');
+    expect($heard['CommentStatusChanged'])->toBe($approved + 1);
+
+    $this->deleteForGood($item);
+    expect(Content::withTrashed()->find($item->id))->toBeNull()
+        ->and(array_diff_key($heard, ['CommentStatusChanged' => true]))->toBe(['ContentScheduled' => 1, 'ContentRestored' => 1, 'MediaStored' => 2, 'ContentDeleted' => 1]);
 });
