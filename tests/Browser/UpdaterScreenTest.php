@@ -244,6 +244,8 @@ it('opens the page afresh when another release answers', function (): void {
     $page->script(updAway('release'));
     // Loaded again: what the script left on the window is gone, and it still waits.
     updWaitLong($page, 'window.__same === undefined && document.querySelector(\'[data-test="update-waiting"]\') !== null');
+    // The page behind is longer than the window, and shows no scroll bar for it (issue 1424).
+    $page->assertScript('getComputedStyle(document.documentElement).overflowY === "hidden" && document.documentElement.clientWidth === window.innerWidth', true);
 });
 
 it('says so when the site has been away for ten minutes, and asks again when told to', function (): void {
