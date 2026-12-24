@@ -128,7 +128,7 @@ final readonly class PluginPageEntries
      *
      * @return list<array{key: string, name: string, label: string, size: string|null, permission: string}>
      *
-     * @since next
+     * @since 2.11.0
      */
     public function homeParts(): array
     {
@@ -144,7 +144,7 @@ final readonly class PluginPageEntries
     /**
      * What Home calls a part, for the person's own order, sizes and hidden panels.
      *
-     * @since next
+     * @since 2.11.0
      */
     public static function homeKey(string $code, string $id): string
     {

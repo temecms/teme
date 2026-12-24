@@ -8,7 +8,7 @@ rests_on: [app/Domain/Plugins/Pages, app/Http/Admin/PluginPageController.php, ap
 
 # A plugin's own admin pages
 
-A page is a screen of the plugin's own, in the admin's frame, in one of the menu sections: Content, Tools or Settings. Declared for [a spot in the editor](#in-the-editor), the same page is drawn there instead. The plugin draws the screen with Teme's components, so it looks like the rest of the admin. A page needs the `admin.code` capability and `"adminApi": 1`.
+A page is a screen of the plugin's own, in the admin's frame, in one of the menu sections: Content, Tools or Settings. Declared for a spot of one of Teme's own screens, the same page is drawn there instead: [in the editor](#in-the-editor), or [on Home, above a list, in a file's details or under a Settings page](#on-other-screens). The plugin draws the screen with Teme's components, so it looks like the rest of the admin. A page needs the `admin.code` capability and `"adminApi": 1`.
 
 ## Declaring it
 
@@ -22,11 +22,13 @@ A page is a screen of the plugin's own, in the admin's frame, in one of the menu
 | `id` | The page's id, as its link carries it. Two to forty lower-case letters, digits and hyphens |
 | `label` | The name in the menu and the page's heading |
 | `icon` | A Lucide icon name |
-| `place` | `content`, `tools` or `settings`; or a spot: `editor`, `editor-field` or `picker` |
+| `place` | `content`, `tools` or `settings`; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media` or `settings-page` |
 | `field` | For `editor-field` only: the key of the field it draws |
+| `on` | For `list`: the lists it shows above, by type key or `media`; every list when absent. For `settings-page`, always: the Settings pages it shows on, by the last word of their address |
+| `size` | For `home` only: `small`, `medium`, `large` or `full`, until the person changes it |
 | `entry` | The built script, a `.js` file inside the package |
 | `style` | Optional. The built stylesheet, a `.css` file inside the package. It is wrapped in the `teme.plugins-admin` layer, below the admin's own styles |
-| `permission` | Optional. The permission a person needs to open the page. Defaults to `plugins.manage`, and for a spot to `content.create` |
+| `permission` | Optional. The permission a person needs to open the page. Defaults to `plugins.manage`, and for a spot other than `settings-page` to `content.create` |
 
 At most ten pages per plugin. Teme refuses enable when `adminApi` is missing or not `1`, and says so.
 
@@ -90,3 +92,24 @@ Your PHP learns which item is open from `$request->query['item']`, in `pageProps
 **Work that needs the whole window** goes in the kit's `<FullScreen>`, opened from any spot. Give it `open`, `onClose`, `title`, `plugin`, and for its main button `action` and `onAction`. With `unapplied`, closing it asks first.
 
 **A picker tab** brings its picture into the library in `pageAct()`, with `MediaWriter`, and answers its ID; the script then calls `choose()` with it. To offer only a search of an outside library, declare [a media source](media-sources.md) instead: Teme draws all of it.
+
+## On other screens
+
+Four more spots hold a part of the plugin's own. Teme draws the frame: the page's `label` as its heading and the plugin's name beside it.
+
+```json
+"contributes": { "pages": [ { "id": "orphans", "label": "Posts nothing links to", "icon": "link", "place": "list", "on": ["post"], "entry": "dist/orphans.js" } ] }
+```
+
+| `place` | Where it shows | What the component is given |
+|---|---|---|
+| `home` | A panel on Home, which each person may move, resize or hide in **Customise** | Nothing |
+| `list` | Above a list of content, or of Media. Each person can fold it, and it stays folded in that browser | `list`: the type's key, or `media` |
+| `media` | In a file's details on the Media screen, under **Used in** | `media`: its `id`, `title`, `filename`, `kind` and `previewUrl` |
+| `settings-page` | Under one of Settings' own pages, for a control that belongs beside Teme's | Nothing |
+
+In a file's details your PHP reads the open file's ID from `$request->query['media']`; Teme has already checked the file is in the library.
+
+A part under a Settings page isn't part of Teme's form: it saves what is its own, in `pageAct()`, when the person presses its button. To add plain settings, declare them in [`settings`](settings.md) instead, and Teme draws and saves them.
+
+Several plugins may fill one spot, one above another, so keep a part short: a line and a button, not a screen. A panel of figures, a chart or a table needs no script at all: see [Home panels](home-panels.md).

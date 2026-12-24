@@ -35,7 +35,7 @@ final class PageItem
     /**
      * Returns whether this file is in the library.
      *
-     * @since next
+     * @since 2.11.0
      */
     public static function file(string $mediaId): bool
     {

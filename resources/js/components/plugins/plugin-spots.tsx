@@ -32,10 +32,9 @@ function rememberFolded(spot: PluginSpotEntry, folded: boolean): void {
 
 /** The line for a part that failed, naming its plugin. */
 export const spotFailure = (spot: PluginSpotEntry): string =>
-    __(
-        ':plugin couldn’t show this part. The rest of the page is unaffected.',
-        { plugin: spot.plugin },
-    );
+    __(':plugin couldn’t show this part. The rest of the page is unaffected.', {
+        plugin: spot.plugin,
+    });
 
 /** One part in its frame: its name, its plugin, and a button that folds it. */
 function SpotPanel<Props extends object>({

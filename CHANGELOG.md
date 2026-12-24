@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.11.0] — 2026-12-24
+
+Plugins can draw their own parts on more of Teme's screens. Plugin kit 1.33.0.
+
+### Added
+
+- **A plugin can draw its own panel on Home.** Move, resize or hide it in Customise, like any other panel (#1362).
+- **A plugin can add a part above a list,** such as posts nothing links to. Fold it, and it stays folded (#1362).
+- **A plugin can add a part to a file's details in Media,** and it knows which file is open (#1362).
+- **A plugin can add a part under one of Settings' own pages** (#117).
+- **A plugin's pages can open under its name in the menu** instead of as tabs (#1180).
+- **A guide to plugins and themes for the people who run a site:** adding one, what it may do, switching it off, and changing the look.
+
+### Changed
+
+- **The developers' handbook fills gaps plugin builders reported:** every article and comment hook, badge colours, what an answer's headers look like, the order of a multiple choice, and running two sets of tests at once (#479, #368, #367).
+
 ## [2.10.0] — 2026-12-24
 
 Plugins can draw their own parts inside the editor and the picture picker. Plugin kit 1.32.0.

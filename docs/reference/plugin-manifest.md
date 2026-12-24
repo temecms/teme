@@ -247,11 +247,13 @@
 | `contributes.pages[].id` | string | yes | The page's id, as its link carries it. | ^[a-z][a-z0-9-]{1,39}$ |
 | `contributes.pages[].label` | string | yes | The name in the menu and the page's heading. |  |
 | `contributes.pages[].icon` | string | yes | A Lucide icon name. |  |
-| `contributes.pages[].place` | string | yes | Where the page sits: a menu section, a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), or a tab in the picture picker (picker). | "content", "tools", "settings", "editor", "editor-field", "picker" |
+| `contributes.pages[].place` | string | yes | Where the page sits: a menu section, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), or under one of Settings' own pages (settings-page). | "content", "tools", "settings", "editor", "editor-field", "picker", "home", "list", "media", "settings-page" |
+| `contributes.pages[].on` | array | no | For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media. |  |
+| `contributes.pages[].size` | enum | no | For home: how wide the panel is until the person changes it. Small when absent. | "small", "medium", "large", "full" |
 | `contributes.pages[].field` | string | no | For editor-field: the key of the field in contributes.searchSection whose control the page draws. | ^[a-z][a-z0-9_]{0,31}$ |
 | `contributes.pages[].entry` | string | yes | The built script inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.js$ |
 | `contributes.pages[].style` | string | no | The built stylesheet inside the package, relative to its root. | ^(?!/)(?!.*\\)(?!.*(^\|/)\.\.(/\|$)).+\.css$ |
-| `contributes.pages[].permission` | string | no | The permission a person needs to open the page. Defaults to plugins.manage, and in the editor and the picker to content.create. | ^[a-z][a-z0-9_.-]{1,63}$ |
+| `contributes.pages[].permission` | string | no | The permission a person needs to open the page. Defaults to plugins.manage, and in a spot other than settings-page to content.create. | ^[a-z][a-z0-9_.-]{1,63}$ |
 | `contributes.pages[].proposals` | boolean | no | True to have Teme draw the approval block for this plugin's AI proposals beside the page, so the page doesn't. |  |
 | `contributes.styles` | array | no | Built stylesheets, one per card or page insertion. Linked only on a page that draws that output, in the plugins cascade layer. |  |
 | `contributes.styles[].output` | string | yes | The output the sheet styles: card:<id>, insertion:<id>, insertions for every insertion the plugin draws, or group:<name> for the insertions it puts in that group in code (linked once). | ^(card:[a-z][a-z0-9-]{1,40}\|insertion:[a-z][a-z0-9-]{1,40}\|insertions\|group:[a-z][a-z0-9-]{1,40})$ |
@@ -349,7 +351,7 @@
 | `contributes.area.menu` | enum | no | Where its entry goes. | "content", "site", "tools" |
 | `contributes.area.icon` | enum | no | The menu and Tools-card icon; plug when absent. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
 | `contributes.area.purges` | array | no | What core purges after a write that changed something. | "insertions", "page-insertions" |
-| `contributes.area.navigation` | enum | no | How its pages are drawn: a row of tabs, the default, or a list at the side, which may group them. | "tabs", "sidebar" |
+| `contributes.area.navigation` | enum | no | How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or under its entry in the admin menu. | "tabs", "sidebar", "menu" |
 | `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. |  |
 | `contributes.area.pages[].group` | string | no | The heading the page is listed under, when the area's navigation is sidebar. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |

@@ -7,7 +7,7 @@
  * so a new screen needs a line here and nothing of its own.
  *
  * @package Teme
- * @since   next
+ * @since   2.11.0
  * @license MIT
  */
 

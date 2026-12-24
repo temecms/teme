@@ -106,7 +106,7 @@ it('groups pages, and takes more than eight, only at the side', function (): voi
     expect(($this->errors)($more))->toBe([])
         ->and(($this->errors)(fn (array $area): array => [...$more($area), 'navigation' => 'tabs']))->toContain('An area needs 1 to 8 pages.')
         ->and(($this->errors)(fn (array $area): array => [...$area, 'navigation' => 'tabs']))->toContain('Only an area whose navigation is sidebar groups its pages.')
-        ->and(($this->errors)(fn (array $area): array => [...$area, 'navigation' => 'wheel']))->toContain('An area’s navigation must be tabs or sidebar.');
+        ->and(($this->errors)(fn (array $area): array => [...$area, 'navigation' => 'wheel']))->toContain('An area’s navigation must be tabs, sidebar or menu.');
 });
 
 it('answers a grouped cell’s parts, each opening a record only for someone who may open the area', function (): void {
@@ -138,3 +138,18 @@ it('refuses a grouped cell or a part that can’t be drawn', function (Closure $
     'a count below nothing' => [fn () => CellPart::count(-1, 'link', 'Fewer')],
     'no record ID' => [fn () => CellPart::icon('link', 'A link')->opens('post', '')],
 ]);
+
+it('lists the area’s pages under its entry in the menu, when it asks for that', function (): void {
+    $manifest = PluginFixtures::manifest('linkbook');
+    $children = fn (): array => collect($this->actingAs($this->editor)->get('/admin/plugin/linkbook')->viewData('page')['props']['nav'])
+        ->firstWhere('key', 'plugin.linkbook')['children'];
+
+    expect($children())->toBe([]);
+
+    $manifest['contributes']['area']['navigation'] = 'menu';
+    $manifest['contributes']['area']['pages'] = array_map(fn (array $page): array => array_diff_key($page, ['group' => true]), array_slice($manifest['contributes']['area']['pages'], 0, 3));
+    PluginFixtures::use(PluginFixtures::copy('linkbook', $manifest));
+
+    expect(array_column($children(), 'label'))->toBe(array_column($manifest['contributes']['area']['pages'], 'label'))
+        ->and($children()[1]['href'])->toBe('/admin/plugin/linkbook/'.$manifest['contributes']['area']['pages'][1]['id']);
+});

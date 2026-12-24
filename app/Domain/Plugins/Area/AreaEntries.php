@@ -66,7 +66,7 @@ final readonly class AreaEntries
                     section: $plugin->area->menu === 'site' ? NavSection::Site : NavSection::Content,
                     order: self::ORDER + self::MOST_ENTRIES + $index * 100 + $place,
                     route: 'plugins.area.show',
-                    routeParameters: ['code' => $plugin->code, 'page' => $page['id']],
+                    routeParameters: [$plugin->code, $page['id']],
                     ability: $plugin->ability(),
                     parent: "plugin.{$plugin->code}",
                     owner: $plugin->name,
