@@ -19,6 +19,7 @@ use App\Domain\Contents\Models\BulkRun;
 use App\Domain\Contents\Operations\Input\StartBulkRunInput;
 use App\Domain\Contents\Queries\ContentList;
 use App\Domain\Contents\Queries\ContentListFilters;
+use App\Domain\Contents\Queries\UndoableRun;
 use App\Domain\Jobs\Operations\Input\StartJobInput;
 use App\Domain\Jobs\Operations\StartJob;
 use App\Domain\Support\Operations\BaseOperation;
@@ -27,6 +28,7 @@ use App\Domain\Types\ContentType;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Users\Actors;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -54,7 +56,9 @@ final class StartBulkRun extends BaseOperation
         $type = $this->type($input);
 
         // A null actor, the operator, is refused too: runs are a person's.
-        if ($person === null || $type === null || ! $person->can($type->ability('create')) || ! ($person->can($type->ability('delete.own')) || $person->can($type->ability('delete.any')))) {
+        $needs = $input->action === 'edit' ? 'edit' : 'delete';
+
+        if ($person === null || $type === null || ! $person->can($type->ability('create')) || ! ($person->can($type->ability("{$needs}.own")) || $person->can($type->ability("{$needs}.any")))) {
             throw new AuthorizationException('Only someone who may change this list’s items starts a run over it.');
         }
     }
@@ -65,10 +69,29 @@ final class StartBulkRun extends BaseOperation
         Validator::make(['action' => $input->action], ['action' => ['required', 'string', Rule::in(BulkRunWords::ACTIONS)]])->validate();
 
         $type = $this->types->get($input->type);
+
+        if ($input->undoes !== null) {
+            if ($input->action !== 'restore' || UndoableRun::find($input->undoes, (string) $input->actorId(), $type->key) === null) {
+                throw ValidationException::withMessages(['action' => __('This can’t be undone any more. The items are in the trash, where each can be restored.')]);
+            }
+
+            return;
+        }
+
         $tab = ContentListFilters::read($input->filters, $type, $this->settings->string('general', 'timezone'))->tab();
 
         if ($input->action === 'trash' && $tab === 'trash') {
             throw ValidationException::withMessages(['action' => __('These are in the trash already.')]);
+        }
+
+        if ($input->action === 'edit') {
+            if ($tab === 'trash') {
+                throw ValidationException::withMessages(['action' => __('Items in the trash can’t be edited. Restore them first.')]);
+            }
+
+            $this->validateChanges($input->changes ?? []);
+
+            return;
         }
 
         if ($input->action !== 'trash' && $tab !== 'trash') {
@@ -84,20 +107,27 @@ final class StartBulkRun extends BaseOperation
         /** @var StartBulkRunInput $input */
         $type = $this->types->get($input->type);
         $actorId = (string) $input->actorId();
-        $filters = ContentListFilters::read($input->filters, $type, $this->settings->string('general', 'timezone'));
+        // Every match is walked by cursor, which the order by views has none of.
+        $given = str_starts_with((string) (is_string($input->filters['sort'] ?? null) ? $input->filters['sort'] : ''), 'views') ? Arr::except($input->filters, ['sort', 'direction']) : $input->filters;
+        $filters = ContentListFilters::read($input->undoes === null ? $given : ['tab' => 'trash'], $type, $this->settings->string('general', 'timezone'));
 
         // The tab's label and exact count, and whether a search or a filter
         // narrows the list, as the bar read them from the same page (I-140).
         $page = $this->list->page($filters->request($type, (int) $actorId, 25));
         $tab = collect($page['tabs'])->firstWhere('key', $filters->tab()) ?? $page['tabs'][0];
         $narrowed = $page['filtered'];
-        $label = $this->words->label($type, $input->action, (string) $tab['key'], (string) $tab['label'], $narrowed);
+        $label = $this->words->label($type, $input->action, (string) $tab['key'], (string) $tab['label'], $narrowed, $input->undoes !== null);
 
         $runId = strtolower((string) Str::ulid());
         $jobId = $this->startJob->execute(new StartJobInput(
             kind: BulkRunJobKind::KEY,
             label: $label,
-            total: $narrowed ? null : (int) $tab['count'],
+            // As the pager counts it; none past its cap.
+            total: match (true) {
+                $input->undoes !== null => UndoableRun::count($input->undoes),
+                $narrowed => $page['paging']['total'],
+                default => (int) $tab['count'],
+            },
             runType: BulkRunJobKind::RUN_TYPE,
             runId: $runId,
             actorId: $actorId,
@@ -110,12 +140,54 @@ final class StartBulkRun extends BaseOperation
             'content_type' => $type->key,
             'action' => $input->action,
             'filters' => $filters->values,
+            'changes' => $input->action === 'edit' ? $this->changes($input->changes ?? []) : null,
+            'undoes' => $input->undoes,
         ]);
 
         // After commit, so the first step never looks for a run that isn't there yet.
         DB::afterCommit(fn () => AdvanceBulkRun::dispatch($runId, JobActor::person($actorId)));
 
         return ['runId' => $runId, 'jobId' => $jobId, 'label' => $label];
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    private function validateChanges(array $changes): void
+    {
+        Validator::make($changes, [
+            'add_terms' => ['array', 'max:50'],
+            'add_terms.*' => ['string', 'max:26'],
+            'remove_terms' => ['array', 'max:50'],
+            'remove_terms.*' => ['string', 'max:26'],
+            'author_id' => ['nullable', 'integer'],
+            'status' => ['nullable', 'in:keep,draft,published'],
+            'discussion' => ['nullable', 'in:keep,open,closed,hidden'],
+        ])->validate();
+
+        $chosen = $this->changes($changes);
+
+        if ($chosen === $this->changes([])) {
+            throw ValidationException::withMessages(['action' => __('Choose something to change first.')]);
+        }
+    }
+
+    /**
+     * What an edit changes, with everything left alone said as such.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @return array{add_terms: list<string>, remove_terms: list<string>, author_id: int|null, status: string, discussion: string}
+     */
+    private function changes(array $changes): array
+    {
+        return [
+            'add_terms' => array_values(array_map(strval(...), (array) ($changes['add_terms'] ?? []))),
+            'remove_terms' => array_values(array_map(strval(...), (array) ($changes['remove_terms'] ?? []))),
+            'author_id' => isset($changes['author_id']) ? (int) $changes['author_id'] : null,
+            'status' => (string) ($changes['status'] ?? 'keep'),
+            'discussion' => (string) ($changes['discussion'] ?? 'keep'),
+        ];
     }
 
     /**

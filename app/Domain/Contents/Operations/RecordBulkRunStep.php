@@ -18,6 +18,7 @@ use App\Domain\Contents\Models\BulkRun;
 use App\Domain\Contents\Operations\Input\RecordBulkRunStepInput;
 use App\Domain\Support\Operations\BaseOperation;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Teme\Contracts\Operations\OperationInput;
@@ -75,6 +76,8 @@ final class RecordBulkRunStep extends BaseOperation
             'skipped' => $skipped,
             'refusal' => $run->refusal ?? $input->refusal,
         ]);
+
+        DB::table('bulk_run_items')->insertOrIgnore(array_map(fn (string $id): array => ['run_id' => $run->id, 'content_id' => $id], $input->moved));
 
         return true;
     }

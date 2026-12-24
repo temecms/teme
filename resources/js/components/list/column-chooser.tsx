@@ -10,14 +10,10 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { PluginMark } from '@/components/ui/plugin-mark';
-import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { savePreferences } from '@/lib/preferences';
 import type { Preferences } from '@/types';
 import { TABLE_FRAME_ID } from './data-table';
-
-/** The page sizes lists.per_page offers. */
-const PAGE_SIZES = [10, 25, 50, 100];
 
 /** The tick box, the title's minimum and the "…" column, which every list has (docs/architecture/design-system.md, section 4.26). */
 const FIXED_WIDTH = 48 + 320 + 56;
@@ -34,8 +30,8 @@ type ChooserColumn = {
 
 /**
  * The column chooser (I-204; docs/architecture/design-system.md, section
- * 4.26): which columns a list shows, in which order, whether titles show
- * their thumbnails, and how many rows a page holds, for this person only.
+ * 4.26): which columns a list shows, in which order, and whether titles
+ * show their thumbnails, for this person only.
  * Title is always shown. Move earlier and Move later reorder by keyboard or
  * a single pointer. Apply saves them as preferences and reloads the list.
  */
@@ -44,7 +40,6 @@ export function ColumnChooser({
     columns,
     shown,
     thumbnails,
-    perPage,
     hint,
 }: {
     /** The type's key, as the preference `lists.{list}.columns` names it. */
@@ -54,7 +49,6 @@ export function ColumnChooser({
     /** The ids of the columns shown now. */
     shown: string[];
     thumbnails: boolean;
-    perPage: number;
     /** A line under the columns, such as why a column is not offered. */
     hint?: string;
 }) {
@@ -62,7 +56,6 @@ export function ColumnChooser({
     const [order, setOrder] = useState<ChooserColumn[]>(columns);
     const [ticked, setTicked] = useState<string[]>(shown);
     const [withThumbnails, setWithThumbnails] = useState(thumbnails);
-    const [rows, setRows] = useState(String(perPage));
     const [frame, setFrame] = useState<number | null>(null);
     const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
 
@@ -72,7 +65,6 @@ export function ColumnChooser({
             setOrder(columns);
             setTicked(shown);
             setWithThumbnails(thumbnails);
-            setRows(String(perPage));
             setState('idle');
             setFrame(
                 document.getElementById(TABLE_FRAME_ID)?.clientWidth ?? null,
@@ -100,7 +92,7 @@ export function ColumnChooser({
 
     const apply = async () => {
         setState('saving');
-        const values: Partial<Preferences> = { 'lists.per_page': Number(rows) };
+        const values: Partial<Preferences> = {};
         const key: `lists.${string}.columns` = `lists.${list}.columns`;
         // In the order chosen here, whatever order they were ticked in.
         values[key] = [
@@ -255,25 +247,10 @@ export function ColumnChooser({
                             {hint}
                         </p>
                     )}
-                    <div className="grid gap-2">
-                        <Label htmlFor="rows-per-page">
-                            {__('Rows per page')}
-                        </Label>
-                        <SelectField
-                            id="rows-per-page"
-                            value={rows}
-                            onValueChange={setRows}
-                            options={PAGE_SIZES.map((size) => ({
-                                value: String(size),
-                                label: String(size),
-                            }))}
-                            className="w-28"
-                        />
-                    </div>
                     <p className="text-small text-ink-3">
                         {wide
                             ? __(
-                                  'The table is now wider than the screen. It scrolls sideways, with the tick box and title kept in view.',
+                                  'They don’t all fit beside the title here. The ones that don’t are written under it.',
                               )
                             : __(
                                   'The title takes the room that is left, and never gets narrower than its minimum.',

@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Contents\Jobs;
 
+use App\Domain\Contents\BulkEditItem;
 use App\Domain\Contents\BulkRunWords;
+use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\Models\BulkRun;
 use App\Domain\Contents\Operations\DeleteContentPermanently;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
@@ -22,6 +24,7 @@ use App\Domain\Contents\Operations\RestoreContent;
 use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Contents\Queries\ContentList;
 use App\Domain\Contents\Queries\ContentListFilters;
+use App\Domain\Contents\Queries\ContentPointers;
 use App\Domain\Jobs\Operations\FailJob;
 use App\Domain\Jobs\Operations\FinishJob;
 use App\Domain\Jobs\Operations\Input\FailJobInput;
@@ -34,7 +37,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Settings\SettingsReader;
 use Throwable;
@@ -45,6 +50,9 @@ final class AdvanceBulkRun implements ShouldQueue
 
     /** The rows one step reads and acts on. */
     public const int ROWS = 100;
+
+    /** An edit does more to each item, publishing among it, so its steps are shorter. */
+    private const int EDIT_ROWS = 25;
 
     public int $tries = 3;
 
@@ -80,8 +88,12 @@ final class AdvanceBulkRun implements ShouldQueue
         $type = $types->get($run->content_type);
         $filters = ContentListFilters::read($run->filters, $type, $settings->string('general', 'timezone'));
         $from = $run->after;
-        $page = $list->page($filters->request($type, (int) $run->user_id, self::ROWS, after: $from));
+        $page = $run->undoes === null
+            ? $list->page($filters->request($type, (int) $run->user_id, $run->action === 'edit' ? self::EDIT_ROWS : self::ROWS, after: $from))
+            : self::moved($run->undoes, $from);
+        $pointers = $run->action === 'edit' ? app(ContentPointers::class)->forIds(array_column($page['rows'], 'id')) : [];
         $handled = 0;
+        $moved = [];
         $skipped = [];
         $refusal = null;
 
@@ -89,26 +101,34 @@ final class AdvanceBulkRun implements ShouldQueue
         foreach ($page['rows'] as $row) {
             // Created, saved, moved or rescheduled since the person confirmed:
             // not what they chose, in whatever order the list walks (I-143).
-            if (CarbonImmutable::parse((string) $row['updatedAt'])->greaterThan($run->created_at)) {
+            if (isset($row['updatedAt']) && CarbonImmutable::parse((string) $row['updatedAt'])->greaterThan($run->created_at)) {
                 continue;
             }
 
             $handled++;
 
             try {
-                $this->apply($run->action, (string) $row['id'], $actorId);
+                if ($run->changes !== null) {
+                    $this->edit($run->changes, (string) $row['id'], $pointers[(string) $row['id']] ?? throw new ModelNotFoundException, (string) $actorId);
+                } else {
+                    $this->apply($run->action, (string) $row['id'], $actorId);
+                }
+
+                if ($run->action === 'trash') {
+                    $moved[] = (string) $row['id'];
+                }
             } catch (AuthorizationException) {
                 $skipped[BulkRunWords::NOT_ALLOWED] = ($skipped[BulkRunWords::NOT_ALLOWED] ?? 0) + 1;
             } catch (ModelNotFoundException) {
                 $skipped[BulkRunWords::GONE] = ($skipped[BulkRunWords::GONE] ?? 0) + 1;
-            } catch (ValidationException $refused) {
+            } catch (ValidationException|StaleRevisionException $refused) {
                 $skipped[BulkRunWords::REFUSED] = ($skipped[BulkRunWords::REFUSED] ?? 0) + 1;
-                $refusal ??= mb_substr((string) collect($refused->errors())->flatten()->first(), 0, 300);
+                $refusal ??= mb_substr(BulkEditItem::reason($refused), 0, 300);
             }
         }
 
         // Another worker took this step and recorded it first: it carries on, this one stops.
-        if (! app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, $page['older'], $handled, $skipped, $refusal, $actorId))) {
+        if (! app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, $page['older'], $handled, $skipped, $refusal, $actorId, $moved))) {
             return;
         }
 
@@ -145,6 +165,33 @@ final class AdvanceBulkRun implements ShouldQueue
         $type = app(ContentTypeRegistry::class)->get($run->content_type);
 
         app(FailJob::class)->execute(new FailJobInput((string) $run->tracked_job_id, app(BulkRunWords::class)->stopped($type, $run->done), (string) $run->user_id));
+    }
+
+    /**
+     * The next items a trash run moved, by ID, for its undo.
+     *
+     * @return array{rows: list<array{id: string}>, older: string|null}
+     */
+    private static function moved(string $runId, ?string $after): array
+    {
+        $ids = DB::table('bulk_run_items')->where('run_id', $runId)
+            ->when($after !== null, fn (Builder $query): Builder => $query->where('content_id', '>', $after))
+            ->orderBy('content_id')->limit(self::ROWS + 1)->pluck('content_id')->map(fn (mixed $id): string => (string) $id)->all();
+        $page = array_slice($ids, 0, self::ROWS);
+
+        return [
+            'rows' => array_map(fn (string $id): array => ['id' => $id], $page),
+            'older' => count($ids) > self::ROWS ? $page[self::ROWS - 1] : null,
+        ];
+    }
+
+    /**
+     * @param  array{add_terms: list<string>, remove_terms: list<string>, author_id: int|null, status: string, discussion: string}  $changes
+     * @param  array{type: string, status: string, workingRevisionId: string|null, terms: list<string>}  $pointer
+     */
+    private function edit(array $changes, string $contentId, array $pointer, string $actorId): void
+    {
+        app(BulkEditItem::class)->apply($contentId, $pointer, $actorId, $changes['add_terms'], $changes['remove_terms'], $changes['author_id'], $changes['status'], $changes['discussion']);
     }
 
     private function apply(string $action, string $contentId, ?string $actorId): void

@@ -24,7 +24,7 @@ final class PreferencesFor
      * Every declared preference for this person, keyed by preference key, in
      * declaration order.
      *
-     * @return array<string, bool|int|string|list<string>>
+     * @return array<string, bool|int|string|array<array-key, mixed>>
      */
     public static function user(User $user): array
     {
@@ -35,7 +35,7 @@ final class PreferencesFor
         foreach (app(PreferenceRegistry::class)->all() as $key => $definition) {
             $value = $definition->keepAllowedItems(array_key_exists($key, $stored) ? $stored[$key] : $definition->default);
 
-            /** @var bool|int|string|list<string> $allowed an allowed value is one of these */
+            /** @var bool|int|string|array<array-key, mixed> $allowed an allowed value is one of these */
             $allowed = $definition->allows($value) ? $value : $definition->default;
             $resolved[$key] = $allowed;
         }

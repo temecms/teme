@@ -66,6 +66,7 @@ final class BulkContentController extends Controller
         $known = $pointers->forIds($ids);
         $titles = (array) $request->input('titles', []);
         $done = 0;
+        $applied = [];
         $changed = [];
         $skipped = [];
 
@@ -90,6 +91,7 @@ final class BulkContentController extends Controller
                 try {
                     $line = $this->apply($validated, $id, $actor, $known[$id] ?? null);
                     $done++;
+                    $applied[] = $id;
 
                     if ($line !== null) {
                         $changed[] = ['id' => $id, 'title' => (string) ($titles[$id] ?? $id), 'summary' => $line];
@@ -107,7 +109,13 @@ final class BulkContentController extends Controller
         }
 
         $request->session()->flash('bulk', ['done' => $done, 'skipped' => $skipped]);
-        Inertia::flash('toast', ['type' => $skipped === [] ? 'success' : 'info', 'message' => $this->doneMessage((string) $validated['action'], $done, $contentType)]);
+        $toast = ['type' => $skipped === [] ? 'success' : 'info', 'message' => $this->doneMessage((string) $validated['action'], $done, $contentType)];
+
+        if ($validated['action'] === 'trash' && $applied !== []) {
+            $toast['undo'] = ['href' => route('content.bulk', ['type' => $type], false), 'data' => ['action' => 'restore', 'ids' => $applied]];
+        }
+
+        Inertia::flash('toast', $toast);
 
         return back(fallback: route('content.index', ['type' => $type]));
     }
@@ -119,7 +127,6 @@ final class BulkContentController extends Controller
      */
     private function doneMessage(string $action, int $done, ContentType $contentType): string
     {
-        // Later (I-1450): Undo after moving items to the trash, as the toast's own undo does for comments.
         $noun = mb_strtolower($done === 1 ? $contentType->singular : $contentType->plural);
 
         return match (true) {

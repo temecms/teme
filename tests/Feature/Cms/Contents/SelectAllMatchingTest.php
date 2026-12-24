@@ -11,6 +11,8 @@ use App\Domain\Contents\Operations\Input\StartBulkRunInput;
 use App\Domain\Contents\Operations\RecordBulkRunStep;
 use App\Domain\Contents\Operations\StartBulkRun;
 use App\Domain\Contents\Operations\TrashContent;
+use App\Domain\Contents\Queries\ContentPointers;
+use App\Domain\Contents\Queries\UndoableRun;
 use App\Domain\Jobs\JobKinds;
 use App\Domain\Jobs\Operations\CancelJob;
 use App\Domain\Jobs\Operations\FailJob;
@@ -89,13 +91,13 @@ it('names a run by its action, the list’s tab and whether a search or a filter
     'the trash, searched and deleted' => ['delete', ['tab' => 'trash', 'search' => 'harbour'], 'Delete matching posts in the trash permanently'],
 ]);
 
-it('gives the job no total under a search or a filter, as the list shows none there (I-140)', function (): void {
+it('gives the job the pager’s count under a search or a filter', function (): void {
     Queue::fake();
     BulkRuns::drafts($this->editor, 3);
 
     $started = ($this->start)($this->editor, ['tab' => 'all', 'search' => 'Draft']);
 
-    expect(($this->job)($started['runId'])->total)->toBeNull();
+    expect(($this->job)($started['runId'])->total)->toBe(3);
 });
 
 it('refuses an action the list’s tab can’t take, in words, writing nothing', function (string $action, string $tab, string $words): void {
@@ -361,4 +363,86 @@ it('words the skips of several kinds in one sentence, and the count so far', fun
 
 it('tags its kind, so Tools › Jobs and the header offer Retry on a failed run', function (): void {
     expect(app(JobKinds::class)->find('content.bulk'))->toBeInstanceOf(BulkRunJobKind::class);
+});
+
+it('edits every matching item, a step at a time, and says how many', function (): void {
+    $old = taxonomyTerm('category', 'World');
+    $new = taxonomyTerm('category', 'News');
+    $ids = array_map(fn (int $n): string => (string) typesDraft($this->editor, 'post', "Post {$n}", [$old->id])->id, range(1, 30));
+    $other = typesDraft($this->editor, 'post', 'Elsewhere');
+    DB::table('contents')->update(['updated_at' => now()->subMinute()]);
+
+    $started = app(StartBulkRun::class)->execute(new StartBulkRunInput('post', 'edit', ['tab' => 'all', 'category' => $old->id], (string) $this->editor->id, ['add_terms' => [$new->id], 'remove_terms' => [$old->id], 'author_id' => $this->admin->id]));
+    $job = ($this->job)($started['runId']);
+
+    // Removing the category the list is narrowed by doesn't stop the walk halfway.
+    expect($started['label'])->toBe('Edit matching posts')
+        ->and($job->total)->toBe(30)
+        ->and($job->state)->toBe('finished')
+        ->and($job->message)->toBe('Edited 30 posts.')
+        ->and(DB::table('contents')->whereIn('id', $ids)->where('author_id', $this->admin->id)->count())->toBe(30)
+        ->and(DB::table('contents')->where('id', $other->id)->value('author_id'))->toBe($this->editor->id)
+        ->and(app(ContentPointers::class)->forIds([$ids[0]])[$ids[0]]['terms'])->toBe([$new->id]);
+});
+
+it('refuses an edit that changes nothing, isn\'t one, or is over the trash, writing nothing', function (array $changes, string $tab): void {
+    BulkRuns::drafts($this->editor, 1);
+
+    expect(fn () => app(StartBulkRun::class)->execute(new StartBulkRunInput('post', 'edit', ['tab' => $tab], (string) $this->editor->id, $changes)))->toThrow(ValidationException::class)
+        ->and(DB::table('bulk_runs')->count())->toBe(0);
+})->with([
+    'nothing chosen' => [['status' => 'keep', 'add_terms' => []], 'all'],
+    'a status there is none of' => [['status' => 'scheduled'], 'all'],
+    'the trash' => [['status' => 'draft'], 'trash'],
+]);
+
+it('skips what the person may not edit, and still edits the rest', function (): void {
+    [$mine] = BulkRuns::drafts($this->author, 1);
+    BulkRuns::drafts($this->editor, 2);
+    $term = taxonomyTerm('category', 'News');
+
+    $started = app(StartBulkRun::class)->execute(new StartBulkRunInput('post', 'edit', ['tab' => 'all'], (string) $this->author->id, ['add_terms' => [$term->id]]));
+
+    expect(($this->job)($started['runId'])->message)->toBe('Edited 1 post. Skipped 2 you may not change.')
+        ->and(app(ContentPointers::class)->forIds([$mine])[$mine]['terms'])->toBe([$term->id]);
+});
+
+it('puts back what a run moved to the trash, and nothing else, once', function (): void {
+    $earlier = lifecycleDraft($this->editor, 'Trashed before');
+    app(TrashContent::class)->execute(new ContentActionInput((string) $earlier->id, (string) $this->editor->id));
+    $ids = BulkRuns::drafts($this->editor, 101);
+    $run = ($this->start)($this->editor)['runId'];
+    expect(($this->trashed)($ids))->toBe(101)
+        ->and(UndoableRun::latest((string) $this->editor->id, 'post'))->toBe(['id' => $run, 'count' => 101])
+        // Only for whoever ran it, and only on that list.
+        ->and(UndoableRun::latest((string) $this->admin->id, 'post'))->toBeNull()
+        ->and(UndoableRun::latest((string) $this->editor->id, 'page'))->toBeNull();
+
+    $undo = fn (User $person): array => app(StartBulkRun::class)->execute(new StartBulkRunInput('post', 'restore', [], (string) $person->id, undoes: $run));
+    expect(fn () => $undo($this->admin))->toThrow(ValidationException::class);
+
+    $started = $undo($this->editor);
+
+    expect($started['label'])->toBe('Put the posts just moved to the trash back')
+        ->and(($this->job)($started['runId'])->total)->toBe(101)
+        ->and(($this->job)($started['runId'])->message)->toBe('Restored 101 posts.')
+        ->and(($this->trashed)($ids))->toBe(0)
+        ->and(($this->trashed)([(string) $earlier->id]))->toBe(1)
+        ->and(UndoableRun::latest((string) $this->editor->id, 'post'))->toBeNull()
+        ->and(fn () => $undo($this->editor))->toThrow(ValidationException::class);
+});
+
+it('stops offering the undo after a quarter of an hour', function (): void {
+    BulkRuns::drafts($this->editor, 1);
+    ($this->start)($this->editor);
+    $this->travel(16)->minutes();
+
+    expect(UndoableRun::latest((string) $this->editor->id, 'post'))->toBeNull();
+});
+
+it('walks every match of a list sorted by views, which has no cursor', function (): void {
+    $ids = BulkRuns::drafts($this->editor, 101);
+    ($this->start)($this->editor, ['tab' => 'all', 'sort' => 'views']);
+
+    expect(($this->trashed)($ids))->toBe(101);
 });

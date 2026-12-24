@@ -40,11 +40,8 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class ContentList
 {
-    /** Rows per page when the request asks for a size the lists do not offer. */
-    private const int PAGE = 10;
-
-    /** @var list<int> The page sizes a person may choose (lists.per_page). */
-    private const array PAGE_SIZES = [10, 25, 50, 100];
+    /** The most rows a page holds; a person chooses any number up to it (lists.per_page, issue 1363). */
+    private const int MOST = 100;
 
     /** @var array<string, array{0: string, 1: string}> sort => [column, default direction] */
     private const array SORTS = [
@@ -107,7 +104,7 @@ final class ContentList
         $this->filterTermIds = [];
 
         $tab = array_key_exists($request->tab, self::TABS) ? $request->tab : 'all';
-        $perPage = in_array($request->perPage, self::PAGE_SIZES, true) ? $request->perPage : self::PAGE;
+        $perPage = max(1, min(self::MOST, $request->perPage));
         $sort = $this->sortFor($tab, $request->sort, $request->authorId);
         [$column, $defaultDirection] = self::SORTS[$sort];
         $byViews = str_starts_with($sort, 'views');

@@ -1,3 +1,6 @@
+/** A list's filters under the name their person gave them. */
+export type SavedView = { name: string; filters: Record<string, string> };
+
 /**
  * The signed-in person's preferences, defaults applied (PreferencesFor), as
  * every screen reads them from the shared `preferences` prop. Keyed by the
@@ -22,6 +25,9 @@ export type Preferences = {
     'dashboard.sizes': string[];
     /** Screen options: the columns each type's list shows, by column id. */
     [key: `lists.${string}.columns`]: string[];
+    /** The list as the person left it, and the filters they saved under a name (issue 1375). */
+    [key: `lists.${string}.kept_filters`]: Record<string, string>;
+    [key: `lists.${string}.saved_views`]: SavedView[];
     'nav.hidden': string[];
     'nav.order': string[];
     'nav.pinned': string[];

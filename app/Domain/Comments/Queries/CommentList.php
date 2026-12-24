@@ -32,11 +32,8 @@ final class CommentList
     /** All: every comment readers see or wait on, as WordPress's All (C10). */
     public const string ALL = 'all';
 
-    /** Rows per page when the request asks for a size the lists don't offer. */
-    private const int PAGE = 10;
-
-    /** @var list<int> The page sizes a person may choose (lists.per_page). */
-    private const array PAGE_SIZES = [10, 25, 50, 100];
+    /** The most rows a page holds; a person chooses any number up to it (lists.per_page, issue 1363). */
+    private const int MOST = 100;
 
     /** @var array<int, User> The people read in this request, by ID. */
     private array $viewers = [];
@@ -72,7 +69,7 @@ final class CommentList
         $viewer = $this->viewer($request->viewerId);
         $scope = CommentScope::forViewer($viewer);
         $view = in_array($request->view, $this->views(), true) ? $request->view : CommentStatus::PENDING;
-        $perPage = in_array($request->perPage, self::PAGE_SIZES, true) ? $request->perPage : self::PAGE;
+        $perPage = max(1, min(self::MOST, $request->perPage));
         // A before that does not decode (a hand-edited link) is no before: page one.
         $before = Cursor::decode($request->before, 1);
         $backwards = $before !== null;

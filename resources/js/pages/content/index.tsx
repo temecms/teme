@@ -26,7 +26,10 @@ import { ConfirmAction } from '@/components/confirm-action';
 import InputError from '@/components/input-error';
 import { BulkBar } from '@/components/list/bulk-bar';
 import { BulkEditDialog } from '@/components/list/bulk-edit-dialog';
-import type { BulkEditReport } from '@/components/list/bulk-edit-dialog';
+import type {
+    BulkChanges,
+    BulkEditReport,
+} from '@/components/list/bulk-edit-dialog';
 import { ColumnChooser } from '@/components/list/column-chooser';
 import { ConfirmItems } from '@/components/list/confirm-items';
 import { DataTable } from '@/components/list/data-table';
@@ -46,8 +49,10 @@ import { PluginCell } from '@/components/list/plugin-cell';
 import type { RowAction } from '@/components/list/row-actions';
 import { RowLine } from '@/components/list/row-line';
 import { RowMenu } from '@/components/list/row-menu';
+import { SavedViews } from '@/components/list/saved-views';
 import { SearchField } from '@/components/list/search-field';
 import {
+    matchingCount,
     ConfirmMatching,
     SelectAllMatching,
 } from '@/components/list/select-all-matching';
@@ -88,7 +93,7 @@ import {
 } from '@/components/ui/tooltip';
 import { choiceOf, DISCUSSION_CHOICES } from '@/lib/discussion';
 import type { Discussion } from '@/lib/discussion';
-import { __ } from '@/lib/i18n';
+import { __, __n } from '@/lib/i18n';
 import { inTreeOrder } from '@/lib/term-tree';
 import { shownTitle } from '@/lib/titles';
 import { formatInZone } from '@/lib/zoned-time';
@@ -109,6 +114,8 @@ import type {
     TermChip,
 } from '@/types';
 import type { CardLayout } from '@/types/list-pages';
+import type { PluginCellValue } from '@/types/plugin-columns';
+import { showToast } from '@/components/flash-toast';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { formatDate, formatRecent, formatTime } from '@/lib/dates';
 
@@ -897,6 +904,41 @@ function DateCell({ row, page }: { row: ContentRow; page: ContentIndexPage }) {
     );
 }
 
+/** The Date column in a few words, for under the title when the column has no room. */
+function dateWords(row: ContentRow, page: ContentIndexPage): string {
+    if (row.status === 'scheduled' && row.scheduledFor !== null) {
+        return __('goes live :date', {
+            date: formatDate(row.scheduledFor, page.siteTimezone),
+        });
+    }
+
+    if (row.status === 'published' && !row.trashed) {
+        return formatDate(row.publishedAt ?? row.updatedAt, page.siteTimezone);
+    }
+
+    return __('changed :date', {
+        date: formatDate(row.updatedAt, page.siteTimezone),
+    });
+}
+
+/** A plugin's cell in words, with its column's name before it; null when it is empty. */
+function pluginWords(
+    label: string,
+    value: PluginCellValue | undefined,
+): string | null {
+    if (value === undefined || value.kind === 'group') {
+        return null;
+    }
+
+    return __(':label: :value', {
+        label,
+        value:
+            value.kind === 'number'
+                ? value.value.toLocaleString()
+                : value.value,
+    });
+}
+
 /** Each optional column's declared width (docs/architecture/design-system.md, section 4.26). */
 const WIDTHS: Record<string, number> = {
     author: 128,
@@ -912,7 +954,6 @@ export default function ContentIndex(page: ContentIndexPage) {
         contentTypes.find((type) => type.segment === page.type)?.key ??
         page.type;
     const shownColumns = preferences[`lists.${typeKey}.columns`];
-    const perPage = preferences['lists.per_page'];
     const [selected, setSelected] = useState<string[]>([]);
     const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
     // The row ticked last, for Shift+click to tick the rows between.
@@ -935,6 +976,9 @@ export default function ContentIndex(page: ContentIndexPage) {
     const [deleting, setDeleting] = useState(false);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
+    const [undoClosed, setUndoClosed] = useState(() =>
+        sessionStorage.getItem('teme:undo-closed'),
+    );
     const [dateOpen, setDateOpen] = useState(false);
     const searchRef = useRef<HTMLInputElement>(null);
 
@@ -1031,10 +1075,15 @@ export default function ContentIndex(page: ContentIndexPage) {
         );
     // Select all matching sends the list's filters, never its rows; the
     // server pages through the matches as a job (I-143).
-    const startMatching = (action: MatchingAction) =>
+    const startMatching = (
+        action: MatchingAction | 'edit',
+        changes?: BulkChanges,
+    ) =>
         router.post(
             BulkMatchingController.url({ type: page.type }),
-            { action, filters: page.filters },
+            changes === undefined
+                ? { action, filters: page.filters }
+                : { action, filters: page.filters, changes },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -1048,6 +1097,7 @@ export default function ContentIndex(page: ContentIndexPage) {
                 onSuccess: () => {
                     setSelected([]);
                     setAllMatching(false);
+                    setBulkEditing(false);
                 },
                 onError: (errors) =>
                     setBulkError(
@@ -1055,6 +1105,26 @@ export default function ContentIndex(page: ContentIndexPage) {
                     ),
             },
         );
+    // The run that moved every match to the trash, undone as another (issue 1376).
+    const undoRun = (undoes: string) =>
+        router.post(
+            BulkMatchingController.url({ type: page.type }),
+            { action: 'restore', undoes },
+            {
+                preserveScroll: true,
+                onStart: () => setBulkBusy(true),
+                onFinish: () => setBulkBusy(false),
+                onError: (errors) =>
+                    showToast({
+                        type: 'error',
+                        message: errors.action ?? __('Something went wrong.'),
+                    }),
+            },
+        );
+    const closeUndo = (run: string) => {
+        sessionStorage.setItem('teme:undo-closed', run);
+        setUndoClosed(run);
+    };
     const scopeCount =
         page.tabs.find((tab) => tab.key === activeTab)?.count ??
         page.tabs[0]?.count ??
@@ -1168,6 +1238,28 @@ export default function ContentIndex(page: ContentIndexPage) {
         (['month', 'from', 'to'].some((key) => page.filters[key] !== undefined)
             ? 1
             : 0);
+    // The name offered when these filters are saved: what they are, in their own words.
+    const viewName = [
+        ...page.typeTaxonomies.map(
+            (taxonomy) =>
+                page.chosenTerms[taxonomy.key] ??
+                treeOptions[taxonomy.key]?.find(
+                    (option) => option.value === page.filters[taxonomy.key],
+                )?.label,
+        ),
+        page.authors.find(
+            (author) => String(author.value) === page.filters.author,
+        )?.label,
+        ...page.listFilters.map(
+            (filter) =>
+                filter.options.find(
+                    (option) => option.value === page.filters[filter.key],
+                )?.label,
+        ),
+        page.filters.search,
+    ]
+        .filter((word) => word !== undefined && word !== '')
+        .join(', ');
     const clearHref = contentIndex(
         { type: page.type },
         {
@@ -1335,6 +1427,15 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Parent'),
                       label: __('Parent'),
                       width: 146,
+                      fold: {
+                          order: 3,
+                          say: (row: ContentRow) =>
+                              row.parent
+                                  ? __('under :title', {
+                                        title: shownTitle(row.parent.title),
+                                    })
+                                  : null,
+                      },
                       cell: (row: ContentRow) =>
                           row.parent ? (
                               <span className="block truncate">
@@ -1357,6 +1458,7 @@ export default function ContentIndex(page: ContentIndexPage) {
             header: __('Author'),
             label: __('Author'),
             width: WIDTHS.author,
+            fold: { order: 1, say: (row) => row.authorName ?? null },
             sort: authorSortable ? sortBy('author') : undefined,
             cell: (row) => (
                 <span className="block truncate">{row.authorName ?? '—'}</span>
@@ -1369,6 +1471,13 @@ export default function ContentIndex(page: ContentIndexPage) {
                 header: taxonomy.plural,
                 label: taxonomy.plural,
                 width: taxonomy.hierarchical ? 146 : 168,
+                fold: {
+                    order: taxonomy.hierarchical ? 9 : 8,
+                    say: (row) =>
+                        (row.terms[taxonomy.key] ?? [])
+                            .map((term) => term.name)
+                            .join(', '),
+                },
                 cell: (row) => (
                     <TermChips
                         terms={row.terms[taxonomy.key] ?? []}
@@ -1390,6 +1499,22 @@ export default function ContentIndex(page: ContentIndexPage) {
                 header: field.label,
                 label: field.label,
                 width: field.kind === 'number' ? 110 : 146,
+                fold: {
+                    order: 6,
+                    say: (row) => {
+                        const value = row.fields?.[field.key];
+
+                        return value === undefined
+                            ? null
+                            : __(':label: :value', {
+                                  label: field.label,
+                                  value:
+                                      field.kind === 'datetime'
+                                          ? formatDate(value)
+                                          : value,
+                              });
+                    },
+                },
                 className:
                     field.kind === 'number'
                         ? 'text-end tabular-nums'
@@ -1417,6 +1542,10 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Template'),
                       label: __('Template'),
                       width: 116,
+                      fold: {
+                          order: 4,
+                          say: (row: ContentRow) => row.template ?? null,
+                      },
                       cell: (row: ContentRow) => (
                           <span className="block truncate">
                               {row.template ?? __('Default')}
@@ -1433,6 +1562,19 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Comments'),
                       label: __('Comments'),
                       width: WIDTHS.comments,
+                      fold: {
+                          order: 6,
+                          say: (row: ContentRow) =>
+                              row.comments === null
+                                  ? null
+                                  : __n(
+                                        ':count comment|:count comments',
+                                        row.comments.approved,
+                                        {
+                                            count: row.comments.approved.toLocaleString(),
+                                        },
+                                    ),
+                      },
                       className: 'text-end tabular-nums',
                       cell: (row: ContentRow) => (
                           <CommentsCell itemId={row.id} counts={row.comments} />
@@ -1448,6 +1590,8 @@ export default function ContentIndex(page: ContentIndexPage) {
                       header: __('Languages'),
                       label: __('Languages'),
                       width: 168,
+                      // The marks are under the title already.
+                      fold: { order: 3, say: () => null },
                       cell: (row: ContentRow) => (
                           <LanguageMarks
                               languages={siteLanguages}
@@ -1473,6 +1617,21 @@ export default function ContentIndex(page: ContentIndexPage) {
                               ? __('Views, 7 days')
                               : __('Views, 30 days'),
                       width: WIDTHS.views,
+                      fold: {
+                          order: 7,
+                          say: (row) =>
+                              page.figures[span][row.id] === undefined
+                                  ? null
+                                  : __n(
+                                        ':count view|:count views',
+                                        page.figures[span][row.id],
+                                        {
+                                            count: page.figures[span][
+                                                row.id
+                                            ].toLocaleString(),
+                                        },
+                                    ),
+                      },
                       className: 'text-end tabular-nums',
                       sort: sortBy(span === 'week' ? 'views' : 'views-30'),
                       cell: (row) =>
@@ -1488,6 +1647,7 @@ export default function ContentIndex(page: ContentIndexPage) {
             header: __('Date'),
             label: __('Date'),
             width: WIDTHS.date,
+            fold: { order: 2, say: (row) => dateWords(row, page) },
             sort: sortBy(dateSort),
             cell: (row) => <DateCell row={row} page={page} />,
         },
@@ -1506,6 +1666,14 @@ export default function ContentIndex(page: ContentIndexPage) {
                 label: column.label,
                 plugin: column.plugin,
                 width: column.width,
+                fold: {
+                    order: 5,
+                    say: (row) =>
+                        pluginWords(
+                            column.label,
+                            page.pluginCells[column.key]?.[row.id],
+                        ),
+                },
                 className:
                     column.kind === 'number'
                         ? 'text-end tabular-nums'
@@ -1671,6 +1839,20 @@ export default function ContentIndex(page: ContentIndexPage) {
                     ))}
                 </Notice>
             )}
+
+            <SavedViews
+                list={typeKey}
+                views={preferences[`lists.${typeKey}.saved_views`] ?? []}
+                filters={page.filters}
+                narrowed={page.filtered}
+                suggestion={viewName}
+                href={(filters) =>
+                    contentIndex(
+                        { type: page.type },
+                        { query: { tab: 'all', ...filters } },
+                    ).url
+                }
+            />
 
             <FilterRow
                 active={activeFilters}
@@ -1967,7 +2149,6 @@ export default function ContentIndex(page: ContentIndexPage) {
                                         .filter((column) => isShown(column.id))
                                         .map((column) => column.id)}
                                     thumbnails={thumbnails}
-                                    perPage={perPage}
                                     hint={
                                         page.figures.collecting
                                             ? undefined
@@ -2015,6 +2196,42 @@ export default function ContentIndex(page: ContentIndexPage) {
                         <X aria-hidden="true" />
                     </Button>
                 </div>
+            )}
+
+            {page.undoable !== null && page.undoable.id !== undoClosed && (
+                <Notice tone="info" role="status">
+                    <div
+                        data-test="undo-run"
+                        className="flex flex-wrap items-center gap-2"
+                    >
+                        <p>
+                            {__(':count :noun moved to the trash.', {
+                                count: page.undoable.count.toLocaleString(),
+                                noun:
+                                    page.undoable.count === 1
+                                        ? singular
+                                        : plural,
+                            })}
+                        </p>
+                        <Button
+                            type="button"
+                            variant="neutral"
+                            size="sm"
+                            disabled={bulkBusy}
+                            onClick={() => undoRun(page.undoable?.id ?? '')}
+                        >
+                            {__('Undo')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => closeUndo(page.undoable?.id ?? '')}
+                        >
+                            {__('Close')}
+                        </Button>
+                    </div>
+                </Notice>
             )}
 
             {editReport && (
@@ -2091,13 +2308,13 @@ export default function ContentIndex(page: ContentIndexPage) {
             {selected.length > 0 && (
                 <BulkBar
                     count={
-                        allMatching && !page.filtered
-                            ? scopeCount
+                        allMatching
+                            ? (matchingCount(page) ?? selected.length)
                             : selected.length
                     }
                     noun={{ one: singular, many: plural }}
                     selectedLabel={
-                        allMatching && page.filtered
+                        allMatching && matchingCount(page) === null
                             ? __('All matching :plural selected', { plural })
                             : undefined
                     }
@@ -2140,17 +2357,25 @@ export default function ContentIndex(page: ContentIndexPage) {
                         </>
                     ) : (
                         <>
-                            {!allMatching && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="neutral"
-                                    className="bg-surface"
-                                    onClick={() => setBulkEditing(true)}
-                                >
-                                    {__('Edit…')}
-                                </Button>
-                            )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="neutral"
+                                className="bg-surface"
+                                disabled={bulkBusy}
+                                onClick={() => {
+                                    setBulkError(null);
+                                    setBulkEditing(true);
+                                }}
+                            >
+                                {allMatching && matchingCount(page) !== null
+                                    ? __('Edit all :count…', {
+                                          count: (
+                                              matchingCount(page) ?? 0
+                                          ).toLocaleString(),
+                                      })
+                                    : __('Edit…')}
+                            </Button>
                             <Button
                                 type="button"
                                 size="sm"
@@ -2266,6 +2491,17 @@ export default function ContentIndex(page: ContentIndexPage) {
                     page={page}
                     rows={page.rows.filter((row) => selected.includes(row.id))}
                     onClose={() => setBulkEditing(false)}
+                    matching={
+                        allMatching
+                            ? {
+                                  count: matchingCount(page),
+                                  processing: bulkBusy,
+                                  error: bulkError,
+                                  onApply: (changes) =>
+                                      startMatching('edit', changes),
+                              }
+                            : undefined
+                    }
                     onFinished={(report) => {
                         setBulkEditing(false);
                         setSelected([]);

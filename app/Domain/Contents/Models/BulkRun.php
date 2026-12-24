@@ -26,6 +26,8 @@ use stdClass;
  * @property string $content_type
  * @property string $action
  * @property array<string, string> $filters
+ * @property array{add_terms: list<string>, remove_terms: list<string>, author_id: int|null, status: string, discussion: string}|null $changes
+ * @property string|null $undoes
  * @property string|null $after
  * @property int $done
  * @property array<string, int> $skipped
@@ -46,6 +48,7 @@ final class BulkRun extends Model
         return [
             'user_id' => 'integer',
             'done' => 'integer',
+            'changes' => 'array',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
