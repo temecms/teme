@@ -6,6 +6,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { __ } from '@/lib/i18n';
 import type { PluginSearchField, PluginSearchTab } from '@/types/editor';
+import { OwnFieldControl } from '@/components/editor/spots/own-field-control';
 import { BoxRow } from './box-row';
 
 type Values = Record<string, unknown>;
@@ -153,7 +154,9 @@ export function PluginTab({
                             </>
                         }
                     >
-                        <PluginFieldControl
+                        <OwnFieldControl
+                            code={tab.code}
+                            plugin={tab.plugin}
                             id={id}
                             hint={hint}
                             field={field}

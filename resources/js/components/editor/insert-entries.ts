@@ -15,7 +15,11 @@ const REGION = 'region';
 const PLUGIN_GROUP = 'From plugins';
 
 /** Inserts a new card of this kind, with a fresh ID and the manifest's defaults, and selects it. */
-export function insertCard(editor: Editor, card: CardManifestEntry): void {
+export function insertCard(
+    editor: Editor,
+    card: CardManifestEntry,
+    given: Record<string, unknown> = {},
+): void {
     const attrs = Object.fromEntries(
         card.attributes.map((attribute) => [
             attribute.name,
@@ -28,7 +32,7 @@ export function insertCard(editor: Editor, card: CardManifestEntry): void {
     editor
         .chain()
         .focus()
-        .insertContent({ type: card.name, attrs: { ...attrs, id } })
+        .insertContent({ type: card.name, attrs: { ...attrs, ...given, id } })
         .run();
 
     // The new card is selected, so the person is in it, not on the line after.

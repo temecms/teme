@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Operations;
 
 use App\Domain\Plugins\Operations\Input\RunPluginPageActionInput;
+use App\Domain\Plugins\Pages\PageItem;
 use App\Domain\Plugins\Pages\PluginPages;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Actors;
@@ -49,6 +50,10 @@ final class RunPluginPageAction extends BaseOperation
         if ($person === null || $declared === null || ! $person->can($declared['permission'])) {
             throw new AuthorizationException(__('Not permitted.'));
         }
+
+        if ($input->itemId !== null && ! PageItem::open($input->itemId, $person)) {
+            throw new AuthorizationException(__('Not permitted.'));
+        }
     }
 
     protected function validate(OperationInput $input): void
@@ -76,7 +81,7 @@ final class RunPluginPageAction extends BaseOperation
             return ActionAnswer::refused(__('This action couldn’t run. Try again.'));
         }
 
-        $request = new PageRequest(personId: $input->actorId, locale: app()->getLocale());
+        $request = new PageRequest(personId: $input->actorId, locale: app()->getLocale(), query: $input->itemId === null ? [] : ['item' => $input->itemId]);
 
         try {
             return $plugin->pageAct($input->page, $input->action, $input->input, $request);

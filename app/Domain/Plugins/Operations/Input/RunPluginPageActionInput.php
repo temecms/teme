@@ -26,6 +26,8 @@ final readonly class RunPluginPageActionInput implements OperationInput
         public string $action,
         public array $input,
         public string $actorId,
+        /** The item open in the editor, when the page fills a spot there. */
+        public ?string $itemId = null,
     ) {}
 
     public function actorId(): string
