@@ -15,17 +15,27 @@ declare(strict_types=1);
 
 namespace Teme\Testing;
 
+use App\Domain\Comments\Models\Comment;
+use App\Domain\Comments\Operations\Input\ModerateCommentInput;
+use App\Domain\Comments\Operations\ModerateComment;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Operations\CreateDraft;
+use App\Domain\Contents\Operations\DeleteContentPermanently;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
 use App\Domain\Contents\Operations\Input\CreateDraftInput;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
+use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
 use App\Domain\Contents\Operations\PublishRevision;
+use App\Domain\Contents\Operations\RestoreContent;
+use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Contents\Operations\TrashContent;
 use App\Domain\Contents\Operations\UnpublishContent;
 use App\Domain\Demo\SiteBuilder;
 use App\Domain\Design\ThemeSettings;
 use App\Domain\Hooks\Payloads;
+use App\Domain\Media\Models\Media;
+use App\Domain\Media\Operations\Input\UploadMediaInput;
+use App\Domain\Media\Operations\UploadMedia;
 use App\Domain\Plugins\Doors\HostResolver;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginRegistry;
@@ -45,6 +55,7 @@ use App\Domain\Users\Roles;
 use App\Domain\Users\SetupCode;
 use Closure;
 use Database\Seeders\RoleSeeder;
+use DateTimeInterface;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Request;
@@ -54,6 +65,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
 use ReflectionClass;
 use Teme\Contracts\Content\ItemRef;
+use Teme\Contracts\Media\MediaRef;
 
 trait InteractsWithTeme
 {
@@ -375,6 +387,113 @@ trait InteractsWithTeme
         (new Acting)->as($by, fn (): mixed => app(TrashContent::class)->execute(new ContentActionInput($item->id, (string) $by->id)), 'Trashing "'.$item->title.'"');
 
         return Payloads::item(Content::withTrashed()->findOrFail($item->id));
+    }
+
+    /**
+     * Returns the item taken out of the trash through RestoreContent, as it was before.
+     *
+     * @since 2.12.0
+     */
+    public function restore(ItemRef $item, ?Person $by = null): ItemRef
+    {
+        $by ??= $this->temeEditor();
+
+        (new Acting)->as($by, fn (): mixed => app(RestoreContent::class)->execute(new ContentActionInput($item->id, (string) $by->id)), 'Restoring "'.$item->title.'"');
+
+        return Payloads::item(Content::query()->findOrFail($item->id));
+    }
+
+    /**
+     * Deletes the item for good through DeleteContentPermanently, moving it to the trash first when it isn't there.
+     *
+     * @since 2.12.0
+     */
+    public function deleteForGood(ItemRef $item, ?Person $by = null): void
+    {
+        $by ??= $this->temeEditor();
+
+        if (Content::query()->whereKey($item->id)->exists()) {
+            $this->trash($item, $by);
+        }
+
+        (new Acting)->as($by, fn (): mixed => app(DeleteContentPermanently::class)->execute(new ContentActionInput($item->id, (string) $by->id)), 'Deleting "'.$item->title.'"');
+    }
+
+    /**
+     * Returns the item with its latest draft set to go live at this time, through SchedulePublication.
+     *
+     * @since 2.12.0
+     */
+    public function schedule(ItemRef $item, DateTimeInterface $at, ?Person $by = null): ItemRef
+    {
+        $by ??= $this->temeEditor();
+        $content = Content::query()->findOrFail($item->id);
+        $action = $content->status === 'published' ? 'update' : 'publish';
+
+        (new Acting)->as($by, fn (): mixed => app(SchedulePublication::class)->execute(
+            new SchedulePublicationInput($content->id, (string) $content->working_revision_id, $action, $at->format(DateTimeInterface::ATOM), (string) $by->id),
+        ), 'Scheduling "'.$item->title.'"');
+
+        return Payloads::item($content->refresh());
+    }
+
+    /**
+     * Returns a file added to the library through UploadMedia: the one at $path, or a small picture the kit draws.
+     *
+     * @since 2.12.0
+     */
+    public function upload(string $filename = 'Picture.png', ?string $path = null, ?Person $by = null): MediaRef
+    {
+        $by ??= $this->temeEditor();
+        $drawn = null;
+
+        if ($path === null) {
+            // A colour of its own, so a second picture is never refused as the first one again.
+            $image = imagecreatetruecolor(64, 48);
+            imagefill($image, 0, 0, (int) imagecolorallocate($image, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+            imagesetpixel($image, random_int(0, 63), random_int(0, 47), (int) imagecolorallocate($image, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+            $drawn = (string) tempnam(sys_get_temp_dir(), 'teme-kit');
+            imagepng($image, $drawn);
+        }
+
+        try {
+            /** @var Media $media */
+            $media = (new Acting)->as($by, fn (): mixed => app(UploadMedia::class)->execute(new UploadMediaInput($path ?? $drawn, $filename, (string) $by->id)), 'Uploading "'.$filename.'"');
+        } finally {
+            if ($drawn !== null) {
+                unlink($drawn);
+            }
+        }
+
+        return Payloads::media($media);
+    }
+
+    /**
+     * Leaves a visitor's comment on the item, approved by an administrator, and returns its ID: CommentStatusChanged
+     * is sent as it arrives and again when it is approved, unless it is approved at once.
+     *
+     * @since 2.12.0
+     */
+    public function comment(ItemRef $item, string $text = 'A comment.', ?string $name = null): string
+    {
+        $by = $this->person('administrator');
+
+        /** @var Comment $comment */
+        $comment = (new Acting)->as($by, fn (): mixed => (new SiteBuilder((string) $by->id))->comment(Content::query()->findOrFail($item->id), $text, $name), 'Commenting on "'.$item->title.'"');
+
+        return (string) $comment->id;
+    }
+
+    /**
+     * Moves a comment to `approved`, `pending`, `spam` or `trash`, through ModerateComment.
+     *
+     * @since 2.12.0
+     */
+    public function moderate(string $commentId, string $to, ?Person $by = null): void
+    {
+        $by ??= $this->temeEditor();
+
+        (new Acting)->as($by, fn (): mixed => app(ModerateComment::class)->execute(new ModerateCommentInput($commentId, $to, (string) $by->id)), 'Moderating a comment');
     }
 
     /**

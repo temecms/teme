@@ -131,6 +131,20 @@ An item is about to be saved as a new draft or a saved draft. It is asked before
 | `document` | the document as it would be saved, as Tiptap JSON, to read only |
 | `values` | the title and fields before any listener changed them |
 
+## BeforeTrash
+
+An item is about to be moved to the trash: a listener that answers with a Veto stops it, and its reason is shown to the person. When several items are trashed at once, each is asked for, and a refused one is skipped. A listener that fails, or takes too long, lets it through and is recorded as a fault. Needs content.read.
+
+- **Class:** `Teme\Contracts\Content\BeforeTrash`
+- **Verb:** Gate
+- **Capability:** `content.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `item` | the item, as it is now |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
 ## ContentDeleted
 
 An item was deleted for good, from the trash. Only its ID, type and title are left to tell of it. Sent after the change is saved, never during an import run.
@@ -393,6 +407,25 @@ Another plugin announced one of the notification hooks it declares under `contri
 | `hook` | the hook's short name, as the plugin declares it |
 | `payload` |  |
 
+## BeforeUpload
+
+A file is about to be added to the media library, after Teme has checked what it is: a listener that answers with a Veto stops it, and its reason is shown to the person. Asked for an upload and for a file a plugin or an address brings in, never during an import run. A listener that fails, or takes too long, lets it through and is recorded as a fault. Needs media.read.
+
+- **Class:** `Teme\Contracts\Media\BeforeUpload`
+- **Verb:** Gate
+- **Capability:** `media.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `filename` | the name it was sent with |
+| `kind` | what kind of file it is: image, video, audio or document |
+| `mimeType` | its MIME type, read from the file and not from its name |
+| `sizeBytes` | its size in bytes |
+| `width` | its width in pixels, or null when it has none |
+| `height` | its height in pixels, or null when it has none |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
 ## MediaDeleted
 
 A file was deleted for good, after it had been in the trash. Its payload is the file as it was before its row went. Sent after the change is saved. An import run does not send it yet.
@@ -464,6 +497,83 @@ A file's details were changed: its title, alt text, caption, credit, licence or 
 | `media` | the media item, as it is after the change |
 | `actorId` | the account ID of the person who changed it, or null when no signed-in person did |
 
+## NewMediaDetails
+
+Asked as a file is added to the media library, with the words kept with it: a listener returns the MediaDetails to keep, such as a title made from the file's name or a credit every picture carries. People can change them afterwards. A listener that fails, or takes too long, is recorded and skipped. Needs media.write.
+
+- **Class:** `Teme\Contracts\Media\NewMediaDetails`
+- **Verb:** Transform
+- **Capability:** `media.write`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `filename` | the name it was sent with |
+| `kind` | what kind of file it is: image, video, audio or document |
+| `details` | the words as Teme would keep them: a title from the file's name, and nothing else |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
+## MenuChanged
+
+A menu's items were saved, or the menu was deleted. Sent after the change is saved. Needs content.read.
+
+- **Class:** `Teme\Contracts\Menus\MenuChanged`
+- **Verb:** Notification
+- **Capability:** `content.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `menu` | the menu's handle, which doesn't change when it is renamed |
+| `name` | the menu's name in the admin |
+| `deleted` | true when the menu was deleted |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
+## MenuItems
+
+Asked when a page draws a menu, with its items: a listener returns the items to draw, so it may add, change, move or leave out any. The page is kept in the page cache, so every reader gets the same menu: never decide by who is reading. At most three levels and 200 items; an item outside the rules of MenuItem is left out. Needs pages.insert.
+
+- **Class:** `Teme\Contracts\Menus\MenuItems`
+- **Verb:** Transform
+- **Capability:** `pages.insert`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `menu` | the menu's handle |
+| `items` | the menu's items, as its editor arranged them |
+
+## PersonChanged
+
+What the site shows of a person changed: their name, biography or public profile. Carries their account ID and the name now shown, never an email or a role. Sent after the change is saved. Needs people.read.
+
+- **Class:** `Teme\Contracts\People\PersonChanged`
+- **Verb:** Notification
+- **Capability:** `people.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `personId` | the person's account ID |
+| `name` | the name the site shows for them |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
+## PersonDeleted
+
+A person's account was deleted, and their work given to someone else when it was. Remove what your plugin keeps about them. Sent after the change is saved. Needs people.read.
+
+- **Class:** `Teme\Contracts\People\PersonDeleted`
+- **Verb:** Notification
+- **Capability:** `people.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `personId` | the account ID they had |
+| `name` | the name the site showed for them |
+| `reassignedTo` | the account ID of the person who has their work now, or null when it was given to nobody |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
 ## PersonInvited
 
 Someone was invited to the site: a new account waits for them to choose a password. Carries their account ID and display name only, never a role or email. Sent after the invitation is saved. Needs people.read.
@@ -493,6 +603,21 @@ An invited person joined the site by choosing their password. Carries their acco
 | `personId` | the person's account ID |
 | `name` | the name the site shows for them |
 
+## PersonRoleChanged
+
+What a person may do on the site changed. It never says from or to which role: ask what they may do when you need it. Sent after the change is saved. Needs people.read.
+
+- **Class:** `Teme\Contracts\People\PersonRoleChanged`
+- **Verb:** Notification
+- **Capability:** `people.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `personId` | the person's account ID |
+| `name` | the name the site shows for them |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
 ## PersonSignedIn
 
 A person signed in, with a password or by a browser that stayed signed in. Carries their account ID and the IP address they came from, never their email, role or password. Sent after the answer to them is sent, and never holds sign-in up. Needs people.signins.
@@ -520,6 +645,22 @@ A person signed out. Carries their account ID only. Sent after the answer to the
 |---|---|
 | `personId` | the person's account ID |
 
+## PersonSuspended
+
+A person was suspended, or let back in. A suspended person can't sign in, and what they wrote stays as it is. Sent after the change is saved. Needs people.read.
+
+- **Class:** `Teme\Contracts\People\PersonSuspended`
+- **Verb:** Notification
+- **Capability:** `people.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `personId` | the person's account ID |
+| `name` | the name the site shows for them |
+| `suspended` | true when they were suspended, false when they were let back in |
+| `actorId` | the account ID of the person who did it, or null when no signed-in person did |
+
 ## SignInFailed
 
 A sign-in failed. Carries the IP address it came from and why it failed, never the email or the password that was typed. Sent after the answer is sent, and never holds sign-in up. Needs people.signins.
@@ -542,6 +683,35 @@ Gathers the plugins' holders of personal data, asked at each step of a privacy r
 - **Verb:** Collect
 - **Capability:** none
 - **Since:** 0.5.0
+
+## SearchOrder
+
+Asked with one page of a search's results, by the items' IDs: a listener returns the IDs in the order to show, and may leave some out. An ID that wasn't among them is ignored, so a listener can't show an item the search didn't find. Needs search.read.
+
+- **Class:** `Teme\Contracts\Search\SearchOrder`
+- **Verb:** Transform
+- **Capability:** `search.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `words` | the words that were searched for |
+| `page` | which page of the results it is, from 1 |
+| `ids` | the items found, best first |
+
+## SearchWords
+
+Asked when a reader searches the site, with the words they typed: a listener returns the words to search for, such as a corrected spelling. The page still shows what the reader typed. At most 200 characters are searched. Needs search.read.
+
+- **Class:** `Teme\Contracts\Search\SearchWords`
+- **Verb:** Transform
+- **Capability:** `search.read`
+- **Since:** 1.34.0
+
+| Parameter | Description |
+|---|---|
+| `words` | the words as typed |
+| `language` | the language searched, or null for the site's default |
 
 ## SettingsChanged
 

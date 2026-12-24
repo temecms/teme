@@ -29,6 +29,7 @@ use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
 use Teme\Contracts\Operations\RequiresElevation;
+use Teme\Contracts\People\PersonChanged;
 
 final class UpdateProfile extends BaseOperation implements RequiresElevation
 {
@@ -113,6 +114,11 @@ final class UpdateProfile extends BaseOperation implements RequiresElevation
 
         if ($shownChanged) {
             $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::PERSON, (string) $user->id, Footprints::person($user)));
+
+            $personId = (string) $user->id;
+            $name = (string) $user->name;
+            $actorId = $input->actorId();
+            $this->notifyAfterCommit(PersonChanged::class, fn (): PersonChanged => new PersonChanged($personId, $name, $actorId));
         }
 
         return null;

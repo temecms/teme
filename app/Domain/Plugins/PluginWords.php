@@ -46,6 +46,17 @@ final readonly class PluginWords
         'SettingsChanged' => 'a setting changed',
         'CardsSaved' => 'its own cards placed, changed or removed',
         'ArticleLinks' => 'an article’s links drawn',
+        'PersonChanged' => 'a person’s name or public profile changed',
+        'PersonRoleChanged' => 'what a person may do changed',
+        'PersonSuspended' => 'a person suspended or let back in',
+        'PersonDeleted' => 'a person’s account deleted',
+        'MenuChanged' => 'a menu saved or deleted',
+        'MenuItems' => 'a menu drawn, whose links it may change',
+        'BeforeTrash' => 'an item about to go to the trash, which it may stop',
+        'BeforeUpload' => 'a file about to be uploaded, which it may stop',
+        'NewMediaDetails' => 'a file uploaded, whose title and credit it may fill in',
+        'SearchWords' => 'a reader’s search, whose words it may change',
+        'SearchOrder' => 'a search’s results, whose order it may change',
     ];
 
     /**

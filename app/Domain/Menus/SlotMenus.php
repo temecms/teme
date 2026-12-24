@@ -32,6 +32,7 @@ final class SlotMenus
     public function __construct(
         private readonly ActiveTheme $active,
         private readonly ThemeSlotSettings $settings,
+        private readonly PluginMenuItems $plugins,
     ) {}
 
     /**
@@ -89,7 +90,7 @@ final class SlotMenus
             // A menu shown in two slots is built once.
             $slots[$slot] = [
                 'label' => $label,
-                'tree' => $menu === null ? null : ($trees[$menu->id] ??= NavigationTree::for($menu, $this->path)),
+                'tree' => $menu === null ? null : ($trees[$menu->id] ??= $this->plugins->for((string) $menu->handle, NavigationTree::for($menu, $this->path), $this->path)),
             ];
         }
 

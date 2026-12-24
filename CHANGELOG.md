@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.12.0] — 2026-12-24
+
+Plugins can step in at more moments, and hear about more of them. Plugin kit 1.34.0.
+
+### Added
+
+- **A plugin can stop an item going to the trash,** and say why (#1362).
+- **A plugin can refuse an upload** by what the file is, such as a picture that is too small, and fill in a new file's title, alt text, caption and credit (#1362).
+- **A plugin can change a menu's links as a page is drawn,** held to a menu's own rules (#1362).
+- **A plugin can change a reader's search words and the order of the results** without bringing a search engine of its own (#1362).
+- **A plugin hears when a person's profile or role changes, when they are suspended or deleted, and when a menu is saved or deleted** (#1362).
+- **The plugin testing kit schedules, restores and deletes items, uploads files, and leaves and moderates comments,** so a test can check how a plugin reacts (#480).
+
 ## [2.11.0] — 2026-12-24
 
 Plugins can draw their own parts on more of Teme's screens. Plugin kit 1.33.0.

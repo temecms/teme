@@ -28,7 +28,9 @@ use App\Domain\Contents\Models\ScheduledPublication;
 use App\Domain\Contents\Operations\Concerns\FollowsTree;
 use App\Domain\Contents\Operations\Concerns\PurgesTranslations;
 use App\Domain\Contents\Operations\Input\ContentActionInput;
+use App\Domain\Contents\PluginWrites;
 use App\Domain\Contents\SearchText;
+use App\Domain\Hooks\AskPlugins;
 use App\Domain\Hooks\Payloads;
 use App\Domain\Media\MediaProjection;
 use App\Domain\Support\Operations\BaseOperation;
@@ -36,7 +38,9 @@ use App\Domain\Taxonomy\TermProjection;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cache\CacheKeysFor;
+use Teme\Contracts\Content\BeforeTrash;
 use Teme\Contracts\Content\ContentReviewChanged;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Operations\OperationInput;
@@ -64,6 +68,19 @@ final class TrashContent extends BaseOperation
         /** @var ContentActionInput $input */
         // The home page and the posts page stay until another is chosen (#36).
         SitePages::refuseTakingOff($input->contentId);
+
+        $plugins = app(AskPlugins::class);
+
+        if (! $plugins->wants(BeforeTrash::class) || app(PluginWrites::class)->active()) {
+            return;
+        }
+
+        $content = Content::query()->find($input->contentId);
+        $reason = $content === null ? null : $plugins->refusal(new BeforeTrash(Payloads::item($content), $input->actorId()));
+
+        if ($reason !== null) {
+            throw ValidationException::withMessages(['content' => $reason]);
+        }
     }
 
     protected function perform(OperationInput $input): null

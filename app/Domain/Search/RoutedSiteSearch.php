@@ -18,6 +18,7 @@ namespace App\Domain\Search;
 
 use App\Domain\Cache\PageTags;
 use App\Domain\Cache\RenderRecord;
+use App\Domain\Hooks\AskPlugins;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Plugins\Seo\SeoPlugin;
 use App\Domain\Plugins\Seo\SeoPlugins;
@@ -28,7 +29,9 @@ use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Search\HasSearchEngine;
 use Teme\Contracts\Search\SearchHit;
 use Teme\Contracts\Search\SearchHits;
+use Teme\Contracts\Search\SearchOrder;
 use Teme\Contracts\Search\SearchRequest;
+use Teme\Contracts\Search\SearchWords;
 use Teme\Contracts\Search\SiteSearch;
 use Throwable;
 
@@ -40,13 +43,62 @@ final readonly class RoutedSiteSearch implements SiteSearch
     /** The time an engine has to answer one search, in milliseconds. */
     public const int CALL_BUDGET_MS = 300;
 
+    /** The most characters of a plugin's words that are searched for. */
+    private const int MOST_WORDS = 200;
+
     public function __construct(
         private PostgresSiteSearch $core,
         private SlotProviders $providers,
         private SeoPlugins $plugins,
+        private AskPlugins $asked,
     ) {}
 
+    /**
+     * The search with plugins' say in it (issue 1362): the words searched for, then the order one page of results shows in.
+     */
     public function search(SearchRequest $request): SearchHits
+    {
+        // Tagged before any plugin is asked: one enabled or disabled later purges the page too.
+        app(RenderRecord::class)->tag(PageTags::INSERTIONS);
+
+        if (trim($request->query) === '') {
+            return $this->answered($request);
+        }
+
+        if ($this->asked->wants(SearchWords::class)) {
+            $words = trim(mb_substr((string) $this->asked->changed(new SearchWords($request->query, $request->language)), 0, self::MOST_WORDS));
+            $request = $words === '' ? $request : new SearchRequest($words, $request->page, $request->perPage, $request->types, $request->language, $request->counts);
+        }
+
+        $hits = $this->answered($request);
+
+        return $hits->hits === [] || ! $this->asked->wants(SearchOrder::class) ? $hits : $this->ordered($hits, $request);
+    }
+
+    /**
+     * One page of hits in the order plugins gave; an ID the search didn't find, or given twice, is passed over.
+     */
+    private function ordered(SearchHits $hits, SearchRequest $request): SearchHits
+    {
+        $found = [];
+
+        foreach ($hits->hits as $hit) {
+            $found[$hit->contentId] = $hit;
+        }
+
+        $given = $this->asked->changed(new SearchOrder($request->query, $request->page, array_map(strval(...), array_keys($found))));
+        $kept = [];
+
+        foreach (is_array($given) ? $given : [] as $id) {
+            if (is_string($id) && isset($found[$id])) {
+                $kept[$id] = $found[$id];
+            }
+        }
+
+        return new SearchHits(array_values($kept), max(0, $hits->total - (count($found) - count($kept))), $hits->totalCapped, $hits->counts);
+    }
+
+    private function answered(SearchRequest $request): SearchHits
     {
         $engine = $this->engine();
 
