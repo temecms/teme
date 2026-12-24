@@ -20,6 +20,7 @@ use App\Domain\Plugins\Operations\ChooseSlotProvider;
 use App\Domain\Plugins\Operations\Input\ChooseSlotProviderInput;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Slots\PluginSlots;
+use App\Domain\Plugins\Slots\ScreenSlots;
 use App\Domain\Plugins\Slots\SlotProviders;
 use App\Domain\Search\Operations\Input\ReindexSearchEngineInput;
 use App\Domain\Search\Operations\ReindexSearchEngine;
@@ -35,7 +36,7 @@ final class PluginSlotsController extends Controller
     /**
      * Every fillable slot, with the plugins that can fill it and the one chosen now.
      */
-    public function index(SlotProviders $providers, PluginRegistry $registry): Response
+    public function index(SlotProviders $providers, PluginRegistry $registry, ScreenSlots $screens): Response
     {
         $slots = [];
 
@@ -58,7 +59,16 @@ final class PluginSlotsController extends Controller
             ];
         }
 
-        return Inertia::render('plugins/slots', ['slots' => $slots]);
+        return Inertia::render('plugins/slots', [
+            'screens' => array_map(fn (string $screen, string $label): array => [
+                'id' => ScreenSlots::PREFIX.$screen,
+                'label' => $label,
+                'chosen' => $screens->chosenFor($screen),
+                'notice' => $providers->noticeFor(ScreenSlots::PREFIX.$screen),
+                'providers' => array_map(fn (string $name, string $plugin): array => ['name' => $name, 'label' => $plugin], array_keys($screens->offers($screen)), array_values($screens->offers($screen))),
+            ], array_keys($screens->screens()), array_values($screens->screens())),
+            'slots' => $slots,
+        ]);
     }
 
     /**
@@ -112,7 +122,8 @@ final class PluginSlotsController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved.')]);
 
-        return to_route('plugins.slots');
+        // From the screen itself, which is then drawn by whoever was chosen.
+        return $request->boolean('stay') ? back() : to_route('plugins.slots');
     }
 
     /**

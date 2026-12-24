@@ -8,7 +8,7 @@ rests_on: [app/Domain/Plugins/Pages, app/Http/Admin/PluginPageController.php, ap
 
 # A plugin's own admin pages
 
-A page is a screen of the plugin's own, in the admin's frame, in one of the menu sections: Content, Tools or Settings. Declared for a spot of one of Teme's own screens, the same page is drawn there instead: [in the editor](#in-the-editor), or [on Home, above a list, in a file's details or under a Settings page](#on-other-screens). The plugin draws the screen with Teme's components, so it looks like the rest of the admin. A page needs the `admin.code` capability and `"adminApi": 1`.
+A page is a screen of the plugin's own, in the admin's frame, in one of the menu sections: Content, Tools or Settings. Declared for a spot of one of Teme's own screens, the same page is drawn there instead: [in the editor](#in-the-editor), or [on any other screen](#on-other-screens). It can also be [a plugin's own version of a whole screen](#a-screen-of-its-own-in-temes-place). The plugin draws the screen with Teme's components, so it looks like the rest of the admin. A page needs the `admin.code` capability and `"adminApi": 1`.
 
 ## Declaring it
 
@@ -22,15 +22,16 @@ A page is a screen of the plugin's own, in the admin's frame, in one of the menu
 | `id` | The page's id, as its link carries it. Two to forty lower-case letters, digits and hyphens |
 | `label` | The name in the menu and the page's heading |
 | `icon` | A Lucide icon name |
-| `place` | `content`, `tools` or `settings`; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media` or `settings-page` |
+| `place` | `content`, `tools` or `settings`; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media`, `settings-page`, `any-screen` or `screen` |
 | `field` | For `editor-field` only: the key of the field it draws |
-| `on` | For `list`: the lists it shows above, by type key or `media`; every list when absent. For `settings-page`, always: the Settings pages it shows on, by the last word of their address |
+| `on` | For `list`: the lists it shows on, by type key or `media`; every list when absent. Always for `settings-page`: the Settings pages it shows on, by the last word of their address. Always for `any-screen`: the screens it shows on, by their address after `/admin/`. Always for `screen`: the screens it can draw |
+| `at` | Where on the screen it stands. `list`: `top`, the default, or `bottom`. `media` and `settings-page`: `bottom`, the default, or `top`. `any-screen`: `top`, the default, `bottom` or `side` |
 | `size` | For `home` only: `small`, `medium`, `large` or `full`, until the person changes it |
 | `entry` | The built script, a `.js` file inside the package |
 | `style` | Optional. The built stylesheet, a `.css` file inside the package. It is wrapped in the `teme.plugins-admin` layer, below the admin's own styles |
 | `permission` | Optional. The permission a person needs to open the page. Defaults to `plugins.manage`, and for a spot other than `settings-page` to `content.create` |
 
-At most ten pages per plugin. Teme refuses enable when `adminApi` is missing or not `1`, and says so.
+At most fifty pages per plugin. Teme refuses enable when `adminApi` is missing or not `1`, and says so.
 
 ## Its code
 
@@ -95,7 +96,7 @@ Your PHP learns which item is open from `$request->query['item']`, in `pageProps
 
 ## On other screens
 
-Four more spots hold a part of the plugin's own. Teme draws the frame: the page's `label` as its heading and the plugin's name beside it.
+Five more spots hold a part of the plugin's own. Teme draws the frame: the page's `label` as its heading and the plugin's name beside it.
 
 ```json
 "contributes": { "pages": [ { "id": "orphans", "label": "Posts nothing links to", "icon": "link", "place": "list", "on": ["post"], "entry": "dist/orphans.js" } ] }
@@ -104,12 +105,35 @@ Four more spots hold a part of the plugin's own. Teme draws the frame: the page'
 | `place` | Where it shows | What the component is given |
 |---|---|---|
 | `home` | A panel on Home, which each person may move, resize or hide in **Customise** | Nothing |
-| `list` | Above a list of content, or of Media. Each person can fold it, and it stays folded in that browser | `list`: the type's key, or `media` |
-| `media` | In a file's details on the Media screen, under **Used in** | `media`: its `id`, `title`, `filename`, `kind` and `previewUrl` |
-| `settings-page` | Under one of Settings' own pages, for a control that belongs beside Teme's | Nothing |
+| `list` | Above or below a list of content, or of Media. Each person can fold it, and it stays folded in that browser | `list`: the type's key, or `media` |
+| `media` | In a file's details on the Media screen, under **Used in** or above its fields | `media`: its `id`, `title`, `filename`, `kind` and `previewUrl` |
+| `settings-page` | Under or above one of Settings' own pages, for a control that belongs beside Teme's | Nothing |
+| `any-screen` | On any screen of the admin: above it, below it, or beside it | `screen`: its address after `/admin/`, or `home` |
+
+For `any-screen`, name each screen by its address: `"on": ["comments", "tools/redirects"]`, `home` for Home, or `"*"` for every screen. With `"at": "side"` the part stands beside the content on a wide window, and below it on a narrower one. Two screens never show one: **Plugins**, where a plugin that misbehaves is turned off, and the editor, which has [places of its own](#in-the-editor).
 
 In a file's details your PHP reads the open file's ID from `$request->query['media']`; Teme has already checked the file is in the library.
 
-A part under a Settings page isn't part of Teme's form: it saves what is its own, in `pageAct()`, when the person presses its button. To add plain settings, declare them in [`settings`](settings.md) instead, and Teme draws and saves them.
+A part on a Settings page isn't part of Teme's form: it saves what is its own, in `pageAct()`, when the person presses its button. To add plain settings, declare them in [`settings`](settings.md) instead, and Teme draws and saves them.
 
 Several plugins may fill one spot, one above another, so keep a part short: a line and a button, not a screen. A panel of figures, a chart or a table needs no script at all: see [Home panels](home-panels.md).
+
+## A screen of its own, in Teme's place
+
+A page whose `place` is `screen` is the plugin's own version of a whole screen, such as a board in place of the list of posts.
+
+```json
+"contributes": { "pages": [ { "id": "board", "label": "Story board", "icon": "columns-3", "place": "screen", "on": ["post"], "entry": "dist/board.js" } ] }
+```
+
+`on` names the screens it can draw: `home`, `media`, `comments`, or a type's key for its list. The component is given `screen`, the one that is open.
+
+- **Nobody sees it until an administrator chooses it** in **Plugins → Provider choices**, even when it is the only one. The choice is for everyone.
+- Teme writes one line above it that names the plugin and leads back to Teme's own screen, for one look or for good.
+- When the script fails, Teme's own screen shows by itself, with a line that says so.
+- Someone without the page's `permission` sees Teme's own screen.
+- Turning the plugin off clears the choice.
+
+Signing in, Plugins, Settings, People, Backups and Updates are always Teme's, so an administrator can always get back.
+
+Your script draws from `pageProps()` and changes things through `pageAct()`, like any page of yours. Check there what the person may do: `permission` only says who may open it.

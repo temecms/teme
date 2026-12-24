@@ -680,6 +680,21 @@ function DetailBody({
                 )}
             </dl>
 
+            <PluginSpots<MediaPartProps>
+                at="media"
+                position="top"
+                mediaId={item.id}
+                given={{
+                    media: {
+                        id: item.id,
+                        title: item.title,
+                        filename: item.filename,
+                        kind: item.kind,
+                        previewUrl: item.previewUrl,
+                    },
+                }}
+            />
+
             <fieldset disabled={!item.can.edit} className="grid gap-4">
                 <MediaFields
                     item={item}
@@ -719,6 +734,7 @@ function DetailBody({
             {/* Only on the Media screen: the server sends the parts with it. */}
             <PluginSpots<MediaPartProps>
                 at="media"
+                position="bottom"
                 mediaId={item.id}
                 given={{
                     media: {

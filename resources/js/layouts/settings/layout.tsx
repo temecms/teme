@@ -176,11 +176,20 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     </aside>
 
                     <div className="grid min-w-0 content-start gap-6">
+                        <PluginSpots<object>
+                            at="settings-page"
+                            position="top"
+                            given={{}}
+                        />
                         <div ref={main} className="min-w-0">
                             {children}
                         </div>
                         {/* Parts of plugins, each saving what is its own (issue 1362). */}
-                        <PluginSpots<object> at="settings-page" given={{}} />
+                        <PluginSpots<object>
+                            at="settings-page"
+                            position="bottom"
+                            given={{}}
+                        />
                     </div>
                 </div>
             </Page>

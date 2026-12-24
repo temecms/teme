@@ -1,4 +1,8 @@
-import type { PluginSpotEntry } from '@/components/plugins/spot-props';
+import type {
+    PluginPartEntry,
+    PluginScreenEntry,
+    PluginSpotEntry,
+} from '@/components/plugins/spot-props';
 import type { Words } from '@/lib/i18n';
 import type { Auth } from '@/types/auth';
 import type { ContentTypeInfo } from '@/types/content';
@@ -41,7 +45,10 @@ declare module '@inertiajs/core' {
             /** The parts plugins draw on this screen, by spot (issue 1362); a spot with none has no key. */
             pluginSpots?: Partial<
                 Record<'list' | 'media' | 'settings-page', PluginSpotEntry[]>
-            >;
+            > & {
+                screen?: PluginScreenEntry[];
+                'any-screen'?: PluginPartEntry[];
+            };
             /** The admin's words (@/lib/i18n), sent once a visit and remembered after. */
             i18n: Words;
             /** The site's zone, as an IANA name: every date the admin writes is on its clock (@/lib/dates). */

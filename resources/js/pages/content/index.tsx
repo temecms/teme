@@ -1982,7 +1982,11 @@ export default function ContentIndex(page: ContentIndexPage) {
                 }
             />
 
-            <PluginSpots<ListPartProps> at="list" given={{ list: typeKey }} />
+            <PluginSpots<ListPartProps>
+                at="list"
+                position="top"
+                given={{ list: typeKey }}
+            />
 
             {page.pluginColumnProblems.length > 0 && (
                 <p role="status" className="text-small text-ink-2">
@@ -2342,6 +2346,12 @@ export default function ContentIndex(page: ContentIndexPage) {
                         }
                     />
                 }
+            />
+
+            <PluginSpots<ListPartProps>
+                at="list"
+                position="bottom"
+                given={{ list: typeKey }}
             />
 
             <Sheet

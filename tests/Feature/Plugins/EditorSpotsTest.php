@@ -80,5 +80,5 @@ it('refuses a field’s control that names no field of the plugin’s own, and a
 
     expect(app(PluginRegistry::class)->find('tests/drafter')?->problems)
         ->toContain('The page schedule must name the field it draws, one of those in contributes.searchSection.')
-        ->toContain('The page photos must sit in content, tools, settings, editor, editor-field, picker, home, list, media, settings-page.');
+        ->toContain('The page photos must sit in content, tools, settings, editor, editor-field, picker, home, list, media, settings-page, screen, any-screen.');
 });

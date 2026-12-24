@@ -66,6 +66,60 @@
                 "on": [
                     "media"
                 ]
+            },
+            {
+                "id": "board",
+                "label": "Story board",
+                "icon": "plug",
+                "place": "screen",
+                "on": [
+                    "post",
+                    "media"
+                ],
+                "entry": "dist/board.js"
+            },
+            {
+                "id": "broken-screen",
+                "label": "Broken screen",
+                "icon": "plug",
+                "place": "screen",
+                "on": [
+                    "page"
+                ],
+                "entry": "dist/broken.js"
+            },
+            {
+                "id": "beside",
+                "label": "Beside comments",
+                "icon": "plug",
+                "place": "any-screen",
+                "on": [
+                    "comments"
+                ],
+                "at": "side",
+                "entry": "dist/part.js"
+            },
+            {
+                "id": "under",
+                "label": "Under redirects",
+                "icon": "plug",
+                "place": "any-screen",
+                "on": [
+                    "tools/redirects"
+                ],
+                "at": "bottom",
+                "entry": "dist/part.js"
+            },
+            {
+                "id": "below",
+                "label": "Below media",
+                "icon": "plug",
+                "place": "list",
+                "on": [
+                    "media"
+                ],
+                "at": "bottom",
+                "entry": "dist/part.js"
             }
         ]
     }

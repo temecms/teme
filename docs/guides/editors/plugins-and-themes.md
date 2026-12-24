@@ -5,9 +5,11 @@ kind: task
 who: Administrators
 screens:
   - plugins.index
+  - plugins.slots
   - themes.index
 sources:
   - resources/js/pages/plugins/index.tsx
+  - resources/js/pages/plugins/slots.tsx
   - resources/js/pages/themes/index.tsx
   - resources/js/pages/themes/settings.tsx
   - resources/js/pages/dashboard.tsx
@@ -46,12 +48,24 @@ Choose **Details and access** on its row. It lists what you agreed to and when, 
 
 ## To find where a plugin shows
 
-A plugin can add its own pages to the menu, and parts of its own to Teme's screens: on **Home**, above a list, beside an article, in the picture picker, in a file's details and under a Settings page. Each part names its plugin.
+A plugin can add its own pages to the menu, and parts of its own to Teme's screens: on **Home**, around a list, beside an article, in the picture picker, in a file's details, on a Settings page, or above, below or beside any other screen. Each part names its plugin.
 
 - On **Home**, move, resize or hide a plugin's panel with **Customise**.
-- Above a list, fold a part with the arrow at its end. It stays folded in your browser.
+- Everywhere else, fold a part with the arrow at its end. It stays folded in your browser.
 
 When a plugin's part breaks, one line says so and names the plugin. The rest of the page still works, and nothing you wrote is lost.
+
+## To let a plugin draw a whole screen
+
+Some plugins offer their own version of a screen, such as a board in place of the list of posts. Nothing changes until you choose it.
+
+1. Open **Provider choices** from the **Plugins** page.
+2. Under **Screens**, find the screen and choose the plugin.
+3. Read what it changes, then choose **Use it**. Everyone who opens that screen now sees the plugin's version.
+
+To go back, choose **Use Teme's instead** at the top of that screen. **Just this once** is for you, now. **For everyone, from now on** ends the choice, and only someone who manages plugins sees it.
+
+If the plugin's version breaks, Teme's own screen shows by itself. Signing in, Plugins, Settings, People, Backups and Updates are always Teme's.
 
 ## To switch a plugin off, or remove it
 

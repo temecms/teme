@@ -1760,7 +1760,7 @@
                 },
                 "pages": {
                     "type": "array",
-                    "maxItems": 10,
+                    "maxItems": 50,
                     "description": "The plugin's own screens in the admin, drawn with the admin's components (docs/guides/developers/plugins/pages.md). Needs admin.code and adminApi 1.",
                     "items": {
                         "type": "object",
@@ -1795,18 +1795,24 @@
                                     "home",
                                     "list",
                                     "media",
-                                    "settings-page"
+                                    "settings-page",
+                                    "screen",
+                                    "any-screen"
                                 ],
-                                "description": "Where the page sits: a menu section, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), or under one of Settings' own pages (settings-page)."
+                                "description": "Where the page sits: a menu section, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen)."
                             },
                             "on": {
                                 "type": "array",
                                 "minItems": 1,
                                 "items": {
                                     "type": "string",
-                                    "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+                                    "pattern": "^(\\*|[a-z][a-z0-9_-]*(/[a-z0-9_-]+){0,3})$"
                                 },
-                                "description": "For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media."
+                                "description": "For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media. For screen: the screens it can draw, home, media, comments or a type's key for its list. For any-screen: the screens it shows on, by their address after /admin/, such as comments or tools/redirects, home for Home, or * for every one but Plugins."
+                            },
+                            "at": {
+                                "enum": ["top", "bottom", "side"],
+                                "description": "Where on the screen it stands: top or bottom, and for any-screen also side, beside the content on a wide window. Absent, a list's and an any-screen's part stands at the top, a file's and a settings-page's at the bottom."
                             },
                             "size": {
                                 "enum": ["small", "medium", "large", "full"],

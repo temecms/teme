@@ -28,4 +28,6 @@ The plugin's class must implement the contract of each slot it names. The image 
 - Otherwise, the one enabled plugin that provides the slot, when it is the only one.
 - Otherwise, none: core's default stands.
 
+The same screen also chooses who draws a whole screen of the admin. That isn't declared here: see [A screen of its own, in Teme's place](pages.md#a-screen-of-its-own-in-temes-place).
+
 Turning a plugin off clears any choice of it, and the pages it drew are rebuilt on their next visit.

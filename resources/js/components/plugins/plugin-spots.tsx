@@ -37,7 +37,7 @@ export const spotFailure = (spot: PluginSpotEntry): string =>
     });
 
 /** One part in its frame: its name, its plugin, and a button that folds it. */
-function SpotPanel<Props extends object>({
+export function SpotPanel<Props extends object>({
     spot,
     given,
     mediaId,
@@ -105,22 +105,27 @@ function SpotPanel<Props extends object>({
  */
 export function PluginSpots<Props extends object>({
     at,
+    position,
     given,
     mediaId,
 }: {
     at: 'list' | 'media' | 'settings-page';
+    /** Draws the parts that stand here on the screen. */
+    position: 'top' | 'bottom';
     given: Props;
     /** The file whose details are open, which the plugin's data and actions are told. */
     mediaId?: string;
 }) {
     const spots = usePage().props.pluginSpots?.[at] ?? [];
 
-    return spots.map((spot) => (
-        <SpotPanel
-            key={`${spot.code}:${spot.id}`}
-            spot={spot}
-            given={given}
-            mediaId={mediaId}
-        />
-    ));
+    return spots
+        .filter((spot) => spot.at === position)
+        .map((spot) => (
+            <SpotPanel
+                key={`${spot.code}:${spot.id}`}
+                spot={spot}
+                given={given}
+                mediaId={mediaId}
+            />
+        ));
 }
