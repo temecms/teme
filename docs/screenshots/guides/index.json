@@ -54,6 +54,11 @@
         "light": "notifications.edit.png",
         "dark": "notifications.edit-dark.png"
     },
+    "plugins.slots": {
+        "label": "Provider choices",
+        "light": "plugins.slots.png",
+        "dark": "plugins.slots-dark.png"
+    },
     "preferences.edit": {
         "label": "Preferences",
         "light": "preferences.edit.png",
