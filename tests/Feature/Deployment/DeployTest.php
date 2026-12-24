@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Sleep;
 use Tests\Fixtures\Backups\ScratchSite;
 use Tests\Fixtures\Deployment\DeployLockSession;
 use Tests\Fixtures\Deployment\DeployRun;
@@ -91,6 +92,35 @@ it('finds nothing to migrate on a database at this release, and still restarts t
         ->and($run->json['steps'])->toMatchArray(['backup' => 'skipped', 'migrate' => 'skipped', 'queue_restart' => 'done', 'cache_clear' => 'done'])
         ->and(Cache::get('illuminate:queue:restart'))->not->toBeNull();
 });
+
+it('waits for a check that couldn\'t run yet, and goes on once it can (issue 1353)', function (): void {
+    Sleep::fake();
+    app()->instance(StubCheck::class, new StubCheck('Database', [new Finding(Severity::Ok, 'It answers.')], new RuntimeException('the database system is starting up'), throwsFor: 2));
+    app(Doctor::class)->register('stub', StubCheck::class);
+
+    $run = DeployRun::here();
+
+    expect($run->status)->toBe(0)
+        ->and($run->output)->toContain("Database couldn't be checked yet. Waiting up to 45 seconds in case it is still starting.");
+    Sleep::assertSleptTimes(2);
+});
+
+it('refuses after the wait when the check still can\'t run, and at once when another found a real fault (issue 1353)', function (array $others, int $waits): void {
+    Sleep::fake();
+    app()->instance(StubCheck::class, new StubCheck('Database', [], new RuntimeException('the database system is starting up')));
+    app(Doctor::class)->register('stub', StubCheck::class);
+
+    foreach ($others as $finding) {
+        app()->instance('check.other', new StubCheck('Other', [$finding]));
+        app(Doctor::class)->register('other', 'check.other');
+    }
+
+    expect(DeployRun::here()->status)->toBe(2);
+    Sleep::assertSleptTimes($waits);
+})->with([
+    'nothing else wrong' => [[], 15],
+    'a real fault beside it' => [[new Finding(Severity::Error, 'Something is broken.')], 0],
+]);
 
 it('refuses on any of the doctor\'s errors, changing nothing, and shows its warnings too', function (): void {
     app()->instance(StubCheck::class, new StubCheck('Stub', [

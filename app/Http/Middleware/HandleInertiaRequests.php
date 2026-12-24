@@ -137,7 +137,7 @@ final class HandleInertiaRequests extends Middleware
      * menu makes for the same entry — so the palette offers New {singular}
      * only then, never for a type with one item only, whose item the menu opens.
      *
-     * @return list<array{key: string, singular: string, plural: string, segment: string, icon: string, canCreate: bool, stored: bool}>
+     * @return list<array{key: string, singular: string, plural: string, segment: string, icon: string, canCreate: bool, stored: bool, public: bool}>
      */
     private function contentTypes(Request $request): array
     {
@@ -153,6 +153,8 @@ final class HandleInertiaRequests extends Middleware
             'canCreate' => ! $type->single && (bool) $user?->can($type->ability('create')),
             // Stored types have no menu entry of their own; Types is current on their lists.
             'stored' => $type->stored,
+            // Whether readers see its items: a list on the site offers only these (issue 350).
+            'public' => $type->public,
         ], $listed));
     }
 

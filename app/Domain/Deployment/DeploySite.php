@@ -40,6 +40,11 @@ use Throwable;
 
 final readonly class DeploySite
 {
+    /** The longest a deploy waits for a check that couldn't run, and how often it asks again, in seconds. */
+    private const int READY_SECONDS = 45;
+
+    private const int READY_EVERY = 3;
+
     /** How often a deploy asks again for the backup lock while a backup runs, in seconds. */
     public const int BACKUP_POLL_SECONDS = 10;
 
@@ -119,7 +124,7 @@ final readonly class DeploySite
     {
         $say('Checking this server with the doctor.');
         $shown = array_values(array_filter(
-            $this->doctor->examine(),
+            $this->examinedOnceReady($say),
             fn (DoctorResult $result): bool => in_array($result->finding->severity, [Severity::Error, Severity::Warning], true),
         ));
         $errors = count(array_filter($shown, fn (DoctorResult $result): bool => $result->finding->severity === Severity::Error));
@@ -143,6 +148,39 @@ final readonly class DeploySite
         $report->step('preflight', 'done');
 
         return true;
+    }
+
+    /**
+     * What the doctor finds, once every check could run: after a restart the
+     * database, say, may still be starting, so a check that couldn't run is
+     * asked again for a while. One that ran and found a fault never is, and
+     * with any such fault nothing is waited for (issue 1353).
+     *
+     * @param  Closure(string): void  $say
+     *
+     * @return list<DoctorResult>
+     */
+    private function examinedOnceReady(Closure $say): array
+    {
+        $results = $this->doctor->examine();
+
+        for ($waited = 0; $waited < self::READY_SECONDS; $waited += self::READY_EVERY) {
+            $errors = array_filter($results, fn (DoctorResult $result): bool => $result->finding->severity === Severity::Error);
+            $starting = array_filter($errors, fn (DoctorResult $result): bool => $result->finding->couldNotRun);
+
+            if ($starting === [] || count($starting) < count($errors)) {
+                break;
+            }
+
+            if ($waited === 0) {
+                $say("{$starting[array_key_first($starting)]->title} couldn't be checked yet. Waiting up to ".self::READY_SECONDS.' seconds in case it is still starting.');
+            }
+
+            Sleep::for(self::READY_EVERY)->seconds();
+            $results = $this->doctor->examine();
+        }
+
+        return $results;
     }
 
     /**

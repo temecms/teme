@@ -166,7 +166,7 @@ final readonly class BackupsScreen
         $when = $this->words->when($run->started_at, $now);
 
         if ($run->kind === BackupRunKind::Prune) {
-            return "Removing old backups now. This started {$when}.";
+            return "Tidying up: removing backups the keep rule no longer needs. This started {$when}.";
         }
 
         $place = $run->destination_id === null ? null : BackupDestination::query()->whereKey($run->destination_id)->value('name');

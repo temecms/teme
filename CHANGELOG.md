@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.2] — 2026-12-24
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **An update waits for a database that is still starting,** up to 45 seconds, where it refused at once and had to be tried again. A real fault still refuses at once (#1353).
+- **The Featured posts card** offers only the kinds of item readers can see, and says "Latest 1 post" for one (#350).
+- **Backups** says it is tidying up, not removing your backups, while it clears the ones your keep rule no longer needs. Each backup says that restoring runs at the server, in place of "Soon" (#987).
+- **The theme handbook** covers what two theme builders had to find out for themselves (#379, #389).
+
 ## [3.3.1] — 2026-12-24
 
 Fixes only. Plugin kit 1.36.0.

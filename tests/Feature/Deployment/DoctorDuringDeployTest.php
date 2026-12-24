@@ -65,7 +65,7 @@ it('counts a check that reads what a waiting migration makes as a warning, and e
 
     expect($doctor->examine()[0]->finding)->toEqual($severity === Severity::Warning
         ? new Finding(Severity::Warning, Doctor::NOT_YET, 'Run php artisan teme:deploy, which runs the migrations.')
-        : new Finding(Severity::Error, "The check couldn't run: {$failure->getMessage()}"));
+        : new Finding(Severity::Error, "The check couldn't run: {$failure->getMessage()}", couldNotRun: true));
 })->with([
     'a missing table, while a migration waits' => ['42P01', true, Severity::Warning],
     'a missing column, while a migration waits' => ['42703', true, Severity::Warning],
