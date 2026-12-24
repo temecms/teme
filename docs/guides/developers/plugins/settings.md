@@ -58,6 +58,8 @@ A `term` setting offers the terms of the taxonomy it names, such as `category`, 
 
 A `multiselect` answers its values in the order your manifest lists the options, not the order the person ticked them. When order matters, use a `repeater`, whose items people can move.
 
+Write the manifest's labels and descriptions in English. To show them in other languages, give your plugin a `lang` folder with one JSON file for each, such as `lang/fr.json`, mapping each English text to its translation. The admin then shows your settings, columns, filters, panels, cards and screens in the person's own language, and in English where the file has no line.
+
 The reader never answers a secret. Read the settings when you need them, not once in the constructor, so a saved change counts on the next request. Nothing may read them in the constructor, `register()`, `jobs()` or `statusChecks()`: your settings are not there yet while Teme starts the plugin, and it fails to start. The Plugins page then names the method and the line.
 
 ## Keep secrets secret

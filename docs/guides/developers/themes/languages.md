@@ -37,7 +37,7 @@ Menus and regions can differ by language as well. Editors choose a menu for each
 
 Every word your templates print goes through `__()`, so a reader sees it in the page's language: `{{ __('Next') }}`, never the bare word. Dates and numbers follow the page's locale too.
 
-Put the translations in your theme's own `lang` folder, one JSON file per locale named as the locale is, such as `lang/fr.json` or `lang/pt_BR.json`, mapping each English text to its translation. Core reads the active theme's files after its own, only on the public site, so your file may also word one of core's texts your own way. A text with no translation shows in English.
+Put the translations in your theme's own `lang` folder, one JSON file per locale named as the locale is, such as `lang/fr.json` or `lang/pt_BR.json`, mapping each English text to its translation. Core reads the active theme's files after its own, only on the public site, so your file may also word one of core's texts your own way. A text with no translation shows in English. The names your manifest gives its regions, and their groups, are read from the same files for the admin.
 
 Core ships its own reader words, and the default theme's, in Spanish, French, Brazilian Portuguese, German, Italian, Hindi and Japanese. The default theme's `lang` folder is the model to copy.
 

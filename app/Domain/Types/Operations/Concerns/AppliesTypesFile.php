@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Domain\Types\Operations\Concerns;
 
 use App\Domain\Addresses\AddressPattern;
+use App\Domain\Fields\Stored\FieldCatalogue;
 use App\Domain\Fields\Stored\FieldDefinition;
 use App\Domain\Fields\Stored\FieldRules;
 use App\Domain\Fields\Stored\FieldsFile;
@@ -321,7 +322,8 @@ trait AppliesTypesFile
             try {
                 $current = $fields->find($next->key, forUpdate: true);
             } catch (InvalidArgumentException) {
-                // A row nobody can read: the file's field takes its place.
+                // A row nobody can read: the file's field takes its place, unless items hold values another kind of field wrote (issue 179).
+                $this->refuse(array_filter(['fieldType' => self::otherKindHeld($next)]), "fields.{$i}.");
                 $fields->delete($next->key);
                 $current = null;
             }
@@ -426,6 +428,27 @@ trait AppliesTypesFile
         }
 
         return $value;
+    }
+
+    /**
+     * Why the file's field can't replace a stored row nobody can read: the
+     * row still names another kind of field Teme has, and items hold values
+     * of that kind, which would then be read as something they aren't. Null
+     * when it can, or when the row doesn't say what kind it was.
+     */
+    private static function otherKindHeld(FieldDefinition $next): ?string
+    {
+        $row = DB::table(StoredFields::TABLE)->where('key', $next->key)->first(['content_type', 'definition']);
+        $definition = $row === null ? null : json_decode((string) $row->definition, true);
+        $kind = is_array($definition) ? ($definition['fieldType'] ?? null) : null;
+
+        if (! is_string($kind) || $kind === $next->fieldType || ! FieldCatalogue::has($kind)) {
+            return null;
+        }
+
+        $holding = FieldValues::counts((string) $row->content_type, [$next->key])[$next->key] ?? 0;
+
+        return $holding === 0 ? null : trans_choice('Can’t replace the stored field: :n item holds a value of its kind, :kind. Give the file’s field that kind.|Can’t replace the stored field: :n items hold values of its kind, :kind. Give the file’s field that kind.', $holding, ['n' => (string) $holding, 'kind' => FieldCatalogue::label($kind)]);
     }
 
     /**

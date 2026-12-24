@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domain\Addresses\Addresses;
 use App\Domain\Addresses\PathLinkResolver;
 use App\Domain\Cards\DocumentRenderer;
+use App\Domain\Types\ContentTypeRegistry;
+use App\Domain\Types\StoredTypes;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -79,4 +81,27 @@ it('resolves a pasted media address from every storage location to the item, onc
             ->and($resolver->targetAt("https://elsewhere.example/storage/media/{$report->id}/v1/annual-report.pdf"))->toBeNull()
             ->and($resolver->targetAt("https://elsewhere.example/{$report->id}/v1/annual-report.pdf"))->toBeNull();
     });
+});
+
+it('answers 404 at an item’s address, and leaves links to it plain, once its type is no longer public (issue 146)', function (): void {
+    ctCreate(null, ['key' => 'note', 'singular' => 'Note', 'plural' => 'Notes', 'segment' => 'notes', 'taxonomies' => []]);
+    $note = addrPublished($this->editor, 'Harbour plans', 'note');
+    $address = Addresses::urlFor($note);
+    $doc = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+        ['type' => 'text', 'text' => 'the plans', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'teme:content/'.$note->id]]]],
+    ]]]];
+    config(['teme.theme_paths' => [base_path('tests/Fixtures/themes/good')]]);
+    themeActivate('good');
+
+    addrGet($address)->assertOk();
+
+    // As a hand-written row leaves it: the admin refuses this while the type has items.
+    DB::statement("UPDATE content_type_definitions SET definition = definition || '{\"public\": false, \"archive\": false, \"searchable\": false, \"comments\": null}'::jsonb WHERE key = 'note'");
+    app(StoredTypes::class)->remember();
+    app(ContentTypeRegistry::class)->refreshStored();
+    app()->forgetInstance(PathLinkResolver::class);
+
+    expect(app(ContentTypeRegistry::class)->get('note')->public)->toBeFalse();
+    addrGet($address)->assertNotFound();
+    expect(app()->make(PathLinkResolver::class)->url((string) $note->id))->toBeNull();
 });

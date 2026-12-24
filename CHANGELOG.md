@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.5] — 2026-12-24
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **An item whose type is no longer public** answers "not found" at its address, and links to it in articles become plain words (#146).
+- **Importing a types file can't change what stored values mean.** Where a stored field can't be read and items hold values of its kind, a field of another kind is refused (#179).
+- **The Cloudflare guide** says to set Browser Cache TTL to Respect Existing Headers. Without it, readers can keep an old page for four hours (#235).
+- **The troubleshooting guide** says how to keep the workers' logs on Dokploy and other Swarm platforms, where they vanish within hours (#236).
+- **The plugin handbook** covers labels in other languages, the types a plugin's own hooks declare, and Teme's own style settings (#368, #479).
+
 ## [3.3.4] — 2026-12-24
 
 Fixes only. Plugin kit 1.36.0.

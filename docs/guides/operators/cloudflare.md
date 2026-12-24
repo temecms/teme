@@ -66,6 +66,8 @@ Cloudflare caches no HTML until you tell it to. Make two Cache Rules, once, in t
 
 If the site is on the fediverse, make a third rule: **Bypass cache**, when the `Accept` header contains `activity+json` or `ld+json`. Other servers ask for the site's accounts at some of the same addresses as its pages, and must always get Teme's answer, never a cached page.
 
+Then, under **Caching › Configuration**, set **Browser Cache TTL** to *Respect Existing Headers*. Teme tells browsers to ask again each time, and a purge reaches only Cloudflare's copies. Cloudflare's own default there replaces that with four hours, so readers would keep an old page after you change it.
+
 Never cache /up: the health check and the updater read it live.
 
 ## SSL mode
