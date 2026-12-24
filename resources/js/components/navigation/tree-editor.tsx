@@ -34,6 +34,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/status-pill';
 import { __ } from '@/lib/i18n';
@@ -73,6 +74,7 @@ export type ItemPayload = {
     target_id: string | null;
     url: string | null;
     label: string;
+    description: string;
     opens_new_tab: boolean;
     children: ItemPayload[];
 };
@@ -84,6 +86,7 @@ export function toPayload(items: EditorItem[]): ItemPayload[] {
         target_id: item.targetId,
         url: item.url,
         label: item.label ?? '',
+        description: item.description ?? '',
         opens_new_tab: item.opensNewTab,
         children: toPayload(item.children),
     }));
@@ -766,7 +769,7 @@ export function TreeEditor({
                             {warning && (
                                 <StatusPill tone="warn">{warning}</StatusPill>
                             )}
-                            {!heading && (
+                            {item.kind !== 'languages' && (
                                 <Collapsible className="basis-full sm:basis-auto">
                                     <CollapsibleTrigger asChild>
                                         <Button
@@ -787,20 +790,45 @@ export function TreeEditor({
                                             />
                                         </Button>
                                     </CollapsibleTrigger>
-                                    <CollapsibleContent className="pt-1">
-                                        <label className="text-small flex items-center gap-2">
-                                            <Checkbox
-                                                data-control="new-tab"
-                                                checked={item.opensNewTab}
-                                                onCheckedChange={(checked) =>
+                                    <CollapsibleContent className="grid gap-3 pt-1">
+                                        <Field
+                                            htmlFor={`${item.key}-description`}
+                                            label={__('Description')}
+                                            help={__(
+                                                'A few words under the link, where your theme shows them.',
+                                            )}
+                                        >
+                                            <Input
+                                                id={`${item.key}-description`}
+                                                data-control="description"
+                                                value={item.description ?? ''}
+                                                maxLength={200}
+                                                onChange={(event) =>
                                                     update(path, {
-                                                        opensNewTab:
-                                                            checked === true,
+                                                        description:
+                                                            event.target.value,
                                                     })
                                                 }
                                             />
-                                            {__('Open in new tab')}
-                                        </label>
+                                        </Field>
+                                        {!heading && (
+                                            <label className="text-small flex items-center gap-2">
+                                                <Checkbox
+                                                    data-control="new-tab"
+                                                    checked={item.opensNewTab}
+                                                    onCheckedChange={(
+                                                        checked,
+                                                    ) =>
+                                                        update(path, {
+                                                            opensNewTab:
+                                                                checked ===
+                                                                true,
+                                                        })
+                                                    }
+                                                />
+                                                {__('Open in new tab')}
+                                            </label>
+                                        )}
                                     </CollapsibleContent>
                                 </Collapsible>
                             )}

@@ -27,6 +27,8 @@ export type MenuItem = {
     url: string | null;
     /** Null shows the target's own title. */
     label: string | null;
+    /** A few words a theme may draw under it. */
+    description?: string | null;
     opensNewTab: boolean;
     /** What it points at, in words, such as "Page: About". */
     target: string;

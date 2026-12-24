@@ -45,6 +45,7 @@ The logo is read from the database only the first time a template reads it.
 - `$site->feedUrl` is the address of the site's main feed in the page's language, made from the current site address, for a footer's feed link.
 - Every listing item has `tags`: a list of term links (`name`, `url`, `taxonomy`) for the terms in its type's flat taxonomies, in the item's order, the same as an article's `$page->tags`. They are read in one query for the whole list.
 - Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
+- Every navigation item has `description`: a few words someone wrote for it under **Details** on the menu's screen, up to 200 characters of plain text, or `null`. Draw it under the label where your design has room; core's own menu leaves it out.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
 - A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › People chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
 

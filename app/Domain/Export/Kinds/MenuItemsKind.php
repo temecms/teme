@@ -22,7 +22,7 @@ final readonly class MenuItemsKind implements ExportKind
 {
     private const int PAGE = 1000;
 
-    private const string PAGE_SQL = 'SELECT id, navigation_id, parent_id, position, kind, target_id, url, label, opens_new_tab FROM navigation_items WHERE id > ? ORDER BY id LIMIT ?';
+    private const string PAGE_SQL = 'SELECT id, navigation_id, parent_id, position, kind, target_id, url, label, description, opens_new_tab FROM navigation_items WHERE id > ? ORDER BY id LIMIT ?';
 
     public function name(): string
     {
@@ -55,6 +55,7 @@ final readonly class MenuItemsKind implements ExportKind
             'target_id' => 'The item\'s or term\'s ID, for `content` and `term`; otherwise null.',
             'url' => 'The address, for `url`; otherwise null.',
             'label' => 'Its words, or null to show the item\'s or term\'s own title.',
+            'description' => 'A few words about it, for a theme to draw under its label, or null.',
             'opens_new_tab' => 'Whether it opens in a new tab.',
         ];
     }
@@ -77,6 +78,7 @@ final readonly class MenuItemsKind implements ExportKind
                     'target_id' => $row->target_id === null ? null : (string) $row->target_id,
                     'url' => $row->url === null ? null : (string) $row->url,
                     'label' => $row->label === null ? null : (string) $row->label,
+                    'description' => $row->description === null ? null : (string) $row->description,
                     'opens_new_tab' => (bool) $row->opens_new_tab,
                 ];
             }

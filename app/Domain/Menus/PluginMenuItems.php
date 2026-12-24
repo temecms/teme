@@ -76,7 +76,7 @@ final class PluginMenuItems
         /** @var list<array<string, mixed>> $children */
         $children = $item['children'];
 
-        return new MenuItem((string) $item['label'], $url, (bool) $item['opensNewTab'], array_map(fn (array $child): MenuItem => $this->handed($child, $networks), $children), (bool) $item['current']);
+        return new MenuItem((string) $item['label'], $url, (bool) $item['opensNewTab'], array_map(fn (array $child): MenuItem => $this->handed($child, $networks), $children), (bool) $item['current'], is_string($item['description'] ?? null) ? $item['description'] : null);
     }
 
     /**
@@ -117,6 +117,7 @@ final class PluginMenuItems
                 'opensNewTab' => $item->opensNewTab,
                 'heading' => $item->url === null,
                 'network' => $item->url === null ? null : ($networks[$item->url] ?? null),
+                'description' => $item->description === null || trim($item->description) === '' ? null : mb_substr(trim($item->description), 0, self::MOST_LABEL),
                 'children' => $children,
             ];
         }

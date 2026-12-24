@@ -290,7 +290,7 @@ final class SiteDesign
      * A menu setting for a template: its tree as navigation slots give it,
      * or null when none is chosen or the menu is gone.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>|null
+     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>|null
      */
     private function menuOf(string $id): ?array
     {

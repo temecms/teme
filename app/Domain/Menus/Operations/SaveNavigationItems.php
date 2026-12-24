@@ -189,7 +189,7 @@ final class SaveNavigationItems extends BaseOperation
      * What is wrong with one item on its own, or null. Targets are checked
      * after, all at once.
      *
-     * @param  array{path: list<int>, kind: string, target_id: string|null, url: string|null, label: string|null, children: int, options: array<mixed>|null}  $item
+     * @param  array{path: list<int>, kind: string, target_id: string|null, url: string|null, label: string|null, description: string|null, children: int, options: array<mixed>|null}  $item
      */
     private static function problem(array $item): ?string
     {
@@ -203,6 +203,10 @@ final class SaveNavigationItems extends BaseOperation
 
         if ($item['label'] !== null && mb_strlen($item['label']) > 200) {
             return __('The label is 200 characters at most.');
+        }
+
+        if ($item['description'] !== null && mb_strlen($item['description']) > 200) {
+            return __('The description is 200 characters at most.');
         }
 
         if ($item['kind'] === 'heading') {

@@ -39,7 +39,7 @@ final class NavigationTree
      * canonical, since PathResolver redirects every other form; '' when the
      * view isn't a page, so nothing is current.
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>
+     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>
      */
     public static function for(Navigation $navigation, string $currentPath): array
     {
@@ -48,7 +48,7 @@ final class NavigationTree
         $items = DB::table('navigation_items')
             ->where('navigation_id', $navigation->id)
             ->orderBy('position')
-            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'opens_new_tab', 'options']);
+            ->get(['id', 'parent_id', 'kind', 'target_id', 'url', 'label', 'description', 'opens_new_tab', 'options']);
 
         if ($items->isEmpty()) {
             return [];
@@ -168,12 +168,12 @@ final class NavigationTree
      * @param  array<string, string>  $terms
      * @param  array<string, string>  $paths
      *
-     * @return array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null}|null
+     * @return array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null}|null
      */
     private static function drawn(object $item, array $contents, array $terms, array $paths, string $currentPath): ?array
     {
         if ((string) $item->kind === 'heading') {
-            return ['label' => (string) $item->label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null];
+            return ['label' => (string) $item->label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'description' => self::words($item)];
         }
 
         $target = (string) $item->target_id;
@@ -205,7 +205,14 @@ final class NavigationTree
             'heading' => false,
             // From the link's host, so a theme need not guess (nothing for a heading or a language).
             'network' => SocialNetwork::of($url),
+            'description' => self::words($item),
         ];
+    }
+
+    /** The few words someone gave the item for a theme to draw under it, or null. */
+    private static function words(object $item): ?string
+    {
+        return $item->description === null || $item->description === '' ? null : (string) $item->description;
     }
 
     /**
@@ -214,7 +221,7 @@ final class NavigationTree
      * the item's label, else the page's language, opening them; nothing on a
      * page with no other version. Its options are the item's.
      *
-     * @return array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, parent: string|null}>
+     * @return array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, parent: string|null}>
      */
     private static function switcher(object $item): array
     {
@@ -232,12 +239,12 @@ final class NavigationTree
         if (($options['dropdown'] ?? false) === true) {
             $current = array_values(array_filter(app(Alternates::class)->current(), fn (Alternate $alternate): bool => $alternate->current));
             $label = $item->label !== null && $item->label !== '' ? (string) $item->label : ($current[0]->name ?? __('Languages'));
-            $drawn[$id] = ['label' => $label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'parent' => $parent];
+            $drawn[$id] = ['label' => $label, 'url' => null, 'current' => false, 'opensNewTab' => false, 'heading' => true, 'network' => null, 'description' => self::words($item), 'parent' => $parent];
             $parent = $id;
         }
 
         foreach ($links as $number => $link) {
-            $drawn["{$id}:{$number}"] = ['label' => $link['label'], 'url' => $link['url'], 'current' => $link['current'], 'opensNewTab' => false, 'heading' => false, 'network' => null, 'parent' => $parent];
+            $drawn["{$id}:{$number}"] = ['label' => $link['label'], 'url' => $link['url'], 'current' => $link['current'], 'opensNewTab' => false, 'heading' => false, 'network' => null, 'description' => null, 'parent' => $parent];
         }
 
         return $drawn;
@@ -248,9 +255,9 @@ final class NavigationTree
      * was left out never reaches here, and a heading with nothing drawn
      * under it is left out: it would open nothing.
      *
-     * @param  array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, parent: string|null}>  $addressed
+     * @param  array<string, array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, parent: string|null}>  $addressed
      *
-     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, children: list<mixed>}>
+     * @return list<array{label: string, url: string|null, current: bool, opensNewTab: bool, heading: bool, network: string|null, description: string|null, children: list<mixed>}>
      */
     private static function children(array $addressed, ?string $parent): array
     {
