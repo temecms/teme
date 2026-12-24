@@ -76,5 +76,6 @@ it('refuses to publish what the region\'s declaration no longer allows, and publ
     File::deleteDirectory(dirname($folder));
 })->with([
     'fewer blocks' => [['cards' => ['callout', 'button'], 'max' => 2], 'This region now allows at most 2 blocks'],
+    'one block' => [['cards' => ['callout', 'button'], 'max' => 1], 'This region now allows at most 1 block.'],
     'a card taken away' => [['cards' => ['callout'], 'max' => 5], 'This region now doesn\'t allow the "button" card'],
 ]);

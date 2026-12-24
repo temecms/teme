@@ -90,8 +90,8 @@ final readonly class RegionRules
 
         if (count($blocks) > $this->max) {
             throw InvalidDocumentException::at("content.{$this->max}", $this->publishing
-                ? "This region now allows at most {$this->max} blocks."
-                : "This region takes at most {$this->max} blocks.");
+                ? "This region now allows at most {$this->max} ".($this->max === 1 ? 'block.' : 'blocks.')
+                : "This region takes at most {$this->max} ".($this->max === 1 ? 'block.' : 'blocks.'));
         }
 
         $this->cardsIn($blocks, 'content', app(CardRegistry::class));

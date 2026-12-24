@@ -74,9 +74,34 @@ trait ValidatesTerms
             throw ValidationException::withMessages(['parent' => __('The parent must be another :singular.', ['singular' => mb_strtolower($declared->singular)])]);
         }
 
-        if ($termId !== null && in_array($parentId, app(TermTree::class)->descendantIds($termId), true)) {
-            throw ValidationException::withMessages(['parent' => __('A :singular cannot sit inside itself or one of its own sub:plural.', ['singular' => mb_strtolower($declared->singular), 'plural' => mb_strtolower($declared->plural)])]);
+        $this->refuseOwnBranch($taxonomy, $parentId, $termId);
+    }
+
+    /**
+     * Refuses a parent that is the term itself or one beneath it. A write
+     * asks again once it holds lockTree(), since another person's move may
+     * have been saved after the first answer (issue 157).
+     *
+     * @throws ValidationException
+     */
+    private function refuseOwnBranch(string $taxonomy, string $parentId, ?string $termId): void
+    {
+        if ($termId === null || ! in_array($parentId, app(TermTree::class)->descendantIds($termId), true)) {
+            return;
         }
+
+        $declared = app(TaxonomyRegistry::class)->get($taxonomy);
+
+        throw ValidationException::withMessages(['parent' => __('A :singular cannot sit inside itself or one of its own sub:plural.', ['singular' => mb_strtolower($declared->singular), 'plural' => mb_strtolower($declared->plural)])]);
+    }
+
+    /**
+     * Holds the taxonomy's tree until the transaction ends, so two moves in
+     * it are made one after the other.
+     */
+    private function lockTree(string $taxonomy): void
+    {
+        DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ["term-tree:{$taxonomy}"]);
     }
 
     /**

@@ -40,6 +40,8 @@ function StatePill({ state }: { state: RegionState }) {
             return <StatusPill tone="neutral">{__('Draft')}</StatusPill>;
         case 'published':
             return <StatusPill tone="ok">{__('Published')}</StatusPill>;
+        case 'scheduled':
+            return <StatusPill tone="info">{__('Scheduled')}</StatusPill>;
         case 'changed':
             return (
                 <StatusPill tone="warn">

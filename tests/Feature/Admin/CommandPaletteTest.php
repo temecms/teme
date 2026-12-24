@@ -198,3 +198,13 @@ it('offers New {type} only to someone who may create that type', function (): vo
     $this->actingAs($nobody)->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('contentTypes.0.canCreate', false));
 });
+
+it('opens an invitation it finds under Invited, where People lists it (issue 154)', function (): void {
+    $admin = User::factory()->create()->assignRole('administrator');
+    User::factory()->create(['name' => 'Harriet Harbourne']);
+    User::factory()->create(['name' => 'Harvey Harbourne', 'invited_at' => now()]);
+
+    $this->actingAs($admin)->getJson('/admin/search?q=harbourne')->assertOk()
+        ->assertJsonPath('users.0.url', route('users.index', [], false))
+        ->assertJsonPath('users.1.url', route('users.index', ['view' => 'invited'], false));
+});

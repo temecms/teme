@@ -13,6 +13,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -504,4 +505,16 @@ it('keeps the copy-or-real choice of a move that stopped, and says it on the pro
     $this->withCookie('teme_move', $token)
         ->get('/admin/setup/bring?review=1')
         ->assertInertia(fn (Assert $page) => $page->component('auth/check-backup')->where('chosen', 'real'));
+});
+
+it('writes one line an hour to the security log for an address that tries wrong codes (issue 190)', function (): void {
+    $this->post(route('first-run.store'), frForm(['code' => 'wrong']));
+    $this->post(route('first-run.store'), ['code' => 'wrong', 'setup_choice' => 'bring']);
+
+    $lines = DB::table('security_events')->where('type', 'site.setup_code_refused')->get();
+
+    expect($lines)->toHaveCount(1)
+        ->and((int) $lines[0]->count)->toBe(2)
+        ->and($lines[0]->ip)->toBe('127.0.0.1')
+        ->and((string) $lines[0]->context)->not->toContain('wrong');
 });

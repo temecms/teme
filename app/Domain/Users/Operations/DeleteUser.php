@@ -34,6 +34,7 @@ use App\Domain\Users\Operations\Concerns\ManagesUsers;
 use App\Domain\Users\Operations\Input\DeleteUserInput;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -117,6 +118,8 @@ final class DeleteUser extends BaseOperation implements RequiresElevation
         ]);
 
         AccountSessions::endAllFor($user);
+        // A link sent to them must never open a later account with the same address (issue 156).
+        Password::broker()->deleteToken($user);
         $user->delete();
 
         if ($kept === null) {

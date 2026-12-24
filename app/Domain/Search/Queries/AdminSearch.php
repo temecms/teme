@@ -223,12 +223,13 @@ final readonly class AdminSearch
             ->where(fn (Builder $query) => $query->where('name', 'ilike', $like)->orWhere('email', 'ilike', $like))
             ->orderBy('name')->orderBy('id')
             ->limit($limit)
-            ->get(['id', 'name', 'email'])
+            ->get(['id', 'name', 'email', 'invited_at'])
             ->map(fn (object $row): array => [
                 'id' => (string) $row->id,
                 'title' => (string) $row->name,
                 'subtitle' => (string) $row->email,
-                'url' => route('users.index', [], false),
+                // An invitation is listed under Invited alone (issue 154).
+                'url' => route('users.index', $row->invited_at === null ? [] : ['view' => 'invited'], false),
                 'kind' => 'user',
             ])->values()->all();
     }

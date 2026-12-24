@@ -1,6 +1,11 @@
 import type { CardManifest, EditorSession } from './editor';
-/** "empty" with no content yet, "draft" never published, "changed" published with newer work. */
-export type RegionState = 'empty' | 'draft' | 'published' | 'changed';
+/** "empty" with no content yet, "draft" never published, "changed" published with newer work, "scheduled" with a time set for its newest work. */
+export type RegionState =
+    | 'empty'
+    | 'draft'
+    | 'published'
+    | 'changed'
+    | 'scheduled';
 
 /** One of the active theme's regions, on Content › Regions. */
 export type RegionRow = {
