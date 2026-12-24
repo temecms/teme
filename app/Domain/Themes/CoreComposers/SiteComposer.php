@@ -22,6 +22,7 @@ use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteDates;
 use App\Domain\Site\SiteLanguage;
 use App\Domain\Site\SiteLogo;
+use App\Domain\Site\SocialLinks;
 use App\Domain\Site\ViewModels\SiteView;
 use App\Domain\Updates\TemeVersion;
 use Teme\Contracts\Settings\SettingsReader;
@@ -30,7 +31,7 @@ use Teme\Contracts\Themes\ViewContext;
 
 final readonly class SiteComposer implements ViewComposer
 {
-    public function __construct(private SettingsReader $settings, private SiteLanguage $site, private SiteAddresses $addresses, private PublishedCounts $counts) {}
+    public function __construct(private SettingsReader $settings, private SiteLanguage $site, private SiteAddresses $addresses, private PublishedCounts $counts, private SocialLinks $links) {}
 
     public function views(): array
     {
@@ -54,6 +55,7 @@ final readonly class SiteComposer implements ViewComposer
                 addresses: $this->addresses,
                 siteLogo: new SiteLogo($this->settings, $name),
                 counts: $this->counts,
+                links: $this->links,
             ),
             'isFront' => $context->isFront(),
             'teme' => ['version' => $version, 'release' => $this->release($version)],

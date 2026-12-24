@@ -44,7 +44,7 @@ The logo is read from the database only the first time a template reads it.
 
 - `$site->feedUrl` is the address of the site's main feed in the page's language, made from the current site address, for a footer's feed link.
 - Every listing item has `tags`: a list of term links (`name`, `url`, `taxonomy`) for the terms in its type's flat taxonomies, in the item's order, the same as an article's `$page->tags`. They are read in one query for the whole list.
-- Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
+- Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok`, `whatsapp`, `telegram`, `pinterest` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
 - Every navigation item has `description`: a few words someone wrote for it under **Details** on the menu's screen, up to 200 characters of plain text, or `null`. Draw it under the label where your design has room; core's own menu leaves it out.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
 - A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › People chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
@@ -168,6 +168,22 @@ Block HTML is core's own, safe to print with `{!! !!}`.
 ```
 
 Nobody wrote those words as a summary, so don't label them as one. A list that never asks reads nothing more.
+
+## The site's social links
+
+`$site->social` lists the links typed under Settings › General, in their order. Each has its `url`, a `name` that is never empty, its `network` (the same keys a navigation item's `network` has, or `null` for any other site) and `icon()`, an inline SVG 1em wide in the text's colour.
+
+```blade
+@if ($site->social !== [])
+    <ul class="social">
+        @foreach ($site->social as $link)
+            <li><a href="{{ $link->url }}" rel="me noopener">{{ $link->icon() }} {{ $link->name }}</a></li>
+        @endforeach
+    </ul>
+@endif
+```
+
+The icon is hidden from screen readers. When you show it without the name, put the name in the link's `aria-label`. The list is empty until someone adds a link.
 
 ## How many there are
 

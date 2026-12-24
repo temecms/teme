@@ -31,12 +31,15 @@ final class SocialNetwork
         'github' => ['github.com'],
         'threads' => ['threads.net', 'threads.com'],
         'tiktok' => ['tiktok.com'],
+        'whatsapp' => ['whatsapp.com', 'wa.me'],
+        'telegram' => ['t.me', 'telegram.me'],
+        'pinterest' => ['pinterest.com', 'pin.it'],
     ];
 
     /**
      * The network key an address points at, or null for a site's own page and any other address; an address ending in a feed's name is `rss`.
      *
-     * One of mastodon, bluesky, x, facebook, instagram, linkedin, youtube, github, threads, tiktok or rss.
+     * One of mastodon, bluesky, x, facebook, instagram, linkedin, youtube, github, threads, tiktok, whatsapp, telegram, pinterest or rss.
      */
     public static function of(?string $url): ?string
     {
