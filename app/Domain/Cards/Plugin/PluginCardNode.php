@@ -26,6 +26,7 @@ use App\Domain\Languages\PageLanguage;
 use App\Domain\Plugins\Styles\PluginStyleUsage;
 use App\Domain\Settings\SettingRules;
 use App\Domain\Site\Insertions\PluginMarkup;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Teme\Contracts\Cards\CardInstance;
 use Teme\Contracts\Cards\CardRegion;
@@ -178,9 +179,16 @@ final class PluginCardNode implements CardType, PlacedCard
 
     public function references(array $attrs): array
     {
+        $values = is_array($attrs['values'] ?? null) ? $attrs['values'] : [];
+
+        // Most cards choose no item, and need no look at the running plugins to say so.
+        if (array_filter($values, fn (mixed $value): bool => is_string($value) && Str::isUlid($value)) === []) {
+            return [];
+        }
+
         $definition = app(PluginCards::class)->find((string) ($attrs['card'] ?? ''));
 
-        return $definition === null ? [] : CardReference::chosenItems($definition->fields, is_array($attrs['values'] ?? null) ? $attrs['values'] : []);
+        return $definition === null ? [] : CardReference::chosenItems($definition->fields, $values);
     }
 
     /**
