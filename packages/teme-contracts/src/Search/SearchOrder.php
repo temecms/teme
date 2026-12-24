@@ -5,7 +5,7 @@
  * order to show.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Hooks\Transform;
  * wasn't among them is ignored, so a listener can't show an item the search
  * didn't find. Needs search.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'search.read')]
 final readonly class SearchOrder implements Transform
@@ -32,7 +32,7 @@ final readonly class SearchOrder implements Transform
      * @param  int  $page  which page of the results it is, from 1
      * @param  list<string>  $ids  the items found, best first
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $words,
@@ -40,13 +40,13 @@ final readonly class SearchOrder implements Transform
         public array $ids,
     ) {}
 
-    /** @since next */
+    /** @since 1.34.0 */
     public static function valueType(): string
     {
         return 'list';
     }
 
-    /** @since next */
+    /** @since 1.34.0 */
     public function value(): mixed
     {
         return $this->ids;

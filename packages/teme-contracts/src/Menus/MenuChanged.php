@@ -4,7 +4,7 @@
  * A menu's items were saved, or the menu was deleted.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ use Teme\Contracts\Hooks\Notification;
  * A menu's items were saved, or the menu was deleted. Sent after the change is
  * saved. Needs content.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'content.read')]
 final readonly class MenuChanged implements Notification
@@ -30,7 +30,7 @@ final readonly class MenuChanged implements Notification
      * @param  bool  $deleted  true when the menu was deleted
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $menu,

@@ -5,7 +5,7 @@
  * profile.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -21,7 +21,7 @@ use Teme\Contracts\Hooks\Notification;
  * profile. Carries their account ID and the name now shown, never an email or
  * a role. Sent after the change is saved. Needs people.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'people.read')]
 final readonly class PersonChanged implements Notification
@@ -31,7 +31,7 @@ final readonly class PersonChanged implements Notification
      * @param  string  $name  the name the site shows for them
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $personId,

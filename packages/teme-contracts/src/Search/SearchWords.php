@@ -5,7 +5,7 @@
  * returns the words to search for.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Hooks\Transform;
  * still shows what the reader typed. At most 200 characters are searched.
  * Needs search.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'search.read')]
 final readonly class SearchWords implements Transform
@@ -31,20 +31,20 @@ final readonly class SearchWords implements Transform
      * @param  string  $words  the words as typed
      * @param  string|null  $language  the language searched, or null for the site's default
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $words,
         public ?string $language,
     ) {}
 
-    /** @since next */
+    /** @since 1.34.0 */
     public static function valueType(): string
     {
         return 'string';
     }
 
-    /** @since next */
+    /** @since 1.34.0 */
     public function value(): mixed
     {
         return $this->words;

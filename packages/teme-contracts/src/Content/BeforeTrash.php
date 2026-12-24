@@ -4,7 +4,7 @@
  * An item is about to be moved to the trash: a listener may refuse it.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -22,7 +22,7 @@ use Teme\Contracts\Hooks\HookContract;
  * that fails, or takes too long, lets it through and is recorded as a fault.
  * Needs content.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'content.read')]
 final readonly class BeforeTrash implements Gate
@@ -31,7 +31,7 @@ final readonly class BeforeTrash implements Gate
      * @param  ItemRef  $item  the item, as it is now
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public ItemRef $item,

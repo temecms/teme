@@ -4,7 +4,7 @@
  * One item of a menu, as a page draws it.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -15,7 +15,7 @@ namespace Teme\Contracts\Menus;
 /**
  * One item of a menu, as a page draws it.
  *
- * @since next
+ * @since 1.34.0
  */
 final readonly class MenuItem
 {
@@ -26,7 +26,7 @@ final readonly class MenuItem
      * @param  list<MenuItem>  $children  the items under it
      * @param  bool  $current  whether it is the page being drawn; Teme decides this, and what a listener gives is ignored
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $label,

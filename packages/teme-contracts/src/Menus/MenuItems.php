@@ -5,7 +5,7 @@
  * to draw.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ use Teme\Contracts\Hooks\Transform;
  * reading. At most three levels and 200 items; an item outside the rules of
  * MenuItem is left out. Needs pages.insert.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'pages.insert')]
 final readonly class MenuItems implements Transform
@@ -32,20 +32,20 @@ final readonly class MenuItems implements Transform
      * @param  string  $menu  the menu's handle
      * @param  list<MenuItem>  $items  the menu's items, as its editor arranged them
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $menu,
         public array $items,
     ) {}
 
-    /** @since next */
+    /** @since 1.34.0 */
     public static function valueType(): string
     {
         return 'list';
     }
 
-    /** @since next */
+    /** @since 1.34.0 */
     public function value(): mixed
     {
         return $this->items;

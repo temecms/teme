@@ -4,7 +4,7 @@
  * A file is about to be added to the media library: a listener may refuse it.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ use Teme\Contracts\Hooks\HookContract;
  * takes too long, lets it through and is recorded as a fault. Needs
  * media.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'media.read')]
 final readonly class BeforeUpload implements Gate
@@ -37,7 +37,7 @@ final readonly class BeforeUpload implements Gate
      * @param  int|null  $height  its height in pixels, or null when it has none
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $filename,

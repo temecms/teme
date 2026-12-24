@@ -392,7 +392,7 @@ trait InteractsWithTeme
     /**
      * Returns the item taken out of the trash through RestoreContent, as it was before.
      *
-     * @since next
+     * @since 2.12.0
      */
     public function restore(ItemRef $item, ?Person $by = null): ItemRef
     {
@@ -406,7 +406,7 @@ trait InteractsWithTeme
     /**
      * Deletes the item for good through DeleteContentPermanently, moving it to the trash first when it isn't there.
      *
-     * @since next
+     * @since 2.12.0
      */
     public function deleteForGood(ItemRef $item, ?Person $by = null): void
     {
@@ -422,7 +422,7 @@ trait InteractsWithTeme
     /**
      * Returns the item with its latest draft set to go live at this time, through SchedulePublication.
      *
-     * @since next
+     * @since 2.12.0
      */
     public function schedule(ItemRef $item, DateTimeInterface $at, ?Person $by = null): ItemRef
     {
@@ -440,7 +440,7 @@ trait InteractsWithTeme
     /**
      * Returns a file added to the library through UploadMedia: the one at $path, or a small picture the kit draws.
      *
-     * @since next
+     * @since 2.12.0
      */
     public function upload(string $filename = 'Picture.png', ?string $path = null, ?Person $by = null): MediaRef
     {
@@ -472,7 +472,7 @@ trait InteractsWithTeme
      * Leaves a visitor's comment on the item, approved by an administrator, and returns its ID: CommentStatusChanged
      * is sent as it arrives and again when it is approved, unless it is approved at once.
      *
-     * @since next
+     * @since 2.12.0
      */
     public function comment(ItemRef $item, string $text = 'A comment.', ?string $name = null): string
     {
@@ -487,7 +487,7 @@ trait InteractsWithTeme
     /**
      * Moves a comment to `approved`, `pending`, `spam` or `trash`, through ModerateComment.
      *
-     * @since next
+     * @since 2.12.0
      */
     public function moderate(string $commentId, string $to, ?Person $by = null): void
     {

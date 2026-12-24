@@ -4,7 +4,7 @@
  * What a person may do on the site changed.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Hooks\Notification;
  * role: ask what they may do when you need it. Sent after the change is saved.
  * Needs people.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'people.read')]
 final readonly class PersonRoleChanged implements Notification
@@ -30,7 +30,7 @@ final readonly class PersonRoleChanged implements Notification
      * @param  string  $name  the name the site shows for them
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $personId,

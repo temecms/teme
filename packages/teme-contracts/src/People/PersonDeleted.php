@@ -4,7 +4,7 @@
  * A person's account was deleted.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -20,7 +20,7 @@ use Teme\Contracts\Hooks\Notification;
  * was. Remove what your plugin keeps about them. Sent after the change is
  * saved. Needs people.read.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'people.read')]
 final readonly class PersonDeleted implements Notification
@@ -31,7 +31,7 @@ final readonly class PersonDeleted implements Notification
      * @param  string|null  $reassignedTo  the account ID of the person who has their work now, or null when it was given to nobody
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $personId,

@@ -5,7 +5,7 @@
  * a listener returns the words to keep.
  *
  * @package Teme
- * @since   next
+ * @since   1.34.0
  * @license MIT
  */
 
@@ -23,7 +23,7 @@ use Teme\Contracts\Hooks\Transform;
  * afterwards. A listener that fails, or takes too long, is recorded and
  * skipped. Needs media.write.
  *
- * @since next
+ * @since 1.34.0
  */
 #[HookContract(capability: 'media.write')]
 final readonly class NewMediaDetails implements Transform
@@ -34,7 +34,7 @@ final readonly class NewMediaDetails implements Transform
      * @param  MediaDetails  $details  the words as Teme would keep them: a title from the file's name, and nothing else
      * @param  string|null  $actorId  the account ID of the person who did it, or null when no signed-in person did
      *
-     * @since next
+     * @since 1.34.0
      */
     public function __construct(
         public string $filename,
@@ -43,13 +43,13 @@ final readonly class NewMediaDetails implements Transform
         public ?string $actorId = null,
     ) {}
 
-    /** @since next */
+    /** @since 1.34.0 */
     public static function valueType(): string
     {
         return MediaDetails::class;
     }
 
-    /** @since next */
+    /** @since 1.34.0 */
     public function value(): mixed
     {
         return $this->details;
