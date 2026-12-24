@@ -454,6 +454,7 @@ export default function Dashboard({
             <Head title={__('Home')} />
             <DashboardPage
                 title={greetingLine}
+                showTitle
                 description={
                     <>
                         {todayLine(i18n.locale)}.

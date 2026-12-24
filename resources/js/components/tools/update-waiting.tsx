@@ -93,9 +93,18 @@ export function UpdateWaiting({ update }: { update: TemeUpdate }) {
 
     useEffect(() => {
         const app = document.getElementById('app');
+        const page = document.documentElement;
+        const { overflow, scrollbarGutter } = page.style;
         app?.setAttribute('inert', '');
+        // The page behind is longer than the window, and would show a scroll bar for something nobody sees (issue 1424).
+        page.style.overflow = 'hidden';
+        page.style.scrollbarGutter = 'auto';
 
-        return () => app?.removeAttribute('inert');
+        return () => {
+            app?.removeAttribute('inert');
+            page.style.overflow = overflow;
+            page.style.scrollbarGutter = scrollbarGutter;
+        };
     }, []);
 
     useEffect(() => heading.current?.focus(), [lost]);

@@ -131,11 +131,19 @@ it('ends every admin screen\'s tab with the site title, after a page part of its
 
     $page = cmSignIn($this->admin)->resize(1440, 900);
     $titles = [];
+    $repeated = [];
 
     foreach ($paths as $path) {
         cmNavigate($page, $path);
         $titles[$path] = titlesFor($page, 'The Garden City Ledger');
+
+        // The breadcrumb is the page's name; a heading on show says something else, or it says it twice (issue 1425).
+        if ($page->script("(() => { const crumb = document.querySelector('[data-slot=\"breadcrumb-page\"]')?.textContent.trim(); const heading = document.querySelector('main h1:not(.sr-only)')?.textContent.trim(); return crumb !== undefined && crumb !== '' && crumb === heading; })()")) {
+            $repeated[] = $path;
+        }
     }
+
+    expect($repeated)->toBe([]);
 
     expect($titles['/admin'])->toBe('Home - The Garden City Ledger');
 
