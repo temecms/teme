@@ -126,8 +126,7 @@ All partial on `deleted_at IS NULL` unless noted:
 
 ## Bulk actions (1.3c)
 
-At most one page of selected items; nothing larger (I-143). For each item, the controller calls that item's Operation, which runs in its own transaction and is authorized on its own. The answer counts successes and lists every skip with its reason. A "select all *n* matching" action arrives with the jobs indicator in 1.11.
-
+At most one page of selected items (I-143); every match goes through a background run, below. For each item, the controller calls that item's Operation, which runs in its own transaction and is authorized on its own. The answer counts successes and lists every skip with its reason.
 The actions:
 
 - move to trash, restore, delete permanently (Trash tab only);
@@ -136,6 +135,10 @@ The actions:
 - add or remove a category or tag.
 
 **Bulk Edit** (I-204) applies its changes item by item through `BulkEditItem`: the terms and author through one `UpdateContentDetails`, then the status through `PublishRevision` or `UnpublishContent`, then, since 1.8d′, the Discussion through `SetDiscussion`, offered only while the list takes comments and the person holds the type's publish ability. Each step reports in the item's line; a refused step is reported there when something else on the item changed, and otherwise the item is skipped with the reason (`docs/architecture/comments.md`, *One item's Discussion*).
+
+**Every match** (`StartBulkRun`, `bulk_runs`, `AdvanceBulkRun`): trash, restore, delete for good and, since 3.2, edit. A run keeps the list's filters and walks them by cursor, 100 items a step and 25 for an edit, one Operation per item, leaving alone what changed after it started. An edit's choices are in `bulk_runs.changes` and applied by `BulkEditItem`. A trash run writes the items it moved to `bulk_run_items`, and its undo is another run, `restore` with `undoes`, once, by the same person. The list offers it for 15 minutes (`UndoableRun`).
+
+**Filters kept** (issue 1375): two preferences per type, `lists.{type}.kept_filters` and `lists.{type}.saved_views`. The list keeps its query only when the request came from the list itself, by its referrer, and never the trash.
 
 ## Trash retention (1.3a)
 
@@ -203,5 +206,4 @@ Before upgrading any `@tiptap/*` package, or adding an extension to `temeExtensi
 - Scheduling (1.5).
 - The editor, and field editing beyond quick edit (1.5).
 - The public site and category archives (1.6).
-- "Select all *n* matching" (1.11).
 - Page hierarchy, meaning `parent_id` on pages and nested page URLs, which arrive with the public URL work in 1.6.

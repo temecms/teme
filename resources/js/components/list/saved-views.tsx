@@ -156,7 +156,7 @@ export function SavedViews({
                     <span
                         key={view.name}
                         data-current={current || undefined}
-                        className="bg-surface-2 data-[current]:bg-accent-soft data-[current]:text-on-accent-soft inline-flex items-center rounded-full ps-1 pe-1"
+                        className="bg-surface-3 data-[current]:bg-accent-soft data-[current]:text-on-accent-soft inline-flex items-center rounded-full ps-1 pe-1"
                     >
                         <Button asChild variant="ghost" size="xs">
                             <Link

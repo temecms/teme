@@ -344,9 +344,13 @@ export function BulkEditDialog({
                                 })}
                             </ul>
                             <p className="text-ink-2 text-xs">
-                                A dash means some of them have it. Click to add
-                                it to all, again to remove it from all, and
-                                again to leave each as it was.
+                                {matching === undefined
+                                    ? __(
+                                          'A dash means some of them have it. Click to add it to all, again to remove it from all, and again to leave each as it was.',
+                                      )
+                                    : __(
+                                          'A dash leaves each as it is. Click to add it to all, again to remove it from all, and again to go back.',
+                                      )}
                             </p>
                         </fieldset>
                     ))}
