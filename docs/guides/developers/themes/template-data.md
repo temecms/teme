@@ -159,6 +159,17 @@ Block HTML is core's own, safe to print with `{!! !!}`.
 
 Nobody wrote those words as a summary, so don't label them as one. A list that never asks reads nothing more.
 
+## How many there are
+
+- `$term->count()` on any `TermLink`, such as `$item->kicker` or an entry of `$tags`, is the number of published items its own page lists: the same as that page's `$listing->total`.
+- `$site->published` is the number of published items on the site, in the page's language, of every type with an archive page.
+
+```blade
+<a href="{{ $term->url }}">{{ __('All :count stories', ['count' => number_format($term->count())]) }}</a>
+```
+
+Each is read only when you ask, and the page is drawn again when the number changes. A count on a page readers open often makes that page change with every item published, so ask only where you show it.
+
 ## Which region a card is drawn in
 
 A view that draws a core card, such as your `views/cards/featured-posts.blade.php`, gets `$region`, the region's slug as a string, beside `$heading`, `$items`, `$images` and `$term`, and `$regionInfo`, the region's `slug`, `theme`, `size`, `width` and `height`. A card drawn outside a region has an empty slug. Your own cards' views get the same `$regionInfo`; their `$region` stays the same object as before, which prints as the slug too.

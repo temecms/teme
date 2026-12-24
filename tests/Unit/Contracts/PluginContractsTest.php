@@ -59,6 +59,7 @@ use Teme\Contracts\Content\ItemSnapshot;
 use Teme\Contracts\Content\LinkAttributes;
 use Teme\Contracts\Content\NewItem;
 use Teme\Contracts\Content\OutboundLink;
+use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuedItem;
 use Teme\Contracts\Content\QueuePage;
@@ -281,6 +282,7 @@ it('gives every new contract its @since and nothing from a framework', function 
     [ContentReviewChanged::class, '1.27.0'],
     [ItemBody::class, '1.11.0'],
     [QueueCounter::class, '1.11.0'],
+    [PublishedCounter::class, '1.36.0'],
     [ItemQuery::class, '1.0.0'],
     [ItemPage::class, '1.0.0'],
     [ItemSnapshot::class, '1.0.0'],

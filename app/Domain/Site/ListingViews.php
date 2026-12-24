@@ -83,7 +83,7 @@ final readonly class ListingViews
 
         $url = Addresses::relativeUrl($term);
         [$parent, $children] = $this->family($term, $types);
-        $count = self::countsInDefault((string) $term->taxonomy) ? (self::listedInDefault([(string) $term->id], $types)[(string) $term->id] ?? 0) : app(TermCounts::class)->published((string) $term->id, ...$types);
+        $count = $this->countFiled((string) $term->taxonomy, (string) $term->id);
 
         return new ListingView(
             new Subject('term', (string) $term->name, self::text($term->description), url: $url, taxonomy: (string) $term->taxonomy, parent: $parent, children: $children),
@@ -168,6 +168,18 @@ final readonly class ListingViews
     }
 
     /**
+     * How many items a term's page lists.
+     *
+     * @since next
+     */
+    public function countFiled(string $taxonomy, string $id): int
+    {
+        $types = ListingTypes::usingTaxonomy($taxonomy);
+
+        return self::countsInDefault($taxonomy) ? (self::listedInDefault([$id], $types)[$id] ?? 0) : app(TermCounts::class)->published($id, ...$types);
+    }
+
+    /**
      * A link to the term with this ID, or null when there is none.
      *
      * @since next
@@ -187,7 +199,7 @@ final readonly class ListingViews
     {
         app(RenderRecord::class)->tag(PageTags::term((string) $row->id));
 
-        return new TermLink((string) $row->name, $row->path === null ? '' : Addresses::toUrl((string) $row->path), (string) $row->taxonomy);
+        return PublishedCounts::link((string) $row->id, (string) $row->name, $row->path === null ? '' : Addresses::toUrl((string) $row->path), (string) $row->taxonomy);
     }
 
     /**
@@ -513,7 +525,7 @@ final readonly class ListingViews
 
         foreach (DB::table('terms')->whereIn('id', $ids)->get(['id', 'name', 'taxonomy']) as $term) {
             $path = $paths[$term->id] ?? null;
-            $links[(string) $term->id] = new TermLink((string) $term->name, $path === null ? '' : Addresses::toUrl((string) $path), (string) $term->taxonomy);
+            $links[(string) $term->id] = PublishedCounts::link((string) $term->id, (string) $term->name, $path === null ? '' : Addresses::toUrl((string) $path), (string) $term->taxonomy);
         }
 
         return $links;
@@ -687,7 +699,7 @@ final readonly class ListingViews
             }
 
             app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
-            $tags[(string) $term->content_id][] = new TermLink((string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), (string) $term->taxonomy);
+            $tags[(string) $term->content_id][] = PublishedCounts::link((string) $term->id, (string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), (string) $term->taxonomy);
         }
 
         return $tags;

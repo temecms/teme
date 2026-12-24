@@ -31,6 +31,7 @@ use App\Domain\Settings\SettingsCheck;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Site\OpeningWords;
 use App\Domain\Site\PageWarnings;
+use App\Domain\Site\PublishedCounts;
 use App\Domain\Status\Checks\NavigationSlotsBound;
 use App\Domain\Status\Checks\ThemeUsable;
 use App\Domain\Status\StatusChecks;
@@ -53,6 +54,7 @@ final class ThemeServiceProvider extends ServiceProvider
         $this->app->scoped(ThemeRegistry::class);
         $this->app->scoped(ActiveTheme::class);
         $this->app->scoped(OpeningWords::class);
+        $this->app->scoped(PublishedCounts::class);
         $this->app->scoped(ComponentOverrides::class);
         $this->app->scoped(ComposerRegistry::class);
         $this->app->scoped(PageWarnings::class);

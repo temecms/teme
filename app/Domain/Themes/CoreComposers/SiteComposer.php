@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Themes\CoreComposers;
 
+use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteDates;
 use App\Domain\Site\SiteLanguage;
@@ -29,7 +30,7 @@ use Teme\Contracts\Themes\ViewContext;
 
 final readonly class SiteComposer implements ViewComposer
 {
-    public function __construct(private SettingsReader $settings, private SiteLanguage $site, private SiteAddresses $addresses) {}
+    public function __construct(private SettingsReader $settings, private SiteLanguage $site, private SiteAddresses $addresses, private PublishedCounts $counts) {}
 
     public function views(): array
     {
@@ -52,6 +53,7 @@ final readonly class SiteComposer implements ViewComposer
                 year: SiteDates::inSite('now')->year,
                 addresses: $this->addresses,
                 siteLogo: new SiteLogo($this->settings, $name),
+                counts: $this->counts,
             ),
             'isFront' => $context->isFront(),
             'teme' => ['version' => $version, 'release' => $this->release($version)],

@@ -32,13 +32,14 @@ use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemPage;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemSnapshot;
+use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\QueuePage;
 use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Content\WriteRefused;
 
-final readonly class PluginContentReader implements ContentReader, ItemBodyReader, ItemCardReader, QueueCounter
+final readonly class PluginContentReader implements ContentReader, ItemBodyReader, ItemCardReader, PublishedCounter, QueueCounter
 {
     public function __construct(
         private PublishedItems $published,
@@ -88,6 +89,11 @@ final readonly class PluginContentReader implements ContentReader, ItemBodyReade
         }
 
         return $this->queued->page($query, $person);
+    }
+
+    public function countPublished(ItemQuery $query): int
+    {
+        return $this->published->count($query);
     }
 
     public function count(QueueQuery $query, string $actingPersonId): int

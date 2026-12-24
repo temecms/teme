@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\ViewModels;
 
+use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\SiteAddresses;
 use App\Domain\Site\SiteLogo;
 
@@ -44,7 +45,17 @@ final class SiteView
         public readonly int $year,
         private readonly ?SiteAddresses $addresses = null,
         private readonly ?SiteLogo $siteLogo = null,
+        private readonly ?PublishedCounts $counts = null,
     ) {}
+
+    /**
+     * How many published items the site has, in the page's language, of the types with an archive page; for a line such as "Search 14,000 stories". Read the first time a template asks, never otherwise.
+     *
+     * @since next
+     */
+    public int $published {
+        get => $this->counts?->site() ?? 0;
+    }
 
     /**
      * The site's logo, chosen under Settings › Design, with the site's name as its alt text, for `<x-teme::image>` with the `logo` context; null when none is chosen or it is in the trash, when a theme draws the site's name instead. Read the first time a template asks, never otherwise.

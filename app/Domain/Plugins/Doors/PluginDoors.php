@@ -80,6 +80,7 @@ use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemLinksReader;
+use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
 use Teme\Contracts\Directory\VerifiedDirectory;
@@ -225,6 +226,7 @@ final readonly class PluginDoors implements PluginServices
             $offered[ContentReader::class] = $reader;
             $offered[ItemCardReader::class] = $reader;
             $offered[QueueCounter::class] = $reader;
+            $offered[PublishedCounter::class] = $reader;
             $offered[ItemBodyReader::class] = $reader;
             $offered[ItemLinksReader::class] = app(ItemLinks::class);
         }

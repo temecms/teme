@@ -26,6 +26,7 @@ use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\NavigationTree;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Site\PublishedCounts;
 use App\Domain\Site\ViewModels\TermLink;
 use App\Domain\Themes\ActiveTheme;
 use App\Domain\Themes\ManifestValidator;
@@ -203,7 +204,7 @@ final class SiteDesign
                 ->where('terms.taxonomy', $taxonomy)->whereIn('terms.slug', array_values($some))
                 ->get(['terms.id', 'terms.name', 'terms.slug', 'paths.path']) as $term) {
                 app(RenderRecord::class)->tag(PageTags::term((string) $term->id));
-                $found[$taxonomy][(string) $term->slug] = new TermLink((string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), $taxonomy);
+                $found[$taxonomy][(string) $term->slug] = PublishedCounts::link((string) $term->id, (string) $term->name, $term->path === null ? '' : Addresses::toUrl((string) $term->path), $taxonomy);
             }
         }
 
