@@ -49,7 +49,7 @@ it('says when a backup or a prune is running, and nothing otherwise', function (
     BackupRun::query()->update(['state' => BackupRunState::Finished->value, 'ended_at' => now()]);
     BackupRecords::run(['kind' => BackupRunKind::Prune, 'state' => BackupRunState::Running, 'started_at' => now()->subMinutes(3), 'ended_at' => null]);
 
-    expect(($this->screen)()->running($this->now))->toBe('Removing old backups now. This started today at 09:57.');
+    expect(($this->screen)()->running($this->now))->toBe('Tidying up: removing backups the keep rule no longer needs. This started today at 09:57.');
 });
 
 it('leaves out the checks of a place no longer in use', function (): void {

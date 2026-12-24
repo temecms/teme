@@ -6,7 +6,6 @@ import type { Column } from '@/components/list/data-table';
 import { Button } from '@/components/ui/button';
 import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { SoonTag } from '@/components/ui/soon-tag';
 import { StatusPill } from '@/components/ui/status-pill';
 import { sizeWords } from '@/lib/backup-words';
 import { __ } from '@/lib/i18n';
@@ -160,9 +159,9 @@ export function KeptBackups({
                             : {made(row)}, {row.place}
                         </span>
                     </Button>
-                    <span className="text-small text-ink-3 flex flex-wrap items-center">
-                        {__('Restore from here')}
-                        <SoonTag />
+                    {/* Not "Soon": the way to restore exists, and the steps under Restoring are it (issue 987). */}
+                    <span className="text-small text-ink-3">
+                        {__('Restoring runs at the server’s terminal.')}
                     </span>
                 </div>
             ),
