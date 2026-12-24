@@ -106,15 +106,11 @@ components/header/jobs-button.tsx	Started
 components/header/jobs-button.tsx	Your jobs
 components/header/jobs-button.tsx	Your jobs
 components/header/jobs-button.tsx	Your jobs couldn’t be loaded. Try again in a moment.
-components/list/bulk-edit-dialog.tsx	A dash means some of them have it. Click to add it to all, again to remove it from all, and again to leave each as it was.
 components/list/bulk-edit-dialog.tsx	Added to every item. The ones they have stay.
-components/list/bulk-edit-dialog.tsx	Apply to
 components/list/bulk-edit-dialog.tsx	Author
 components/list/bulk-edit-dialog.tsx	Cancel
 components/list/bulk-edit-dialog.tsx	Discussion
 components/list/bulk-edit-dialog.tsx	Draft
-components/list/bulk-edit-dialog.tsx	Each change applies to every item listed. Anything left alone stays as it is on each item.
-components/list/bulk-edit-dialog.tsx	Edit
 components/list/bulk-edit-dialog.tsx	Items to edit
 components/list/bulk-edit-dialog.tsx	Leave “{}” out of this edit
 components/list/bulk-edit-dialog.tsx	Published
