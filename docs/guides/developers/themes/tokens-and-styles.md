@@ -40,3 +40,26 @@ Leave `fonts` out entirely if you never want core to preload or write faces.
 The site's identity colour is `design.brand` on Settings › General. Core always writes it as `--teme-brand` (and the browser `theme-color` meta) when set. Themes keep their own `accent` unless they opt in.
 
 To offer a switch that uses the brand as the theme accent, declare a boolean setting with the **exact** key `use_brand_colour`. Core reads that name only; any other key is ignored for this purpose. When it is on and a brand is set, Document replaces `accent` and `on-accent` from the brand (lightened for the dark scheme). See [The theme manifest](../concepts/manifest.md) and `docs/architecture/themes.md`.
+
+## Your theme's own files
+
+What your theme builds goes in its `public` folder, committed with the theme, since a site that installs it builds nothing. Core serves that folder at `/themes/{code}/`, once `php artisan teme:themes:link` has linked it, so a `url()` in your stylesheet is relative to where the stylesheet sits in it.
+
+Put your rules in the cascade layer `teme.theme`. Core writes the order `teme.core, teme.plugins, teme.theme` into every page, so your rules win over core's and a plugin's without heavier selectors.
+
+A public page lets a theme do these things without asking:
+
+| What | Allowed |
+| --- | --- |
+| `<style>` and `style` attributes | Yes |
+| Your own CSS, fonts and pictures | Yes, from the site |
+| `data:` pictures | Yes |
+| `data:` fonts | No |
+| Pictures, fonts and styles from another site | No: put them in your `public` folder |
+| Scripts | See [Scripts](scripts.md) |
+
+## A theme's own PHP
+
+`composers` in the manifest names the view composers that add variables to your views. Keep them in the theme's `composers/` folder and give their namespace a `psr-4` entry in the theme's own `composer.json`: Teme loads those folders for a theme in `TEME_THEME_PATHS` too. Each may ask only for services from Teme's contracts.
+
+`$themeSettings` holds every setting your manifest declares. One that was never saved holds its default.

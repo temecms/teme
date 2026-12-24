@@ -60,11 +60,13 @@ You build a plugin or theme in its own folder or repository, and test it against
    TEME_THEME_PATHS=../my-theme
    ```
 
-   Then tell the site which Teme it is. A copy of `main` that isn't a tagged release reports Teme 0.1.0, which no plugin's `requires.teme` accepts. The [contracts reference](../../../reference/contracts.md) says in its first lines the newest version this copy's contracts offer; put that in `.env`, as `TEME_VERSION=1.0.0` for one at 1.0.0. A checkout that sits on a release tag (`vX.Y.Z`) needs nothing: with `TEME_VERSION` unset, Teme reads the tag from the checkout's `.git` folder, and a set `TEME_VERSION` always wins.
+   An absolute path works too, on Windows as well: `TEME_THEME_PATHS=C:/work/my-theme,C:/work/another-theme`.
+
+   Then tell the site which Teme it is. A copy of `main` that isn't a tagged release reports Teme 0.1.0, which no plugin's `requires.teme` accepts. The [contracts reference](../../../reference/contracts.md) says in its first lines the newest version this copy's contracts offer; put that in `.env`, as `TEME_VERSION=1.0.0` for one at 1.0.0. Your plugin or theme is checked against this version, so before you say it works with a release, check it with `TEME_VERSION` set to that one. A checkout that sits on a release tag (`vX.Y.Z`) needs nothing: with `TEME_VERSION` unset, Teme reads the tag from the checkout's `.git` folder, and a set `TEME_VERSION` always wins.
 
 5. Serve the site (Herd serves the folder for you; otherwise `php artisan serve`). Run `php artisan teme:setup-code`, open the address it prints, enter the code, and fill in the form: you are the site's first administrator.
 
-6. Start the scheduler and a queue worker, each in its own terminal, and leave them running while you work. Without them a plugin's jobs and schedules never run, and `teme:doctor` says the scheduler has never run:
+6. Start the scheduler and two queue workers, each in its own terminal, and leave them running while you work. Without them a plugin's jobs and schedules never run, and `teme:doctor` says the scheduler has never run. The second worker takes the long jobs, such as making a picture's sizes:
 
    ```bash
    php artisan schedule:work
@@ -72,6 +74,20 @@ You build a plugin or theme in its own folder or repository, and test it against
 
    ```bash
    php artisan queue:work
+   ```
+
+   ```bash
+   php artisan queue:work database-long --queue=long
+   ```
+
+   Then link the folders the browser reads from: uploaded pictures, and each theme's `public` folder. Run the second again when you add a theme:
+
+   ```bash
+   php artisan storage:link
+   ```
+
+   ```bash
+   php artisan teme:themes:link
    ```
 
 7. Enable your plugin: Plugins in the admin, or

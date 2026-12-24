@@ -59,13 +59,21 @@ Every theme needs `views/templates/index.blade.php`. A single item uses `single.
 
 ## 3. Check it
 
-Point `teme.theme_paths` at the theme folder in local work, then:
+Point `TEME_THEME_PATHS` at the theme folder, as [the development site](development-site.md) shows, then:
 
 ```sh
 php artisan teme:theme:check first-theme
 ```
 
-The command fails when the manifest is wrong, a declared template file is missing, or the home page or a published item's page has no `<h1>` or more than one. Fix every error before you activate the theme in Design settings.
+The command fails when the manifest is wrong, a declared template file is missing, or the home page or a published item's page has no `<h1>` or more than one. Fix every error before you activate the theme in Design settings. It warns when the built CSS is over 15 KB compressed, or the JavaScript over 20 KB.
+
+When a page draws with a template you didn't expect, ask which one answers its address and why:
+
+```sh
+php artisan teme:theme:resolve /about/
+```
+
+A page can choose only a template of the theme in use, so activate your theme before you choose templates for the site's pages.
 
 ## 4. What you should see
 
