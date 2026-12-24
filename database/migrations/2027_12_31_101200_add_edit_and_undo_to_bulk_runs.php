@@ -6,7 +6,7 @@
  * trash run moved, and the run an undo puts back.
  *
  * @package Teme
- * @since   next
+ * @since   3.2.0
  * @license MIT
  */
 

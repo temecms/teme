@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.2.0] — 2026-12-24
+
+The lists of posts and pages, redrawn: they always fit the window, remember how you left them, and let you edit everything that matches at once. Plugin kit 1.36.0.
+
+### Added
+
+- **Your filters and order are kept** when you come back to a list (#1375).
+- **Save filters under a name.** The name shows above the list, for you only, and one press brings those items back (#1375).
+- **Edit every matching item, not only trash them.** The number is said first, and it runs in the background (#1376).
+- **Undo after moving items to the trash,** for one page of them or for every match (#1376).
+- **Any number of rows on a page, from 1 to 100,** typed at the foot of the list, for every list in the admin (#1363).
+
+### Changed
+
+- **Posts and Pages no longer scroll sideways.** A column with no room is written under the title (#1364, #1382).
+- **Select all says how many items match** when a search or a filter is on (#1376).
+
+### Fixed
+
+- **Select all on a list sorted by views** stopped after a hundred items (#1376).
+
 ## [3.1.0] — 2026-12-24
 
 Themes can show more of what the site already knows: its social links, its writers, its counts and its pictures' colours. Plugin kit 1.36.0.

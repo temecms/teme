@@ -6,7 +6,7 @@
  * it moved something.
  *
  * @package Teme
- * @since   next
+ * @since   3.2.0
  * @license MIT
  */
 
