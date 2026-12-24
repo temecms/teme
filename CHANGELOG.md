@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.4] — 2026-12-24
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **Media says how many items use a file.** A published post that uses a picture counted twice; it counts once now (#76).
+- **Two people moving categories at the same moment** can no longer put each inside the other, which would have hung the pages that read the tree (#157).
+- **Deleting a person ends their password link,** so it can't open a later account with the same address (#156).
+- **Wrong setup codes on a new site are in the security log,** one line an hour for each address, with a count (#190).
+- **Searching the admin for someone you invited** opens People at Invited, where they are listed (#154).
+- **Content › Regions** says Scheduled for a region waiting for its time, and "at most 1 block" (#90).
+- **Saving an imported date field without changing it** says nothing changed, and no longer clears the page cache (#176).
+
 ## [3.3.3] — 2026-12-24
 
 Fixes only. Plugin kit 1.36.0.

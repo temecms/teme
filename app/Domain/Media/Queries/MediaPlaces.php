@@ -6,7 +6,7 @@
  * together, which media's own two counters keep apart (issue 76).
  *
  * @package Teme
- * @since   next
+ * @since   3.3.4
  * @license MIT
  */
 
