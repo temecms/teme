@@ -116,8 +116,8 @@ it('refuses a switch or a timing setting it can’t use', function (array $sched
 it('lists no next-due time for a schedule its setting switches off, and says why', function (): void {
     $this->artisan('teme:plugins:schedules')
         ->expectsTable(
-            ['Plugin', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
-            [['tests/scheduler', 'publish-queue', 'hour', 'never', '', 'Its setting switches this schedule off.']],
+            ['Plugin', 'Code', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
+            [['tests/scheduler', 'scheduler', 'publish-queue', 'hour', 'never', '', 'Its setting switches this schedule off.']],
         )
         ->assertSuccessful();
 });

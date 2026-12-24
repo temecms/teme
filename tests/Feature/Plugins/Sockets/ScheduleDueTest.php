@@ -88,8 +88,8 @@ it('says when each schedule is next due, as nextDue() does', function (): void {
 
     $this->artisan('teme:plugins:schedules')
         ->expectsTable(
-            ['Plugin', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
-            [['tests/jobs', 'write-line', 'hour', $record()->schedule_runs['write-line'], $next?->toIso8601String(), '']],
+            ['Plugin', 'Code', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
+            [['tests/jobs', 'jobs', 'write-line', 'hour', $record()->schedule_runs['write-line'], $next?->toIso8601String(), '']],
         )
         ->assertSuccessful();
 });
@@ -104,8 +104,8 @@ it('lists a plugin whose schedules can’t run with the reason', function (): vo
     // No time is promised for a run that won't happen.
     $this->artisan('teme:plugins:schedules')
         ->expectsTable(
-            ['Plugin', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
-            [['tests/jobs', 'write-line', 'hour', 'never', '', 'Its schedules don’t run: it was enabled from the command line without naming an administrator. Disable it and enable it again from Site › Plugins, or with --as.']],
+            ['Plugin', 'Code', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
+            [['tests/jobs', 'jobs', 'write-line', 'hour', 'never', '', 'Its schedules don’t run: it was enabled from the command line without naming an administrator. Disable it and enable it again from Site › Plugins, or with --as.']],
         )
         ->assertSuccessful();
 
@@ -120,8 +120,8 @@ it('shows a plugin waiting for consent as not running, with no next-due time', f
 
     $this->artisan('teme:plugins:schedules')
         ->expectsTable(
-            ['Plugin', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
-            [['tests/jobs', 'write-line', 'hour', 'never', '', 'Waiting for its new permissions to be agreed.']],
+            ['Plugin', 'Code', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
+            [['tests/jobs', 'jobs', 'write-line', 'hour', 'never', '', 'Waiting for its new permissions to be agreed.']],
         )
         ->assertSuccessful();
 });

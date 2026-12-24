@@ -251,6 +251,9 @@ export function DataTable<Row>({
         };
     }, [asCards, rows.length, columns.length]);
 
+    // A column that comes back needs the shift its neighbours have.
+    const shownColumns = columns.map((column) => column.id).join(' ');
+
     // The header follows the page: the frame scrolls sideways, so `position: sticky` sticks to
     // the frame, not to the page. The cells are moved down by how far the frame's top has left the view.
     useEffect(() => {
@@ -261,6 +264,7 @@ export function DataTable<Row>({
         }
 
         let frame = 0;
+        let shifted: number | null = null;
         const follow = () => {
             frame = 0;
             const head = element.querySelector('thead');
@@ -270,7 +274,17 @@ export function DataTable<Row>({
                 Math.min(-element.getBoundingClientRect().top, room),
             );
 
-            element.style.setProperty('--head-shift', `${shift}px`);
+            if (shift === shifted) {
+                return;
+            }
+
+            shifted = shift;
+
+            // On the heading cells alone. A variable on the frame would restyle every cell under it, at each step of a scroll (issue 1365).
+            for (const cell of head?.querySelectorAll('th') ?? []) {
+                cell.style.transform =
+                    shift === 0 ? '' : `translateY(${shift}px)`;
+            }
         };
         const queue = () => {
             frame ||= requestAnimationFrame(follow);
@@ -285,7 +299,7 @@ export function DataTable<Row>({
             window.removeEventListener('scroll', queue);
             window.removeEventListener('resize', queue);
         };
-    }, [asCards, rows.length]);
+    }, [asCards, rows.length, shownColumns]);
 
     const start = pinned?.start ?? [];
     const end = pinned?.end ?? [];
@@ -391,8 +405,6 @@ export function DataTable<Row>({
                                             style={{
                                                 ...sizes(column),
                                                 ...place.style,
-                                                transform:
-                                                    'translateY(var(--head-shift, 0px))',
                                             }}
                                             className={cn(
                                                 'bg-surface text-small text-ink-3 sticky top-0 h-11 px-4 text-start align-middle font-medium whitespace-nowrap',

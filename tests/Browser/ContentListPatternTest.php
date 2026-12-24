@@ -362,6 +362,28 @@ it('passes axe with the chooser, a row menu and a filter open, every target 24 p
     }
 })->with(['light', 'dark']);
 
+it('moves the headings alone as a list scrolls, so a step restyles no row (issue 1365)', function (): void {
+    $page = ($this->drawn)(cmSignIn($this->editor)->resize(1280, 700)->navigate('/admin/posts'));
+
+    $touched = cmScriptArray($page, <<<'JS'
+        async () => {
+            const frame = document.querySelector('[data-slot="table-frame"]');
+            const seen = new Set();
+            const observer = new MutationObserver((changes) => changes.forEach((change) => seen.add(change.target.tagName)));
+            observer.observe(frame, { attributes: true, attributeFilter: ['style'], subtree: true });
+            window.scrollTo(0, 400);
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            window.scrollTo(0, 700);
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            observer.disconnect();
+
+            return [...seen];
+        }
+        JS, 'ContentListPatternTest');
+
+    expect($touched)->toBe(['TH']);
+});
+
 it('keeps the table header in view while a long list scrolls down the page, at 1280 (#285)', function (): void {
     $page = ($this->drawn)(cmSignIn($this->editor)->resize(1280, 700)->navigate('/admin/posts'));
 
