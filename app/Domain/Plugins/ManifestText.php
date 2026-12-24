@@ -32,7 +32,9 @@ final class ManifestText
     {
         foreach (app(PluginRegistry::class)->all() as $plugin) {
             if ($plugin->code === $code) {
-                return new self($plugin->path);
+                $texts = app(ManifestTexts::class);
+
+                return $texts->kept[$plugin->path] ??= new self($plugin->path);
             }
         }
 

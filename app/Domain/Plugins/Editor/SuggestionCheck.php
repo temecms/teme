@@ -50,13 +50,24 @@ final class SuggestionCheck
             'label' => $suggestion->label,
             'detail' => $suggestion->detail,
             'change' => match ($change->kind) {
-                SuggestedChange::TITLE => ['kind' => 'title', 'title' => (string) $change->values['title']],
+                SuggestedChange::TITLE => ['kind' => 'title', 'title' => self::plain((string) $change->values['title'])],
                 SuggestedChange::FIELD => $this->field($change, $content),
                 SuggestedChange::TERMS => $this->terms($change, $content),
                 SuggestedChange::LINK => $this->link($change, $content),
                 default => $this->body($change, $content),
             },
         ];
+    }
+
+    /**
+     * Text without the characters nobody sees: control characters, and the
+     * marks that turn the direction of what follows, which could make a
+     * suggestion read as something it isn't (issue 443). Nothing is cut: a
+     * value too long for its field is refused instead.
+     */
+    private static function plain(string $text, bool $lines = false): string
+    {
+        return preg_replace($lines ? '/[^\P{Cc}\n\t]|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u' : '/[\p{Cc}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $lines ? '' : ' ', $text) ?? '';
     }
 
     /**
@@ -79,6 +90,10 @@ final class SuggestionCheck
         }
 
         $kind = self::SCALARS[$field['type']] ?? null;
+
+        if ($kind === 'string' && is_string($value)) {
+            $value = self::plain($value, lines: $field['type'] === 'textarea');
+        }
 
         if ($kind === null) {
             throw new SuggestionRefused("The field {$handle} holds {$field['type']}, which a suggestion can’t set.");
@@ -116,7 +131,7 @@ final class SuggestionCheck
         $create = [];
 
         foreach ((array) $change->values['terms'] as $wanted) {
-            $wanted = (string) $wanted;
+            $wanted = self::plain((string) $wanted);
             $term = Term::query()
                 ->where('taxonomy', $taxonomy)
                 ->where(fn ($query) => $query->where('slug', $wanted)->orWhereRaw('lower(name) = lower(?)', [$wanted]))
@@ -153,7 +168,7 @@ final class SuggestionCheck
             throw new SuggestionRefused("The item {$itemId} isn’t published for everyone to read.");
         }
 
-        return ['kind' => 'link', 'phrase' => (string) $change->values['phrase'], 'itemId' => $itemId, 'occurrence' => (int) $change->values['occurrence'], 'context' => $change->values['context'] ?? null, 'adjustable' => ($change->values['adjustable'] ?? false) === true, 'target' => (string) ContentRevision::query()->whereKey($target->published_revision_id)->value('title')];
+        return ['kind' => 'link', 'phrase' => self::plain((string) $change->values['phrase']), 'itemId' => $itemId, 'occurrence' => (int) $change->values['occurrence'], 'context' => $change->values['context'] ?? null, 'adjustable' => ($change->values['adjustable'] ?? false) === true, 'target' => (string) ContentRevision::query()->whereKey($target->published_revision_id)->value('title')];
     }
 
     /**
