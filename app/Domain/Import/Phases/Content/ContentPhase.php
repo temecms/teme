@@ -189,7 +189,7 @@ final class ContentPhase implements ListPhase, PassesOverLeftKinds, PreparesObje
      *
      * @param  array<string, mixed>  $item
      *
-     * @since next
+     * @since 3.3.1
      */
     public function becomesItem(array $item): bool
     {

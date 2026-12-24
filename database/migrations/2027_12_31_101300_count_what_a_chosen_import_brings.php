@@ -5,7 +5,7 @@
  * its progress counts them and not the site report's older number (issue 1357).
  *
  * @package Teme
- * @since   next
+ * @since   3.3.1
  * @license MIT
  */
 
