@@ -98,6 +98,7 @@ use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
+use Teme\Contracts\People\WriterProfiles;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
@@ -237,6 +238,7 @@ final readonly class PluginDoors implements PluginServices
 
         if (in_array(Capability::PeopleRead->value, $capabilities, true)) {
             $offered[PeopleReader::class] = new PluginPeopleReader($this->authors);
+            $offered[WriterProfiles::class] = app(PluginWriterProfiles::class);
         }
 
         if (in_array(Capability::Redirects->value, $capabilities, true)) {

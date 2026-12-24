@@ -33,6 +33,7 @@ use App\Domain\People\Credits;
 use App\Domain\People\Pictures\PeoplePictures;
 use App\Domain\People\PublicProfile;
 use App\Domain\People\Queries\People;
+use App\Domain\People\Queries\Writers;
 use App\Domain\Site\Insertions\PageInsertions;
 use App\Domain\Site\ViewModels\ImageRef;
 use App\Domain\Site\ViewModels\ListingItem;
@@ -41,6 +42,7 @@ use App\Domain\Site\ViewModels\Pagination;
 use App\Domain\Site\ViewModels\Person;
 use App\Domain\Site\ViewModels\Subject;
 use App\Domain\Site\ViewModels\TermLink;
+use App\Domain\Site\ViewModels\Writer;
 use App\Domain\Taxonomy\Models\Term;
 use App\Domain\Taxonomy\PrimaryCategory;
 use App\Domain\Taxonomy\TermCounts;
@@ -165,6 +167,29 @@ final readonly class ListingViews
     private static function termsWithPaths(): Builder
     {
         return DB::table('terms')->leftJoin('paths', fn ($join) => $join->on('paths.target_id', '=', DB::raw('terms.id::text'))->where('paths.target_type', 'term')->where('paths.is_current', true));
+    }
+
+    /**
+     * The people the published items credit, as their author pages show them (issue 1404).
+     *
+     * @param  'name'|'published'  $order
+     *
+     * @return list<Writer>
+     *
+     * @since next
+     */
+    public function writers(int $limit, string $order, ?string $language): array
+    {
+        $found = app(Writers::class)->first($limit, $order, $language);
+        $people = $this->people(array_column($found, 'shown'), $this->picturesOf(array_column($found, 'shown')));
+        $writers = [];
+
+        foreach ($found as $index => $one) {
+            $profile = PublicProfile::shown($one['shown']->profile ?? []);
+            $writers[] = new Writer($people[$index], $one['published'], $profile['role'], $profile['coverage'], $profile['links']);
+        }
+
+        return $writers;
     }
 
     /**

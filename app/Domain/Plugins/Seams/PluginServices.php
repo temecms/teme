@@ -43,6 +43,7 @@ use Teme\Contracts\Meaning\SiteMeaning;
 use Teme\Contracts\Media\MediaWriter;
 use Teme\Contracts\Notices\Notices;
 use Teme\Contracts\People\PeopleReader;
+use Teme\Contracts\People\WriterProfiles;
 use Teme\Contracts\Plugins\PluginActions;
 use Teme\Contracts\Redirects\RedirectWriter;
 use Teme\Contracts\Security\GateRules;
@@ -60,7 +61,7 @@ use Teme\Contracts\Taxonomy\TermWriter;
 interface PluginServices
 {
     /** The contracts a plugin's constructor may ask for, in the first release. */
-    public const array OFFERED = [SettingsReader::class, SecretReader::class, ContentWriter::class, MediaWriter::class, OutboundHttp::class, Jobs::class, InsertionsChanged::class, FediverseFollowers::class, FediverseSender::class, SiteInfo::class, PluginSettingsWriter::class, InlineScripts::class, ContentReader::class, PeopleReader::class, SiteAi::class, HookSender::class, Notices::class, HtmlToDocument::class, VerifiedDirectory::class, Submissions::class, CardsChanged::class, RedirectWriter::class, TermWriter::class, SecurityLines::class, ItemCardReader::class, GateRules::class, WebsiteSuggestions::class, QueueCounter::class, PublishedCounter::class, ItemBodyReader::class, ItemLinksReader::class, SitemapPartsReader::class, RequestMemo::class, SiteEmbeddings::class, SiteMeaning::class, PluginActions::class, SecurityReader::class, ConnectedAccounts::class, PluginSecretStore::class, OutboundDownloads::class, SiteAiRuns::class, OutboundTogether::class];
+    public const array OFFERED = [SettingsReader::class, SecretReader::class, ContentWriter::class, MediaWriter::class, OutboundHttp::class, Jobs::class, InsertionsChanged::class, FediverseFollowers::class, FediverseSender::class, SiteInfo::class, PluginSettingsWriter::class, InlineScripts::class, ContentReader::class, PeopleReader::class, WriterProfiles::class, SiteAi::class, HookSender::class, Notices::class, HtmlToDocument::class, VerifiedDirectory::class, Submissions::class, CardsChanged::class, RedirectWriter::class, TermWriter::class, SecurityLines::class, ItemCardReader::class, GateRules::class, WebsiteSuggestions::class, QueueCounter::class, PublishedCounter::class, ItemBodyReader::class, ItemLinksReader::class, SitemapPartsReader::class, RequestMemo::class, SiteEmbeddings::class, SiteMeaning::class, PluginActions::class, SecurityReader::class, ConnectedAccounts::class, PluginSecretStore::class, OutboundDownloads::class, SiteAiRuns::class, OutboundTogether::class];
 
     /**
      * What this plugin's constructor may be given, by interface.

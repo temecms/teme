@@ -137,6 +137,9 @@ use Teme\Contracts\People\PersonInvited;
 use Teme\Contracts\People\PersonJoined;
 use Teme\Contracts\People\PersonPage;
 use Teme\Contracts\People\PersonRef;
+use Teme\Contracts\People\WriterProfile;
+use Teme\Contracts\People\WriterProfilePage;
+use Teme\Contracts\People\WriterProfiles;
 use Teme\Contracts\Plugins\ActionAnswer;
 use Teme\Contracts\Plugins\ActionRequest;
 use Teme\Contracts\Plugins\Capability;
@@ -291,6 +294,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [QueuedItem::class, '1.0.0'],
     [QueuePage::class, '1.0.0'],
     [PeopleReader::class, '1.0.0'],
+    [WriterProfiles::class, '1.36.0'],
+    [WriterProfile::class, '1.36.0'],
+    [WriterProfilePage::class, '1.36.0'],
     [PersonRef::class, '1.0.0'],
     [PersonPage::class, '1.0.0'],
     [HookSender::class, '1.0.0'],

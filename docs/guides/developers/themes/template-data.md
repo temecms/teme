@@ -86,6 +86,16 @@ Each is an item link with its `title`, `url` and `type`. A type that doesn't nes
 <x-teme::items type="docs" :limit="20" partial="partials.doc-list" />
 ```
 
+## The site's writers
+
+`<x-teme::writers :limit="20" partial="partials.writers" />` lists the people your published items credit, for an "Our writers" page or band. `limit` is 1 to 200 and 50 by default; `order` is `name` (the default) or `published`, who has the most first. Your view gets `$writers`, each with what their author page already shows:
+
+- `$writer->person`: the same `name`, `url`, `bio` and `picture` a byline has.
+- `$writer->role`, `$writer->coverage` and `$writer->links`, as they wrote them; `null` or empty when they didn't.
+- `$writer->published`: how many published items credit them, in the page's language.
+
+With no `partial`, it draws a plain list of links. It never gives an email address or an account's role, and leaves out anyone with nothing published.
+
 ## A listing's exact total
 
 `$page->total` on a listing is the exact number of items it holds across all its pages, for a category, a tag, an author, a date and a type's archive, and the latest posts page: `{{ $page->total }} stories`. It follows the listing's own language and visibility. It is `null` where core doesn't count them all, which is only a listing deeper than the last page core serves, so show it only when it is there. On the latest posts page it counts the lead and the pinned posts as well as the feed.
