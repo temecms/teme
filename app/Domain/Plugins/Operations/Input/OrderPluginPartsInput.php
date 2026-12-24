@@ -5,7 +5,7 @@
  * actor is the operator at the server's shell.
  *
  * @package Teme
- * @since   next
+ * @since   2.14.0
  * @license MIT
  */
 

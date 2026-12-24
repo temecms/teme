@@ -130,7 +130,7 @@ final readonly class PluginPageEntries
      *
      * @return list<string>
      *
-     * @since next
+     * @since 2.14.0
      */
     public function partsAt(string $place): array
     {
@@ -145,7 +145,7 @@ final readonly class PluginPageEntries
      *
      * @return list<array{place: string, label: string, parts: list<array{key: string, label: string, plugin: string}>}>
      *
-     * @since next
+     * @since 2.14.0
      */
     public function shared(): array
     {

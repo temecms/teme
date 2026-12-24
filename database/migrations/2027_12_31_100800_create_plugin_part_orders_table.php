@@ -5,7 +5,7 @@
  * one row per place, for everyone. No row leaves them as the plugins come.
  *
  * @package Teme
- * @since   next
+ * @since   2.14.0
  * @license MIT
  */
 

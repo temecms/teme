@@ -9,7 +9,7 @@
  * none is purged. Returns the place's whole order.
  *
  * @package Teme
- * @since   next
+ * @since   2.14.0
  * @license MIT
  */
 

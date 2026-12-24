@@ -7,7 +7,7 @@
  * part sits, with its position on the screen, such as `list.top`.
  *
  * @package Teme
- * @since   next
+ * @since   2.14.0
  * @license MIT
  */
 
