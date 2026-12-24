@@ -22,9 +22,6 @@ import type { CardSettingsProps } from './card-environment';
 /** The most posts one list shows (FeaturedPostsCard::MOST). */
 const MOST = 12;
 
-/** The region type, which no list can show. */
-const REGION = 'region';
-
 /** A term found by its name, with the taxonomy it belongs to. */
 type FoundTerm = { id: string; name: string; taxonomy: string };
 
@@ -57,10 +54,10 @@ function read(raw: Record<string, unknown>): Attrs {
     };
 }
 
-/** The types a list may show: every one in the admin but a theme's region. */
+/** The types a list may show: every one whose items readers see (issue 350). */
 function useListTypes(): { value: string; label: string; plural: string }[] {
     return usePage()
-        .props.contentTypes.filter((type) => type.key !== REGION)
+        .props.contentTypes.filter((type) => type.public)
         .map((type) => ({
             value: type.key,
             label: type.singular,
@@ -141,8 +138,12 @@ export function FeaturedPostsCard({
     const attrs = read(node.attrs);
     const types = useListTypes();
     const titles = useTitles(attrs.source === 'chosen' ? attrs.items : []);
+    const listed = types.find((type) => type.value === attrs.type);
+    // "Latest 1 post", "Latest 5 posts".
     const plural = (
-        types.find((type) => type.value === attrs.type)?.plural ?? __('Posts')
+        attrs.count === 1
+            ? (listed?.label ?? __('Post'))
+            : (listed?.plural ?? __('Posts'))
     ).toLowerCase();
     const term =
         attrs.termId === null ? null : (termNames.get(attrs.termId) ?? null);

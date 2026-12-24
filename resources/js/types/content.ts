@@ -75,6 +75,8 @@ export type ContentTypeInfo = {
     canCreate: boolean;
     /** Stored in the admin: Types is current on its list; no menu entry of its own. */
     stored: boolean;
+    /** Whether readers see its items. */
+    public: boolean;
 };
 
 /** A taxonomy the list's type uses: its pickers, columns and filters. */

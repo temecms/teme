@@ -148,7 +148,7 @@ final class Doctor
             return new Finding(Severity::Warning, self::NOT_YET, 'Run php artisan teme:deploy, which runs the migrations.');
         }
 
-        return new Finding(Severity::Error, "The check couldn't run: ".DatabaseAddress::masked($exception->getMessage()));
+        return new Finding(Severity::Error, "The check couldn't run: ".DatabaseAddress::masked($exception->getMessage()), couldNotRun: true);
     }
 
     /**

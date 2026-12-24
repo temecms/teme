@@ -22,6 +22,8 @@ class StubCheck implements DoctorCheck
         private readonly string $title,
         private readonly array $findings,
         private readonly ?Throwable $throws = null,
+        /** How many looks throw before the findings answer; every one when null. */
+        private ?int $throwsFor = null,
     ) {}
 
     public function title(): string
@@ -31,7 +33,7 @@ class StubCheck implements DoctorCheck
 
     public function examine(): array
     {
-        if ($this->throws !== null) {
+        if ($this->throws !== null && ($this->throwsFor === null || $this->throwsFor-- > 0)) {
             throw $this->throws;
         }
 

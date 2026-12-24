@@ -19,5 +19,7 @@ final readonly class Finding
         public Severity $severity,
         public string $message,
         public ?string $fix = null,
+        /** The check itself couldn't run, so what it looks at may only be starting: a deploy waits a little for it (issue 1353). */
+        public bool $couldNotRun = false,
     ) {}
 }
