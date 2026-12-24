@@ -57,7 +57,7 @@ Changing a published address takes effect at once, and the old one stops working
 
 1. Tick the boxes at the left of the rows. **Select all on this page** ticks every row you can see.
 2. The **Bulk actions** bar shows how many you chose. Choose **Edit…** to change a detail on all of them, or **Move to trash**.
-3. To act on every match, not only this page, tick the whole page and choose **Select all**, which says how many there are. **Edit all** and **Move to trash** then ask first, with the number, and run in the background, one item at a time, so you can keep working. Your inbox tells you when it is done.
+3. To act on every match, not only this page, tick **Select all on this page**, then the link that offers to select them all and says how many there are. Editing them and **Move to trash** then ask first, with the number, and run in the background, one item at a time, so you can keep working. Your inbox tells you when it is done.
 
 Any item you may not change is skipped, and the bar tells you which.
 
