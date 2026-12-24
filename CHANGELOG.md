@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.3] — 2026-12-24
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **A plugin's sections read its data only when they use it,** and a plugin's translated words are read from disk once a request, so screens with plugins do less work (#421, #427).
+- **A plugin's suggestions in the editor** lose hidden control characters and marks that reverse the direction of text before you see them (#443).
+- **A theme's regions and their groups** show in your language in the admin, where the theme has the words (#803).
+- **The guide to AI in plugins** says what `standing()` checks and what only `ask()` does (#401).
+
 ## [3.3.2] — 2026-12-24
 
 Fixes only. Plugin kit 1.36.0.

@@ -42,7 +42,7 @@ final class ManifestText
     /**
      * The words kept in a package's own `lang` folder, a plugin's or a theme's (issue 803).
      *
-     * @since next
+     * @since 3.3.3
      */
     public static function in(string $path): self
     {

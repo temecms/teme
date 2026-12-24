@@ -6,7 +6,7 @@
  * Scoped: a worker forgets it between requests and jobs.
  *
  * @package Teme
- * @since   next
+ * @since   3.3.3
  * @license MIT
  */
 
