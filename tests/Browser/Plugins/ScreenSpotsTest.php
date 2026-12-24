@@ -105,3 +105,22 @@ it('draws a part under the Settings page it names, and passes axe there', functi
     $page->assertNoAccessibilityIssues();
     $page->screenshot(true, 'spots-settings');
 });
+
+it('draws a part beside, below or above the screen it names, and never widens it', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1440, 900), '/admin/comments');
+    cmWaitUntil($page, spotSays('beside', 'beside, comments'));
+    $page->assertScript("document.querySelector('[data-test=\"decorator-beside\"]').getBoundingClientRect().left > document.querySelector('h1').getBoundingClientRect().right");
+    expect(cmAxeViolations($page))->toBe([]);
+    $page->screenshot(false, 'spots-beside');
+
+    $page = cmNavigate($page->resize(375, 800), '/admin/comments');
+    cmWaitUntil($page, spotSays('beside', 'beside, comments'));
+    $page->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->assertScript("document.querySelector('[data-test=\"decorator-beside\"]').getBoundingClientRect().top > document.querySelector('h1').getBoundingClientRect().bottom");
+    $page->screenshot(true, 'spots-beside-375');
+
+    $page = cmNavigate($page->resize(1280, 900), '/admin/tools/redirects');
+    cmWaitUntil($page, spotSays('under', 'under, tools/redirects'));
+    $page->assertScript("document.querySelector('[data-test=\"decorator-under\"]').getBoundingClientRect().top > document.querySelector('h1').getBoundingClientRect().bottom");
+    $page->screenshot(true, 'spots-under');
+});

@@ -286,7 +286,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 // Home's Try again when the figures source didn't answer (issue 609).
                 Route::post('slots/figures/sync', [PluginSlotsController::class, 'syncFigures'])->name('slots.figures-sync');
                 Route::post('slots/{slot}', [PluginSlotsController::class, 'choose'])
-                    ->where('slot', '[a-z][a-z-]{1,39}')
+                    ->where('slot', '[a-z][a-z0-9._-]{1,39}')
                     ->name('slots.choose');
                 Route::get('{code}/icon', [PluginsController::class, 'icon'])
                     ->where('code', ManifestValidator::CODE_PATTERN)

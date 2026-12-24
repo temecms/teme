@@ -48,10 +48,12 @@ it('sends each screen the parts drawn there, and only those', function (): void 
 
     expect($labels('/admin/posts', $this->editor))->toBe(['list' => ['Posts nothing links to', 'On every list']])
         ->and($labels('/admin/pages', $this->editor))->toBe(['list' => ['On every list', 'Broken strip']])
-        ->and($labels('/admin/media', $this->editor))->toBe(['list' => ['On every list'], 'media' => ['Pictures like this']])
+        ->and($labels('/admin/media', $this->editor))->toBe(['list' => ['On every list', 'Below media'], 'media' => ['Pictures like this']])
         ->and($labels('/admin/settings/media', $this->admin))->toBe(['settings-page' => ['How photos look']])
         ->and($labels('/admin/settings/general', $this->admin))->toBe([])
-        ->and($labels('/admin', $this->editor))->toBe([]);
+        ->and($labels('/admin', $this->editor))->toBe([])
+        ->and($labels('/admin/comments', $this->editor))->toBe(['any-screen' => ['Beside comments']])
+        ->and($labels('/admin/tools/redirects', $this->editor))->toBe(['any-screen' => ['Under redirects']]);
 });
 
 it('puts the part on Home among the person’s panels, with its width and its plugin', function (): void {
@@ -96,6 +98,35 @@ it('says what is wrong with where a part shows', function (): void {
     expect(app(PluginRegistry::class)->find('tests/decorator')?->problems)
         ->toContain('The page ideas’s size must be small, medium, large or full, and only a part on Home has one.')
         ->toContain('The page orphans’s on must be a list of names, such as "post" or "media".')
-        ->toContain('The page similar names where it shows with on, which only a list or a settings-page may.')
+        ->toContain('The page similar names where it shows with on, which only a list, a settings-page, a screen or an any-screen may.')
         ->toContain('The page quality must name the Settings pages it shows on, such as "on": ["media"].');
+});
+
+it('shows a part on every screen when it says so, and never on Plugins, where one is turned off, or in the editor', function (): void {
+    $manifest = PluginFixtures::manifest('decorator');
+    $manifest['contributes']['pages'] = [['id' => 'help', 'label' => 'Help', 'icon' => 'plug', 'place' => 'any-screen', 'on' => ['*'], 'entry' => 'dist/part.js']];
+    PluginFixtures::use(PluginFixtures::copy('decorator', $manifest));
+    $parts = fn (string $address): array => $this->actingAs($this->admin)->get($address)->assertOk()->viewData('page')['props']['pluginSpots'];
+
+    foreach (['/admin' => 'home', '/admin/users' => 'users', '/admin/settings/general' => 'settings/general', '/admin/tools' => 'tools'] as $address => $screen) {
+        expect($parts($address)['any-screen'][0])->toMatchArray(['id' => 'help', 'screen' => $screen, 'at' => 'top']);
+    }
+
+    expect($parts('/admin/plugins'))->toBe([])->and($parts('/admin/plugins/slots'))->toBe([]);
+
+    $draft = lifecycleDraft($this->admin, 'Harbour news');
+    expect($parts("/admin/content/{$draft->id}/edit"))->toBe([]);
+});
+
+it('refuses a position its place doesn’t have, and a page that names no screen', function (): void {
+    $manifest = PluginFixtures::manifest('decorator');
+    $manifest['contributes']['pages'] = [
+        ['id' => 'aside', 'label' => 'Aside', 'icon' => 'plug', 'place' => 'list', 'at' => 'side', 'entry' => 'dist/part.js'],
+        ['id' => 'lost', 'label' => 'Lost', 'icon' => 'plug', 'place' => 'any-screen', 'entry' => 'dist/part.js'],
+    ];
+    PluginFixtures::use(PluginFixtures::copy('decorator', $manifest));
+
+    expect(app(PluginRegistry::class)->find('tests/decorator')?->problems)
+        ->toContain('The page aside’s at must be top or bottom, or side for any-screen, and only a list, media, a settings-page or any-screen has one.')
+        ->toContain('The page lost must name the screens it shows on by their address, such as "on": ["comments"], or "*" for every one.');
 });

@@ -17,6 +17,7 @@ final class GuideScreens
      */
     public const array SKIPPED = [
         'plugins.index' => 'Its new design is approved and not built yet (issue 1373); it is pictured with that.',
+        'plugins.slots' => 'Its Order section is approved and not built yet (issue 1362); it is pictured with that.',
         'invitation.show' => 'Reached only through the link in an invitation email, which carries a one-time token that is used up when the page is opened.',
         'my-jobs.index' => 'Not a page: it hands the admin\'s jobs tray its list of running and finished jobs as data.',
         'tools.backups.keys.index' => 'Not a page: it sends the reader on to Tools › Backups, where the recovery keys are managed.',

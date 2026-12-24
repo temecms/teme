@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { CommandPalette } from '@/components/palette/command-palette';
+import { ScreenParts } from '@/components/plugins/screen-parts';
+import { ScreenVersion } from '@/components/plugins/screen-version';
 import { SiteCopyBanner } from '@/components/site-copy-banner';
 import { setAppearanceSaving, syncAppearance } from '@/hooks/use-appearance';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
@@ -35,7 +37,9 @@ export default function AppLayout({
     return (
         <AppLayoutTemplate breadcrumbs={breadcrumbs}>
             {siteCopy && <SiteCopyBanner canPromote={canPromoteSite} />}
-            {children}
+            <ScreenParts>
+                <ScreenVersion>{children}</ScreenVersion>
+            </ScreenParts>
             {/* Once, for every admin screen: ⌘K or Ctrl K, or the header's search. */}
             <CommandPalette />
         </AppLayoutTemplate>

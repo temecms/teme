@@ -21,7 +21,7 @@ use Teme\Contracts\Plugins\Capability;
 final class DeclaredPages
 {
     /** At most this many pages per plugin. */
-    public const int MOST_PAGES = 10;
+    public const int MOST_PAGES = 50;
 
     /** The menu sections a page may sit in. */
     public const array MENU = ['content', 'tools', 'settings'];
@@ -29,9 +29,13 @@ final class DeclaredPages
     /**
      * The spots of Teme's screens a page may fill (issue 1362): a pane beside the article, one of its own
      * fields' control and a tab in the picture picker; a panel on Home, a part above a list, in a file's
-     * details, and under one of Settings' own pages.
+     * details, and under one of Settings' own pages; a whole screen in Teme's place, where an
+     * administrator chose it; and a part on any screen of the admin.
      */
-    public const array SPOTS = ['editor', 'editor-field', 'picker', 'home', 'list', 'media', 'settings-page'];
+    public const array SPOTS = ['editor', 'editor-field', 'picker', 'home', 'list', 'media', 'settings-page', 'screen', 'any-screen'];
+
+    /** Where on its screen a part may stand, by its place; the first is where it stands when it doesn't say. */
+    public const array POSITIONS = ['list' => ['top', 'bottom'], 'media' => ['bottom', 'top'], 'settings-page' => ['bottom', 'top'], 'any-screen' => ['top', 'bottom', 'side']];
 
     /** How wide a part on Home may be drawn to begin with. */
     public const array SIZES = ['small', 'medium', 'large', 'full'];
@@ -58,7 +62,7 @@ final class DeclaredPages
      *
      * @param  array<string, mixed>  $contributes
      *
-     * @return list<array{id: string, label: string, icon: string, place: string, field: string|null, on: list<string>, size: string|null, entry: string, style: string|null, permission: string|null, proposals: bool}>
+     * @return list<array{id: string, label: string, icon: string, place: string, field: string|null, on: list<string>, at: string|null, size: string|null, entry: string, style: string|null, permission: string|null, proposals: bool}>
      */
     public static function entries(array $contributes): array
     {
@@ -82,6 +86,7 @@ final class DeclaredPages
                 'field' => is_string($page['field'] ?? null) ? $page['field'] : null,
                 // The lists or the Settings pages its part shows on; none is every list.
                 'on' => is_array($page['on'] ?? null) ? array_values(array_filter($page['on'], is_string(...))) : [],
+                'at' => self::positionOf($page),
                 'size' => in_array($page['size'] ?? null, self::SIZES, true) ? $page['size'] : null,
                 'entry' => $page['entry'],
                 'style' => is_string($page['style'] ?? null) ? $page['style'] : null,
@@ -177,6 +182,18 @@ final class DeclaredPages
     }
 
     /**
+     * Where on its screen a part stands: as it says, or its place's own first position; null where a place has only one.
+     *
+     * @param  array<array-key, mixed>  $page
+     */
+    private static function positionOf(array $page): ?string
+    {
+        $positions = self::POSITIONS[is_string($page['place'] ?? null) ? $page['place'] : ''] ?? [];
+
+        return in_array($page['at'] ?? null, $positions, true) ? $page['at'] : ($positions[0] ?? null);
+    }
+
+    /**
      * What is wrong with the lists or Settings pages a part names, and with its width on Home.
      *
      * @param  array<array-key, mixed>  $page
@@ -189,12 +206,20 @@ final class DeclaredPages
         $place = $page['place'] ?? null;
         $on = $page['on'] ?? null;
 
-        if ($on !== null && (! is_array($on) || ! array_is_list($on) || $on === [] || array_any($on, fn (mixed $one): bool => ! is_string($one) || preg_match('/^[a-z][a-z0-9_-]{0,39}$/D', $one) !== 1))) {
+        if ($on !== null && (! is_array($on) || ! array_is_list($on) || $on === [] || array_any($on, fn (mixed $one): bool => ! is_string($one) || preg_match($place === 'any-screen' ? '#^(\*|[a-z][a-z0-9_-]*(/[a-z0-9_-]+){0,3})$#D' : '/^[a-z][a-z0-9_-]{0,39}$/D', $one) !== 1))) {
             $errors[] = __('The page :id’s on must be a list of names, such as "post" or "media".', ['id' => $page['id']]);
-        } elseif ($on !== null && ! in_array($place, ['list', 'settings-page'], true)) {
-            $errors[] = __('The page :id names where it shows with on, which only a list or a settings-page may.', ['id' => $page['id']]);
+        } elseif ($on !== null && ! in_array($place, ['list', 'settings-page', 'screen', 'any-screen'], true)) {
+            $errors[] = __('The page :id names where it shows with on, which only a list, a settings-page, a screen or an any-screen may.', ['id' => $page['id']]);
+        } elseif ($on === null && $place === 'screen') {
+            $errors[] = __('The page :id must name the screens it can draw, such as "on": ["post"].', ['id' => $page['id']]);
+        } elseif ($on === null && $place === 'any-screen') {
+            $errors[] = __('The page :id must name the screens it shows on by their address, such as "on": ["comments"], or "*" for every one.', ['id' => $page['id']]);
         } elseif ($on === null && $place === 'settings-page') {
             $errors[] = __('The page :id must name the Settings pages it shows on, such as "on": ["media"].', ['id' => $page['id']]);
+        }
+
+        if (array_key_exists('at', $page) && ! in_array($page['at'], self::POSITIONS[is_string($place) ? $place : ''] ?? [], true)) {
+            $errors[] = __('The page :id’s at must be top or bottom, or side for any-screen, and only a list, media, a settings-page or any-screen has one.', ['id' => $page['id']]);
         }
 
         if (array_key_exists('size', $page) && ($place !== 'home' || ! in_array($page['size'], self::SIZES, true))) {

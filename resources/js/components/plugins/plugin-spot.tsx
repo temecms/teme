@@ -55,6 +55,8 @@ export function PluginSpot<Props extends object>({
     mediaId,
     given,
     failure,
+    instead,
+    frame = (drawn) => drawn,
 }: {
     spot: PluginSpotEntry;
     /** The item open in the editor, which the plugin's data and actions are told. */
@@ -64,6 +66,10 @@ export function PluginSpot<Props extends object>({
     given: Props;
     /** The line for a part that failed. */
     failure: string;
+    /** Drawn in the failed part's place instead of that line, given a way to try again. */
+    instead?: (retry: () => void) => ReactNode;
+    /** What stands around the part while it loads and once it is drawn, and never around one that failed. */
+    frame?: (drawn: ReactNode) => ReactNode;
 }) {
     const [Drawn, setDrawn] = useState<ComponentType<Props> | null>(null);
     const [data, setData] = useState<Record<string, unknown> | null>(null);
@@ -156,41 +162,48 @@ export function PluginSpot<Props extends object>({
         [data, code, id, query, load],
     );
 
-    const line = (
-        <ErrorState
-            data-test="plugin-spot-failed"
-            className="px-0 pt-0 pb-0"
-            message={failure}
-            onRetry={() => {
-                setFailed(false);
-                setDrawn(null);
-                setData(null);
-                setAttempt((tries) => tries + 1);
-            }}
-        />
-    );
+    const retry = () => {
+        setFailed(false);
+        setDrawn(null);
+        setData(null);
+        setAttempt((tries) => tries + 1);
+    };
+
+    const line =
+        instead === undefined ? (
+            <ErrorState
+                data-test="plugin-spot-failed"
+                className="px-0 pt-0 pb-0"
+                message={failure}
+                onRetry={retry}
+            />
+        ) : (
+            instead(retry)
+        );
 
     if (failed) {
         return line;
     }
 
     if (Drawn === null || data === null) {
-        return (
+        return frame(
             <div className="grid gap-2" aria-busy="true">
                 <span className="sr-only">
                     {__('Loading :label…', { label: spot.label })}
                 </span>
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-4 w-1/2" />
-            </div>
+            </div>,
         );
     }
 
     return (
         <PartBoundary key={attempt} failed={line}>
-            <PluginPageContext.Provider value={page}>
-                <Drawn {...given} />
-            </PluginPageContext.Provider>
+            {frame(
+                <PluginPageContext.Provider value={page}>
+                    <Drawn {...given} />
+                </PluginPageContext.Provider>,
+            )}
         </PartBoundary>
     );
 }

@@ -10,6 +10,8 @@ export type PluginSpotEntry = {
     icon: string;
     /** The key of the plugin's own field it draws, for a field's control. */
     field: string | null;
+    /** Where on the screen it stands; null where its place has one position. */
+    at: 'top' | 'bottom' | 'side' | null;
     script: string;
     style: string | null;
 };
@@ -55,7 +57,25 @@ export type FieldPartProps = {
     editor: PluginEditor | null;
 };
 
-/** What a part above a list is given: the key of the type listed, or `media`. */
+/** A whole screen a plugin draws in Teme's place, as an administrator chose (issue 1362). */
+export type PluginScreenEntry = PluginSpotEntry & {
+    /** The screen's key: home, media, comments or a type's. */
+    screen: string;
+    /** The choice it is, in Provider choices. */
+    slot: string;
+    /** The screen's own name, for the tab and the breadcrumb. */
+    title: string;
+    /** Whether this person may give the screen back to Teme for everyone. */
+    canChoose: boolean;
+};
+
+/** What a plugin's version of a screen is given. */
+export type ScreenPartProps = { screen: string };
+
+/** A part on any screen: `screen` is that screen's address after /admin/, or home. */
+export type PluginPartEntry = PluginSpotEntry & { screen: string };
+
+/** What a part above or below a list is given: the key of the type listed, or `media`. */
 export type ListPartProps = { list: string };
 
 /** What a part in a file's details is given. */

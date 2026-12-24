@@ -33,6 +33,7 @@ interface HasPluginPages
      * @since 1.21.0
      * @since 1.32.0 Asked for a part in the editor or the picture picker too, with the open item's ID as `$request->query['item']`.
      * @since 1.33.0 Asked for a part on Home, above a list, in a file's details and under a Settings page too, with the open file's ID as `$request->query['media']`.
+     * @since 1.35.0 Asked for a part on any screen, and for the plugin's own version of a screen, too.
      */
     public function pageProps(string $page, PageRequest $request): array;
 
@@ -44,6 +45,7 @@ interface HasPluginPages
      * @since 1.21.0
      * @since 1.32.0 Asked for a part in the editor or the picture picker too, with the open item's ID as `$request->query['item']`.
      * @since 1.33.0 Asked for a part on Home, above a list, in a file's details and under a Settings page too, with the open file's ID as `$request->query['media']`.
+     * @since 1.35.0 Asked for a part on any screen, and for the plugin's own version of a screen, too.
      */
     public function pageAct(string $page, string $action, array $input, PageRequest $request): ActionAnswer;
 }

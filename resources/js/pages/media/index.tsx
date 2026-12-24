@@ -575,6 +575,7 @@ export default function MediaIndex(page: MediaIndexPage) {
                 <div className="grid gap-4">
                     <PluginSpots<ListPartProps>
                         at="list"
+                        position="top"
                         given={{ list: 'media' }}
                     />
                     {rows.length === 0 ? (
@@ -660,6 +661,11 @@ export default function MediaIndex(page: MediaIndexPage) {
                             busy={fetching}
                         />
                     )}
+                    <PluginSpots<ListPartProps>
+                        at="list"
+                        position="bottom"
+                        given={{ list: 'media' }}
+                    />
                 </div>
 
                 {/* Below 1024px the details are a sheet (docs/architecture/design-system.md, section 4.20). */}

@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [2.13.0] — 2026-12-24
+
+A plugin can bring its own version of a whole screen, and add a part to any screen. Plugin kit 1.35.0.
+
+### Added
+
+- **A plugin can offer its own version of a screen:** Home, a list, Media or Comments. An administrator chooses it in Provider choices, anyone can look at Teme's own at any time, and Teme's comes back by itself if the plugin's breaks (#1362).
+- **A plugin can add a part to any screen of the admin,** above it, below it or beside it (#1362).
+- **A plugin's part can stand above or below** a list, a file's fields and a Settings page, not in one fixed place (#1362).
+
+### Changed
+
+- **A plugin may have up to fifty pages and parts,** up from ten (#1362).
+
 ## [2.12.0] — 2026-12-24
 
 Plugins can step in at more moments, and hear about more of them. Plugin kit 1.34.0.

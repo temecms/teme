@@ -93,14 +93,14 @@ final readonly class PluginPageEntries
      * files' addresses; one whose file is missing is left out, and so is one that names other
      * lists or Settings pages than $where.
      *
-     * @return list<array{code: string, id: string, plugin: string, label: string, icon: string, field: string|null, script: string, style: string|null}>
+     * @return list<array{code: string, id: string, plugin: string, label: string, icon: string, field: string|null, at: string|null, script: string, style: string|null}>
      */
     public function spots(string $spot, User $person, ?string $where = null): array
     {
         $spots = [];
 
         foreach ($this->placed($spot) as $page) {
-            if ($where !== null && $page['on'] !== [] && ! in_array($where, $page['on'], true)) {
+            if ($where !== null && $page['on'] !== [] && ! in_array($where, $page['on'], true) && ! in_array('*', $page['on'], true)) {
                 continue;
             }
 
@@ -114,6 +114,7 @@ final readonly class PluginPageEntries
                     'label' => $page['label'],
                     'icon' => $page['icon'],
                     'field' => $page['field'],
+                    'at' => $page['at'],
                     'script' => $found['script'],
                     'style' => $found['style'],
                 ];
@@ -164,7 +165,7 @@ final readonly class PluginPageEntries
     /**
      * The declared pages placed in one menu section or spot, of the enabled plugins that run.
      *
-     * @return list<array{code: string, name: string, pluginLabel: string, id: string, label: string, icon: string, field: string|null, on: list<string>, size: string|null, permission: string}>
+     * @return list<array{code: string, name: string, pluginLabel: string, id: string, label: string, icon: string, field: string|null, on: list<string>, at: string|null, size: string|null, permission: string}>
      */
     private function placed(string $place): array
     {
@@ -193,6 +194,7 @@ final readonly class PluginPageEntries
                     'icon' => $declared['icon'],
                     'field' => $declared['field'],
                     'on' => $declared['on'],
+                    'at' => $declared['at'],
                     'size' => $declared['size'],
                     'permission' => $declared['permission'] ?? PluginPages::permissionFor($place),
                 ];

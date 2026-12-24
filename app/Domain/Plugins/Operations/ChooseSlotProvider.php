@@ -23,6 +23,7 @@ use App\Domain\Plugins\Operations\Concerns\AuthorizesPluginChanges;
 use App\Domain\Plugins\Operations\Input\ChooseSlotProviderInput;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Slots\PluginSlots;
+use App\Domain\Plugins\Slots\ScreenSlots;
 use App\Domain\Plugins\Slots\SlotProviders;
 use App\Domain\Search\PostgresSiteSearch;
 use App\Domain\Support\Operations\BaseOperation;
@@ -36,11 +37,21 @@ final class ChooseSlotProvider extends BaseOperation
 {
     use AuthorizesPluginChanges;
 
-    public function __construct(private readonly PluginRegistry $registry) {}
+    public function __construct(private readonly PluginRegistry $registry, private readonly ScreenSlots $screens) {}
 
     protected function validate(OperationInput $input): void
     {
         /** @var ChooseSlotProviderInput $input */
+        $screen = $this->screens->screenOf($input->slot);
+
+        if ($screen !== null) {
+            if ($input->plugin !== null && ! isset($this->screens->offers($screen)[$input->plugin])) {
+                throw ValidationException::withMessages(['plugin' => [__('That plugin is not enabled, or doesn’t offer this screen.')]]);
+            }
+
+            return;
+        }
+
         if (! PluginSlots::fillable($input->slot)) {
             throw ValidationException::withMessages(['slot' => [__('Teme has no provider slot named ":slot".', ['slot' => $input->slot])]]);
         }
@@ -69,6 +80,11 @@ final class ChooseSlotProvider extends BaseOperation
             DB::table('plugin_slot_choices')->upsert([
                 ['slot' => $input->slot, 'plugin' => $input->plugin, 'chosen_by' => $input->actorId === null ? null : (int) $input->actorId, 'chosen_at' => CarbonImmutable::now(), 'notice' => null],
             ], ['slot'], ['plugin', 'chosen_by', 'chosen_at', 'notice']);
+        }
+
+        // A screen of the admin draws no public page, so none is purged.
+        if ($this->screens->screenOf($input->slot) !== null) {
+            return $input->slot;
         }
 
         // Images drawn by either provider change address, so the pages that drew them go (docs/guides/developers/plugins/image-service.md).
