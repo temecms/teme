@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ulid } from '@/lib/ulid';
 import { __, __n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { ArrivingPictureView } from './arriving-picture-view';
 import { useCardEnvironment } from './cards/card-environment';
 import { post, reasonOf } from './editor-http';
 import type { Answer } from './editor-http';
@@ -31,7 +32,8 @@ function pastedImages(editor: Editor): Found[] {
     const found: Found[] = [];
 
     editor.state.doc.descendants((node, pos) => {
-        if (node.type.name === PASTED_IMAGE) {
+        // One that came as a file sends itself (arriving-picture-view.tsx).
+        if (node.type.name === PASTED_IMAGE && !node.attrs.upload) {
             found.push({ node, pos });
         }
     });
@@ -287,9 +289,25 @@ function PastedImageView({
     );
 }
 
+/** A picture at an address waits to be imported; one that came as a file is on its way in already. */
+function PastedPictureView(props: ReactNodeViewProps) {
+    const upload = props.node.attrs.upload as string | null;
+
+    return upload ? (
+        <ArrivingPictureView
+            editor={props.editor}
+            uploadKey={upload}
+            remove={props.deleteNode}
+            selected={props.selected}
+        />
+    ) : (
+        <PastedImageView {...props} />
+    );
+}
+
 /** The pasted image's node with its box, as the editor registers it. */
 export const PastedImageWithView = PastedImage.extend({
-    addNodeView: () => ReactNodeViewRenderer(PastedImageView),
+    addNodeView: () => ReactNodeViewRenderer(PastedPictureView),
 });
 
 /** What the bar needs to know of the pasted images. */

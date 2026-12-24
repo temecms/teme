@@ -4,7 +4,7 @@ import { useEditor } from '@tiptap/react';
 import type { Editor, JSONContent } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { showToast } from '@/components/flash-toast';
-import { __n } from '@/lib/i18n';
+import { __ } from '@/lib/i18n';
 import { ulid } from '@/lib/ulid';
 import type { CardManifestEntry, EditorDocument, EmbedProvider } from '@/types';
 import { currentBlock, duplicateBlock, moveBlock } from './block-actions';
@@ -12,6 +12,7 @@ import { FOCUS_GRIP } from './block-handle';
 import { withBlockIds } from './block-ids';
 import { EDIT_LINK } from './link-popover';
 import { cleanPastedHtml, embedFromPastedText } from './paste';
+import { pastedPictures, picturesOf, placePictures } from './arriving-pictures';
 import { PastedImageWithView } from './pasted-image-view';
 import { hasPastedImage, withoutPastedImages } from './pasted-images';
 import { temeExtensions } from './schema';
@@ -129,7 +130,8 @@ const BlockKeys = Extension.create({
  * and a callback with the JSON whenever it changes. It never re-renders on
  * every transaction (study L §7); the toolbar reads its state through
  * selectors instead. A paste from Word or Google Docs is cleaned, and a video
- * or audio address pasted on an empty line becomes an embed card (I-426). An
+ * or audio address pasted on an empty line becomes an embed card (I-426). A
+ * picture pasted or dropped as a file is uploaded where it lands (issue 1370). An
  * image pasted from another site waits in place to be imported into the media
  * library, and what is saved leaves it out until it is (I-453). Every block
  * is given its ID before the editor opens, so opening is no change (I-3362).
@@ -193,23 +195,11 @@ export function useTemeEditor({
             },
             transformPastedHTML: (html) => cleanPastedHtml(html, site.current),
             handlePaste: (view, event) => {
-                // A picture that comes as a file (a screenshot) has no page to
-                // read it from: say it was left out rather than paste nothing.
-                const pictures = Array.from(
-                    event.clipboardData?.files ?? [],
-                ).filter((file) => file.type.startsWith('image/')).length;
+                // A picture that comes as a file goes into the library and in here (issue 1370).
+                const pictures = pastedPictures(event.clipboardData);
 
-                if (
-                    pictures > 0 &&
-                    (event.clipboardData?.getData('text/html') ?? '') === ''
-                ) {
-                    showToast({
-                        type: 'warning',
-                        message: __n(
-                            ':count image wasn’t pasted. Add pictures with Insert, then Image.|:count images weren’t pasted. Add pictures with Insert, then Image.',
-                            pictures,
-                        ),
-                    });
+                if (pictures.length > 0) {
+                    placePictures(view, pictures);
 
                     return true;
                 }
@@ -239,6 +229,37 @@ export function useTemeEditor({
                         $from.after(),
                         schema.nodes.embed.create({ ...attrs, id: ulid() }),
                     ),
+                );
+
+                return true;
+            },
+            handleDrop: (view, event) => {
+                const files = event.dataTransfer?.files;
+
+                if (files === undefined || files.length === 0) {
+                    return false;
+                }
+
+                // Never the browser's own answer to a file, which is to open it in place of the admin.
+                event.preventDefault();
+                const pictures = picturesOf(files);
+
+                if (pictures.length === 0) {
+                    showToast({
+                        type: 'warning',
+                        message: __('Only pictures can be dropped here.'),
+                    });
+
+                    return true;
+                }
+
+                placePictures(
+                    view,
+                    pictures.map((file) => ({ file, alt: null })),
+                    view.posAtCoords({
+                        left: event.clientX,
+                        top: event.clientY,
+                    })?.pos ?? view.state.doc.content.size,
                 );
 
                 return true;
