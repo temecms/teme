@@ -120,10 +120,10 @@ jobs:
 
   # Every push (I-253, I-401): the axe check of every
   # template in a real browser, and two editors side by side.
-  # In four shares that run at once: one machine took 32 minutes for the 490
-  # tests, twice as long as the slowest share of the suite. Each share has its
-  # own database and its own browser, so the tests stay one at a time on a
-  # machine, as they are on a developer's.
+  # In four shares that run at once, and in each share three files at once: one
+  # at a time left the machine half idle and took 12 to 16 minutes a share.
+  # Laravel gives each process its own database and its own fake disks. Three,
+  # not four: the page server, the browser and PostgreSQL use the same cores.
   browser:
     name: browser (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
@@ -185,7 +185,10 @@ jobs:
           npm run build
           npm run build:themes
           php artisan teme:themes:link
-          vendor/bin/pest --testsuite=Browser --shard=${{ matrix.shard }}/4
+          # Tests that serve media make this link when it is missing; two files
+          # at once could both find it missing, so it is made first.
+          php artisan storage:link
+          vendor/bin/pest --parallel --processes=3 --testsuite=Browser --shard=${{ matrix.shard }}/4
 
   # Search by meaning is optional (issue 948): on PostgreSQL 18 with no pgvector
   # at all, a new site deploys, publishes and shows its pages as before, and

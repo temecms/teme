@@ -157,7 +157,7 @@ it('takes the pictures an import brings while the article is open, and goes on s
 
     // The save sent on top of the pictures follows the one that learned of them.
     for ($tries = 0; $tries < 40 && ! str_contains($kept, 'Every day.'); $tries++) {
-        usleep(250_000);
+        $page->wait(0.25);
         $kept = (string) DB::table('content_autosaves')->where('content_id', $article->id)->value('document');
     }
 
