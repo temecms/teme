@@ -63,7 +63,7 @@ jobs:
   # Pest shares the test files out by the seconds each took, kept in
   # tests/.pest/shards.json, so the shares end together; a file it doesn't know
   # yet still runs, in one share. The seconds only need to be roughly right.
-  # Eight shares: the slowest file alone (RestoreSiteTest) takes seven minutes, so more would not end sooner.
+  # A file runs on one process, so one slow file can hold up its whole share: split a file before adding shares.
   suite:
     name: suite (${{ matrix.shard }} of 8)
     runs-on: ubuntu-latest

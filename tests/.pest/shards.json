@@ -473,7 +473,8 @@
         "Tests\\Feature\\Backups\\RestoreExtensionsTest": 101.6,
         "Tests\\Feature\\Backups\\RestorePreflightTest": 115.2,
         "Tests\\Feature\\Backups\\RestoreSecretsTest": 28.5,
-        "Tests\\Feature\\Backups\\RestoreSiteTest": 403.3,
+        "Tests\\Feature\\Backups\\RestoreSiteStopsTest": 190.0,
+        "Tests\\Feature\\Backups\\RestoreSiteTest": 213.0,
         "Tests\\Feature\\Backups\\RestoredJobsTest": 0.1,
         "Tests\\Feature\\Backups\\RestoredSitePauseTest": 7.4,
         "Tests\\Feature\\Backups\\RestoredSiteScreenTest": 1.4,
@@ -1803,6 +1804,6 @@
         "Tests\\Unit\\Testing\\FakePluginStoresTest": 0.1,
         "Tests\\Unit\\Themes\\ViewDataPinTest": 0.1
     },
-    "checksum": "bff90a11e37c9c22d9a6b7d65553be0b",
+    "checksum": "a0f3b248d5fa963baf2fe6b3834eda2f",
     "updated_at": "2026-12-25T06:00:00+00:00"
 }
