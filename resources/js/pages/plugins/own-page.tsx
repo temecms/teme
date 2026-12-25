@@ -97,7 +97,7 @@ export default function OwnPage({
 
     return (
         <>
-            <Head title={`${ownPage.label} · ${shown.name}`} />
+            <Head title={__('Plugin page: :title', { title: ownPage.label })} />
             <PluginAreaPage
                 plugin={shown}
                 title={ownPage.label}

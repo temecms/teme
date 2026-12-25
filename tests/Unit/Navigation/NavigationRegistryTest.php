@@ -30,6 +30,6 @@ it('refuses a third level, which belongs inside the page', function (): void {
 });
 
 it('refuses an entry that neither links anywhere nor opens a hub', function (): void {
-    expect(fn () => (new NavigationRegistry)->register(new NavEntry('x', 'X', 'file', NavSection::Site, 100)))
+    expect(fn () => (new NavigationRegistry)->register(new NavEntry('x', 'X', 'file', NavSection::Manage, 100)))
         ->toThrow(InvalidArgumentException::class);
 });

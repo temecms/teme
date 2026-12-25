@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versioning foll
 
 ## [4.0.0] — 2026-12-25
 
-A new menu, one page for every plugin, and menus that stay when you change theme. Plugin kit 1.36.1.
+A new menu, one page for every plugin, and menus that stay when you change theme. Plugin kit 1.36.0.
 
 ### Added
 

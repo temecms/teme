@@ -34,7 +34,7 @@ export default function PluginShortcuts(
 
     return (
         <>
-            <Head title={`${title} · ${plugin.name}`} />
+            <Head title={`${__('Shortcuts')} · ${plugin.name}`} />
             <PluginAreaPage
                 plugin={plugin}
                 title={title}
