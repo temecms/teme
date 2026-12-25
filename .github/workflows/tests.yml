@@ -24,6 +24,11 @@ on:
   # required status on main, and a run that never starts would never report it.
   pull_request:
   workflow_dispatch:
+    inputs:
+      pictures:
+        description: Only docs/screenshots changed, so run the checks and the pictures' own test, not every share
+        type: boolean
+        default: false
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -56,6 +61,11 @@ jobs:
       - name: The kit's export list matches the kit
         run: node scripts/kit-exports.mjs --check
 
+      # The one test in the shares below that reads docs/screenshots.
+      - name: The guides' pictures
+        if: inputs.pictures
+        run: vendor/bin/pest tests/Feature/Guides/GuideScreenshotsTest.php
+
       # In a process of their own: they parse the codebase, and a worker that
       # has run other tests first can run out of memory (phpunit.xml).
       - name: The architecture tests
@@ -68,6 +78,7 @@ jobs:
   suite:
     name: suite (${{ matrix.shard }} of 8)
     runs-on: ubuntu-latest
+    if: ${{ !inputs.pictures }}
 
     strategy:
       # Each share runs to its end, so one push shows every failure.
@@ -132,6 +143,7 @@ jobs:
   browser:
     name: browser (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    if: ${{ !inputs.pictures }}
 
     strategy:
       # Each share runs to its end, so one push shows every failure.
@@ -201,6 +213,7 @@ jobs:
   without-pgvector:
     name: without pgvector
     runs-on: ubuntu-latest
+    if: ${{ !inputs.pictures }}
 
     services:
       postgres:
