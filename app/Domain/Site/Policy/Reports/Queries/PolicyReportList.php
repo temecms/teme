@@ -43,7 +43,7 @@ final readonly class PolicyReportList
      * Whether the table holds all it may, so reports are being let go to
      * make room.
      *
-     * @since next
+     * @since 3.3.8
      */
     public function full(): bool
     {
