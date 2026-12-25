@@ -110,7 +110,7 @@ it('saves the parts switched off', function (): void {
     cmWaitUntil($page, "document.querySelector('[data-sonner-toast]') !== null");
 
     for ($tries = 0; $tries < 100 && ($this->parts)() === null; $tries++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     expect(json_decode((string) ($this->parts)(), true))->toBe(['terms-tag']);

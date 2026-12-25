@@ -304,7 +304,7 @@ it('uses several suggestions together as one change, names what failed, and brin
     cmWaitUntil($page, "document.querySelector('[data-test=\"panel-suggestion-soil\"]') === null");
 
     for ($waited = 0; $waited < 50 && Linkfinder::$answers === []; $waited++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     expect(Linkfinder::$answers)->toBe([['soil', 'never']])
