@@ -10,8 +10,8 @@ use Tests\Fixtures\Deployment\ImageFiles;
  * image workflow builds it and its build checks run there.
  */
 
-it('builds on serversideup/php v5.2.4\'s fpm-nginx image for trixie, pinned by digest', function (): void {
-    expect(ImageFiles::instructions()[0])->toBe('ARG SERVERSIDEUP_IMAGE=serversideup/php:8.4-fpm-nginx-trixie-v5.2.4@sha256:16cdaa48597fbf4d43955737670ae30cd976000ab61a6c73536e0767aec0cf99')
+it('builds on serversideup/php v5.2.9\'s fpm-nginx image for trixie, pinned by digest', function (): void {
+    expect(ImageFiles::instructions()[0])->toBe('ARG SERVERSIDEUP_IMAGE=serversideup/php:8.4-fpm-nginx-trixie-v5.2.9@sha256:6e2e6118f08149679048461c40d1aed6e74a87cef8f003ca19f14bc1de404cd4')
         ->and(ImageFiles::stage('php')[0])->toBe('FROM ${SERVERSIDEUP_IMAGE} AS php')
         ->and(ImageFiles::stage('runtime')[0])->toBe('FROM php AS runtime');
 });

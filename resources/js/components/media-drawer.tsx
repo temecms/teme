@@ -522,9 +522,11 @@ function DetailBody({
             onItem(body as unknown as MediaDetailsData);
         } else {
             setFileError(
-                ((body.errors as Record<string, string[]>)?.file ?? [
-                    __('The file was refused.'),
-                ])[0],
+                (
+                    (body.errors as Record<string, string[]>)?.file ?? [
+                        __('The file was refused.'),
+                    ]
+                )[0],
             );
         }
     };
