@@ -33,7 +33,7 @@ final class FieldValidator
      *
      * @return array<string, mixed>
      *
-     * @since next
+     * @since 3.3.6
      */
     public function withAutosaved(string $contentType, array $stored, array $autosaved): array
     {

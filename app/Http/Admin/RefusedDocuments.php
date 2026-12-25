@@ -6,7 +6,7 @@
  * the place in the document and the reason. Never the document's words.
  *
  * @package Teme
- * @since   next
+ * @since   3.3.6
  * @license MIT
  */
 

@@ -62,7 +62,7 @@ final class Cursor
      *
      * @return list<scalar|null>|null
      *
-     * @since next
+     * @since 3.3.6
      */
     public static function moment(?string $cursor, int $expected): ?array
     {

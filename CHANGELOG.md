@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.6] — 2026-12-25
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **Changing your email address asks for your password on the page,** and keeps what you typed. So does saving a sensitive setting's words in other languages (#25).
+- **An update on Stackstead no longer says it failed when it went live.** When Stackstead starts the deploy but its answer is lost, Teme asks again and follows that deploy (#904).
+- **A value typed in a field that is then removed** is kept while only an autosave holds it, so restoring the field finds it (#56).
+- **Comparing two versions of a very long article** no longer runs out of memory (#50).
+- **An edited paging link** opens a list's first page. It could give an error, or the last rows (#63).
+- **Searching by title** no longer says nothing matches while the answer is on its way (#48).
+- **"Compare with the published version"** shows only when there is one (#47).
+- **A document save the server refuses** is in the log: who, which item, where and why, never its words (#44).
+
 ## [3.3.5] — 2026-12-24
 
 Fixes only. Plugin kit 1.36.0.
