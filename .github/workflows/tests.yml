@@ -47,7 +47,8 @@ jobs:
 
       - name: Pint, PHPStan, TypeScript and the front end's checks
         run: |
-          vendor/bin/pint --test
+          # On every core: one process took over two minutes of this job's four.
+          vendor/bin/pint --test --parallel
           vendor/bin/phpstan analyse --no-progress
           npm run types:check
           npm run check
