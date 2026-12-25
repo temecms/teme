@@ -143,5 +143,6 @@ jobs:
           fi
 
           # GitHub starts no workflow for a pull request made with this token, except one asked for by name. main asks for
-          # the tests' checks, so they are asked for here.
-          gh workflow run tests.yml --repo "$REPOSITORY" --ref "$branch"
+          # the tests' checks, so they are asked for here. The commit above holds docs/screenshots alone, so the shares
+          # that never read it are left out.
+          gh workflow run tests.yml --repo "$REPOSITORY" --ref "$branch" -f pictures=true
