@@ -8,20 +8,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-lab
-  cancel-in-progress: true
-
 jobs:
-  suite:
-    name: suite4 ${{ matrix.v }}
+  ab:
+    name: ab ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { v: opcache, op: '1', pg: '' }
-          - { v: pgfast, op: '0', pg: '-c fsync=off -c synchronous_commit=off -c full_page_writes=off' }
+        dir: [Admin, Import]
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
@@ -29,7 +23,6 @@ jobs:
           POSTGRES_DB: teme_test
           POSTGRES_USER: teme
           POSTGRES_PASSWORD: teme
-          POSTGRES_INITDB_ARGS: ${{ matrix.pg }}
         ports: ['5433:5432']
         options: --health-cmd "pg_isready -U teme -d teme_test" --health-interval 5s --health-timeout 5s --health-retries 10
       valkey:
@@ -41,61 +34,34 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/prepare
         with: { tools: 'true' }
-      - name: PHP as it is
-        run: |
-          nproc; free -m; php -i | grep -iE '^opcache\.(enable|enable_cli|jit|jit_buffer_size|memory_consumption|validate)|Loaded Conf|additional .ini|^realpath' || true
-          PGPASSWORD=teme psql -h 127.0.0.1 -p 5433 -U teme teme_test -c "select name, setting from pg_settings where name in ('fsync','synchronous_commit','full_page_writes')"
-          echo 'opcache.enable_cli=${{ matrix.op }}' | sudo tee "$(php -r 'echo explode(",", php_ini_scanned_files())[0] ? dirname(trim(explode(",", php_ini_scanned_files())[0])) : "";')/99-lab.ini"
-          php -i | grep -E '^opcache\.(enable_cli|jit) '
-      - name: share
+      - name: compare on one machine
         env:
           TEME_REQUIRE_VALKEY: '1'
           TEME_REQUIRE_PGVECTOR: '1'
           TEME_POSTGRES_BINDIR: /usr/lib/postgresql/18/bin
+          PGPASSWORD: teme
         run: |
-          npm run build:themes
-          vendor/bin/pest --parallel --testsuite=Unit,Feature --shard=4/5 --log-junit junit.xml
-      - if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with: { name: 'junit-suite-${{ matrix.v }}', path: junit.xml }
-
-  browser:
-    name: browser4 p${{ matrix.p }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        p: [2, 3, 4]
-    services:
-      postgres:
-        image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
-        env:
-          POSTGRES_DB: teme_test
-          POSTGRES_USER: teme
-          POSTGRES_PASSWORD: teme
-        ports: ['5433:5432']
-        options: --health-cmd "pg_isready -U teme -d teme_test" --health-interval 5s --health-timeout 5s --health-retries 10
-      valkey:
-        image: valkey/valkey:9.1-alpine
-        ports: ['6380:6379']
-        options: --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/prepare
-        with: { tools: 'true' }
-      - run: npx playwright install --with-deps chromium
-      - name: share
-        env:
-          TEME_POSTGRES_BINDIR: /usr/lib/postgresql/18/bin
-        run: |
-          npm run build
-          npm run build:themes
-          php artisan teme:themes:link
-          (while sleep 30; do uptime; free -m | sed -n 2p; done) & mon=$!
-          code=0
-          vendor/bin/pest --parallel --processes=${{ matrix.p }} --testsuite=Browser --shard=4/4 --log-junit junit.xml || code=$?
-          kill $mon; exit $code
-      - if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with: { name: 'junit-browser-p${{ matrix.p }}', path: junit.xml }
+          npm run build:themes > /dev/null
+          ini=/etc/php/8.4/cli/conf.d/99-lab.ini
+          sql() { psql -q -h 127.0.0.1 -p 5433 -U teme teme_test -c "$1"; }
+          run() { # label
+            s=$(date +%s.%N)
+            /usr/bin/time -f "%U user %S sys" -o /tmp/time vendor/bin/pest --parallel tests/Feature/${{ matrix.dir }} --log-junit /tmp/$1.xml > /tmp/out.txt 2>&1 || tail -40 /tmp/out.txt
+            e=$(date +%s.%N)
+            echo "LAB $1 wall=$(echo "$e - $s" | bc) $(cat /tmp/time | tr '\n' ' ') $(sed 's/\x1b\[[0-9;]*m//g' /tmp/out.txt | grep -E 'Tests:|Duration' | tr '\n' ' ')"
+          }
+          run warmup
+          run base1
+          printf 'opcache.enable_cli=1\nopcache.jit=disable\nopcache.jit_buffer_size=0\nopcache.memory_consumption=512\nopcache.interned_strings_buffer=64\nopcache.max_accelerated_files=60000\n' | sudo tee $ini > /dev/null
+          run opcache_nojit1
+          printf 'opcache.enable_cli=1\nopcache.jit=tracing\nopcache.jit_buffer_size=128M\nopcache.memory_consumption=512\nopcache.interned_strings_buffer=64\nopcache.max_accelerated_files=60000\n' | sudo tee $ini > /dev/null
+          run opcache_tracing
+          sudo rm $ini
+          sql 'alter system set fsync=off'; sql 'alter system set synchronous_commit=off'; sql 'alter system set full_page_writes=off'; sql 'select pg_reload_conf()'; sleep 1; sql 'show fsync'
+          run pgfast1
+          printf 'opcache.enable_cli=1\nopcache.jit=disable\nopcache.jit_buffer_size=0\nopcache.memory_consumption=512\nopcache.interned_strings_buffer=64\nopcache.max_accelerated_files=60000\n' | sudo tee $ini > /dev/null
+          run both1
+          sudo rm $ini
+          sql 'alter system reset all'; sql 'select pg_reload_conf()'; sleep 1
+          run base2
+          python3 -I .github/lab/ju.py /tmp/base2.xml 25
