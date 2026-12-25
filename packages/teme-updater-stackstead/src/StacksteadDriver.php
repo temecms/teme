@@ -62,19 +62,19 @@ final class StacksteadDriver implements UpdaterPlatform
             $start->began(null);
         }
 
-        try {
-            $response = $this->api->deploy($start->version, $start->title);
-        } catch (PlatformRefused) {
-            // No answer, so Stackstead may have queued the deploy all the same: the site is switched back.
-            throw PlatformRefused::afterAsking("Stackstead didn’t answer the ask to deploy Teme {$start->version}, so it may have started it.");
-        }
+        [$response, $unheard] = $this->ask($start);
 
         if ($response->serverError()) {
             throw PlatformRefused::afterAsking("Stackstead answered {$response->status()} to the ask to deploy Teme {$start->version}, so it may have started it.");
         }
 
-        if (! $response->successful()) {
-            throw new PlatformRefused($this->refusal($response, $start->version));
+        $running = $response->status() === 409 && $response->json('error.code') === 'deploy_running';
+
+        // The ask that got no answer had been heard: the deploy running now is this one, and it is followed.
+        if (! $response->successful() && ! ($running && $unheard)) {
+            throw new PlatformRefused($running && $start->again
+                ? "Stackstead is still running another deploy, so Teme {$start->version} wasn’t put back. The update may still go live: check Deployments in Stackstead."
+                : $this->refusal($response, $start->version));
         }
 
         $id = $response->json('deploymentId');
@@ -145,6 +145,31 @@ final class StacksteadDriver implements UpdaterPlatform
     }
 
     /**
+     * Asks for the deploy, and once more when nothing answers. Stackstead may have queued the first ask all the same;
+     * it then answers the second with the deployment that is running, so Teme follows it instead of reporting a
+     * failure while the release goes live (issue 904).
+     *
+     * @return array{0: Response, 1: bool} the answer, and whether an ask before it went unanswered
+     *
+     * @throws PlatformRefused when neither ask is answered
+     */
+    private function ask(Start $start): array
+    {
+        try {
+            return [$this->api->deploy($start->version, $start->title), false];
+        } catch (PlatformRefused) {
+            // Asked again below.
+        }
+
+        try {
+            return [$this->api->deploy($start->version, $start->title), true];
+        } catch (PlatformRefused) {
+            // Stackstead may have queued either: the site is switched back.
+            throw PlatformRefused::afterAsking("Stackstead didn’t answer the ask to deploy Teme {$start->version}, so it may have started it.");
+        }
+    }
+
+    /**
      * Teme's own sentence for a deploy Stackstead refused, from its status and the code alone: Stackstead answers an
      * error as `{"error": {"code": …, "message": …}}`, and its message is never repeated.
      */
@@ -159,7 +184,8 @@ final class StacksteadDriver implements UpdaterPlatform
             $response->status() === 409 && $code === 'builds_from_git' => 'A part of this site builds from Git on Stackstead, so the update can’t change it.',
             $response->status() === 409 && $code === 'image_missing' => "Stackstead can’t find Teme {$version}’s image, so nothing was changed.",
             $response->status() === 409 && $code === 'needs_approval' => 'Stackstead needs someone to approve deploys of this group in its dashboard, so nothing was changed.',
-            // A deploy already running answers this too, for now.
+            $response->status() === 409 && $code === 'deploy_running' => 'Stackstead is already running a deploy of this site. Wait for it to end, then update again.',
+            // A deploy already running answered this too, before Stackstead 1.7.
             $response->status() === 422 => "Stackstead refused to deploy Teme {$version}. Another deploy of the group may still be running: wait for it to end, then update again.",
             default => "Stackstead refused to deploy Teme {$version}; it answered {$response->status()}.",
         };
