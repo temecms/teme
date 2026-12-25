@@ -2,6 +2,32 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.0.0] — 2026-12-25
+
+A new menu, one page for every plugin, and menus that stay when you change theme. Plugin kit 1.36.1.
+
+### Added
+
+- **One page for every plugin,** opened with **Open** on its row in Plugins. Its own screens and its settings are tabs there. A plugin no longer puts anything in the menu, on Tools or in Settings, so ten plugins leave the menu as short as none (#1758).
+- **Pin a plugin to your menu,** from its page: at the top of the menu, or under Plugins. Only your own menu changes (#1758).
+- **Plugins shows for everyone who may use one.** Someone who doesn't manage plugins sees the ones they may open, and nothing to change (#1758).
+
+### Changed
+
+- **The menu is in three parts:** Content, what the site holds; Structure, what it is made of (Types, Taxonomies, Navigation, Regions and Themes); Manage, how it is run (Plugins, People, Tools and Settings). Tools and Settings list their pages on their own page, not in the menu as well (#1758).
+- **The menu takes less room:** its lines are a little closer, closer still in a short window, and its foot is one row (#1758).
+- **Settings holds Teme's own pages alone,** and a plugin's settings no longer show the list of Teme's beside them. Old addresses lead to the new place, and searching for a setting finds a plugin's too (#1758).
+
+### Fixed
+
+- **Your menus stay when you change theme.** Each place in the new theme with the same name as one in the old takes its menu, in every language, unless you had already chosen or emptied it. A preview shows them too. When a place has no menu, Teme names it (#1753).
+- **On a phone, the menu stays open.** On every page but Home it closed itself as soon as it opened (#1777).
+- **The arrow beside Tools and Settings,** which did nothing on their own pages, is gone (#1652).
+
+### For plugin makers
+
+- **Nothing to change.** `contributes.area.menu`, a page's `place` of `content`, `tools` or `settings`, and an area's `navigation` of `menu` are still accepted: everything they name is on your plugin's page. Links under `contributes.admin` are on its Shortcuts tab (#1758).
+
 ## [3.4.0] — 2026-12-25
 
 A picture in Media opens large. Plugin kit 1.36.0.

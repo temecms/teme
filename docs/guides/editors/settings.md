@@ -33,7 +33,7 @@ sources:
 
 # The site's settings
 
-**Settings** is for the things that apply to the whole site. It opens on a page of cards, one for each Settings page you may open, under **The site**, **Writing and discussion** and **People and services**; pages a plugin adds sit under **From plugins**, each naming its plugin. Changing most settings takes the administrator role; the [roles table](README.md#what-you-can-do) says who can. Every setting and its default is listed in the [settings reference](../../reference/settings.md), which this page does not copy.
+**Settings** is for the things that apply to the whole site. It opens on a page of cards, one for each Settings page you may open, under **The site**, **Writing and discussion** and **People and services**. A plugin's settings are on the plugin's own page: open it from **Plugins**. Changing most settings takes the administrator role; the [roles table](README.md#what-you-can-do) says who can. Every setting and its default is listed in the [settings reference](../../reference/settings.md), which this page does not copy.
 
 On each Settings page, the column at the side lists the Settings pages, and the page you are on opens to its sections: choose one to jump to it.
 

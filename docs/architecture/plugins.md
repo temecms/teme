@@ -132,7 +132,7 @@ Each task goes in the **smallest surface that fits it**. Small surfaces are data
 | 7 | **Pane** in the editor rail | The plugin | **One at a time.** It replaces the rail's sections, as the card inspector does. For work beside the text. Opened from the editor's top bar: up to three icons each person pins, the rest in its ⋮ menu (I-234, as Gutenberg) |
 | 8 | **Dialog** | Core or the plugin | One task, one decision |
 | 9 | **Workspace**: full screen, opened from the document, returning to it | The plugin | For work that needs the room. Opened from the editor's top bar like a pane (I-234). Its result comes back to the document as one undoable change (I-203) |
-| 10 | **Page** | The plugin, or core from a schema | Reports, logs, tools, the plugin's settings. **In a hub by default** (Tools, Settings, Reports). A top-level menu entry only for a workspace people use daily, at most one per plugin, in a core section, within a site-wide cap (I-216, I-220) |
+| 10 | **Page** | The plugin, or core from a schema | Reports, logs, tools, the plugin's settings. **A tab of the plugin's one page**, opened from Plugins (issue 1758). In the menu only where a person pins it for themselves |
 
 Other surfaces of the same kind: list filters and saved views; dashboard panels (in their own labelled section, I-210); pre-publish checks (the `PublishPreflight` gate, with its message drawn by core; core's own checks are one list in the editor, below); media-picker sources (I-201); settings groups (the settings registry).
 

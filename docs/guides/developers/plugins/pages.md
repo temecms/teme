@@ -8,7 +8,7 @@ rests_on: [app/Domain/Plugins/Pages, app/Http/Admin/PluginPageController.php, ap
 
 # A plugin's own admin pages
 
-A page is a screen of the plugin's own, in the admin's frame, in one of the menu sections: Content, Tools or Settings. Declared for a spot of one of Teme's own screens, the same page is drawn there instead: [in the editor](#in-the-editor), or [on any other screen](#on-other-screens). It can also be [a plugin's own version of a whole screen](#a-screen-of-its-own-in-temes-place). The plugin draws the screen with Teme's components, so it looks like the rest of the admin. A page needs the `admin.code` capability and `"adminApi": 1`.
+A page is a screen of the plugin's own, in the admin's frame: a tab of your plugin's one page, which people open from **Plugins**. Declared for a spot of one of Teme's own screens, the same page is drawn there instead: [in the editor](#in-the-editor), or [on any other screen](#on-other-screens). It can also be [a plugin's own version of a whole screen](#a-screen-of-its-own-in-temes-place). The plugin draws the screen with Teme's components, so it looks like the rest of the admin. A page needs the `admin.code` capability and `"adminApi": 1`.
 
 ## Declaring it
 
@@ -20,9 +20,9 @@ A page is a screen of the plugin's own, in the admin's frame, in one of the menu
 | Key | Meaning |
 |---|---|
 | `id` | The page's id, as its link carries it. Two to forty lower-case letters, digits and hyphens |
-| `label` | The name in the menu and the page's heading |
+| `label` | The name of its tab and the page's heading |
 | `icon` | A Lucide icon name |
-| `place` | `content`, `tools` or `settings`; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media`, `settings-page`, `any-screen` or `screen` |
+| `place` | `content`, `tools` or `settings` for a page of its own, the same since Teme 4.0.0; or a spot: `editor`, `editor-field`, `picker`, `home`, `list`, `media`, `settings-page`, `any-screen` or `screen` |
 | `field` | For `editor-field` only: the key of the field it draws |
 | `on` | For `list`: the lists it shows on, by type key or `media`; every list when absent. Always for `settings-page`: the Settings pages it shows on, by the last word of their address. Always for `any-screen`: the screens it shows on, by their address after `/admin/`. Always for `screen`: the screens it can draw |
 | `at` | Where on the screen it stands. `list`: `top`, the default, or `bottom`. `media` and `settings-page`: `bottom`, the default, or `top`. `any-screen`: `top`, the default, `bottom` or `side` |

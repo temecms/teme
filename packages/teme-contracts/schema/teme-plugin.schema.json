@@ -1777,7 +1777,7 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 40,
-                                "description": "The name in the menu and the page's heading."
+                                "description": "The name of its tab on the plugin's page and the page's heading."
                             },
                             "icon": {
                                 "type": "string",
@@ -1800,7 +1800,7 @@
                                     "screen",
                                     "any-screen"
                                 ],
-                                "description": "Where the page sits: a menu section, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen)."
+                                "description": "Where the page sits: content, tools or settings for a tab of the plugin's own page, all the same since Teme 4.0.0, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen)."
                             },
                             "on": {
                                 "type": "array",
@@ -2504,7 +2504,7 @@
                         },
                         "menu": {
                             "enum": ["content", "site", "tools"],
-                            "description": "Where its entry goes."
+                            "description": "Where earlier versions of Teme put the area. Since Teme 4.0.0 every plugin opens from Plugins, whatever this says."
                         },
                         "icon": {
                             "enum": [
@@ -2529,7 +2529,7 @@
                                 "grid"
                             ],
                             "$comment": "@since 1.5.0",
-                            "description": "The menu and Tools-card icon; plug when absent."
+                            "description": "The icon beside the plugin's name when a person pins it to their menu."
                         },
                         "purges": {
                             "type": "array",
@@ -2542,7 +2542,7 @@
                         "navigation": {
                             "enum": ["tabs", "sidebar", "menu"],
                             "$comment": "@since 1.28.0",
-                            "description": "How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or under its entry in the admin menu."
+                            "description": "How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or menu, drawn as that list since Teme 4.0.0."
                         },
                         "pages": {
                             "type": "array",

@@ -98,7 +98,8 @@ function SidebarProvider({
   React.useEffect(() => {
     const stopStart = router.on("start", (event) => {
       const visit = event.detail.visit
-      if (visit.only.length > 0 || visit.except.length > 0) {
+      // A page loaded in advance, as a link is focused or pointed at, is no visit.
+      if (visit.prefetch || visit.only.length > 0 || visit.except.length > 0) {
         return
       }
       const next = visit.url.pathname + visit.url.search
