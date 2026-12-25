@@ -126,7 +126,7 @@ it('gathers an area\'s pages, the plugin\'s own pages, its shortcuts and its set
         ->and(($this->tabs)('placarda', $this->editor))->toBe($area)
         ->and(($this->tabs)('placarda', $this->author))->toBeNull()
         // The palette offers each tab and shortcut.
-        ->and(array_column(($this->entry)($this->admin, 'plugins')['screens'][0]['pages'], 'label'))->toBe([...$area, 'Shortcuts', 'Settings', 'Open the ad network']);
+        ->and(array_column(($this->entry)($this->admin, 'plugins')['screens'][0]['tabs'], 'label'))->toBe([...$area, 'Shortcuts', 'Settings', 'Open the ad network']);
 
     $this->actingAs($this->admin)->get('/admin/plugin/placarda/_shortcuts')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('plugins/shortcuts')

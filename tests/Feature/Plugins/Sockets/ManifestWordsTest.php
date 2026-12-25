@@ -190,7 +190,7 @@ it('shows a plugin’s area in its Spanish words: its name under Plugins, its pa
     $form = $plugin === null ? null : app(PluginRecordForm::class)->find($plugin, 'ad', null, (string) $this->admin->id);
 
     expect($entry['label'] ?? null)->toBe('Cartel')
-        ->and(array_column($entry['pages'] ?? [], 'label'))->toContain('Resumen', 'Anuncios')
+        ->and(array_column($entry['tabs'] ?? [], 'label'))->toContain('Resumen', 'Anuncios')
         ->and(array_column($plugin === null ? [] : ($screen->frame($plugin, null)['tabs'] ?? []), 'label'))->toBe(['Resumen', 'Anuncios'])
         ->and($form['record']['label'] ?? null)->toBe('Anuncio')
         ->and($form['sections'][0]['label'] ?? null)->toBe('Lo básico')

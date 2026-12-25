@@ -50,7 +50,7 @@ final readonly class AdminNavigation
      * Hidden entries are still returned: the sidebar leaves them out, and
      * the palette does not.
      *
-     * @return list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true, section: string, hidden: bool, children: list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true}>, screens: list<array{key: string, label: string, icon: string, href: string, pages?: list<array{key: string, label: string, href: string, external: bool}>}>}>
+     * @return list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true, section: string, hidden: bool, children: list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true}>, screens: list<array{key: string, label: string, icon: string, href: string, tabs?: list<array{key: string, label: string, href: string, external: bool}>}>}>
      */
     public function forUser(int|string|null $userId): array
     {
@@ -152,7 +152,7 @@ final readonly class AdminNavigation
                     'icon' => $screen['icon'],
                     'href' => $screen['href'],
                     // A plugin's own tabs and shortcuts, for the palette alone (issue 1758).
-                    ...(isset($screen['pages']) ? ['pages' => $screen['pages']] : []),
+                    ...(isset($screen['tabs']) ? ['tabs' => $screen['tabs']] : []),
                 ], $screens),
             ];
         }

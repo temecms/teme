@@ -41,7 +41,7 @@ export type AdminNavScreen = {
     icon: string;
     href: string;
     /** A plugin's own tabs and shortcuts (issue 1758); absent for Teme's own screens. */
-    pages?: AdminNavPage[];
+    tabs?: AdminNavPage[];
 };
 
 /** One entry of the admin's main menu, as the server shares it in `nav`. */

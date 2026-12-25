@@ -65,7 +65,7 @@ export function goToTargets(nav: AdminNavEntry[]): GoToTarget[] {
                     keywords: [screen.key, entry.key],
                 },
                 // A plugin's tabs and shortcuts, under the plugin's own name.
-                ...(screen.pages ?? []).map((page) => ({
+                ...(screen.tabs ?? []).map((page) => ({
                     id: `go.${entry.key}.${page.key}`,
                     label: `${screen.label} › ${page.label}`,
                     icon: screen.icon,
