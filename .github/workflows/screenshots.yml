@@ -2,8 +2,8 @@ name: Screenshots
 
 # The pictures in docs/screenshots (and docs/screenshots/guides, with its
 # index.json) and the README, made in a real browser from the demo site (tests/Support/DemoSite.php), never by hand. On a release, or
-# when run from main, changed pictures go to a new branch and a pull request
-# to main. Run from any other branch, they are committed to that branch.
+# when run from main, changed pictures go to the branch screenshots/latest and its
+# one pull request to main, which a later run brings up to date. Run from any other branch, they are committed to that branch.
 on:
   release:
     types: [published]
@@ -16,6 +16,8 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  # Starts the tests on the pull request's branch (issue 564).
+  actions: write
 
 jobs:
   screenshots:
@@ -120,14 +122,26 @@ jobs:
             exit 0
           fi
 
-          # A release, or a run from main: a branch of their own and a pull request. Never main itself.
-          branch="screenshots/${VERSION:-$RUN_ID}"
+          # A release, or a run from main: a branch of their own and one pull request. Never main itself. The pictures are
+          # taken whole each time, so a later run replaces an unmerged one's.
+          branch="screenshots/latest"
+          title="docs: screenshots for ${version}"
           git switch -c "$branch"
-          git commit -m "docs: screenshots for ${version}"
-          git push "$remote" "HEAD:refs/heads/${branch}"
-          gh pr create \
-            --repo "$REPOSITORY" \
-            --base main \
-            --head "$branch" \
-            --title "docs: screenshots for ${version}" \
-            --body "The pictures in docs/screenshots, taken again by the Screenshots workflow from the demo content. Only the pictures whose pixels changed, and the guides' index when it changed, are included."
+          git commit -m "$title"
+          git push --force "$remote" "HEAD:refs/heads/${branch}"
+          open="$(gh pr list --repo "$REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')"
+
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --repo "$REPOSITORY" --title "$title"
+          else
+            gh pr create \
+              --repo "$REPOSITORY" \
+              --base main \
+              --head "$branch" \
+              --title "$title" \
+              --body "The pictures in docs/screenshots, taken again by the Screenshots workflow from the demo content. Only the pictures whose pixels changed, and the guides' index when it changed, are included."
+          fi
+
+          # GitHub starts no workflow for a pull request made with this token, except one asked for by name. main asks for
+          # the tests' checks, so they are asked for here.
+          gh workflow run tests.yml --repo "$REPOSITORY" --ref "$branch"
