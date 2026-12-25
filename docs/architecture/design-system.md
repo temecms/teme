@@ -290,7 +290,7 @@ Inputs use `text-body`, and 16px below 640px wide so a phone does not zoom on fo
 | `--measure` | 704px | The editor's reading measure |
 | `--page-max` | 1280px | Every page's container |
 | `--form-max` | 760px | A form's column |
-| `--detail-w` | 360px (320 below 1360px wide) | The media detail panel, the image-editing side panel |
+| `--detail-w` | 360px (320 below 1360px wide) | An open file's details, the image-editing side panel |
 | `--dialog-sm` / `-md` / `-lg` | 480 / 640 / 860px | Dialog widths (4.19) |
 | `--dialog-xl-w` / `-h` | `min(1120px, 100vw − 80px)` / `min(740px, 100vh − 48px)` | The large fixed dialog |
 | `--sheet-w` | 480px | Sheets |
@@ -329,7 +329,7 @@ Used as `z-(--z-overlay)`. No other z-index number may be written.
 | (phone) | 0 | Page inline padding 16px; the sidebar is a drawer opened from the top bar's menu button; filters fold to search plus a Filters button; dialogs nearly full width; the picker full screen; Home one column |
 | `sm` | 640px | Inputs back to 15px text; dialogs at their widths |
 | `md` | 768px | Page inline padding 32px; the sidebar is the icon rail, with the full menu opening over the page; Home's small and medium panels side by side |
-| `lg` | 1024px | The full sidebar is in the page, foldable to the rail by choice; the editor's rail is in the page (below it, a sheet); the media detail panel is beside the grid (below it, a sheet) |
+| `lg` | 1024px | The full sidebar is in the page, foldable to the rail by choice; the editor's rail is in the page (below it, a sheet); an open file has its details beside its picture (below it, under) |
 | `xl` | 1360px | The media and image-editing side panels at 360px (320 below); the editor's page padding 80px (64 below) |
 
 Tailwind's `2xl` is removed. The admin is checked at 320, 375, 1280 and 1440px wide. On a coarse pointer (touch), every control is at least 44px.
@@ -574,7 +574,7 @@ Focus: on open, the first field, or in a confirmation the safe button ("Keep it"
 
 **One panel, three parts** (issue 1349). `SheetHeader`: the title, one line under it, and Close. `SheetBody`: whatever the panel holds, padding 24 at the sides; it alone scrolls, and it is never wider than the panel, so a long word wraps. `SheetFooter`: the buttons, always in view under a line, Cancel first and the main one last. A panel never sets its own width or lays out its own middle; `tests/Architecture/SidePanelsTest.php` refuses one that does. **Unsaved changes:** a panel with a form takes `guard`, and its Cancel is a `SheetClose`: closing it after a field changed asks "Leave without saving?" in the footer, with Keep editing and Leave.
 
- **Allowed for:** Quick edit; filters on a phone; the editor's rail below 1024px; the media detail panel below 1024px; the sidebar below 1024px (from the start, 264 wide). **Never** over a dialog, never two at once. A dialog may open from a sheet (the picker from Quick edit); it closes back to the sheet.
+ **Allowed for:** Quick edit; filters on a phone; the editor's rail below 1024px; the sidebar below 1024px (from the start, 264 wide). **Never** over a dialog, never two at once. A dialog may open from a sheet (the picker from Quick edit); it closes back to the sheet.
 
 ### 4.21 Toast
 
@@ -736,13 +736,13 @@ No admin toolbar exists, and nothing prints at the top of every screen.
 
 ### 4.35 Media tile
 
-`ui/media-tile.tsx`. Grid: `repeat(auto-fill, minmax(var(--tile), 1fr))`, gap 16; tile width S 136, M 172 (default), L 228, chosen by a segmented control; 160 in the picker. A tile: padding 8, radius `lg`, gap 8; hover `--surface-3`; selected `--accent-soft` with a 2px `--accent` inner outline on the picture; open in the detail panel `--surface-3`. Picture square, radius `md`, `--img-outline`. Name `text-small` 500, one line. Facts `text-caption` `--ink-3`: "Used 3×", "Unused" or "Imported · Unsplash", then "No alt" (`--warn-ink`, 14px triangle) when an image has no alt text. A file that is not an image shows its type ("PDF") at the top end over the picture (`--photo-scrim`, `--on-photo`, `text-caption` 600). **Tick**: a 24px square at the top start, radius `sm`, white with an inset `--edge`, shown on hover, focus, when selected and while anything is selected; **always shown on touch screens**; ticked: `--accent` with an `--on-accent` tick. The grid is a listbox (`aria-multiselectable` in the library): arrows move, Space ticks, Enter opens the details.
+`ui/media-tile.tsx`. Grid: `repeat(auto-fill, minmax(var(--tile), 1fr))`, gap 16; tile width S 136, M 172 (default), L 228, chosen by a segmented control; 160 in the picker. A tile: padding 8, radius `lg`, gap 8; hover `--surface-3`; selected `--accent-soft` with a 2px `--accent` inner outline on the picture; the file that is open `--surface-3`. Picture square, radius `md`, `--img-outline`. The title (in the picker, the file name) `text-small` 500, one line, the file name as its hint. Facts `text-caption` `--ink-3`: "Used 3×", "Unused" or "Imported · Unsplash", then "No alt" (`--warn-ink`, 14px triangle) when an image has no alt text. A file that is not an image shows its type ("PDF") at the top end over the picture (`--photo-scrim`, `--on-photo`, `text-caption` 600). **Tick**: a 24px square at the top start, radius `sm`, white with an inset `--edge`, shown on hover, focus, when selected and while anything is selected; **always shown on touch screens**; ticked: `--accent` with an `--on-accent` tick. The grid is a listbox (`aria-multiselectable` in the library): arrows move, Space ticks, Enter opens the details.
 
-**List view** (drawn into the reference design after this document was written; issue 450). A **Grid / List** segmented control (4.40) in the filter row switches the library between the grid and a list; the choice is remembered (browser storage, a per-viewer convenience). The list is the shared table (4.26): tick boxes and the bulk bar; the file with a small thumbnail (the name keeps one line); Type; Alt text with the "Missing" flag; Credit; Used in (a count that opens the list of posts); Uploaded. The same filters apply, and the detail panel (4.36) opens from either view. The list has the numbered pager (4.26), 60 files a page; the grid grows in place with **Load more** and "60 of 1,240" beside it (`components/list/load-more.tsx`), never by itself, and so does the picker (issue 1350). The picker (4.38) stays a grid.
+**List view** (drawn into the reference design after this document was written; issue 450). A **Grid / List** segmented control (4.40) in the filter row switches the library between the grid and a list; the choice is remembered (browser storage, a per-viewer convenience). The list is the shared table (4.26): tick boxes and the bulk bar; the file with a small thumbnail (the name keeps one line); Type; Alt text with the "Missing" flag; Credit; Used in (a count that opens the list of posts); Uploaded. The same filters apply, and a file opens (4.36) from either view. The list has the numbered pager (4.26), 60 files a page; the grid grows in place with **Load more** and "60 of 1,240" beside it (`components/list/load-more.tsx`), never by itself, and so does the picker (issue 1350). The picker (4.38) stays a grid.
 
-### 4.36 Media detail panel
+### 4.36 An open file
 
-360 wide (`--detail-w`), sticky beside the grid, `--surface`, radius `lg`, `shadow-raised`, its own scroll (height up to the view's). Head: "3 of 24" (`text-small` `--ink-3`), Previous and Next (icon buttons, also ← →), Close. Body padding 0 20 20, gap 16: the picture (3:2), the file name (600, breaks anywhere), facts as a two-column list (`text-small`: Type, Size, Uploaded, Source); fields: **Alt text** (with "missing" in `--warn-ink` and a triangle when empty; help: "Used wherever an article does not give its own." or a plugin's mark "Alt text written by Smart Image Matcher"), Caption, Credit; "Used in": links to each post with "Featured image" or "In the body" under it; actions: Edit image (primary sm), Download original (neutral sm), Trash (danger-quiet sm). Fields save as you leave them (a toast confirms). Below 1024px, a sheet.
+A file opens over the library in the `xl` dialog (4.19); the library stays as it was behind it. **Head:** the file's title and Close. **Left:** the picture on `--surface-3`, whole, as large as fits and never past its own size, its room held before it loads, with the focal point's marker and keys (4.37) and the line that explains them; a video, a sound or a document shows Open the file. **Right**, 360 wide (`--detail-w`), with its own scroll, padding 0 20 20, gap 16: Previous and Next (icon buttons, also ← →) and "3 of 24" (`text-small` `--ink-3`), which stay in view; the file's own name; facts as a two-column list (`text-small`: Type, Size, File address, Uploaded, Uploaded for, and what else it is used as); **Alt text** (with "missing" in `--warn-ink` and a triangle when empty; help: "Used wherever an article does not give its own."), Caption, Credit; "Used in"; actions: Edit image, Download original, Trash (danger-quiet); Title, License and Replace. Fields save as you leave them (a toast confirms). Esc closes, and focus goes to the file that was open last. Below 1024px the details go under the picture and the whole scrolls; below 640px it fills the screen.
 
 ### 4.37 Focal-point tool
 
@@ -915,7 +915,7 @@ No page sets its own padding, width or header: it renders one **Page** pattern, 
 
 - **≥1360:** as drawn.
 - **1024–1359:** side panels 320; the editor's sheet padding 64.
-- **768–1023:** the sidebar is a sheet behind a menu button; the editor's rail is a sheet behind the rail toggle; the media detail panel a sheet; dashboard `l` panels go full width.
+- **768–1023:** the sidebar is a sheet behind a menu button; the editor's rail is a sheet behind the rail toggle; an open file's details under its picture; dashboard `l` panels go full width.
 - **<768:** page inline padding 16; the page header's actions wrap under the title (primary first); filters fold to the search and "Filters ({n})"; tables keep the tick box and title pinned (title minimum 240) and scroll; Home is one column, figure tiles two across; the top bar keeps the current page's name and one status button that opens a panel with jobs, site status and notifications; the picker is full screen.
 - **320px wide:** everything reachable, nothing clipped (WCAG 1.4.10); this width is tested.
 

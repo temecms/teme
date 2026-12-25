@@ -147,7 +147,7 @@ it('opens every admin screen with its heading and no script error', function (st
             cmWaitUntil($page, "document.querySelector('p[aria-busy=\"true\"]') === null");
         }
     } elseif ($pane !== '') {
-        // A file's details open from its tile, in the panel beside the library. The tile shows the file's name, not its title.
+        // A file opens from its tile, over the library.
         $page->click('[role="option"][data-media-id="'.$this->image->id.'"]');
         cmWaitUntil($page, "(() => { const panel = document.querySelector('[data-test=\"media-detail\"]'); return panel !== null && panel.innerText.includes(".json_encode($pane, JSON_THROW_ON_ERROR).'); })()');
     }

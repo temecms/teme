@@ -125,7 +125,7 @@ it('uploads from the page header, one bar a file, and shows the file in the libr
     expect($page->script('window.__uploads.length'))->toBe(1);
 });
 
-it('uploads files dropped anywhere on the screen, and nothing dropped while the details sheet is open', function (): void {
+it('uploads files dropped anywhere on the screen, and nothing dropped while a file is open', function (): void {
     $page = cmSignIn($this->editor)->navigate('/admin/media');
     $ferry = mediaUpload($this->editor, mediaJpeg(900, 600), 'ferry.jpg');
     $page->script(($this->fakeUploads)($ferry));
@@ -137,9 +137,9 @@ it('uploads files dropped anywhere on the screen, and nothing dropped while the 
         ->assertSee('Uploaded 1 file. Add its alt text.')
         ->assertSeeIn('[role="listbox"]', 'ferry');
 
-    // Below 1024 pixels a file's details are a sheet, which a drop never reaches through.
+    // An open file covers the library, and a drop never reaches through it.
     $page->resize(800, 900);
-    shellSettled($page->click('[role="option"]:has-text("harbour")'), '[data-slot="sheet-content"]');
+    shellSettled($page->click('[role="option"]:has-text("harbour")'), '[data-test="media-detail"]');
     $page->script(($this->drag)('dragenter'));
     $page->script(($this->drag)('drop'));
     $page->assertNotPresent('[data-test="page-drop"]');
@@ -202,10 +202,10 @@ it('moves a file to the trash after naming the live page that shows it, and Undo
     cmClick($page, '[role="option"]:has-text("harbour")');
     cmWaitUntil($page, "document.querySelector('[data-test=\"media-detail\"]')?.innerText.includes('harbour') === true && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false");
     cmClick($page, '[data-test="media-trash"]');
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->assertSeeIn('[data-slot="dialog-content"]', 'Move “harbour” to the trash?')
-        ->assertSeeIn('[data-slot="dialog-content"]', 'It appears on “Pictured”, which is live. That item shows nothing in its place until you restore it.');
-    cmClick($page, '[data-slot="dialog-content"] button:text-is("Move to trash")');
+    shellSettled($page, '[data-slot="dialog-content"]:not([data-test="media-detail"])')
+        ->assertSeeIn('[data-slot="dialog-content"]:not([data-test="media-detail"])', 'Move “harbour” to the trash?')
+        ->assertSeeIn('[data-slot="dialog-content"]:not([data-test="media-detail"])', 'It appears on “Pictured”, which is live. That item shows nothing in its place until you restore it.');
+    cmClick($page, '[data-slot="dialog-content"]:not([data-test="media-detail"]) button:text-is("Move to trash")');
     $page->assertSee('Moved “harbour” to the trash.')
         ->assertNotPresent('[data-test="media-detail"]');
 
@@ -225,17 +225,17 @@ it('deletes a file permanently only after its dialog, which counts what still re
     cmWaitUntil($page->click('[role="option"]:has-text("harbour")'), "document.querySelector('[data-test=\"media-detail\"]')?.innerText.includes('harbour') === true && document.querySelector('[data-test=\"media-delete\"]')?.disabled === false")
         ->assertSeeIn('[data-test="media-detail"]', 'In the trash since')
         ->click('[data-test="media-delete"]');
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->assertSeeIn('[data-slot="dialog-content"]', 'Delete “harbour” permanently?')
-        ->assertSeeIn('[data-slot="dialog-content"]', 'This deletes “harbour.jpg” and every size made from it. 1 item still refers to it and will show nothing in its place. This can’t be undone.')
-        ->click('[data-slot="dialog-content"] button:text-is("Cancel")')
-        ->assertNotPresent('[data-slot="dialog-content"]');
+    shellSettled($page, '[data-slot="dialog-content"]:not([data-test="media-detail"])')
+        ->assertSeeIn('[data-slot="dialog-content"]:not([data-test="media-detail"])', 'Delete “harbour” permanently?')
+        ->assertSeeIn('[data-slot="dialog-content"]:not([data-test="media-detail"])', 'This deletes “harbour.jpg” and every size made from it. 1 item still refers to it and will show nothing in its place. This can’t be undone.')
+        ->click('[data-slot="dialog-content"]:not([data-test="media-detail"]) button:text-is("Cancel")')
+        ->assertNotPresent('[data-slot="dialog-content"]:not([data-test="media-detail"])');
 
     expect(Media::withTrashed()->whereKey($this->harbour->id)->exists())->toBeTrue();
 
     $page->click('[data-test="media-delete"]');
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->click('[data-slot="dialog-content"] button:text-is("Delete permanently")')
+    shellSettled($page, '[data-slot="dialog-content"]:not([data-test="media-detail"])')
+        ->click('[data-slot="dialog-content"]:not([data-test="media-detail"]) button:text-is("Delete permanently")')
         ->assertSee('Deleted “harbour.jpg” permanently.')
         ->assertNotPresent('[data-test="media-detail"]');
 
@@ -320,7 +320,7 @@ it('keeps a caption saved in the picker’s side when the title is saved after i
     expect($this->harbour->refresh()->only(['caption', 'title']))->toBe(['caption' => 'Boats at dawn', 'title' => 'Harbour at dawn']);
 });
 
-it('passes axe on the grid, the list, the details panel and sheet with the confirmation open, and the modal, every target 24 pixels or more, in the light and dark schemes', function (string $scheme): void {
+it('passes axe on the grid, the list, an open file, wide and narrow, with the confirmation open, and the modal, every target 24 pixels or more, in the light and dark schemes', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     $edit = '/admin/content/'.lifecycleDraft($this->editor, 'Harbour news')->id.'/edit';
     $this->actingAs($this->editor)->get($edit)->assertOk();
@@ -339,21 +339,20 @@ it('passes axe on the grid, the list, the details panel and sheet with the confi
     cmWaitUntil($page->click('table button:text-is("harbour")'), "document.querySelector('[data-test=\"media-trash\"]')?.disabled === false")
         ->click('[data-test="media-trash"]');
     // The dialog and its overlay fade in, and axe doesn't retry: it would read their colours mid-fade.
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    shellSettled($page, '[data-slot="dialog-content"]:not([data-test="media-detail"])')
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].every((element) => getComputedStyle(element).opacity === '1')");
     cmNoAccessibilityIssues($page, 3);
     $drawer = cmSmallTargets($page);
 
-    // Below 1024 pixels the same details are a sheet.
+    // Below 1024 pixels its details go under its picture.
     $page->resize(800, 900);
     cmNavigate($page, '/admin/media?view=list');
     $page->click('table button:text-is("harbour")');
-    shellSettled($page, '[data-slot="sheet-content"]');
-    shellSettled($page, '[data-slot="sheet-overlay"]');
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"] [data-test=\"media-trash\"]')?.disabled === false")
-        ->click('[data-slot="sheet-content"] [data-test="media-trash"]');
-    shellSettled($page, '[data-slot="dialog-content"]')
-        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].map((element) => getComputedStyle(element).opacity).join(' ')", '1 1');
+    shellSettled($page, '[data-test="media-detail"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-detail\"] [data-test=\"media-trash\"]')?.disabled === false")
+        ->click('[data-test="media-detail"] [data-test="media-trash"]');
+    shellSettled($page, '[data-slot="dialog-content"]:not([data-test="media-detail"])')
+        ->assertScript("[...document.querySelectorAll('[data-slot=\"dialog-overlay\"], [data-slot=\"dialog-content\"]')].every((element) => getComputedStyle(element).opacity === '1')");
     cmNoAccessibilityIssues($page, 3);
     $sheet = cmSmallTargets($page);
     $page->resize(1280, 900);

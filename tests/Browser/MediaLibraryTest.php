@@ -85,7 +85,7 @@ it('draws tiles at three sizes, keeps the size after a reload, and is two across
     cmWaitUntil($page, "(() => { const tiles = document.querySelectorAll('[role=\"listbox\"] [role=\"option\"]'); return tiles.length >= 3 && tiles[0].offsetTop === tiles[1].offsetTop && tiles[2].offsetTop > tiles[1].offsetTop; })()");
 });
 
-it('shows each tile’s facts: its file name, Used 2×, Unused and No alt', function (): void {
+it('shows each tile’s facts: its name, Used 2×, Unused and No alt', function (): void {
     app(UpdateMediaDetails::class)->execute(new UpdateMediaDetailsInput($this->harbour->id, (string) $this->editor->id, 'harbour', 'Boats at dawn', null, null, 50, 50, null));
     refsDraft($this->editor, refsFeatured($this->harbour));
     refsDraft($this->editor, refsFeatured($this->harbour));
@@ -98,7 +98,10 @@ it('shows each tile’s facts: its file name, Used 2×, Unused and No alt', func
         ->assertDontSeeIn($tile($this->harbour), 'No alt')
         ->assertSeeIn($tile($this->quay), 'Unused')
         ->assertSeeIn($tile($this->quay), 'No alt')
-        ->assertSeeIn($tile($this->fares), 'fares.pdf')
+        ->assertSeeIn($tile($this->fares), 'fares')
+        // The file's own name is in its details, and as the tile's hint.
+        ->assertDontSeeIn($tile($this->fares), 'fares.pdf')
+        ->assertAttribute($tile($this->fares).' span[title]', 'title', 'fares.pdf')
         ->assertSeeIn($tile($this->fares), 'Unused')
         ->assertDontSeeIn($tile($this->fares), 'No alt');
 });
@@ -127,7 +130,7 @@ it('moves between tiles with the arrows, Home and End, one tile in the tab order
     $press('ArrowLeft', 0);
 });
 
-/** The detail panel holds this text. */
+/** The open file's view holds this text. */
 function mlPanelHolds(string $text): string
 {
     return "document.querySelector('[data-test=\"media-detail\"]')?.innerText.includes(".json_encode($text, JSON_THROW_ON_ERROR).') === true';
@@ -139,7 +142,7 @@ function mlSavedToasts(): string
     return "[...document.querySelectorAll('[data-test=\"flash-toast\"]')].filter((toast) => toast.innerText.includes('Saved.')).length";
 }
 
-it('opens a file’s details beside the library with Enter, says 2 of 3, steps with Next and ←, and Esc returns focus to the tile', function (): void {
+it('opens a file large over the library with Enter, says 2 of 3, steps with Next and ←, and Esc returns focus to the tile it ended on', function (): void {
     foreach ([$this->ferry, $this->dunes] as $gone) {
         app(TrashMedia::class)->execute(new MediaActionInput($gone->id, (string) $this->editor->id));
     }
@@ -147,13 +150,14 @@ it('opens a file’s details beside the library with Enter, says 2 of 3, steps w
     $page = cmSignIn($this->editor)->resize(1280, 900);
     cmNavigate($page, '/admin/media');
     cmWaitUntil($page, "document.querySelectorAll('[role=\"listbox\"] [role=\"option\"]').length === 3")
-        // The details panel shows only once a file is chosen.
-        ->assertNotPresent('[aria-label="File details"]')
+        ->assertNotPresent('[data-test="media-detail"]')
         ->script("document.querySelector('[role=\"option\"][tabindex=\"0\"]').focus()");
     $page->keys('[role="option"][tabindex="0"]', 'ArrowRight');
     $page->keys('[role="option"][tabindex="0"]', 'Enter');
     cmWaitUntil($page, mlPanelHolds('2 of 3').' && '.mlPanelHolds('quay.jpg'))
-        ->assertNotPresent('[data-slot="sheet-content"]')
+        // The picture is the larger part, and the name heads it.
+        ->assertScript("document.querySelector('[data-test=\"media-focal-point\"]').getBoundingClientRect().width > 480")
+        ->assertSeeIn('[data-test="media-detail"] h2', 'quay')
         ->click('[data-test="media-detail-next"]');
     cmWaitUntil($page, mlPanelHolds('3 of 3').' && '.mlPanelHolds('fares.pdf'));
     $page->keys('[data-test="media-detail-previous"]', 'ArrowLeft');
@@ -162,16 +166,34 @@ it('opens a file’s details beside the library with Enter, says 2 of 3, steps w
     cmWaitUntil($page, "document.querySelector('[data-test=\"media-detail\"]') === null && document.activeElement?.dataset.mediaId === ".json_encode($this->quay->id));
 });
 
-it('shows the details in a sheet below 1024 pixels, and the sheet becomes the panel when the window widens', function (): void {
-    $page = cmSignIn($this->editor)->resize(900, 900);
+it('puts the details under the picture on a phone, filling the screen, and beside it when there is room', function (): void {
+    $page = cmSignIn($this->editor)->resize(375, 812);
     cmNavigate($page, '/admin/media');
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null")
         ->click('[role="option"]:has-text("harbour")');
-    shellSettled($page, '[data-slot="sheet-content"]');
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]')?.innerText.includes('harbour.jpg') === true");
+    shellSettled($page, '[data-test="media-detail"]');
+    cmWaitUntil($page, mlPanelHolds('harbour.jpg'));
+
+    $box = fn (string $selector): string => "document.querySelector('{$selector}').getBoundingClientRect()";
+    // The desktop browser under test keeps a 10-pixel scrollbar, which a phone doesn't.
+    $edges = cmAnswer($page, "() => { const box = document.querySelector('[data-test=\"media-detail\"]').getBoundingClientRect(); return [box.left, box.top, innerWidth - box.right, innerHeight - box.bottom]; }", 'edges');
+    expect($edges[0])->toEqual(0)->and($edges[1])->toEqual(0)->and($edges[2])->toBeLessThanOrEqual(15)->and($edges[3])->toEqual(0);
+    $page->assertScript($box('[data-test="media-focal-point"]').'.bottom <= '.$box('[data-test="media-detail-next"]').'.top')
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth');
 
     $page->resize(1280, 900);
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]') === null && ".mlPanelHolds('harbour.jpg'));
+    cmWaitUntil($page, $box('[data-test="media-focal-point"]').'.right <= '.$box('[data-test="media-detail-next"]').'.left');
+});
+
+it('keeps focus inside when a step reaches the last file', function (): void {
+    $page = cmSignIn($this->editor)->resize(1280, 900);
+    cmNavigate($page, '/admin/media');
+    cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null")
+        ->click('[role="option"]:has-text("ferry")');
+    cmWaitUntil($page, mlPanelHolds('4 of 5'))->click('[data-test="media-detail-next"]');
+    cmWaitUntil($page, mlPanelHolds('5 of 5')." && document.querySelector('[data-test=\"media-detail\"]').contains(document.activeElement)");
+    $page->keys('[data-test="media-detail"]', 'ArrowLeft');
+    cmWaitUntil($page, mlPanelHolds('4 of 5'));
 });
 
 it('saves a field when it is left, says so, and a second field’s save keeps the first', function (): void {
@@ -228,7 +250,8 @@ it('moves the focal point by keyboard, 1 and 10 at a time, and saves it when the
 
 it('names the people whose picture it is before moving it to the trash, and before deleting it', function (): void {
     User::factory()->create(['picture_media_id' => $this->harbour->id]);
-    $dialog = '[data-slot="dialog-content"]';
+    // The question, over the open file.
+    $dialog = '[data-slot="dialog-content"]:not([data-test="media-detail"])';
 
     $page = cmSignIn($this->editor)->resize(1280, 900);
     cmNavigate($page, '/admin/media');
@@ -265,15 +288,14 @@ it('lists files in the list view, and Used in opens the details', function (): v
     cmWaitUntil($page, mlPanelHolds('harbour.jpg')." && document.querySelectorAll('[data-test=\"media-used-in\"] li').length === 2");
 });
 
-it('passes axe with no file chosen, the panel open, the list, and the sheet, every target 24 pixels or more, at 1280 and 375 pixels in both schemes', function (string $scheme): void {
+it('passes axe with no file chosen, a file open, the list, and a file open on a phone, every target 24 pixels or more, at 1280 and 375 pixels in both schemes', function (string $scheme): void {
     lscrPrefer($this->editor, ['appearance.mode' => $scheme]);
     $small = [];
 
     $page = cmSignIn($this->editor)->resize(1280, 900);
     cmNavigate($page, '/admin/media');
     cmWaitUntil($page, "document.querySelector('[role=\"listbox\"] [role=\"option\"]') !== null")
-        // The details panel shows only once a file is chosen.
-        ->assertNotPresent('[aria-label="File details"]');
+        ->assertNotPresent('[data-test="media-detail"]');
     cmNoAccessibilityIssues($page, 3);
     $small['empty'] = cmSmallTargets($page);
 
@@ -294,11 +316,11 @@ it('passes axe with no file chosen, the panel open, the list, and the sheet, eve
     $small['phone'] = cmSmallTargets($page);
 
     $page->click('[role="option"]:has-text("harbour")');
-    shellSettled($page, '[data-slot="sheet-content"]');
-    shellSettled($page, '[data-slot="sheet-overlay"]');
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"]')?.innerText.includes('harbour.jpg') === true && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false");
+    shellSettled($page, '[data-test="media-detail"]');
+    shellSettled($page, '[data-slot="dialog-overlay"]');
+    cmWaitUntil($page, mlPanelHolds('harbour.jpg')." && document.querySelector('[data-test=\"media-trash\"]')?.disabled === false");
     cmNoAccessibilityIssues($page, 3);
-    $small['sheet'] = cmSmallTargets($page);
+    $small['phone, open'] = cmSmallTargets($page);
 
     foreach ($small as $state => $targets) {
         expect($targets['small'])->toBe([], "Small targets in {$state}")
