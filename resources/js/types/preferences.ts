@@ -30,6 +30,8 @@ export type Preferences = {
     [key: `lists.${string}.saved_views`]: SavedView[];
     'nav.hidden': string[];
     'nav.order': string[];
+    /** Plugins this person pinned (issue 1758): at the top of the menu, and under Plugins. */
     'nav.pinned': string[];
+    'nav.pinned_under': string[];
     [key: string]: unknown;
 };

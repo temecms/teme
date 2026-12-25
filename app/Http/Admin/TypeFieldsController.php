@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Types › {type} › Fields (I-3320): the page, and each change to one
+ * Structure › Types › {type} › Fields (I-3320): the page, and each change to one
  * field handed to its Operation. It changes nothing itself.
  *
  * @package Teme

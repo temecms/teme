@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Types › {type} › Fields (I-3320): the type's own fields in order,
+ * Structure › Types › {type} › Fields (I-3320): the type's own fields in order,
  * the fields Teme's features give it, its removed fields and those that
  * can't be read, and the field types the side sheet offers. It reads; the
  * Operations change.

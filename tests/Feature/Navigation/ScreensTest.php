@@ -84,7 +84,7 @@ it('refuses the screens to people without the permission', function (): void {
     $this->actingAs($author)->get('/admin/navigation')->assertForbidden();
 });
 
-it('sends the theme\'s settings group to Site › Themes', function (): void {
+it('sends the theme\'s settings group to Structure › Themes', function (): void {
     $admin = User::factory()->create()->assignRole('administrator');
 
     $this->actingAs($admin)->get('/admin/settings/theme.good')->assertRedirect('/admin/themes');

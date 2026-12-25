@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Domain\Plugins\Contributions\Contributions;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
-use App\Domain\Plugins\Contributions\ToolLink;
-use App\Domain\Plugins\Contributions\ToolLinks;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Status\StatusChecks;
 use App\Models\User;
@@ -43,7 +41,7 @@ function exampleContributes(): array
     ];
 }
 
-it('registers a plugin’s settings, links and checks together, under its name', function (): void {
+it('registers a plugin’s settings and checks together, under its name', function (): void {
     $this->seed(RoleSeeder::class);
     $admin = User::factory()->create()->assignRole('administrator');
     $plugin = new NoticingPlugin(new StatusNotice('warning', 'Example sync needs its token.', true));
@@ -51,17 +49,11 @@ it('registers a plugin’s settings, links and checks together, under its name',
     $problems = app(Contributions::class)->add('acme/example-sync', 'example-sync', 'Example sync', '1.2.0', exampleContributes(), $plugin);
 
     $settings = app(SettingsRegistry::class);
-    $links = app(ToolLinks::class)->all();
 
     expect($problems)->toBe([])
         ->and($settings->find('plugin.example-sync')?->settings)->toHaveCount(2)
         ->and($settings->find('plugin.example-sync')?->sensitive)->toBeTrue()
         ->and($settings->ownerOf('plugin.example-sync'))->toBe('acme/example-sync')
-        ->and(array_map(fn (ToolLink $link): array => [$link->owner, $link->code, $link->id, $link->icon, $link->to], $links))->toBe([
-            ['acme/example-sync', 'example-sync', 'open', 'external-link', 'https://sync.example/projects'],
-            ['acme/example-sync', 'example-sync', 'settings', 'plug', 'settings'],
-        ])
-        ->and($links[1]->description)->toBe('Added by the Example sync plugin.')
         ->and(app(StatusChecks::class)->forUser($admin)?->actionLabel)->toBe('Open Example sync’s settings');
 });
 
@@ -72,8 +64,7 @@ it('registers nothing when any part is wrong, and says why', function (): void {
     $problems = app(Contributions::class)->add('acme/example-sync', 'example-sync', 'Example sync', '1.2.0', $contributes, new NoticingPlugin(null));
 
     expect($problems)->toBe(['A link must go to settings or to an https:// address.'])
-        ->and(app(SettingsRegistry::class)->find('plugin.example-sync'))->toBeNull()
-        ->and(app(ToolLinks::class)->all())->toBe([]);
+        ->and(app(SettingsRegistry::class)->find('plugin.example-sync'))->toBeNull();
 });
 
 it('takes a plugin’s checks only when it implements ChecksStatus', function (): void {

@@ -37,11 +37,11 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
-it('names a plugin’s settings page with the count of its settings, not a line for each setting', function (): void {
+it('names a plugin’s settings with their count, not a line for each setting', function (): void {
     $row = ($this->row)();
 
-    expect($row['adds'])->toContain('A settings page (27 settings) under Settings › From plugins')
-        ->and($row['adds'])->toContain('A Tools card, Service status')
+    expect($row['adds'])->toContain('Its settings (27 settings), on the Settings tab of its page')
+        ->and($row['adds'])->toContain('A shortcut on its page, Service status')
         ->and($row['adds'])->not->toContain('Setting 1')
         ->and(count($row['adds']))->toBeLessThanOrEqual(4);
 });
@@ -59,10 +59,10 @@ it('says one setting in the singular', function (): void {
     $contributes['settings'] = [['key' => 'only', 'type' => 'text', 'label' => 'Only', 'description' => 'One.']];
     PluginFixtures::use(PluginFixtures::copy('workbench', ['contributes' => $contributes]));
 
-    expect(($this->row)()['adds'])->toContain('A settings page (1 setting) under Settings › From plugins');
+    expect(($this->row)()['adds'])->toContain('Its settings (1 setting), on the Settings tab of its page');
 });
 
-it('says a plugin’s settings are on the Settings tab of its area, when it has one', function (): void {
+it('says a plugin’s settings and its own screens are both on its page', function (): void {
     $contributes = PluginFixtures::manifest('placard')['contributes'];
     $contributes['settings'] = [
         ['key' => 'first', 'type' => 'text', 'label' => 'First', 'description' => 'One.'],
@@ -72,6 +72,6 @@ it('says a plugin’s settings are on the Settings tab of its area, when it has 
 
     $row = collect(app(PluginsScreen::class)->rows())->firstWhere('name', 'tests/placard');
 
-    expect($row['adds'])->toContain('Its settings (2 settings) are on the Settings tab of its area')
-        ->and(implode(' ', $row['adds']))->not->toContain('From plugins');
+    expect($row['adds'])->toContain('Its settings (2 settings), on the Settings tab of its page')
+        ->and($row['adds'])->toContain('Screens of its own, on its page');
 });

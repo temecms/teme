@@ -56,7 +56,7 @@ function OneBlockEditor({
 }
 
 /**
- * Edit, on Content › Regions: one block's form in place. Done puts what it
+ * Edit, on Structure › Regions: one block's form in place. Done puts what it
  * holds back in the region, in the block's place; Cancel leaves the block as
  * it was.
  */

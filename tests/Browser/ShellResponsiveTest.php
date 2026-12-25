@@ -216,3 +216,14 @@ it('does not open the menu over the page again after the screen widens and narro
 
     expect($page->script('() => document.querySelector(\'[data-test="menu-overlay"]\') === null && document.activeElement === document.body'))->toBeTrue();
 });
+
+it('keeps the phone menu open on a page other than Home, while its links load their pages in advance', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize(390, 844), '/admin/posts');
+    shellSettled($page, '[data-sidebar="trigger"]');
+
+    $page->click('[data-sidebar="trigger"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-mobile="true"][role="dialog"]\') !== null');
+    // Longer than the wait before a focused link asks for its page, and than the closing slide.
+    $page->wait(1.5);
+    $page->assertVisible('[data-mobile="true"][role="dialog"] [data-test="nav-plugins"]');
+});

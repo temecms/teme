@@ -290,7 +290,7 @@ function ChosenPanel({
 }
 
 /**
- * Content › Regions (I-395): the site's own content in the spots the theme
+ * Structure › Regions (I-395): the site's own content in the spots the theme
  * sets aside, such as a box after each article, on one screen. The regions
  * are listed in their groups; the chosen one is edited in place, card by
  * card, and published. Regions kept from themes not in use are listed
@@ -299,11 +299,11 @@ function ChosenPanel({
 export default function RegionsIndex(page: RegionsWorkspacePage) {
     const { theme, groups, chosen, others } = page;
     const title = __('Regions');
-    const contentCrumb = useSectionCrumb('content');
+    const structureCrumb = useSectionCrumb('structure');
     const count = groups.reduce((all, group) => all + group.regions.length, 0);
 
     setLayoutProps({
-        breadcrumbs: [contentCrumb, { title, href: regionsIndex() }],
+        breadcrumbs: [structureCrumb, { title, href: regionsIndex() }],
     });
 
     const otherColumns: Column<OtherRegionRow>[] = [

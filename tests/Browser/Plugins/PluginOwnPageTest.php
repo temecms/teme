@@ -78,5 +78,5 @@ it('shows one line naming the plugin when its page fails, and the rest of the ad
     cmSignIn($this->admin)
         ->resize(1440, 900)
         ->navigate('/admin/plugin/adminpage/page/reports')
-        ->assertSee('Couldn’t show this page of tests/adminpage. The rest of the admin is unaffected.');
+        ->assertSee('Couldn’t show this page of Adminpage. The rest of the admin is unaffected.');
 });

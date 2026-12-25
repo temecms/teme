@@ -41,12 +41,3 @@ it('sends a planned entry with its Soon flag and no address, only to those its a
         ->and($others)->toBe([])
         ->and(array_column(app(AdminNavigation::class)->forUser($this->author->id), 'key'))->not->toContain('newsletter');
 });
-
-it('never pins a planned entry, though a person named it', function (): void {
-    app(NavigationRegistry::class)->register(new NavEntry('newsletter', 'Newsletter', 'mail', NavSection::Content, 900, soon: true));
-    lscrPrefer($this->admin, ['nav.pinned' => ['newsletter', 'posts']]);
-
-    $navigation = app(AdminNavigation::class);
-
-    expect($navigation->pinnedFor($this->admin->refresh(), $navigation->forUser($this->admin->id)))->toBe(['posts']);
-});

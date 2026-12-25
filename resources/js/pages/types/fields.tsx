@@ -47,7 +47,7 @@ function holdingPhrase(type: FieldsPageType, holding: number): string {
 }
 
 /**
- * Site › Types › {type} › Fields (I-3320): the type's own fields in order,
+ * Structure › Types › {type} › Fields (I-3320): the type's own fields in order,
  * then Teme's, then removed ones, and any that can't be read. Each field is
  * added and edited in the side sheet and saved on its own; a locked site
  * shows the same page with nothing to change.
@@ -60,11 +60,11 @@ export default function TypeFields(page: FieldsPage) {
     const [dragging, setDragging] = useState<string | null>(null);
     const [refocus, setRefocus] = useState<string | null>(null);
 
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
         breadcrumbs: [
-            siteCrumb,
+            structureCrumb,
             { title: __('Types'), href: typesIndex() },
             { title: type.plural, href: type.typeUrl },
             { title: __('Fields'), href: fieldsIndex({ key: type.key }) },

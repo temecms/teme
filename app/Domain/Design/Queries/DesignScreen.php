@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Site › Themes shows of the design: the themes with their states, the
+ * What Structure › Themes shows of the design: the themes with their states, the
  * theme being previewed, the chosen theme's settings by fieldset and its menu
  * places, each value the draft's over the live one, and whether a draft is
  * pending, and whether that theme draws the site's logo. Also each
@@ -217,7 +217,7 @@ final readonly class DesignScreen
     }
 
     /**
-     * How Site › Themes names a theme's state: "active", the usable theme the
+     * How Structure › Themes names a theme's state: "active", the usable theme the
      * site is drawn with; "previewing", the usable theme the draft would make
      * live; "available", any other usable theme; "incompatible", one made for
      * another Teme; "broken", one with any other error.

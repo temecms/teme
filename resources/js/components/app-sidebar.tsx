@@ -29,6 +29,9 @@ import { home } from '@/routes';
 /** The foot's rows: quiet until hovered. */
 const footRow = 'text-ink-2 hover:text-ink';
 
+/** A foot row drawn as its icon alone beside View site; its words stay for screen readers. */
+const footIcon = `${footRow} w-10 justify-center px-0 [&>span]:sr-only`;
+
 /** Whether the keyboard's command key is ⌘, for the shortcut's hint. */
 function isMac(): boolean {
     return (
@@ -46,7 +49,7 @@ function FoldMenu({ className }: { className: string }) {
         <SidebarMenuButton
             type="button"
             className={className}
-            tooltip={{ children: __('Unfold the menu') }}
+            title={folded ? __('Unfold the menu') : __('Fold the menu')}
             data-test="collapse-menu"
             aria-pressed={folded}
             onClick={toggleSidebar}
@@ -69,7 +72,7 @@ function OpenMenu({ className }: { className: string }) {
         <SidebarMenuButton
             type="button"
             className={className}
-            tooltip={{ children: __('Open the menu') }}
+            title={__('Open the menu')}
             data-test="open-menu"
             aria-expanded={overlayOpen}
             onClick={() => setOverlayOpen(!overlayOpen)}
@@ -125,8 +128,8 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter className="px-3 py-2">
-                <SidebarMenu>
-                    <SidebarMenuItem>
+                <SidebarMenu className="flex-row items-center group-data-[collapsible=icon]:flex-col">
+                    <SidebarMenuItem className="min-w-0 flex-1">
                         <SidebarMenuButton
                             asChild
                             className={footRow}
@@ -156,10 +159,8 @@ export function AppSidebar() {
                             trigger={
                                 <SidebarMenuButton
                                     type="button"
-                                    className={footRow}
-                                    tooltip={{
-                                        children: __('Customise menu'),
-                                    }}
+                                    className={footIcon}
+                                    title={__('Customise menu')}
                                     data-test="personalise-menu"
                                 >
                                     <SlidersHorizontal />
@@ -170,12 +171,12 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                     {width === 'wide' && (
                         <SidebarMenuItem>
-                            <FoldMenu className={footRow} />
+                            <FoldMenu className={footIcon} />
                         </SidebarMenuItem>
                     )}
                     {width === 'compact' && (
                         <SidebarMenuItem>
-                            <OpenMenu className={footRow} />
+                            <OpenMenu className={footIcon} />
                         </SidebarMenuItem>
                     )}
                 </SidebarMenu>

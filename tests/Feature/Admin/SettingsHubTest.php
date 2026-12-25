@@ -29,7 +29,6 @@ it('opens Settings on its hub, a card for each page under the approved headings'
         'href' => '/admin/settings/general',
         'line' => 'The site’s name, tagline, time zone and language.',
         'heading' => 'The site',
-        'plugin' => null,
     ])
         ->and(collect($cards)->firstWhere('key', 'people')['heading'])->toBe('People and services')
         ->and(collect($cards)->firstWhere('key', 'writing')['heading'])->toBe('Writing and discussion');

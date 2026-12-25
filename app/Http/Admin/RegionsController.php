@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Content › Regions (I-395): the active theme's regions on one screen, in
+ * Structure › Regions (I-395): the active theme's regions on one screen, in
  * their groups, with the chosen one's cards to add, edit, move, save and
  * publish in place, and the rows kept from other themes. Filling a region
  * the first time hands it to CreateRegion; discarding its changes hands it

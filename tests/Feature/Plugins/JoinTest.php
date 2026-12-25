@@ -325,8 +325,9 @@ it('leaves no listener, settings page, link or banner behind for a plugin that f
         ($this->publish)('Seen '.uniqid());
 
         return [
-            'settings page' => $this->actingAs($admin)->get('/admin/settings/plugin.contributor')->status(),
-            'link' => in_array('Contributor settings', array_column($tools['tools'], 'label'), true),
+            'settings page' => $this->actingAs($admin)->get('/admin/plugin/contributor/settings')->status(),
+            // Its line under Plugins, which leads to its one page.
+            'link' => in_array('plugin.contributor', array_column(collect($tools['nav'])->firstWhere('key', 'plugins')['screens'], 'key'), true),
             'banner' => ($tools['siteStatus'][0] ?? null)['message'] ?? null,
             'heard' => count($this->sent) > $before,
         ];
@@ -359,7 +360,7 @@ it('leaves no listener, settings page, link or banner behind for a plugin that f
     ($this->enable)('tests/contributor');
     ($this->nextProcess)();
     $again = $sees();
-    $project = $this->actingAs($admin)->get('/admin/settings/plugin.contributor')->viewData('page')['props'];
+    $project = $this->actingAs($admin)->get('/admin/plugin/contributor/settings')->viewData('page')['props'];
 
     // A version that fails to start after it subscribed: it is skipped with nothing it added left.
     $broken = PluginFixtures::copy('contributor', ['version' => '1.0.1', 'plugin' => 'Tests\\Fixtures\\Plugins\\Contributor\\BreaksAtStart'], files: ['src/BreaksAtStart.php' => <<<'PHP'

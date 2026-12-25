@@ -69,13 +69,12 @@ final readonly class PluginAreas
     }
 
     /**
-     * Whether this plugin has its own area and a settings group, so its
-     * settings belong as that area's Settings tab rather than under
-     * Settings › From plugins.
+     * Whether this enabled plugin has a settings group, which is the
+     * Settings tab of its one page (PluginHomes).
      */
     public function hasSettingsTab(string $code): bool
     {
-        return $this->find($code) !== null && $this->settings->find("plugin.{$code}") !== null;
+        return array_any($this->records->enabled(), fn ($record): bool => $record->code === $code) && $this->settings->find("plugin.{$code}") !== null;
     }
 
     private function read(string $name, string $code): ?AreaPlugin

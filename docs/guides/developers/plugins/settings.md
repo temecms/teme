@@ -43,8 +43,7 @@ A `code` setting holds markup, up to 65,535 characters, in a monospace box. Decl
 
 The settings form one group, keyed `plugin.` followed by the plugin's `code`, so the example plugin's would be `plugin.first-plugin`.
 
-- A plugin **with its own area** (`contributes.area`) keeps its settings as the **last tab** of that area, labelled Settings. Settings › From plugins still lists it, as “on its own page”, with a link to that tab. An old bookmark of `/admin/settings/plugin.{code}` redirects there. A Tools card whose `to` is `settings` opens that tab. Opening the tab needs the area's permission and either plugins.manage or settings.view; saving still needs plugins.manage.
-- A plugin **with only settings** stays under Settings › From plugins, named by the plugin's label. Only people with the plugins.manage permission can open or save it.
+They are the **last tab** of your plugin's own page, labelled Settings, at `/admin/plugin/{code}/settings`; a plugin with nothing else opens on it. People get there from **Plugins**, never from Settings, which holds Teme's own pages alone. An old bookmark of `/admin/settings/plugin.{code}` redirects there, and a search for a setting finds yours. Opening the tab needs plugins.manage or settings.view; saving needs plugins.manage.
 
 Each save is an Operation, so it is checked, recorded in the settings history, and announced after it commits. A group with any `secret` setting is sensitive: saving it asks for the person's password again, and the change is written to the security log.
 
@@ -138,9 +137,9 @@ A content item in a record is written as its id and its current address path, ne
 
 Pages are checked under the area's budgets: a call that runs over 250 milliseconds, or a page of export that takes over 2 seconds, is recorded as a fault and the file says it couldn't be read. Nothing is exported in that case.
 
-## A link in Tools
+## A shortcut on your page
 
-To give people a way in from **Tools**, add an entry under `contributes.admin` with `surface` set to `tools`, an `id`, a `label` and where it goes in `to`: `settings` opens your settings group, `settings-export` and `settings-import` lead to its file export and import, or an `https://` address opens that. An `icon` and a `description` are optional.
+To point people somewhere else, such as your service's own site, add an entry under `contributes.admin` with `surface` set to `tools`, an `id`, a `label` and where it goes in `to`: an `https://` address opens in a new tab, and `settings-export` and `settings-import` lead to your settings' file export and import. An `icon` and a `description` are optional. They are listed on a **Shortcuts** tab of your plugin's page, for whoever manages plugins. One whose `to` is `settings` isn't listed, because your settings are a tab already.
 
 Next: [Hooks](../concepts/hooks.md), and the generated [Plugin manifest reference](../../../reference/plugin-manifest.md) for every key.
 

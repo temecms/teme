@@ -36,7 +36,7 @@ export const TOGGLE_CARD = 'teme:toggle-card';
 
 /**
  * Whether every card's settings open with it: true where one card is
- * edited on its own, as in Content › Regions' Edit dialog.
+ * edited on its own, as in Structure › Regions' Edit dialog.
  */
 export const CardSettingsOpen = createContext(false);
 

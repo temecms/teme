@@ -65,11 +65,11 @@ export default function TypesShow(page: TypePage) {
             ? __('New type')
             : __('Type: :name', { name: page.type.plural });
     const items = itemsPhrase(page.items, page.trashed);
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
         breadcrumbs: [
-            siteCrumb,
+            structureCrumb,
             { title: __('Types'), href: typesIndex() },
             {
                 title,

@@ -2,7 +2,7 @@
 
 /**
  * Registers what a starting plugin adds to the admin, under its Composer
- * name: its declared settings, its Tools links and its status checks, all of
+ * name: its declared settings and its status checks, all of
  * them or, when anything is wrong, none (I-3353). Nothing is stored: a
  * plugin that doesn't start adds nothing, and its settings' values stay.
  *
@@ -50,7 +50,6 @@ final readonly class Contributions implements PluginContributions
     public function __construct(
         private ContributionsValidator $validator,
         private SettingsRegistry $settings,
-        private ToolLinks $links,
         private StatusChecks $checks,
         private StatusFaults $faults,
         private Container $container,
@@ -110,21 +109,6 @@ final readonly class Contributions implements PluginContributions
             if ($rootFiles) {
                 RootFileNames::register($this->container, $name, $code);
             }
-        }
-
-        $links = $contributes['admin'] ?? [];
-
-        foreach (is_array($links) ? $links : [] as $link) {
-            $this->links->add(new ToolLink(
-                owner: $name,
-                code: $code,
-                id: $link['id'],
-                label: $link['label'],
-                description: is_string($link['description'] ?? null) ? $link['description'] : __('Added by the :label plugin.', ['label' => $label]),
-                icon: is_string($link['icon'] ?? null) ? $link['icon'] : 'plug',
-                to: $link['to'],
-                plugin: $label,
-            ));
         }
 
         foreach ($checks as $check) {

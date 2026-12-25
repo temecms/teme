@@ -1,7 +1,7 @@
 <?php
 
 /**
- * One menu an editor builds under Content › Navigation: a name, a handle
+ * One menu an editor builds under Structure › Navigation: a name, a handle
  * made from it once, the language it is written in (null for the site's
  * default, I-3360), and a tree of items. Only the menu Operations write it.
  *

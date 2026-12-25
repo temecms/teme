@@ -32,7 +32,7 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('names placard’s area and Settings tab after enable', function (): void {
+it('says where placard opens after enable', function (): void {
     PluginFixtures::use('placard');
     $found = app(PluginRegistry::class)->find('tests/placard');
     app(EnablePlugin::class)->execute(new EnablePluginInput(
@@ -46,7 +46,7 @@ it('names placard’s area and Settings tab after enable', function (): void {
     app(PluginLoader::class)->load();
 
     expect(app(PluginPlaces::class)->sentence('tests/placard'))
-        ->toBe('its area is in the menu under Site › Ads and its settings are on its page’s Settings tab');
+        ->toBe('press Open on its row for its own page');
 });
 
 it('says hello runs in the background', function (): void {

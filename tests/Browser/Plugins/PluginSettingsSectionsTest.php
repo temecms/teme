@@ -111,23 +111,18 @@ it('passes axe with sections, a condition and a repeater, in the light and dark 
     $page->screenshot(true, "plugin-settings-sections-{$scheme}-1280");
 })->with(['light', 'dark']);
 
-it('lists the plugin in the settings side list by its own name with a plug, and as a card with its mark, at 1440', function (): void {
+it('leaves the plugin out of Settings, whose list and hub are Teme’s own, and off the plugin’s own settings (issue 1758)', function (): void {
+    $names = '() => document.querySelector(\'main\').innerText.includes(\'Placard\')';
     $page = cmNavigate(cmSignIn($this->admin)->resize(1440, 900), '/admin/settings/general');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="settings-group"]\') !== null');
-
-    $entry = $page->script(<<<'JS'
-        () => {
-            const item = [...document.querySelectorAll('[data-test="settings-group"]')].find((link) => link.textContent.includes('Placard'));
-
-            return item === undefined ? null : { plug: item.querySelector('svg') !== null, onOwnPage: item.textContent.includes('on its own page') };
-        }
-        JS);
-
-    expect($entry)->toBe(['plug' => true, 'onOwnPage' => false])
-        ->and(cmAxeViolations($page))->toBe([]);
+    expect($page->script($names))->toBeFalse();
 
     $page = cmNavigate($page, '/admin/settings');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test^="settings-card-"] [data-slot="plugin-mark"]\') !== null');
-    $page->assertScript('[...document.querySelectorAll(\'[data-test^="settings-card-"]\')].filter((card) => card.querySelector(\'[data-slot="plugin-mark"]\') !== null).every((card) => !card.textContent.includes("on its own page"))', true);
+    cmWaitUntil($page, 'document.querySelector(\'[data-test^="settings-card-"]\') !== null');
+    expect($page->script($names))->toBeFalse();
+
+    $page = cmNavigate($page, '/admin/plugin/placard/settings');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="repeater-setting"]\') !== null');
+    $page->assertNotPresent('nav[aria-label="Settings"]');
     cmNoJavaScriptErrors($page);
 });

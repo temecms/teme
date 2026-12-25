@@ -1,5 +1,5 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { CircleAlert, ExternalLink } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import type { LucideProps } from 'lucide-react';
 import { useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
@@ -121,8 +121,8 @@ function Section({ title, rows }: { title: string; rows: ReactNode[] }) {
 /**
  * The Tools hub (I-467, issue 1379): what needs the person first, each with
  * the button that deals with it, then Teme's tools under the heading a
- * person would look for them by, each saying how it is doing, then the pages
- * plugins added, each with its plugin's mark.
+ * person would look for them by, each saying how it is doing. A plugin's own
+ * pages are on the plugin's page, under Plugins (issue 1758).
  */
 export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
     const [clearing, setClearing] = useState(false);
@@ -160,34 +160,14 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
                 testId={`tool-row-${tool.key}`}
                 icon={navIcon(tool.icon)}
                 name={
-                    tool.external ? (
-                        <a
-                            href={tool.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            data-test={`tool-${tool.key}`}
-                            className={`${NAME} inline-flex items-center gap-1`}
-                        >
-                            {tool.label}
-                            <ExternalLink
-                                aria-hidden="true"
-                                className="text-ink-3 size-3.5"
-                            />
-                            <span className="sr-only">
-                                {__('(opens in a new tab)')}
-                            </span>
-                        </a>
-                    ) : (
-                        <Link
-                            href={tool.href}
-                            data-test={`tool-${tool.key}`}
-                            className={NAME}
-                        >
-                            {tool.label}
-                        </Link>
-                    )
+                    <Link
+                        href={tool.href}
+                        data-test={`tool-${tool.key}`}
+                        className={NAME}
+                    >
+                        {tool.label}
+                    </Link>
                 }
-                plugin={tool.plugin}
                 words={state?.words ?? tool.description}
                 pill={
                     state?.pill && (
@@ -202,10 +182,9 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
     };
 
     const needs = (tool: ToolPage) => states[tool.key]?.needs === true;
-    const own = tools.filter((tool) => tool.plugin === undefined);
     const sectioned = SECTIONS.flatMap((section) => section.keys);
     const waiting = [
-        ...own.filter(needs).map(row),
+        ...tools.filter(needs).map(row),
         ...checks.map((check) => (
             <Row
                 key={`check-${check.key}`}
@@ -243,7 +222,7 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
                         key={section.keys[0]}
                         title={section.title()}
                         rows={section.keys.flatMap((key) =>
-                            own
+                            tools
                                 .filter(
                                     (tool) => tool.key === key && !needs(tool),
                                 )
@@ -254,20 +233,13 @@ export default function ToolsIndex({ tools, states, checks }: ToolsIndexPage) {
                 {/* A tool of Teme's own that no heading names yet. */}
                 <Section
                     title={__('More')}
-                    rows={own
+                    rows={tools
                         .filter(
                             (tool) =>
                                 !sectioned.includes(tool.key) && !needs(tool),
                         )
                         .map(row)}
                 />
-                <Section
-                    title={__('From your plugins')}
-                    rows={tools
-                        .filter((tool) => tool.plugin !== undefined)
-                        .map(row)}
-                />
-
                 <Dialog open={clearing} onOpenChange={setClearing}>
                     <ResponsiveDialogContent phone="foot">
                         <DialogHeader>

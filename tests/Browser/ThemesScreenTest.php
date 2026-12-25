@@ -148,7 +148,7 @@ it('activates a previewed theme with a change made a moment before, saying it is
         ->click('[data-test="theme-activate"]');
 
     // Teme Default places three regions (after the article and the two on a static front page), which nobody has filled for it.
-    ($this->textShown)($page, 'Teme Default is live. 3 regions stay empty until you fill them in Content › Regions.');
+    ($this->textShown)($page, 'Teme Default is live. 3 regions stay empty until you fill them in Structure › Regions.');
     cmWaitUntil($page, "document.querySelector('[data-test=\"theme-preview-panel\"]') === null");
 
     cmNavigate($page, '/admin/themes');

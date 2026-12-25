@@ -157,7 +157,7 @@ it('still refuses a pre-update backup whose theme isn’t installed here', funct
         'theme' => ['code' => 'atlas', 'version' => '2.3.0'],
     ]);
 
-    expect(RestoreCompatibility::check($backup)['problems'])->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Site › Themes first; if it came with the site’s image, deploy that image first.']);
+    expect(RestoreCompatibility::check($backup)['problems'])->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Structure › Themes first; if it came with the site’s image, deploy that image first.']);
 });
 
 it('never reads an old untagged 0.1.0 backup as the real v0.1.0', function (): void {

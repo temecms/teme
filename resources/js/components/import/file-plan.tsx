@@ -181,7 +181,7 @@ export function FilePlan({
                     </Missing>
                     <Missing title={__('Where menus sit')}>
                         {__(
-                            'The menus come across; place them under Content › Navigation after the import.',
+                            'The menus come across; place them under Structure › Navigation after the import.',
                         )}
                     </Missing>
                     <Missing title={__('Redirects made by plugins')}>

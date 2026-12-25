@@ -72,7 +72,7 @@ it('names the plugin once, lists its pages at the side with counts, and passes a
         ->assertScript("document.querySelector('[data-slot=\"side-nav\"] [aria-current=\"page\"]').textContent.includes('Broken links')", true)
         ->assertScript("document.querySelector('main [data-slot=\"plugin-mark\"]') === null", true)
         ->assertScript("getComputedStyle(document.querySelector('[data-slot=\"in-page-nav\"]')).display", 'none')
-        ->assertScript("[...document.querySelectorAll('nav[aria-label=\"Where you are\"] li')].map((item) => item.innerText.trim()).filter((text) => text !== '' && text !== '/').join('|')", 'Content|Linkbook|Broken links')
+        ->assertScript("[...document.querySelectorAll('nav[aria-label=\"Where you are\"] li')].map((item) => item.innerText.trim()).filter((text) => text !== '' && text !== '/').join('|')", 'Plugins|Linkbook|Broken links')
         ->assertScript("document.querySelector('h1').textContent", 'Broken links');
     expect(cmAxeViolations($page))->toBe([]);
     cmNoJavaScriptErrors($page);

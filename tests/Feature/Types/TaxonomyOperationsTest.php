@@ -138,7 +138,7 @@ it('refuses to add a type whose row nobody can read, writing nothing', function 
     txCreate($this->admin, [], ['film']);
     DB::table('content_type_definitions')->where('key', 'show')->update(['definition' => DB::raw("definition || '{\"public\": \"yes\"}'::jsonb")]);
 
-    ($this->refusal)(fn () => txUpdate($this->admin, ['plural' => 'Kinds'], ['film', 'show']), 'types', 'show can’t be read, so whether it uses Genres can’t change here. Fix it on Site › Types first.');
+    ($this->refusal)(fn () => txUpdate($this->admin, ['plural' => 'Kinds'], ['film', 'show']), 'types', 'show can’t be read, so whether it uses Genres can’t change here. Fix it on Structure › Types first.');
 
     expect(app(TaxonomyRegistry::class)->get('genre')->plural)->toBe('Genres');
 });

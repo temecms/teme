@@ -79,7 +79,6 @@ it('keeps Tools hub, Redirects search and panel titles at 1440', function (): vo
     $page->resize(1440, 900)
         ->assertSee('Look after the site');
 
-    // From plugins only draws when a plugin added a tool; the line sits beside its heading when it does.
     $page->navigate('/admin/tools/redirects');
     // Waits for the search field's magnifier, which fails the test if it never draws (issue 1142).
     cmWaitUntil($page, 'document.querySelector(\'[data-slot="search-field"] svg\') !== null');

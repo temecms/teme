@@ -14,6 +14,7 @@ screens:
   - themes.index
 sources:
   - resources/js/pages/settings
+  - resources/js/lib/nav-sections.ts
   - resources/js/components/fields
   - resources/js/layouts/settings
   - resources/js/pages/themes
@@ -32,7 +33,7 @@ sources:
 
 # The site's settings
 
-**Settings** is for the things that apply to the whole site. It opens on a page of cards, one for each Settings page you may open, under **The site**, **Writing and discussion** and **People and services**; pages a plugin adds sit under **From plugins**, each naming its plugin. Changing most settings takes the administrator role; the [roles table](README.md#what-you-can-do) says who can. Every setting and its default is listed in the [settings reference](../../reference/settings.md), which this page does not copy.
+**Settings** is for the things that apply to the whole site. It opens on a page of cards, one for each Settings page you may open, under **The site**, **Writing and discussion** and **People and services**. A plugin's settings are on the plugin's own page: open it from **Plugins**. Changing most settings takes the administrator role; the [roles table](README.md#what-you-can-do) says who can. Every setting and its default is listed in the [settings reference](../../reference/settings.md), which this page does not copy.
 
 On each Settings page, the column at the side lists the Settings pages, and the page you are on opens to its sections: choose one to jump to it.
 
@@ -98,7 +99,7 @@ If the code loads from websites it doesn't name itself, list them under **This c
 
 An ad from a plugin often loads from websites too. Under the plugin's code box, **This ad also loads from** lists the websites allowed for that plugin, and the ones the plugin suggested or its code named, waiting with **Allow** and **Refuse**. Someone who may change site code decides, with their password asked again; anyone else sees what is allowed and what waits. A website allowed there applies to everything the plugin shows. A website marked **Kept on the update** was already in an ad's code saved before Teme was updated, so Teme kept it allowed once, when it updated; anything added since waits for a decision. **Settings › Site code** lists every plugin's websites under **Websites for ads and plugins**, with who allowed each and when, and **Remove**. An ad network whose websites keep changing, such as AdSense, isn't kept working by a list of websites.
 
-Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Content › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. The card has no switch: to take the code off the site, remove the card and publish, and the region's history brings it back.
+Code for one spot, such as an ad in a sidebar, goes in a theme region instead: open the region under **Structure › Regions**, add a **Custom HTML** card and paste the code into its **Code** box. If the code loads from hosts it doesn't name itself, add them under **More: hosts this code loads from** in the card's settings. Only administrators see or change that code, and saving or publishing a change asks for your password again. The card has no switch: to take the code off the site, remove the card and publish, and the region's history brings it back.
 
 ## To choose the theme
 

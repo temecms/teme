@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Types (I-3302): the types and a type's page, each change handed to
+ * Structure › Types (I-3302): the types and a type's page, each change handed to
  * CreateType, UpdateType or DeleteType, and the types file. It changes
  * nothing itself.
  *

@@ -21,7 +21,7 @@
 | `regions` | object | no | The places the theme puts the site's own content: slug, then label, group, cards, max, size and minWidth. A region takes every card unless its cards name the ones it takes: Teme's cards by name, a plugin's as code:id. Every core card named must be a registered card: only Teme's registry can say which are. |  |
 | `regions.*.label` | string | yes |  |  |
 | `regions.*.cards` |  | no | "*" or absent for every card; else the cards the region takes. |  |
-| `regions.*.group` | string | no | The heading Content › Regions lists the region under, such as "Ad placements"; regions without one are listed under "Regions". |  |
+| `regions.*.group` | string | no | The heading Structure › Regions lists the region under, such as "Ad placements"; regions without one are listed under "Regions". |  |
 | `regions.*.size` | string | no | The region's size in pixels, width x height, told to its cards; advice only. | ^[1-9]\d{1,4}x[1-9]\d{1,4}$ |
 | `regions.*.max` | integer | no | How many cards the region holds; 50 when absent. |  |
 | `regions.*.minWidth` | integer | no | The narrowest viewport, in pixels, the region is drawn at. Below it nothing of the region is loaded, scripts included; the page carries a placeholder that core's script fills when the viewport reaches this width. |  |

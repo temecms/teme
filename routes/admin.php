@@ -226,7 +226,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             Route::get('settings/addresses/progress', [AddressesController::class, 'progress'])->name('settings.addresses.progress');
         });
 
-        // Site › Themes (docs/architecture/themes.md): the design group and
+        // Structure › Themes (docs/architecture/themes.md): the design group and
         // every theme's own are changed here, through their own Operations.
         Route::middleware('can:settings.design.manage')
             ->prefix('themes')
@@ -273,14 +273,15 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->where('file', '[a-z][a-z0-9-]*\.js')
             ->name('kit.module');
 
-        // Site › Plugins (I-3353): the plugins found, enabled through a consent
+        // Manage › Plugins (I-3353): the plugins found, enabled through a consent
         // dialog and disabled with one click, by their Operations. Its paths
         // are on the safe list, so it is drawn however a plugin behaves.
+        // Its list opens for anyone who may open a plugin, who sees only those: the controller checks it (issue 1758).
+        Route::get('plugins', [PluginsController::class, 'index'])->name('plugins.index');
         Route::middleware('can:'.PluginAccess::MANAGE)
             ->prefix('plugins')
             ->name('plugins.')
             ->group(function (): void {
-                Route::get('/', [PluginsController::class, 'index'])->name('index');
                 Route::get('add', [PluginsController::class, 'add'])->middleware('can:'.ExtensionsAccess::INSTALL)->name('add');
                 Route::get('slots', [PluginSlotsController::class, 'index'])->name('slots');
                 Route::post('slots/search/reindex', [PluginSlotsController::class, 'reindex'])->name('slots.reindex');
@@ -364,7 +365,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('records/{record}/{id?}', [PluginAreaController::class, 'save'])->name('save');
                 // Before {page?}: the plugin's own icon for the area header.
                 Route::get('_icon', [PluginAreaController::class, 'icon'])->name('icon');
-                // Before {page?}: a plugin with an area keeps its settings as this tab (#707).
+                // Before {page?}: a plugin's shortcuts and settings, tabs of its one page (#707, #1758).
+                Route::get('_shortcuts', [PluginAreaController::class, 'shortcuts'])->name('shortcuts');
                 Route::get('settings', [PluginAreaController::class, 'settings'])->name('settings');
                 Route::get('{page?}', [PluginAreaController::class, 'show'])->where('page', '[a-z][a-z0-9-]{1,39}')->name('show');
             });
@@ -390,7 +392,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('uploads', [ExtensionsController::class, 'upload'])->middleware('throttle:6,1')->name('uploads.store');
             });
 
-        // Site › Types (I-3302): the site's own content types, changed through
+        // Structure › Types (I-3302): the site's own content types, changed through
         // their Operations; code's are shown, never changed. The fixed paths
         // hold a hyphen or a dot, which no type's key can, so none hides a type.
         Route::middleware('can:'.TypeAccess::MANAGE)
@@ -412,7 +414,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::delete('{key}', [TypesController::class, 'destroy'])->where('key', '[a-z][a-z0-9_]{0,31}')->name('destroy');
             });
 
-        // Site › Taxonomies (I-3319): the site's own taxonomies, changed through
+        // Structure › Taxonomies (I-3319): the site's own taxonomies, changed through
         // their Operations; code's are shown, never changed. new-taxonomy holds
         // a hyphen, which no key can, so it hides no taxonomy.
         Route::middleware('can:'.TypeAccess::MANAGE)
@@ -687,7 +689,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::delete('{media}', [MediaItemController::class, 'destroy'])->name('destroy');
             });
 
-        // Content › Navigation. A menu's ID is lower case (HasUlids, I-418).
+        // Structure › Navigation. A menu's ID is lower case (HasUlids, I-418).
         Route::middleware('can:navigation.manage')
             ->prefix('navigation')
             ->name('navigation.')
@@ -702,7 +704,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::delete('{id}', [NavigationController::class, 'destroy'])->name('destroy');
             });
 
-        // Content › Regions (I-395): the regions on one screen; a region's full editor is the content editor.
+        // Structure › Regions (I-395): the regions on one screen; a region's full editor is the content editor.
         Route::middleware('can:regions.manage')
             ->prefix('regions')
             ->name('regions.')

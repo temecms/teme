@@ -7,7 +7,7 @@ export type RegionState =
     | 'changed'
     | 'scheduled';
 
-/** One of the active theme's regions, on Content › Regions. */
+/** One of the active theme's regions, on Structure › Regions. */
 export type RegionRow = {
     key: string;
     label: string;
@@ -48,10 +48,10 @@ export type RegionsIndexPage = {
     others: OtherRegionRow[];
 };
 
-/** A region on Content › Regions' one screen: a row, and whether it has changes not yet published. */
+/** A region on Structure › Regions' one screen: a row, and whether it has changes not yet published. */
 export type WorkspaceRegion = RegionRow & { dirty: boolean };
 
-/** The region chosen on Content › Regions, with what its panel edits. */
+/** The region chosen on Structure › Regions, with what its panel edits. */
 export type ChosenRegion = WorkspaceRegion & {
     /** What it takes, in words; null before it has content. */
     takes: string | null;
@@ -60,7 +60,7 @@ export type ChosenRegion = WorkspaceRegion & {
     session: EditorSession | null;
 };
 
-/** Content › Regions as one screen. */
+/** Structure › Regions as one screen. */
 export type RegionsWorkspacePage = RegionsIndexPage & {
     regions: WorkspaceRegion[];
     groups: { group: string; regions: WorkspaceRegion[] }[];

@@ -26,6 +26,29 @@ final class LoadedPlugins
     /** @var array<string, string> */
     private array $failed = [];
 
+    private bool $resting = false;
+
+    /**
+     * No plugin starts for this request: a safe page, such as Plugins itself.
+     *
+     * @since 4.0.0
+     */
+    public function rest(): void
+    {
+        $this->resting = true;
+    }
+
+    /**
+     * Whether plugins were left alone on purpose, which says nothing about
+     * whether each one works.
+     *
+     * @since 4.0.0
+     */
+    public function resting(): bool
+    {
+        return $this->resting;
+    }
+
     /**
      * A plugin that started.
      */

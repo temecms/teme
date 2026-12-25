@@ -50,10 +50,9 @@ beforeEach(function (): void {
 
 afterEach(fn () => PluginFixtures::forget());
 
-it('sends the area’s pages with their headings, and the menu section it is in', function (): void {
+it('sends the area’s pages with their headings', function (): void {
     $this->actingAs($this->editor)->get('/admin/plugin/linkbook/report')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('area.navigation', 'sidebar')
-        ->where('area.section', 'content')
         ->where('tabs.0.group', null)
         ->where('tabs.4.group', 'More')
         ->where('blocks.0.add', false)
@@ -139,17 +138,14 @@ it('refuses a grouped cell or a part that can’t be drawn', function (Closure $
     'no record ID' => [fn () => CellPart::icon('link', 'A link')->opens('post', '')],
 ]);
 
-it('lists the area’s pages under its entry in the menu, when it asks for that', function (): void {
+it('takes an area that asked for its pages in the menu, whose page draws them as the list at the side (issue 1758)', function (): void {
     $manifest = PluginFixtures::manifest('linkbook');
-    $children = fn (): array => collect($this->actingAs($this->editor)->get('/admin/plugin/linkbook')->viewData('page')['props']['nav'])
-        ->firstWhere('key', 'plugin.linkbook')['children'];
-
-    expect($children())->toBe([]);
-
     $manifest['contributes']['area']['navigation'] = 'menu';
     $manifest['contributes']['area']['pages'] = array_map(fn (array $page): array => array_diff_key($page, ['group' => true]), array_slice($manifest['contributes']['area']['pages'], 0, 3));
     PluginFixtures::use(PluginFixtures::copy('linkbook', $manifest));
 
-    expect(array_column($children(), 'label'))->toBe(array_column($manifest['contributes']['area']['pages'], 'label'))
-        ->and($children()[1]['href'])->toBe('/admin/plugin/linkbook/'.$manifest['contributes']['area']['pages'][1]['id']);
+    $this->actingAs($this->editor)->get('/admin/plugin/linkbook')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('area.navigation', 'menu')
+        ->where('tabs', fn ($tabs): bool => collect($tabs)->pluck('label')->all() === array_column($manifest['contributes']['area']['pages'], 'label'))
+        ->where('nav', fn ($nav): bool => collect($nav)->pluck('children')->flatten(1)->pluck('key')->filter(fn (string $key): bool => str_starts_with($key, 'plugin.'))->isEmpty()));
 });

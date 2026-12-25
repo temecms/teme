@@ -1,5 +1,6 @@
 import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
-import { useSectionCrumb } from '@/lib/crumbs';
+import { __ } from '@/lib/i18n';
+import { index as pluginsIndex } from '@/routes/plugins';
 import type { BreadcrumbItem } from '@/types';
 import type { AreaPluginRef, PluginAreaPageProps } from '@/types/plugin-area';
 
@@ -14,28 +15,21 @@ export function areaPageHref(plugin: AreaPluginRef, tab: Tab): string {
 }
 
 /**
- * The trail to a place in a plugin's area, as core's screens have it
- * (issue 1191): the menu's section, or Tools for an area placed there, the
- * area, then its page unless that is the area's first.
+ * The trail to a place on a plugin's page (issue 1758): Plugins, the plugin,
+ * then the open tab unless that is its first.
  */
 export function useAreaTrail({
     plugin,
-    area,
-    parent,
     tabs,
-}: Pick<
-    PluginAreaPageProps,
-    'plugin' | 'area' | 'parent' | 'tabs'
->): BreadcrumbItem[] {
-    const section = useSectionCrumb(
-        area.section === 'content' ? 'content' : 'site',
-    );
+}: Pick<PluginAreaPageProps, 'plugin' | 'tabs'>): BreadcrumbItem[] {
     const current = tabs.find((tab) => tab.current);
-    const home = PluginAreaController.show.url({ code: plugin.code });
 
     return [
-        parent ?? section,
-        { title: area.label, href: home },
+        { title: __('Plugins'), href: pluginsIndex() },
+        {
+            title: plugin.name,
+            href: PluginAreaController.show.url({ code: plugin.code }),
+        },
         ...(current === undefined || current.id === tabs[0]?.id
             ? []
             : [

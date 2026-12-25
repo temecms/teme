@@ -88,7 +88,7 @@ final class DeleteTaxonomy extends BaseOperation
 
         // Which types use it lives on each type: their own Operation takes
         // it off, in this transaction (I-3319). A row nobody can read stays
-        // as it is: it is mended on Site › Types.
+        // as it is: it is mended on Structure › Types.
         foreach ($this->storedTypesNaming($input->key) as $typeKey) {
             try {
                 $type = $this->stored->find($typeKey, forUpdate: true);

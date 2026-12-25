@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Site › Taxonomies shows (I-3319): every taxonomy, code's and the
+ * What Structure › Taxonomies shows (I-3319): every taxonomy, code's and the
  * site's own, refused ones with the registry's reason, who uses each, its
  * public address as Settings › Addresses has it, and its terms. It reads only.
  *

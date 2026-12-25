@@ -26,18 +26,20 @@ The roles a plugin may name are `editor`, `author` and `contributor`. Administra
 
 Put the area under `contributes.area`:
 
-- `label` and `description`, shown on its Tools card when it has one;
+- `label` and `description`; the description stands under your plugin's name on its page;
 - `permission`, the id of one of your permissions;
-- `menu`, the menu section its entry sits in: `content`, `site` or `tools`;
-- `icon`, optional: the Lucide name for the menu entry and Tools card (`plug` when absent); the same set editor panels may use;
+- `menu`, one of `content`, `site` or `tools`: where earlier versions of Teme put the area. Since Teme 4.0.0 it changes nothing;
+- `icon`, optional: the Lucide name beside your plugin's name when someone pins it to their menu; the same set editor panels may use;
 - `purges`, the page-cache tags a write clears after it commits: `insertions`, `page-insertions`, or neither;
 - `pages`, one to eight, each with an `id`, a `label` and up to eight `blocks` (the ids `records` and `settings` are reserved);
-- `navigation` (optional, since `teme/contracts` 1.28.0): `tabs`, the default, or `sidebar`, which lists the pages at the side of the area from 1024 px wide and allows sixteen of them. There a page may have a `group`, the heading it is listed under; pages without one come first. On a narrower screen the pages are tabs. Since `teme/contracts` 1.33.0 it may also be `menu`, which lists the pages under the area's entry in the admin menu while the person is in the area, eight at most; on a narrower screen, where the menu is closed, they are tabs too;
+- `navigation` (optional, since `teme/contracts` 1.28.0): `tabs`, the default, or `sidebar`, which lists the pages at the side of the area from 1024 px wide and allows sixteen of them. There a page may have a `group`, the heading it is listed under; pages without one come first. On a narrower screen the pages are tabs. It may also be `menu`, eight pages at most, which Teme 4.0.0 and later draws as `sidebar`;
 - `records`, up to six kinds of thing the area keeps, each with a form.
 
-The menu entry and the trail at the top of the page show the area's own label: the menu's section, the area, then the page. When the label isn't the plugin's name, a plug mark names the plugin beside the area's description; when it is, the plugin is named once. The admin menu holds five plugin entries at most, in the order the plugins were enabled; a sixth area, and any area whose `menu` is `tools`, gets a card on the Tools page instead.
+Every plugin has one page, at `/admin/plugin/{code}`, which people open from **Plugins**. Your area's pages are its first tabs, then [the pages you draw yourself](pages.md), your shortcuts, and your settings as the last tab, **Settings**; see [Plugin settings and secrets](settings.md#where-they-appear). The trail at the top reads Plugins, your plugin's name, then the page.
 
-When the plugin also declares settings, Teme adds a **Settings** tab as the last tab of the area and draws the settings form there; see [Plugin settings and secrets](settings.md#where-they-appear).
+A plugin puts nothing in the admin's menu, on Tools or in Settings. A person who uses yours often pins it with **Pin to menu** on its page, at the top of their own menu or under Plugins; nobody else's menu changes. Ctrl K finds each of its tabs by name.
+
+Someone who may open your area and doesn't manage plugins has **Plugins** in their menu too, listing only what they may open.
 
 Teme checks the area when the plugin is enabled and each time it starts, with one plain sentence for each thing that is wrong. A plugin whose area is wrong doesn't start.
 

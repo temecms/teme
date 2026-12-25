@@ -66,7 +66,7 @@ final readonly class UnplacedMenusStep implements StepPhase
         }
 
         return StepResult::done([new ImportMessage('menus.unplaced', $made === 1
-            ? '1 menu came across; place it under Content › Navigation.'
-            : number_format($made).' menus came across; place them under Content › Navigation.', ['count' => $made])]);
+            ? '1 menu came across; place it under Structure › Navigation.'
+            : number_format($made).' menus came across; place them under Structure › Navigation.', ['count' => $made])]);
     }
 }

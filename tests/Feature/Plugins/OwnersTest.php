@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\Plugins\Contributions\ToolLink;
-use App\Domain\Plugins\Contributions\ToolLinks;
 use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Status\Checks\ThemeUsable;
 use App\Domain\Status\StatusBanner;
@@ -70,15 +68,14 @@ it('records core as the owner of every group, check and page core registers', fu
     $settings = app(SettingsRegistry::class);
 
     expect($settings->ownerOf('general'))->toBe('core')
-        ->and(app(StatusChecks::class)->ownerOf(ThemeUsable::class))->toBe('core')
-        ->and(app(ToolLinks::class)->all())->toBe([]);
+        ->and(app(StatusChecks::class)->ownerOf(ThemeUsable::class))->toBe('core');
 
     foreach ($settings->all() as $group) {
         expect($settings->ownerOf($group->key))->toBe('core');
     }
 });
 
-it('records the name given as the owner of a group, a check instance and a Tools link', function (): void {
+it('records the name given as the owner of a group and a check instance', function (): void {
     $settings = new SettingsRegistry;
     $settings->group(ownedGroup(), 'acme/example-sync');
 
@@ -86,14 +83,10 @@ it('records the name given as the owner of a group, a check instance and a Tools
     $checks = new StatusChecks;
     $checks->add($check, 'acme/example-sync');
 
-    $links = new ToolLinks;
-    $links->add(new ToolLink('acme/example-sync', 'example-sync', 'open', 'Open Sync', 'Your keyword workspace.', 'external-link', 'https://sync.example'));
-
     expect($settings->ownerOf('plugin.example-sync'))->toBe('acme/example-sync')
         ->and($settings->ownerOf('nothing'))->toBeNull()
         ->and($checks->ownerOf($check))->toBe('acme/example-sync')
-        ->and($checks->ownerOf(ownedCheck(null)))->toBeNull()
-        ->and(array_map(fn (ToolLink $link): string => $link->owner, $links->all()))->toBe(['acme/example-sync']);
+        ->and($checks->ownerOf(ownedCheck(null)))->toBeNull();
 });
 
 it('asks a check instance for its banner as it asks a registered class', function (): void {

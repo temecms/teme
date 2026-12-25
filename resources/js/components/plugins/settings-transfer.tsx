@@ -225,7 +225,7 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                             onValueChange={setScope}
                         />
                     )}
-                    <Button asChild variant="secondary" size="sm">
+                    <Button asChild variant="secondary">
                         <a
                             href={`${transfer.export}${offersRecords ? `?include=${scope}` : ''}`}
                             data-test="settings-export"
@@ -238,7 +238,6 @@ export function SettingsTransfer({ transfer }: { transfer: PluginTransfer }) {
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
                         data-test="settings-import"
                         onClick={() => setOpen(true)}
                     >

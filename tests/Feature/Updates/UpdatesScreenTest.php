@@ -73,7 +73,6 @@ it('lists Updates on the Tools hub, after Jobs, for administrators', function ()
             'icon' => 'download',
             'description' => 'The Teme this site runs, what is new, and updating from here.',
             'href' => '/admin/tools/updates',
-            'external' => false,
         ]));
 });
 

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Themes: the installed themes, a theme's preview and activation, and
+ * Structure › Themes: the installed themes, a theme's preview and activation, and
  * each chosen theme's settings page, every change drafted and published
  * through the design's Operations. It changes nothing itself.
  *
@@ -29,6 +29,8 @@ use App\Domain\Design\Operations\StopPreviewingTheme;
 use App\Domain\Design\Queries\DesignScreen;
 use App\Domain\Extensions\ExtensionsAccess;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
+use App\Domain\Menus\CarriedMenus;
+use App\Domain\Menus\MenuWords;
 use App\Domain\Regions\Queries\RegionScreens;
 use App\Domain\Regions\RegionWords;
 use App\Domain\Themes\ActiveTheme;
@@ -44,6 +46,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Teme\Contracts\Settings\Setting;
+use Teme\Contracts\Settings\SettingsReader;
 
 final class ThemesController extends Controller
 {
@@ -136,6 +139,7 @@ final class ThemesController extends Controller
      */
     public function activate(Request $request, string $code, ActivateTheme $activate, RegionScreens $regions): RedirectResponse
     {
+        $from = app(SettingsReader::class)->string('design', 'theme');
         $leaving = app(ActiveTheme::class)->get();
         $hidden = $leaving === null || $leaving->code === $code ? [] : app(ThemeSwitchNotes::class)->hiddenByLeaving($leaving);
 
@@ -143,7 +147,11 @@ final class ThemesController extends Controller
         $theme = $activate->execute(new ActivateThemeInput($code, (string) $request->user()?->getAuthIdentifier()));
         $empty = array_filter($regions->forTheme($theme)['regions'], fn (array $region): bool => $region['state'] === 'empty');
         $kept = array_sum(array_column($hidden, 'regions'));
-        $message = RegionWords::live($theme->manifest?->name() ?? $theme->code, count($empty));
+        $menus = app(CarriedMenus::class)->report($from, $theme);
+        $message = implode(' ', array_filter([
+            RegionWords::live($theme->manifest?->name() ?? $theme->code, count($empty)),
+            MenuWords::switched($menus['carried'], $menus['empty']),
+        ]));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $kept === 0 ? $message : $message.' '.RegionWords::keptCards($kept)]);
 

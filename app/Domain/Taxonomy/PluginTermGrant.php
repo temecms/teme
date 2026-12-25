@@ -54,7 +54,7 @@ final readonly class PluginTermGrant
         }
 
         if (! Operator::isPresent()) {
-            throw new AuthorizationException(__('No administrator enabled this plugin, so its term changes that move addresses can’t run. Enable it again from Site › Plugins.'));
+            throw new AuthorizationException(__('No administrator enabled this plugin, so its term changes that move addresses can’t run. Enable it again from Manage › Plugins.'));
         }
 
         return JobActor::operator();

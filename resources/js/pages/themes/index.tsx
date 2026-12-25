@@ -18,18 +18,18 @@ import { index as themesIndex } from '@/routes/themes';
 import type { DesignPage } from '@/types';
 
 /**
- * Site › Themes: the active theme in a card of its own, the others in a
+ * Structure › Themes: the active theme in a card of its own, the others in a
  * grid, a theme's preview, and a link into each theme's settings page
  * (issue 714). The draft they make waits here for Publish or Discard.
  */
 export default function Design(page: DesignPage) {
     const { errors: pageErrors } = usePage().props;
     const design = useDesignDraft(page);
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
     const title = __('Themes');
 
     setLayoutProps({
-        breadcrumbs: [siteCrumb, { title, href: themesIndex() }],
+        breadcrumbs: [structureCrumb, { title, href: themesIndex() }],
     });
     const active = page.themes.find((theme) => theme.state === 'active');
     // The theme the draft or the live value names: the previewed one, else the active one.
@@ -137,10 +137,10 @@ export default function Design(page: DesignPage) {
                             intro={
                                 active === undefined
                                     ? __(
-                                          'Regions are filled in Content › Regions.',
+                                          'Regions are filled in Structure › Regions.',
                                       )
                                     : __(
-                                          'Regions are filled in Content › Regions. What :name places stays as it is, and comes back with :name.',
+                                          'Regions are filled in Structure › Regions. What :name places stays as it is, and comes back with :name.',
                                           { name: active.name },
                                       )
                             }

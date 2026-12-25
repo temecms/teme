@@ -19,6 +19,7 @@ namespace App\Domain\Design\Operations;
 use App\Domain\Design\Contrast;
 use App\Domain\Design\Operations\Concerns\ManagesDesign;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Menus\CarriedMenus;
 use App\Domain\Menus\Models\Navigation;
 use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Settings\Models\SettingsGroupRecord;
@@ -42,6 +43,7 @@ final class SaveDesignDraft extends BaseOperation
         private readonly SettingsRegistry $registry,
         private readonly ThemeRegistry $themes,
         private readonly Container $container,
+        private readonly CarriedMenus $menus,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -108,8 +110,9 @@ final class SaveDesignDraft extends BaseOperation
         /** @var SaveDesignDraftInput $input */
         $records = [];
         $values = [];
+        $groups = $this->withCarriedMenus($input->groups);
 
-        foreach ($input->groups as $group => $changes) {
+        foreach ($groups as $group => $changes) {
             $group = (string) $group;
             SettingsGroupRecord::query()->insertOrIgnore(['group_key' => $group, 'overrides' => '{}', 'version' => 0]);
             $records[$group] = SettingsGroupRecord::query()->lockForUpdate()->findOrFail($group);
@@ -154,6 +157,42 @@ final class SaveDesignDraft extends BaseOperation
         }
 
         return $drafts;
+    }
+
+    /**
+     * A save that starts a switch to another theme brings the live theme's
+     * menus along, so a preview shows them too (CarriedMenus). Only when it
+     * starts: a place emptied during the preview is not filled again. What
+     * the save itself says of a place always wins.
+     *
+     * @param  array<string, mixed>  $groups
+     *
+     * @return array<string, mixed>
+     */
+    private function withCarriedMenus(array $groups): array
+    {
+        $code = $groups[self::DESIGN_GROUP]['theme'] ?? null;
+        $theme = is_string($code) ? $this->themes->find($code) : null;
+
+        if ($theme === null || ! $theme->usable() || $this->registry->find(ThemeSlotSettings::groupKey($theme->code)) === null) {
+            return $groups;
+        }
+
+        $record = SettingsGroupRecord::query()->lockForUpdate()->find(self::DESIGN_GROUP);
+        $live = $record?->overrides['theme'] ?? $this->setting(self::DESIGN_GROUP, 'theme')->default;
+
+        if (! is_string($live) || ($record?->draft_values['theme'] ?? null) === $theme->code) {
+            return $groups;
+        }
+
+        $menus = $this->menus->toDraft($live, $theme);
+
+        if ($menus !== []) {
+            $own = ThemeSlotSettings::groupKey($theme->code);
+            $groups[$own] = [...$menus, ...(array) ($groups[$own] ?? [])];
+        }
+
+        return $groups;
     }
 
     /**

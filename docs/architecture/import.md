@@ -100,7 +100,7 @@ Every phase has a key, an order and a label. **Core's phases sit at the hundreds
 | 780 | `comment-counts` | Comment counts | step | both | Rebuilds every item's comment counts once, never per comment (I-273) | `Phases/Comments/CommentCountsStep.php:28` |
 | 790 | `comment-pages` | Comment pages | step | both | Redirects WordPress's `/slug/comment-page-N/` to where those comments are now (I-610) | `Phases/Comments/CommentPagesStep.php:47` |
 | 800 | `menus` | Menus | list | both | Each classic menu and published navigation post, its items leading by ID (I-343) | `Phases/Menus/MenusPhase.php:55` |
-| 820 | `unplaced-menus` | Unplaced menus | step | both | Says once how many menus this run made (`menus.unplaced`): they come across unplaced, for the person to place under Content › Navigation; writes nothing | `Phases/Menus/UnplacedMenusStep.php` |
+| 820 | `unplaced-menus` | Unplaced menus | step | both | Says once how many menus this run made (`menus.unplaced`): they come across unplaced, for the person to place under Structure › Navigation; writes nothing | `Phases/Menus/UnplacedMenusStep.php` |
 | 900 | `redirects` | Redirects | step | both | The old site's redirect rules, a rule at a time through `ImportOldRedirect` (I-297) | `Phases/Redirects/RedirectsStep.php:44` |
 | 1000 | `settings` | Settings | step | both | Title, tagline, feeds, the search engines' switch, Discussion, the comments module and its page, and the SEO plugin's sitemaps sent on to `/sitemap.xml` (I-342, I-1717) | `Phases/Settings/SiteSettingsStep.php:50` |
 | 1100 | `check` | Address check | step | both | The check, below (I-339) | `Phases/Check/CheckStep.php:51` |

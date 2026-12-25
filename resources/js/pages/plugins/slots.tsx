@@ -165,7 +165,7 @@ export default function PluginSlots({
     slots: Slot[];
     orders: SharedPlace[];
 }) {
-    const siteCrumb = useSectionCrumb('site');
+    const manageCrumb = useSectionCrumb('manage');
     const title = __('Provider choices');
     const [asked, setAsked] = useState<{
         screen: Slot;
@@ -174,7 +174,7 @@ export default function PluginSlots({
 
     setLayoutProps({
         breadcrumbs: [
-            siteCrumb,
+            manageCrumb,
             { title: __('Plugins'), href: pluginsIndex.url() },
             { title, href: providerChoices.url() },
         ],

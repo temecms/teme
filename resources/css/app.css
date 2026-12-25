@@ -6,6 +6,8 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @custom-variant dark (&:is(.dark *));
+/* A wide screen whose window is short: the menu draws closer lines there (issue 1758). */
+@custom-variant short (@media (min-width: 768px) and (max-height: 859px));
 
 /* @tokens */
 /* The admin's design system (docs/architecture/design-system.md, section 2).

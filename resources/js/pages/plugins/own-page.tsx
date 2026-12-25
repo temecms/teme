@@ -5,6 +5,8 @@ import { ProposalsBlock } from '@/components/ai/proposals-block';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { ErrorState } from '@/components/ui/error-state';
 import { __ } from '@/lib/i18n';
+import { areaPages, useAreaTrail } from '@/lib/plugin-area';
+import type { PluginAreaPageProps } from '@/types/plugin-area';
 
 /** What the server gives a plugin's own page: its plugin, and the page's files and words. */
 type OwnPageProps = {
@@ -20,6 +22,8 @@ type OwnPageProps = {
         /** Whether core draws its approval block for the plugin's AI proposals beside the plugin's part. */
         proposals: boolean;
     };
+    /** The plugin's one page around this one: its picture and its tabs, this one open (issue 1758). */
+    frame: Pick<PluginAreaPageProps, 'plugin' | 'area' | 'tabs'> | null;
     data: Record<string, unknown>;
     failed: boolean;
 };
@@ -32,16 +36,23 @@ type PluginPage = ComponentType;
  * layer below core's, its script is imported on demand from the address the
  * server gave, and its default export is drawn inside PluginAreaPage, which owns
  * the frame, the width and the boundary that keeps a failure to one line naming
- * the plugin. The plugin draws its own header from the kit, so the frame's title
- * is hidden and the page's label still names the document and the breadcrumbs.
+ * the plugin. It is one of the tabs of the plugin's one page (issue 1758). The
+ * plugin draws its own header from the kit, so the frame's title is hidden and
+ * the page's label still names the document and the breadcrumbs.
  */
-export default function OwnPage({ plugin, ownPage, failed }: OwnPageProps) {
+export default function OwnPage({
+    plugin,
+    ownPage,
+    frame,
+    failed,
+}: OwnPageProps) {
     const [Drawn, setDrawn] = useState<PluginPage | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
 
-    setLayoutProps({
-        breadcrumbs: [{ title: ownPage.label, href: '#' }],
-    });
+    const shown = frame?.plugin ?? { code: plugin.code, name: plugin.label };
+    const tabs = frame?.tabs ?? [];
+
+    setLayoutProps({ breadcrumbs: useAreaTrail({ plugin: shown, tabs }) });
 
     useEffect(() => {
         if (ownPage.style === null) {
@@ -88,9 +99,12 @@ export default function OwnPage({ plugin, ownPage, failed }: OwnPageProps) {
         <>
             <Head title={__('Plugin page: :title', { title: ownPage.label })} />
             <PluginAreaPage
-                plugin={{ name: plugin.name, icon: null }}
+                plugin={shown}
                 title={ownPage.label}
-                showTitle={false}
+                areaLabel={shown.name}
+                description={frame?.area.description || undefined}
+                navigation={frame?.area.navigation}
+                pages={areaPages(shown, tabs, null)}
             >
                 <div
                     className={

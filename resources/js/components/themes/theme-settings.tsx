@@ -356,7 +356,7 @@ export function ThemeSettings({
                         >
                             <p className="text-small text-ink-2">
                                 {__(
-                                    'A menu you choose here shows once you publish, and replaces whatever Content › Navigation sets for that place. Places you don’t change here keep Navigation’s menu.',
+                                    'A menu you choose here shows once you publish, and replaces whatever Structure › Navigation sets for that place. Places you don’t change here keep Navigation’s menu.',
                                 )}
                             </p>
                             {page.slots.map((slot) => (
@@ -397,7 +397,7 @@ export function ThemeSettings({
                     <ThemeRegions
                         regions={regions}
                         level={3}
-                        intro={__('Regions are filled in Content › Regions.')}
+                        intro={__('Regions are filled in Structure › Regions.')}
                         canEdit={canEditRegions}
                         idPrefix="theme-settings-regions-list"
                     />

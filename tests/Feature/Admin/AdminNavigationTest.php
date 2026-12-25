@@ -30,10 +30,14 @@ it('shows an administrator every core entry, in section order, with the taxonomi
 
     $nav = $this->actingAs($admin)->get(route('dashboard'))->viewData('page')['props']['nav'];
 
-    // Media sits at order 250, after pages (200); Comments at 280, after Regions; Themes at 50 and Plugins at 60, before People (100); Types at 75 and Taxonomies at 80, between Themes and People; Tools at 800, before Settings (900).
-    expect(array_column($nav, 'key'))->toBe(['dashboard', 'posts', 'pages', 'media', 'navigation', 'regions', 'comments', 'themes', 'plugins', 'types', 'taxonomies', 'users', 'tools', 'settings'])
-        ->and(array_column($nav, 'section'))->toBe(['home', 'content', 'content', 'content', 'content', 'content', 'content', 'site', 'site', 'site', 'site', 'site', 'site', 'site'])
-        ->and(array_column($nav, 'label'))->toBe(['Home', 'Posts', 'Pages', 'Media', 'Navigation', 'Regions', 'Comments', 'Themes', 'Plugins', 'Types', 'Taxonomies', 'People', 'Tools', 'Settings'])
+    // What the site holds, what it is made of, and how it is run (issue 1758).
+    expect(array_column($nav, 'label', 'key'))->toBe([
+        'dashboard' => 'Home',
+        'posts' => 'Posts', 'pages' => 'Pages', 'media' => 'Media', 'comments' => 'Comments',
+        'types' => 'Types', 'taxonomies' => 'Taxonomies', 'navigation' => 'Navigation', 'regions' => 'Regions', 'themes' => 'Themes',
+        'plugins' => 'Plugins', 'users' => 'People', 'tools' => 'Tools', 'settings' => 'Settings',
+    ])
+        ->and(array_column($nav, 'section'))->toBe(['home', ...array_fill(0, 4, 'content'), ...array_fill(0, 5, 'structure'), ...array_fill(0, 4, 'manage')])
         ->and($nav[1]['href'])->toBe(route('content.index', ['type' => 'posts'], false))
         ->and($nav[1]['icon'])->toBe('file-text')
         ->and(array_column($nav[1]['children'], 'key'))->toBe(['categories', 'tags'])
@@ -42,16 +46,15 @@ it('shows an administrator every core entry, in section order, with the taxonomi
         ->and($nav[1]['children'][0]['icon'])->toBe('folder')
         ->and(array_column($nav[2]['children'], 'key'))->toBe(['pages.tree'])
         ->and($nav[2]['children'][0]['href'])->toBe(route('content.tree', ['type' => 'pages'], false))
-        ->and($nav[3]['href'])->toBe(route('media.index', [], false))
-        ->and($nav[7]['href'])->toBe(route('themes.index', [], false))
-        ->and($nav[7]['icon'])->toBe('brush')
-        ->and($nav[8]['href'])->toBe(route('plugins.index', [], false))
-        ->and($nav[8]['icon'])->toBe('plug')
-        ->and($nav[9]['href'])->toBe(route('types.index', [], false))
-        ->and($nav[9]['icon'])->toBe('shapes')
-        ->and($nav[10]['href'])->toBe(route('taxonomies.index', [], false))
-        ->and($nav[10]['icon'])->toBe('tags')
-        ->and($nav[11]['href'])->toBe(route('users.index', [], false));
+        ->and(array_column($nav, 'href', 'key'))->toMatchArray([
+            'media' => route('media.index', [], false),
+            'types' => route('types.index', [], false),
+            'taxonomies' => route('taxonomies.index', [], false),
+            'themes' => route('themes.index', [], false),
+            'plugins' => route('plugins.index', [], false),
+            'users' => route('users.index', [], false),
+        ])
+        ->and(array_column($nav, 'icon', 'key'))->toMatchArray(['types' => 'shapes', 'taxonomies' => 'tags', 'themes' => 'brush', 'plugins' => 'plug']);
 });
 
 it('lists a stored type in the menu, where the icon chosen in the type builder shows, and marks it stored', function (): void {
@@ -77,7 +80,7 @@ it('shows people only what they may open', function (string $role, array $keys):
     // Editors hold terms.manage, so Categories and Tags are theirs, under
     // Posts, and media.upload, but not users.manage or any settings
     // ability. They manage redirects, so Tools is theirs (I-850).
-    'an editor' => ['editor', ['dashboard', 'posts', 'pages', 'media', 'navigation', 'regions', 'comments', 'tools']],
+    'an editor' => ['editor', ['dashboard', 'posts', 'pages', 'media', 'comments', 'navigation', 'regions', 'tools']],
     // Authors hold media.upload, and neither terms.manage, users.manage nor
     // a settings ability; they look after their own items' comments (I-483).
     // Pages are editors' and administrators' (I-3313).
@@ -134,9 +137,9 @@ it('adds a child\'s badge to its parent\'s, and gives an entry with no provider 
         }
     });
     $registry = app(NavigationRegistry::class);
-    $registry->register(new NavEntry('reports', 'Reports', 'file', NavSection::Site, 500, route: 'dashboard', badge: 'test.badge.two'));
-    $registry->register(new NavEntry('reports.jobs', 'Jobs', 'file', NavSection::Site, 10, route: 'dashboard', parent: 'reports', badge: 'test.badge.two'));
-    $registry->register(new NavEntry('reports.status', 'Status', 'file', NavSection::Site, 20, route: 'dashboard', parent: 'reports'));
+    $registry->register(new NavEntry('reports', 'Reports', 'file', NavSection::Manage, 500, route: 'dashboard', badge: 'test.badge.two'));
+    $registry->register(new NavEntry('reports.jobs', 'Jobs', 'file', NavSection::Manage, 10, route: 'dashboard', parent: 'reports', badge: 'test.badge.two'));
+    $registry->register(new NavEntry('reports.status', 'Status', 'file', NavSection::Manage, 20, route: 'dashboard', parent: 'reports'));
 
     $nav = collect(app(AdminNavigation::class)->forUser(User::factory()->create()->assignRole('administrator')->id));
     $reports = $nav->firstWhere('key', 'reports');

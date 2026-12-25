@@ -48,7 +48,7 @@ export type PluginToolRow = {
     permission: string | null;
 };
 
-/** One plugin as Site › Plugins draws it (I-3353, I-3442). */
+/** One plugin as Manage › Plugins draws it (I-3353, I-3442). */
 /** A host people named in a plugin's records or settings (issue 469). */
 export type PluginHostRow = {
     host: string;
@@ -150,6 +150,8 @@ export type ImportedBlockRow = {
 
 export type PluginsPage = {
     plugins: PluginRowPage[];
+    /** Each plugin's own page, by its code; none for one that opens nothing. */
+    homes: Record<string, string>;
     importedBlocks?: ImportedBlockRow[];
     settingHosts: Record<string, PluginSettingHosts>;
     aiSite: PluginAiSite;

@@ -43,7 +43,6 @@ it('binds once for the whole process only what boot fills (I-087)', function ():
     $registries = [
         // Filled by service providers as the application boots.
         'CardRegistry', 'CommentStatusRegistry', 'DashboardRegistry', 'Doctor', 'FieldRegistry', 'NavigationRegistry', 'PreferenceRegistry', 'RequiredProperties', 'SettingsRegistry', 'StatusChecks', 'Vocabulary',
-        'ToolLinks',
         // Filled as plugins boot; a plugin's subscriptions close when its register() ends (I-3353).
         'HookDispatcher',
         // Keep nothing that changes: an image driver, and the settings

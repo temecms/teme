@@ -16,7 +16,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 uses(RefreshDatabase::class);
 
 /*
- * Content › Regions on one screen: the regions in their groups, each with
+ * Structure › Regions on one screen: the regions in their groups, each with
  * how full it is and whether it has unpublished changes, the chosen one's
  * document to edit in place, and Discard changes.
  */

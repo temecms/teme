@@ -21,6 +21,7 @@ use App\Domain\Navigation\Queries\AdminNavigation;
 use App\Domain\Notices\NoticePreferences;
 use App\Domain\Plugins\Columns\PluginColumns;
 use App\Domain\Plugins\Editor\EditorPanels;
+use App\Domain\Plugins\Pages\PluginHomes;
 use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\Taxonomy;
@@ -88,7 +89,10 @@ final class BuiltInPreferences
 
         $registry->register(new PreferenceDefinition('nav.hidden', 'list', [], 'Hidden menu entries', allowed: $menuKeys));
         $registry->register(new PreferenceDefinition('nav.order', 'list', [], 'Menu order', allowed: $menuKeys));
-        $registry->register(new PreferenceDefinition('nav.pinned', 'list', [], 'Pinned menu entries', allowed: $menuKeys, maxItems: 5));
+        // A person's own pins of plugins (issue 1758): at the top of the menu, or under Plugins.
+        $pluginKeys = fn (): array => app(PluginHomes::class)->allKeys();
+        $registry->register(new PreferenceDefinition('nav.pinned', 'list', [], 'Plugins pinned at the top of the menu', allowed: $pluginKeys, maxItems: 10));
+        $registry->register(new PreferenceDefinition('nav.pinned_under', 'list', [], 'Plugins pinned under Plugins in the menu', allowed: $pluginKeys, maxItems: 10));
 
         // Home (I-210): each person's order, hidden panels and sizes, over the
         // registry's declared order and sizes, which are the site default.

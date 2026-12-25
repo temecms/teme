@@ -68,7 +68,7 @@ it('drafts a menu for a slot only while that menu exists, and checks again when 
     expect(app(SettingsReader::class)->string('theme.good', 'nav_primary'))->toBe('');
 });
 
-it('keeps a menu bound on Content › Navigation meanwhile, when the draft left that place alone', function (): void {
+it('keeps a menu bound on Structure › Navigation meanwhile, when the draft left that place alone', function (): void {
     app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['theme.good' => ['latest_header' => 'none']], (string) $this->admin->id));
     $nav = navCreate($this->admin);
     app(BindNavigationSlot::class)->execute(new BindNavigationSlotInput('good', 'primary', $nav->id, (string) $this->admin->id));
@@ -81,7 +81,7 @@ it('keeps a menu bound on Content › Navigation meanwhile, when the draft left 
         ->and(app(SettingsReader::class)->string('theme.good', 'nav_primary'))->toBe($nav->id);
 });
 
-it('replaces a menu bound on Content › Navigation meanwhile, when the draft changed that same place', function (): void {
+it('replaces a menu bound on Structure › Navigation meanwhile, when the draft changed that same place', function (): void {
     $drafted = navCreate($this->admin, 'Drafted');
     $boundMeanwhile = navCreate($this->admin, 'Bound meanwhile');
     app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['theme.good' => ['nav_primary' => $drafted->id]], (string) $this->admin->id));

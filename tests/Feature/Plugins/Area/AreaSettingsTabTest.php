@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\Navigation\ToolsHub;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\EnablePlugin;
@@ -113,32 +112,12 @@ it('writes nothing when the person may not manage plugins', function (): void {
     expect(app(SettingsReader::class)->get('plugin.placard', 'label_text'))->toBe($before);
 });
 
-it('marks a plugin with an area as on its own page in Settings navigation', function (): void {
+it('leads a search for a plugin’s settings to the Settings tab of its page', function (): void {
     ($this->start)();
 
     $entry = collect(app(SettingsNavigation::class)->forUser($this->admin->id))->firstWhere('key', 'plugin.placard');
 
-    expect($entry)->toMatchArray([
-        'ownPage' => true,
-        'href' => route('plugins.area.settings', ['code' => 'placard'], false),
-    ]);
-});
-
-it('points a Tools card whose to is settings at the area’s Settings tab', function (): void {
-    $manifest = PluginFixtures::manifest('placard');
-    $manifest['contributes']['admin'] = [[
-        'surface' => 'tools',
-        'id' => 'configure',
-        'label' => 'Placard settings',
-        'description' => 'How ads show.',
-        'icon' => 'settings',
-        'to' => 'settings',
-    ]];
-    ($this->start)(PluginFixtures::copy('placard', ['contributes' => $manifest['contributes']]));
-
-    $card = collect(app(ToolsHub::class)->pagesFor($this->admin))->firstWhere('key', 'plugin.placard.configure');
-
-    expect($card['href'])->toBe(route('plugins.area.settings', ['code' => 'placard'], false));
+    expect($entry['href'] ?? null)->toBe(route('plugins.area.settings', ['code' => 'placard'], false));
 });
 
 it('knows when a plugin has a Settings tab', function (): void {
@@ -148,7 +127,7 @@ it('knows when a plugin has a Settings tab', function (): void {
         ->and(app(PluginAreas::class)->hasSettingsTab('missing'))->toBeFalse();
 });
 
-it('sends a person who manages plugins but may not open the area to the settings group after saving', function (): void {
+it('keeps a person who manages plugins but may not open the area on the Settings tab after saving', function (): void {
     ($this->start)();
     $version = (int) DB::table('settings')->where('group_key', 'plugin.placard')->value('version');
     $manager = User::factory()->create();
@@ -161,7 +140,11 @@ it('sends a person who manages plugins but may not open the area to the settings
             'values' => ['label_text' => 'Sponsored', 'fallback' => '', 'provider' => 'none', 'publisher_id' => '', 'slots' => []],
             'expected_version' => $version,
         ])
-        ->assertRedirect(route('settings.show', ['group' => 'plugin.placard']));
+        ->assertRedirect(route('plugins.area.settings', ['code' => 'placard']));
+
+    // The one tab they may open.
+    $this->actingAs($manager)->get(route('plugins.area.settings', ['code' => 'placard']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('tabs', fn ($tabs): bool => collect($tabs)->pluck('id')->all() === ['settings']));
 
     expect(app(SettingsReader::class)->get('plugin.placard', 'label_text'))->toBe('Sponsored');
 });

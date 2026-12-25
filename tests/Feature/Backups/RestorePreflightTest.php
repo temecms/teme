@@ -175,7 +175,7 @@ it('refuses a theme missing here or older here, naming it', function (): void {
     $trail = app(ThemeRegistry::class)->find('trail');
 
     expect(RestoreCompatibility::check(rpManifest(['theme' => ['code' => 'atlas', 'version' => '2.3.0']]))['problems'])
-        ->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Site › Themes first; if it came with the site’s image, deploy that image first.'])
+        ->toBe(['The backup’s theme, atlas 2.3.0, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Structure › Themes first; if it came with the site’s image, deploy that image first.'])
         ->and(RestoreCompatibility::check(rpManifest(['theme' => ['code' => 'trail', 'version' => '99.0.0']]))['problems'])
         ->toBe(["The backup’s theme, trail, is {$trail->manifest->version()} here, older than the backup’s 99.0.0. Deploy 99.0.0 or later first."])
         ->and(RestoreCompatibility::check(rpManifest(['theme' => ['code' => 'trail', 'version' => '0.0.1']])))->toBe(['problems' => [], 'notes' => []]);

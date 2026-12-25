@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Plugins › Provider choices (docs/guides/developers/plugins/provider-slots.md):
+ * Manage › Plugins › Provider choices (docs/guides/developers/plugins/provider-slots.md):
  * the screen where an administrator picks which enabled plugin fills each
  * provider slot, or none, and what comes first where plugins' parts share a
  * place. Each change goes through ChooseSlotProvider or OrderPluginParts.

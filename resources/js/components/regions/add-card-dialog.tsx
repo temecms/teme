@@ -98,7 +98,7 @@ export function regionChoices(
     return groups;
 }
 
-/** Add card, on Content › Regions: the region's cards by source, one click each. */
+/** Add card, on Structure › Regions: the region's cards by source, one click each. */
 export function AddCardDialog({
     open,
     groups,

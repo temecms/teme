@@ -40,17 +40,17 @@ function places(row: MenuRow): string {
 }
 
 /**
- * Content › Navigation: every menu, its item count and where the theme shows
+ * Structure › Navigation: every menu, its item count and where the theme shows
  * it, with Edit under each name and Delete in its "…" menu. New menu asks
  * for a name in a dialog, then opens the menu's editor.
  */
 export default function NavigationIndex({ navigations }: NavigationIndexPage) {
     const title = __('Navigation');
-    const contentCrumb = useSectionCrumb('content');
+    const structureCrumb = useSectionCrumb('structure');
     const [creating, setCreating] = useState(false);
 
     setLayoutProps({
-        breadcrumbs: [contentCrumb, { title, href: navigationIndex() }],
+        breadcrumbs: [structureCrumb, { title, href: navigationIndex() }],
     });
 
     const columns: Column<MenuRow>[] = [

@@ -82,7 +82,7 @@ function firstTab(canInstall: boolean): Tab {
 const POLL_MS = 4000;
 
 /**
- * Site › Plugins (issue 1373): every plugin with what is wrong, a newer
+ * Manage › Plugins (issue 1373): every plugin with what is wrong, a newer
  * version and what changed in it, on its own row; turned on through the
  * consent dialog when it asks for anything new, and off with one click;
  * several at once, or every one off to find a fault. Someone who may install
@@ -90,6 +90,7 @@ const POLL_MS = 4000;
  */
 export default function Plugins({
     plugins,
+    homes,
     settingHosts,
     aiSite,
     extensions,
@@ -132,11 +133,11 @@ export default function Plugins({
     // What opened a dialog, so closing it puts focus back there.
     const [opener, setOpener] = useState<HTMLElement | null>(null);
 
-    const siteCrumb = useSectionCrumb('site');
+    const manageCrumb = useSectionCrumb('manage');
     const title = __('Plugins');
 
     setLayoutProps({
-        breadcrumbs: [siteCrumb, { title, href: pluginsIndex() }],
+        breadcrumbs: [manageCrumb, { title, href: pluginsIndex() }],
     });
 
     // Closing a dialog gives focus back to the button that opened it.
@@ -596,6 +597,11 @@ export default function Plugins({
                                                 <ul data-test="plugins-list">
                                                     {shown.map((plugin) => (
                                                         <PluginRow
+                                                            home={
+                                                                homes[
+                                                                    plugin.code
+                                                                ]
+                                                            }
                                                             key={plugin.name}
                                                             plugin={plugin}
                                                             versions={versionsOf(

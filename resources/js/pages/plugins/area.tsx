@@ -74,10 +74,10 @@ function Failed({ line, onRetry }: { line: string; onRetry: () => void }) {
 }
 
 /**
- * A plugin's own area (docs/plans/plugin-sockets-2.md, A9): headed by the
- * area's own label, with the plugin's name in the badge beside it, its
- * pages as in-page navigation, then each block top to bottom, each loading
- * on its own. The top bar names the area and the current page (design
+ * A page of a plugin's area (docs/plans/plugin-sockets-2.md, A9) on the
+ * plugin's one page: headed by the plugin's name, its tabs as in-page
+ * navigation, then each block top to bottom, each loading
+ * on its own. The top bar names Plugins, the plugin and the current page (design
  * system 4.31). Add for a table sits in the page header; a period select
  * when the page has statistics; a waiting-script banner above the filters.
  */
@@ -96,7 +96,7 @@ export default function PluginArea(props: PluginAreaPageProps) {
         waitingNouns = __('items'),
         reviewScripts,
     } = props;
-    // The area's first page is the area alone; the others add their name.
+    // The first tab is the plugin alone; the others add their name.
     const onHome = tabs[0] !== undefined && current.id === tabs[0].id;
     const trail = useAreaTrail(props);
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
@@ -177,11 +177,11 @@ export default function PluginArea(props: PluginAreaPageProps) {
 
     return (
         <>
-            <Head title={`${current.label} · ${area.label}`} />
+            <Head title={`${current.label} · ${plugin.name}`} />
             <PluginAreaPage
-                plugin={{ name: plugin.name, icon: plugin.icon }}
-                title={onHome ? area.label : current.label}
-                areaLabel={area.label}
+                plugin={plugin}
+                title={onHome ? plugin.name : current.label}
+                areaLabel={plugin.name}
                 description={area.description || undefined}
                 actions={
                     <div className="flex flex-wrap items-end gap-2 max-sm:w-full">

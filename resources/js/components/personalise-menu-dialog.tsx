@@ -11,19 +11,14 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { __ } from '@/lib/i18n';
 import { navIcon } from '@/lib/nav-icons';
+import { NAV_SECTIONS, navSectionLabel } from '@/lib/nav-sections';
 import { savePreferences } from '@/lib/preferences';
 import type { AdminNavEntry } from '@/types';
-
-const headings: Record<AdminNavEntry['section'], string> = {
-    home: 'Home',
-    content: 'Content',
-    site: 'Site',
-};
 
 /**
  * Customise menu: a small menu of ticks that show or hide entries and apply
  * at once. No move, pin, reset or save. Hidden entries stay in the command
- * palette. Existing pins are left alone.
+ * palette. A plugin is pinned from its own page, not here.
  */
 export function PersonaliseMenuDialog({
     nav,
@@ -36,9 +31,9 @@ export function PersonaliseMenuDialog({
     onOpenChange: (open: boolean) => void;
     trigger: ReactNode;
 }) {
-    const sections = (
-        Object.keys(headings) as AdminNavEntry['section'][]
-    ).filter((section) => nav.some((entry) => entry.section === section));
+    const sections = NAV_SECTIONS.filter((section) =>
+        nav.some((entry) => entry.section === section),
+    );
     const [hidden, setHidden] = useState(() =>
         nav.filter((entry) => entry.hidden).map((entry) => entry.key),
     );
@@ -54,7 +49,7 @@ export function PersonaliseMenuDialog({
         setHidden(next);
         setSaving(true);
         setProblem(null);
-        // Only touch nav.hidden; leave nav.pinned as the person left it.
+        // Only touch nav.hidden; a person's pins are made on each plugin's page.
         const saved = await savePreferences({
             'nav.hidden': next,
         });
@@ -102,7 +97,7 @@ export function PersonaliseMenuDialog({
                     {sections.map((section) => (
                         <DropdownMenuGroup key={section}>
                             <DropdownMenuLabel className="text-caption text-ink-3 font-semibold">
-                                {headings[section]}
+                                {navSectionLabel(section)}
                             </DropdownMenuLabel>
                             {nav
                                 .filter((entry) => entry.section === section)

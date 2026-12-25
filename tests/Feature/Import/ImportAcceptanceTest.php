@@ -364,7 +364,7 @@ function accSteps(): array
         'unplaced-menus' => ['unplaced-menus', function (ImportRun $run): null {
             // The menu comes across unplaced, though the run's choices still name a place for it, as an earlier release's did.
             expect(array_values(array_filter(app(ThemeSlotSettings::class)->bound(app(ActiveTheme::class)->get()))))->toBe([])
-                ->and(DB::table('import_messages')->where('run_id', $run->id)->where('code', 'menus.unplaced')->pluck('message')->all())->toBe(['1 menu came across; place it under Content › Navigation.']);
+                ->and(DB::table('import_messages')->where('run_id', $run->id)->where('code', 'menus.unplaced')->pluck('message')->all())->toBe(['1 menu came across; place it under Structure › Navigation.']);
 
             return null;
         }],

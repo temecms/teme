@@ -313,10 +313,10 @@ export default function PluginRecord(props: PluginRecordPageProps) {
         <PluginAreaPage
             plugin={{ name: plugin.name, icon: plugin.icon }}
             title={heading}
-            areaLabel={area.label}
+            areaLabel={plugin.name}
             navigation={area.navigation}
             pages={
-                area.navigation === 'sidebar'
+                area.navigation !== 'tabs'
                     ? areaPages(plugin, props.tabs, props.counts)
                     : undefined
             }

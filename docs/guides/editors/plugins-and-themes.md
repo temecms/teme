@@ -17,6 +17,8 @@ sources:
   - resources/js/pages/dashboard.tsx
   - resources/js/components/themes
   - resources/js/components/plugins
+  - resources/js/lib/nav-sections.ts
+  - resources/js/pages/navigation
   - resources/js/components/extensions
   - app/Domain/Plugins
   - app/Domain/Extensions
@@ -58,13 +60,28 @@ Teme looks for new versions every day. The number beside **Plugins** in the menu
 
 Teme can't find new versions of a plugin you uploaded as a ZIP, or one that is part of your site's build. It also tells you when a new version doesn't work with your Teme yet.
 
+## To open a plugin
+
+On **Plugins**, choose **Open** on its row. Everything the plugin has is on that one page, as tabs: its own screens, then its **Settings**. A plugin with no **Open** button works in the background and has nothing to open.
+
+If you don't manage plugins, **Plugins** in your menu lists the ones you may use.
+
+## To keep a plugin in your menu
+
+On the plugin's page, choose **Pin to menu**, then where:
+
+- **At the top of the menu** gives it a line of its own under **Pinned**, for a plugin you use every day.
+- **Under Plugins** gives it a smaller line there.
+
+Choose the other place to move it, or **Take out of the menu**. Only your own menu changes, and each place holds ten.
+
 ## To see what a plugin may do
 
 Open the menu on its row and choose **What it may do**. It lists what you agreed to and when, the websites it may reach, and what it adds to the admin.
 
 ## To find where a plugin shows
 
-A plugin can add its own pages to the menu, and parts of its own to Teme's screens: on **Home**, around a list, beside an article, in the picture picker, in a file's details, on a Settings page, or above, below or beside any other screen. Each part names its plugin.
+A plugin can add parts of its own to Teme's screens: on **Home**, around a list, beside an article, in the picture picker, in a file's details, on a Settings page, or above, below or beside any other screen. Each part names its plugin.
 
 - On **Home**, move, resize or hide a plugin's panel with **Customise**.
 - Everywhere else, fold a part with the arrow at its end. It stays folded in your browser.
@@ -104,3 +121,5 @@ The **Plugins** page always opens, because plugins don't run on it.
 On **Themes**, choose **Theme settings**. Your changes show beside the settings as you make them, and nothing reaches readers until you choose **Save**. You can look at any page of the site, at the width of a phone, a tablet or a desktop.
 
 To try another theme, choose **Preview** on its card first. Your posts, pages and pictures stay as they are when you change theme.
+
+Your menus come along: each place in the new theme with the same name as one in the old takes its menu, unless you had already chosen one for it. When a place has no menu yet, Teme names it, and you choose one under **Structure › Navigation**. The old theme keeps its menus, so they are there if you go back.

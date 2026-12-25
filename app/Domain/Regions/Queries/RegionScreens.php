@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Content › Regions, the editor's region mode and Site › Themes show
+ * What Structure › Regions, the editor's region mode and Structure › Themes show
  * (I-098): a theme's regions, each with its state and its content's ID once
  * it has one; the rows kept from other themes, read-only; and, for one item,
  * the region it fills, its theme and the cards it allows, or null for any
@@ -53,7 +53,7 @@ final readonly class RegionScreens
     /**
      * This theme's regions in its manifest's order, each with its state and
      * its content's ID once it has one, and the regions it leaves unplaced:
-     * every other theme's rows, or every row with no theme. Site › Themes
+     * every other theme's rows, or every row with no theme. Structure › Themes
      * reads it for a theme being previewed, whose rows were kept (I-228).
      *
      * @return array{theme: array{code: string, name: string}|null, regions: list<array{key: string, label: string, group: string|null, every: bool, cards: list<string>, cardLabels: list<string>, max: int, limit: string, used: int, state: string, contentId: string|null, editedAt: string|null}>, others: list<array{slug: string, label: string, themeName: string|null, state: string, editedAt: string|null, themeCards: int}>}
@@ -125,7 +125,7 @@ final readonly class RegionScreens
     }
 
     /**
-     * Content › Regions as one screen: the index, its regions in their
+     * Structure › Regions as one screen: the index, its regions in their
      * groups, each one saying whether it has changes this person hasn't
      * published, and the chosen region, by its key or else the first, with
      * what the panel needs to edit it: what it takes and its document as
@@ -184,7 +184,7 @@ final readonly class RegionScreens
     }
 
     /**
-     * Returns the key a region is chosen by on Content › Regions (its slug
+     * Returns the key a region is chosen by on Structure › Regions (its slug
      * after the theme's code), or null for an item that isn't a region.
      */
     public function keyOf(string $contentId): ?string

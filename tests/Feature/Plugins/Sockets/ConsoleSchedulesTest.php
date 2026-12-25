@@ -86,7 +86,7 @@ it('says why a plugin’s schedules don’t run, the same on the Plugins screen 
         'consented_by' => $consentedBy === 0 ? $this->editor->id : null,
     ]);
 
-    $sentence = $why.' Disable it and enable it again from Site › Plugins, or with --as.';
+    $sentence = $why.' Disable it and enable it again from Manage › Plugins, or with --as.';
 
     expect(app(ScheduleRunner::class)->problem($record->fresh()))->toBe($sentence)
         ->and(collect(app(PluginsScreen::class)->rows())->firstWhere('name', 'tests/jobs')['schedules'])->toBe($sentence);
@@ -106,7 +106,7 @@ it('says so when the administrator who enabled it no longer has an account', fun
     ]);
 
     expect(app(ScheduleRunner::class)->problem($record))
-        ->toBe('Its schedules don’t run: the administrator who enabled it no longer has an account. Disable it and enable it again from Site › Plugins, or with --as.');
+        ->toBe('Its schedules don’t run: the administrator who enabled it no longer has an account. Disable it and enable it again from Manage › Plugins, or with --as.');
 });
 
 it('says nothing for a plugin whose schedules run, or one without schedules', function (): void {

@@ -16,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { __ } from '@/lib/i18n';
+import { navSectionLabel } from '@/lib/nav-sections';
 import { toUrl } from '@/lib/utils';
 import type { BreadcrumbItem as Crumb } from '@/types';
 
@@ -29,34 +30,35 @@ const CRUMB =
 
 /**
  * The pages beside a crumb, for its switcher: a hub's screens (Settings'
- * pages for Settings), or a section's entries when the crumb is that
- * section's first; none for any other crumb.
+ * pages for Settings, each plugin for Plugins), or a section's entries when
+ * the crumb names the section; none for any other crumb.
  */
-function useSiblings(): (href: string) => Sibling[] {
+function useSiblings(): (href: string, title: string) => Sibling[] {
     const { nav, settingsNav } = usePage().props;
     const shown = nav.filter((entry) => !entry.hidden && !entry.soon);
 
-    return (href: string) => {
+    return (href: string, title: string) => {
         const entry = shown.find((each) => each.href === href);
 
         if (entry === undefined) {
             return [];
         }
 
-        if (entry.screens.length > 0) {
+        // A section's crumb leads to its first entry, which may be a hub itself.
+        const isSection = title === navSectionLabel(entry.section);
+
+        if (entry.screens.length > 0 && !isSection) {
             return entry.key === 'settings'
                 ? settingsNav.map(({ key, label, href: to }) => ({
                       key,
                       label,
                       href: to,
                   }))
-                : entry.screens
-                      .filter((screen) => !screen.external)
-                      .map(({ key, label, href: to }) => ({
-                          key,
-                          label,
-                          href: to,
-                      }));
+                : entry.screens.map(({ key, label, href: to }) => ({
+                      key,
+                      label,
+                      href: to,
+                  }));
         }
 
         const section = shown.filter((each) => each.section === entry.section);
@@ -95,7 +97,7 @@ export function Crumbs({ trail }: { trail: Crumb[] }) {
                 {crumbs.map((crumb, index) => {
                     const last = index === crumbs.length - 1;
                     const href = toUrl(crumb.href);
-                    const siblings = last ? [] : siblingsOf(href);
+                    const siblings = last ? [] : siblingsOf(href, crumb.title);
 
                     return (
                         <Fragment key={`${href}-${index}`}>

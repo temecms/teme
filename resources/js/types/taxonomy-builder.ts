@@ -1,7 +1,7 @@
-/** Where a taxonomy on Site › Taxonomies comes from. */
+/** Where a taxonomy on Structure › Taxonomies comes from. */
 export type TaxonomySource = 'code' | 'stored' | 'refused';
 
-/** One row of Site › Taxonomies. */
+/** One row of Structure › Taxonomies. */
 export type TaxonomyRow = {
     key: string;
     singular: string;

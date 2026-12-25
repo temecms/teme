@@ -43,7 +43,7 @@ export default function ThemeSettingsPage(page: LiveSettingsPage) {
     const theme = page.themes.find((row) => row.code === page.theme);
     const name = theme?.name ?? page.theme;
     const active = page.themes.find((row) => row.state === 'active');
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
     const [switching, setSwitching] = useState<{
         code: string;
         name: string;
@@ -51,7 +51,7 @@ export default function ThemeSettingsPage(page: LiveSettingsPage) {
 
     setLayoutProps({
         breadcrumbs: [
-            siteCrumb,
+            structureCrumb,
             { title: __('Themes'), href: themesIndex() },
             {
                 title: name,

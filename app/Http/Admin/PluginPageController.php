@@ -18,6 +18,7 @@ namespace App\Http\Admin;
 
 use App\Domain\Plugins\Pages\DeclaredPages;
 use App\Domain\Plugins\Pages\PageItem;
+use App\Domain\Plugins\Pages\PluginHomes;
 use App\Domain\Plugins\Pages\PluginPages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ final class PluginPageController
     /**
      * The page, drawn by the own-page screen, which mounts the plugin's script.
      */
-    public function show(Request $request, string $code, string $page, PluginPages $pages): Response
+    public function show(Request $request, string $code, string $page, PluginPages $pages, PluginHomes $homes): Response
     {
         $found = $pages->find($code, $page);
 
@@ -55,6 +56,8 @@ final class PluginPageController
                 'actUrl' => '/admin/plugin/'.$code.'/page/'.$page.'/actions/',
                 'proposals' => $found['proposals'],
             ],
+            // The plugin's one page around it: its tabs, this one open (issue 1758).
+            'frame' => $request->user() === null ? null : $homes->frame($code, $request->user(), PluginHomes::pageTab($page)),
             'data' => $data,
             'failed' => $failed,
         ]);

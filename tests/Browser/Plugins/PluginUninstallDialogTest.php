@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The Uninstall dialog on Site › Plugins: greyed for an enabled plugin,
+ * The Uninstall dialog on Manage › Plugins: greyed for an enabled plugin,
  * listing what goes for a disabled one, asking the password in place, and
  * naming what stops it when something still uses the plugin.
  *

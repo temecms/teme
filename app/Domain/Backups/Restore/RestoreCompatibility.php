@@ -187,7 +187,7 @@ final class RestoreCompatibility
 
             return $hasList
                 ? "The backup’s theme, {$code} {$version}, isn’t installed here, and it isn’t among the plugins and themes the backup lists as installed from the admin, so it came with the site’s image. Deploy that image here first."
-                : "The backup’s theme, {$code} {$version}, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Site › Themes first; if it came with the site’s image, deploy that image first.";
+                : "The backup’s theme, {$code} {$version}, isn’t installed here, and this backup doesn’t list what was installed from the admin. If the theme was, install it from Structure › Themes first; if it came with the site’s image, deploy that image first.";
         }
 
         if (! $installed->usable() || $installed->manifest === null) {

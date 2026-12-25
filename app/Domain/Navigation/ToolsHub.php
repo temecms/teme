@@ -2,8 +2,8 @@
 
 /**
  * The Tools hub (I-220, I-467): the utilities for looking after the site,
- * each behind an ability of its own, then plugins' areas the menu has no
- * room for, then the links plugins add (I-3353).
+ * each behind an ability of its own, and nothing of a plugin's, which is on
+ * its own page under Plugins (issue 1758).
  * The menu's Tools entry leads to the hub's page, and isn't shown to
  * someone who may open none of them.
  *
@@ -16,25 +16,16 @@ declare(strict_types=1);
 
 namespace App\Domain\Navigation;
 
-use App\Domain\Plugins\Area\AreaEntries;
-use App\Domain\Plugins\Area\PluginAreas;
-use App\Domain\Plugins\Contributions\ToolLink;
-use App\Domain\Plugins\Contributions\ToolLinks;
-use App\Domain\Plugins\Pages\PluginPageEntries;
-use App\Domain\Plugins\PluginAccess;
 use App\Models\User;
 
 final readonly class ToolsHub implements NavHub
 {
-    public function __construct(private ToolLinks $links) {}
-
     /**
-     * Returns the tools this person may open, in the hub's order, then the
-     * plugins' links by label, each with its key, label, icon, description,
-     * address (relative, or a plugin's outside one), whether it leads to
-     * another site and, for a plugin's link, the plugin's label.
+     * Returns the tools this person may open, in the hub's order, each with
+     * its key, label, icon, description and relative address. A plugin's
+     * pages are on its own page, under Plugins (issue 1758).
      *
-     * @return list<array{key: string, label: string, icon: string, description: string, href: string, external: bool, plugin?: string}>
+     * @return list<array{key: string, label: string, icon: string, description: string, href: string}>
      */
     public function pagesFor(User $user): array
     {
@@ -48,47 +39,8 @@ final readonly class ToolsHub implements NavHub
                     'icon' => $page['icon'],
                     'description' => $page['description'],
                     'href' => route($page['route'], [], false),
-                    'external' => false,
                 ];
             }
-        }
-
-        // Plugins' areas that aren't in the menu, each behind its own permission.
-        $pages = [...$pages, ...app(AreaEntries::class)->toolCards($user)];
-
-        // Plugins' own admin pages placed on the Tools hub (issue 821), each behind its permission.
-        $pages = [...$pages, ...app(PluginPageEntries::class)->hubCards('tools', $user)];
-
-        if (! $user->can(PluginAccess::MANAGE)) {
-            return $pages;
-        }
-
-        $links = $this->links->all();
-        usort($links, fn (ToolLink $a, ToolLink $b): int => strnatcasecmp($a->label, $b->label));
-
-        $areas = app(PluginAreas::class);
-
-        foreach ($links as $link) {
-            // The export is a file to download, so it is a plain link like an outside address.
-            $external = ! in_array($link->to, ['settings', 'settings-import'], true);
-            $settingsTab = ! $external && $areas->hasSettingsTab($link->code);
-
-            $pages[] = [
-                'key' => "plugin.{$link->code}.{$link->id}",
-                'label' => $link->label,
-                'icon' => $link->icon,
-                'description' => $link->description,
-                'href' => match (true) {
-                    $link->to === 'settings-export' => route('settings.transfer.export', ['code' => $link->code], false),
-                    $external => $link->to,
-                    // Import settings opens the settings page with its sheet already open.
-                    default => ($settingsTab
-                        ? route('plugins.area.settings', ['code' => $link->code], false)
-                        : route('settings.show', ['group' => "plugin.{$link->code}"], false)).($link->to === 'settings-import' ? '?import=1' : ''),
-                },
-                'external' => $external,
-                ...($link->plugin !== '' ? ['plugin' => $link->plugin] : []),
-            ];
         }
 
         return $pages;

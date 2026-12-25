@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, Plug } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { showToast } from '@/components/flash-toast';
 import {
@@ -19,27 +19,20 @@ import { SoonTag } from '@/components/ui/soon-tag';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { __ } from '@/lib/i18n';
 import { navIcon } from '@/lib/nav-icons';
-import { Button } from '@/components/ui/button';
+import { NAV_SECTIONS, navSectionLabel } from '@/lib/nav-sections';
+import type { NavSection } from '@/lib/nav-sections';
+import { usePluginPins } from '@/lib/pins';
 import { cn } from '@/lib/utils';
 import type { AdminNavChild, AdminNavEntry } from '@/types';
 
-/** The menu's sections, in order. */
-const SECTIONS: AdminNavEntry['section'][] = ['home', 'content', 'site'];
-
-/** A section's heading, looked up while drawing. Home has none. */
-function headingOf(section: AdminNavEntry['section']): string | null {
-    if (section === 'home') {
-        return null;
-    }
-
-    return section === 'content' ? __('Content') : __('Site');
-}
+/** What the menu draws as a group: a section, or the person's own pins. */
+type Group = NavSection | 'pinned';
 
 /** Where a section's fold is remembered, one key per section. */
-const foldKey = (group: string): string => `teme.nav.folded.${group}`;
+const foldKey = (group: Group): string => `teme.nav.folded.${group}`;
 
 /** Whether a section was left folded; storage may be missing or refused. */
-function readFolded(group: string): boolean {
+function readFolded(group: Group): boolean {
     try {
         return window.localStorage.getItem(foldKey(group)) === '1';
     } catch {
@@ -48,30 +41,11 @@ function readFolded(group: string): boolean {
 }
 
 /** Remembers a section's fold, when storage lets it. */
-function writeFolded(group: string, folded: boolean): void {
+function writeFolded(group: Group, folded: boolean): void {
     try {
         window.localStorage.setItem(foldKey(group), folded ? '1' : '0');
     } catch {
         // Storage refused: the fold lasts until the page is left.
-    }
-}
-
-/** Where a hub's open list is remembered. */
-const hubKey = (key: string): string => `teme.nav.hub.${key}`;
-
-function readHubOpen(key: string): boolean {
-    try {
-        return window.localStorage.getItem(hubKey(key)) === '1';
-    } catch {
-        return false;
-    }
-}
-
-function writeHubOpen(key: string, open: boolean): void {
-    try {
-        window.localStorage.setItem(hubKey(key), open ? '1' : '0');
-    } catch {
-        // Storage refused: the open state lasts until the page is left.
     }
 }
 
@@ -91,21 +65,14 @@ const SOON =
  * What waits for the person at an entry: drawn above 0, "99+" above
  * 99, and said as "Comments, 12 need action"; a dot on the folded rail.
  */
-function NavBadge({
-    count,
-    besideArrow = false,
-}: {
-    count: number;
-    /** The row ends with an arrow that opens its screens: the count sits before it (issue 1332). */
-    besideArrow?: boolean;
-}) {
+function NavBadge({ count }: { count: number }) {
     if (count <= 0) {
         return null;
     }
 
     return (
         <>
-            <SidebarMenuBadge className={besideArrow ? 'end-8' : undefined}>
+            <SidebarMenuBadge>
                 <span className="sr-only">, </span>
                 {count > 99 ? '99+' : count}
                 <span className="sr-only">
@@ -155,35 +122,21 @@ function GroupHeading({
 }
 
 /**
- * A quiet plug mark at the end of a plugin's entry, with the plugin's name
- * for screen readers.
+ * A line's height: 36 with 2 between, and 32 on a wide screen whose window is
+ * short. A phone keeps the taller lines a thumb needs.
  */
-function FromPlugin({ name }: { name: string }) {
-    return (
-        <>
-            <Plug
-                aria-hidden="true"
-                className="text-ink-3 ms-auto size-3.5 shrink-0"
-            />
-            <span className="sr-only">{__('From :name', { name })}</span>
-        </>
-    );
-}
+const LINE = 'md:min-h-9 short:min-h-8';
 
-/** One entry, 38 tall: its icon, its label and its count, or its Soon tag. */
+/** One entry: its icon, its label and its count, or its Soon tag. */
 function EntryButton({
     item,
     isActive,
-    hubChevron,
-    hubOpen,
-    onHubToggle,
 }: {
-    item: AdminNavChild;
+    item: Pick<
+        AdminNavChild,
+        'key' | 'label' | 'icon' | 'href' | 'badge' | 'soon'
+    >;
     isActive: boolean;
-    /** A Tools or Settings hub: chevron opens its screens from the menu. */
-    hubChevron?: boolean;
-    hubOpen?: boolean;
-    onHubToggle?: () => void;
 }) {
     const Icon = navIcon(item.icon);
 
@@ -194,92 +147,47 @@ function EntryButton({
                 data-test={`nav-${item.key}`}
                 tooltip={{ children: item.label }}
                 onClick={() => sayPlanned(item.label)}
-                className={SOON}
+                className={cn(LINE, SOON)}
             >
                 <Icon />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                {item.plugin !== undefined && (
-                    <span className="sr-only">
-                        {__('From :name', { name: item.plugin })}
-                    </span>
-                )}
                 <SoonTag className="group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
         );
     }
 
     return (
-        <>
-            <div className="relative flex min-w-0 flex-1 items-center">
-                <SidebarMenuButton
-                    asChild
-                    isActive={isActive}
-                    data-test={`nav-${item.key}`}
-                    tooltip={{ children: item.label }}
-                    className={
-                        hubChevron === true
-                            ? item.badge > 0
-                                ? 'pe-18'
-                                : 'pe-10'
-                            : undefined
-                    }
+        <div className="relative flex min-w-0 flex-1 items-center">
+            <SidebarMenuButton
+                asChild
+                isActive={isActive}
+                data-test={`nav-${item.key}`}
+                tooltip={{ children: item.label }}
+                className={LINE}
+            >
+                <Link
+                    href={item.href}
+                    prefetch
+                    aria-current={isActive ? 'page' : undefined}
                 >
-                    <Link
-                        href={item.href}
-                        prefetch
-                        aria-current={isActive ? 'page' : undefined}
-                    >
-                        <Icon />
-                        <span className="min-w-0 flex-1 truncate">
-                            {item.label}
-                        </span>
-                        {item.plugin !== undefined && (
-                            <span className="sr-only">
-                                {__('From :name', { name: item.plugin })}
-                            </span>
-                        )}
-                    </Link>
-                </SidebarMenuButton>
-                {hubChevron === true && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        data-test={`nav-hub-${item.key}`}
-                        aria-expanded={hubOpen === true}
-                        aria-label={__('Show or hide :group', {
-                            group: item.label,
-                        })}
-                        className="text-ink-2 absolute end-1 top-1/2 z-(--z-sticky) -translate-y-1/2 group-data-[collapsible=icon]:hidden"
-                        onClick={onHubToggle}
-                    >
-                        <ChevronDown
-                            aria-hidden="true"
-                            className={cn(
-                                'size-4 transition-transform duration-(--dur-1) ease-(--ease)',
-                                hubOpen !== true && '-rotate-90',
-                            )}
-                        />
-                    </Button>
-                )}
-                <NavBadge
-                    count={item.badge}
-                    besideArrow={hubChevron === true}
-                />
-            </div>
-        </>
+                    <Icon />
+                    <span className="min-w-0 flex-1 truncate">
+                        {item.label}
+                    </span>
+                </Link>
+            </SidebarMenuButton>
+            <NavBadge count={item.badge} />
+        </div>
     );
 }
 
-/** One sub-entry, 32 tall: a child of the current entry, or a hub's screen. */
+/** One sub-entry, 32 tall: a child of the current entry, or a plugin pinned under Plugins. */
 function SubEntry({
     item,
     isActive,
 }: {
     item: Pick<AdminNavChild, 'key' | 'label' | 'href' | 'soon'> & {
         badge?: number;
-        /** The plugin that added this screen: a plug, named for screen readers. */
-        plugin?: string;
     };
     isActive: boolean;
 }) {
@@ -305,9 +213,6 @@ function SubEntry({
                             <span className="min-w-0 flex-1 truncate">
                                 {item.label}
                             </span>
-                            {item.plugin !== undefined && (
-                                <FromPlugin name={item.plugin} />
-                            )}
                         </Link>
                     </SidebarMenuSubButton>
                     <NavBadge count={item.badge ?? 0} />
@@ -318,9 +223,12 @@ function SubEntry({
 }
 
 /**
- * The main menu, drawn from the server's `nav` in its section groups. The
- * server has already sorted it as they arranged it and removed what they
- * may not open; hidden entries are left out here, and only here.
+ * The main menu, drawn from the server's `nav` in its section groups, with
+ * the plugins this person pinned: at the top under Pinned, and under
+ * Plugins (issue 1758). The server has already sorted it as they arranged
+ * it and removed what they may not open; hidden entries are left out here,
+ * and only here. What a hub holds, such as Tools and Settings, is listed on
+ * its own page and never in the menu as well.
  */
 export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
     const { currentUrl } = useCurrentUrl();
@@ -333,44 +241,32 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
             return path === href;
         }
 
-        return (
-            href !== '' &&
-            (currentUrl === href || currentUrl.startsWith(`${href}/`))
-        );
+        return href !== '' && (path === href || path.startsWith(`${href}/`));
     };
-    // Releases waiting for this site, counted on Tools › Updates and, while Tools is folded, on Tools (issue 1002).
+    // Releases waiting for this site, counted on Tools (issue 1002).
     const { updatesWaiting } = usePage().props;
+    const { top, under } = usePluginPins();
     const items = all.filter((item) => !item.hidden);
-    const sections = SECTIONS.filter((section) =>
-        items.some((item) => item.section === section),
-    );
-    const [folded, setFolded] = useState<Record<string, boolean>>(() =>
-        Object.fromEntries(sections.map((group) => [group, readFolded(group)])),
-    );
-    const hubs = items.filter((item) => item.screens.length > 0);
-    const [hubOpen, setHubOpen] = useState<Record<string, boolean>>(() =>
-        Object.fromEntries(hubs.map((hub) => [hub.key, readHubOpen(hub.key)])),
-    );
+    const groups = NAV_SECTIONS.flatMap((section): Group[] => [
+        ...(items.some((item) => item.section === section) ? [section] : []),
+        // The person's own pins, right after Home.
+        ...(section === 'home' && top.length > 0 ? (['pinned'] as const) : []),
+    ]);
+    // Read as a group is first drawn: Pinned can appear at any time.
+    const [folded, setFolded] = useState<Record<string, boolean>>({});
+    const isFolded = (group: Group) => folded[group] ?? readFolded(group);
 
-    const toggle = (group: string) =>
-        setFolded((now) => {
-            const next = now[group] !== true;
-            writeFolded(group, next);
-
-            return { ...now, [group]: next };
-        });
-
-    const toggleHub = (key: string) =>
-        setHubOpen((now) => {
-            const next = now[key] !== true;
-            writeHubOpen(key, next);
-
-            return { ...now, [key]: next };
-        });
+    const toggle = (group: Group) => {
+        const next = !isFolded(group);
+        writeFolded(group, next);
+        setFolded((now) => ({ ...now, [group]: next }));
+    };
 
     // The rail has no headings to unfold, so a folded section still shows its icons there.
     const { isMobile, state, overlayOpen } = useSidebar();
     const onRail = !isMobile && state === 'collapsed' && !overlayOpen;
+    // A plugin's page is its pin's; one with no pin is Plugins'.
+    const onPinned = [...top, ...under].some((plugin) => within(plugin.href));
 
     const entry = (item: AdminNavEntry) => {
         if (item.soon) {
@@ -381,27 +277,22 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
             );
         }
 
-        // A hub's entry is current on any of its pages; a plugin area on every page under its prefix.
-        const hubScreens = item.screens.filter((screen) => !screen.external);
-        const isHub = hubScreens.length > 0;
-        const hubCurrent = hubScreens.some((screen) => within(screen.href));
+        const isPlugins = item.key === 'plugins';
+        const isCurrent =
+            within(item.href) ||
+            (item.screens.some((screen) => within(screen.href)) &&
+                !(isPlugins && onPinned));
         const childOpen = item.children.some((child) => within(child.href));
-        const entryCurrent = within(item.href) || hubCurrent;
-        // Hub screens open from the chevron, or while the person is on a hub page.
-        const listOpen = isHub && (hubOpen[item.key] === true || hubCurrent);
 
         return (
             <SidebarMenuItem key={item.key}>
                 <EntryButton
                     item={
-                        item.key === 'tools' && !listOpen
+                        item.key === 'tools'
                             ? { ...item, badge: item.badge + updatesWaiting }
                             : item
                     }
-                    isActive={entryCurrent}
-                    hubChevron={isHub}
-                    hubOpen={listOpen}
-                    onHubToggle={() => toggleHub(item.key)}
+                    isActive={isCurrent}
                 />
                 {/* Children under the current entry, so the menu stays short. */}
                 {item.children.length > 0 &&
@@ -416,18 +307,14 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
                             ))}
                         </SidebarMenuSub>
                     )}
-                {isHub && listOpen && (
+                {/* The plugins this person keeps here stay in sight. */}
+                {isPlugins && under.length > 0 && (
                     <SidebarMenuSub>
-                        {hubScreens.map((screen) => (
+                        {under.map((plugin) => (
                             <SubEntry
-                                key={screen.key}
-                                item={
-                                    screen.key === 'updates' &&
-                                    item.key === 'tools'
-                                        ? { ...screen, badge: updatesWaiting }
-                                        : screen
-                                }
-                                isActive={within(screen.href)}
+                                key={plugin.key}
+                                item={plugin}
+                                isActive={within(plugin.href)}
                             />
                         ))}
                     </SidebarMenuSub>
@@ -436,27 +323,44 @@ export function NavMain({ items: all }: { items: AdminNavEntry[] }) {
         );
     };
 
+    const lines = (group: Group) =>
+        group === 'pinned'
+            ? top.map((plugin) => (
+                  <SidebarMenuItem key={plugin.key}>
+                      <EntryButton
+                          item={{ ...plugin, badge: 0 }}
+                          isActive={within(plugin.href)}
+                      />
+                  </SidebarMenuItem>
+              ))
+            : items.filter((item) => item.section === group).map(entry);
+
     return (
         // The menu's own landmark, for those who jump between regions.
-        <nav aria-label="Main" className="flex flex-col gap-2">
-            {sections.map((section) => {
-                const heading = headingOf(section);
-                const isFolded = heading !== null && folded[section] === true;
+        <nav
+            aria-label="Main"
+            className="short:gap-0 flex flex-col gap-2 md:gap-1"
+        >
+            {groups.map((group) => {
+                const heading = group !== 'home';
+                const shut = heading && isFolded(group);
 
                 return (
-                    <SidebarGroup key={section} className="px-2 py-0">
-                        {heading !== null && (
+                    <SidebarGroup key={group} className="px-2 py-0">
+                        {heading && (
                             <GroupHeading
-                                label={heading}
-                                folded={isFolded}
-                                onToggle={() => toggle(section)}
+                                label={
+                                    group === 'pinned'
+                                        ? __('Pinned')
+                                        : navSectionLabel(group)
+                                }
+                                folded={shut}
+                                onToggle={() => toggle(group)}
                             />
                         )}
-                        {(!isFolded || onRail) && (
-                            <SidebarMenu>
-                                {items
-                                    .filter((item) => item.section === section)
-                                    .map(entry)}
+                        {(!shut || onRail) && (
+                            <SidebarMenu className="short:gap-px group-data-[collapsible=icon]:items-center md:gap-0.5">
+                                {lines(group)}
                             </SidebarMenu>
                         )}
                     </SidebarGroup>

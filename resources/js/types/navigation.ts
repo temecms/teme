@@ -23,28 +23,33 @@ export type AdminNavChild = {
     badge: number;
     /** Planned and not built (I-3408): drawn with a Soon tag, opening nothing; its href is empty. */
     soon?: true;
-    /** The plugin that added this entry; absent for Teme's own. */
-    plugin?: string;
 };
 
-/** A screen of a hub, such as Settings › General, for the palette's Go to. */
+/** One of a plugin's tabs or shortcuts, for the palette's Go to. */
+export type AdminNavPage = {
+    key: string;
+    label: string;
+    href: string;
+    /** Another site, or a file to download: opened outside the admin. */
+    external: boolean;
+};
+
+/** A screen of a hub, such as Settings › General or one plugin, for the palette's Go to. */
 export type AdminNavScreen = {
     key: string;
     label: string;
     icon: string;
     href: string;
-    /** A plugin's link to another site (I-3353); absent for Teme's own screens. */
-    external?: boolean;
-    /** The plugin that added this screen (I-3353); absent for Teme's own. */
-    plugin?: string;
+    /** A plugin's own tabs and shortcuts (issue 1758); absent for Teme's own screens. */
+    tabs?: AdminNavPage[];
 };
 
 /** One entry of the admin's main menu, as the server shares it in `nav`. */
 export type AdminNavEntry = AdminNavChild & {
-    section: 'home' | 'content' | 'site';
+    section: 'home' | 'content' | 'structure' | 'manage';
     /** Hidden by this person (nav.hidden): out of the sidebar, still in the palette. */
     hidden: boolean;
     children: AdminNavChild[];
-    /** A hub's screens (Settings, Tools) this person may open; empty for other entries. */
+    /** A hub's screens (Plugins, Tools, Settings) this person may open, which the menu itself never lists; empty for other entries. */
     screens: AdminNavScreen[];
 };

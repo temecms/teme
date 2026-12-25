@@ -29,7 +29,7 @@ function andList(names: string[]): string {
 }
 
 /**
- * Site › Taxonomies: every taxonomy the site keeps, code's and the ones made
+ * Structure › Taxonomies: every taxonomy the site keeps, code's and the ones made
  * here, with a refused one's reason and the way to open, change or delete it.
  */
 export default function TaxonomiesIndex({
@@ -37,10 +37,10 @@ export default function TaxonomiesIndex({
     taxonomies,
 }: TaxonomiesIndexPage) {
     const title = __('Taxonomies');
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
-        breadcrumbs: [siteCrumb, { title, href: taxonomiesIndex() }],
+        breadcrumbs: [structureCrumb, { title, href: taxonomiesIndex() }],
     });
 
     const columns: Column<TaxonomyRow>[] = [

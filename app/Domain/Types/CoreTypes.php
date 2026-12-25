@@ -41,7 +41,7 @@ final class CoreTypes
         // Pages answer to their own six, editors’ and administrators’ alone, as in WordPress (I-3313).
         $types->register(new ContentType('page', 'Page', 'Pages', 'pages', hierarchical: true, supports: ['seo', 'excerpt', 'featured_image', 'template'], abilities: TypePermissions::names('page'), icon: 'files', pattern: '/{parent}/{slug}/', comments: Discussion::Closed, schema: new TypeSchema(mainEntities: TypeSchema::ARTICLES), wordpress: 'page'));
         // A theme's region (study B §3e): content with no address, no search and
-        // no list of its own; Content › Regions and CreateRegion make each one.
+        // no list of its own; Structure › Regions and CreateRegion make each one.
         $types->register(new ContentType(self::REGION, 'Region', 'Regions', 'regions', public: false, searchable: false, listed: false, abilities: array_fill_keys(array_keys(ContentType::ACTIONS), 'regions.manage')));
 
         $taxonomies->register(new Taxonomy('category', 'Category', 'Categories', 'categories', hierarchical: true, icon: 'folder', base: 'category', wordpress: 'category'));

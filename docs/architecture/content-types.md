@@ -61,7 +61,7 @@ Pages answer to their own six permissions, `page.create` to `page.delete.any`, w
 | `category` | `categories` | yes | `folder` |
 | `tag` | `tags` | no | `tag` |
 
-1.6e will register `region`, unlisted: regions have their own screen, Content › Regions.
+1.6e will register `region`, unlisted: regions have their own screen, Structure › Regions.
 
 ### What the registries refuse
 
@@ -141,7 +141,7 @@ Slice 2.1 (`docs/superpowers/plans/2026-11-05-phase2-slice21a-types-in-the-datab
 
 **How it is read.** `StoredTypes` (`app/Domain/Types/StoredTypes.php`) keeps the table's rows in the cache store as one copy with a version, which every process reads instead of the table. A change puts a new copy after it commits, under the types' advisory lock, so two changes' copies land in the order the changes committed; a copy lost or stale mends itself within five minutes. `ContentTypeRegistry` reads it when first asked, and again whenever the copy's version differs (`refreshStored()` before each queued job). What is built from the registry follows its `stamp()`: the settings groups derived from the types (`SettingsRegistry::derive()`, `docs/architecture/settings.md`) are built again, so a type made a moment ago has its address, discussion and title settings at once. The preference definitions for a list's columns are not rebuilt this way, so a worker started before a type was made lacks that type's `lists.{type}.columns` definition until it restarts.
 
-**What it refuses.** `TypeRules` checks a stored type as `register()` checks code's: key, labels, segment (not an admin screen's, not another type's), icon, taxonomies and features that exist, comments, archive and search only on a public type, and the address pattern. A stored type whose key or segment clashes with a code type's, or whose taxonomy or feature is gone, is left out of the registry and listed by `refused()`; it is never thrown at boot. Status shows the `StoredTypesRefused` banner (error, priority 80) with a link to Site › Types (`app/Domain/Status/Checks/StoredTypesRefused.php`).
+**What it refuses.** `TypeRules` checks a stored type as `register()` checks code's: key, labels, segment (not an admin screen's, not another type's), icon, taxonomies and features that exist, comments, archive and search only on a public type, and the address pattern. A stored type whose key or segment clashes with a code type's, or whose taxonomy or feature is gone, is left out of the registry and listed by `refused()`; it is never thrown at boot. Status shows the `StoredTypesRefused` banner (error, priority 80) with a link to Structure › Types (`app/Domain/Status/Checks/StoredTypesRefused.php`).
 
 **Four Operations** (`app/Domain/Types/Operations`) change them: `CreateType`, `UpdateType`, `DeleteType` and `ImportTypes`. Each takes the types' lock first. They authorize `types.manage` (administrators; it reached existing sites through `2027_01_27_100100_add_types_manage_permission.php`) or the operator at the server, and refuse everyone while `TEME_TYPES_LOCKED` is on (`TypeAccess::locked()`). They follow I-412: a type with items can't be deleted, items in the trash counted; its key can't change; whether it is public can't change once it has items; and a taxonomy can't be taken off a type while its items use that taxonomy's terms. Each writes nothing when authorization fails. After the commit a change refreshes the stored copy and purges every stored page. `CreateDraft` and `SaveDraft` take no lock on the types, so a draft made as its type is deleted can outlive it for a moment; Status would list such items.
 
@@ -151,7 +151,7 @@ Slice 2.1 (`docs/superpowers/plans/2026-11-05-phase2-slice21a-types-in-the-datab
 
 **What an export doesn't carry.** `teme:export` writes content, people and media, not type definitions, so a site rebuilt from it needs `teme-types.json` beside it. Backups keep the table.
 
-## Site › Types
+## Structure › Types
 
 `/admin/types` (`TypesController`, `TypesScreen`, `resources/js/pages/types/index.tsx` and `show.tsx`; I-3302) lists code's types, marked as built into Teme and read-only, and the site's own, with any refused one named and why. It sits under Site in the menu and needs `types.manage`. A type's page shows its labels, admin address, icon, what it supports, its taxonomies, its public and search switches, **Has an archive page**, one item only and, for a type that takes comments, whether its new items start open or closed. A stored type's comment choice lives on the type itself and no longer in Settings › Discussion. The type's public address is changed in Settings › Addresses, which the page links to. The page saves through `CreateType` and `UpdateType`, deletes through `DeleteType` with the count of items that block it, and offers the file as a download (`/admin/types/teme-types.json`). While the lock is on every control is read-only and a notice says why.
 

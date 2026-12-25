@@ -3,7 +3,8 @@
 /**
  * The Settings hub: the menu's Settings opens it, it lists every Settings
  * page for the palette, and its own page draws a card for each, under the
- * hub's headings, a plugin's last under "From plugins".
+ * hub's headings. A plugin's settings are on the plugin's own page, under
+ * Plugins (issue 1758).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -14,21 +15,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Navigation;
 
-use App\Domain\Plugins\Pages\PluginPageEntries;
-use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Queries\SettingsNavigation;
 use App\Domain\Settings\SettingsRegistry;
 use App\Models\User;
 
 final readonly class SettingsHub implements NavHub
 {
-    /**
-     * Over plugins' pages, which come last.
-     *
-     * @since 1.2.0
-     */
-    public const string PLUGINS = 'From plugins';
-
     /**
      * Core's pages: the heading each sits under, its icon (a Lucide name)
      * and its line. A page this list doesn't name sits under The site with
@@ -54,7 +46,7 @@ final readonly class SettingsHub implements NavHub
         'connected_accounts' => ['heading' => 'People and services', 'icon' => 'plug', 'line' => 'Accounts on other services that plugins post to or send through.'],
     ];
 
-    public function __construct(private SettingsNavigation $settings, private SettingsRegistry $registry, private PluginRegistry $plugins) {}
+    public function __construct(private SettingsNavigation $settings, private SettingsRegistry $registry) {}
 
     /**
      * The hub's own address, or null when the person may open no Settings
@@ -67,10 +59,9 @@ final readonly class SettingsHub implements NavHub
 
     /**
      * The Settings pages this person may open, in the Settings menu's
-     * order, each drawn with the Settings icon, a plugin's page with the
-     * plugin's label. A page has no line of its own.
+     * order, each drawn with the Settings icon. A page has no line of its own.
      *
-     * @return list<array{key: string, label: string, icon: string, description: string, href: string, plugin?: string}>
+     * @return list<array{key: string, label: string, icon: string, description: string, href: string}>
      */
     public function pagesFor(User $user): array
     {
@@ -80,16 +71,14 @@ final readonly class SettingsHub implements NavHub
             'icon' => 'settings',
             'description' => '',
             'href' => $page['href'],
-            ...($page['plugin'] ? ['plugin' => $page['label']] : []),
-        ], $this->settings->forUser($user->getKey()));
+        ], $this->settings->coreFor($user->getKey()));
     }
 
     /**
      * The hub page's cards for this person, in the menu's order: key, name,
-     * address, icon, line, heading, and the plugin's name for a plugin's
-     * page (null for core's). Empty when the person may open none.
+     * address, icon, line and heading. Empty when the person may open none.
      *
-     * @return list<array{key: string, label: string, href: string, icon: string, line: string, heading: string, plugin: string|null}>
+     * @return list<array{key: string, label: string, href: string, icon: string, line: string, heading: string}>
      *
      * @since 1.2.0
      */
@@ -97,37 +86,17 @@ final readonly class SettingsHub implements NavHub
     {
         $cards = [];
 
-        foreach ($this->settings->forUser($user->getKey()) as $page) {
+        foreach ($this->settings->coreFor($user->getKey()) as $page) {
             $known = self::CARDS[$page['key']] ?? null;
             $line = $known === null ? ($this->registry->find($page['key'])->description ?? '') : __($known['line']);
-            $plugin = null;
-
-            if ($page['plugin']) {
-                $owner = $this->registry->ownerOf($page['key']);
-                $plugin = ($owner === null ? null : $this->plugins->find($owner)?->manifest?->name()) ?? $page['label'];
-            }
 
             $cards[] = [
                 'key' => $page['key'],
                 'label' => $page['label'],
                 'href' => $page['href'],
-                'icon' => $page['plugin'] ? 'plug' : ($known['icon'] ?? 'settings'),
+                'icon' => $known['icon'] ?? 'settings',
                 'line' => $line,
-                'heading' => __($page['plugin'] ? self::PLUGINS : ($known['heading'] ?? 'The site')),
-                'plugin' => $plugin,
-            ];
-        }
-
-        // Plugins' own admin pages placed on the Settings hub (issue 821), each behind its permission.
-        foreach (app(PluginPageEntries::class)->hubCards('settings', $user) as $card) {
-            $cards[] = [
-                'key' => $card['key'],
-                'label' => $card['label'],
-                'href' => $card['href'],
-                'icon' => $card['icon'],
-                'line' => $card['description'],
-                'heading' => __('Plugins'),
-                'plugin' => $card['plugin'],
+                'heading' => __($known['heading'] ?? 'The site'),
             ];
         }
 

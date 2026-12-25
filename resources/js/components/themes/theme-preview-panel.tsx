@@ -7,7 +7,7 @@ import { show as showSettings } from '@/routes/settings';
 import type { ThemePreview } from '@/types';
 
 /**
- * The panel at the top of Site › Themes while a theme is previewed: whose
+ * The panel at the top of Structure › Themes while a theme is previewed: whose
  * theme visitors still see, the site in preview, the draft's two ends,
  * Activate and Stop previewing, and the places the theme would show no menu
  * in (docs/studies/theme-layer-and-appearance.md).

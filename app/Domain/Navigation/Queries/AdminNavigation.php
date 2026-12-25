@@ -20,8 +20,6 @@ use App\Domain\Navigation\BadgeProvider;
 use App\Domain\Navigation\NavEntry;
 use App\Domain\Navigation\NavigationRegistry;
 use App\Domain\Navigation\NavSection;
-use App\Domain\Plugins\Area\AreaEntries;
-use App\Domain\Plugins\Pages\PluginPageEntries;
 use App\Domain\Preferences\Queries\PreferencesFor;
 use App\Domain\Settings\Modules;
 use App\Domain\Types\ContentType;
@@ -42,7 +40,7 @@ final readonly class AdminNavigation
      */
     public function allKeys(): array
     {
-        return array_map(fn (NavEntry $entry): string => $entry->key, [...$this->registry->all(), ...$this->typeEntries(), ...app(AreaEntries::class)->navEntries(), ...app(PluginPageEntries::class)->navEntries()]);
+        return array_map(fn (NavEntry $entry): string => $entry->key, [...$this->registry->all(), ...$this->typeEntries()]);
     }
 
     /**
@@ -52,7 +50,7 @@ final readonly class AdminNavigation
      * Hidden entries are still returned: the sidebar leaves them out, and
      * the palette does not.
      *
-     * @return list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true, section: string, hidden: bool, children: list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true}>, screens: list<array{key: string, label: string, icon: string, href: string}>}>
+     * @return list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true, section: string, hidden: bool, children: list<array{key: string, label: string, icon: string, href: string, badge: int, soon?: true}>, screens: list<array{key: string, label: string, icon: string, href: string, tabs?: list<array{key: string, label: string, href: string, external: bool}>}>}>
      */
     public function forUser(int|string|null $userId): array
     {
@@ -72,7 +70,7 @@ final readonly class AdminNavigation
 
         $visible = [];
 
-        foreach ($this->sorted([...$this->registry->all(), ...$this->typeEntries(), ...app(AreaEntries::class)->navEntries(), ...app(PluginPageEntries::class)->navEntries()]) as $entry) {
+        foreach ($this->sorted([...$this->registry->all(), ...$this->typeEntries()]) as $entry) {
             // An entry of a module that is switched off isn't there (I-077),
             // except Comments: it stays so people can still find it.
             if ($entry->module !== null && ! Modules::on($entry->module) && $entry->key !== 'comments') {
@@ -144,7 +142,6 @@ final readonly class AdminNavigation
                 'href' => $href,
                 'badge' => $badge,
                 ...($entry->soon ? ['soon' => true] : []),
-                ...($entry->pluginLabel !== null ? ['plugin' => $entry->pluginLabel] : []),
                 'section' => $entry->section->value,
                 'hidden' => in_array($entry->key, $hidden, true),
                 'children' => $children,
@@ -154,9 +151,8 @@ final readonly class AdminNavigation
                     'label' => $screen['label'],
                     'icon' => $screen['icon'],
                     'href' => $screen['href'],
-                    // A plugin's link to another site, which the palette opens in a new tab (I-3353).
-                    ...(($screen['external'] ?? false) ? ['external' => true] : []),
-                    ...(isset($screen['plugin']) ? ['plugin' => $screen['plugin']] : []),
+                    // A plugin's own tabs and shortcuts, for the palette alone (issue 1758).
+                    ...(isset($screen['tabs']) ? ['tabs' => $screen['tabs']] : []),
                 ], $screens),
             ];
         }
@@ -172,42 +168,6 @@ final readonly class AdminNavigation
             <=> [$sections[$b['section']], $ranks[$b['key']] ?? PHP_INT_MAX, $positions[$b['key']]]);
 
         return $menu;
-    }
-
-    /**
-     * The person's pinned entry keys (nav.pinned), in their order, less any
-     * the menu they were given does not hold, such as an entry their role no
-     * longer opens.
-     *
-     * @param  list<array{key: string, soon?: true, children: list<array{key: string, soon?: true}>}>  $menu  what forUser() returned for them
-     *
-     * @return list<string>
-     */
-    public function pinnedFor(?User $user, array $menu): array
-    {
-        if ($user === null) {
-            return [];
-        }
-
-        $open = [];
-
-        foreach ($menu as $entry) {
-            // A planned entry opens nothing, so it is never pinned (I-3408).
-            if (! ($entry['soon'] ?? false)) {
-                $open[] = $entry['key'];
-            }
-
-            foreach ($entry['children'] as $child) {
-                if (! ($child['soon'] ?? false)) {
-                    $open[] = $child['key'];
-                }
-            }
-        }
-
-        /** @var list<string> $pinned */
-        $pinned = PreferencesFor::user($user)['nav.pinned'];
-
-        return array_values(array_filter($pinned, fn (string $key): bool => in_array($key, $open, true)));
     }
 
     /**

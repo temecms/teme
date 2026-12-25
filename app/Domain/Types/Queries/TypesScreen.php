@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Site › Types shows (I-3302): every type, code's and the site's own,
+ * What Structure › Types shows (I-3302): every type, code's and the site's own,
  * refused ones with the registry's reason, their public addresses as
  * Settings › Addresses has them, and their items. It reads only.
  *
