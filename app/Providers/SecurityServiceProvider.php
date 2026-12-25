@@ -21,6 +21,7 @@ use App\Domain\Support\Security\Elevation;
 use App\Domain\Users\Roles;
 use App\Domain\Users\Security\BreachedPasswordVerifier;
 use App\Domain\Users\Security\PasswordHasher;
+use App\Http\Admin\Auth\AskForTwoFactor;
 use App\Http\Admin\Auth\Listeners\ClearSignedInMarker;
 use App\Http\Admin\Auth\Listeners\ClearThrottleAfterReset;
 use App\Http\Admin\Auth\Listeners\RecordFailedSignIn;
@@ -46,7 +47,6 @@ use Laravel\Fortify\Actions\CanonicalizeUsername;
 use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
-use Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -77,7 +77,7 @@ final class SecurityServiceProvider extends ServiceProvider
         Fortify::authenticateThrough(fn (Request $request): array => array_filter([
             ThrottleSignIn::class,
             config('fortify.lowercase_usernames') ? CanonicalizeUsername::class : null,
-            Features::enabled(Features::twoFactorAuthentication()) ? RedirectsIfTwoFactorAuthenticatable::class : null,
+            Features::enabled(Features::twoFactorAuthentication()) ? AskForTwoFactor::class : null,
             AttemptToAuthenticate::class,
             PrepareAuthenticatedSession::class,
             UpgradeHashAfterSignIn::class,

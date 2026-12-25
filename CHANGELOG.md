@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.9] — 2026-12-25
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **Signing in costs the server half as much.** Teme checked each password twice. With ten people signing in at the same moment on one CPU, the slowest now waits 5.6 seconds, where it was 8.5 (#1071).
+- **The first email about a backup problem** says there is a problem with the backups, not that they are failing, which one missed backup isn't (#230).
+
+### Documentation
+
+- **The sizing guide** says what one CPU gives you: pages a second and sign-ins at once, measured on this release's image (#1072).
+
 ## [3.3.8] — 2026-12-25
 
 Fixes only. Plugin kit 1.36.0.

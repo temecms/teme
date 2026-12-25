@@ -83,7 +83,7 @@ function cnPinned(): array
             ],
         ],
         'backup-failing-0' => [
-            'subject' => 'Backups of Garden are failing',
+            'subject' => 'There’s a problem with the backups of Garden',
             'intro' => [
                 0 => 'Something has gone wrong with the backups of Garden:',
                 1 => 'Disk full',
@@ -96,7 +96,7 @@ function cnPinned(): array
             ],
         ],
         'backup-failing-1' => [
-            'subject' => 'Backups of Garden are failing',
+            'subject' => 'There’s a problem with the backups of Garden',
             'intro' => [
                 0 => 'Something has gone wrong with the backups of Garden:',
                 1 => 'Disk full',

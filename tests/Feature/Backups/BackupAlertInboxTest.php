@@ -58,7 +58,7 @@ it('puts an item in every administrator’s inbox beside each failure email, and
     expect($items->pluck('user_id')->all())->toBe($this->adminIds)
         ->and($items->pluck('kind')->unique()->values()->all())->toBe(['backup.failing'])
         ->and($items[0]->body)->toEqual([
-            'title' => 'Backups are failing',
+            'title' => 'There’s a problem with your backups',
             'text' => 'The last backup failed: No place answered, so nothing was backed up.',
             'link' => ['route' => 'tools.backups.index', 'parameters' => [], 'ability' => 'backups.manage'],
         ])
