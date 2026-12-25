@@ -121,7 +121,7 @@ final class RaiseBackupAlert extends BaseOperation
         $when = $lastGood?->setTimezone($this->settings->string('general', 'timezone'))->format('j F Y \a\t H:i');
 
         [$title, $text] = match ($kind) {
-            BackupAlertKind::Failing => [__('Backups are failing'), implode(' ', $problems)],
+            BackupAlertKind::Failing => [__('There’s a problem with your backups'), implode(' ', $problems)],
             BackupAlertKind::Reminder => [__('Backups are still failing'), implode(' ', $problems)],
             BackupAlertKind::Fixed => [__('Backups are working again'), $when === null ? null : __('The newest backup is from :when, and its checks passed.', ['when' => $when])],
         };

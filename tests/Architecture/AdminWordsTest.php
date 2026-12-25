@@ -92,6 +92,9 @@ it('finds words planted in a new screen, and accepts those through the catalogue
                     <p title={count > 1 ? 'Many planted' : 'One planted'}>{`Planted ${count}`}</p>
                     <input placeholder={__('Through the catalogue')} />
                     <p>{__n('One thing|:count things', count)}</p>
+                    <p>{'Joined ' + count}</p>
+                    <p>{String('Wrapped words')}</p>
+                    <p>{['Listed first', 'listed second'].join(' ')}</p>
                 </section>
             );
         }
@@ -101,6 +104,9 @@ it('finds words planted in a new screen, and accepts those through the catalogue
         toast.success('Planted toast');
         TSX);
     File::put("{$root}/routes/plugins/index.ts", "export const generated = { label: 'Generated' };\n");
+    // A folder of ours that shares a generated folder's name lower down is read, and a look-up by another name is one.
+    File::ensureDirectoryExists("{$root}/pages/actions");
+    File::put("{$root}/pages/actions/deep.tsx", "import { __ as t } from '@/lib/i18n';\nconst early = t('Early by another name');\nexport const Deep = () => <p>Deep words</p>;\n");
     File::put("{$root}/broken.tsx", "export const broken = <div>;\n");
 
     try {
@@ -116,9 +122,14 @@ it('finds words planted in a new screen, and accepts those through the catalogue
         ['planted.tsx', 'Many planted'],
         ['planted.tsx', 'One planted'],
         ['planted.tsx', 'Planted {}'],
+        ['planted.tsx', 'Joined'],
+        ['planted.tsx', 'Wrapped words'],
+        ['planted.tsx', 'Listed first'],
+        ['planted.tsx', 'listed second'],
+        ['pages/actions/deep.tsx', 'Deep words'],
         ['planted.tsx', 'Planted column'],
         ['planted.tsx', 'Planted toast'],
     ])
-        ->and($scan['atLoad'])->toBe([['planted.tsx', 14]])
+        ->and($scan['atLoad'])->toEqualCanonicalizing([['planted.tsx', 17], ['pages/actions/deep.tsx', 2]])
         ->and($scan['unreadable'])->toBe(['broken.tsx']);
 });

@@ -50,6 +50,19 @@ Aim for a hash that takes 250 to 500 milliseconds on the server. `docker compose
 
 Raise `ARGON_TIME` before `ARGON_MEMORY` when memory is short, because more passes cost time, not memory.
 
+## What one CPU gives you
+
+Measured on Teme 3.3.6's image, with this release's sign-in, with `web` held to one CPU and 1 GB of memory, on a site of 60 posts. Your server's CPU will differ, so read these as proportions:
+
+| What | Time |
+|---|---|
+| A page not in the page cache, one at a time | 0.12 seconds |
+| The same, ten at once | 0.7 seconds each, about 14 pages a second |
+| One sign-in | 1.1 seconds, which is `AUTH_TIMEBOX_DURATION` |
+| Ten sign-ins at the same moment | 3.7 seconds on average, 5.6 at the slowest |
+
+Past what the CPU can do at once, requests wait their turn: more PHP workers or more memory don't help, and another CPU does. A cached page needs neither.
+
 ## To set the sign-in floor
 
 `AUTH_TIMEBOX_DURATION` makes a sign-in with a wrong address take as long as one with a wrong password, so nobody can tell which addresses have accounts. It must be longer than the hash takes on your server. Set it to about twice the measured time, in microseconds: for a hash that takes 500 milliseconds, that is `1000000`.

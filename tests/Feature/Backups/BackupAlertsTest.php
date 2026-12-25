@@ -184,7 +184,7 @@ it('writes the email’s words for a failure, a reminder and a fix', function ()
     $server = 'At the server, php artisan teme:backup:run backs the site up now, and php artisan teme:backup:verify checks the backups again. The log there has restic’s and PostgreSQL’s own words.';
     $everyone = 'While the problem lasts, a reminder comes once a day, and another email says when backups work again.';
 
-    expect($failing->subject)->toBe('Backups of Teme Test Site are failing')
+    expect($failing->subject)->toBe('There’s a problem with the backups of Teme Test Site')
         ->and(array_map(strval(...), $failing->introLines))->toBe([
             'Something has gone wrong with the backups of Teme Test Site:',
             'The last backup failed: \*Place\* 1 didn’t answer.',

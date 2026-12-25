@@ -9,7 +9,7 @@ import { parseAst } from 'rolldown/parseAst';
 
 const { root } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 
-/** Wayfinder's three generated, git-ignored folders. */
+/** Wayfinder's three generated, git-ignored folders, at the top alone: a folder of ours may take the name lower down. */
 const GENERATED = new Set(['actions', 'routes', 'wayfinder']);
 
 /** Props and fields whose string is something a person reads. */
@@ -21,6 +21,21 @@ const WORD_PROPS = new Set([
 
 /** The catalogue's look-ups (resources/js/lib/i18n.ts). */
 const LOOK_UPS = new Set(['__', '__n']);
+
+/** What the look-ups are called in a file: their own names, and any an import gives them. */
+function lookUpsIn(program) {
+    const names = new Set(LOOK_UPS);
+
+    for (const node of program.body) {
+        for (const specifier of node.type === 'ImportDeclaration' ? node.specifiers : []) {
+            if (LOOK_UPS.has(specifier.imported?.name)) {
+                names.add(specifier.local.name);
+            }
+        }
+    }
+
+    return names;
+}
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
@@ -46,6 +61,20 @@ function strings(node) {
             return [...strings(node.consequent), ...strings(node.alternate)];
         case 'LogicalExpression':
             return [...strings(node.left), ...strings(node.right)];
+        // 'Used by ' + name, and [a, 'and', b].join(' ').
+        case 'BinaryExpression':
+            return node.operator === '+' ? [...strings(node.left), ...strings(node.right)] : [];
+        case 'CallExpression': {
+            const { callee } = node;
+
+            if (callee.type === 'Identifier' && callee.name === 'String') {
+                return strings(node.arguments[0]);
+            }
+
+            return callee.type === 'MemberExpression' && callee.property?.name === 'join' && callee.object?.type === 'ArrayExpression'
+                ? callee.object.elements.flatMap(strings)
+                : [];
+        }
         case 'ParenthesizedExpression':
         case 'TSAsExpression':
         case 'TSSatisfiesExpression':
@@ -71,7 +100,7 @@ function files(dir) {
         const path = join(dir, name);
 
         if (statSync(path).isDirectory()) {
-            if (!GENERATED.has(name)) {
+            if (dir !== root || !GENERATED.has(name)) {
                 found.push(...files(path));
             }
         } else if (/\.tsx?$/.test(name) && !name.endsWith('.d.ts')) {
@@ -97,6 +126,8 @@ for (const path of files(root)) {
         unreadable.push(file);
         continue;
     }
+
+    const lookUps = lookUpsIn(program);
 
     const add = (texts) => {
         for (const text of texts) {
@@ -148,7 +179,7 @@ for (const path of files(root)) {
             case 'CallExpression': {
                 const callee = node.callee;
 
-                if (callee.type === 'Identifier' && LOOK_UPS.has(callee.name) && !inFunction) {
+                if (callee.type === 'Identifier' && lookUps.has(callee.name) && !inFunction) {
                     atLoad.push([file, source.slice(0, node.start).split('\n').length]);
                 }
 

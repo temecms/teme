@@ -65,7 +65,7 @@ final class BackupAlertNotice extends Notification
         }
 
         $mail->subject($this->kind === BackupAlertKind::Failing
-            ? __('Backups of :site are failing', ['site' => $this->site])
+            ? __('There’s a problem with the backups of :site', ['site' => $this->site])
             : __('Backups of :site are still failing', ['site' => $this->site]));
         $mail->line(match (true) {
             $this->kind === BackupAlertKind::Failing => __('Something has gone wrong with the backups of :site:', ['site' => $site]),
