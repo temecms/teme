@@ -6,8 +6,10 @@ use App\Domain\Media\Jobs\GenerateMediaVariants;
 use App\Domain\Media\MediaCopies;
 use App\Domain\Media\Models\Media;
 use App\Domain\Media\Operations\Input\MediaActionInput;
+use App\Domain\Media\Operations\RecordMediaVariants;
 use App\Domain\Media\Operations\TrashMedia;
 use App\Domain\Media\Queries\ShareImageUse;
+use App\Domain\Media\VariantMaker;
 use App\Domain\Seo\SearchAndSocial;
 use App\Domain\Seo\SearchAndSocialSection;
 use App\Domain\Seo\SocialCards;
@@ -15,8 +17,10 @@ use App\Domain\Settings\Events\SettingsChanged;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Support\Security\JobActor;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -118,4 +122,21 @@ it('makes the default image\'s card when someone chooses it, as them, counts it 
     event(new SettingsChanged(SearchAndSocial::KEY, [SocialCards::DEFAULT_IMAGE], null));
 
     Queue::assertNothingPushed();
+});
+
+it('makes the default image’s card for someone who may choose it but not edit it (issue 74)', function (): void {
+    $default = pageImage($this->admin, 1600, 900);
+    $other = pageImage($this->admin, 1600, 900);
+    $person = User::factory()->create();
+    $person->givePermissionTo('settings.seo.manage');
+
+    expect($person->can('update', $default))->toBeFalse()
+        ->and(MediaCopies::forModel($default->refresh()))->not->toHaveKey('social');
+
+    app(UpdateSettings::class)->execute(new UpdateSettingsInput(SearchAndSocial::KEY, [SocialCards::DEFAULT_IMAGE => $default->id], [], [], 0, (string) $person->id));
+
+    expect(MediaCopies::forModel($default->refresh()))->toHaveKey('social');
+    // Only that image: they still can't have another's made.
+    expect(fn () => (new GenerateMediaVariants($other->id, $other->file_version, JobActor::person($person->id), null, ['social']))->handle(app(VariantMaker::class), app(RecordMediaVariants::class)))
+        ->toThrow(AuthorizationException::class);
 });

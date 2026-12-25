@@ -140,3 +140,30 @@ it('loads a folder theme’s own view composers from its composer.json, and brea
         File::deleteDirectory($path);
     }
 });
+
+it('asks whether a cached theme works with this Teme as it is read, not as it was cached (issue 92)', function (): void {
+    $cache = sys_get_temp_dir().'/teme-themes-'.getmypid().'-'.uniqid().'.php';
+    $entry = fn (string $requires): string => '<?php return '.var_export(['default' => [
+        'code' => 'default', 'path' => base_path('themes/default'),
+        'manifest' => ['code' => 'default', 'name' => 'Default', 'requires' => ['teme' => $requires]], 'errors' => [],
+    ]], true).';';
+    config(['teme.theme_paths' => [], 'teme.theme_cache' => $cache]);
+
+    try {
+        file_put_contents($cache, $entry('>=99.0'));
+        app()->forgetInstance(ThemeRegistry::class);
+
+        expect(app(ThemeRegistry::class)->find('default')?->errors)->toHaveCount(1)
+            ->and(app(ThemeRegistry::class)->find('default')?->errors[0])->toStartWith('The theme requires Teme >=99.0');
+
+        // Cached by a build that didn't know its version, the verdict isn't kept.
+        config(['teme.version' => '0.0.1']);
+        app()->forgetInstance(ThemeRegistry::class);
+
+        foreach (app(ThemeRegistry::class)->exportComposerThemes() as $theme) {
+            expect(implode(' ', $theme['errors']))->not->toContain('requires Teme');
+        }
+    } finally {
+        unlink($cache);
+    }
+});

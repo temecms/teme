@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Taxonomy\Operations\CreateTerm;
 use App\Domain\Taxonomy\Operations\DeleteTerm;
 use App\Domain\Taxonomy\Operations\Input\DeleteTermInput;
+use App\Domain\Taxonomy\Operations\Input\SaveTermInput;
 use App\Domain\Taxonomy\PrimaryCategory;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\Operations\DeleteTaxonomy;
@@ -15,6 +17,7 @@ use App\Domain\Types\TaxonomyDefinition;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -211,4 +214,22 @@ it('makes a nested site taxonomy the primary category of Pages and of a stored t
     expect(PrimaryCategory::taxonomyFor('page'))->toBe('section')
         ->and(PrimaryCategory::taxonomyFor('film'))->toBe('section')
         ->and(PrimaryCategory::taxonomyFor('post'))->toBe('category');
+});
+
+it('saves no term in a taxonomy deleted after the term was checked (issue 173)', function (): void {
+    txCreate($this->admin, [], ['film']);
+    $deleted = false;
+
+    // Someone else's delete, saved between this term's check and its write.
+    DB::listen(function (QueryExecuted $query) use (&$deleted): void {
+        if (! $deleted && str_contains($query->sql, "hashtext('teme.types')")) {
+            $deleted = true;
+            DB::table(StoredTaxonomies::TABLE)->where('key', 'genre')->delete();
+        }
+    });
+
+    expect(fn () => app(CreateTerm::class)->execute(new SaveTermInput('genre', 'Drama', null, null, null, (string) $this->admin->id)))
+        ->toThrow(ValidationException::class, 'There is no taxonomy genre.');
+    expect($deleted)->toBeTrue()
+        ->and(DB::table('terms')->where('taxonomy', 'genre')->exists())->toBeFalse();
 });

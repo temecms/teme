@@ -77,6 +77,8 @@ final class UpdateTerm extends BaseOperation
     protected function perform(OperationInput $input): Term
     {
         /** @var SaveTermInput $input */
+        $this->lockTaxonomy($input->taxonomy, $input->keepParent ? null : $input->parentId);
+
         if (! $input->keepParent && $input->parentId !== null) {
             $this->lockTree($input->taxonomy);
             $this->refuseOwnBranch($input->taxonomy, $input->parentId, (string) $input->termId);

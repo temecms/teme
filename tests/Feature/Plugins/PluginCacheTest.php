@@ -127,3 +127,26 @@ it('keeps its cache across Teme versions, and still checks the Teme version on e
 
     expect(app(PluginRegistry::class)->find('tests/hello')?->usable())->toBeFalse();
 });
+
+it('reads a package linked from a path repository again when its code changes (issue 102)', function (): void {
+    $hello = PluginFixtures::copy('hello');
+    $linked = $hello.'-linked';
+    symlink($hello, $linked);
+
+    try {
+        PluginFixtures::installed(['tests/hello' => $linked], references: ['tests/hello' => 'aaa111']);
+        config(['teme.plugin_cache' => $this->cache]);
+        Artisan::call('teme:plugins:cache');
+        app(PluginRegistry::class)->flush();
+
+        expect(app(PluginRegistry::class)->find('tests/hello')?->usable())->toBeTrue();
+
+        // The same reference, and the manifest untouched.
+        unlink($hello.'/src/Hello.php');
+        app(PluginRegistry::class)->flush();
+
+        expect(app(PluginRegistry::class)->find('tests/hello')?->usable())->toBeFalse();
+    } finally {
+        unlink($linked);
+    }
+});

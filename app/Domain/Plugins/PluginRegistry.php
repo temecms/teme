@@ -215,8 +215,9 @@ final class PluginRegistry
      * What changes when the plugin does, read without opening any of its
      * files: for a Composer package, the commit and version Composer
      * installed and the manifest's time and size; for a plugin_paths
-     * folder, the time and size of every file in it but its top-level
-     * vendor, tests and node_modules folders. Empty when it can't be told,
+     * folder, or a package Composer linked from a path repository, the time
+     * and size of every file in it but its top-level vendor, tests and
+     * node_modules folders. Empty when it can't be told,
      * which is never taken as a match.
      */
     private function identity(string $path, ?string $package): string
@@ -226,7 +227,8 @@ final class PluginRegistry
             clearstatcache(true, $manifest);
             $stat = [@filemtime($manifest), @filesize($manifest)];
 
-            if ($package !== null) {
+            // A path repository's package is a link to the folder being worked on: Composer's reference never changes with its code (issue 102).
+            if ($package !== null && ! is_link(rtrim((string) InstalledVersions::getInstallPath($package), '/'))) {
                 return json_encode([InstalledVersions::getReference($package), InstalledVersions::getVersion($package), $stat], JSON_THROW_ON_ERROR);
             }
 
