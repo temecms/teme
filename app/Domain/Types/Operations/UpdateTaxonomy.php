@@ -111,8 +111,8 @@ final class UpdateTaxonomy extends BaseOperation
 
         $types = app(ContentTypeRegistry::class);
         $code = array_values(array_filter($input->types, fn (string $key): bool => $types->has($key) && ! $types->get($key)->stored));
-        $stored = array_values(array_diff($input->types, $code));
-        // A stored type the registry refuses isn't offered: what it names stays.
+        // A stored type the registry refuses isn't offered: what it names stays, whether it is sent or not (issue 173).
+        $stored = array_values(array_filter(array_diff($input->types, $code), fn (string $key): bool => $types->has($key)));
         $storedBefore = array_values(array_filter($this->storedTypesNaming($current->key), fn (string $key): bool => $types->has($key)));
 
         // A taxonomy keeps the base it was made with; Settings › Addresses

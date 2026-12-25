@@ -70,6 +70,7 @@ final class CreateTerm extends BaseOperation
     protected function perform(OperationInput $input): Term
     {
         /** @var SaveTermInput $input */
+        $this->lockTaxonomy($input->taxonomy, $input->parentId);
         $language = $input->plugin !== null ? null : LanguageChoice::take($input->language);
 
         if ($language !== null) {

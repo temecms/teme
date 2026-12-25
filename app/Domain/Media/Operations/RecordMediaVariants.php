@@ -6,7 +6,8 @@
  * person whose change caused it, or by the operator's regeneration. Refuses
  * a result for a file that has since been replaced. An actor who may not
  * change the image may still record its variants for an item they may edit
- * that uses it as its featured or social image.
+ * that uses it as its featured or social image, or as the site's own
+ * default social image or icon where they may choose that.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -27,6 +28,9 @@ use App\Domain\Media\Operations\Input\RecordMediaVariantsInput;
 use App\Domain\Media\Queries\ShareImageUse;
 use App\Domain\Media\Queries\SiteIconUse;
 use App\Domain\Media\RecordedVariants;
+use App\Domain\Seo\SearchAndSocial;
+use App\Domain\Seo\SocialCards;
+use App\Domain\Settings\SettingsRegistry;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Support\Security\JobActor;
 use App\Domain\Support\Security\Operator;
@@ -64,7 +68,34 @@ final class RecordMediaVariants extends BaseOperation
             return;
         }
 
+        if ($user !== null && self::choseForSite($user, (string) $media->id)) {
+            return;
+        }
+
         throw new AuthorizationException('Not permitted to change this file.');
+    }
+
+    /**
+     * Whether the image is the site's default social image or its icon, and
+     * the person may choose which one is: it needs its sizes whoever may
+     * edit the image itself (issue 74).
+     */
+    private static function choseForSite(User $user, string $mediaId): bool
+    {
+        $groups = array_keys(array_filter([
+            SearchAndSocial::KEY => SocialCards::defaultImage() === $mediaId,
+            SiteIconUse::GROUP => SiteIconUse::chosen() === $mediaId,
+        ]));
+
+        foreach ($groups as $group) {
+            $ability = app(SettingsRegistry::class)->find($group)?->ability;
+
+            if ($ability !== null && $user->can($ability)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function validate(OperationInput $input): void {}

@@ -106,7 +106,8 @@ it('answers a 403 to someone who may not edit the article', function (): void {
 
     $this->actingAs($this->author)
         ->post(route('content.revisions.restore', [$content->id, $revision]))
-        ->assertRedirect(route('content.edit', $content->id));
+        ->assertRedirect(route('content.edit', $content->id))
+        ->assertInertiaFlash('toast.message', 'Version restored.');
 });
 
 it('refuses a revision that belongs to another article', function (): void {

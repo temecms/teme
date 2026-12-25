@@ -22,6 +22,7 @@ use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Models\ScheduledPublication;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
+use App\Domain\Contents\PublishedTitle;
 use App\Domain\Fields\RequiredFields;
 use App\Domain\Hooks\Payloads;
 use App\Domain\SiteCode\RegionCode;
@@ -73,6 +74,7 @@ final class SchedulePublication extends BaseOperation
         }
 
         $type = (string) Content::query()->whereKey($input->contentId)->value('type');
+        PublishedTitle::check(Content::query()->findOrFail($input->contentId), $input->revisionId);
 
         // Code goes live with a password asked at that moment, which a schedule can't ask (docs/architecture/security.md).
         if ($type === CoreTypes::REGION) {

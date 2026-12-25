@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.7] — 2026-12-25
+
+Fixes only. Plugin kit 1.36.0.
+
+### Fixed
+
+- **An item with no title can't be published or scheduled.** It went live with an empty heading and an empty link on every list. A draft may still have none, and one already live without a title can still be updated (#1217).
+- **Restoring an old version** says "Version restored." (#211).
+- **The site's default social image and its icon** get their sizes when chosen by someone who may change that setting but not edit the image (#74).
+- **No category or tag is saved in a taxonomy someone deletes at the same moment,** and a type that can't be used keeps the taxonomies it names (#173).
+- **A plugin linked from a path repository** is read again when its code changes, not only its manifest (#102).
+- **Whether a theme works with this Teme** is asked each time, not when the image was built, before it had its version (#92).
+
 ## [3.3.6] — 2026-12-25
 
 Fixes only. Plugin kit 1.36.0.

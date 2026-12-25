@@ -84,6 +84,7 @@ final class RevisionController extends Controller
     public function restore(Request $request, string $content, string $revision, RestoreRevision $restore): RedirectResponse
     {
         $restore->execute(new RestoreRevisionInput($content, $revision, (string) $request->user()?->getAuthIdentifier()));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Version restored.')]);
 
         return to_route('content.edit', ['content' => $content]);
     }

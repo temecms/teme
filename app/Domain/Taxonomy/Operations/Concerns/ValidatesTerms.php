@@ -17,6 +17,8 @@ namespace App\Domain\Taxonomy\Operations\Concerns;
 use App\Domain\Contents\Slugs;
 use App\Domain\Languages\SiteLanguages;
 use App\Domain\Taxonomy\Queries\TermTree;
+use App\Domain\Types\StoredTaxonomies;
+use App\Domain\Types\StoredTypes;
 use App\Domain\Types\TaxonomyRegistry;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -93,6 +95,33 @@ trait ValidatesTerms
         $declared = app(TaxonomyRegistry::class)->get($taxonomy);
 
         throw ValidationException::withMessages(['parent' => __('A :singular cannot sit inside itself or one of its own sub:plural.', ['singular' => mb_strtolower($declared->singular), 'plural' => mb_strtolower($declared->plural)])]);
+    }
+
+    /**
+     * Holds what Site › Types holds while it counts a taxonomy's terms, then
+     * asks again that the taxonomy exists and nests a term with a parent, so
+     * no term is saved in one deleted or changed meanwhile (issue 173).
+     *
+     * @throws ValidationException
+     */
+    private function lockTaxonomy(string $taxonomy, ?string $parentId): void
+    {
+        StoredTypes::lock();
+
+        // One declared in code never changes while the site runs; a stored one is read from its row.
+        if (! app(TaxonomyRegistry::class)->get($taxonomy)->stored) {
+            return;
+        }
+
+        $current = app(StoredTaxonomies::class)->find($taxonomy);
+
+        if ($current === null) {
+            throw ValidationException::withMessages(['taxonomy' => __('There is no taxonomy :key.', ['key' => $taxonomy])]);
+        }
+
+        if ($parentId !== null && ! $current->hierarchical) {
+            throw ValidationException::withMessages(['parent' => __(':plural cannot have a parent.', ['plural' => $current->plural])]);
+        }
     }
 
     /**

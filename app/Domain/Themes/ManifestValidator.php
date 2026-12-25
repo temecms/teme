@@ -216,11 +216,14 @@ final class ManifestValidator
     }
 
     /**
+     * Whether the theme works with this Teme: apart from the manifest's other
+     * faults, since it changes with Teme's version and never with the theme.
+     *
      * @param  array<string, mixed>  $manifest
      *
      * @return list<string>
      */
-    private function requires(array $manifest): array
+    public function requires(array $manifest): array
     {
         $requires = $manifest['requires'] ?? null;
         $constraint = is_array($requires) ? ($requires['teme'] ?? null) : null;

@@ -72,7 +72,9 @@ final class ThemeRegistry
 
     /**
      * Composer's themes, found and validated now, never from the cache, in
-     * the form `teme:themes:cache` writes: code, path, raw manifest and errors.
+     * the form `teme:themes:cache` writes: code, path, raw manifest and
+     * errors, but not whether it works with this Teme: an image is cached
+     * before it is given its version, so that is asked as it is read (issue 92).
      *
      * @return array<string, array{code: string, path: string, manifest: array<string, mixed>|null, errors: list<string>}>
      */
@@ -88,7 +90,7 @@ final class ThemeRegistry
             'code' => $theme->code,
             'path' => $theme->path,
             'manifest' => $theme->manifest?->raw(),
-            'errors' => $theme->errors,
+            'errors' => $theme->manifest === null ? $theme->errors : array_values(array_diff($theme->errors, $this->validator->requires($theme->manifest->raw()))),
         ], $themes);
     }
 
@@ -124,7 +126,7 @@ final class ThemeRegistry
             $theme['code'],
             $theme['path'],
             $theme['manifest'] === null ? null : new Manifest($theme['manifest']),
-            $theme['errors'],
+            $theme['manifest'] === null ? $theme['errors'] : [...$this->validator->requires($theme['manifest']), ...$theme['errors']],
         ), $cached));
     }
 

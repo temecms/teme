@@ -30,6 +30,7 @@ use App\Domain\Contents\Operations\Concerns\FollowsTree;
 use App\Domain\Contents\Operations\Concerns\PurgesTranslations;
 use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\UpdateContentDetailsInput;
+use App\Domain\Contents\PublishedTitle;
 use App\Domain\Contents\SearchText;
 use App\Domain\Contents\Slugs;
 use App\Domain\Contents\Tree\SubtreeAddresses;
@@ -124,6 +125,7 @@ final class PublishRevision extends BaseOperation implements RequiresElevation
 
         $content = Content::query()->findOrFail($input->contentId);
         $this->treeType = (string) $content->type;
+        PublishedTitle::check($content, $input->revisionId);
 
         // A pending address is checked before any write, so a refused publish
         // never leaves the live address moved.
