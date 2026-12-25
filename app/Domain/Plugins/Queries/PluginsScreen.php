@@ -121,7 +121,7 @@ final readonly class PluginsScreen
                 'state' => $row->state->value,
                 'badge' => $row->state->label(),
                 'reason' => $row->reason,
-                // Why its schedules don't run, shown as a warning in its row (docs/proposals/plugin-sockets-1.md).
+                // Why its schedules don't run, shown as a warning in its row (docs/plans/plugin-sockets-1.md).
                 'schedules' => $row->schedules,
                 // How big its declared scripts are, compressed, and whether they pass the budget: a warning, never a block (docs/guides/developers/plugins/scripts.md).
                 'scripts' => ScriptSize::of($this->registry->find($row->name)),

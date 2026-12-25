@@ -46,6 +46,14 @@ final readonly class PublicPolicy implements DoctorCheck
             );
         }
 
+        if ($this->reports->full()) {
+            $findings[] = new Finding(
+                Severity::Warning,
+                __('The table of policy reports is full, so reports seen once are let go to make room.'),
+                __('Look for one cause told of on many pages, or made-up reports, with php artisan teme:csp:reports.'),
+            );
+        }
+
         return $findings;
     }
 

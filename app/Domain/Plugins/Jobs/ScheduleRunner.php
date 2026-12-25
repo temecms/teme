@@ -2,7 +2,7 @@
 
 /**
  * Whom a plugin's schedules run as, and the one answer the scheduler, the
- * Plugins screen and `teme:plugins` give when they can't run (docs/proposals/plugin-sockets-1.md):
+ * Plugins screen and `teme:plugins` give when they can't run (docs/plans/plugin-sockets-1.md):
  * the administrator who enabled it, who must still have an account and
  * still manage plugins.
  *

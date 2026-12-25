@@ -465,6 +465,7 @@ final class HookDispatcher
             return self::shortName($hook);
         }
 
+        // Asked for only here: the catalogue reads the plugins, which a dispatcher made while the site starts can't wait for.
         return app(PluginHookCatalogue::class)->fullName($hook) ?? self::shortName($hook);
     }
 

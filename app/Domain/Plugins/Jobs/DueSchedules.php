@@ -105,7 +105,7 @@ final readonly class DueSchedules
             return 0;
         }
 
-        // Whom it would run as is gone or no longer allowed: skipped, and said in the log once a day (docs/proposals/plugin-sockets-1.md).
+        // Whom it would run as is gone or no longer allowed: skipped, and said in the log once a day (docs/plans/plugin-sockets-1.md).
         $problem = $this->runner->problem($record);
 
         if ($problem !== null || $record->consented_by === null) {

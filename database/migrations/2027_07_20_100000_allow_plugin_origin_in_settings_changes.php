@@ -14,7 +14,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /*
- * A plugin writes its own settings for a person (docs/proposals/plugin-sockets-1.md),
+ * A plugin writes its own settings for a person (docs/plans/plugin-sockets-1.md),
  * and History says through which plugin: origin "plugin:{code}", beside the
  * origins there were, in a column wide enough for any plugin's code. No
  * row changes.

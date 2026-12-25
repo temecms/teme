@@ -4,7 +4,7 @@
  * `teme:plugins:enable`: enables a plugin as the operator (I-3353), saying
  * first why it can't be used, if it can't, or else what it asks to do, and
  * enabling it only once run again with --agree. A plugin with schedules
- * needs --as, the administrator they run as (docs/proposals/plugin-sockets-1.md).
+ * needs --as, the administrator they run as (docs/plans/plugin-sockets-1.md).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -168,7 +168,7 @@ final class EnablePluginCommand extends Command
             return self::FAILURE;
         }
 
-        // Scheduled work runs as an administrator, never as the operator: refused before anything is written (docs/proposals/plugin-sockets-1.md).
+        // Scheduled work runs as an administrator, never as the operator: refused before anything is written (docs/plans/plugin-sockets-1.md).
         $email = $this->option('as');
         $schedulesAs = null;
 

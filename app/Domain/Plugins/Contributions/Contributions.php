@@ -223,7 +223,7 @@ final readonly class Contributions implements PluginContributions
 
     /**
      * Declared list ids must match the plugin's pluginLists() keys, and the
-     * other way round (docs/proposals/plugin-sockets-1.md). Lists are not
+     * other way round (docs/plans/plugin-sockets-1.md). Lists are not
      * registered here; the settings page reads them from the manifest.
      *
      * @return list<string>
@@ -306,7 +306,7 @@ final readonly class Contributions implements PluginContributions
 
     /**
      * Each action must queue a job the plugin declares, which needs jobs
-     * (docs/proposals/plugin-sockets-1.md).
+     * (docs/plans/plugin-sockets-1.md).
      *
      * @param  list<mixed>  $jobs
      *

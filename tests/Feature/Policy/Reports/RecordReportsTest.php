@@ -170,6 +170,27 @@ it('lets rows not seen for 30 days go, and the least recently seen past the cap'
     expect(DB::table('csp_reports')->orderBy('blocked')->pluck('blocked')->all())->toBe(['https://n4.example', 'https://n5.example', 'https://recent.example']);
 });
 
+it('keeps what readers keep meeting through a flood of made-up reports (issue 148)', function (): void {
+    // Told by two readers, before thousands of one-off reports.
+    ($this->spooled)([['script-src', 'https://real.example', '/', 'enforce', null, 600], ['script-src', 'https://real.example', '/', 'enforce', null, 590]]);
+    ($this->spooled)(array_map(fn (int $n): array => ['img-src', "https://made-up-{$n}.example", '/', 'report', null, 500 - $n], range(1, 40)));
+    ($this->run)(keep: 5);
+    ($this->run)(keep: 5);
+
+    $row = DB::table('csp_reports')->where('blocked', 'https://real.example')->first();
+
+    expect(DB::table('csp_reports')->count())->toBe(5)
+        ->and((int) $row?->count)->toBe(2);
+
+    // And the next minute's flood, with the row already in the table.
+    ($this->spooled)(array_map(fn (int $n): array => ['img-src', "https://again-{$n}.example", '/', 'report', null, 100 - $n], range(1, 40)));
+    ($this->run)(keep: 5);
+    ($this->run)(keep: 5);
+
+    expect(DB::table('csp_reports')->where('blocked', 'https://real.example')->exists())->toBeTrue()
+        ->and(DB::table('csp_reports')->count())->toBe(5);
+});
+
 it('refuses anyone but the operator, and writes nothing', function (): void {
     $this->seed(RoleSeeder::class);
     ($this->spooled)([['img-src', 'https://a.example', '/', 'report', null, 5]]);
