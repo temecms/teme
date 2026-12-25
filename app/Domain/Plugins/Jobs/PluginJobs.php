@@ -3,7 +3,7 @@
 /**
  * A plugin's Jobs door (I-3445): queues one of its declared jobs as a tracked
  * plugin-job, with a JSON-ready payload of at most 64 KB, after a delay or
- * once while one waits when asked (docs/proposals/plugin-sockets-1.md).
+ * once while one waits when asked (docs/plans/plugin-sockets-1.md).
  *
  * @package Teme
  * @since   1.0.0

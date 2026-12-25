@@ -2,7 +2,7 @@
 
 /**
  * One list a plugin declares for its settings page, read from its manifest's
- * `contributes.lists` (docs/proposals/plugin-sockets-1.md).
+ * `contributes.lists` (docs/plans/plugin-sockets-1.md).
  *
  * @package Teme
  * @since   1.0.0

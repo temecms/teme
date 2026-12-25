@@ -123,7 +123,7 @@ final class SettingsController extends Controller
             'words' => SettingsWords::for(SettingsPlacement::groupShownOn($page)),
             // A plugin's hosts from its settings (docs/plans/plugin-sockets-1.md, A2): null for every other group.
             'pluginHosts' => $this->pluginHosts($hosts, SettingsPlacement::groupShownOn($page)),
-            // A plugin's own actions and lists, drawn below its settings (docs/proposals/plugin-sockets-1.md).
+            // A plugin's own actions and lists, drawn below its settings (docs/plans/plugin-sockets-1.md).
             'pluginActions' => $actions->forGroup(SettingsPlacement::groupShownOn($page)),
             'pluginLists' => $lists->forGroup(SettingsPlacement::groupShownOn($page)),
             // A plugin's settings to and from a file (issue 966): where the file goes, and whether this page shows the two actions.

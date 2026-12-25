@@ -58,7 +58,7 @@ const applyTheme = (appearance: Appearance): void => {
 
     // Reading a computed style puts the new colors in place while the hold
     // lasts, so lifting it on the next frame starts no transition.
-    void window.getComputedStyle(root).color;
+    window.getComputedStyle(root).getPropertyValue('color');
     window.requestAnimationFrame(() =>
         root.classList.remove('scheme-switching'),
     );

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * A plugin job's unique key (docs/proposals/plugin-sockets-1.md): while a
+ * A plugin job's unique key (docs/plans/plugin-sockets-1.md): while a
  * run with the key waits, queuing the job again returns that run. The
  * partial index is the backstop behind the advisory lock PluginJobs takes.
  */

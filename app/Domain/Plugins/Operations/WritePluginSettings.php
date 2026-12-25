@@ -2,7 +2,7 @@
 
 /**
  * Saves a plugin's own settings for the person its work runs for
- * (docs/proposals/plugin-sockets-1.md): that person must manage plugins and
+ * (docs/plans/plugin-sockets-1.md): that person must manage plugins and
  * the plugin must be enabled. Only declared, non-secret, non-address values
  * are written, by the group's own rules and checks, recorded as through the
  * plugin. No elevation: the person isn't present.

@@ -208,7 +208,7 @@ final readonly class PluginDoors implements PluginServices
         // Its own values until the request or job ends, so it keeps none in a property (issue 946).
         $offered[RequestMemo::class] = new PluginRequestMemo($code);
 
-        // Its own settings group only, for the person its work runs for (docs/proposals/plugin-sockets-1.md).
+        // Its own settings group only, for the person its work runs for (docs/plans/plugin-sockets-1.md).
         $settings = $this->registry->find($name)?->manifest?->contributes()['settings'] ?? null;
 
         if (is_array($settings) && $settings !== []) {

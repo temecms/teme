@@ -164,7 +164,7 @@ final class EnablePlugin extends BaseOperation implements RequiresElevation
             throw ValidationException::withMessages(['plugin' => [__('The command :name already exists, and a plugin may not replace a command.', ['name' => $taken[0]])]]);
         }
 
-        // The administrator the operator names for its schedules must still manage plugins (docs/proposals/plugin-sockets-1.md).
+        // The administrator the operator names for its schedules must still manage plugins (docs/plans/plugin-sockets-1.md).
         if ($input->schedulesAs !== null && ! $this->schedules->mayManage($input->schedulesAs)) {
             throw ValidationException::withMessages(['plugin' => [__('No one who may manage plugins has that account.')]]);
         }

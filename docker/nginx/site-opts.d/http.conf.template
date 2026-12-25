@@ -1,4 +1,4 @@
-# serversideup/php 5.2.4's own site-opts.d/http.conf.template, with its
+# serversideup/php 5.2.9's own site-opts.d/http.conf.template, with its
 # "location /" replaced for Teme's static-file page cache:
 # copy it over the image's /etc/nginx/site-opts.d/http.conf.template,
 # which the image turns into http.conf when the container starts. Every

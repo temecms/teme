@@ -78,3 +78,13 @@ it('warns when a file of reports was set aside, whatever the mode', function (st
         ->and($messages($two))->toContain('2 files of policy reports could not be recorded and were set aside.')
         ->and(collect($one)->first(fn ($result): bool => str_starts_with($result->finding->message, 'A file of policy'))->finding->severity)->toBe(Severity::Warning);
 })->with(['off', 'report-only', 'enforce']);
+
+it('says when the table of reports is full (issue 148)', function (): void {
+    ($this->examine)('report-only', 0);
+    DB::table('csp_reports')->delete();
+    DB::statement("INSERT INTO csp_reports (directive, blocked, page, disposition, count, first_seen_at, last_seen_at) SELECT 'img-src', 'https://n' || n || '.example', '/', 'report', 1, now(), now() FROM generate_series(1, 1000) AS n");
+
+    $messages = array_map(fn ($result): string => $result->finding->message, app(Doctor::class)->examineOnly(['public-csp']));
+
+    expect($messages)->toContain('The table of policy reports is full, so reports seen once are let go to make room.');
+});

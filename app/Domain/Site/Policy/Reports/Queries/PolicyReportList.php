@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Site\Policy\Reports\Queries;
 
+use App\Domain\Site\Policy\Reports\Operations\Input\RecordPolicyReportsInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +37,17 @@ final readonly class PolicyReportList
             ->limit(max(1, min(1000, $limit)))
             ->get()
             ->all();
+    }
+
+    /**
+     * Whether the table holds all it may, so reports are being let go to
+     * make room.
+     *
+     * @since 3.3.8
+     */
+    public function full(): bool
+    {
+        return DB::table('csp_reports')->count() >= (new RecordPolicyReportsInput)->keep;
     }
 
     /**

@@ -2,7 +2,7 @@
 
 /**
  * The actions a plugin declares for its settings page
- * (docs/proposals/plugin-sockets-1.md): buttons that queue one of its jobs,
+ * (docs/plans/plugin-sockets-1.md): buttons that queue one of its jobs,
  * offered only while it is enabled and granted jobs.
  *
  * @package Teme

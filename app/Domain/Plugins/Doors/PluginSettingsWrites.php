@@ -3,7 +3,7 @@
 /**
  * A plugin's door to its own settings group: only for the person its work
  * runs for, never the operator, through WritePluginSettings
- * (docs/proposals/plugin-sockets-1.md).
+ * (docs/plans/plugin-sockets-1.md).
  *
  * @package Teme
  * @since   1.0.0

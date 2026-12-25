@@ -917,7 +917,7 @@ final class ContributionsValidator implements ContributionsCheck
 
     /**
      * Actions: buttons on the plugin's settings page that queue one of its
-     * declared jobs (docs/proposals/plugin-sockets-1.md). Contributions::add
+     * declared jobs (docs/plans/plugin-sockets-1.md). Contributions::add
      * checks that the job is declared.
      *
      * @param  array<array-key, mixed>  $actions
@@ -1112,7 +1112,7 @@ final class ContributionsValidator implements ContributionsCheck
 
     /**
      * Lists: small tables on the plugin's settings page, with cells of the
-     * column kinds (docs/proposals/plugin-sockets-1.md).
+     * column kinds (docs/plans/plugin-sockets-1.md).
      *
      * @param  array<array-key, mixed>  $lists
      *

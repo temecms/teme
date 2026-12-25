@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.3.8] — 2026-12-25
+
+Fixes only. Plugin kit 1.36.0.
+
+### Security
+
+- **PHP 8.4.29.** The image moves to serversideup/php v5.2.9, whose PHP carries fifteen security fixes. One applies to Teme's image as shipped: uploads broken off halfway left files that could fill the disk (#1401).
+- **A flood of made-up reports about the public site's security policy** can no longer push out the real ones, and Status says when their table is full (#148).
+- **The tools that build and check the admin** are updated past their known advisories. None of them is part of a site (#164).
+
+### Fixed
+
+- **The Coolify guide** says which files the recipe needs beside it, and how to give their places to a pasted file (#245).
+
 ## [3.3.7] — 2026-12-25
 
 Fixes only. Plugin kit 1.36.0.

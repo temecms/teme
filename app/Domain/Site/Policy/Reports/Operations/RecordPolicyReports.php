@@ -155,7 +155,7 @@ final class RecordPolicyReports extends BaseOperation
             $read++;
 
             if (count($seen) > 2 * $input->keep) {
-                $seen = array_slice($seen, -$input->keep, null, true);
+                $seen = self::mostTold($seen, $input->keep);
             }
         }
 
@@ -197,8 +197,27 @@ final class RecordPolicyReports extends BaseOperation
     }
 
     /**
-     * Lets rows not seen for this many days go, then the least recently
-     * seen rows past the cap.
+     * At most this many triples: those told more than once first, then the
+     * most recently seen. Made-up reports are each told once, so a flood of
+     * them pushes out its own, never what readers keep meeting (issue 148).
+     *
+     * @param  array<string, array{directive: string, blocked: string, path: string, count: int, first: int, last: int, disposition: string, sample: string|null}>  $seen
+     *
+     * @return array<string, array{directive: string, blocked: string, path: string, count: int, first: int, last: int, disposition: string, sample: string|null}>
+     */
+    private static function mostTold(array $seen, int $keep): array
+    {
+        $told = array_slice(array_filter($seen, fn (array $triple): bool => $triple['count'] > 1), -$keep, null, true);
+        $room = $keep - count($told);
+        $once = $room === 0 ? [] : array_slice(array_diff_key($seen, $told), -$room, null, true);
+
+        // Least to most recently seen still, so what is new goes on the end.
+        return array_intersect_key($seen, $told + $once);
+    }
+
+    /**
+     * Lets rows not seen for this many days go, then, past the cap, rows
+     * told once before any told more, the least recently seen first (issue 148).
      */
     private function evict(int $keep, int $days): void
     {
@@ -207,7 +226,7 @@ final class RecordPolicyReports extends BaseOperation
         $over = DB::table('csp_reports')->count() - $keep;
 
         if ($over > 0) {
-            DB::delete('DELETE FROM csp_reports WHERE id IN (SELECT id FROM csp_reports ORDER BY last_seen_at, id LIMIT ?)', [$over]);
+            DB::delete('DELETE FROM csp_reports WHERE id IN (SELECT id FROM csp_reports ORDER BY (count > 1), last_seen_at, id LIMIT ?)', [$over]);
         }
     }
 }
