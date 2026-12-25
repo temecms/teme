@@ -30,6 +30,17 @@ final class AccountStatus
     }
 
     /**
+     * Whether the account with this address has a two-factor secret, set up
+     * or half way; false when there is no such account.
+     *
+     * @since 3.3.9
+     */
+    public function hasTwoFactorSecret(string $email): bool
+    {
+        return User::query()->where('email', $email)->whereNotNull('two_factor_secret')->exists();
+    }
+
+    /**
      * I-115: true when the person's role requires two-factor sign-in and they
      * have not confirmed it.
      */
