@@ -9,13 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  ab:
-    name: ab ${{ matrix.dir }}
+  browser:
+    name: browser p3 ${{ matrix.shard }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        dir: [Admin, Import]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
@@ -34,34 +34,28 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/prepare
         with: { tools: 'true' }
-      - name: compare on one machine
+      - run: npx playwright install --with-deps chromium
+      - name: share
         env:
-          TEME_REQUIRE_VALKEY: '1'
-          TEME_REQUIRE_PGVECTOR: '1'
           TEME_POSTGRES_BINDIR: /usr/lib/postgresql/18/bin
-          PGPASSWORD: teme
         run: |
-          npm run build:themes > /dev/null
-          ini=/etc/php/8.4/cli/conf.d/99-lab.ini
-          sql() { psql -q -h 127.0.0.1 -p 5433 -U teme teme_test -c "$1"; }
-          run() { # label
-            s=$(date +%s.%N)
-            /usr/bin/time -f "%U user %S sys" -o /tmp/time vendor/bin/pest --parallel tests/Feature/${{ matrix.dir }} --log-junit /tmp/$1.xml > /tmp/out.txt 2>&1 || tail -40 /tmp/out.txt
-            e=$(date +%s.%N)
-            echo "LAB $1 wall=$(echo "$e - $s" | bc) $(cat /tmp/time | tr '\n' ' ') $(sed 's/\x1b\[[0-9;]*m//g' /tmp/out.txt | grep -E 'Tests:|Duration' | tr '\n' ' ')"
-          }
-          run warmup
-          run base1
-          printf 'opcache.enable_cli=1\nopcache.jit=disable\nopcache.jit_buffer_size=0\nopcache.memory_consumption=512\nopcache.interned_strings_buffer=64\nopcache.max_accelerated_files=60000\n' | sudo tee $ini > /dev/null
-          run opcache_nojit1
-          printf 'opcache.enable_cli=1\nopcache.jit=tracing\nopcache.jit_buffer_size=128M\nopcache.memory_consumption=512\nopcache.interned_strings_buffer=64\nopcache.max_accelerated_files=60000\n' | sudo tee $ini > /dev/null
-          run opcache_tracing
-          sudo rm $ini
-          sql 'alter system set fsync=off'; sql 'alter system set synchronous_commit=off'; sql 'alter system set full_page_writes=off'; sql 'select pg_reload_conf()'; sleep 1; sql 'show fsync'
-          run pgfast1
-          printf 'opcache.enable_cli=1\nopcache.jit=disable\nopcache.jit_buffer_size=0\nopcache.memory_consumption=512\nopcache.interned_strings_buffer=64\nopcache.max_accelerated_files=60000\n' | sudo tee $ini > /dev/null
-          run both1
-          sudo rm $ini
-          sql 'alter system reset all'; sql 'select pg_reload_conf()'; sleep 1
-          run base2
-          python3 -I .github/lab/ju.py /tmp/base2.xml 25
+          npm run build
+          npm run build:themes
+          php artisan teme:themes:link
+          php artisan storage:link
+          code=0
+          vendor/bin/pest --parallel --processes=3 --testsuite=Browser --shard=${{ matrix.shard }}/4 --log-junit /tmp/junit.xml || code=$?
+          python3 -I .github/lab/classes.py /tmp/junit.xml
+          exit $code
+  pint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/prepare
+      - run: time vendor/bin/pint --test --parallel
+      - name: a planted fault still fails
+        run: |
+          printf '<?php\n\nclass  Bad{ function x( ){return 1 ;} }\n' > app/LabBad.php
+          if vendor/bin/pint --test --parallel; then echo 'NOT CAUGHT'; exit 1; fi
+      - run: time vendor/bin/phpstan analyse --no-progress
