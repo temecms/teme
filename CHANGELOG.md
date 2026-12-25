@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [3.4.0] — 2026-12-25
+
+A picture in Media opens large. Plugin kit 1.36.0.
+
+### Changed
+
+- **Choosing a file in Media opens it over the library:** a picture large, with every detail it had before beside it, or under it on a phone. Move to the file before or after with the arrows or the ← and → keys. Esc or the cross goes back to the library, to the file you had open (#1378).
+- **A file's tile shows its title,** not its file name, which is in its details. The picker, where you choose a file, still shows file names (#1378).
+
 ## [3.3.9] — 2026-12-25
 
 Fixes only. Plugin kit 1.36.0.

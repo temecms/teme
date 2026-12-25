@@ -30,14 +30,12 @@ import {
     useMediaUploads,
 } from '@/components/media/use-media-uploads';
 import type { UploadedBatch } from '@/components/media/use-media-uploads';
-import { useWide } from '@/components/media/use-wide';
-import { MediaDetailPanel } from '@/components/media-drawer';
+import { MediaViewer } from '@/components/media-drawer';
 import { DetailPage } from '@/components/patterns/detail-page';
 import { PluginSpots } from '@/components/plugins/plugin-spots';
 import type { ListPartProps } from '@/components/plugins/spot-props';
 import { Button } from '@/components/ui/button';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { TextButton } from '@/components/ui/text-button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __, __n } from '@/lib/i18n';
@@ -108,7 +106,6 @@ export default function MediaIndex(page: MediaIndexPage) {
     const [tileSize, setTileSize] = useState<TileSizeKey>(() =>
         typeof window === 'undefined' ? 'm' : storedTileSize(),
     );
-    const wide = useWide();
     const input = useRef<HTMLInputElement>(null);
     const filters = page.filters;
     const tab = filters.tab === 'trash' ? 'trash' : 'all';
@@ -284,25 +281,6 @@ export default function MediaIndex(page: MediaIndexPage) {
             ? null
             : () => setSelected(next.id);
     };
-
-    const details =
-        selected === null ? null : (
-            <MediaDetailPanel
-                key={selected}
-                id={selected}
-                position={{
-                    current: index + 1,
-                    total: rows.length,
-                }}
-                onPrevious={step(-1)}
-                onNext={step(1)}
-                onClose={close}
-                onChanged={reload}
-                zone={page.siteTimezone}
-                uploadedForHref={uploadedForHref}
-                inSheet={!wide}
-            />
-        );
 
     // The list view's columns, on the sweep's shared table (I-200: plugins add theirs in phase 5).
     const columns: Column<MediaRow>[] = [
@@ -497,7 +475,6 @@ export default function MediaIndex(page: MediaIndexPage) {
                               liveCount,
                           )
                 }
-                panelLabel={__('File details')}
                 actions={
                     <>
                         {tab === 'trash' ? (
@@ -570,9 +547,10 @@ export default function MediaIndex(page: MediaIndexPage) {
                         />
                     </div>
                 }
-                panel={wide ? details : null}
+                panel={null}
+                panelLabel={__('File details')}
             >
-                <div className="grid gap-4">
+                <div className="mt-4 grid gap-4">
                     <PluginSpots<ListPartProps>
                         at="list"
                         position="top"
@@ -629,7 +607,6 @@ export default function MediaIndex(page: MediaIndexPage) {
                                 (action === 'click' || action === 'enter') &&
                                 setSelected(id)
                             }
-                            onEscape={selected === null ? undefined : close}
                         />
                     ) : (
                         <DataTable
@@ -668,30 +645,19 @@ export default function MediaIndex(page: MediaIndexPage) {
                     />
                 </div>
 
-                {/* Below 1024px the details are a sheet (docs/architecture/design-system.md, section 4.20). */}
-                <Sheet
-                    open={!wide && selected !== null}
-                    onOpenChange={(open) => !open && close()}
-                >
-                    <SheetContent
-                        side="right"
-                        aria-describedby={undefined}
-                        className="gap-0 p-0"
-                        onOpenAutoFocus={(event) => {
-                            // The sheet itself, not its first button: Next's tooltip would open by itself.
-                            event.preventDefault();
-                            (
-                                event.currentTarget as HTMLElement | null
-                            )?.focus();
-                        }}
-                        onCloseAutoFocus={(event) => event.preventDefault()}
-                    >
-                        <SheetTitle className="sr-only">
-                            {__('File details')}
-                        </SheetTitle>
-                        {!wide && details}
-                    </SheetContent>
-                </Sheet>
+                {selected !== null && (
+                    <MediaViewer
+                        id={selected}
+                        title={rows[index]?.title ?? ''}
+                        position={{ current: index + 1, total: rows.length }}
+                        onPrevious={step(-1)}
+                        onNext={step(1)}
+                        onClose={close}
+                        onChanged={reload}
+                        zone={page.siteTimezone}
+                        uploadedForHref={uploadedForHref}
+                    />
+                )}
                 <PageDrop onFiles={uploads.add} />
             </DetailPage>
         </>

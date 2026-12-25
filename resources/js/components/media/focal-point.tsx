@@ -27,6 +27,7 @@ export function FocalPoint({
     name,
     value,
     disabled = false,
+    size,
     onChange,
     onLeave,
 }: {
@@ -36,6 +37,8 @@ export function FocalPoint({
     /** Across and down, in percent. */
     value: [number, number];
     disabled?: boolean;
+    /** Its width and height in pixels: drawn whole and as large as its place holds, up to --stage-h tall, never past its own size, its room held before it loads. */
+    size?: [number, number];
     onChange: (value: [number, number]) => void;
     /** Focus left the picture: whatever moved is saved. */
     onLeave: () => void;
@@ -85,7 +88,14 @@ export function FocalPoint({
                 className={cn(
                     'focus-visible:outline-ring relative rounded-md outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2',
                     !disabled && 'cursor-crosshair',
+                    size && 'mx-auto',
                 )}
+                style={
+                    size && {
+                        aspectRatio: `${size[0]} / ${size[1]}`,
+                        width: `min(100%, ${size[0]}px, calc(var(--stage-h) * ${size[0] / size[1]}))`,
+                    }
+                }
                 onClick={place}
                 onKeyDown={move}
                 onBlur={onLeave}
@@ -94,7 +104,10 @@ export function FocalPoint({
                     src={src}
                     alt=""
                     draggable={false}
-                    className="outline-img-outline block w-full rounded-md outline-1 -outline-offset-1"
+                    className={cn(
+                        'outline-img-outline block rounded-md outline-1 -outline-offset-1',
+                        size ? 'size-full' : 'w-full',
+                    )}
                 />
                 {THIRDS.map((at) => (
                     <span

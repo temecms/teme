@@ -313,21 +313,37 @@ it('reaches the end of a settings import’s preview and Apply in a short window
     expect($reached)->toBeTrue();
 });
 
-it('reaches the end of a file’s details in a short, narrow window (issue 1226)', function (): void {
+it('reaches the end of an open file’s details in a short window, narrow or wide (issue 1226)', function (int $width): void {
     Storage::fake('media');
     Storage::fake('media-originals');
     mediaUpload($this->editor, mediaJpeg(1200, 800), 'harbour.jpg');
-    $page = cmNavigate(cmSignIn($this->editor)->resize(800, 420), '/admin/media');
-    shellSettled($page->click('[role="option"]:has-text("harbour")'), '[data-slot="sheet-content"]');
-    cmWaitUntil($page, "document.querySelector('[data-slot=\"sheet-content\"] [data-test=\"media-trash\"]')?.disabled === false");
+    $page = cmNavigate(cmSignIn($this->editor)->resize($width, 420), '/admin/media');
+    shellSettled($page->click('[role="option"]:has-text("harbour")'), '[data-test="media-detail"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-detail\"] [data-test=\"media-trash\"]')?.disabled === false");
 
+    // Narrow, the whole scrolls, picture and details; wide, the details scroll beside the picture.
     $page->assertScript(<<<'JS'
         (() => {
-            const area = document.querySelector('[data-slot="sheet-content"] [data-slot="scroll-area"]');
-            area.scrollTop = area.scrollHeight;
-            const box = document.querySelector('[data-slot="sheet-content"] [data-test="media-trash"]').getBoundingClientRect();
+            const file = document.querySelector('[data-test="media-detail"]');
+            const area = [...file.querySelectorAll('[data-slot="scroll-area"]')].find((element) => element.scrollHeight > element.clientHeight + 1);
 
-            return area.scrollHeight > area.clientHeight && box.top >= 0 && box.bottom <= window.innerHeight;
+            if (area === undefined) {
+                return 'nothing scrolls';
+            }
+
+            const bottom = Math.min(window.innerHeight, file.getBoundingClientRect().bottom);
+            const inView = (element) => {
+                const box = element.getBoundingClientRect();
+
+                return box.top >= area.getBoundingClientRect().top && box.bottom <= bottom;
+            };
+
+            file.querySelector('[data-test="media-trash"]').scrollIntoView({ block: 'nearest' });
+            const trash = inView(file.querySelector('[data-test="media-trash"]'));
+            area.scrollTop = area.scrollHeight;
+
+            // Replace is the last control.
+            return trash && inView(file.querySelector('label:has(input[type="file"])')) ? 'reached' : 'cut off';
         })()
-        JS, true);
-});
+        JS, 'reached');
+})->with(['narrow' => 800, 'wide' => 1280]);

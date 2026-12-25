@@ -202,8 +202,11 @@ export function MediaTile({
                     </span>
                 )}
             </span>
-            <span className="text-small truncate font-medium">
-                {row.filename || row.title}
+            <span
+                className="text-small truncate font-medium"
+                title={tick ? undefined : row.filename}
+            >
+                {tick ? row.filename || row.title : row.title || row.filename}
             </span>
             <span className="text-caption text-ink-3 flex flex-wrap items-center gap-x-2">
                 <span>
@@ -235,15 +238,13 @@ type Props = {
     size?: TileSize;
     /** Ticked tiles, in the picker. */
     selectedIds?: string[];
-    /** The tile open in the library's detail panel. */
+    /** The file open over the library. */
     openId?: string | null;
     /** The picker draws ticks; the library does not. */
     picker?: boolean;
     /** Several may be ticked (the picker's gallery). */
     multiselectable?: boolean;
     onAction: (id: string, action: TileAction) => void;
-    /** Esc in the grid: the library closes its panel. */
-    onEscape?: () => void;
     /** Hears the tile that has focus. */
     onFocusTile?: (id: string) => void;
 };
@@ -261,7 +262,6 @@ export function MediaGrid({
     picker = false,
     multiselectable = false,
     onAction,
-    onEscape,
     onFocusTile,
 }: Props) {
     const list = useRef<HTMLUListElement>(null);
@@ -316,8 +316,6 @@ export function MediaGrid({
         } else if (event.key === 'Enter') {
             event.preventDefault();
             onAction(id, 'enter');
-        } else if (event.key === 'Escape' && onEscape !== undefined) {
-            onEscape();
         }
     };
 

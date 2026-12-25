@@ -69,7 +69,6 @@ final readonly class RegionScreens
             ->keyBy('slug');
 
         $regions = [];
-        $words = $theme === null ? null : ManifestText::in($theme->path);
         $locale = app()->getLocale();
         // Each declared row's blocks, counted in one query.
         $used = DB::table('content_revisions')
@@ -80,12 +79,13 @@ final readonly class RegionScreens
         foreach ($declared as $key => $region) {
             $row = $rows->pull(RegionDeclarations::slug($theme->code, $key));
             $names = RegionDeclarations::names($region['cards'], $theme->code);
+            $words = ManifestText::in($theme->path);
 
             $regions[] = [
                 'key' => $key,
                 // In the person's language where the theme has the words (issue 803).
-                'label' => $words?->text($region['label'], $locale) ?? $region['label'],
-                'group' => $region['group'] === null ? null : ($words?->text($region['group'], $locale) ?? $region['group']),
+                'label' => $words->text($region['label'], $locale),
+                'group' => $region['group'] === null ? null : $words->text($region['group'], $locale),
                 // Whether it takes every card rather than the ones it names.
                 'every' => $region['cards'] === RegionDeclarations::EVERY,
                 'cards' => $names,
