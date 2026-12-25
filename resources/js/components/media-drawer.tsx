@@ -596,7 +596,8 @@ function DetailBody({
                     )
                 )}
             </div>
-            <ScrollArea className="order-3 grid content-start gap-4 px-5 pt-3 pb-5 lg:order-none lg:col-start-2 lg:row-start-2">
+            {/* Its own scroll only beside the picture; under it, the picture and the details scroll as one. */}
+            <ScrollArea className="order-3 grid content-start gap-4 px-5 pt-3 pb-5 max-lg:min-h-fit max-lg:overflow-visible lg:order-none lg:col-start-2 lg:row-start-2">
                 {item.trashed && (
                     <Notice
                         tone="warn"

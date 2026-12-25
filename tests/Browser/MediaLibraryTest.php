@@ -179,7 +179,9 @@ it('puts the details under the picture on a phone, filling the screen, and besid
     $edges = cmAnswer($page, "() => { const box = document.querySelector('[data-test=\"media-detail\"]').getBoundingClientRect(); return [box.left, box.top, innerWidth - box.right, innerHeight - box.bottom]; }", 'edges');
     expect($edges[0])->toEqual(0)->and($edges[1])->toEqual(0)->and($edges[2])->toBeLessThanOrEqual(15)->and($edges[3])->toEqual(0);
     $page->assertScript($box('[data-test="media-focal-point"]').'.bottom <= '.$box('[data-test="media-detail-next"]').'.top')
-        ->assertScript('document.documentElement.scrollWidth <= innerWidth');
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth')
+        // One scroll for the picture and its details, not one inside the other.
+        ->assertScript("[...document.querySelectorAll('[data-test=\"media-detail\"] [data-slot=\"scroll-area\"]')].filter((area) => area.scrollHeight > area.clientHeight + 1 && getComputedStyle(area).overflowY !== 'visible').length", 1);
 
     $page->resize(1280, 900);
     cmWaitUntil($page, $box('[data-test="media-focal-point"]').'.right <= '.$box('[data-test="media-detail-next"]').'.left');
