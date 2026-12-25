@@ -544,16 +544,19 @@ function ActionBar({
                                       __('a removed account'),
                               })}
                     </p>
-                    <Link
-                        href={
-                            compare(session.id, {
-                                query: { to: pending.revisionId },
-                            }).url
-                        }
-                        className="text-accent-ink underline-offset-2 hover:underline"
-                    >
-                        {__('Compare with the published version')}
-                    </Link>
+                    {/* Never published, there is nothing to compare with (issue 47). */}
+                    {(live || session.publishedAt !== null) && (
+                        <Link
+                            href={
+                                compare(session.id, {
+                                    query: { to: pending.revisionId },
+                                }).url
+                            }
+                            className="text-accent-ink underline-offset-2 hover:underline"
+                        >
+                            {__('Compare with the published version')}
+                        </Link>
+                    )}
                 </div>
             )}
 

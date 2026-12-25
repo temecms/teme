@@ -27,6 +27,7 @@ use App\Domain\Contents\Exceptions\StaleRevisionException;
 use App\Domain\Contents\ItemTerms;
 use App\Domain\Contents\LinkProjection;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Models\ContentAutosave;
 use App\Domain\Contents\Models\ContentRevision;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\SaveWarnings;
@@ -157,7 +158,15 @@ final class SaveDraft extends BaseOperation implements RequiresElevation
             );
         }
 
-        $fields = app(FieldValidator::class)->validate($content->type, $input->fields, (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('fields'));
+        $current = (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('fields');
+
+        // A checkpoint gathers in an autosave, which may alone hold a removed field's value (issue 56).
+        if ($input->kind === 'checkpoint') {
+            $autosave = ContentAutosave::query()->where('content_id', $content->id)->where('user_id', (int) $input->actorId())->where('based_on_revision_id', $content->working_revision_id)->first();
+            $current = app(FieldValidator::class)->withAutosaved($content->type, $current, (array) ($autosave->fields ?? []));
+        }
+
+        $fields = app(FieldValidator::class)->validate($content->type, $input->fields, $current);
         $termsBefore = (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('terms');
         $from = $content->working_revision_id === null ? null : (string) $content->working_revision_id;
         $title = trim($input->title);

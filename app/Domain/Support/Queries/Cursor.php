@@ -45,12 +45,34 @@ final class Cursor
         }
 
         foreach ($values as $value) {
-            if (! is_scalar($value) && $value !== null) {
+            // PostgreSQL holds no NUL, so no row gave a value with one.
+            if ((! is_scalar($value) && $value !== null) || (is_string($value) && str_contains($value, "\0"))) {
                 return null;
             }
         }
 
         /** @var list<scalar|null> $values */
+        return $values;
+    }
+
+    /**
+     * The values in a cursor whose first is a moment as PostgreSQL writes
+     * one, or null if there is none or it holds anything else, which the
+     * database would refuse with an error (issue 63).
+     *
+     * @return list<scalar|null>|null
+     *
+     * @since next
+     */
+    public static function moment(?string $cursor, int $expected): ?array
+    {
+        $values = self::decode($cursor, $expected);
+        $at = $values[0] ?? null;
+
+        if (! is_string($at) || preg_match('/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,6})?([+-](0\d|1[0-4])(:[0-5]\d)?)?$/D', $at, $part) !== 1 || ! checkdate((int) $part[2], (int) $part[3], (int) $part[1])) {
+            return null;
+        }
+
         return $values;
     }
 }

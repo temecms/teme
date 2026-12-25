@@ -46,8 +46,10 @@ final class TermList
      */
     public function page(string $taxonomy, ?string $after, ?string $search, ?string $before = null, int $page = 1): array
     {
-        $backwards = $before !== null && $before !== '';
-        $cursor = Cursor::decode($backwards ? $before : $after, 2);
+        // A before that does not decode (a hand-edited link) is no before: page one.
+        $newerThan = Cursor::decode($before, 2);
+        $backwards = $newerThan !== null;
+        $cursor = $newerThan ?? Cursor::decode($after, 2);
         $direction = $backwards ? 'desc' : 'asc';
 
         $query = DB::table('terms')
@@ -132,14 +134,13 @@ final class TermList
 
         $sizes = array_map(count(...), $branches);
         $windows = self::windows($sizes);
-        $backwards = $before !== null && $before !== '';
-        $cursor = $backwards ? $at($before) : $at($after);
+        $newerThan = $at($before);
+        $olderThan = $newerThan === null ? $at($after) : null;
 
-        if ($cursor === null && ($backwards || $after === null || $after === '') && isset($windows[$page - 1])) {
-            [$from, $to] = $windows[$page - 1];
-        } else {
-            [$from, $to] = self::window($sizes, $backwards ? null : $at($after), $backwards ? $at($before) : null);
-        }
+        // A cursor naming no branch here (a hand-edited link, or a term since deleted) is none: the numbered page.
+        [$from, $to] = $newerThan === null && $olderThan === null && isset($windows[$page - 1])
+            ? $windows[$page - 1]
+            : self::window($sizes, $olderThan, $newerThan);
 
         $number = array_search([$from, $to], $windows, true);
         $rows = array_merge(...array_slice($branches, $from, $to - $from + 1));

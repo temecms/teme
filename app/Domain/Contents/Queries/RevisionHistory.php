@@ -48,7 +48,7 @@ final class RevisionHistory
             ->selectRaw('word_count - lag(word_count) OVER (ORDER BY created_at, id) AS word_delta');
 
         $query = DB::query()->fromSub($revisions, 'r');
-        $after = Cursor::decode($cursor, 2);
+        $after = Cursor::moment($cursor, 2);
 
         if ($after !== null) {
             $query->whereRaw('(r.created_at, r.id) < (?::timestamptz, ?)', [$after[0], $after[1]]);

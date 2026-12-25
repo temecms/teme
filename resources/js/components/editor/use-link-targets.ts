@@ -16,7 +16,20 @@ export type LinkTarget = {
  * search the same way.
  */
 export function useLinkTargets(query: string, enabled: boolean): LinkTarget[] {
+    return useLinkSearch(query, enabled).targets;
+}
+
+/**
+ * As useLinkTargets(), and whether the answer for the words now typed is
+ * still on its way, so a box never says nothing matches before it knows
+ * (issue 48).
+ */
+export function useLinkSearch(
+    query: string,
+    enabled: boolean,
+): { targets: LinkTarget[]; pending: boolean } {
     const [targets, setTargets] = useState<LinkTarget[]>([]);
+    const [answered, setAnswered] = useState<string | null>(null);
     const { submit } = useHttp();
 
     useEffect(() => {
@@ -24,14 +37,24 @@ export function useLinkTargets(query: string, enabled: boolean): LinkTarget[] {
             return;
         }
 
+        let current = true;
         const timer = window.setTimeout(() => {
             void submit(LinkTargetsController({ query: { q: query } })).then(
-                (found) => setTargets(found as LinkTarget[]),
+                (found) => {
+                    // An answer to words typed over since is no answer.
+                    if (current) {
+                        setTargets(found as LinkTarget[]);
+                        setAnswered(query);
+                    }
+                },
             );
         }, 200);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            current = false;
+            window.clearTimeout(timer);
+        };
     }, [enabled, query, submit]);
 
-    return targets;
+    return { targets, pending: enabled && answered !== query };
 }

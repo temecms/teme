@@ -38,8 +38,10 @@ final class MediaPicker
     public function page(MediaLibraryRequest $request, array $kinds): array
     {
         $direction = $request->direction === 'asc' ? 'asc' : 'desc';
-        $backwards = $request->before !== null && $request->before !== '';
-        $cursor = Cursor::decode($backwards ? $request->before : $request->after, 2);
+        // A before that does not decode (a hand-edited link) is no before: page one.
+        $before = Cursor::moment($request->before, 2);
+        $backwards = $before !== null;
+        $cursor = $before ?? Cursor::moment($request->after, 2);
         $scan = $backwards ? ($direction === 'asc' ? 'desc' : 'asc') : $direction;
 
         $query = DB::table('media')

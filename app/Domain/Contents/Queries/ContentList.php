@@ -111,9 +111,14 @@ final class ContentList
         $direction = in_array($request->direction, ['asc', 'desc'], true) ? $request->direction : $defaultDirection;
 
         // A before that does not decode (a hand-edited link) is no before: page one.
-        $before = $byViews ? null : Cursor::decode($request->before, 2);
+        $read = fn (?string $value): ?array => match (true) {
+            $byViews => null,
+            in_array($sort, ['title', 'author'], true) => Cursor::decode($value, 2),
+            default => Cursor::moment($value, 2),
+        };
+        $before = $read($request->before);
         $backwards = $before !== null;
-        $cursor = $before ?? ($byViews ? null : Cursor::decode($request->after, 2));
+        $cursor = $before ?? $read($request->after);
         $scanDirection = $backwards ? ($direction === 'asc' ? 'desc' : 'asc') : $direction;
 
         // Read before the rows, on every page whatever it holds, so a deep page

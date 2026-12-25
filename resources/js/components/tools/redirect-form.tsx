@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { Form } from '@/components/form';
 import { useState } from 'react';
 import RedirectController from '@/actions/App/Http/Admin/Tools/RedirectController';
-import { useLinkTargets } from '@/components/editor/use-link-targets';
+import { useLinkSearch } from '@/components/editor/use-link-targets';
 import InputError from '@/components/input-error';
 import { MediaModal } from '@/components/media/media-modal';
 import { Button } from '@/components/ui/button';
@@ -91,7 +91,8 @@ function Fields({
     );
     const [query, setQuery] = useState('');
     const [choosing, setChoosing] = useState(false);
-    const found = useLinkTargets(query, query.trim() !== '').slice(0, 8);
+    const search = useLinkSearch(query, query.trim() !== '');
+    const found = search.targets.slice(0, 8);
     const singular = (type: string) =>
         contentTypes.find((known) => known.key === type)?.singular ?? type;
     const typed =
@@ -254,7 +255,7 @@ function Fields({
                                                     </li>
                                                 ))}
                                             </ul>
-                                        ) : (
+                                        ) : search.pending ? null : (
                                             <p className="text-ink-2 text-small">
                                                 {__(
                                                     'Nothing matches “:query”.',
