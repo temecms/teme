@@ -12,20 +12,17 @@ type SettingsCard = {
     icon: string;
     line: string;
     heading: string;
-    /** The plugin's name, for a page a plugin added. */
-    plugin: string | null;
 };
 
 /**
  * The Settings hub: a card for each Settings page the person may open,
- * under "The site", "Writing and discussion" and "People and services",
- * then plugins' pages under "From plugins", each naming its plugin.
+ * under "The site", "Writing and discussion" and "People and services". A
+ * plugin's settings are on the plugin's own page (issue 1758).
  */
 export default function SettingsIndex({ cards }: { cards: SettingsCard[] }) {
     setLayoutProps({ breadcrumbs: [{ title: __('Settings'), href: index() }] });
 
     const headings = [...new Set(cards.map((card) => card.heading))];
-    const plugins = __('From plugins');
 
     return (
         <>
@@ -38,10 +35,6 @@ export default function SettingsIndex({ cards }: { cards: SettingsCard[] }) {
                 )}
                 sections={headings.map((heading) => ({
                     heading,
-                    hint:
-                        heading === plugins
-                            ? __('Each names its plugin.')
-                            : undefined,
                     cards: cards
                         .filter((card) => card.heading === heading)
                         .map((card) => (
@@ -49,17 +42,8 @@ export default function SettingsIndex({ cards }: { cards: SettingsCard[] }) {
                                 key={card.key}
                                 href={card.href}
                                 icon={navIcon(card.icon)}
-                                title={
-                                    card.plugin !== null
-                                        ? card.line !== ''
-                                            ? card.line
-                                            : card.label
-                                        : card.label
-                                }
-                                description={
-                                    card.plugin !== null ? null : card.line
-                                }
-                                plugin={card.plugin ?? undefined}
+                                title={card.label}
+                                description={card.line}
                                 testId={`settings-card-${card.key}`}
                             />
                         )),

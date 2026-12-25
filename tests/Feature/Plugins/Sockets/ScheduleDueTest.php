@@ -105,7 +105,7 @@ it('lists a plugin whose schedules can’t run with the reason', function (): vo
     $this->artisan('teme:plugins:schedules')
         ->expectsTable(
             ['Plugin', 'Code', 'Job', 'Every', 'Last queued', 'Next due', 'Why it can’t run'],
-            [['tests/jobs', 'jobs', 'write-line', 'hour', 'never', '', 'Its schedules don’t run: it was enabled from the command line without naming an administrator. Disable it and enable it again from Site › Plugins, or with --as.']],
+            [['tests/jobs', 'jobs', 'write-line', 'hour', 'never', '', 'Its schedules don’t run: it was enabled from the command line without naming an administrator. Disable it and enable it again from Manage › Plugins, or with --as.']],
         )
         ->assertSuccessful();
 

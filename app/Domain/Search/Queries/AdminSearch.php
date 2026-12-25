@@ -246,7 +246,7 @@ final readonly class AdminSearch
         return array_map(fn (array $setting): array => [
             'id' => $setting['key'],
             'title' => $setting['label'],
-            'subtitle' => 'Settings › '.$setting['screen'],
+            'subtitle' => (str_starts_with($setting['key'], 'plugin.') ? 'Plugins › ' : 'Settings › ').$setting['screen'],
             'url' => $setting['href'],
             'kind' => 'setting',
         ], $this->findSettings->run($term, $actor, $limit)['settings']);

@@ -246,7 +246,7 @@ function Directory({
 }
 
 /**
- * Site › Plugins › Add a plugin (issue 1374): the directory first, a ZIP and
+ * Manage › Plugins › Add a plugin (issue 1374): the directory first, a ZIP and
  * an address on GitHub right beside each other, the rest under Advanced. An
  * install ends with turning the plugin on.
  */
@@ -256,12 +256,12 @@ export default function AddPlugin({
     aiSite,
     extensions,
 }: PluginsPage & { extensions: ExtensionsData }) {
-    const siteCrumb = useSectionCrumb('site');
+    const manageCrumb = useSectionCrumb('manage');
     const title = __('Add a plugin');
 
     setLayoutProps({
         breadcrumbs: [
-            siteCrumb,
+            manageCrumb,
             { title: __('Plugins'), href: pluginsIndex() },
             { title, href: addPlugin() },
         ],

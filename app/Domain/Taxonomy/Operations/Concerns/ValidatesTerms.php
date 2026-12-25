@@ -98,7 +98,7 @@ trait ValidatesTerms
     }
 
     /**
-     * Holds what Site › Types holds while it counts a taxonomy's terms, then
+     * Holds what Structure › Types holds while it counts a taxonomy's terms, then
      * asks again that the taxonomy exists and nests a term with a parent, so
      * no term is saved in one deleted or changed meanwhile (issue 173).
      *

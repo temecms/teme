@@ -98,7 +98,7 @@ You build a plugin or theme in its own folder or repository, and test it against
 
    A plugin with schedules is enabled from the console only with the administrator its scheduled work runs as: add `--as=admin@example.com`; see [Jobs and schedules](../plugins/jobs.md#schedules).
 
-   Check your theme with `php artisan teme:theme:check your-theme-code`, then choose it under Site › Themes.
+   Check your theme with `php artisan teme:theme:check your-theme-code`, then choose it under Structure › Themes.
 
 ## Your plugin through Composer
 

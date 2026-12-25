@@ -95,7 +95,7 @@ final class ChangeBrandColour extends BaseOperation
 
     /**
      * The colour against the light background of the live theme, then of
-     * the theme being previewed on Site › Themes, if another; a theme that
+     * the theme being previewed on Structure › Themes, if another; a theme that
      * can't be used gives way to core's own background (Contrast::bases()).
      */
     private function checkContrast(string $colour, SettingsGroupRecord $record): void

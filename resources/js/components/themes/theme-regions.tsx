@@ -5,7 +5,7 @@ import { index as regionsIndex } from '@/routes/regions';
 import type { RegionsIndexPage } from '@/types';
 
 /**
- * A theme's regions on Site › Themes as chips and a link to Content ›
+ * A theme's regions on Structure › Themes as chips and a link to Content ›
  * Regions (issue 714): nothing is edited here, and the long list lives on
  * Regions itself.
  */
@@ -87,7 +87,7 @@ export function ThemeRegions({
                     data-test={`${idPrefix}-unplaced`}
                 >
                     {__(
-                        'Content kept from other themes stays in Content › Regions.',
+                        'Content kept from other themes stays in Structure › Regions.',
                     )}
                 </p>
             )}

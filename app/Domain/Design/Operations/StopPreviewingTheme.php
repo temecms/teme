@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Stops previewing a theme on Site › Themes: the design draft's switch to it
+ * Stops previewing a theme on Structure › Themes: the design draft's switch to it
  * goes, and with it the unpublished changes to that theme's own settings and
  * menu places. Every other waiting change stays, and nothing live changes.
  *

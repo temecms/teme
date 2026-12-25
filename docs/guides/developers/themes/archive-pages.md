@@ -12,7 +12,7 @@ A listing template (`archive`, `taxonomy`, `author`, `date`, `search`) gets one 
 
 ## A type's archive page
 
-A public type with an archive page of its own has an editable heading and opening text, under **Site › Types**, on that type's page, in the section *Archive page*. They are stored on the type, and changing them purges that archive's pages only.
+A public type with an archive page of its own has an editable heading and opening text, under **Structure › Types**, on that type's page, in the section *Archive page*. They are stored on the type, and changing them purges that archive's pages only.
 
 - `$page->heading` is the heading: what the editor wrote, or the type's plural name when they left it empty. `$page->subject->title` holds the same words, so a template that prints the subject's title needs no change.
 - `$page->introHtml` is the opening text, already drawn, or `null` when there is none. It is drawn by the body's own renderer and is safe to print unescaped.
@@ -29,7 +29,7 @@ Print the intro where the page opens, unescaped, since it is already drawn:
 @if ($page->introHtml)<div class="archive-intro">{!! $page->introHtml !!}</div>@endif
 ```
 
-Only types the site made in Site › Types have these. A type a plugin or the code declares has no heading or intro of its own, and keeps its plural name.
+Only types the site made in Structure › Types have these. A type a plugin or the code declares has no heading or intro of its own, and keeps its plural name.
 
 ## An author's public profile
 

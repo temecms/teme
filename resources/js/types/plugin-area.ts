@@ -198,10 +198,8 @@ export type PluginAreaPageProps = {
     area: {
         label: string;
         description: string;
-        /** Its pages as a row of tabs, or as a list at the side (issue 1186). */
+        /** Its pages as a row of tabs, or as a list at the side (issue 1186); `menu` is drawn as the list (issue 1758). */
         navigation: 'tabs' | 'sidebar' | 'menu';
-        /** The menu section its entry is in. */
-        section: string;
     };
     tabs: {
         id: string;
@@ -216,8 +214,6 @@ export type PluginAreaPageProps = {
     current: { id: string; label: string };
     blocks: AreaBlock[];
     asks: Record<string, AreaTableAsk>;
-    /** The top bar's parent: Tools for an area placed there, else none. */
-    parent: { title: string; href: string } | null;
     /** Statistics period when the page has figures or charts. */
     period?: AreaPeriodProps | null;
     /** Deferred tab counts by page id. */
@@ -306,7 +302,6 @@ export type PluginRecordPageProps = {
     back: string;
     /** The area, its pages and their counts, for the crumbs and the list at the side. */
     area: PluginAreaPageProps['area'];
-    parent: PluginAreaPageProps['parent'];
     tabs: PluginAreaPageProps['tabs'];
     counts?: Record<string, number> | null;
     /** A report: opened to read, with no Save (issue 1187). */

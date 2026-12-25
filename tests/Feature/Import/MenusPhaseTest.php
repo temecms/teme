@@ -103,7 +103,7 @@ it('brings a published navigation post across as a menu of its own, and leaves a
             ['kind' => 'home', 'target_id' => null, 'url' => null, 'label' => null, 'opens_new_tab' => false, 'children' => []],
         ])
         ->and(MenuImports::messages($this->source, 'navigation:90'))->toBe([
-            ['menu.not-placed', 'A block theme showed it from its templates, which Teme doesn’t read, so it isn’t shown anywhere yet: choose its place under Content › Navigation.'],
+            ['menu.not-placed', 'A block theme showed it from its templates, which Teme doesn’t read, so it isn’t shown anywhere yet: choose its place under Structure › Navigation.'],
         ])
         ->and(MenuImports::entry($this->source, 'navigation:91')->outcome)->toBe(ImportOutcome::Skipped)
         ->and(MenuImports::messages($this->source, 'navigation:91'))->toBe([

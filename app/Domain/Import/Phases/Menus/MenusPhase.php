@@ -133,7 +133,7 @@ final readonly class MenusPhase implements ListPhase
         }
 
         if ($block) {
-            $result = $result->withWarning(new ImportMessage('menu.not-placed', 'A block theme showed it from its templates, which Teme doesn’t read, so it isn’t shown anywhere yet: choose its place under Content › Navigation.'));
+            $result = $result->withWarning(new ImportMessage('menu.not-placed', 'A block theme showed it from its templates, which Teme doesn’t read, so it isn’t shown anywhere yet: choose its place under Structure › Navigation.'));
         }
 
         return $result->withFacts(['fingerprint' => $saved['fingerprint']]);

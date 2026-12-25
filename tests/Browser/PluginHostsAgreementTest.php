@@ -52,7 +52,7 @@ beforeEach(function (): void {
 afterEach(fn () => PluginFixtures::forget());
 
 it('asks before a plugin reaches a host typed into its settings, refuses a save without the box, and keeps the host after the password', function (int $width): void {
-    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/settings/plugin.hub');
+    $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/plugin/hub/settings');
     cmWaitUntil($page, 'document.querySelector("#field-more_hubs") !== null');
     $page->assertScript('document.querySelector(\'[data-test="hosts-agreement"]\') === null', true);
 
@@ -81,7 +81,7 @@ it('asks before a plugin reaches a host typed into its settings, refuses a save 
 it('passes axe with the agreement showing, in the light and dark schemes', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/plugin.hub');
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/plugin/hub/settings');
     cmWaitUntil($page, 'document.querySelector("#field-more_hubs") !== null');
     $page->type('#field-more_hubs', 'https://hub.example.net/');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="hosts-agreement"]\') !== null');

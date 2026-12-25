@@ -74,7 +74,7 @@ it('asks a file’s plan neither where menus go nor which template a page uses, 
 
     expect($run->state)->toBe(ImportRunState::Finished)
         ->and(array_filter(app(ThemeSlotSettings::class)->bound(app(ActiveTheme::class)->get())))->toBe([])
-        ->and(DB::table('import_messages')->where('run_id', $run->id)->where('code', 'menus.unplaced')->pluck('message')->all())->toBe(['2 menus came across; place them under Content › Navigation.'])
+        ->and(DB::table('import_messages')->where('run_id', $run->id)->where('code', 'menus.unplaced')->pluck('message')->all())->toBe(['2 menus came across; place them under Structure › Navigation.'])
         ->and(DB::table('import_messages')->where('run_id', $run->id)->whereIn('code', ['post.template-default', 'menu-places.none-chosen'])->count())->toBe(0)
         ->and(DB::table('contents')->whereNotNull(DB::raw("fields->>'template'"))->count())->toBe(0);
 });

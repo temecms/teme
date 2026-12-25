@@ -175,15 +175,15 @@ it('gives the page the author and authorUrl when the manifest sets them', functi
     ])->and(($this->rows)()['tests/widened']['authorUrl'])->toBe('');
 });
 
-it('puts Plugins in the main menu under Site, between Themes and Types, and nowhere for someone without plugins.manage', function (): void {
+it('puts Plugins in the main menu first under Manage, and nowhere for someone without plugins.manage', function (): void {
     $keys = fn (User $person): array => array_column(array_values(array_filter(
         $this->actingAs($person)->get(route('dashboard'))->viewData('page')['props']['nav'],
-        fn (array $entry): bool => $entry['section'] === 'site',
+        fn (array $entry): bool => $entry['section'] === 'manage',
     )), 'key');
     $entry = collect($this->actingAs($this->admin)->get(route('dashboard'))->viewData('page')['props']['nav'])->firstWhere('key', 'plugins');
 
-    expect($entry)->toMatchArray(['label' => 'Plugins', 'icon' => 'plug', 'section' => 'site', 'href' => '/admin/plugins'])
-        ->and(array_slice($keys($this->admin), 0, 3))->toBe(['themes', 'plugins', 'types'])
+    expect($entry)->toMatchArray(['label' => 'Plugins', 'icon' => 'plug', 'section' => 'manage', 'href' => '/admin/plugins'])
+        ->and($keys($this->admin))->toBe(['plugins', 'users', 'tools', 'settings'])
         ->and($keys(User::factory()->create()->assignRole('editor')))->not->toContain('plugins');
 });
 

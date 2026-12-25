@@ -81,7 +81,7 @@ final class UpdateTaxonomy extends BaseOperation
             try {
                 $this->stored->find($key);
             } catch (InvalidTypeDefinition) {
-                $problems['types'] = __(':key can’t be read, so whether it uses :Plural can’t change here. Fix it on Site › Types first.', ['key' => $key, 'Plural' => $current->plural]);
+                $problems['types'] = __(':key can’t be read, so whether it uses :Plural can’t change here. Fix it on Structure › Types first.', ['key' => $key, 'Plural' => $current->plural]);
             }
         }
 

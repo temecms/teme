@@ -26,7 +26,7 @@ beforeEach(function (): void {
     $this->admin = User::factory()->create()->assignRole('administrator');
 });
 
-it('draws Site › Themes at its own address for whoever may change the design, and refuses it to anyone else', function (): void {
+it('draws Structure › Themes at its own address for whoever may change the design, and refuses it to anyone else', function (): void {
     $this->actingAs($this->admin)->get('/admin/themes')->assertInertia(fn (Assert $page) => $page
         ->component('themes/index')
         ->where('themeGroup', 'theme.good')
@@ -42,14 +42,14 @@ it('sends the old address, and each theme group\'s own, to Themes', function ():
     $this->actingAs($this->admin)->get('/admin/settings/theme.good')->assertRedirect('/admin/themes');
 });
 
-it('lists Themes under Site for whoever may change the design, and Settings no longer lists Design', function (): void {
+it('lists Themes under Structure for whoever may change the design, and Settings no longer lists Design', function (): void {
     $designer = User::factory()->create();
     $designer->givePermissionTo('settings.design.manage');
 
     $nav = app(AdminNavigation::class)->forUser($designer->id);
 
     expect(array_column($nav, 'key'))->toBe(['dashboard', 'themes'])
-        ->and($nav[1])->toMatchArray(['label' => 'Themes', 'icon' => 'brush', 'section' => 'site', 'href' => '/admin/themes'])
+        ->and($nav[1])->toMatchArray(['label' => 'Themes', 'icon' => 'brush', 'section' => 'structure', 'href' => '/admin/themes'])
         ->and(app(SettingsNavigation::class)->forUser($designer->id))->toBe([]);
 
     $this->actingAs($designer)->get('/admin/settings/design')->assertRedirect('/admin/themes');

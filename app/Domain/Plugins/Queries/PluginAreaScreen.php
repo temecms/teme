@@ -66,23 +66,19 @@ final readonly class PluginAreaScreen
      * The page's frame: the plugin's code and name, the area's label and
      * description, its pages (the current marked), and the page's blocks as
      * declared, each with what it draws before its data arrives. Null for a
-     * page the area doesn't declare. Pass settingsTab when the person may
-     * see the Settings tab; settingsCurrent when that tab is open.
+     * page the area doesn't declare. The plugin's other tabs, such as its
+     * settings, are PluginHomes'.
      *
-     * @return array{plugin: array{code: string, name: string, icon: string|null}, area: array{label: string, description: string, navigation: string, section: string}, tabs: list<array{id: string, label: string, group: string|null, current: bool, href?: string}>, current: array{id: string, label: string}, blocks: list<array<string, mixed>>}|null
+     * @return array{plugin: array{code: string, name: string, icon: string|null}, area: array{label: string, description: string, navigation: string}, tabs: list<array{id: string, label: string, group: string|null, current: bool}>, current: array{id: string, label: string}, blocks: list<array<string, mixed>>}|null
      */
-    public function frame(AreaPlugin $plugin, ?string $page, bool $settingsTab = false, bool $settingsCurrent = false): ?array
+    public function frame(AreaPlugin $plugin, ?string $page): ?array
     {
         $words = fn (string $english): string => AreaWords::text($plugin->code, $english);
 
-        if ($settingsCurrent) {
-            $current = ['id' => 'settings', 'label' => __('Settings'), 'blocks' => []];
-        } else {
-            $current = $plugin->area->page($page);
+        $current = $plugin->area->page($page);
 
-            if ($current === null) {
-                return null;
-            }
+        if ($current === null) {
+            return null;
         }
 
         $blocks = [];
@@ -96,26 +92,15 @@ final readonly class PluginAreaScreen
         }
 
         $tabs = array_map(
-            fn (array $one): array => ['id' => $one['id'], 'label' => $words($one['label']), 'group' => $one['group'] === null ? null : $words($one['group']), 'current' => ! $settingsCurrent && $one['id'] === $current['id']],
+            fn (array $one): array => ['id' => $one['id'], 'label' => $words($one['label']), 'group' => $one['group'] === null ? null : $words($one['group']), 'current' => $one['id'] === $current['id']],
             $plugin->area->pages,
         );
 
-        if ($settingsTab) {
-            $tabs[] = [
-                'id' => 'settings',
-                'label' => __('Settings'),
-                // Last in the list, so under its last heading.
-                'group' => $tabs === [] ? null : $tabs[count($tabs) - 1]['group'],
-                'current' => $settingsCurrent,
-                'href' => route('plugins.area.settings', ['code' => $plugin->code], false),
-            ];
-        }
-
         return [
             'plugin' => ['code' => $plugin->code, 'name' => $plugin->label, 'icon' => $this->iconUrl($plugin)],
-            'area' => ['label' => $words($plugin->area->label), 'description' => $words($plugin->area->description), 'navigation' => $plugin->area->navigation, 'section' => $plugin->area->menu],
+            'area' => ['label' => $words($plugin->area->label), 'description' => $words($plugin->area->description), 'navigation' => $plugin->area->navigation],
             'tabs' => $tabs,
-            'current' => ['id' => $current['id'], 'label' => $settingsCurrent ? __('Settings') : $words($current['label'])],
+            'current' => ['id' => $current['id'], 'label' => $words($current['label'])],
             'blocks' => $blocks,
         ];
     }

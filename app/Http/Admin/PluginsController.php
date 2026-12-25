@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Plugins: every plugin, what it asks for and where it stands, and
+ * Manage › Plugins: every plugin, what it asks for and where it stands, and
  * the enable, migrate and disable buttons, which call their Operations.
  * It changes nothing itself and starts no plugin: the page reads files only.
  *
@@ -45,6 +45,8 @@ use App\Domain\Plugins\Operations\RemovePluginData;
 use App\Domain\Plugins\Operations\RemovePluginHost;
 use App\Domain\Plugins\Operations\TakePluginOut;
 use App\Domain\Plugins\Operations\UninstallPlugin;
+use App\Domain\Plugins\Pages\PluginHomes;
+use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginPlaces;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginSentences;
@@ -70,11 +72,32 @@ use Teme\Contracts\Plugins\Capability;
 
 final class PluginsController extends Controller
 {
-    public function index(Request $request, PluginsScreen $screen, ExtensionsScreen $extensions, PluginRegistry $registry, SettingHosts $hosts): Response
+    public function index(Request $request, PluginsScreen $screen, ExtensionsScreen $extensions, PluginRegistry $registry, SettingHosts $hosts, PluginHomes $homes): Response
     {
+        $user = $request->user();
+
+        abort_if($user === null, 403);
+
+        $open = $homes->forUser($user);
+
+        // Someone who doesn't manage plugins sees the ones they may open, and nothing to change (issue 1758).
+        if (! $user->can(PluginAccess::MANAGE)) {
+            abort_if($open === [], 403);
+
+            return Inertia::render('plugins/open', ['plugins' => array_map(fn (array $home): array => [
+                'code' => $home['code'],
+                'label' => $home['label'],
+                'description' => $home['description'],
+                'icon' => $homes->iconUrl($home['code']),
+                'href' => $home['href'],
+            ], $open)]);
+        }
+
         // Core's own words only: a plugin's language file never re-words what a person agrees to (docs/plans/plugin-sockets-1.md, A-W14).
         return app(PluginSentences::class)->coreOnly(fn (): Response => Inertia::render('plugins/index', [
             'plugins' => $this->permissionWords($screen->rows()),
+            // Each plugin's own page, by its code, for the row's Open; none for one that opens nothing.
+            'homes' => (object) array_column($open, 'href', 'code'),
             'settingHosts' => $this->settingHosts($registry, $hosts),
             // Site AI limits the consent dialog names as figures (I-320).
             'aiSite' => [
@@ -82,9 +105,9 @@ final class PluginsController extends Controller
                 'hourlyLimit' => UsageLimits::hourly(),
             ],
             // Installing from the admin (I-211), for whoever may.
-            'extensions' => $request->user()?->can(ExtensionsAccess::INSTALL) === true ? $extensions->data() : null,
+            'extensions' => $user->can(ExtensionsAccess::INSTALL) ? $extensions->data() : null,
             // Imported blocks a running plugin can take over, and how converting them goes (issue 970).
-            'importedBlocks' => fn (): array => $request->user() === null ? [] : app(ImportedBlockConversionCards::class)->for($request->user()),
+            'importedBlocks' => fn (): array => app(ImportedBlockConversionCards::class)->for($user),
         ]));
     }
 

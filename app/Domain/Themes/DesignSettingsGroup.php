@@ -6,7 +6,7 @@
  * empty to leave `--teme-brand` unset, the site logo and the site icon
  * (`design.site_logo`, `design.site_icon`). It is built from the themes found, so
  * it registers through replace() and can be built again when they change.
- * Site › Themes is its screen, and its Operations write it.
+ * Structure › Themes is its screen, and its Operations write it.
  *
  * @package Teme
  * @since   0.7.0-alpha.2

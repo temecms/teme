@@ -411,7 +411,7 @@ final readonly class RestorePoints
         if ($list === null) {
             Log::warning("Backups: reading the list of plugins and themes at {$place}: {$read->detail()}");
 
-            return [null, 'This backup’s list of installed plugins and themes couldn’t be read, so they aren’t asked for again. Add them again from Site › Plugins and Site › Themes.'];
+            return [null, 'This backup’s list of installed plugins and themes couldn’t be read, so they aren’t asked for again. Add them again from Manage › Plugins and Structure › Themes.'];
         }
 
         $listed = app(AskForRestoredExtensions::class)->listed($list['project'], $list['lock']);

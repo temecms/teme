@@ -153,7 +153,7 @@ it('warns on Themes before a switch, and says on the switch what it kept', funct
         ->assertInertia(fn (Assert $page) => $page->where('hiddenCards', [['card' => 'open:about-me', 'label' => 'About me', 'regions' => 1]]));
 
     $this->actingAs($this->admin)->post('/admin/themes/good/activate')
-        ->assertInertiaFlash('toast.message', 'Fixture Good is live. 1 region stays empty until you fill it in Content › Regions. Kept: 1 theme card, under Regions › Other themes.');
+        ->assertInertiaFlash('toast.message', 'Fixture Good is live. 1 region stays empty until you fill it in Structure › Regions. Kept: 1 theme card, under Regions › Other themes.');
 });
 
 it('gives a card’s view the item it chose, as a list has it, and nothing once it isn’t published (issue 1409)', function (): void {

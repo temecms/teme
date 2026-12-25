@@ -4,6 +4,7 @@ import { InPageNav } from '@/components/patterns/in-page-nav';
 import { SideNav } from '@/components/patterns/side-nav';
 import { Page } from '@/components/patterns/page';
 import { PageHeader } from '@/components/patterns/page-header';
+import { PinPlugin } from '@/components/plugins/pin-plugin';
 import { ErrorState } from '@/components/ui/error-state';
 import { Panel } from '@/components/ui/panel';
 import { PluginIcon } from '@/components/ui/plugin-icon';
@@ -12,8 +13,8 @@ import { __ } from '@/lib/i18n';
 import { sameName } from '@/lib/same-name';
 
 export type PluginAreaPageProps = {
-    /** The plugin whose area this is: its name, and its picture once plugins can ship one. */
-    plugin: { name: string; icon?: string | null };
+    /** The plugin whose area this is: its name, its picture when it ships one, and its code where the page offers Pin to menu. */
+    plugin: { name: string; icon?: string | null; code?: string };
     title: string;
     description?: ReactNode;
     actions?: ReactNode;
@@ -28,7 +29,7 @@ export type PluginAreaPageProps = {
         /** The heading it is listed under at the side. */
         group?: string | null;
     }[];
-    /** The pages as a row of tabs, or from 1024px as a list at the side (issue 1186) or under the area's entry in the menu (issue 1180). */
+    /** The pages as a row of tabs, or from 1024px as a list at the side (issue 1186); `menu`, which once put them in the menu, is the list too (issue 1758). */
     navigation?: 'tabs' | 'sidebar' | 'menu';
     /** The area's own name, when the title is a page's or a record's: the plugin's mark shows only when it differs from the plugin's. */
     areaLabel?: string;
@@ -75,7 +76,7 @@ class PluginAreaBoundary extends Component<
  * plugin's icon at 32 leading the page header, its mark when the area has
  * another name, the area's pages as in-page navigation, five shown and the
  * rest under More, or as a list at the side when the area asks for one,
- * or only under its entry in the menu, then what the plugin draws, inside a boundary that keeps a failure to one
+ * then what the plugin draws, inside a boundary that keeps a failure to one
  * sentence naming the plugin.
  */
 export function PluginAreaPage({
@@ -92,7 +93,7 @@ export function PluginAreaPage({
 }: PluginAreaPageProps) {
     // The plugin is named once: its mark only beside a different name (issue 1192).
     const marked = !sameName(plugin.name, areaLabel ?? title);
-    const sidebar = navigation === 'sidebar' && pages.length > 1;
+    const sidebar = navigation !== 'tabs' && pages.length > 1;
     // A new page of the area starts afresh, so a failure doesn't follow it.
     const current = pages.find((page) => page.current)?.href ?? title;
 
@@ -116,7 +117,16 @@ export function PluginAreaPage({
                         description
                     )
                 }
-                actions={actions}
+                actions={
+                    plugin.code === undefined ? (
+                        actions
+                    ) : (
+                        <>
+                            {actions}
+                            <PinPlugin code={plugin.code} name={plugin.name} />
+                        </>
+                    )
+                }
                 plugin={marked && showTitle ? plugin.name : undefined}
                 showTitle={showTitle}
                 as={titleAs}
@@ -133,11 +143,7 @@ export function PluginAreaPage({
                 <InPageNav
                     label={__(':name pages', { name: plugin.name })}
                     items={pages}
-                    className={
-                        sidebar || navigation === 'menu'
-                            ? 'lg:hidden'
-                            : undefined
-                    }
+                    className={sidebar ? 'lg:hidden' : undefined}
                 />
             )}
             {sidebar ? (

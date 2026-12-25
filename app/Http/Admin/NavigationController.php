@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Content › Navigation: the menus, and the editor of one, where its items
+ * Structure › Navigation: the menus, and the editor of one, where its items
  * are arranged and the theme's places that show it are chosen. It reads
  * through NavigationScreens and hands each change to its Operation; it
  * changes nothing itself.

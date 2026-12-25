@@ -26,10 +26,10 @@ interface NavHub
     /**
      * The hub's pages this person may open, in the hub's order, each with
      * its key, label, icon, a line saying what it is for, and its relative
-     * address, or a plugin's outside one marked external (I-3353). The
+     * address, and a plugin's own pages with it (issue 1758). The
      * palette lists them as "{hub} › {page}" (I-220).
      *
-     * @return list<array{key: string, label: string, icon: string, description: string, href: string, external?: bool, plugin?: string}>
+     * @return list<array{key: string, label: string, icon: string, description: string, href: string, pages?: list<array{key: string, label: string, href: string, external: bool}>}>
      */
     public function pagesFor(User $user): array;
 }

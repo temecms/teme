@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\File;
 uses(RefreshDatabase::class);
 
 /*
- * Content › Regions on one screen: a region chosen from the list, its cards
+ * Structure › Regions on one screen: a region chosen from the list, its cards
  * added, edited in place, moved and published without opening the editor.
  */
 beforeEach(function (): void {

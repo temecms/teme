@@ -26,53 +26,46 @@ it('lists the tools an administrator may open, and leads the menu\'s Tools entry
             'icon' => 'refresh-cw',
             'description' => 'Background work: progress, failures and retries.',
             'href' => '/admin/tools/jobs',
-            'external' => false,
         ], [
             'key' => 'updates',
             'label' => 'Updates',
             'icon' => 'download',
             'description' => 'The Teme this site runs, what is new, and updating from here.',
             'href' => '/admin/tools/updates',
-            'external' => false,
         ], [
             'key' => 'ai-activity',
             'label' => 'AI activity',
             'icon' => 'wand-sparkles',
             'description' => 'Requests people made to AI, what they cost, and the month’s budget.',
             'href' => '/admin/tools/ai-activity',
-            'external' => false,
         ], [
             'key' => 'import',
             'label' => 'Import',
             'icon' => 'upload',
             'description' => 'Move a WordPress site into Teme, and catch up with it later.',
             'href' => '/admin/tools/import',
-            'external' => false,
         ], [
             'key' => 'backups',
             'label' => 'Backups',
             'icon' => 'download',
             'description' => 'Encrypted copies of the site, and whether they restore.',
             'href' => '/admin/tools/backups',
-            'external' => false,
         ], [
             'key' => 'page-cache',
             'label' => 'Page cache',
             'icon' => 'layout-grid',
             'description' => 'Saved copies of public pages: clear, clear one address, or warm.',
             'href' => '/admin/tools/page-cache',
-            'external' => false,
         ], [
             'key' => 'redirects',
             'label' => 'Redirects',
             'icon' => 'arrow-right',
             'description' => 'Send old addresses on to new ones; the 404 log.',
             'href' => '/admin/tools/redirects',
-            'external' => false,
         ]]));
 
     expect(collect($response->viewData('page')['props']['nav'])->firstWhere('key', 'tools'))
-        ->toMatchArray(['label' => 'Tools', 'icon' => 'wrench', 'href' => '/admin/tools', 'section' => 'site', 'badge' => 0]);
+        ->toMatchArray(['label' => 'Tools', 'icon' => 'wrench', 'href' => '/admin/tools', 'section' => 'manage', 'badge' => 0]);
 });
 
 it('shows no Tools entry to someone who may open no tool, and refuses them the hub', function (string $role): void {

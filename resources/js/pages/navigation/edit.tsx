@@ -57,7 +57,7 @@ function countOf(items: EditorItem[]): number {
 }
 
 /**
- * Content › Navigation › a menu: where the theme shows it, ticked per
+ * Structure › Navigation › a menu: where the theme shows it, ticked per
  * place; its items as a tree, arranged and saved together; and Delete
  * this menu at the foot.
  */
@@ -235,11 +235,11 @@ export default function NavigationEdit({
         );
     };
 
-    const contentCrumb = useSectionCrumb('content');
+    const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
         breadcrumbs: [
-            contentCrumb,
+            structureCrumb,
             { title: __('Navigation'), href: NavigationController.index() },
             {
                 title: navigation.name,

@@ -65,11 +65,11 @@ export default function TaxonomiesShow(page: TaxonomyPage) {
             : __('Taxonomy: :name', { name: page.taxonomy.plural });
     // Discard starts the form again from the saved taxonomy.
     const [discards, setDiscards] = useState(0);
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
         breadcrumbs: [
-            siteCrumb,
+            structureCrumb,
             { title: __('Taxonomies'), href: taxonomiesIndex() },
             {
                 title,
@@ -401,7 +401,8 @@ function TaxonomyForm({
                                             Their editors offer a {lowered}{' '}
                                             picker, and a {lowered}’s page lists
                                             their items. The same choice as each
-                                            type’s Taxonomies, on Site › Types.
+                                            type’s Taxonomies, on Structure ›
+                                            Types.
                                         </Hint>
                                         <InputError message={errors.types} />
                                     </div>

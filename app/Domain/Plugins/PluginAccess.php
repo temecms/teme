@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The permission that opens Site › Plugins: finding, enabling and disabling
+ * The permission that opens Manage › Plugins: finding, enabling and disabling
  * plugins, and agreeing to what they ask for. Administrators hold it.
  *
  * @package Teme

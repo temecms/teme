@@ -48,7 +48,7 @@ final readonly class ScheduleRunner
             default => null,
         };
 
-        return $why === null ? null : $why.' '.__('Disable it and enable it again from Site › Plugins, or with --as.');
+        return $why === null ? null : $why.' '.__('Disable it and enable it again from Manage › Plugins, or with --as.');
     }
 
     /**

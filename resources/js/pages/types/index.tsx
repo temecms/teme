@@ -21,15 +21,15 @@ import { index as typesIndex, show } from '@/routes/types';
 import type { TypeRow, TypesIndexPage } from '@/types';
 
 /**
- * Site › Types: every type the site keeps, code's and the ones made here,
+ * Structure › Types: every type the site keeps, code's and the ones made here,
  * with a refused type's reason and the way to open, change or delete it.
  */
 export default function TypesIndex({ locked, types }: TypesIndexPage) {
     const title = __('Types');
-    const siteCrumb = useSectionCrumb('site');
+    const structureCrumb = useSectionCrumb('structure');
 
     setLayoutProps({
-        breadcrumbs: [siteCrumb, { title, href: typesIndex() }],
+        breadcrumbs: [structureCrumb, { title, href: typesIndex() }],
     });
 
     const columns: Column<TypeRow>[] = [

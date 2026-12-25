@@ -25,6 +25,6 @@ it('says a theme is live, and how many of its regions wait to be filled, with re
     expect(RegionWords::live('Fixture Good', $empty))->toBe($words);
 })->with([
     'none' => [0, 'Fixture Good is live.'],
-    'one' => [1, 'Fixture Good is live. 1 region stays empty until you fill it in Content › Regions.'],
-    'three' => [3, 'Fixture Good is live. 3 regions stay empty until you fill them in Content › Regions.'],
+    'one' => [1, 'Fixture Good is live. 1 region stays empty until you fill it in Structure › Regions.'],
+    'three' => [3, 'Fixture Good is live. 3 regions stay empty until you fill them in Structure › Regions.'],
 ]);

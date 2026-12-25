@@ -60,7 +60,13 @@ final readonly class PluginLoader
         app()->instance(PluginSentences::class, new PluginSentences(app(CodeScan::class)));
 
         // Before any plugin file is opened: a safe page, the server's switch for all, no plugin installed, or none enabled starts nothing.
-        if ($this->safeMode->active() || $this->disabledOnServer() === true || ! $this->registry->anyInstalled()) {
+        if ($this->safeMode->active()) {
+            $this->loaded->rest();
+
+            return;
+        }
+
+        if ($this->disabledOnServer() === true || ! $this->registry->anyInstalled()) {
             return;
         }
 

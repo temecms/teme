@@ -7,10 +7,6 @@ export type ToolPage = {
     icon: string;
     description: string;
     href: string;
-    /** A plugin's link to another site, opened in a new tab (I-3353). */
-    external: boolean;
-    /** The plugin that added this screen (I-3353); absent for Teme's own. */
-    plugin?: string;
 };
 
 /** What a person can do about a tool from its row: go somewhere, or start it there. */

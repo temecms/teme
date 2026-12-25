@@ -60,7 +60,7 @@ afterEach(function (): void {
 });
 
 it('offers the plugin’s actions on its settings page', function (): void {
-    $this->actingAs($this->admin)->get(route('settings.show', ['group' => 'plugin.workbench']))
+    $this->actingAs($this->admin)->get(route('plugins.area.settings', ['code' => 'workbench']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('pluginActions', [
                 ['id' => 'test-ping', 'label' => 'Send a test ping', 'description' => 'Tells the service about the home page now.', 'confirm' => null],
@@ -70,7 +70,7 @@ it('offers the plugin’s actions on its settings page', function (): void {
 
 it('refuses a declared-confirm action that arrives without the confirmation, queuing nothing', function (): void {
     ($this->click)($this->admin, 'wipe-counts')
-        ->assertRedirect(route('settings.show', ['group' => 'plugin.workbench']))
+        ->assertRedirect(route('plugins.area.settings', ['code' => 'workbench']))
         ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Confirm that you want to run “Delete all counts”.']);
 
     expect(TrackedJob::query()->count())->toBe(0);
@@ -92,7 +92,7 @@ it('queues an action that declares no confirm without one, as before', function 
 
 it('queues the action’s job as the person who clicked, with the action in its payload, and says where to follow it', function (): void {
     ($this->click)($this->admin)
-        ->assertRedirect(route('settings.show', ['group' => 'plugin.workbench']))
+        ->assertRedirect(route('plugins.area.settings', ['code' => 'workbench']))
         ->assertInertiaFlash('toast', [
             'type' => 'success',
             'message' => 'Send a test ping queued. Follow it in Tools › Jobs.',
@@ -159,7 +159,7 @@ it('refuses, queuing nothing, an action the plugin doesn’t declare', function 
     expect(fn () => app(RunPluginAction::class)->execute(new RunPluginActionInput('workbench', 'other-thing', (string) $this->admin->id)))
         ->toThrow(AuthorizationException::class);
     ($this->click)($this->admin, 'other-thing')
-        ->assertRedirect(route('settings.show', ['group' => 'plugin.workbench']))
+        ->assertRedirect(route('plugins.area.settings', ['code' => 'workbench']))
         ->assertInertiaFlash('toast.type', 'error');
 
     expect(TrackedJob::query()->count())->toBe(0);

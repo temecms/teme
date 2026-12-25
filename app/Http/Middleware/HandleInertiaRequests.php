@@ -98,7 +98,7 @@ final class HandleInertiaRequests extends Middleware
                 'user' => $this->currentUser->find($userId),
             ],
             'nav' => $nav,
-            'settingsNav' => $this->settingsNavigation->forUser($userId),
+            'settingsNav' => $this->settingsNavigation->coreFor($userId),
             // The top bar's site status: every banner, the most pressing first (I-3397).
             'siteStatus' => fn (): array => array_map(fn (StatusBanner $banner): array => $banner->toArray(), $bannersFor()),
             // Whether this person may act on any status check (Home's Site status panel).

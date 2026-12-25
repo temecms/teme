@@ -3,14 +3,13 @@
 declare(strict_types=1);
 
 use App\Domain\Navigation\Queries\AdminNavigation;
-use App\Domain\Navigation\ToolsHub;
 use App\Domain\Plugins\Columns\PluginColumns;
-use App\Domain\Plugins\Contributions\ToolLinks;
 use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\Lists\PluginLists;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Operations\EnablePlugin;
 use App\Domain\Plugins\Operations\Input\EnablePluginInput;
+use App\Domain\Plugins\Pages\PluginHomes;
 use App\Domain\Plugins\PluginLoader;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginAreaScreen;
@@ -46,7 +45,6 @@ beforeEach(function (): void {
     $this->seed(RoleSeeder::class);
     app()->instance(Elevation::class, new OperatorElevation);
     app()->instance(LoadedPlugins::class, new LoadedPlugins);
-    app()->instance(ToolLinks::class, new ToolLinks);
     $this->admin = User::factory()->create()->assignRole('administrator');
     Workbench::reset();
 
@@ -54,7 +52,7 @@ beforeEach(function (): void {
     $contributes = $manifest['contributes'];
     $contributes['settings'][] = ['key' => 'mode', 'type' => 'select', 'label' => 'Mode', 'description' => 'How the service answers.', 'options' => ['open' => 'Open', 'closed' => 'Closed'], 'default' => 'open'];
     $contributes['settings'][1]['unit'] = 'pings';
-    $contributes['admin'] = [['surface' => 'tools', 'id' => 'service', 'label' => 'Service status', 'description' => 'Whether the service is up.', 'to' => 'settings']];
+    $contributes['admin'] = [['surface' => 'tools', 'id' => 'service', 'label' => 'Service status', 'description' => 'Whether the service is up.', 'to' => 'https://status.example/']];
 
     PluginFixtures::use(PluginFixtures::copy('workbench', ['contributes' => $contributes], files: [
         'lang/es.json' => json_encode([
@@ -85,7 +83,7 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('shows a Spanish-speaking administrator the plugin’s settings, Tools link, action and list in its Spanish words', function (): void {
+it('shows a Spanish-speaking administrator the plugin’s settings, shortcut, action and list in its Spanish words', function (): void {
     app()->setLocale('es');
 
     $form = app(SettingsForm::class)->find('plugin.workbench');
@@ -98,7 +96,7 @@ it('shows a Spanish-speaking administrator the plugin’s settings, Tools link, 
         ->and($fields['mode']['options'])->toBe(['open' => 'Abierto', 'closed' => 'Closed'])
         ->and($fields['batch']['unit'])->toBe('envíos');
 
-    $link = collect(app(ToolsHub::class)->pagesFor($this->admin))->firstWhere('key', 'plugin.workbench.service');
+    $link = collect(app(PluginHomes::class)->find('workbench', $this->admin)['shortcuts'] ?? [])->firstWhere('key', 'plugin.workbench.service');
     expect($link['label'])->toBe('Estado del servicio')
         ->and($link['description'])->toBe('Si el servicio funciona.');
 
@@ -115,7 +113,7 @@ it('shows a Spanish-speaking administrator the plugin’s settings, Tools link, 
     expect($row['label'])->toBe('Banco de trabajo')
         ->and($row['description'])->toBe('Un plugin de las pruebas.')
         ->and($row['settings'])->toContain('Clave del sitio')
-        ->and($row['adds'])->toContain('A Tools card, Estado del servicio');
+        ->and($row['adds'])->toContain('A shortcut on its page, Estado del servicio');
 });
 
 it('finds a plugin’s setting in the settings search by its Spanish words, shows them, and not the English ones', function (): void {
@@ -175,7 +173,7 @@ it('heads a plugin’s list columns in its Spanish words', function (): void {
         ->and($columns['views']->label)->toBe('Views');
 });
 
-it('shows a plugin’s area in its Spanish words: its menu entry, its pages and a record’s form', function (): void {
+it('shows a plugin’s area in its Spanish words: its name under Plugins, its pages and a record’s form', function (): void {
     PlacardArea::reset();
     PluginFixtures::use(PluginFixtures::copy('placard', files: [
         'lang/es.json' => json_encode(['Placard' => 'Cartel', 'Overview' => 'Resumen', 'Ads' => 'Anuncios', 'Ad' => 'Anuncio', 'Basics' => 'Lo básico', 'Name' => 'Nombre'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
@@ -186,12 +184,13 @@ it('shows a plugin’s area in its Spanish words: its menu entry, its pages and 
     app(PluginLoader::class)->load();
     app()->setLocale('es');
 
-    $entry = collect(app(AdminNavigation::class)->forUser($this->admin->id))->firstWhere('key', 'plugin.placard');
+    $entry = collect(collect(app(AdminNavigation::class)->forUser($this->admin->id))->firstWhere('key', 'plugins')['screens'] ?? [])->firstWhere('key', 'plugin.placard');
     $screen = app(PluginAreaScreen::class);
     $plugin = $screen->plugin('placard', $this->admin);
     $form = $plugin === null ? null : app(PluginRecordForm::class)->find($plugin, 'ad', null, (string) $this->admin->id);
 
-    expect($entry['label'] ?? null)->toBe('Anuncios')
+    expect($entry['label'] ?? null)->toBe('Cartel')
+        ->and(array_column($entry['pages'] ?? [], 'label'))->toContain('Resumen', 'Anuncios')
         ->and(array_column($plugin === null ? [] : ($screen->frame($plugin, null)['tabs'] ?? []), 'label'))->toBe(['Resumen', 'Anuncios'])
         ->and($form['record']['label'] ?? null)->toBe('Anuncio')
         ->and($form['sections'][0]['label'] ?? null)->toBe('Lo básico')

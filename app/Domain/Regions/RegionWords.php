@@ -2,7 +2,7 @@
 
 /**
  * What a theme's region takes, and what a theme's activation leaves to fill,
- * in the words Content › Regions, the editor's region mode and Site › Themes
+ * in the words Structure › Regions, the editor's region mode and Structure › Themes
  * show (I-395): the most blocks it holds, and the cards it allows beside text.
  *
  * @package Teme
@@ -52,7 +52,7 @@ final class RegionWords
     }
 
     /**
-     * What Site › Themes says once a theme is activated: "{theme} is live.",
+     * What Structure › Themes says once a theme is activated: "{theme} is live.",
      * then, while some of its regions hold nothing, how many wait to be filled.
      */
     public static function live(string $theme, int $empty): string
@@ -61,7 +61,7 @@ final class RegionWords
 
         return $empty === 0
             ? $live
-            : $live.' '.trans_choice(':count region stays empty until you fill it in Content › Regions.|:count regions stay empty until you fill them in Content › Regions.', $empty);
+            : $live.' '.trans_choice(':count region stays empty until you fill it in Structure › Regions.|:count regions stay empty until you fill them in Structure › Regions.', $empty);
     }
 
     /**

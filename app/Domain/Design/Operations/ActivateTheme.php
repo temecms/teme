@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Makes a theme the one the public site is drawn with, from Site › Themes:
+ * Makes a theme the one the public site is drawn with, from Structure › Themes:
  * the switch is drafted, so the brand colour is checked against the theme's
  * light background (I-457), and the whole design draft is published with
  * it, the theme's settings and menu places changed while it was previewed

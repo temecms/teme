@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
+import PluginAreaController from '@/actions/App/Http/Admin/PluginAreaController';
 import type { Change } from '@/components/extensions/installer';
 import { UpdateLine } from '@/components/plugins/update-line';
 import type { PluginVersions } from '@/components/plugins/update-line';
@@ -27,7 +28,6 @@ import { TextButton } from '@/components/ui/text-button';
 import { formatCost } from '@/lib/ai-cost';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { show as showSettings } from '@/routes/settings';
 import type { PluginRowPage, PluginState } from '@/types';
 
 /** A state's tone; the word is the server's, so colour is never alone. */
@@ -169,8 +169,8 @@ function RowMenu({
                 {plugin.hasSettings && (
                     <DropdownMenuItem asChild>
                         <Link
-                            href={showSettings({
-                                group: `plugin.${plugin.code}`,
+                            href={PluginAreaController.settings({
+                                code: plugin.code,
                             })}
                             data-test="plugin-settings"
                         >
@@ -235,6 +235,7 @@ function RowMenu({
  */
 export function PluginRow({
     plugin,
+    home,
     versions,
     selected,
     onSelect,
@@ -252,6 +253,8 @@ export function PluginRow({
     onShowPlugin,
 }: {
     plugin: PluginRowPage;
+    /** The plugin's own page; absent for one that opens nothing (issue 1758). */
+    home?: string;
     versions: PluginVersions;
     selected: boolean;
     onSelect: (selected: boolean) => void;
@@ -483,6 +486,17 @@ export function PluginRow({
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start">
                     {!uninstalled && (
                         <>
+                            {home !== undefined && (
+                                <Button variant="neutral" size="sm" asChild>
+                                    <Link href={home} data-test="plugin-open">
+                                        {__('Open')}
+                                        <span className="sr-only">
+                                            {' '}
+                                            {plugin.label}
+                                        </span>
+                                    </Link>
+                                </Button>
+                            )}
                             <RowAction
                                 plugin={plugin}
                                 onAsk={onAsk}

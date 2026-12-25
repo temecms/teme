@@ -128,7 +128,7 @@ it('says how many of the new theme\'s regions wait to be filled', function (): v
     DB::table('settings')->where('group_key', 'design')->update(['version' => 1]);
 
     $this->actingAs($this->admin)->post('/admin/themes/good/activate')
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Fixture Good is live. 1 region stays empty until you fill it in Content › Regions.']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Fixture Good is live. 1 region stays empty until you fill it in Structure › Regions.']);
 });
 
 it('activates the theme it is given, whatever the draft was previewing', function (): void {

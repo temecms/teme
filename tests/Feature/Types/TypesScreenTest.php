@@ -286,11 +286,11 @@ it('links the Status banner for a saved type that can’t be used to Types', fun
         ->and(app(StoredTypesRefused::class)->banner()?->actionUrl)->toBe(route('types.index'));
 });
 
-it('puts Types in the Site section between Themes and People, for whoever may manage types', function (): void {
+it('puts Types first under Structure, for whoever may manage types', function (): void {
     $nav = fn (User $person): array => $this->actingAs($person)->get(route('dashboard'))->viewData('page')['props']['nav'];
-    $site = array_values(array_filter($nav($this->admin), fn (array $entry): bool => $entry['section'] === 'site'));
+    $structure = array_values(array_filter($nav($this->admin), fn (array $entry): bool => $entry['section'] === 'structure'));
 
-    expect(array_column($site, 'key'))->toBe(['themes', 'plugins', 'types', 'taxonomies', 'users', 'tools', 'settings'])
-        ->and($site[2])->toMatchArray(['label' => 'Types', 'icon' => 'shapes', 'href' => '/admin/types'])
+    expect(array_column($structure, 'key'))->toBe(['types', 'taxonomies', 'navigation', 'regions', 'themes'])
+        ->and($structure[0])->toMatchArray(['label' => 'Types', 'icon' => 'shapes', 'href' => '/admin/types'])
         ->and(array_column($nav($this->editor), 'key'))->not->toContain('types');
 });

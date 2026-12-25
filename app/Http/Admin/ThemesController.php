@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Themes: the installed themes, a theme's preview and activation, and
+ * Structure › Themes: the installed themes, a theme's preview and activation, and
  * each chosen theme's settings page, every change drafted and published
  * through the design's Operations. It changes nothing itself.
  *

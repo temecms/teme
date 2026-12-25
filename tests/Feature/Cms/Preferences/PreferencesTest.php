@@ -49,6 +49,7 @@ it('gives a person the declared defaults before they change anything', function 
         'nav.hidden' => [],
         'nav.order' => [],
         'nav.pinned' => [],
+        'nav.pinned_under' => [],
         'dashboard.order' => [],
         'dashboard.hidden' => [],
         'dashboard.sizes' => [],

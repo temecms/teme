@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Content › Navigation shows (I-098): the menus with where each is
+ * What Structure › Navigation shows (I-098): the menus with where each is
  * shown, and one menu's tree for its editor, each item with what it points
  * at in words and, when it has no address, why it isn't shown. Slots are the
  * active theme's. A fixed number of queries, however long the menu.

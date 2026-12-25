@@ -31,8 +31,8 @@ final class SettingsNavigation
     /** The heading over core's Settings pages. */
     public const string SITE = 'Site';
 
-    /** The heading over plugins' groups, which never sit among core's. */
-    public const string PLUGINS = 'From plugins';
+    /** The heading over plugins' groups, which are on their plugins' own pages. */
+    public const string PLUGINS = 'Plugins';
 
     /**
      * Core's Settings pages in the order the menu shows them. A page this
@@ -50,11 +50,11 @@ final class SettingsNavigation
     /**
      * The Settings pages this user may open, each with its relative address
      * and its heading: core's under Site, a plugin's group (its key starts
-     * `plugin.`) under From plugins. A plugin with an area sets ownPage and
-     * links to that area's Settings tab. Sorted by heading, then by ORDER,
+     * `plugin.`) under Plugins, leading to the Settings tab of the plugin's
+     * own page, for a search to find. The Settings menu itself is coreFor(). Sorted by heading, then by ORDER,
      * then as they registered.
      *
-     * @return list<array{key: string, label: string, href: string, heading: string, plugin: bool, ownPage: bool}>
+     * @return list<array{key: string, label: string, href: string, heading: string, plugin: bool}>
      */
     public function forUser(int|string|null $userId): array
     {
@@ -74,7 +74,7 @@ final class SettingsNavigation
 
             // A group is its own page when it has no screen, or when its
             // screen is the Settings route named for it, as Addresses' is.
-            // The design's groups, changed on Site › Themes, aren't.
+            // The design's groups, changed on Structure › Themes, aren't.
             if ($group->screen !== null && ! in_array($group->screen, ['settings.'.$group->key, 'settings.'.$group->key.'.show'], true)) {
                 continue;
             }
@@ -115,7 +115,6 @@ final class SettingsNavigation
                         : route('settings.show', ['group' => $item['key']], false),
                     'heading' => $plugin ? self::PLUGINS : self::SITE,
                     'plugin' => $plugin,
-                    'ownPage' => $ownPage,
                 ],
             ];
         }
@@ -123,5 +122,18 @@ final class SettingsNavigation
         usort($ranked, fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         return array_map(fn (array $entry): array => $entry[1], $ranked);
+    }
+
+    /**
+     * Teme's own Settings pages this user may open: what Settings lists. A
+     * plugin's settings are on the plugin's page (issue 1758).
+     *
+     * @return list<array{key: string, label: string, href: string, heading: string, plugin: bool}>
+     *
+     * @since 4.0.0
+     */
+    public function coreFor(int|string|null $userId): array
+    {
+        return array_values(array_filter($this->forUser($userId), fn (array $page): bool => ! $page['plugin']));
     }
 }

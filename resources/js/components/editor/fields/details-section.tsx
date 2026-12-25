@@ -51,7 +51,7 @@ export function DetailsSection({
                 </h2>
                 <p className="text-ink-2 text-caption">
                     {__(
-                        'What every :noun records. Fields are set up in Site › Types › :plural.',
+                        'What every :noun records. Fields are set up in Structure › Types › :plural.',
                         { noun, plural },
                     )}
                 </p>

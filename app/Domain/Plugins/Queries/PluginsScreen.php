@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Site › Plugins shows (I-3353, I-3442): every plugin from PluginList
+ * What Manage › Plugins shows (I-3353, I-3442): every plugin from PluginList
  * with its badge, reason, the access it asks for in words and as the plain
  * lists the enable request posts back, what the person agreed to before,
  * which action the row offers, and the tables recorded for removing data;
@@ -31,6 +31,7 @@ use App\Domain\Plugins\Manifest;
 use App\Domain\Plugins\ManifestText;
 use App\Domain\Plugins\Models\PluginRecord;
 use App\Domain\Plugins\Notices\DeclaredNotices;
+use App\Domain\Plugins\Pages\DeclaredPages;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\PluginState;
 use App\Domain\Plugins\PluginWords;
@@ -397,8 +398,7 @@ final readonly class PluginsScreen
 
     /**
      * The places a plugin adds to the admin, each named once, in words
-     * (issue 877): its settings page with the count of its settings, its area and
-     * the menu it sits in, a Tools card, its panels in the editor, its columns
+     * (issue 877): its settings with their count, its own screens, a shortcut, its panels in the editor, its columns
      * and actions on lists, and its buttons on its settings page. Not one line
      * per setting.
      *
@@ -413,19 +413,14 @@ final readonly class PluginsScreen
         $settings = count($this->labels($contributes['settings'] ?? null));
         $area = $contributes['area'] ?? null;
 
-        if ($settings > 0 && is_array($area) && is_string($area['label'] ?? null)) {
-            $lines[] = trans_choice('Its settings (:count setting) are on the Settings tab of its area|Its settings (:count settings) are on the Settings tab of its area', $settings, ['count' => $settings]);
-        } elseif ($settings > 0) {
-            $lines[] = trans_choice('A settings page (:count setting) under Settings › From plugins|A settings page (:count settings) under Settings › From plugins', $settings, ['count' => $settings]);
+        $own = array_values(array_filter(DeclaredPages::entries($contributes), fn (array $page): bool => in_array($page['place'], DeclaredPages::MENU, true)));
+
+        if ($settings > 0) {
+            $lines[] = trans_choice('Its settings (:count setting), on the Settings tab of its page|Its settings (:count settings), on the Settings tab of its page', $settings, ['count' => $settings]);
         }
 
-        if (is_array($area) && is_string($area['label'] ?? null)) {
-            $menu = match ($area['menu'] ?? 'content') {
-                'site' => __('Site'),
-                'tools' => __('Tools'),
-                default => __('Content'),
-            };
-            $lines[] = __('Its own area, :area, in the :menu menu', ['area' => $words->text($area['label'], $locale), 'menu' => $menu]);
+        if ((is_array($area) && is_string($area['label'] ?? null)) || $own !== []) {
+            $lines[] = __('Screens of its own, on its page');
         }
 
         // Records a settings file can carry (issue 966): no new capability, so one line naming them.
@@ -445,7 +440,7 @@ final readonly class PluginsScreen
 
         if ($toolsCards !== []) {
             $card = is_string($toolsCards[0]['label'] ?? null) ? $words->text($toolsCards[0]['label'], $locale) : '';
-            $lines[] = $card === '' ? __('A Tools card') : __('A Tools card, :card', ['card' => $card]);
+            $lines[] = $card === '' ? __('A shortcut on its page') : __('A shortcut on its page, :card', ['card' => $card]);
         }
 
         $panels = $count($contributes['editorPanels'] ?? null);

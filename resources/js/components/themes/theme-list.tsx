@@ -307,7 +307,7 @@ function OtherCard({
 }
 
 /**
- * Site › Themes' installed themes: the active theme in a wide card of its
+ * Structure › Themes' installed themes: the active theme in a wide card of its
  * own, then the others in a grid of smaller cards (issue 714). Each has its
  * screenshot flush at the top, its state in a word, and what can be done
  * with it here.

@@ -28,8 +28,7 @@ type PluginScripts = {
 };
 
 /**
- * A plugin's settings as the last tab of its area: the same form Settings
- * drew for plugin.{code}, inside the area's page chrome.
+ * A plugin's settings, the last tab of its one page (issue 1758).
  */
 export default function PluginAreaSettings(
     props: PluginAreaPageProps &
@@ -42,7 +41,6 @@ export default function PluginAreaSettings(
         plugin,
         area,
         tabs,
-        parent: _parent,
         blocks: _blocks,
         asks: _asks,
         current: _current,
@@ -52,11 +50,11 @@ export default function PluginAreaSettings(
 
     return (
         <>
-            <Head title={`${__('Settings')} · ${area.label}`} />
+            <Head title={`${__('Settings')} · ${plugin.name}`} />
             <PluginAreaPage
-                plugin={{ name: plugin.name, icon: plugin.icon }}
+                plugin={plugin}
                 title={__('Settings')}
-                areaLabel={area.label}
+                areaLabel={plugin.name}
                 description={area.description || undefined}
                 actions={
                     settings.pluginTransfer ? (

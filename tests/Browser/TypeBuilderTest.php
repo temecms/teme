@@ -242,7 +242,7 @@ it('heads Films’ page with its crumbs, the way back and Manage fields, with no
     ($this->seen)($page, 'Manage fields');
 
     expect($page->script('() => document.querySelector(\'nav[aria-label="Sections of this type"]\')'))->toBeNull()
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-slot="breadcrumb-item"]\')].map((item) => item.innerText.trim())'))->toBe(['Site', 'Types', 'Films'])
+        ->and($page->script('() => [...document.querySelectorAll(\'[data-slot="breadcrumb-item"]\')].map((item) => item.innerText.trim())'))->toBe(['Structure', 'Types', 'Films'])
         ->and($page->script('() => document.querySelector(\'main a[href="/admin/types"]\').innerText.trim()'))->toBe('All types')
         ->and($page->script('() => document.querySelector(\'main a[href="/admin/types/film/fields"]\').innerText.trim()'))->toBe('Manage fields');
 });

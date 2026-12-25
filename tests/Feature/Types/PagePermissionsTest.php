@@ -156,7 +156,7 @@ it('holds a page an author scheduled before pages were editors’, and shows it 
         ->toStartWith('Held: the person who scheduled it can no longer publish');
 });
 
-it('shows Pages on Site › Types with their own six, held by administrators and editors', function (): void {
+it('shows Pages on Structure › Types with their own six, held by administrators and editors', function (): void {
     $this->actingAs($this->admin)->get('/admin/types/page')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page

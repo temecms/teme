@@ -14,6 +14,7 @@ sources:
   - app/Domain/Cards
   - app/Domain/Fields
   - app/Domain/Types
+  - resources/js/lib/nav-sections.ts
 ---
 
 # Writing
@@ -56,7 +57,7 @@ A card is a block that is more than text. Insert one with **Insert** on the tool
 - **Imported content**: markup the importer could not turn into cards, kept as it came. Only an import adds one; you can read it, move it or delete it.
 - **Imported plugin block**: a plugin's block or shortcode from the old site, kept with its settings and its original text. Readers see nothing until a plugin takes it over; where an enabled plugin can, **Convert with** it swaps in that plugin's card, and **Undo** brings the placeholder back. Only an import adds one.
 
-These cards go only in a theme's region, under **Content › Regions**:
+These cards go only in a theme's region, under **Structure › Regions**:
 
 - **Custom HTML**: code of its own, such as one ad unit, which only an administrator pastes, reads or changes, with their password asked again when they save or publish it. You see the card and may move or remove it; you never see its code, and the site draws it exactly as pasted.
 - **Featured posts**: a short list of posts, either the latest of a type, optionally only those filed under one category or tag, or posts you choose by hand, up to 12, in the order you set.

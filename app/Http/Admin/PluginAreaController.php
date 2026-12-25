@@ -16,7 +16,6 @@ namespace App\Http\Admin;
 
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Plugins\Area\AreaContexts;
-use App\Domain\Plugins\Area\AreaEntries;
 use App\Domain\Plugins\Area\AreaPeriods;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
@@ -24,6 +23,7 @@ use App\Domain\Plugins\Area\AreaWords;
 use App\Domain\Plugins\Area\CodeScripts;
 use App\Domain\Plugins\Area\PluginAreas;
 use App\Domain\Plugins\Area\RowActionWords;
+use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\Operations\ActOnPluginRecords;
 use App\Domain\Plugins\Operations\Input\ActOnPluginRecordsInput;
@@ -31,6 +31,7 @@ use App\Domain\Plugins\Operations\Input\RunPluginActionInput;
 use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use App\Domain\Plugins\Operations\SavePluginRecord;
+use App\Domain\Plugins\Pages\PluginHomes;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Plugins\Queries\PluginAreaScreen;
@@ -54,20 +55,32 @@ use Teme\Contracts\Settings\SettingsReader;
 
 final class PluginAreaController extends Controller
 {
-    public function show(Request $request, string $code, PluginAreaScreen $screen, PluginSettingsScreen $settings, PluginAreas $areas, ?string $page = null): Response
+    /**
+     * The plugin's one page (issue 1758), at its area's page. A plugin whose
+     * area this person can't open, or with none, opens on its first tab.
+     */
+    public function show(Request $request, string $code, PluginAreaScreen $screen, PluginHomes $homes, ?string $page = null): Response|RedirectResponse
     {
-        $plugin = $this->plugin($request, $code, $screen);
         $user = $request->user();
-        $settingsTab = $user !== null && $areas->hasSettingsTab($code) && $settings->maySee($user);
-        $frame = $screen->frame($plugin, $page, settingsTab: $settingsTab);
+
+        abort_if($user === null, 403);
+
+        $home = $homes->find($code, $user);
+
+        if ($page === null && $home !== null && ! $home['tabs'][0]['area']) {
+            return redirect($home['tabs'][0]['href']);
+        }
+
+        $plugin = $this->plugin($request, $code, $screen);
+        $frame = $screen->frame($plugin, $page);
 
         abort_if($frame === null, 404);
 
-        $personId = (string) $user?->getAuthIdentifier();
+        $personId = (string) $user->getAuthIdentifier();
         $periodId = $request->query('period');
         $periodId = is_string($periodId) ? $periodId : null;
         [$from, $to] = $this->customRange($request, $periodId);
-        $compares = $user === null ? true : $screen->compares($personId);
+        $compares = $screen->compares($personId);
         $period = $screen->period($plugin, $frame['current']['id'], $personId, $periodId, $from, $to, $compares);
         $asks = PluginAreaScreen::asks($frame['blocks'], $request->query('t'));
         $data = [];
@@ -88,8 +101,8 @@ final class PluginAreaController extends Controller
 
         return Inertia::render('plugins/area', [
             ...$frame,
-            // The top bar's parent: Tools for an area placed there, none for one in the menu.
-            'parent' => app(AreaEntries::class)->onTools($code) ? ['title' => __('Tools'), 'href' => route('tools.index', [], false)] : null,
+            // Every tab of the plugin's page: the area's, then its own pages, shortcuts and settings.
+            'tabs' => $homes->frame($code, $user, $frame['current']['id'])['tabs'] ?? $frame['tabs'],
             'asks' => $asks,
             'period' => $period,
             'counts' => $hasCounts
@@ -98,7 +111,7 @@ final class PluginAreaController extends Controller
             'waitingScripts' => $listPage ? ScriptRequests::waiting($plugin->code) : 0,
             'waitingNoun' => $noun['singular'],
             'waitingNouns' => $noun['plural'],
-            'reviewScripts' => $user?->can('site-code.manage')
+            'reviewScripts' => $user->can('site-code.manage')
                 ? route('settings.site-code', absolute: false)
                 : null,
             ...$data,
@@ -106,13 +119,16 @@ final class PluginAreaController extends Controller
     }
 
     /**
-     * The icon the plugin declares, served to whoever may open its area. An
+     * The icon the plugin declares, served to whoever may open its page. An
      * SVG is sent so that, opened on its own, it can run and fetch nothing.
      */
-    public function icon(Request $request, string $code, PluginAreaScreen $screen, PluginRegistry $registry): BinaryFileResponse
+    public function icon(Request $request, string $code, PluginHomes $homes, PluginRegistry $registry): BinaryFileResponse
     {
-        $plugin = $this->plugin($request, $code, $screen);
-        $found = $registry->find($plugin->name);
+        $user = $request->user();
+
+        abort_if($user === null || $homes->find($code, $user) === null, 403);
+
+        $found = array_find($registry->all(), fn (FoundPlugin $plugin): bool => $plugin->code === $code);
         $icon = $found?->manifest === null ? null : PackagePictures::find($found->path, $found->manifest->icon());
 
         if ($icon === null) {
@@ -123,33 +139,44 @@ final class PluginAreaController extends Controller
     }
 
     /**
-     * A plugin's settings as the last tab of its area: the same form Settings
-     * drew for plugin.{code}, behind the area's permission and plugins.manage
-     * or settings.view.
+     * A plugin's settings, the last tab of its page, for whoever may manage
+     * plugins or see settings.
      */
-    public function settings(Request $request, string $code, PluginAreaScreen $screen, PluginSettingsScreen $settings, PluginAreas $areas): Response
+    public function settings(Request $request, string $code, PluginHomes $homes, PluginSettingsScreen $settings, PluginAreas $areas): Response
     {
-        $plugin = $this->plugin($request, $code, $screen);
         $user = $request->user();
 
         abort_if($user === null || ! $areas->hasSettingsTab($code), 404);
         abort_unless($settings->maySee($user), 403);
 
         $props = $settings->for($code, $user, $request);
+        $frame = $homes->frame($code, $user, PluginHomes::SETTINGS);
 
-        abort_if($props === null, 404);
-
-        $frame = $screen->frame($plugin, null, settingsTab: true, settingsCurrent: true);
-
-        abort_if($frame === null, 404);
+        abort_if($props === null || $frame === null, 404);
 
         return Inertia::render('plugins/settings', [
             ...$frame,
-            'parent' => app(AreaEntries::class)->onTools($code) ? ['title' => __('Tools'), 'href' => route('tools.index', [], false)] : null,
             ...$props,
-            // Keep the area frame's plugin object; settings props must not replace it.
+            // Keep the frame's plugin object; settings props must not replace it.
             'plugin' => $frame['plugin'],
         ]);
+    }
+
+    /**
+     * What a plugin points to beside its own pages: another site, or its
+     * settings as a file.
+     *
+     * @since 4.0.0
+     */
+    public function shortcuts(Request $request, string $code, PluginHomes $homes): Response
+    {
+        $user = $request->user();
+        $home = $user === null ? null : $homes->find($code, $user);
+        $frame = $user === null ? null : $homes->frame($code, $user, PluginHomes::SHORTCUTS);
+
+        abort_if($home === null || $frame === null, 404);
+
+        return Inertia::render('plugins/shortcuts', [...$frame, 'shortcuts' => $home['shortcuts']]);
     }
 
     public function create(Request $request, string $code, string $record, PluginAreaScreen $screen, PluginRecordForm $form): Response
@@ -316,16 +343,13 @@ final class PluginAreaController extends Controller
     private function form(Request $request, string $code, string $record, ?string $id, PluginAreaScreen $screen, PluginRecordForm $form): Response
     {
         $plugin = $this->plugin($request, $code, $screen);
-        $areas = app(PluginAreas::class);
-        $settings = app(PluginSettingsScreen::class);
         $user = $request->user();
         $personId = (string) $user?->getAuthIdentifier();
         $found = $form->find($plugin, $record, $id, $personId);
 
         abort_if($found === null || ($id === null && ! $plugin->area->adds($record)), 404);
 
-        $settingsTab = $user !== null && $areas->hasSettingsTab($code) && $settings->maySee($user);
-        $frame = $screen->frame($plugin, $plugin->area->listingPage($record)['id'] ?? null, settingsTab: $settingsTab);
+        $frame = $user === null ? null : app(PluginHomes::class)->frame($code, $user, $plugin->area->listingPage($record)['id'] ?? $plugin->area->pages[0]['id'] ?? '');
         $manifest = app(PluginRegistry::class)->find($plugin->name)?->manifest;
         $header = $id === null ? null : $screen->header($plugin, $record, $id, $personId);
         $fields = CodeScripts::inArea($found['record']['label'], $plugin->area->fields($record), $found['values']);
@@ -355,9 +379,7 @@ final class PluginAreaController extends Controller
             'plugin' => ['code' => $plugin->code, 'name' => $plugin->label, 'icon' => $screen->iconUrl($plugin)],
             // Where the form's top bar leads: the page listing these records.
             'back' => $this->listing($code, $record),
-            // The area's label in the crumbs (design system 4.31), not the plugin's name.
-            'area' => $frame['area'] ?? ['label' => AreaWords::text($plugin->code, $plugin->area->label), 'description' => '', 'navigation' => 'tabs', 'section' => $plugin->area->menu],
-            'parent' => app(AreaEntries::class)->onTools($code) ? ['title' => __('Tools'), 'href' => route('tools.index', [], false)] : null,
+            'area' => $frame['area'] ?? ['label' => $plugin->label, 'description' => '', 'navigation' => 'tabs'],
             // The area's pages: the trail above the record, and the list at the side when the area has one.
             'tabs' => $frame['tabs'] ?? [],
             'counts' => $plugin->area->navigation === 'sidebar' && $plugin->data instanceof HasAreaCounts

@@ -33,7 +33,7 @@ final class PluginActionController extends Controller
             $message = $refused instanceof ValidationException ? (string) collect($refused->errors())->flatten()->first() : $refused->getMessage();
             Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
 
-            return to_route('settings.show', ['group' => "plugin.{$code}"]);
+            return to_route('plugins.area.settings', ['code' => $code]);
         }
 
         Inertia::flash('toast', [
@@ -42,6 +42,6 @@ final class PluginActionController extends Controller
             'link' => ['label' => __('Tools › Jobs'), 'href' => route('tools.jobs.index', [], false)],
         ]);
 
-        return to_route('settings.show', ['group' => "plugin.{$code}"]);
+        return to_route('plugins.area.settings', ['code' => $code]);
     }
 }

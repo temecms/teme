@@ -4,7 +4,7 @@
  * Publishes every design draft at once, through SettingsWriter, so the
  * settings history records it. Only the keys a draft holds are written, so
  * every other setting keeps its live value, including a menu placed on
- * Content › Navigation after the draft was saved. Either everything
+ * Structure › Navigation after the draft was saved. Either everything
  * publishes or nothing does, and every page drawn in the design is purged
  * after commit, through SettingsWriter.
  *

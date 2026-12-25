@@ -97,10 +97,10 @@ export default function UsersIndex({
     invitationDays,
     currentUserId,
 }: UsersIndexPage) {
-    const siteCrumb = useSectionCrumb('site');
+    const manageCrumb = useSectionCrumb('manage');
 
     setLayoutProps({
-        breadcrumbs: [siteCrumb, { title: __('People'), href: usersIndex() }],
+        breadcrumbs: [manageCrumb, { title: __('People'), href: usersIndex() }],
     });
 
     /** The screen's address with these; the usual view, no role and no search are left out. */

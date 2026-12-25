@@ -79,7 +79,7 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('crumbs the area root as its menu section, then Ads, keeps the menu current on records and Settings, and names the plugin for screen readers', function (): void {
+it('crumbs the plugin’s page as Plugins, then its name, and keeps Plugins current in the menu on records and Settings', function (): void {
     $id = ($this->id)('Ad 02');
     $admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
     $this->actingAs($admin)->get('/admin/plugin/placard')->assertOk();
@@ -94,14 +94,13 @@ it('crumbs the area root as its menu section, then Ads, keeps the menu current o
             const crumbs = [...document.querySelectorAll('[data-test="crumbs"] li')]
                 .map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim())
                 .filter((text) => text !== '/' && text !== '');
-            return crumbs.length === 2 && crumbs[0].startsWith('Site') && crumbs[1] === 'Ads';
+            return crumbs.length === 2 && crumbs[0].startsWith('Plugins') && crumbs[1] === 'Placard';
         }
         JS)
         ->assertScript(<<<'JS'
             () => {
-                const entry = document.querySelector('[data-test="nav-plugin.placard"]');
-                const sr = entry?.querySelector('.sr-only')?.textContent ?? '';
-                return entry !== null && sr.includes('Placard');
+                const entry = document.querySelector('nav[aria-label="Main"] [data-test="nav-plugins"]');
+                return entry?.getAttribute('aria-current') === 'page' && document.querySelector('[data-test="nav-plugin.placard"]') === null;
             }
             JS);
 
@@ -111,11 +110,11 @@ it('crumbs the area root as its menu section, then Ads, keeps the menu current o
     $page->assertScript(<<<'JS'
         () => {
             const text = document.querySelector('[data-test="crumbs"]')?.innerText ?? '';
-            return text.includes('Ads') && text.includes('Ad 02');
+            return text.includes('Placard') && text.includes('Ads') && text.includes('Ad 02');
         }
         JS)
         ->assertScript(<<<'JS'
-            () => [...document.querySelectorAll('[data-test="nav-plugin.placard"]')]
+            () => [...document.querySelectorAll('[data-test="nav-plugins"]')]
                 .some((el) => el.getAttribute('aria-current') === 'page')
             JS);
 
@@ -126,15 +125,15 @@ it('crumbs the area root as its menu section, then Ads, keeps the menu current o
     $settings->assertScript(<<<'JS'
         () => {
             const text = document.querySelector('[data-test="crumbs"]')?.innerText ?? '';
-            const current = [...document.querySelectorAll('[data-test="nav-plugin.placard"]')]
+            const current = [...document.querySelectorAll('[data-test="nav-plugins"]')]
                 .some((el) => el.getAttribute('aria-current') === 'page');
-            return text.includes('Ads') && text.includes('Settings') && current;
+            return text.includes('Placard') && text.includes('Settings') && current;
         }
         JS);
     cmNoAccessibilityIssues($settings, 3);
 });
 
-it('opens the area from its menu entry, switches pages in place, and draws each block', function (int $width): void {
+it('opens the area from Plugins, switches pages in place, and draws each block', function (int $width): void {
     $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), '/admin');
 
     if ($width < 640) {
@@ -142,19 +141,21 @@ it('opens the area from its menu entry, switches pages in place, and draws each 
         shellSettled($page, '[data-mobile="true"][role="dialog"]');
     }
 
-    $page->click('[data-sidebar] a[href="/admin/plugin/placard"]');
-    cmWaitUntil($page, 'location.pathname === "/admin/plugin/placard"');
+    // Someone who manages no plugin reaches theirs from Plugins too (issue 1758).
+    $page->click('[data-sidebar] a[href="/admin/plugins"]');
+    cmWaitUntil($page, 'document.querySelector(\'main [data-test="plugin-open"]\') !== null');
 
     // On a phone, choosing a page closes the menu by itself (issue 454).
     if ($width < 640) {
         cmWaitUntil($page, 'document.querySelector(\'[data-mobile="true"][role="dialog"]\') === null');
     }
 
+    $page->click('main [data-test="plugin-open"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="area-figures"]\') !== null && document.querySelector(\'[data-test="area-chart"]\') !== null');
 
-    // Headed by the area's own label; the plugin's name sits in the badge beside it.
-    $page->assertScript('document.querySelector(\'[data-test="pattern-title"]\')?.textContent', 'Ads')
-        ->assertSeeIn('[data-slot="plugin-mark"]', 'Placard')
+    // Headed by the plugin's name, said once.
+    $page->assertScript('document.querySelector(\'[data-test="pattern-title"]\')?.textContent', 'Placard')
+        ->assertNotPresent('[data-slot="plugin-mark"]')
         ->assertSeeIn('[data-test="area-figures"]', '250')
         ->assertSeeIn('[data-test="area-figures"]', '3.1%')
         ->assertSee('Ads show to readers once they are active.')

@@ -43,7 +43,7 @@ You need:
 | 2.2 | Look at what the analysis found, and choose what to import. | | |
 | 2.3 | Run the import and wait for it to finish. Note how long it took and how much it brought. | | |
 | 2.4 | Walk every old address: `docker compose exec web php artisan teme:import:walk https://old.example.com`. It must show no address a reader would get a 404 for. | | |
-| 2.5 | Look through the imported site in the browser: pages, posts, images, menus, comments. The menus come across unplaced: place them under **Content › Navigation**. Widgets and theme settings don't come across: set them up in Teme's theme. | | |
+| 2.5 | Look through the imported site in the browser: pages, posts, images, menus, comments. The menus come across unplaced: place them under **Structure › Navigation**. Widgets and theme settings don't come across: set them up in Teme's theme. | | |
 
 ### If you import from an export file
 

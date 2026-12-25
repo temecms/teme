@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Site › Taxonomies (I-3319): the taxonomies and a taxonomy's page, each
+ * Structure › Taxonomies (I-3319): the taxonomies and a taxonomy's page, each
  * change handed to CreateTaxonomy, UpdateTaxonomy or DeleteTaxonomy. It
  * changes nothing itself.
  *

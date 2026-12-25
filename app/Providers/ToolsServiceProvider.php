@@ -26,6 +26,6 @@ final class ToolsServiceProvider extends ServiceProvider
         $registry = $this->app->make(NavigationRegistry::class);
 
         $registry->hub('tools', $this->app->make(ToolsHub::class));
-        $registry->register(new NavEntry('tools', 'Tools', 'wrench', NavSection::Site, 800, hub: 'tools'));
+        $registry->register(new NavEntry('tools', 'Tools', 'wrench', NavSection::Manage, 300, hub: 'tools'));
     }
 }

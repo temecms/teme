@@ -225,12 +225,12 @@ it('answers 403 to an editor, and 404 for a key nobody has', function (): void {
         ->and(app(TaxonomyRegistry::class)->get('genre')->plural)->toBe('Genres');
 });
 
-it('puts Taxonomies between Types and People in the menu, for those who may manage types', function (): void {
+it('puts Taxonomies after Types, under Structure, for those who may manage types', function (): void {
     $nav = fn (User $person): array => $this->actingAs($person)->get(route('dashboard'))->viewData('page')['props']['nav'];
-    $site = array_values(array_filter($nav($this->admin), fn (array $entry): bool => $entry['section'] === 'site'));
+    $structure = array_values(array_filter($nav($this->admin), fn (array $entry): bool => $entry['section'] === 'structure'));
 
-    expect(array_column($site, 'key'))->toBe(['themes', 'plugins', 'types', 'taxonomies', 'users', 'tools', 'settings'])
-        ->and($site[3])->toMatchArray(['label' => 'Taxonomies', 'icon' => 'tags', 'href' => '/admin/taxonomies'])
+    expect(array_column($structure, 'key'))->toBe(['types', 'taxonomies', 'navigation', 'regions', 'themes'])
+        ->and($structure[1])->toMatchArray(['label' => 'Taxonomies', 'icon' => 'tags', 'href' => '/admin/taxonomies'])
         ->and(array_column($nav($this->editor), 'key'))->not->toContain('taxonomies');
 });
 

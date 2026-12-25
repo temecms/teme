@@ -13,17 +13,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins;
 
-use App\Domain\Plugins\Area\AreaEntries;
 use App\Domain\Plugins\Area\AreaWords;
-use App\Domain\Plugins\Area\DeclaredArea;
+use App\Domain\Plugins\Pages\DeclaredPages;
 use Illuminate\Support\Arr;
 
 final readonly class PluginPlaces
 {
-    public function __construct(
-        private PluginRegistry $registry,
-        private AreaEntries $areas,
-    ) {}
+    public function __construct(private PluginRegistry $registry) {}
 
     /**
      * The places clause for the enable toast: where the plugin's parts sit,
@@ -41,29 +37,12 @@ final readonly class PluginPlaces
         $contributes = $manifest->contributes();
         $parts = [];
 
-        $area = $contributes['area'] ?? null;
+        $filled = fn (string $key): bool => is_array($contributes[$key] ?? null) && $contributes[$key] !== [];
+        $drawn = array_any(DeclaredPages::entries($contributes), fn (array $page): bool => in_array($page['place'], DeclaredPages::MENU, true));
 
-        if (is_array($area)) {
-            $declared = DeclaredArea::from($area);
-            $label = AreaWords::text($found->code, $declared->label);
-
-            if ($this->areas->onTools($found->code)) {
-                $parts[] = __('its area is on the Tools hub as :label', ['label' => $label]);
-            } else {
-                $section = $declared->menu === 'site' ? __('Site') : __('Content');
-                $parts[] = __('its area is in the menu under :section › :label', [
-                    'section' => $section,
-                    'label' => $label,
-                ]);
-            }
-        }
-
-        $settings = $contributes['settings'] ?? null;
-
-        if (is_array($settings) && $settings !== []) {
-            $parts[] = is_array($area)
-                ? __('its settings are on its page’s Settings tab')
-                : __('its settings are in Settings › :plugin', ['plugin' => $manifest->label()]);
+        // Everything it opens is on its one page (PluginHomes).
+        if ($filled('area') || $filled('settings') || $filled('admin') || $drawn) {
+            $parts[] = __('press Open on its row for its own page');
         }
 
         $panels = array_values(array_filter(
@@ -80,15 +59,6 @@ final readonly class PluginPlaces
             $parts[] = count($labels) === 1
                 ? __('it adds a :label panel to the editor', ['label' => $labels[0]])
                 : __('it adds panels to the editor');
-        }
-
-        $admin = array_values(array_filter(
-            is_array($contributes['admin'] ?? null) ? $contributes['admin'] : [],
-            is_array(...),
-        ));
-
-        if ($admin !== []) {
-            $parts[] = __('it adds a card to Tools');
         }
 
         if ($parts === []) {

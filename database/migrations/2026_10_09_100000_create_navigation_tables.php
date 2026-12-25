@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  * docs/architecture/themes.md, "Navigation": the menus editors build under
- * Content › Navigation (spec §5.9), as trees of items. An item points at its
+ * Structure › Navigation (spec §5.9), as trees of items. An item points at its
  * target by ID (rule 9), never by its address, which is made when the menu
  * is drawn; only an outside address is stored as typed.
  */

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, PlugIcon } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PropsWithChildren } from 'react';
 import { Page } from '@/components/patterns/page';
@@ -29,8 +29,7 @@ const LINK =
  * The frame of every Settings page (docs/architecture/design-system.md,
  * 4.42): the page's title and line across the full width; under them a
  * 200px side column holding Find a setting and the Settings pages, the
- * current one opened to its sections, plugins' pages under "From plugins"
- * with the plug mark; and the page's form beside it.
+ * current one opened to its sections; and the page's form beside it.
  */
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const page = usePage();
@@ -50,8 +49,6 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         path === href || path.startsWith(`${href}/`);
 
     const current = settingsNav.find((item) => within(item.href));
-    const core = settingsNav.filter((item) => !item.plugin);
-    const plugins = settingsNav.filter((item) => item.plugin);
     const frame = useMemo(() => ({ head, saved, setSaved }), [head, saved]);
 
     // A result lands on its field (#field-{key}): focused, in view, and
@@ -97,17 +94,8 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <span className="min-w-0 flex-1 text-start wrap-break-word">
                     {item.label}
                 </span>
-                {item.plugin && (
-                    <span
-                        title={__('A plugin’s settings')}
-                        className="text-ink-3 inline-flex shrink-0 items-center"
-                    >
-                        <PlugIcon aria-hidden="true" className="size-3.5" />
-                        <span className="sr-only">{__('Plugin')}</span>
-                    </span>
-                )}
             </Link>
-            {!item.ownPage && within(item.href) && <SectionLinks main={main} />}
+            {within(item.href) && <SectionLinks main={main} />}
         </div>
     );
 
@@ -154,23 +142,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 className="grid content-start gap-0.5 lg:max-h-(--side-list-max)"
                                 style={SIDE_LIST}
                             >
-                                {core.map(entry)}
-                                {plugins.length > 0 && (
-                                    <div
-                                        role="group"
-                                        aria-labelledby="settings-from-plugins"
-                                        className="grid gap-0.5"
-                                    >
-                                        <p
-                                            id="settings-from-plugins"
-                                            data-test="settings-heading"
-                                            className="text-caption text-ink-3 px-3 pt-3 pb-1 font-semibold uppercase"
-                                        >
-                                            {__('From plugins')}
-                                        </p>
-                                        {plugins.map(entry)}
-                                    </div>
-                                )}
+                                {settingsNav.map(entry)}
                             </ScrollArea>
                         </nav>
                     </aside>

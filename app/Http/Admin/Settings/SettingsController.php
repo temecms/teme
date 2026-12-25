@@ -26,7 +26,6 @@ use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\Lists\PluginLists;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRegistry;
-use App\Domain\Plugins\Queries\PluginAreaScreen;
 use App\Domain\Plugins\Queries\PluginSettingsScreen;
 use App\Domain\Plugins\SettingHosts;
 use App\Domain\Plugins\Transfer\PluginSettingsFile;
@@ -89,13 +88,13 @@ final class SettingsController extends Controller
         $readOnly = ! $user->can($data['ability']);
 
         // A group with its own screen is edited there, such as a theme's
-        // menu places on Content › Navigation; its address typed by hand
+        // menu places on Structure › Navigation; its address typed by hand
         // goes to it rather than to a form that could never save.
         if ($data['screen'] !== null) {
             return to_route($data['screen']);
         }
 
-        // A plugin with an area keeps its settings on that area's Settings tab.
+        // A plugin's settings are the Settings tab of its own page.
         if (str_starts_with($page, 'plugin.')) {
             $code = substr($page, strlen('plugin.'));
 
@@ -207,9 +206,8 @@ final class SettingsController extends Controller
 
     /**
      * Whether this person may open the plugin's own Settings tab: the plugin
-     * has one, they hold the area's permission, and they may see settings
-     * there. Otherwise a save sends them to the settings group, never to a
-     * page that would refuse them.
+     * has one, and they may see settings there. Otherwise a save sends them to
+     * the settings group, never to a page that would refuse them.
      */
     private function mayOpenAreaSettings(Request $request, string $code): bool
     {
@@ -217,7 +215,6 @@ final class SettingsController extends Controller
 
         return $user !== null
             && app(PluginAreas::class)->hasSettingsTab($code)
-            && app(PluginAreaScreen::class)->plugin($code, $user) !== null
             && app(PluginSettingsScreen::class)->maySee($user);
     }
 

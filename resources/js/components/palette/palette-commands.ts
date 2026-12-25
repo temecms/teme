@@ -15,7 +15,7 @@ export type GoToTarget = {
     href: string;
     /** Set for an entry the person hid from their menu, or one on another site. */
     description?: string;
-    /** A plugin's link to another site, opened in a new tab (I-3353). */
+    /** A plugin's shortcut to another site, opened in a new tab (I-3353). */
     external?: boolean;
     order: number;
     keywords: string[];
@@ -25,7 +25,8 @@ export type GoToTarget = {
  * Every screen the menu offers, from the shared `nav` prop — the same list
  * the sidebar draws, so the two never disagree, and a screen the person
  * may not open is never offered: each entry, then its children and a
- * hub's pages, as "Posts › Categories" and "Settings › General" (I-220).
+ * hub's pages, as "Posts › Categories" and "Settings › General" (I-220),
+ * and each plugin's own tabs, as "Newsletter › Subscribers" (issue 1758).
  */
 export function goToTargets(nav: AdminNavEntry[]): GoToTarget[] {
     // A planned entry opens nothing, so Go to never offers it (I-3408).
@@ -54,17 +55,28 @@ export function goToTargets(nav: AdminNavEntry[]): GoToTarget[] {
                     order: index * 1000 + 1 + position,
                     keywords: [child.key, entry.key],
                 })),
-            ...entry.screens.map((screen, position) => ({
-                id: `go.${entry.key}.${screen.key}`,
-                label: `${entry.label} › ${screen.label}`,
-                icon: screen.icon,
-                href: screen.href,
-                ...(screen.external === true
-                    ? { description: 'Opens in a new tab', external: true }
-                    : {}),
-                order: index * 1000 + 500 + position,
-                keywords: [screen.key, entry.key],
-            })),
+            ...entry.screens.flatMap((screen, position) => [
+                {
+                    id: `go.${entry.key}.${screen.key}`,
+                    label: `${entry.label} › ${screen.label}`,
+                    icon: screen.icon,
+                    href: screen.href,
+                    order: index * 1000 + 500 + position,
+                    keywords: [screen.key, entry.key],
+                },
+                // A plugin's tabs and shortcuts, under the plugin's own name.
+                ...(screen.pages ?? []).map((page) => ({
+                    id: `go.${entry.key}.${page.key}`,
+                    label: `${screen.label} › ${page.label}`,
+                    icon: screen.icon,
+                    href: page.href,
+                    ...(page.external
+                        ? { description: 'Opens in a new tab', external: true }
+                        : {}),
+                    order: index * 1000 + 500 + position,
+                    keywords: [page.key, entry.key],
+                })),
+            ]),
         ]);
 }
 

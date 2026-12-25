@@ -44,6 +44,6 @@ return new class extends Migration
     {
         // Nothing, as in 1.6c's catch-up: RoleSeeder makes the same rows on a
         // fresh install, so this can't tell which ones it made, and taking the
-        // grant away would hide Content › Navigation from editors who use it.
+        // grant away would hide Structure › Navigation from editors who use it.
     }
 };

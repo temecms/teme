@@ -1,4 +1,4 @@
-/** A menu on Content › Navigation's list. */
+/** A menu on Structure › Navigation's list. */
 export type MenuRow = {
     id: string;
     name: string;

@@ -91,7 +91,7 @@ it('gives the settings page each list with its columns and cleaned rows', functi
         ['address' => Cell::text(str_repeat('a', 120))],
     ];
 
-    $this->actingAs($this->admin)->get(route('settings.show', ['group' => 'plugin.workbench']))
+    $this->actingAs($this->admin)->get(route('plugins.area.settings', ['code' => 'workbench']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->has('pluginLists', 1)

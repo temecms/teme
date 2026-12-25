@@ -5,7 +5,7 @@
  * label, the cards it allows, every card when the manifest doesn't narrow
  * it, the most top-level blocks it holds, 50 when the manifest doesn't say,
  * the most ManifestValidator allows, the size it tells its cards, and the
- * group Content › Regions lists it under.
+ * group Structure › Regions lists it under.
  *
  * @package Teme
  * @since   0.7.0-alpha.2

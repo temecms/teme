@@ -8,6 +8,7 @@ screens:
 sources:
   - resources/js/pages/tools/import
   - resources/js/components/import
+  - resources/js/lib/nav-sections.ts
   - app/Domain/Import/Planning/PluginLeftovers.php
 ---
 
@@ -34,7 +35,7 @@ When the file is up, Teme reads it and counts its posts, pages, media and author
 The plan lists what isn't in an export file, under **Not in an export file**:
 
 - **Passwords and roles**: people you add get the role you choose, and set a password with "Forgotten your password?" the first time they sign in.
-- **Where menus sit**: the menus come across unplaced. Place them under **Content › Navigation** after the import; the report says how many came.
+- **Where menus sit**: the menus come across unplaced. Place them under **Structure › Navigation** after the import; the report says how many came.
 - **Redirects made by plugins**: each item's own address comes across. Redirects kept by a plugin such as Redirection don't.
 - **Custom types Teme doesn’t have**: their items stay behind until the site has such a type. Add one with a plugin or a types file, then import again. WordPress’s own records, such as a theme’s custom CSS, styles and templates, aren’t content and are never listed.
 - **Widgets and theme settings**: set up in Teme’s theme.

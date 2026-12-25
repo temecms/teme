@@ -28,7 +28,7 @@ export type DesignField = {
     names?: Record<string, string>;
 };
 
-/** A theme's state on Site › Themes, as the server names it. */
+/** A theme's state on Structure › Themes, as the server names it. */
 export type ThemeState =
     | 'active'
     | 'previewing'
@@ -115,7 +115,7 @@ export type DesignPage = {
     draft: DesignDraft | null;
     /** Whether the chosen theme draws the site's logo, which it declares with images.logo. */
     themeShowsLogo: boolean;
-    /** The active theme's regions and the rows it leaves unplaced, as Content › Regions reads them. */
+    /** The active theme's regions and the rows it leaves unplaced, as Structure › Regions reads them. */
     regions: RegionsIndexPage;
     /** The previewed theme's regions and what it would leave unplaced; null with no preview. */
     previewRegions: RegionsIndexPage | null;

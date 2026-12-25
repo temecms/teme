@@ -219,7 +219,7 @@ it('lists Your account, Preferences, Notifications, Security and Sign out under 
         ->assertVisible('[data-test="logout-button"]');
 });
 
-it('shows Themes crumbs as Site / Themes, jobs idle, the bell count weight, Fold and View site icons, and hub chevrons at 1440', function (): void {
+it('shows Themes crumbs as Structure / Themes, jobs idle, the bell count weight, and Fold and View site at the foot in one row at 1440', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900);
     shellSettled($page, 'header[data-slot="app-header"] button');
 
@@ -231,8 +231,8 @@ it('shows Themes crumbs as Site / Themes, jobs idle, the bell count weight, Fold
             () => {
                 const view = document.querySelector('[data-test="view-site"] svg');
                 const fold = document.querySelector('[data-test="collapse-menu"] svg');
-                const hub = document.querySelector('[data-test="nav-hub-tools"]');
-                return view !== null && fold !== null && hub !== null;
+                const middle = (icon) => { const box = icon.getBoundingClientRect(); return box.top + box.height / 2; };
+                return view !== null && fold !== null && Math.abs(middle(view) - middle(fold)) <= 1;
             }
             JS);
 
@@ -245,7 +245,7 @@ it('shows Themes crumbs as Site / Themes, jobs idle, the bell count weight, Fold
             const crumbs = [...document.querySelectorAll('[data-test="crumbs"] li')]
                 .map((li) => li.textContent?.replace(/\\s+/g, ' ').trim())
                 .filter(Boolean);
-            return crumbs.join(' / ').includes('Site') && crumbs.join(' / ').includes('Themes');
+            return crumbs.join(' / ').includes('Structure') && crumbs.join(' / ').includes('Themes');
         }
         JS);
 
@@ -271,13 +271,14 @@ it('applies a Customise menu tick at once and keeps the entry out of the sidebar
     cmNoAccessibilityIssues($page, 3);
 });
 
-it('draws Account and Plugins crumbs, and opens Tools screens from the hub chevron', function (): void {
+it('draws Account and Plugins crumbs, and lists no page of Tools or Settings in the menu, not even on one (issue 1758)', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900);
-    shellSettled($page, '[data-test="nav-hub-tools"]');
-
-    $page->click('[data-test="nav-hub-tools"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="nav-page-cache"]\') !== null');
-    $page->assertVisible('[data-test="nav-page-cache"]');
+    $page->navigate('/admin/tools/page-cache');
+    cmWaitUntil($page, "location.pathname === '/admin/tools/page-cache'");
+    shellSettled($page, '[data-test="nav-tools"]');
+    $page->assertAttribute('[data-test="nav-tools"]', 'aria-current', 'page')
+        ->assertNotPresent('nav[aria-label="Main"] [data-test="nav-page-cache"]')
+        ->assertNotPresent('nav[aria-label="Main"] [data-sidebar="menu-sub"]');
 
     $page->navigate('/admin/plugins');
     cmWaitUntil($page, "location.pathname === '/admin/plugins'");
@@ -285,7 +286,7 @@ it('draws Account and Plugins crumbs, and opens Tools screens from the hub chevr
     $page->assertScript(<<<'JS'
         () => {
             const text = document.querySelector('[data-test="crumbs"]')?.innerText ?? '';
-            return text.includes('Site') && text.includes('Plugins');
+            return text.includes('Manage') && text.includes('Plugins');
         }
         JS);
 
@@ -357,7 +358,7 @@ it('draws the menu count as an accent pill, the bell count by its weight and the
     cmNoAccessibilityIssues($page, 3);
 });
 
-it('sets the count on Tools beside its arrow, open and folded, never on top of it (issue 1332)', function (): void {
+it('sets the count on Tools at the end of its line, clear of its name', function (): void {
     app()->instance('test.badge.many', new class implements BadgeProvider
     {
         public function countFor(User $user): int
@@ -365,27 +366,40 @@ it('sets the count on Tools beside its arrow, open and folded, never on top of i
             return 120;
         }
     });
-    app(NavigationRegistry::class)->register(new NavEntry('waiting', 'Waiting', 'file', NavSection::Site, 10, route: 'dashboard', parent: 'tools', badge: 'test.badge.many'));
+    app(NavigationRegistry::class)->register(new NavEntry('waiting', 'Waiting', 'file', NavSection::Manage, 10, route: 'dashboard', parent: 'tools', badge: 'test.badge.many'));
 
     $page = cmSignIn($this->admin)->resize(1440, 900);
-    shellSettled($page, '[data-test="nav-hub-tools"]');
-    $apart = <<<'JS'
+    shellSettled($page, '[data-test="nav-tools"]');
+
+    $page->assertScript(<<<'JS'
         () => {
-            const row = document.querySelector('[data-test="nav-tools"]').closest('[data-sidebar="menu-item"]');
-            const count = row.querySelector('[data-sidebar="menu-badge"]').getBoundingClientRect();
-            const arrow = row.querySelector('[data-test="nav-hub-tools"]').getBoundingClientRect();
-            const entry = row.querySelector('[data-test="nav-tools"]');
+            const entry = document.querySelector('[data-test="nav-tools"]');
+            const count = entry.closest('[data-sidebar="menu-item"]').querySelector('[data-sidebar="menu-badge"]').getBoundingClientRect();
             const word = [...entry.querySelectorAll('span')].find((span) => span.textContent.trim() === 'Tools').getBoundingClientRect();
+            const line = entry.getBoundingClientRect();
             const middle = (box) => box.top + box.height / 2;
 
-            return count.width > 0 && count.right <= arrow.left && word.left + 30 <= count.left && Math.abs(middle(count) - middle(arrow)) <= 2;
+            return count.width > 0 && count.right <= line.right && word.left + 30 <= count.left && Math.abs(middle(count) - middle(line)) <= 2;
         }
-        JS;
-
-    $page->assertScript($apart)->click('[data-test="nav-hub-tools"]');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="nav-page-cache"]\') !== null');
-    $page->assertScript($apart);
+        JS);
 });
+
+it('draws lines of 36 pixels, closer in a short window, and taller ones on a phone (issue 1758)', function (int $width, int $height, int $line): void {
+    $page = cmSignIn($this->admin)->resize($width, $height);
+
+    if ($width < 768) {
+        $page->click('[data-sidebar="trigger"]');
+        shellSettled($page, '[data-mobile="true"][role="dialog"]');
+    } else {
+        shellSettled($page, '[data-test="nav-tools"]');
+    }
+
+    expect($page->script('() => [...new Set([...document.querySelectorAll(\'nav[aria-label="Main"] [data-slot="sidebar-menu-button"]\')].map((entry) => Math.round(entry.getBoundingClientRect().height)))]'))->toBe([$line]);
+})->with([
+    'a computer' => [1440, 900, 36],
+    'a short window' => [1366, 700, 32],
+    'a phone' => [390, 844, 38],
+]);
 
 it('opens the account menu at 1440 and passes axe', function (): void {
     $page = cmSignIn($this->admin)->resize(1440, 900);

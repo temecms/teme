@@ -291,7 +291,7 @@ pages/taxonomies/show.tsx	are declared by code, so they can’t be changed or de
 pages/taxonomies/show.tsx	genre
 pages/taxonomies/show.tsx	php artisan teme:types:import
 pages/taxonomies/show.tsx	picker, and a
-pages/taxonomies/show.tsx	’s page lists their items. The same choice as each type’s Taxonomies, on Site › Types.
+pages/taxonomies/show.tsx	’s page lists their items. The same choice as each type’s Taxonomies, on Structure › Types.
 pages/types/fields.tsx	Actions for {}
 pages/types/fields.tsx	Cancel
 pages/types/fields.tsx	Drag to reorder

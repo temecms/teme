@@ -199,6 +199,6 @@ it('heads Genres’ page with its crumbs and the way back, with no row of tabs',
     ($this->seen)($page, 'All taxonomies');
 
     expect($page->script('() => document.querySelector(\'nav[aria-label="Sections of this taxonomy"]\')'))->toBeNull()
-        ->and($page->script('() => [...document.querySelectorAll(\'[data-slot="breadcrumb-item"]\')].map((item) => item.innerText.trim())'))->toBe(['Site', 'Taxonomies', 'Genres'])
+        ->and($page->script('() => [...document.querySelectorAll(\'[data-slot="breadcrumb-item"]\')].map((item) => item.innerText.trim())'))->toBe(['Structure', 'Taxonomies', 'Genres'])
         ->and($page->script('() => document.querySelector(\'main a[href="/admin/taxonomies"]\').innerText.trim()'))->toBe('All taxonomies');
 });

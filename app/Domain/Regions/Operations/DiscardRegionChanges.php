@@ -40,7 +40,7 @@ use Teme\Contracts\Content\ContentSaved;
 use Teme\Contracts\Operations\OperationInput;
 
 /**
- * Discard changes on Content › Regions. It moves the working pointer back,
+ * Discard changes on Structure › Regions. It moves the working pointer back,
  * writing no revision, so the region's state reads as it was; the revisions
  * left behind stay in its history. Nothing public changes, so nothing is
  * purged. A Custom HTML card's code that goes is logged as removed.
