@@ -7,7 +7,7 @@
  * so an old site's items are never locked.
  *
  * @package Teme
- * @since   next
+ * @since   3.3.7
  * @license MIT
  */
 
