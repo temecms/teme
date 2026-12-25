@@ -22,10 +22,11 @@ beforeEach(function (): void {
     Notification::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-14 09:00:00'));
 
-    $this->admin = User::factory()->create(['name' => 'Ada Admin'])->assignRole('administrator');
-    $this->author = User::factory()->create(['name' => 'Bea Author'])->assignRole('author');
-    $this->editor = User::factory()->create(['name' => 'Eve Editor'])->assignRole('editor');
-    $this->suspended = User::factory()->suspended()->create(['name' => 'Sam Suspended'])->assignRole('author');
+    // Emails of their own: the search reads them, and a made-up one such as beahan@example.com is found by "bea".
+    $this->admin = User::factory()->create(['name' => 'Ada Admin', 'email' => 'ada@example.com'])->assignRole('administrator');
+    $this->author = User::factory()->create(['name' => 'Bea Author', 'email' => 'bea@example.com'])->assignRole('author');
+    $this->editor = User::factory()->create(['name' => 'Eve Editor', 'email' => 'eve@example.com'])->assignRole('editor');
+    $this->suspended = User::factory()->suspended()->create(['name' => 'Sam Suspended', 'email' => 'sam@example.com'])->assignRole('author');
 
     // Ivy is invited as the screen invites, so the log names Ada and a link is held.
     $this->withElevation();
