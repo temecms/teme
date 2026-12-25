@@ -78,7 +78,7 @@ beforeEach(function (): void {
         cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
 
         for ($tries = 0; $tries < 100 && Content::query()->findOrFail($this->movie->id)->working_revision_id === $before; $tries++) {
-            usleep(100_000);
+            $page->wait(0.1);
         }
 
         expect(Content::query()->findOrFail($this->movie->id)->working_revision_id)->not->toBe($before);

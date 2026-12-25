@@ -65,7 +65,7 @@ it('opens the Address popover headed with close and copy, and keeps a typed addr
 
     $deadline = microtime(true) + 15;
     while (microtime(true) < $deadline && $this->draft->refresh()->slug !== 'harbour-2026') {
-        usleep(200_000);
+        $page->wait(0.2);
     }
 
     expect($this->draft->refresh()->slug)->toBe('harbour-2026');
@@ -92,7 +92,7 @@ it('gives an emptied address the title\'s on Save draft, then nothing is pending
 
     $deadline = microtime(true) + 15;
     while (microtime(true) < $deadline && $this->draft->refresh()->slug !== 'harbour-news') {
-        usleep(200_000);
+        $page->wait(0.2);
     }
 
     expect($this->draft->refresh()->slug)->toBe('harbour-news');

@@ -72,7 +72,7 @@ beforeEach(function (): void {
         cmWaitUntil($page, "document.querySelector('[data-sonner-toast]') !== null");
 
         for ($tries = 0; $tries < 100 && $version() === $before; $tries++) {
-            usleep(100_000);
+            $page->wait(0.1);
         }
     };
 
@@ -338,7 +338,7 @@ it('saves a plugin\'s area time field as typed', function (): void {
     cmWaitUntil($page, "document.body.innerText.includes('Saved.')");
 
     for ($tries = 0; $tries < 100 && ! DB::table('placard_ads')->where('name', 'Morning banner')->exists(); $tries++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     $data = json_decode((string) DB::table('placard_ads')->where('name', 'Morning banner')->value('data'), true);
@@ -366,7 +366,7 @@ it('saves the time half of a post\'s date and time on the site\'s clock', functi
     cmWaitUntil($page, "document.querySelector('[data-test=\"save-state\"]')?.dataset.state === 'saved'");
 
     for ($tries = 0; $tries < 100 && Content::query()->findOrFail($movie->id)->working_revision_id === $before; $tries++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     $fields = (array) ContentRevision::query()->findOrFail(Content::query()->findOrFail($movie->id)->working_revision_id)->fields;

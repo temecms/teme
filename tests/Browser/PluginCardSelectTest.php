@@ -100,7 +100,7 @@ it('shows a card select’s default, keeps a choice after another field is edite
 
     // Save draft keeps the draft; wait for the saved draft to hold the choice and the text.
     for ($waited = 0; $waited < 50 && (($this->stored)()['body'] ?? null) !== 'Hello'; $waited++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     expect(($this->stored)())->toMatchArray(['style' => 'full', 'body' => 'Hello']);
@@ -136,7 +136,7 @@ it('keeps a choice made in the rail’s card panel, after another field there is
     $page->click('[aria-label="Region settings"] button:text-is("Save draft")');
 
     for ($waited = 0; $waited < 50 && (($this->stored)()['body'] ?? null) !== 'Hi there'; $waited++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     expect(($this->stored)())->toMatchArray(['style' => 'full', 'body' => 'Hi there']);

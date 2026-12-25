@@ -79,7 +79,7 @@ it('draws the plugin’s fields as a closed side panel section, not a Search and
     $page->click('[aria-label="Post settings"] button:text-is("Save draft")');
 
     for ($tries = 0; $tries < 100 && Content::query()->findOrFail($this->post->id)->working_revision_id === $before; $tries++) {
-        usleep(100_000);
+        $page->wait(0.1);
     }
 
     expect(Content::query()->findOrFail($this->post->id)->working_revision_id)->not->toBe($before)
