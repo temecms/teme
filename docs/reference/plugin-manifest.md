@@ -245,9 +245,9 @@
 | `contributes.commentFields[].required` | boolean | no | Whether a comment can be posted with the field empty or unticked. |  |
 | `contributes.pages` | array | no | The plugin's own screens in the admin, drawn with the admin's components (docs/guides/developers/plugins/pages.md). Needs admin.code and adminApi 1. |  |
 | `contributes.pages[].id` | string | yes | The page's id, as its link carries it. | ^[a-z][a-z0-9-]{1,39}$ |
-| `contributes.pages[].label` | string | yes | The name in the menu and the page's heading. |  |
+| `contributes.pages[].label` | string | yes | The name of its tab on the plugin's page and the page's heading. |  |
 | `contributes.pages[].icon` | string | yes | A Lucide icon name. |  |
-| `contributes.pages[].place` | string | yes | Where the page sits: a menu section, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen). | "content", "tools", "settings", "editor", "editor-field", "picker", "home", "list", "media", "settings-page", "screen", "any-screen" |
+| `contributes.pages[].place` | string | yes | Where the page sits: content, tools or settings for a tab of the plugin's own page, all the same since Teme 4.0.0, or a spot of one of Teme's screens: a pane beside the article (editor), the control of one of the plugin's own fields (editor-field), a tab in the picture picker (picker), a panel on Home (home), above a list (list), in a file's details (media), under one of Settings' own pages (settings-page), or a whole screen in place of Teme's, once an administrator chooses it (screen), or a part on any screen (any-screen). | "content", "tools", "settings", "editor", "editor-field", "picker", "home", "list", "media", "settings-page", "screen", "any-screen" |
 | `contributes.pages[].on` | array | no | For list: the lists it shows above, by type key, or media; every list when absent. For settings-page: the Settings pages it shows on, by the last word of their address, such as media. For screen: the screens it can draw, home, media, comments or a type's key for its list. For any-screen: the screens it shows on, by their address after /admin/, such as comments or tools/redirects, home for Home, or * for every one but Plugins. |  |
 | `contributes.pages[].at` | enum | no | Where on the screen it stands: top or bottom, and for any-screen also side, beside the content on a wide window. Absent, a list's and an any-screen's part stands at the top, a file's and a settings-page's at the bottom. | "top", "bottom", "side" |
 | `contributes.pages[].size` | enum | no | For home: how wide the panel is until the person changes it. Small when absent. | "small", "medium", "large", "full" |
@@ -349,10 +349,10 @@
 | `contributes.area.label` | string | yes | The area's word for what it holds, used inside it. |  |
 | `contributes.area.description` | string | no | A line about the area. |  |
 | `contributes.area.permission` | string | yes | The id of the declared permission that opens the area. |  |
-| `contributes.area.menu` | enum | no | Where its entry goes. | "content", "site", "tools" |
-| `contributes.area.icon` | enum | no | The menu and Tools-card icon; plug when absent. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
+| `contributes.area.menu` | enum | no | Where earlier versions of Teme put the area. Since Teme 4.0.0 every plugin opens from Plugins, whatever this says. | "content", "site", "tools" |
+| `contributes.area.icon` | enum | no | The icon beside the plugin's name when a person pins it to their menu. | "plug", "link", "external-link", "settings", "send", "bell", "refresh-cw", "chart-line", "sparkles", "pen-line", "list-checks", "mail", "inbox", "layout", "list", "user", "globe", "code", "grid" |
 | `contributes.area.purges` | array | no | What core purges after a write that changed something. | "insertions", "page-insertions" |
-| `contributes.area.navigation` | enum | no | How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or under its entry in the admin menu. | "tabs", "sidebar", "menu" |
+| `contributes.area.navigation` | enum | no | How its pages are drawn: a row of tabs, the default; a list at the side, which may group them; or menu, drawn as that list since Teme 4.0.0. | "tabs", "sidebar", "menu" |
 | `contributes.area.pages` | array | yes | The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. |  |
 | `contributes.area.pages[].group` | string | no | The heading the page is listed under, when the area's navigation is sidebar. |  |
 | `contributes.area.records` | array | no | The kinds of record the area's tables list and its forms edit. |  |
