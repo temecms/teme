@@ -20,6 +20,7 @@ use App\Domain\Design\Operations\Concerns\ManagesDesign;
 use App\Domain\Design\Operations\Input\ActivateThemeInput;
 use App\Domain\Design\Operations\Input\PublishDesignInput;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
+use App\Domain\Menus\CarriedMenus;
 use App\Domain\Plugins\CodeScan;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Themes\Theme;
@@ -40,6 +41,7 @@ final class ActivateTheme extends BaseOperation
         private readonly SaveDesignDraft $save,
         private readonly PublishDesign $publish,
         private readonly CodeScan $scan,
+        private readonly CarriedMenus $menus,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -80,12 +82,17 @@ final class ActivateTheme extends BaseOperation
     protected function perform(OperationInput $input): Theme
     {
         /** @var ActivateThemeInput $input */
+        $leaving = $this->settings->string(self::DESIGN_GROUP, 'theme');
+
         // Drafted first, whatever the draft held: the theme pressed is the
         // one that goes live, and SaveDesignDraft checks the brand colour
         // against it under the lock.
         $this->save->execute(new SaveDesignDraftInput([self::DESIGN_GROUP => ['theme' => $input->code]], $input->actorId));
         $this->publish->execute(new PublishDesignInput($input->actorId));
 
-        return $this->themes->find($input->code) ?? throw new LogicException("No theme [{$input->code}].");
+        $theme = $this->themes->find($input->code) ?? throw new LogicException("No theme [{$input->code}].");
+        $this->menus->carryLanguages($leaving, $theme, $input->actorId);
+
+        return $theme;
     }
 }
