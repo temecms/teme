@@ -114,7 +114,13 @@ final class SaveAutosave extends BaseOperation
         // document and the fields as the field registry returns them.
         $links = [];
         $document = DocumentNormaliser::normalise($input->document, $links);
-        $fields = app(FieldValidator::class)->validate($content->type, $input->fields, (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('fields'));
+        $current = (array) ContentRevision::query()->whereKey($content->working_revision_id)->value('fields');
+
+        if ($kept !== null && $kept->based_on_revision_id === $content->working_revision_id) {
+            $current = app(FieldValidator::class)->withAutosaved($content->type, $current, (array) $kept->fields);
+        }
+
+        $fields = app(FieldValidator::class)->validate($content->type, $input->fields, $current);
         $savedAt = now();
 
         // upsert() writes rows as they are, without casts, so the JSON

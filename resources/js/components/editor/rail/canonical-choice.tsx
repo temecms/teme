@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { useLinkTargets } from '@/components/editor/use-link-targets';
+import { useLinkSearch } from '@/components/editor/use-link-targets';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -105,10 +105,8 @@ export function CanonicalChoice({
     const [text, setText] = useState(() => addressOf(value));
     const [query, setQuery] = useState('');
     const problem = canonicalAddressProblem(text, seo.siteHost);
-    const targets = useLinkTargets(
-        query,
-        kind === 'item' && query.trim() !== '',
-    )
+    const search = useLinkSearch(query, kind === 'item' && query.trim() !== '');
+    const targets = search.targets
         .filter((target) => target.id !== contentId)
         .slice(0, 8);
     const namesItem = kindOf(value) === 'item';
@@ -184,13 +182,15 @@ export function CanonicalChoice({
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                     />
-                    {query.trim() !== '' && targets.length === 0 && (
-                        <p className="text-ink-2 text-caption">
-                            {__('Nothing matches “:query”.', {
-                                query: query.trim(),
-                            })}
-                        </p>
-                    )}
+                    {query.trim() !== '' &&
+                        !search.pending &&
+                        targets.length === 0 && (
+                            <p className="text-ink-2 text-caption">
+                                {__('Nothing matches “:query”.', {
+                                    query: query.trim(),
+                                })}
+                            </p>
+                        )}
                     {targets.length > 0 && query.trim() !== '' && (
                         <ul className="grid gap-0.5">
                             {targets.map((target) => {

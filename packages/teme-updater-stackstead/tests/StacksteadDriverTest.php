@@ -173,9 +173,27 @@ it('refuses plainly, from the status and the error code alone, when Stackstead r
     'a refused tag, or a deploy already running' => [422, 'invalid', 'Stackstead refused to deploy Teme 1.13.0. Another deploy of the group may still be running: wait for it to end, then update again.'],
     'a missing group' => [404, 'not_found', 'Stackstead can’t find the deploy group this token was made for.'],
     'a token that may not deploy' => [403, 'forbidden', 'Stackstead says this token may not deploy. Paste a deploy token made for the deploy group in Settings › Updates.'],
+    'a deploy already running' => [409, 'deploy_running', 'Stackstead is already running a deploy of this site. Wait for it to end, then update again.'],
     'a deploy that needs approval' => [409, 'needs_approval', 'Stackstead needs someone to approve deploys of this group in its dashboard, so nothing was changed.'],
     'a conflict Teme doesn’t know' => [409, 'locked', 'Stackstead refused to deploy Teme 1.13.0; it answered 409.'],
 ]);
+
+it('asks once more when nothing answers, and follows the deploy the first ask had started (issue 904)', function (): void {
+    $this->stackstead->dropDeploy = true;
+
+    ssDriver()->start(ssStart($this));
+
+    expect($this->stackstead->calls)->toHaveCount(2)
+        ->and($this->stackstead->deployments)->toHaveCount(1)
+        ->and(ssDriver()->deployment()?->id)->toBe('dep_1');
+});
+
+it('says the update may still go live when a deploy still running refuses the switch back (issue 904)', function (): void {
+    $this->stackstead->running = 'dep_9';
+
+    expect(fn () => ssDriver()->start(ssStart($this, again: true)))
+        ->toThrow(PlatformRefused::class, 'Stackstead is still running another deploy, so Teme 1.13.0 wasn’t put back. The update may still go live: check Deployments in Stackstead.');
+});
 
 it('refuses after asking when Stackstead fails, or gives no answer, once the deploy was asked for', function (Closure $break, string $sentence): void {
     $break($this->stackstead);
@@ -196,9 +214,6 @@ it('refuses after asking when Stackstead fails, or gives no answer, once the dep
     'another server error' => [function (FakeStacksteadService $stackstead): void {
         $stackstead->refuseDeploy = [500, 'internal'];
     }, 'Stackstead answered 500 to the ask to deploy Teme 1.13.0, so it may have started it.'],
-    'a timeout after Stackstead queued the deploy' => [function (FakeStacksteadService $stackstead): void {
-        $stackstead->dropDeploy = true;
-    }, 'Stackstead didn’t answer the ask to deploy Teme 1.13.0, so it may have started it.'],
     'no answer at all' => [function (FakeStacksteadService $stackstead): void {
         $stackstead->down = true;
     }, 'Stackstead didn’t answer the ask to deploy Teme 1.13.0, so it may have started it.'],

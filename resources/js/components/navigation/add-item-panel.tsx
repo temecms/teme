@@ -1,7 +1,7 @@
 import { useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { useLinkTargets } from '@/components/editor/use-link-targets';
+import { useLinkSearch } from '@/components/editor/use-link-targets';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,7 +101,10 @@ export function AddItemPanel({
     const [added, setAdded] = useState('');
     const { submit } = useHttp();
 
-    const targets = useLinkTargets(contentQuery, open && tab === 'content');
+    const { targets, pending: contentPending } = useLinkSearch(
+        contentQuery,
+        open && tab === 'content',
+    );
 
     useEffect(() => {
         if (!open || tab !== 'terms') {
@@ -452,9 +455,11 @@ export function AddItemPanel({
                                 aria-label={__('Find by title')}
                             />
                             {contentGroups.length === 0 ? (
-                                <p className="text-ink-2 text-small">
-                                    {__('Nothing found.')}
-                                </p>
+                                contentPending ? null : (
+                                    <p className="text-ink-2 text-small">
+                                        {__('Nothing found.')}
+                                    </p>
+                                )
                             ) : (
                                 <Results groups={contentGroups} />
                             )}

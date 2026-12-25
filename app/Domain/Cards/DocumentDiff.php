@@ -21,6 +21,9 @@ use SebastianBergmann\Diff\Output\DiffOnlyOutputBuilder;
 
 final readonly class DocumentDiff
 {
+    /** The most pairs of blocks compared one by one: two parts of 2,000 blocks that share nothing at either end. */
+    private const int MOST_COMPARED = 4_000_000;
+
     public function __construct(private CardRegistry $cards) {}
 
     /**
@@ -211,7 +214,11 @@ final readonly class DocumentDiff
     }
 
     /**
-     * The index pairs of a longest common subsequence of two lists.
+     * The index pairs of a longest common subsequence of two lists. What
+     * both begin and end with is paired first, so the table covers only the
+     * part that differs, at one byte a pair of blocks. Past MOST_COMPARED
+     * pairs only blocks found once in each are paired, which may miss some
+     * but never takes the memory a request has (issue 50).
      *
      * @param  list<string>  $a
      * @param  list<string>  $b
@@ -220,31 +227,120 @@ final readonly class DocumentDiff
      */
     private static function commonRun(array $a, array $b): array
     {
+        $first = 0;
         $n = count($a);
         $m = count($b);
-        $length = array_fill(0, $n + 1, array_fill(0, $m + 1, 0));
 
-        for ($i = $n - 1; $i >= 0; $i--) {
-            for ($j = $m - 1; $j >= 0; $j--) {
-                $length[$i][$j] = $a[$i] === $b[$j]
-                    ? $length[$i + 1][$j + 1] + 1
-                    : max($length[$i + 1][$j], $length[$i][$j + 1]);
-            }
+        while ($first < $n && $first < $m && $a[$first] === $b[$first]) {
+            $first++;
+        }
+
+        $last = 0;
+
+        while ($last < $n - $first && $last < $m - $first && $a[$n - 1 - $last] === $b[$m - 1 - $last]) {
+            $last++;
         }
 
         $run = [];
-        $i = 0;
-        $j = 0;
 
-        while ($i < $n && $j < $m) {
-            if ($a[$i] === $b[$j]) {
+        for ($i = 0; $i < $first; $i++) {
+            $run[] = [$i, $i];
+        }
+
+        $middle = ($n - $first - $last) * ($m - $first - $last) > self::MOST_COMPARED
+            ? self::nextAlike(array_slice($a, $first, $n - $first - $last), array_slice($b, $first, $m - $first - $last))
+            : self::longestRun(array_slice($a, $first, $n - $first - $last), array_slice($b, $first, $m - $first - $last));
+
+        foreach ($middle as [$i, $j]) {
+            $run[] = [$first + $i, $first + $j];
+        }
+
+        for ($i = $last; $i > 0; $i--) {
+            $run[] = [$n - $i, $m - $i];
+        }
+
+        return $run;
+    }
+
+    /**
+     * The longest common subsequence, from a table of the way to go at each pair.
+     *
+     * @param  list<string>  $a
+     * @param  list<string>  $b
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function longestRun(array $a, array $b): array
+    {
+        $n = count($a);
+        $m = count($b);
+        $below = array_fill(0, $m + 1, 0);
+        $ways = [];
+
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $row = array_fill(0, $m + 1, 0);
+            $way = str_repeat('b', $m);
+
+            for ($j = $m - 1; $j >= 0; $j--) {
+                if ($a[$i] === $b[$j]) {
+                    $row[$j] = $below[$j + 1] + 1;
+                    $way[$j] = '=';
+                } elseif ($below[$j] >= $row[$j + 1]) {
+                    $row[$j] = $below[$j];
+                    $way[$j] = 'a';
+                } else {
+                    $row[$j] = $row[$j + 1];
+                }
+            }
+
+            $below = $row;
+            $ways[$i] = $way;
+        }
+
+        $run = [];
+
+        for ($i = $j = 0; $i < $n && $j < $m;) {
+            $way = $ways[$i][$j];
+
+            if ($way === '=') {
                 $run[] = [$i, $j];
-                $i++;
-                $j++;
-            } elseif ($length[$i + 1][$j] >= $length[$i][$j + 1]) {
-                $i++;
-            } else {
-                $j++;
+            }
+
+            $i += $way === 'b' ? 0 : 1;
+            $j += $way === 'a' ? 0 : 1;
+        }
+
+        return $run;
+    }
+
+    /**
+     * A common subsequence of the blocks found once in each list, in the
+     * order both have them.
+     *
+     * @param  list<string>  $a
+     * @param  list<string>  $b
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function nextAlike(array $a, array $b): array
+    {
+        $places = [];
+
+        foreach ($b as $j => $value) {
+            $places[$value][] = $j;
+        }
+
+        // Only a block found once in each is a sure anchor; a common one, such as a blank line, would jump ahead.
+        $times = array_count_values($a);
+        $run = [];
+        $after = -1;
+
+        foreach ($a as $i => $value) {
+            $j = $times[$value] === 1 && count($places[$value] ?? []) === 1 ? $places[$value][0] : null;
+
+            if ($j !== null && $j > $after) {
+                $run[] = [$i, $j];
+                $after = $j;
             }
         }
 

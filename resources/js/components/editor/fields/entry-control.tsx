@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useFieldControlContext } from '@/components/editor/fields/field-control';
 import type { FieldControlProps } from '@/components/editor/fields/field-control';
-import { useLinkTargets } from '@/components/editor/use-link-targets';
+import { useLinkSearch } from '@/components/editor/use-link-targets';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
@@ -27,10 +27,11 @@ export function EntryControl({
     const [searching, setSearching] = useState(false);
     const [query, setQuery] = useState('');
     const itemId = typeof value === 'string' && value !== '' ? value : null;
-    const targets = useLinkTargets(
+    const search = useLinkSearch(
         query,
         (itemId === null || searching) && query.trim() !== '',
-    ).slice(0, 8);
+    );
+    const targets = search.targets.slice(0, 8);
     const item = itemId === null ? null : (chosen[itemId] ?? entries[itemId]);
 
     const kind = (entry: EditorEntry) => {
@@ -99,7 +100,7 @@ export function EntryControl({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
             />
-            {query.trim() !== '' && targets.length === 0 && (
+            {query.trim() !== '' && !search.pending && targets.length === 0 && (
                 <p className="text-ink-2 text-caption">
                     {__('No items match.')}
                 </p>

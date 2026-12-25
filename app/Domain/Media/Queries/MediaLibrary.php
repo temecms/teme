@@ -51,9 +51,9 @@ final class MediaLibrary
         $direction = $tab === 'trash' ? 'desc' : ($request->direction === 'asc' ? 'asc' : 'desc');
 
         // A before that does not decode (a hand-edited link) is no before: page one.
-        $before = Cursor::decode($request->before, 2);
+        $before = Cursor::moment($request->before, 2);
         $backwards = $before !== null;
-        $cursor = $before ?? Cursor::decode($request->after, 2);
+        $cursor = $before ?? Cursor::moment($request->after, 2);
         $scan = $backwards ? ($direction === 'asc' ? 'desc' : 'asc') : $direction;
 
         $query = DB::table('media')

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domain\Contents\Jobs\ReindexSearchJob;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Contents\Operations\CheckpointDraft;
+use App\Domain\Contents\Operations\Input\CheckpointDraftInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Fields\Field;
@@ -334,3 +336,20 @@ it('writes nothing when authorization fails', function (Closure $run): void {
     'RemoveField' => [fn (User $u) => app(RemoveField::class)->execute(new RemoveFieldInput('movie', FBO_A, (string) $u->id))],
     'RestoreField' => [fn (User $u) => app(RestoreField::class)->execute(new RestoreFieldInput('movie', FBO_TRAILER, (string) $u->id))],
 ]);
+
+it('keeps a removed field’s value that only an autosave held, through later autosaves and into the draft (issue 56)', function (): void {
+    StoredFieldRows::store(StoredFieldRows::entry(FBO_A, 'tagline'), 1);
+    $movie = lifecycleDraft($this->editor, 'Arrival', 'movie');
+    edSave($movie->id, $this->editor, docWith(docText('One')), fields: [FBO_A => 'Why are they here?']);
+
+    StoredFieldRows::remove(FBO_A);
+
+    // The editor no longer sends the field.
+    edSave($movie->id, $this->editor, docWith(docText('Two')), fields: []);
+    edSave($movie->id, $this->editor, docWith(docText('Three')), fields: []);
+    app(CheckpointDraft::class)->execute(new CheckpointDraftInput($movie->id, (string) $this->editor->id));
+
+    $stored = json_decode((string) DB::table('content_revisions')->where('id', $movie->refresh()->working_revision_id)->value('fields'), true);
+
+    expect($stored[FBO_A] ?? null)->toBe('Why are they here?');
+});

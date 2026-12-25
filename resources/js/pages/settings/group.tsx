@@ -17,6 +17,7 @@ import {
 } from '@/components/fields/settings-panel';
 import InputError from '@/components/input-error';
 import { RegenerateCopies } from '@/components/media/regenerate-copies';
+import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { SettingsTransfer } from '@/components/plugins/settings-transfer';
 import { Button } from '@/components/ui/button';
@@ -239,6 +240,7 @@ function WordsInOtherLanguages({
         ),
     );
     const [saving, setSaving] = useState(false);
+    const [asking, setAsking] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     const change = (tag: string, key: string, value: string) =>
@@ -257,6 +259,15 @@ function WordsInOtherLanguages({
                 onFinish: () => setSaving(false),
                 onError: (next) => setErrors(next),
                 onSuccess: () => setErrors({}),
+                // A sensitive group asks for the password: ask here, so nothing typed is lost (issue 25).
+                headers: { 'X-Teme-Ask-In-Place': '1' },
+                onHttpException: (response) => {
+                    if (response.status === 423) {
+                        setAsking(true);
+
+                        return false;
+                    }
+                },
             },
         );
 
@@ -339,6 +350,15 @@ function WordsInOtherLanguages({
                     {__('Save the words in other languages')}
                 </Button>
             </SettingsPanelFooter>
+            <FreshPasswordDialog
+                open={asking}
+                onOpenChange={setAsking}
+                title={__('Confirm your password')}
+                text={__(
+                    'Type your password to carry on. What you typed stays here.',
+                )}
+                onConfirmed={save}
+            />
         </SettingsPanel>
     );
 }

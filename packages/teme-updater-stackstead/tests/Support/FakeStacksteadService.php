@@ -48,6 +48,9 @@ final class FakeStacksteadService
     /** Whether the next deploy gets no answer, once, after Stackstead queued it. */
     public bool $dropDeploy = false;
 
+    /** The deployment still running, which refuses the next deploy, once, by its id, as Stackstead 1.7 does. */
+    public ?string $running = null;
+
     /** Whether reading a deployment gets no answer. */
     public bool $unreachable = false;
 
@@ -94,11 +97,18 @@ final class FakeStacksteadService
             return self::error($status, $code, 'refused for '.self::TOKEN);
         }
 
+        if ($this->running !== null) {
+            [$id, $this->running] = [$this->running, null];
+
+            return Http::response(['error' => ['code' => 'deploy_running', 'message' => 'running for '.self::TOKEN, 'deploymentId' => $id], 'deploymentId' => $id, 'status' => 'refused'], 409);
+        }
+
         $id = 'dep_'.(count($this->deployments) + 1);
         $this->deployments[$id] = $this->outcome;
 
         if ($this->dropDeploy) {
             $this->dropDeploy = false;
+            $this->running = $id;
 
             throw new ConnectionException('cURL error 28: Operation timed out, Authorization: Bearer '.self::TOKEN);
         }

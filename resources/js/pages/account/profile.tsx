@@ -1,11 +1,13 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import type { FormComponentRef } from '@inertiajs/core';
 import { Form } from '@/components/form';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ProfileController from '@/actions/App/Http/Admin/Account/ProfileController';
 import { PictureField } from '@/components/account/picture-panel';
 import InputError from '@/components/input-error';
 import { FormPanel } from '@/components/patterns/form-page';
+import { FreshPasswordDialog } from '@/components/patterns/fresh-password';
 import { SaveBar } from '@/components/patterns/save-bar';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { Button } from '@/components/ui/button';
@@ -58,6 +60,8 @@ export default function Profile({
 }) {
     const { auth } = usePage().props;
     const [email, setEmail] = useState(auth.user.email);
+    const form = useRef<FormComponentRef | null>(null);
+    const [asking, setAsking] = useState(false);
     const changingEmail = email.trim() !== auth.user.email;
     const unverified = mustVerifyEmail && !auth.user.emailVerified;
     const title = __('Profile');
@@ -95,10 +99,30 @@ export default function Profile({
                     </Notice>
                 )}
 
+                <FreshPasswordDialog
+                    open={asking}
+                    onOpenChange={setAsking}
+                    title={__('Confirm your password')}
+                    text={__(
+                        'Type your password to carry on. What you typed stays here.',
+                    )}
+                    onConfirmed={() => form.current?.submit()}
+                />
+
                 <Form
                     {...ProfileController.update.form()}
+                    ref={form}
                     options={{ preserveScroll: true }}
                     setDefaultsOnSuccess
+                    headers={{ 'X-Teme-Ask-In-Place': '1' }}
+                    onHttpException={(response) => {
+                        // A new email address asks for the password: ask here, so nothing typed is lost (issue 25).
+                        if (response.status === 423) {
+                            setAsking(true);
+
+                            return false;
+                        }
+                    }}
                 >
                     {({ processing, errors, isDirty, reset }) => (
                         <>

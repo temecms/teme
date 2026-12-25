@@ -268,3 +268,22 @@ it('shows the account list beside each account page at 1440 and passes axe on ev
 
     expect(cmAxeViolations($page))->toBe([]);
 })->with(['/admin/account/profile', '/admin/account/preferences', '/admin/account/notifications']);
+
+it('asks for the password on the page when the email address changes, and keeps everything typed (issue 25)', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/account/profile');
+    cmWaitUntil($page, 'document.querySelector("#email") !== null');
+
+    $page->clear('#name')->type('#name', 'Ada Lovelace')
+        ->clear('#email')->type('#email', 'ada.new@example.com')
+        ->click('[data-test="update-profile-button"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+
+    $page->assertScript('location.pathname', '/admin/account/profile')
+        ->assertScript('document.querySelector("#email").value', 'ada.new@example.com')
+        ->type('[data-test="fresh-password-input"]', 'password')
+        ->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') === null && document.querySelector(\'[data-test="email-unverified"]\') !== null');
+
+    expect($this->admin->refresh()->name)->toBe('Ada Lovelace')
+        ->and($this->admin->email)->toBe('ada.new@example.com');
+});

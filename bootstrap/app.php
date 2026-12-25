@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Api\ApiPaths;
 use App\Domain\Api\Problems;
 use App\Domain\Cache\SignedInMarker;
+use App\Domain\Cards\Exceptions\InvalidDocumentException;
 use App\Domain\Deployment\DatabaseAddress;
 use App\Domain\Deployment\SecretFiles;
 use App\Domain\Plugins\PackagesWithoutPlugins;
@@ -19,6 +20,7 @@ use App\Http\Admin\Middleware\EnforceSessionLifetime;
 use App\Http\Admin\Middleware\EnsureAccountIsActive;
 use App\Http\Admin\Middleware\RequireTwoFactorEnrolment;
 use App\Http\Admin\Middleware\UseAdminLanguage;
+use App\Http\Admin\RefusedDocuments;
 use App\Http\Api\Middleware\AnswerAsApi;
 use App\Http\Api\Middleware\AnswerNotModified;
 use App\Http\Middleware\AnswerVersionProbe;
@@ -195,6 +197,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Hidden in the exception itself before anything logs, prints or stores it.
         $exceptions->reportable(function (Throwable $exception): void {
             DatabaseAddress::hide($exception);
+        });
+
+        // Laravel reports no refused form. A refused document is logged, so a save that failed can be traced: who, where in
+        // the document and why, never its words (issue 44).
+        $exceptions->render(function (InvalidDocumentException $refused, Request $request): null {
+            RefusedDocuments::log($refused, $request);
+
+            return null;
         });
 
         // Every logged error carries this request's reference, which the 500

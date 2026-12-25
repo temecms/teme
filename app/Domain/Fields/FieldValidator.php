@@ -24,6 +24,25 @@ final class FieldValidator
     public function __construct(private readonly FieldRegistry $registry) {}
 
     /**
+     * What the item holds, with the removed fields' values this person's
+     * autosave holds on top: one typed before the field was removed may be
+     * nowhere else yet, and Restore must still find it (issue 56).
+     *
+     * @param  array<string, mixed>  $stored  the working revision's fields
+     * @param  array<string, mixed>  $autosaved  the fields of an autosave made on that revision
+     *
+     * @return array<string, mixed>
+     *
+     * @since 3.3.6
+     */
+    public function withAutosaved(string $contentType, array $stored, array $autosaved): array
+    {
+        $live = array_map(fn (Field $field): string => $field->key, $this->registry->forType($contentType));
+
+        return [...$stored, ...array_intersect_key($autosaved, array_flip(array_diff($this->registry->storedKeys($contentType), $live)))];
+    }
+
+    /**
      * The fields as they are stored after this save: those sent, checked
      * where they differ from what the item holds, plus every removed field's
      * value from what the item holds.
