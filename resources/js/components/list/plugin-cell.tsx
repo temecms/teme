@@ -100,7 +100,7 @@ export function PluginCell({
 
     if (value.kind === 'code') {
         return (
-            <code className="bg-surface-2 text-small inline-block max-w-full truncate rounded-sm px-1.5 align-middle font-mono">
+            <code className="bg-surface-2 text-small inline-block max-w-full truncate rounded-sm px-2 align-middle font-mono">
                 {value.value}
             </code>
         );
