@@ -1,5 +1,8 @@
-import { router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { AddExtension } from '@/components/extensions/add-extension';
+import { ListPage } from '@/components/patterns/list-page';
+import { Button } from '@/components/ui/button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
 import { add as addTheme, index as themesIndex } from '@/routes/themes';
@@ -27,13 +30,30 @@ export default function AddTheme({
     });
 
     return (
-        <AddExtension
-            kind="theme"
+        <ListPage
             title={title}
-            installed={themes}
-            extensions={extensions}
-            backHref={themesIndex.url()}
-            onInstalled={() => router.visit(themesIndex.url())}
-        />
+            description={
+                extensions.directory
+                    ? __('Every theme here was checked by Teme’s directory.')
+                    : __('Add a theme from a file or from GitHub.')
+            }
+            actions={
+                <Button variant="neutral" asChild>
+                    <Link href={themesIndex.url()} data-test="add-back">
+                        <ArrowLeft aria-hidden="true" />
+                        {__('Your themes')}
+                    </Link>
+                </Button>
+            }
+        >
+            <Head title={title} />
+            <AddExtension
+                kind="theme"
+                title={title}
+                installed={themes}
+                extensions={extensions}
+                onInstalled={() => router.visit(themesIndex.url())}
+            />
+        </ListPage>
     );
 }

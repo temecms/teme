@@ -1,8 +1,7 @@
 import type { RequestPayload } from '@inertiajs/core';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, ChevronDown, Github, Search, Upload } from 'lucide-react';
+import { ChevronDown, Github, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { DragEvent, FormEvent, ReactNode } from 'react';
+import type { DragEvent, FormEvent } from 'react';
 import { toast } from 'sonner';
 import ExtensionsController from '@/actions/App/Http/Admin/ExtensionsController';
 import { send } from '@/components/editor/editor-http';
@@ -15,7 +14,6 @@ import { useAsk } from '@/components/extensions/use-ask';
 import { EmptyState } from '@/components/list/empty-state';
 import { SearchField } from '@/components/list/search-field';
 import { ChoiceCard } from '@/components/patterns/choice-card';
-import { ListPage } from '@/components/patterns/list-page';
 import { Button } from '@/components/ui/button';
 import {
     Collapsible,
@@ -65,9 +63,6 @@ const PAGE = 12;
 function wordsFor(kind: ExtensionKind) {
     return kind === 'plugin'
         ? {
-              checked: __('Every plugin here was checked by Teme’s directory.'),
-              unlisted: __('Add a plugin from a file or from GitHub.'),
-              back: __('Your plugins'),
               search: __('Search plugins'),
               ask: __('What do you need? SEO, sharing, figures…'),
               none: __('No plugins are listed yet'),
@@ -81,9 +76,6 @@ function wordsFor(kind: ExtensionKind) {
               ),
           }
         : {
-              checked: __('Every theme here was checked by Teme’s directory.'),
-              unlisted: __('Add a theme from a file or from GitHub.'),
-              back: __('Your themes'),
               search: __('Search themes'),
               ask: __('What kind of site? Blog, magazine, business…'),
               none: __('No themes are listed yet'),
@@ -476,26 +468,21 @@ type Installed = { package: string; version: string; here: boolean };
  * Add a plugin and Add a theme (issues 1374 and 1758): the directory, a ZIP
  * and an address on GitHub side by side at the top, so a long directory never
  * pushes the others down, and the rest under Advanced. The page that draws it
- * says what an install ends with.
+ * has the frame, and says what an install ends with.
  */
 export function AddExtension({
     kind,
     title,
     installed,
     extensions,
-    backHref,
     onInstalled,
-    children,
 }: {
     kind: ExtensionKind;
     title: string;
     installed: Installed[];
     extensions: ExtensionsData;
-    /** The page of those the site has. */
-    backHref: string;
     /** An install ended: the package's name, and what closes its dialog. */
     onInstalled: (name: string, close: () => void) => void;
-    children?: ReactNode;
 }) {
     const words = wordsFor(kind);
     const here = installed.filter((one) => one.here);
@@ -769,205 +756,178 @@ export function AddExtension({
 
     return (
         <>
-            <Head title={title} />
+            {blocked !== null && installing === null && (
+                <Notice tone="info">{blocked}</Notice>
+            )}
 
-            <ListPage
-                title={title}
-                description={
-                    extensions.directory ? words.checked : words.unlisted
-                }
-                actions={
-                    <Button variant="neutral" asChild>
-                        <Link href={backHref} data-test="add-back">
-                            <ArrowLeft aria-hidden="true" />
-                            {words.back}
-                        </Link>
-                    </Button>
-                }
-            >
-                {blocked !== null && installing === null && (
-                    <Notice tone="info">{blocked}</Notice>
-                )}
-
-                <Tabs defaultValue={extensions.directory ? 'browse' : 'zip'}>
-                    <TabsList aria-label={title} className="flex-wrap">
-                        {extensions.directory && (
-                            <TabsTrigger value="browse" data-test="add-browse">
-                                {__('Browse')}
-                            </TabsTrigger>
-                        )}
-                        <TabsTrigger value="zip" data-test="add-zip-tab">
-                            {__('Upload a ZIP')}
-                        </TabsTrigger>
-                        <TabsTrigger value="github" data-test="add-github-tab">
-                            {__('From GitHub')}
-                        </TabsTrigger>
-                    </TabsList>
+            <Tabs defaultValue={extensions.directory ? 'browse' : 'zip'}>
+                <TabsList aria-label={title} className="flex-wrap">
                     {extensions.directory && (
-                        <TabsContent value="browse">
-                            <Directory
-                                kind={kind}
-                                installed={installed.map((one) => one.package)}
-                                busy={busy || blocked !== null}
-                                onOpen={openListed}
-                                onInstall={installListed}
-                            />
-                        </TabsContent>
+                        <TabsTrigger value="browse" data-test="add-browse">
+                            {__('Browse')}
+                        </TabsTrigger>
                     )}
-                    <TabsContent value="zip" className="grid max-w-2xl gap-4">
-                        <Panel
-                            aria-labelledby="add-zip"
-                            data-test="add-zip"
-                            onDragOver={(event: DragEvent<HTMLElement>) => {
-                                event.preventDefault();
-                                setDragging(true);
-                            }}
-                            onDragLeave={() => setDragging(false)}
-                            onDrop={drop}
-                            className={cn(
-                                'h-full',
-                                dragging && 'bg-accent-soft',
-                            )}
-                        >
-                            <PanelBody className="justify-items-start pt-5">
+                    <TabsTrigger value="zip" data-test="add-zip-tab">
+                        {__('Upload a ZIP')}
+                    </TabsTrigger>
+                    <TabsTrigger value="github" data-test="add-github-tab">
+                        {__('From GitHub')}
+                    </TabsTrigger>
+                </TabsList>
+                {extensions.directory && (
+                    <TabsContent value="browse">
+                        <Directory
+                            kind={kind}
+                            installed={installed.map((one) => one.package)}
+                            busy={busy || blocked !== null}
+                            onOpen={openListed}
+                            onInstall={installListed}
+                        />
+                    </TabsContent>
+                )}
+                <TabsContent value="zip" className="grid max-w-2xl gap-4">
+                    <Panel
+                        aria-labelledby="add-zip"
+                        data-test="add-zip"
+                        onDragOver={(event: DragEvent<HTMLElement>) => {
+                            event.preventDefault();
+                            setDragging(true);
+                        }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={drop}
+                        className={cn('h-full', dragging && 'bg-accent-soft')}
+                    >
+                        <PanelBody className="justify-items-start pt-5">
+                            <h2
+                                id="add-zip"
+                                className="text-lead flex items-center gap-2 font-semibold"
+                            >
+                                <Upload aria-hidden="true" className="size-4" />
+                                {__('Upload a ZIP')}
+                            </h2>
+                            <p>{words.zip}</p>
+                            <input
+                                ref={picker}
+                                type="file"
+                                accept=".zip,application/zip"
+                                className="sr-only"
+                                tabIndex={-1}
+                                aria-label={__('ZIP archive')}
+                                disabled={busy}
+                                data-test="add-upload"
+                                onChange={(event) => {
+                                    upload(event.target.files?.[0]);
+                                    event.target.value = '';
+                                }}
+                            />
+                            <Button
+                                type="button"
+                                variant="neutral"
+                                loading={busy && !sheetOpen}
+                                data-test="add-choose-zip"
+                                onClick={() => picker.current?.click()}
+                            >
+                                {__('Choose the file')}
+                            </Button>
+                            <p className="text-small text-ink-2">
+                                {__(
+                                    'Up to :size MB. Teme can’t tell you about new versions of one added this way.',
+                                    { size: megabytes },
+                                )}
+                            </p>
+                        </PanelBody>
+                    </Panel>
+
+                    {advanced}
+                </TabsContent>
+                <TabsContent value="github" className="grid max-w-2xl gap-4">
+                    <Panel aria-labelledby="add-github" className="h-full">
+                        <PanelBody className="pt-5">
+                            <form
+                                noValidate
+                                onSubmit={lookUp}
+                                className="grid justify-items-start gap-3"
+                            >
                                 <h2
-                                    id="add-zip"
+                                    id="add-github"
                                     className="text-lead flex items-center gap-2 font-semibold"
                                 >
-                                    <Upload
+                                    <Github
                                         aria-hidden="true"
                                         className="size-4"
                                     />
-                                    {__('Upload a ZIP')}
+                                    {__('From GitHub')}
                                 </h2>
-                                <p>{words.zip}</p>
-                                <input
-                                    ref={picker}
-                                    type="file"
-                                    accept=".zip,application/zip"
-                                    className="sr-only"
-                                    tabIndex={-1}
-                                    aria-label={__('ZIP archive')}
-                                    disabled={busy}
-                                    data-test="add-upload"
-                                    onChange={(event) => {
-                                        upload(event.target.files?.[0]);
-                                        event.target.value = '';
-                                    }}
-                                />
-                                <Button
-                                    type="button"
-                                    variant="neutral"
-                                    loading={busy && !sheetOpen}
-                                    data-test="add-choose-zip"
-                                    onClick={() => picker.current?.click()}
-                                >
-                                    {__('Choose the file')}
-                                </Button>
-                                <p className="text-small text-ink-2">
+                                <p>
                                     {__(
-                                        'Up to :size MB. Teme can’t tell you about new versions of one added this way.',
-                                        { size: megabytes },
+                                        'Paste the address. Teme reads the name and the newest version.',
                                     )}
                                 </p>
-                            </PanelBody>
-                        </Panel>
-
-                        {advanced}
-                    </TabsContent>
-                    <TabsContent
-                        value="github"
-                        className="grid max-w-2xl gap-4"
-                    >
-                        <Panel aria-labelledby="add-github" className="h-full">
-                            <PanelBody className="pt-5">
-                                <form
-                                    noValidate
-                                    onSubmit={lookUp}
-                                    className="grid justify-items-start gap-3"
+                                <Field
+                                    htmlFor="add-github-address"
+                                    label={__('GitHub address')}
+                                    error={addressError ?? undefined}
+                                    className="w-full"
                                 >
-                                    <h2
-                                        id="add-github"
-                                        className="text-lead flex items-center gap-2 font-semibold"
-                                    >
-                                        <Github
-                                            aria-hidden="true"
-                                            className="size-4"
-                                        />
-                                        {__('From GitHub')}
-                                    </h2>
-                                    <p>
-                                        {__(
-                                            'Paste the address. Teme reads the name and the newest version.',
-                                        )}
-                                    </p>
-                                    <Field
-                                        htmlFor="add-github-address"
-                                        label={__('GitHub address')}
-                                        error={addressError ?? undefined}
-                                        className="w-full"
-                                    >
-                                        <Input
-                                            id="add-github-address"
-                                            value={address}
-                                            spellCheck={false}
-                                            autoComplete="off"
-                                            placeholder={words.address}
-                                            data-test="add-github-address"
-                                            onChange={(event) =>
-                                                setAddress(event.target.value)
-                                            }
-                                        />
-                                    </Field>
-                                    <Button
-                                        type="submit"
-                                        variant="neutral"
-                                        loading={looking}
-                                        disabled={address.trim() === ''}
-                                        data-test="add-github-look"
-                                    >
-                                        {__('Look it up')}
-                                    </Button>
-                                    <p className="text-small text-ink-2">
-                                        {words.updates}
-                                    </p>
-                                </form>
-                            </PanelBody>
-                        </Panel>
-                        {advanced}
-                    </TabsContent>
-                </Tabs>
+                                    <Input
+                                        id="add-github-address"
+                                        value={address}
+                                        spellCheck={false}
+                                        autoComplete="off"
+                                        placeholder={words.address}
+                                        data-test="add-github-address"
+                                        onChange={(event) =>
+                                            setAddress(event.target.value)
+                                        }
+                                    />
+                                </Field>
+                                <Button
+                                    type="submit"
+                                    variant="neutral"
+                                    loading={looking}
+                                    disabled={address.trim() === ''}
+                                    data-test="add-github-look"
+                                >
+                                    {__('Look it up')}
+                                </Button>
+                                <p className="text-small text-ink-2">
+                                    {words.updates}
+                                </p>
+                            </form>
+                        </PanelBody>
+                    </Panel>
+                    {advanced}
+                </TabsContent>
+            </Tabs>
 
-                <PackageSheet
-                    offer={offer}
-                    error={offerError}
-                    open={sheetOpen}
-                    installed={
-                        installed.find((one) => one.package === offer?.name)
-                            ?.version ?? null
-                    }
-                    busy={busy}
-                    onClose={() => setSheetOpen(false)}
-                    onInstall={install}
-                />
-                <InstallDialog
-                    requestId={installing?.id ?? null}
-                    label={installing?.label ?? ''}
-                    onClose={() => setInstalling(null)}
-                    onDone={() => {
-                        const name = installing?.name ?? '';
+            <PackageSheet
+                offer={offer}
+                error={offerError}
+                open={sheetOpen}
+                installed={
+                    installed.find((one) => one.package === offer?.name)
+                        ?.version ?? null
+                }
+                busy={busy}
+                onClose={() => setSheetOpen(false)}
+                onInstall={install}
+            />
+            <InstallDialog
+                requestId={installing?.id ?? null}
+                label={installing?.label ?? ''}
+                onClose={() => setInstalling(null)}
+                onDone={() => {
+                    const name = installing?.name ?? '';
 
-                        onInstalled(name, () => setInstalling(null));
-                    }}
-                    onDetails={(id) => {
-                        setInstalling(null);
-                        installer.openRequest(id);
-                    }}
-                />
-                {children}
-                {installer.sheets}
-                {password}
-            </ListPage>
+                    onInstalled(name, () => setInstalling(null));
+                }}
+                onDetails={(id) => {
+                    setInstalling(null);
+                    installer.openRequest(id);
+                }}
+            />
+            {installer.sheets}
+            {password}
         </>
     );
 }

@@ -1,9 +1,12 @@
-import { router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import PluginsController from '@/actions/App/Http/Admin/PluginsController';
 import { AddExtension } from '@/components/extensions/add-extension';
 import { useAsk } from '@/components/extensions/use-ask';
+import { ListPage } from '@/components/patterns/list-page';
 import { ConsentDialog } from '@/components/plugins/consent-dialog';
+import { Button } from '@/components/ui/button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
 import { add as addPlugin, index as pluginsIndex } from '@/routes/plugins';
@@ -50,18 +53,34 @@ export default function AddPlugin({
         });
 
     return (
-        <AddExtension
-            kind="plugin"
+        <ListPage
             title={title}
-            installed={plugins.map((plugin) => ({
-                package: plugin.name,
-                version: plugin.version,
-                here: plugin.origin === 'extensions',
-            }))}
-            extensions={extensions}
-            backHref={pluginsIndex.url()}
-            onInstalled={finished}
+            description={
+                extensions.directory
+                    ? __('Every plugin here was checked by Teme’s directory.')
+                    : __('Add a plugin from a file or from GitHub.')
+            }
+            actions={
+                <Button variant="neutral" asChild>
+                    <Link href={pluginsIndex.url()} data-test="add-back">
+                        <ArrowLeft aria-hidden="true" />
+                        {__('Your plugins')}
+                    </Link>
+                </Button>
+            }
         >
+            <Head title={title} />
+            <AddExtension
+                kind="plugin"
+                title={title}
+                installed={plugins.map((plugin) => ({
+                    package: plugin.name,
+                    version: plugin.version,
+                    here: plugin.origin === 'extensions',
+                }))}
+                extensions={extensions}
+                onInstalled={finished}
+            />
             <ConsentDialog
                 justInstalled
                 plugin={ready}
@@ -85,6 +104,6 @@ export default function AddPlugin({
                 }
             />
             {password}
-        </AddExtension>
+        </ListPage>
     );
 }
