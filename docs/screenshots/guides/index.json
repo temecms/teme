@@ -100,7 +100,7 @@
         "dark": "settings.ai-dark.png"
     },
     "settings.discussion": {
-        "label": "Discussion",
+        "label": "Comments",
         "light": "settings.discussion.png",
         "dark": "settings.discussion-dark.png"
     },
@@ -128,6 +128,11 @@
         "label": "Categories",
         "light": "terms.index.png",
         "dark": "terms.index-dark.png"
+    },
+    "themes.add": {
+        "label": "Add a theme",
+        "light": "themes.add.png",
+        "dark": "themes.add-dark.png"
     },
     "themes.index": {
         "label": "Themes",
