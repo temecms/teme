@@ -44,8 +44,8 @@ final class Sitemaps
     /** The application cache's key for a child's keys, before the child's name. */
     public const string KEPT = 'teme:sitemaps:starts:';
 
-    /** A child's name. */
-    public const string NAME = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+    /** A child's name; an underscore comes from a type's or taxonomy's key (issue 1827). */
+    public const string NAME = '/^[a-z0-9][a-z0-9_]*(?:-[a-z0-9_]+)*$/';
 
     /** A page's first key, as its address carries it. */
     public const string KEY = '/^[0-9a-z]{1,26}$/';
@@ -260,7 +260,7 @@ final class Sitemaps
 
             foreach ($provider->names() as $name) {
                 if (preg_match(self::NAME, $name) !== 1) {
-                    throw new LogicException("A sitemap's name [{$name}] isn't one: lower-case letters and digits joined by hyphens.");
+                    throw new LogicException("A sitemap's name [{$name}] isn't one: lower-case letters, digits and underscores joined by hyphens.");
                 }
 
                 if (isset($children[$name])) {
