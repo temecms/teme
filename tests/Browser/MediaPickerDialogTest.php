@@ -61,7 +61,7 @@ beforeEach(function (): void {
 
     // Pest's in-process server takes no files, so the page's upload request is answered in the
     // page, as MediaScreenTest does: progress, then a 201 naming a file the test put in the library.
-    $this->fakeUploads = fn (Media $answer): string => str_replace('__BODY__', json_encode(['id' => $answer->id], JSON_THROW_ON_ERROR), <<<'JS'
+    $this->fakeUploads = fn (Media $answer): string => str_replace('__BODY__', json_encode(['id' => $answer->id, 'kind' => $answer->kind], JSON_THROW_ON_ERROR), <<<'JS'
         (() => {
             const Real = window.XMLHttpRequest;
 
@@ -403,4 +403,41 @@ it('adds a tab for a plugin’s source, searches it, and brings the chosen pictu
         ->click('[data-test="media-source-clear"]');
     cmWaitUntil($page, "document.querySelector('[data-test=\"media-source-message\"]')?.textContent.includes('Add an API key before you search.')");
     $page->assertDontSee('Open its settings');
+});
+
+it('keeps an uploaded file of the wrong kind out of the choice, saying so (issue 1686)', function (): void {
+    $page = mpOpen(mpCatalogue($this->editor), 'featured');
+    $page->assertScript("document.querySelector('[data-test=\"media-modal-upload-input\"]').accept", 'image/*');
+
+    $fares = mediaUpload($this->editor, mediaPdf(), 'fares.pdf')->refresh();
+    $page->script(($this->fakeUploads)($fares));
+    $page->click('[role="dialog"] [role="tab"]:text-is("Upload")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-drop-zone\"]') !== null")
+        ->attach('[data-test="media-modal-upload-input"]', mediaPdf());
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-status\"]').textContent === '1 file went into the library but can’t be used here.'");
+    $page->assertScript("document.querySelector('[data-test=\"media-modal-use\"]').disabled", true);
+});
+
+it('stops waiting for an upload whose sizes couldn’t be made, and says so (issue 1696)', function (): void {
+    // No queue worker: the upload stays pending until the test marks it failed.
+    Queue::fake();
+    $page = mpOpen(mpCatalogue($this->editor), 'featured');
+    $quay = mediaUpload($this->editor, mediaJpeg(800, 600), 'quay.jpg')->refresh();
+    $page->script(($this->fakeUploads)($quay));
+    $page->click('[role="dialog"] [role="tab"]:text-is("Upload")');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-drop-zone\"]') !== null")
+        ->attach('[data-test="media-modal-upload-input"]', mediaJpeg(640, 480));
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-status\"]').textContent === 'Waiting for the image to be prepared…'");
+
+    DB::table('media')->where('id', $quay->id)->update(['processing' => 'failed']);
+
+    cmWaitUntil($page, "document.querySelector('[data-test=\"media-modal-status\"]').textContent.startsWith('Teme couldn’t prepare this image')");
+    $page->assertScript("document.querySelector('[data-test=\"media-modal-use\"]').disabled", true);
+});
+
+it('keeps the grid in the tab order when a search hides the chosen file (issue 1694)', function (): void {
+    $page = mpOpen(mpCatalogue($this->editor), 'gallery')->click(mpTile($this->dunes));
+    $page->type('[role="dialog"] input[type="search"]', 'ferry')->keys('[role="dialog"] input[type="search"]', 'Enter');
+    cmWaitUntil($page, "document.querySelectorAll('[role=\"dialog\"] [role=\"option\"]').length === 1");
+    $page->assertScript("document.querySelector('[role=\"dialog\"] [role=\"option\"]').tabIndex", 0);
 });

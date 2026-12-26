@@ -9,6 +9,7 @@ import {
 import { useCallback, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { showToast } from '@/components/flash-toast';
+import InputError from '@/components/input-error';
 import {
     savedSentence,
     useMediaSaver,
@@ -235,7 +236,11 @@ export default function MediaImage({ item, place }: ImagePage) {
                                 ))}
                             </div>
                         </section>
-                        <Field htmlFor="image-alt" label={__('Alt text')}>
+                        <Field
+                            htmlFor="image-alt"
+                            label={__('Alt text')}
+                            error={saver.errors.alt}
+                        >
                             <Textarea
                                 id="image-alt"
                                 rows={2}
@@ -250,6 +255,11 @@ export default function MediaImage({ item, place }: ImagePage) {
                                 }}
                             />
                         </Field>
+                        {Object.entries(saver.errors)
+                            .filter(([field]) => field !== 'alt')
+                            .map(([field, message]) => (
+                                <InputError key={field} message={message} />
+                            ))}
                     </Panel>
                 }
             >

@@ -2,6 +2,7 @@ import { __, __n } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { uploadFile } from '@/lib/upload';
 import { store as storeMedia } from '@/routes/media';
+import type { MediaKind } from '@/types';
 
 /** One file on its way into the library. */
 export type UploadEntry = {
@@ -15,7 +16,12 @@ export type UploadEntry = {
 };
 
 /** What a batch put in the library, once the last of it finished: the new files' IDs, and how many were images. */
-export type UploadedBatch = { ids: string[]; images: number };
+export type UploadedBatch = {
+    ids: string[];
+    images: number;
+    /** Each new file's kind, by its ID. */
+    kinds: Record<string, MediaKind>;
+};
 
 /** Files sent at once; the rest wait their turn. */
 const PARALLEL = 3;
@@ -54,7 +60,9 @@ export function useMediaUploads({
     const [entries, setEntries] = useState<UploadEntry[]>([]);
     const running = useRef(0);
     const queue = useRef<{ entry: UploadEntry; allowDuplicate: boolean }[]>([]);
-    const batch = useRef<UploadedBatch>({ ids: [], images: 0 });
+    const batch = useRef<UploadedBatch>({ ids: [], images: 0, kinds: {} });
+    // The files queued or being sent, so a second press of Retry or Upload anyway sends nothing more (issue 1697).
+    const busy = useRef(new Set<string>());
     const callbacks = useRef({ onBatch, onExisting });
     const target = useRef(uploadedFor);
 
@@ -81,7 +89,7 @@ export function useMediaUploads({
         }
 
         const done = batch.current;
-        batch.current = { ids: [], images: 0 };
+        batch.current = { ids: [], images: 0, kinds: {} };
 
         if (done.ids.length > 0) {
             callbacks.current.onBatch(done);
@@ -123,6 +131,10 @@ export function useMediaUploads({
                             images:
                                 batch.current.images +
                                 (entry.file.type.startsWith('image/') ? 1 : 0),
+                            kinds: {
+                                ...batch.current.kinds,
+                                [String(body.id)]: body.kind as MediaKind,
+                            },
                         };
                     } else if (status === 409) {
                         const duplicate = (body.duplicate ?? {}) as {
@@ -157,6 +169,7 @@ export function useMediaUploads({
                 )
                 .finally(() => {
                     running.current--;
+                    busy.current.delete(entry.key);
                     pump();
                     settle();
                 });
@@ -164,6 +177,12 @@ export function useMediaUploads({
     };
 
     const send = (entry: UploadEntry, allowDuplicate = false) => {
+        if (busy.current.has(entry.key)) {
+            return;
+        }
+
+        busy.current.add(entry.key);
+        update(entry.key, { state: 'waiting', progress: 0 });
         queue.current.push({ entry, allowDuplicate });
         pump();
     };

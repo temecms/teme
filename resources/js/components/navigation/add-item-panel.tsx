@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useLinkSearch } from '@/components/editor/use-link-targets';
 import InputError from '@/components/input-error';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -93,6 +94,8 @@ export function AddItemPanel({
     const [terms, setTerms] = useState<Record<string, FoundTerm[]>>({});
     // Whether the server has answered for the current search, so "Nothing found." is not said while it is still asked.
     const [termsLoaded, setTermsLoaded] = useState(false);
+    const [termsFailed, setTermsFailed] = useState(false);
+    const [termTries, setTermTries] = useState(0);
     const [url, setUrl] = useState('');
     const [label, setLabel] = useState('');
     const [urlError, setUrlError] = useState<string | undefined>();
@@ -114,6 +117,8 @@ export function AddItemPanel({
             return;
         }
 
+        // An answer to an earlier search is dropped (issue 1698).
+        let current = true;
         const timer = window.setTimeout(() => {
             void Promise.all(
                 taxonomies.map(async (taxonomy) => [
@@ -127,14 +132,27 @@ export function AddItemPanel({
                         }),
                     )) as FoundTerm[],
                 ]),
-            ).then((found) => {
-                setTerms(Object.fromEntries(found));
-                setTermsLoaded(true);
-            });
+            ).then(
+                (found) => {
+                    if (current) {
+                        setTerms(Object.fromEntries(found));
+                        setTermsLoaded(true);
+                        setTermsFailed(false);
+                    }
+                },
+                () => {
+                    if (current) {
+                        setTermsFailed(true);
+                    }
+                },
+            );
         }, 200);
 
-        return () => window.clearTimeout(timer);
-    }, [open, tab, termQuery, taxonomies, submit]);
+        return () => {
+            current = false;
+            window.clearTimeout(timer);
+        };
+    }, [open, tab, termQuery, termTries, taxonomies, submit]);
 
     const tabs: { key: Tab; label: string }[] = [
         { key: 'home', label: __('Home page') },
@@ -481,7 +499,19 @@ export function AddItemPanel({
                                 placeholder={__('Find by name')}
                                 aria-label={__('Find by name')}
                             />
+                            {termsFailed && (
+                                <DetailsFailed
+                                    onRetry={() =>
+                                        setTermTries((count) => count + 1)
+                                    }
+                                >
+                                    {__(
+                                        'Teme couldn’t search. Check your connection.',
+                                    )}
+                                </DetailsFailed>
+                            )}
                             {termsLoaded &&
+                                !termsFailed &&
                                 (termGroups.length === 0 ? (
                                     <p className="text-ink-2 text-small">
                                         {__('Nothing found.')}

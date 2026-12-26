@@ -8,6 +8,7 @@ import {
     savedSentence,
     useMediaSaver,
 } from '@/components/media/attachment-fields';
+import { DetailsFailed } from '@/components/media/details-failed';
 import { __ } from '@/lib/i18n';
 import { show as showMedia } from '@/routes/media';
 import type { MediaDetailsData } from '@/types';
@@ -29,17 +30,26 @@ export function AttachmentDetails({
 }) {
     const { submit } = useHttp();
     const [item, setItem] = useState<MediaDetailsData | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [tries, setTries] = useState(0);
 
     useEffect(() => {
         let cancelled = false;
+        setFailed(false);
 
         void (async () => {
-            const details = (await submit(
-                showMedia({ media: id }),
-            )) as MediaDetailsData;
+            try {
+                const details = (await submit(
+                    showMedia({ media: id }),
+                )) as MediaDetailsData;
 
-            if (!cancelled) {
-                setItem(details);
+                if (!cancelled) {
+                    setItem(details);
+                }
+            } catch {
+                if (!cancelled) {
+                    setFailed(true);
+                }
             }
         })();
 
@@ -48,7 +58,15 @@ export function AttachmentDetails({
         };
         // `submit` is stable enough for this; the ID is what matters.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id]);
+    }, [id, tries]);
+
+    if (item === null && failed) {
+        return (
+            <DetailsFailed onRetry={() => setTries((count) => count + 1)}>
+                {__('Teme couldn’t load this file’s details.')}
+            </DetailsFailed>
+        );
+    }
 
     if (item === null) {
         return (

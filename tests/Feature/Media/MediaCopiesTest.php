@@ -18,6 +18,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -306,4 +307,22 @@ it('adds a copy to the ones recorded instead of replacing them, and obsoletes no
 
     expect($result->obsoletePaths)->toBe([])
         ->and(array_keys($media->refresh()->variants))->toEqualCanonicalizing([...$before, 'w640']);
+});
+
+it('answers 503 and leaves the picture alone when the disk fails, and makes the copy once it works again (issue 1503)', function (): void {
+    $media = copiesBare($this->author);
+    $public = Storage::disk('media');
+    $broken = Mockery::mock($public)->makePartial();
+    $broken->shouldReceive('put')->andThrow(new RuntimeException('No space left on device.'));
+    Storage::set('media', $broken);
+    Exceptions::fake();
+
+    $this->get(copyAddress($media, 'w640'))->assertStatus(503);
+    $this->get(copyAddress($media, 'thumb'))->assertStatus(503);
+
+    expect($media->refresh()->processing)->not->toBe('failed');
+    Exceptions::assertReportedCount(1);
+
+    Storage::set('media', $public);
+    $this->get(copyAddress($media, 'w640'))->assertOk();
 });

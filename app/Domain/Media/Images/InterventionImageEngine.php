@@ -19,6 +19,7 @@ use App\Domain\Media\MediaVariants;
 use Imagick;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\Exceptions\FilesystemException;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ExceptionInterface;
@@ -176,10 +177,23 @@ final class InterventionImageEngine implements ImageEngine
         return MainColour::of($pixels);
     }
 
-    /** The source decoded as a still: an animation keeps only its first frame. */
+    /**
+     * The source decoded as a still: an animation keeps only its first frame.
+     *
+     * @throws UnreadableImage when the picture itself can't be decoded
+     */
     private function decode(string $source): ImageInterface
     {
-        $image = $this->manager->decodePath($source);
+        try {
+            $image = $this->manager->decodePath($source);
+        } catch (Throwable $undecoded) {
+            // A file that couldn't be read says nothing about the picture.
+            if ($undecoded instanceof FilesystemException) {
+                throw $undecoded;
+            }
+
+            throw new UnreadableImage($undecoded->getMessage(), previous: $undecoded);
+        }
 
         if ($image->isAnimated()) {
             $image->removeAnimation();

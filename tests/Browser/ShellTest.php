@@ -422,3 +422,17 @@ it('keeps the Customise menu open after a tick', function (): void {
 
     $page->assertVisible('[data-test="personalise-menu-panel"]');
 });
+
+it('closes the palette with Enter on its Close button, running nothing (issue 1692)', function (): void {
+    $page = cmSignIn(User::factory()->create()->assignRole('editor'))->click('[data-test="palette-button"]');
+    $page->type('[role="dialog"] [role="combobox"]', 'Media');
+    // The row Enter would run leads away from here.
+    cmWaitUntil($page, "document.querySelector('#palette-list [data-index=\"0\"]')?.textContent.includes('Media') === true");
+    $address = $page->script('location.pathname');
+    $page->script("[...document.querySelectorAll('[role=\"dialog\"] button')].find((button) => button.textContent.trim() === 'Close').focus()");
+    $page->keys(':focus', 'Enter');
+    cmWaitUntil($page, "document.querySelector('[role=\"dialog\"]') === null");
+    $page->wait(0.5);
+
+    expect($page->script('location.pathname'))->toBe($address);
+});

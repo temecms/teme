@@ -1,6 +1,6 @@
 import { useHttp } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { showToast } from '@/components/flash-toast';
 import InputError from '@/components/input-error';
 import { AltTextSuggestion } from '@/components/media/alt-text-suggestion';
@@ -224,6 +224,8 @@ export function MediaFields({
     group?: FieldGroup;
 }) {
     const altField = useRef<HTMLTextAreaElement | null>(null);
+    // Counts the suggestions used: only those redraw the alt text, never the field's own save (issue 1688).
+    const [used, setUsed] = useState(0);
     const field = (name: DetailField) => ({
         name,
         disabled,
@@ -273,7 +275,7 @@ export function MediaFields({
                     </span>
                 )}
             </Label>
-            {/* A new stored alt text, such as a suggestion used, redraws the field with it. */}
+            {/* A suggestion used redraws the field with it. */}
             <Textarea
                 {...field('alt')}
                 id={`attachment-${item.id}-alt`}
@@ -281,7 +283,7 @@ export function MediaFields({
                 aria-describedby={`attachment-${item.id}-alt-help attachment-${item.id}-alt-error`}
                 rows={2}
                 defaultValue={item.alt ?? ''}
-                key={`${item.id}-alt-${item.alt ?? ''}`}
+                key={`${item.id}-alt-${used}`}
             />
             <p
                 id={`attachment-${item.id}-alt-help`}
@@ -302,6 +304,7 @@ export function MediaFields({
                     onUsed={(details) => {
                         saver.accept(details);
                         onAltTextUsed(details);
+                        setUsed((count) => count + 1);
                     }}
                 />
             )}

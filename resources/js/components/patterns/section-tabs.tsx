@@ -26,24 +26,30 @@ export function SectionTabs({
     const ids = sections.map((section) => section.id).join(' ');
 
     useEffect(() => {
-        // The section nearest the top of the view, once its top has passed the upper third.
+        const order = ids.split(' ');
+        const inView = new Set<string>();
+        // The first section in the view's upper third. The observer tells only of those that enter
+        // or leave it, so the rest are remembered (issue 1689).
         const observer = new IntersectionObserver(
             (entries) => {
-                const shown = entries
-                    .filter((entry) => entry.isIntersecting)
-                    .sort(
-                        (a, b) =>
-                            a.boundingClientRect.top - b.boundingClientRect.top,
-                    )[0];
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        inView.add(entry.target.id);
+                    } else {
+                        inView.delete(entry.target.id);
+                    }
+                }
+
+                const shown = order.find((id) => inView.has(id));
 
                 if (shown !== undefined) {
-                    setCurrent(shown.target.id);
+                    setCurrent(shown);
                 }
             },
             { rootMargin: '0px 0px -66% 0px' },
         );
 
-        for (const id of ids.split(' ')) {
+        for (const id of order) {
             const element = document.getElementById(id);
 
             if (element !== null) {

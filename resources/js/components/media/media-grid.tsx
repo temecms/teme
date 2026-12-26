@@ -267,13 +267,13 @@ export function MediaGrid({
     const list = useRef<HTMLUListElement>(null);
     const [current, setCurrent] = useState<string | null>(null);
     const anyChosen = selectedIds.length > 0;
+    // Only a file in view: with none in the tab order, the keyboard would skip the grid (issue 1694).
     const shown =
-        current !== null && rows.some((row) => row.id === current)
-            ? current
-            : (openId ??
-              selectedIds[selectedIds.length - 1] ??
-              rows[0]?.id ??
-              null);
+        [current, openId, selectedIds[selectedIds.length - 1]].find((id) =>
+            rows.some((row) => row.id === id),
+        ) ??
+        rows[0]?.id ??
+        null;
 
     // A tile opened or chosen elsewhere becomes the one in the tab order.
     useEffect(() => {

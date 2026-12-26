@@ -397,7 +397,9 @@ export function MediaSourceDetails({
 
 /** Brings one item into the library: the file's details when it worked, or the sentence for why not. */
 export function useBringIn(tab: MediaSourceTab | null) {
-    const { submit, setData, errors } = useHttp<{ id: string }>();
+    const { submit, setData, errors, clearErrors } = useHttp<{
+        id: string;
+    }>();
     const [working, setWorking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
 
@@ -441,6 +443,9 @@ export function useBringIn(tab: MediaSourceTab | null) {
         bringIn,
         working,
         problem: problem ?? errors.id ?? null,
-        clear: () => setProblem(null),
+        clear: () => {
+            setProblem(null);
+            clearErrors();
+        },
     };
 }

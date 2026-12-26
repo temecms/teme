@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.8] — 2026-12-26
+
+Bug fixes: media, menus and the lists.
+
+### Fixed
+
+- **Pictures:** a full disk or a store that doesn't answer no longer marks good pictures as unreadable; their sizes are made once it works again (#1503).
+- **Moving media to a bucket:** a catch-up starts only after a copy in which no file failed, so none is left behind (#1504).
+- **A file's details** say when they couldn't be loaded, with Try again, in the library and the picker (#1648, #1687). Replace shows how far it is, and says when the connection dropped (#1650). The alt text keeps the cursor and what is being typed while a save finishes (#1688). Edit image shows why a save was refused (#1637).
+- **The media picker** offers and chooses only the kinds of file it was opened for (#1686). It says when an image couldn't be prepared rather than waiting for it (#1696), and when a search failed, and drops the answers to earlier searches (#1698). The keyboard reaches the files a search found (#1694). A refused picture's message goes when another is chosen (#1695).
+- **Uploads:** pressing Upload anyway or Retry twice sends the file once (#1697).
+- **Menus:** a web address without a label is named in full (#1690).
+- **Lists:** Undo on a removed view keeps a view saved since (#1691).
+- **The command palette:** Enter on Close closes it (#1692), and it no longer says that nothing matches while it is still searching (#1693).
+- **Settings:** the marked section tab follows when you scroll back up (#1689).
+
 ## [4.9.7] — 2026-12-26
 
 Bug fixes: the editor.
