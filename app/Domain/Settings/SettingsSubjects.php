@@ -6,7 +6,7 @@
  * words people look for it by, the names it had before 4.1.0 among them.
  *
  * @package Teme
- * @since   next
+ * @since   4.1.0
  * @license MIT
  */
 

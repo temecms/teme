@@ -17,7 +17,7 @@ Changing these requires `settings.general.manage`. Since 0.1.0.
 | `general.language` | select | `"en"` | The language your site is written in. It sets what search engines and screen readers are told, how dates read, and how search matches words. Changing it treats existing items as the new language and rebuilds search in the background. | 0.1.0 |
 | `general.social_links` | repeater | `[]` | Where else readers can follow the site. Your theme shows them, and search engines are told the same list. | 3.1.0 |
 
-## Reading
+## Home page and lists
 
 What the home page shows, how many items each listing page holds, and the RSS feeds.
 
@@ -125,7 +125,7 @@ Changing these requires `settings.content.manage`. Since 0.1.0.
 |---|---|---|---|---|
 | `content.trash_days` | number, required | `30` | Days an item or comment stays in the trash before it’s deleted permanently. | 0.1.0 |
 
-## Discussion
+## Comments
 
 Whether the site has comments, who can comment, which comments wait for approval, and the emails they send.
 
@@ -231,7 +231,7 @@ Changing these requires `site-code.manage`. Since 0.8.0.
 | `site_code.ads_txt_mode` | select | `"text"` | Serve the text, or send buyers to another host’s ads.txt. | 1.0.0 |
 | `site_code.ads_txt_redirect` | url | `""` | The https address on another host to send /ads.txt to. | 1.0.0 |
 
-## Media
+## Uploads and images
 
 Limits on the files people can upload, and the image widths Teme makes.
 
@@ -358,7 +358,7 @@ Changing these requires `extensions.install`. Since 1.2.0.
 |---|---|---|---|---|
 | `directory.enabled` | boolean | `true` | On, Add plugin and Add theme list the directory’s packages and can install them; each list is checked against the directory’s signature first. Off, Teme asks nothing of the directory and installs nothing from it. | 1.2.0 |
 
-## Management API
+## API tokens
 
 Keys for programs that manage the site: create a token, see what each one may do, and revoke it when it is no longer needed.
 
