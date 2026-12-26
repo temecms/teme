@@ -37,7 +37,7 @@ final class BuiltInNotices
         $registry->rules(CommentEmails::WAITING, new NoticeRules(
             offered: fn (): bool => Modules::on(Modules::COMMENTS),
             sends: fn (): bool => CommentEmails::sends(CommentEmails::WAITING),
-            switchedOff: 'Settings › Discussion has turned this email off for everyone.',
+            switchedOff: 'Settings › Comments has turned this email off for everyone.',
             labelFor: fn (User $user): string => $user->can(CommentModeration::EVERY_ITEM)
                 ? __('Email me when a comment waits for approval')
                 : __('Email me when a comment on my posts and pages waits for approval'),
@@ -52,7 +52,7 @@ final class BuiltInNotices
         $registry->rules(CommentEmails::APPROVED, new NoticeRules(
             offered: fn (): bool => Modules::on(Modules::COMMENTS),
             sends: fn (): bool => CommentEmails::sends(CommentEmails::APPROVED),
-            switchedOff: 'Settings › Discussion has turned this email off for everyone.',
+            switchedOff: 'Settings › Comments has turned this email off for everyone.',
         ));
 
         $registry->register(new NoticeKind(

@@ -29,7 +29,7 @@ function greyedReason(key: string): string | undefined {
 }
 
 /**
- * Settings › Discussion: the comments switch first, acting at once
+ * Settings › Comments: the comments switch first, acting at once
  * (docs/architecture/design-system.md, 4.10), read-only without
  * settings.modules.manage, held while the sections below have unsaved
  * changes, and alone while comments are off; then the Discussion settings
@@ -50,7 +50,7 @@ export default function DiscussionSettings({
         breadcrumbs: [
             { title: __('Settings'), href: settingsIndex() },
             {
-                title: __('Discussion'),
+                title: __('Comments'),
                 href: DiscussionSettingsController.show.url(),
             },
         ],
@@ -75,9 +75,9 @@ export default function DiscussionSettings({
 
     return (
         <>
-            <Head title={__('Discussion settings')} />
+            <Head title={__('Comments settings')} />
 
-            <SettingsPage title={__('Discussion')} description={description}>
+            <SettingsPage title={__('Comments')} description={description}>
                 <SettingsPanel
                     as="section"
                     id="comments-switch"
@@ -144,7 +144,7 @@ export default function DiscussionSettings({
                     <SettingsForm
                         action={DiscussionSettingsController.update.form()}
                         what={__(':page settings', {
-                            page: __('Discussion'),
+                            page: __('Comments'),
                         })}
                         onDirtyChange={setUnsaved}
                     >

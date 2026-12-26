@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Changes the Discussion settings on Settings › Discussion (1.8d's D3): whoever
+ * Changes the Discussion settings on Settings › Comments (1.8d's D3): whoever
  * holds settings.discussion.manage, against the version the form was opened
  * on, each value checked as the generic screen checks it. While comments are
  * off it changes nothing, so the settings the page hides stay as they were (E1).

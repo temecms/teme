@@ -40,7 +40,7 @@ final class SiteAddresses
 
     /**
      * The address of the page listing the latest posts, absolute: the posts
-     * page when Settings › Reading names one that readers can see, else the
+     * page when Settings › Home page and lists names one that readers can see, else the
      * home page while the home page shows the latest posts, both in the
      * page's language; empty while a static front page is shown and no posts
      * page is live in it, when no page lists the latest posts.

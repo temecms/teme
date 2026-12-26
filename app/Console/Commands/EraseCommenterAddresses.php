@@ -27,7 +27,7 @@ final class EraseCommenterAddresses extends Command
     protected $signature = 'teme:comments:erase-addresses {--chunk=1000 : Comments per chunk}';
 
     /** @var string */
-    protected $description = 'Erase commenters\' IP addresses and browsers kept longer than Settings › Discussion allows';
+    protected $description = 'Erase commenters\' IP addresses and browsers kept longer than Settings › Comments allows';
 
     public function handle(EraseCommentAddresses $erase, SettingsReader $settings): int
     {

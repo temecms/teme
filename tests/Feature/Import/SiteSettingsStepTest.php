@@ -187,7 +187,7 @@ it('says first, as something to look at before the switch, when the front page c
 
     expect(AddressSettings::current()->frontPageId)->toBe($home->id)
         ->and(array_map(fn (ImportMessage $message): array => [$message->level->value, $message->message], $empty))->toBe([[
-            'error', 'The front page, Welcome, came across empty: what it showed was made by core/latest-posts, core/query, yoast-seo/table-of-contents and others that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Reading, or add content to Welcome.',
+            'error', 'The front page, Welcome, came across empty: what it showed was made by core/latest-posts, core/query, yoast-seo/table-of-contents and others that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Home page and lists, or add content to Welcome.',
         ]]);
 
     // Recorded beside the run's other messages, which outnumber it and one an error too, it still comes first on the report.

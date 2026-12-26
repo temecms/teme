@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Settings › Discussion's data (E1, E2; 1.8d's D2, D4): the comments switch
+ * Settings › Comments's data (E1, E2; 1.8d's D2, D4): the comments switch
  * from the `modules` group, then the `discussion` group's settings in the
  * approved design's five sections, with the drawn line that isn't a setting.
- * People's pictures are on Settings › People.
+ * People's pictures are on Settings › Sign-in.
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -68,7 +68,7 @@ final readonly class DiscussionScreen
     public function __construct(private SettingsForm $form) {}
 
     /**
-     * Settings › Discussion as its page needs it: the switch and whether this
+     * Settings › Comments as its page needs it: the switch and whether this
      * person may change it, then, while comments are on, the five fieldsets
      * with the group's fields and values and the version to save against;
      * while they're off, none.

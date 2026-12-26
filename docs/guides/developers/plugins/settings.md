@@ -27,7 +27,9 @@ Teme checks the declarations when the plugin is enabled and again each time it s
 
 ## Sections, conditions, lists and markup
 
-A long settings page reads better in parts. Declare up to eight sections under `contributes.settingsSections`, each with an `id`, a `label` and an optional `description`, and name one in a setting's `section`. Each section is a panel, in the order you declare them; settings without a section come first, in a panel with no title.
+A long settings page reads better in parts. Declare up to eight sections under `contributes.settingsSections`, each with an `id`, a `label` and an optional `description`, and name one in a setting's `section`. People see one section at a time, chosen from a list of them, in the order you declare them; settings without a section come first, under **General**. One save keeps them all, and a value that can't be saved opens its section. With one section or none, every setting is on the page at once.
+
+A `multiselect` of more than twelve options, such as every country, is drawn as a list to search, with the chosen ones under it.
 
 A setting with `visibleWhen` is shown only while its condition holds, such as `{"provider": "adsense"}`, or a list of values, `{"provider": ["adsense", "other"]}`. A yes or no setting works too: `{"notice_on": true}` shows the setting only while that box is ticked, and `{"notice_on": false}` only while it is not. A condition names settings declared before it. A hidden setting is never checked when the page is saved, and keeps what it held.
 

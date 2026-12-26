@@ -41,7 +41,7 @@ final class ProfileController extends Controller
             'bio' => (string) ($request->user()->bio ?? ''),
             'publicProfile' => $this->shownProfile((int) $request->user()?->getAuthIdentifier()),
             // Profile's "Set by the site": your author page, where it has an address.
-            // What shows with no picture of your own: the site's default, chosen in Settings › People.
+            // What shows with no picture of your own: the site's default, chosen in Settings › Sign-in.
             'pictureDefault' => $settings->string(PeoplePictures::GROUP, PeoplePictures::KEY),
             'authorPage' => $authorPath === null ? null : ['url' => rtrim(url('/'), '/').$authorPath, 'path' => $authorPath],
         ]);

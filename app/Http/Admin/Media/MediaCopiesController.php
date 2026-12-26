@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Regenerate copies on Settings › Media (issue 1012): starting a run, stopping
+ * Regenerate copies on Settings › Uploads and images (issue 1012): starting a run, stopping
  * it and carrying a stopped one on, through their Operations. It changes
  * nothing itself.
  *

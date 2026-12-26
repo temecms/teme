@@ -38,7 +38,7 @@ final class ReadingSettingsGroup
 
         return new SettingsGroup(
             key: self::KEY,
-            label: 'Reading',
+            label: 'Home page and lists',
             description: 'What the home page shows, how many items each listing page holds, and the RSS feeds.',
             section: 'reading',
             ability: 'settings.general.manage',

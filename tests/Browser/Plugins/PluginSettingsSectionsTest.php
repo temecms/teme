@@ -44,8 +44,15 @@ beforeEach(function (): void {
     PlacardArea::reset();
     $this->admin = User::factory()->create()->assignRole('administrator');
 
-    PluginFixtures::use('placard');
+    // Placard, with one long list of choices more,
     $manifest = PluginFixtures::manifest('placard');
+    $manifest['contributes']['settings'][] = [
+        'key' => 'countries', 'type' => 'multiselect', 'label' => 'Countries', 'description' => 'Where ads show.', 'section' => 'general',
+        'options' => ['ng' => 'Nigeria', 'gh' => 'Ghana', 'ke' => 'Kenya', 'za' => 'South Africa', 'eg' => 'Egypt', 'ma' => 'Morocco', 'tn' => 'Tunisia', 'sn' => 'Senegal', 'cm' => 'Cameroon', 'ci' => 'Ivory Coast', 'ug' => 'Uganda', 'tz' => 'Tanzania', 'rw' => 'Rwanda', 'et' => 'Ethiopia'],
+    ];
+    // and one setting in the other section that takes web addresses alone.
+    $manifest['contributes']['settings'][] = ['key' => 'partners', 'type' => 'urls', 'label' => 'Partners', 'description' => 'One address a line.', 'section' => 'network'];
+    PluginFixtures::use(PluginFixtures::copy('placard', ['contributes' => $manifest['contributes']]));
     app(EnablePlugin::class)->execute(new EnablePluginInput('tests/placard', $manifest['version'], $manifest['capabilities'], [], [], null));
     app(PluginLoader::class)->load();
 
@@ -60,13 +67,19 @@ afterEach(function (): void {
     PluginFixtures::forget();
 });
 
-it('draws each section as a panel and shows a setting only while its condition holds', function (int $width): void {
+it('draws one section at a time, saved together, and shows a setting only while its condition holds', function (int $width): void {
     $page = cmNavigate(cmSignIn($this->admin)->resize($width, 900), '/admin/plugin/placard/settings');
     cmWaitUntil($page, 'document.querySelector("#field-label_text") !== null');
 
     $page->assertSee('General')
         ->assertSee('Ad network')
         ->assertScript('document.querySelector("#field-publisher_id")?.closest("[hidden]") !== null', true);
+
+    // The other section waits under its own name, still part of the form (issue 1758).
+    $page->assertScript('document.querySelector("#field-label_text").offsetParent !== null && document.querySelector("#field-provider").offsetParent === null', true);
+    $page->type('#field-label_text', 'Sponsored');
+    $page->click('[data-test="settings-parts"] [role="tab"]:has-text("Ad network")');
+    $page->assertScript('document.querySelector("#field-label_text").offsetParent === null && document.querySelector("#field-provider").offsetParent !== null', true);
 
     // A select is the kit's list now (the approved design), not the browser's own.
     $page->click('#field-provider')
@@ -77,7 +90,7 @@ it('draws each section as a panel and shows a setting only while its condition h
     $page->click('[data-test="settings-save"]');
     cmWaitUntil($page, 'document.body.innerText.includes("Settings saved.")');
 
-    expect(($this->stored)())->toMatchArray(['provider' => 'adsense', 'publisher_id' => 'pub-1234'])
+    expect(($this->stored)())->toMatchArray(['label_text' => 'Sponsored', 'provider' => 'adsense', 'publisher_id' => 'pub-1234'])
         ->and(($this->sideways)($page))->toBe(0);
     cmNoJavaScriptErrors($page);
 })->with(['wide' => 1280, 'phone' => 375]);
@@ -85,6 +98,7 @@ it('draws each section as a panel and shows a setting only while its condition h
 it('adds an item to a repeater setting, moves it and keeps it', function (): void {
     $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/plugin/placard/settings');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="repeater-setting"]\') !== null');
+    $page->click('[data-test="settings-parts"] [role="tab"]:has-text("Ad network")');
 
     $page->click('[data-test="repeater-setting"] [data-test="repeater-add"]');
     $page->type('#field-values-slots-0-name', 'Top');
@@ -104,6 +118,7 @@ it('passes axe with sections, a condition and a repeater, in the light and dark 
 
     $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/plugin/placard/settings');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="repeater-setting"]\') !== null');
+    $page->click('[data-test="settings-parts"] [role="tab"]:has-text("Ad network")');
     $page->click('[data-test="repeater-setting"] [data-test="repeater-add"]');
 
     expect(cmAxeViolations($page))->toBe([])
@@ -114,7 +129,7 @@ it('passes axe with sections, a condition and a repeater, in the light and dark 
 it('leaves the plugin out of Settings, whose list and hub are Teme’s own, and off the plugin’s own settings (issue 1758)', function (): void {
     $names = '() => document.querySelector(\'main\').innerText.includes(\'Placard\')';
     $page = cmNavigate(cmSignIn($this->admin)->resize(1440, 900), '/admin/settings/general');
-    cmWaitUntil($page, 'document.querySelector(\'[data-test="settings-group"]\') !== null');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="settings-sections"]\') !== null');
     expect($page->script($names))->toBeFalse();
 
     $page = cmNavigate($page, '/admin/settings');
@@ -124,5 +139,46 @@ it('leaves the plugin out of Settings, whose list and hub are Teme’s own, and 
     $page = cmNavigate($page, '/admin/plugin/placard/settings');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="repeater-setting"]\') !== null');
     $page->assertNotPresent('nav[aria-label="Settings"]');
+    cmNoJavaScriptErrors($page);
+});
+
+it('opens the section holding a setting that is searched for, or that could not be saved', function (): void {
+    $open = '() => document.querySelector(\'[data-test="settings-parts"] [role="tab"][data-state="active"]\').textContent.trim()';
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/settings');
+    $page->type('[data-test="find-setting"]', 'publisher');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="find-setting-item"][data-key="plugin.placard.publisher_id"]\') !== null');
+    $page->click('[data-test="find-setting-item"][data-key="plugin.placard.publisher_id"]');
+    cmWaitUntil($page, "location.pathname === '/admin/plugin/placard/settings'");
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="settings-parts"]\') !== null');
+    expect($page->script($open))->toBe('Ad network');
+
+    // What isn't an address is refused, while the first section is open.
+    $page->type('#field-partners', 'not an address');
+    $page->click('[data-test="settings-parts"] [role="tab"]:has-text("General")');
+    expect($page->script($open))->toBe('General');
+    $page->click('[data-test="settings-save"]');
+    cmWaitUntil($page, '('.$open.')() === "Ad network"');
+});
+
+it('offers a long list of choices as one to search, and keeps what is chosen', function (): void {
+    $page = cmNavigate(cmSignIn($this->admin)->resize(1280, 900), '/admin/plugin/placard/settings');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="long-choices"]\') !== null');
+
+    $page->assertScript('document.querySelectorAll(\'main [role="checkbox"]\').length', 0)
+        ->click('#field-countries');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[role="option"]\').length === 14');
+    $page->type('input[role="combobox"]', 'ghana');
+    cmWaitUntil($page, 'document.querySelectorAll(\'[role="option"]\').length === 1');
+    $page->click('[role="option"]')->keys('input[role="combobox"]', 'Escape');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="long-choices"] [data-slot="combobox-chosen"]\')?.textContent.includes("Ghana")');
+
+    $page->click('[data-test="settings-save"]');
+    cmWaitUntil($page, 'document.body.innerText.includes("Settings saved.")');
+    expect(($this->stored)()['countries'] ?? null)->toBe(['gh']);
+
+    // Taken out again, nothing is chosen.
+    $page->click('[data-test="long-choices"] button[aria-label="Remove Ghana"]')->click('[data-test="settings-save"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="save-bar"]\').hidden');
+    expect(($this->stored)()['countries'] ?? [])->toBe([]);
     cmNoJavaScriptErrors($page);
 });

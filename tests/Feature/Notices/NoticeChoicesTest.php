@@ -49,7 +49,7 @@ it('does not offer or send the author’s email to someone without content.creat
         ->and(($this->choices)()->channelsFor($this->author, 'comments.approved'))->toBe(['mail']);
 });
 
-it('sends nothing while Settings › Discussion has the email off, and lists it disabled with the person’s choice untouched', function (): void {
+it('sends nothing while Settings › Comments has the email off, and lists it disabled with the person’s choice untouched', function (): void {
     lscrPrefer($this->editor, [NoticePreferences::PREFIX.'comments.approved' => []]);
     cmSettings(['email_moderators' => false, 'email_authors' => false]);
 
@@ -57,7 +57,7 @@ it('sends nothing while Settings › Discussion has the email off, and lists it 
 
     expect(($this->choices)()->channelsFor($this->editor, 'comments.waiting'))->toBe([])
         ->and($rows['notifications.comments.waiting']['disabled'])->toBeTrue()
-        ->and($rows['notifications.comments.waiting']['switchedOff'])->toBe('Settings › Discussion has turned this email off for everyone.')
+        ->and($rows['notifications.comments.waiting']['switchedOff'])->toBe('Settings › Comments has turned this email off for everyone.')
         ->and($rows['notifications.comments.waiting']['channels'][0]['on'])->toBeTrue()
         ->and($rows['notifications.comments.approved']['channels'][0]['on'])->toBeFalse()
         ->and(($this->choices)()->keysFor($this->editor))->toBe([]);

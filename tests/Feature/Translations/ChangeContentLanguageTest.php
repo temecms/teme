@@ -142,7 +142,7 @@ it('refuses to move the home page or the posts page to another language, and wri
     $blog = LanguageSite::version($this->site->editor, 'Blog', null, null, [], publish: true, type: 'page');
     addrChange($this->site->admin, ['frontShows' => AddressSettings::FRONT_PAGE, 'frontPageId' => $this->site->page, 'postsPageId' => $blog]);
 
-    foreach ([[$this->site->page, 'This is your home page. Choose another in Settings › Reading first.'], [$blog, 'This is your posts page. Choose another in Settings › Reading first.']] as [$page, $words]) {
+    foreach ([[$this->site->page, 'This is your home page. Choose another in Settings › Home page and lists first.'], [$blog, 'This is your posts page. Choose another in Settings › Home page and lists first.']] as [$page, $words]) {
         $before = clState($page);
 
         expect(fn () => clChange($this->site->editor, $page, 'es'))->toThrow(function (ValidationException $refusal) use ($words): void {

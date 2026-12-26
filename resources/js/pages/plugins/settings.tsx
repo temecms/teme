@@ -1,7 +1,8 @@
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
-import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import { PluginAreaPage } from '@/components/patterns/plugin-area-page';
 import { SettingsTransfer } from '@/components/plugins/settings-transfer';
+import { useFoundField } from '@/hooks/use-found-field';
 import { __ } from '@/lib/i18n';
 import { areaPages, useAreaTrail } from '@/lib/plugin-area';
 import SettingsGroup from '@/pages/settings/group';
@@ -47,6 +48,7 @@ export default function PluginAreaSettings(
         ...settings
     } = props;
     setLayoutProps({ breadcrumbs: useAreaTrail(props) });
+    useFoundField(usePage().url);
 
     return (
         <>
@@ -70,6 +72,7 @@ export default function PluginAreaSettings(
                         pluginScripts?: PluginScripts | null;
                     })}
                     bare
+                    sectionsBeside={area.navigation === 'tabs'}
                 />
             </PluginAreaPage>
         </>

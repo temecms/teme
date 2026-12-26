@@ -164,12 +164,12 @@ final readonly class SiteSettingsStep implements StepPhase
         $front = $this->page($sourceId, $options['page_on_front'] ?? 0, $pageType);
 
         if ($front === null) {
-            return [null, [new ImportMessage('setting.home-page-missing', 'The old site’s home page was a page the import didn’t bring, so Teme’s home page stays as it was. Choose one in Settings › Reading.')]];
+            return [null, [new ImportMessage('setting.home-page-missing', 'The old site’s home page was a page the import didn’t bring, so Teme’s home page stays as it was. Choose one in Settings › Home page and lists.')]];
         }
 
         $wanted = is_numeric($options['page_for_posts'] ?? null) && (int) $options['page_for_posts'] > 0;
         $posts = $wanted ? $this->page($sourceId, $options['page_for_posts'], $pageType) : '';
-        $said = $posts === null ? [new ImportMessage('setting.posts-page-missing', 'The old site listed its posts on a page the import didn’t bring, so Teme has no posts page. Choose one in Settings › Reading.')] : [];
+        $said = $posts === null ? [new ImportMessage('setting.posts-page-missing', 'The old site listed its posts on a page the import didn’t bring, so Teme has no posts page. Choose one in Settings › Home page and lists.')] : [];
         $empty = $this->emptyFront($sourceId, $front, (int) $options['page_on_front']);
         $said = $empty === null ? $said : [$empty, ...$said];
 
@@ -209,7 +209,7 @@ final readonly class SiteSettingsStep implements StepPhase
             : (count($names) === 1 ? $names[0] : implode(', ', array_slice($names, 0, -1)).' and '.end($names));
         $title = Str::limit((string) $page?->title, 200);
 
-        return ImportMessage::error(self::FRONT_EMPTY, "The front page, {$title}, came across empty: what it showed was made by {$blocks} that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Reading, or add content to {$title}.", ['item' => $front, 'blocks' => array_slice($names, 0, 10)]);
+        return ImportMessage::error(self::FRONT_EMPTY, "The front page, {$title}, came across empty: what it showed was made by {$blocks} that Teme can’t bring. Choose to show your latest posts on the home page in Settings › Home page and lists, or add content to {$title}.", ['item' => $front, 'blocks' => array_slice($names, 0, 10)]);
     }
 
     /**

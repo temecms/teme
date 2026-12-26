@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Settings › Management API (docs/proposals/management-api.md): the switch
+ * Settings › API tokens (docs/proposals/management-api.md): the switch
  * and the limit, saved through UpdateSettings, and the keys, made by
  * CreateApiKey and revoked by RevokeApiKey. A new key's secret is answered
  * as JSON, once, and never reaches the session.
@@ -60,7 +60,7 @@ final class ManagementApiController extends Controller
         }
 
         $message = match (true) {
-            ! array_key_exists(ManageApiSettings::ENABLED, $values) => __('Management API settings saved.'),
+            ! array_key_exists(ManageApiSettings::ENABLED, $values) => __('API tokens settings saved.'),
             (bool) $values[ManageApiSettings::ENABLED] => __('The management API is on. Outside tools can sign in with a token.'),
             default => __('The management API is off. Every token is refused until you turn it back on.'),
         };

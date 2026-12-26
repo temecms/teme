@@ -24,8 +24,8 @@ final class SettingsPlacement
      * @var array<string, array{group: string, label: string, description: string, section: string|null}>
      */
     public const array RENAMED = [
-        'writing' => ['group' => 'content', 'label' => 'Writing', 'description' => 'How long the trash keeps items and comments.', 'section' => null],
-        'people' => ['group' => 'security', 'label' => 'People', 'description' => 'How everyone with an account signs in: password rules, sign-in limits and how long sessions last; and where people’s pictures come from.', 'section' => null],
+        'writing' => ['group' => 'content', 'label' => 'Trash', 'description' => 'How long the trash keeps items and comments.', 'section' => null],
+        'people' => ['group' => 'security', 'label' => 'Sign-in', 'description' => 'How everyone with an account signs in: password rules, sign-in limits and how long sessions last; and where people’s pictures come from.', 'section' => null],
     ];
 
     /**

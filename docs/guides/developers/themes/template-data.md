@@ -32,7 +32,7 @@ The logo is read from the database only the first time a template reads it.
 
 `$site` holds the address of the page that lists the latest posts, and of every public type's archive page, so a menu or a "see all" link never writes `{{ $site->url }}blog/` by hand:
 
-- `$site->postsUrl` is the posts page's address when Settings › Reading names one, and the home page's while the home page shows the latest posts, in the page's language. It is an empty string while a static front page is shown and no posts page is live in the language, since no page lists the latest posts then, so test it before you link to it.
+- `$site->postsUrl` is the posts page's address when Settings › Home page and lists names one, and the home page's while the home page shows the latest posts, in the page's language. It is an empty string while a static front page is shown and no posts page is live in the language, since no page lists the latest posts then, so test it before you link to it.
 - `$site->archives` maps each public type's key to its archive page's address, in the page's language. The first public type's, which lists the latest posts, is `$site->postsUrl`, and has no key while that is empty; a type with no archive page has no key. Both are read from the database only when a template reads them, so a page that never does pays nothing.
 
 ```blade
@@ -47,7 +47,7 @@ The logo is read from the database only the first time a template reads it.
 - Every navigation item has `network`: `mastodon`, `bluesky`, `x`, `facebook`, `instagram`, `linkedin`, `youtube`, `github`, `threads`, `tiktok`, `whatsapp`, `telegram`, `pinterest` or `rss`, worked out from the link's host (or, for `rss`, from a feed's address), or `null` for any other link, a heading or a language. The menu has no new field: a theme picks an icon from `network` rather than guessing from the address.
 - Every navigation item has `description`: a few words someone wrote for it under **Details** on the menu's screen, up to 200 characters of plain text, or `null`. Draw it under the label where your design has room; core's own menu leaves it out.
 - On a not-found page, `$page->latest` lists up to six of the site's newest published items as listing items, for a way on from a dead end.
-- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › People chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
+- A person on a byline has `picture`: `{url, alt}`, or `null`. It is the picture they uploaded or, when Settings › Sign-in chooses Gravatar, Teme's own copy of their Gravatar, served from the site, so no reader's browser contacts Gravatar. A person with no account has none, and the theme draws their initials.
 
 ```blade
 @if ($author->picture) <img src="{{ $author->picture['url'] }}" alt="{{ $author->picture['alt'] }}" width="40" height="40"> @endif

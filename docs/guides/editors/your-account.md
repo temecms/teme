@@ -57,7 +57,7 @@ Each choice is saved as you make it; a number once you leave its box.
 
 Open **Notifications**. The page lists the emails the site can send you, each with a box. Untick one to stop it for yourself.
 
-An email may be greyed out. That means an administrator has turned it off for everyone, or comments are switched off for the whole site. Only an administrator can change that, under `Settings › Discussion`.
+An email may be greyed out. That means an administrator has turned it off for everyone, or comments are switched off for the whole site. Only an administrator can change that, under `Settings › Comments`.
 
 Under **Always sent**, the page lists the emails you can't turn off, because each protects your account or the site.
 

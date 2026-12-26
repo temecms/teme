@@ -45,4 +45,4 @@ A hit that takes longer than 200 ms or fails is recorded as a fault and costs th
 
 ## Sorting by Most read
 
-Settings › Reading lets the site choose, for the latest posts, archives and author pages, which of Newest, Most read and A to Z readers may pick, and whether Most read means 7 or 30 days. A page takes the choice in a `sort` query parameter, and the page cache keeps one copy for each of the three values. A theme draws the choices from the listing's `sorts`.
+Settings › Home page and lists lets the site choose, for the latest posts, archives and author pages, which of Newest, Most read and A to Z readers may pick, and whether Most read means 7 or 30 days. A page takes the choice in a `sort` query parameter, and the page cache keeps one copy for each of the three values. A theme draws the choices from the listing's `sorts`.

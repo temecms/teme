@@ -824,12 +824,15 @@ What is core's and what is the SEO plugin's is I-3413. A plugin adds to the box 
 **One layout for every settings page** (`Teme.settings.define`, the reference design's whole settings kit; a plugin's page uses it too; built as `layouts/settings/layout.tsx` with `SettingsPage`):
 
 - The page's title and line across the full width, "Saved just now" at their end after a save.
-- Under them, a **200px side column** (gap 32 to the form): **"Find a setting"** at its top, then the Settings pages (`text-body` 500, 36px), Teme's own alone: a plugin's settings are on the plugin's page. The current page opens to its **section links** (`text-small`, 32px, under a 2px `--surface-4` rule), read from the page's titled form panels; the one in view is marked as the page scrolls, and a click jumps to it. Under 1024px the column's list opens from one button.
-- "Find a setting" searches every settings page the person may change and shows up to eight results as a list under the box, the typed words marked; ↑↓ and Enter choose, Escape closes, "N more: type more words to narrow them." and "No setting matches “…”. Try fewer words." say the rest; "/" anywhere on the page focuses it. A result opens its page and marks the setting.
+- **Settings itself is one list by subject** (4.1.0, issue 1336; `SettingsSubjects`): "Find a setting" at its top, then Site, Content, Being found and followed, Security and access and Advanced, each a Panel of lines: icon 20, the page's name (600), its line (`text-small` `--ink-2`), a chevron.
+- **A Settings page shows only itself.** From 1024px, a page of two sections or more has links to them in a **200px side column** (gap 32 to the form; `text-small`, 32px), read from the page's titled form panels; the one in view is marked as the page scrolls, and a click jumps to it. The list of pages is one step back, or in the crumb's switcher.
+- **A plugin's sections show one at a time** (`settings-sections.tsx`), as tabs in the same 200px column, or as a row where the plugin's pages already stand at the side. All of them stay in the form: one save keeps them, and a problem opens the section holding it.
+- **A setting that holds several of more than twelve options** is a Combobox with its chosen ones under it, never ticked boxes.
+- "Find a setting" searches every settings page the person may change and shows up to eight results as a list under the box, the typed words marked; ↑↓ and Enter choose, Escape closes, "N more: type more words to narrow them." and "No setting matches “…”. Try fewer words." say the rest; "/" anywhere on Settings focuses it. It also knows a name written as one word and the names pages had before. A result opens its page and marks the setting.
 - The form's sections, one titled panel each, then **the one save bar with its leave guard** (4.12), saying "1 unsaved change" or "N unsaved changes" with "Save", and after a refused save "N settings need attention before you can save".
-- A field whose change asks for the password says "Asks for your password to change"; Save asks once for all of them ("You changed X and Y…").
+- A page whose changes ask for the password says so once, at its top ("Saving asks for your password, once."), never under each field; Save asks once for all of them ("You changed X and Y…").
 - Someone who holds `settings.view` but not a group's own permission sees its page **view only**: a banner naming the permission that changes it, fields disabled, no save bar.
-- The crumb reads "Settings / {page}"; Settings is the hub of cards (5, Hub).
+- The crumb reads "Settings / {page}"; Settings is the list by subject.
 
 Rules for what a section holds: one purpose per section; settings are never grouped only because they sit next to each other in the registry.
 
@@ -888,7 +891,7 @@ Sizes are from the reference design's stylesheet. It carries no state colour and
 
 | Part | Rule |
 |---|---|
-| What it shows | The picture the person uploaded (from Media; they may remove it again). With none, **the site's default**, chosen in Settings › People › People's pictures: **initials** (the default) or **Gravatar**. How Gravatar is fetched is settled when it is built (I-3410) |
+| What it shows | The picture the person uploaded (from Media; they may remove it again). With none, **the site's default**, chosen in Settings › Sign-in › People's pictures: **initials** (the default) or **Gravatar**. How Gravatar is fetched is settled when it is built (I-3410) |
 | Initials | `--surface-3` ground (a second step, `--surface-4`, for variety), `--ink-2`, 600, centred |
 | Invited, not joined | A dashed 1px `--edge` ring on a transparent ground, a person icon (18) in `--ink-3`: no initials, since no one has joined |
 | Sizes | 24 (small), 40 (default), 96 (large: a profile's head), from the reference design's stylesheet. The top bar's account circle is the 32px one in 4.33 |
@@ -905,7 +908,7 @@ No page sets its own padding, width or header: it renders one **Page** pattern, 
 | **List** | `ListPage` | `--page-max` 1280, centred; padding 8 32 64 (8 16 64 below 768) | Page header; then InPageNav (status views), filter row, bulk bar, table frame | Page header's end ("New post") | In the "…" menu and the bulk bar; permanent deletion only in the Trash view, confirmed |
 | **Form (edit)** | `FormPage` | 1280 container; the form column 760, left-aligned | Page header (title is the item's name or "New category") | Save, in the form footer (4.12) | "Delete {thing}" as a danger-quiet sm button at the foot of the last panel, confirmed |
 | **Settings** | `SettingsPage` in the Settings frame | 1280; header across the width, then the 200px side column and the form column 760 (4.42) | Page header; the crumb "Settings ⇅" switches between settings pages; the side column with "Find a setting", the pages and the current page's sections (4.42) | Save, in the form footer | As Form |
-| **Hub** (Tools, Settings) | `HubPage` | 1280 | Page header; a grid of clickable cards (`auto-fill, minmax(300px, 1fr)`, gap 16), or the cards under headings (Settings: "The site", "Writing and discussion", "People and services") | None | None |
+| **Hub** | `HubPage` | 1280 | Page header; a grid of clickable cards (`auto-fill, minmax(300px, 1fr)`, gap 16) | None | None |
 | **Dashboard** (Home) | `DashboardPage` | 1280 | Page header (greeting, date, quick actions: + Post primary, + Page, Upload media, Customise); figure tiles (5 across, gap 12; 3 then 2 on narrower screens); "Your work" panels; "From plugins" panels | "+ Post" | None |
 | **Detail with side panel** | `DetailPage` | 1280; grid `minmax(0, 1fr) 360px`, gap 24; the panel sticky | Page header | Header's end (Upload; Save on Edit image) | In the side panel's actions (Trash) |
 | **Editor** | `EditorPage` | Full height: grid writing column \| rail 344; no page padding; the sidebar folded | The editor's top bar (4.39) instead of a page header; the `h1` is the post title field | The rail's Publish | Move to trash at the rail's foot |

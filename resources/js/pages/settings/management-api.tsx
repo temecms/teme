@@ -481,7 +481,7 @@ function CreateKeyDialog({
 }
 
 /**
- * Settings › Management API (docs/proposals/management-api.md): the switch
+ * Settings › API tokens (docs/proposals/management-api.md): the switch
  * at the top, acting at once (I-485); the tokens, each made in a dialog
  * that shows its secret once, and revoked after asking; how a program uses
  * one; and the limit per token, saved by the save bar.
@@ -496,7 +496,7 @@ export default function ManagementApiSettings(props: ManagementApiPageProps) {
         breadcrumbs: [
             { title: __('Settings'), href: settingsIndex() },
             {
-                title: __('Management API'),
+                title: __('API tokens'),
                 href: ManagementApiController.show.url(),
             },
         ],
@@ -521,10 +521,10 @@ export default function ManagementApiSettings(props: ManagementApiPageProps) {
 
     return (
         <>
-            <Head title={__('Management API settings')} />
+            <Head title={__('API tokens settings')} />
 
             <SettingsPage
-                title={__('Management API')}
+                title={__('API tokens')}
                 description={props.description}
             >
                 <div className="grid gap-4">
@@ -641,7 +641,7 @@ export default function ManagementApiSettings(props: ManagementApiPageProps) {
                         action={ManagementApiController.update.form()}
                         saveTestId="management-api-save"
                         what={__(':page settings', {
-                            page: __('Management API'),
+                            page: __('API tokens'),
                         })}
                     >
                         {({ errors }) => (

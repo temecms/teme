@@ -18,6 +18,7 @@ namespace App\Domain\Settings\Queries;
 use App\Domain\Plugins\ManifestText;
 use App\Domain\Settings\SettingsPlacement;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Settings\SettingsSubjects;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -57,7 +58,8 @@ final readonly class FindSettings
             // A plugin's page is searched in its words in the person's language, from its own lang folder.
             $line = str_starts_with($entry['key'], 'plugin.') ? ManifestText::for(substr($entry['key'], strlen('plugin.')))->text($line, $locale) : $line;
 
-            if ($this->holds($entry['label'].' '.$line, $words)) {
+            // Its other words too: the names people know it by, and those it had before.
+            if ($this->holds($entry['label'].' '.$line.' '.(SettingsSubjects::page($entry['key'])['words'] ?? ''), $words)) {
                 $screens[] = ['key' => $entry['key'], 'label' => $entry['label'], 'href' => $entry['href']];
             }
         }
@@ -108,13 +110,15 @@ final readonly class FindSettings
     }
 
     /**
-     * Whether $text holds every one of $words, ignoring case.
+     * Whether $text holds every one of $words, ignoring case, and spaces and
+     * hyphens inside a name: "timezone" finds Time zone.
      *
      * @param  list<string>  $words  already lower-case
      */
     private function holds(string $text, array $words): bool
     {
         $text = mb_strtolower($text);
+        $text .= ' '.str_replace([' ', '-'], '', $text);
 
         foreach ($words as $word) {
             if (! str_contains($text, $word)) {

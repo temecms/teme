@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Settings › Discussion (1.8d's D2, D3): the switch and the Discussion
+ * Settings › Comments (1.8d's D2, D3): the switch and the Discussion
  * settings, each saved by its own Operation; it changes nothing itself.
  *
  * @package Teme

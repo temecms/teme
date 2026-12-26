@@ -91,7 +91,7 @@ A site with tens of thousands of articles and pictures takes hours or days to im
 An import from an export file fetches as many pictures at once as the smaller of two numbers:
 
 - `TEME_QUEUE_WORKERS`: how many workers take the default queue, 1 to 8; unset, as many 512 MB workers as the container's memory holds ([Configuring Teme](configure.md#background-work)).
-- *Files fetched at once in an import*: Settings › Media, 4 by default, 1 to 8.
+- *Files fetched at once in an import*: Settings › Uploads and images, 4 by default, 1 to 8.
 
 Raise both together; raising one alone changes nothing once the other is the smaller. The old site gets that many requests at once.
 

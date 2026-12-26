@@ -28,7 +28,7 @@ it('starts a saved type’s new items as its own form says, on a site whose Disc
         ->and(DiscussionSettings::current()->forNewItem('page'))->toBe(Discussion::Closed);
 });
 
-it('lists only code’s types in Settings › Discussion’s New items are open for comments', function (): void {
+it('lists only code’s types in Settings › Comments’s New items are open for comments', function (): void {
     ctCreate($this->admin, ['comments' => 'open']);
     $openFor = app(SettingsRegistry::class)->find('discussion')?->setting('open_for');
 

@@ -2,7 +2,7 @@
 
 /**
  * Switches comments on or off for the whole site (I-077, I-485; 1.8d's D3):
- * the `modules` group's switch, at the top of Settings › Discussion, changed
+ * the `modules` group's switch, at the top of Settings › Comments, changed
  * by whoever holds settings.modules.manage, against the version the form was
  * opened on. Every page is purged after commit, as the group declares (I-484).
  *

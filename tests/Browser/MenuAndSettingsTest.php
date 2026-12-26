@@ -105,112 +105,63 @@ it('names People in the menu and on its screen, the menu passing axe and the tar
         ->and($found['checked'] ?? 0)->toBeGreaterThan(0);
 })->with(['light', 'dark']);
 
-it('draws the Settings menu beside each Settings screen, the current one marked, passing axe and the target size, in both schemes', function (string $scheme): void {
+it('lists the Settings pages by subject on Settings alone, and draws each page by itself with links to its sections, passing axe and the target size, in both schemes (issue 1336)', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
-    $media = route('settings.show', ['group' => 'media'], false);
 
-    $page = cmSignIn($this->admin)->navigate($media)
-        ->assertScript(menuHeadingIs('Media'), true)
-        ->assertSeeIn('nav[aria-label="Settings"]', 'Search and social')
-        ->assertDontSeeIn('nav[aria-label="Settings"]', 'From plugins')
-        ->assertAttribute('nav[aria-label="Settings"] a[aria-current="page"]', 'href', $media)
-        // The current page opens to its sections, under it.
-        ->assertSeeIn('[data-test="settings-sections"]', 'Uploads')
-        ->assertSeeIn('[data-test="settings-sections"]', 'Image widths');
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate(route('settings.index', [], false))
+        ->assertScript('[...document.querySelectorAll(\'[data-test="settings-subject"] h2\')].map((heading) => heading.textContent.trim()).join("|")', 'Site|Content|Being found and followed|Security and access|Advanced');
     cmNoAccessibilityIssues($page, 3);
+    $list = cmSmallTargets($page);
 
+    $page->click('[data-test="settings-card-media"]')
+        ->assertPathIs(route('settings.show', ['group' => 'media'], false))
+        ->assertScript(menuHeadingIs('Uploads and images'), true)
+        ->assertSeeIn('[data-test="settings-sections"]', 'Image widths')
+        ->assertDontSeeIn('main', 'Search and social');
+    cmNoAccessibilityIssues($page, 3);
     $targets = cmSmallTargets($page);
 
-    expect($targets['small'])->toBe([])
+    expect($list['small'])->toBe([])
+        ->and($targets['small'])->toBe([])
         ->and($targets['checked'])->toBeGreaterThan(0);
 })->with(['light', 'dark']);
 
-it('wraps long Settings group names in the side list at 1280px, so none overflow', function (): void {
-    $page = cmSignIn($this->admin)->resize(1280, 900)
-        ->navigate(route('settings.show', ['group' => 'general'], false))
-        ->assertSeeIn('nav[aria-label="Settings"]', 'Plugin and theme directory');
-
-    $clipped = $page->script(<<<'JS'
-        () => [...document.querySelectorAll('nav[aria-label="Settings"] a[data-test="settings-group"]')]
-            .map((link) => {
-                const label = link.querySelector('span');
-                if (!label) {
-                    return null;
-                }
-
-                const style = getComputedStyle(label);
-
-                return {
-                    text: label.textContent?.trim() ?? '',
-                    nowrap: style.whiteSpace === 'nowrap',
-                    ellipsis: style.textOverflow === 'ellipsis',
-                    clipped: label.scrollWidth > label.clientWidth + 1,
-                };
-            })
-            .filter((row) => row !== null && (row.nowrap || row.ellipsis || row.clipped))
-            .map((row) => row.text)
-        JS);
-
-    expect($clipped)->toBe([]);
-});
-
 it('finds a setting as you type, in a list under the box, and takes you to its field', function (): void {
-    $page = cmSignIn($this->admin)->navigate(route('settings.show', ['group' => 'media'], false))
+    $page = cmSignIn($this->admin)->navigate(route('settings.index', [], false))
         ->type('[data-test="find-setting"]', 'time zone')
         ->assertSeeIn('[data-test="find-setting-list"]', 'Time zone');
 
-    // The list opens under the box; the menu stays.
-    expect($page->script('() => document.querySelector(\'nav[aria-label="Settings"]\').closest("[hidden]") === null'))->toBeTrue()
-        ->and($page->script('() => document.querySelector(\'[data-test="find-setting-list"] mark\')?.textContent.toLowerCase()'))->toBe('time');
+    expect($page->script('() => document.querySelector(\'[data-test="find-setting-list"] mark\')?.textContent.toLowerCase()'))->toBe('time');
 
     $page->click('[data-test="find-setting-item"][data-key="general.timezone"]')
         ->assertPathIs(route('settings.show', ['group' => 'general'], false))
         ->assertScript(menuHeadingIs('General'), true)
-        ->assertScript('document.activeElement !== null && document.activeElement.id === "field-timezone"', true)
-        ->assertValue('[data-test="find-setting"]', '');
+        ->assertScript('document.activeElement !== null && document.activeElement.id === "field-timezone"', true);
 });
 
-it('keeps what you typed on the screen while you search, and closes the list on Escape', function (): void {
-    $page = cmSignIn($this->admin)->navigate(route('settings.show', ['group' => 'general'], false))
-        ->type('#field-site_title', 'The Garden City Ledger')
+it('closes the list on Escape and stays on Settings', function (): void {
+    cmSignIn($this->admin)->navigate(route('settings.index', [], false))
         ->type('[data-test="find-setting"]', 'tagline')
         ->assertSeeIn('[data-test="find-setting-list"]', 'Tagline')
         ->keys('[data-test="find-setting"]', 'Escape')
         ->assertScript('document.querySelector(\'[data-test="find-setting-list"]\') === null', true)
-        ->assertValue('#field-site_title', 'The Garden City Ledger');
-
-    expect($page->script('() => document.querySelector(\'nav[aria-label="Settings"]\').closest("[hidden]") === null'))->toBeTrue();
+        ->assertPathIs(route('settings.index', [], false));
 });
 
-it('at a phone\'s width, opens the Settings menu from one button, never scrolling the page sideways, passing axe', function (): void {
-    $page = cmSignIn($this->admin)->resize(375, 812)
-        ->navigate(route('settings.show', ['group' => 'general'], false))
-        ->assertScript(menuHeadingIs('General'), true);
-
-    $page->assertScript('getComputedStyle(document.querySelector(\'nav[aria-label="Settings"]\')).display === "none"')
-        ->assertScript('(() => { const button = document.querySelector(\'[data-test="settings-groups-button"]\'); return button.textContent.includes("Settings groups") && button.textContent.includes("General") && button.getAttribute("aria-expanded") === "false"; })()');
-
-    $page->click('[data-test="settings-groups-button"]');
-
-    $sizes = $page->script(<<<'JS'
-        () => {
-            const menu = document.querySelector('nav[aria-label="Settings"]');
-            // The pages, not the current page's section links, which sit indented under it.
-            const [first, second] = [...menu.querySelectorAll('a[data-test="settings-group"]')].map((link) => link.getBoundingClientRect());
-
-            return {
-                expanded: document.querySelector('[data-test="settings-groups-button"]').getAttribute('aria-expanded'),
-                shown: getComputedStyle(menu).display !== 'none',
-                stacked: Math.round(first.left) === Math.round(second.left) && second.top >= first.bottom,
-                // How far the page scrolls sideways: none. The kept scrollbar gutter (I-3130) makes the raw difference negative.
-                page: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-            };
-        }
-        JS);
-
-    expect($sizes)->toBe(['expanded' => 'true', 'shown' => true, 'stacked' => true, 'page' => 0]);
-
+it('at a phone\'s width, opens a page from the list and goes back to it, never scrolling sideways, passing axe', function (): void {
+    $sideways = '() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)';
+    $page = cmSignIn($this->admin)->resize(375, 812)->navigate(route('settings.index', [], false));
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="settings-card-general"]\') !== null');
+    expect($page->script($sideways))->toBe(0);
     cmNoAccessibilityIssues($page, 3);
+
+    $page->click('[data-test="settings-card-general"]')
+        ->assertScript(menuHeadingIs('General'), true)
+        // The page's own sections follow one another; links to them are for wider screens.
+        ->assertScript('document.querySelector(\'[data-test="settings-sections"]\')?.offsetParent ?? null', null);
+    expect($page->script($sideways))->toBe(0);
+
+    $page->click('header a[aria-label="Back to Settings"]')->assertPathIs(route('settings.index', [], false));
 });
 
 it('offers every Settings and Tools page under Go to, each with its icon, matching every word typed', function (): void {
@@ -219,8 +170,8 @@ it('offers every Settings and Tools page under Go to, each with its icon, matchi
 
     $offered = fn (string $label): string => "Array.from(document.querySelectorAll('[role=\"group\"][aria-label=\"Go to\"] [role=\"option\"]')).some((option) => option.textContent.includes('{$label}') && option.querySelector('svg[aria-hidden=\"true\"]') !== null)";
 
-    $page->type('[role="combobox"]', 'settings media')
-        ->assertScript($offered('Settings › Media'), true)
+    $page->type('[role="combobox"]', 'settings uploads')
+        ->assertScript($offered('Settings › Uploads and images'), true)
         ->type('[role="combobox"]', 'redirects')
         ->assertScript($offered('Tools › Redirects'), true)
         ->click('Tools › Redirects')
@@ -229,7 +180,7 @@ it('offers every Settings and Tools page under Go to, each with its icon, matchi
 
 it('lists what you visited last under Recent, newest first, never the page you are on', function (): void {
     $page = cmSignIn($this->admin)
-        ->navigate(route('settings.show', ['group' => 'media'], false))->assertScript(menuHeadingIs('Media'), true)
+        ->navigate(route('settings.show', ['group' => 'media'], false))->assertScript(menuHeadingIs('Uploads and images'), true)
         ->navigate(route('tools.redirects.index', [], false))->assertScript(menuHeadingIs('Redirects'), true)
         ->navigate(route('settings.show', ['group' => 'general'], false))->assertScript(menuHeadingIs('General'), true);
 
@@ -240,7 +191,7 @@ it('lists what you visited last under Recent, newest first, never the page you a
         () => Array.from(document.querySelectorAll('[role="group"][aria-label="Recent"] [role="option"] [data-test="palette-label"]')).map((label) => label.textContent)
         JS);
 
-    expect($recent)->toBe(['Tools › Redirects', 'Settings › Media']);
+    expect($recent)->toBe(['Tools › Redirects', 'Settings › Uploads and images']);
 });
 
 it('keeps each person\'s Recent apart in a shared browser', function (): void {
@@ -268,11 +219,11 @@ it('finds a setting by its name and opens it at its field', function (): void {
         ->assertScript('document.activeElement !== null && document.activeElement.id === "field-timezone"', true);
 });
 
-it('keeps the Settings menu in view while a long settings page scrolls on a wide screen (#252)', function (): void {
+it('keeps the links to a long page\'s sections in view while it scrolls on a wide screen (#252)', function (): void {
     $page = cmSignIn($this->admin)->resize(1280, 640)
         ->navigate(route('settings.show', ['group' => 'general'], false))->assertScript(menuHeadingIs('General'), true);
 
-    // Every box that scrolls, the page's own included, to its end: the menu's top is then measured against the window.
+    // Every box that scrolls, the page's own included, to its end: the links' top is then measured against the window.
     $after = $page->script('() => {
         let scrolled = 0;
         for (const box of [document.scrollingElement, ...document.querySelectorAll("*")]) {
@@ -282,10 +233,10 @@ it('keeps the Settings menu in view while a long settings page scrolls on a wide
             }
         }
 
-        return {scrolled, top: Math.round(document.querySelector("nav[aria-label=\"Settings\"]").getBoundingClientRect().top)};
+        return {scrolled, top: Math.round(document.querySelector("[data-test=settings-sections]").getBoundingClientRect().top)};
     }');
 
-    // The page did scroll, and the menu's top is still inside the window.
+    // The page did scroll, and the links' top is still inside the window.
     expect($after['scrolled'])->toBeGreaterThan(0)
         ->and($after['top'])->toBeGreaterThanOrEqual(0)->toBeLessThan(640);
 });
@@ -294,7 +245,7 @@ it('passes axe with the palette open on Recent and Go to, every target 24 pixels
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
     $page = cmSignIn($this->admin)
-        ->navigate(route('settings.show', ['group' => 'media'], false))->assertScript(menuHeadingIs('Media'), true)
+        ->navigate(route('settings.show', ['group' => 'media'], false))->assertScript(menuHeadingIs('Uploads and images'), true)
         ->navigate('/admin')->assertSeeIn('nav[aria-label="Main"]', 'People')
         ->click('[data-test="palette-button"]');
     shellSettled($page, '[data-slot="dialog-content"]');

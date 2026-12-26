@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What Settings › Media shows of Regenerate copies (issue 1012): the latest
+ * What Settings › Uploads and images shows of Regenerate copies (issue 1012): the latest
  * run, how far it is, and whether it is going, stopped or finished, read from
  * its tracked job as well as its own row.
  *

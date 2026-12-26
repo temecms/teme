@@ -34,8 +34,7 @@ function read(main: HTMLElement): Section[] {
 }
 
 /**
- * The current page's sections under its entry in the Settings frame's side
- * column (docs/architecture/design-system.md, 4.42): read from the titled
+ * The page's sections in the Settings frame's side column (docs/architecture/design-system.md, 4.42): read from the titled
  * panels the page draws, so a page lists whatever sections it has and a
  * hidden one drops out. The section in view is marked as the page scrolls,
  * and a click jumps to it.
@@ -108,7 +107,8 @@ export function SectionLinks({
         return () => box.removeEventListener('scroll', spy);
     }, [main, sections]);
 
-    if (sections.length === 0) {
+    // One section is the page itself.
+    if (sections.length < 2) {
         return null;
     }
 
@@ -117,7 +117,7 @@ export function SectionLinks({
             role="group"
             aria-label={__('On this page')}
             data-test="settings-sections"
-            className="border-surface-4 ms-4 mt-1 mb-2 grid gap-0.5 border-s-2 ps-2"
+            className="grid gap-0.5"
         >
             {sections.map((section) => (
                 <a

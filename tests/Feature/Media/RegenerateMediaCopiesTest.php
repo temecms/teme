@@ -125,7 +125,7 @@ it('refuses a second run while one goes, and carries a stopped run on from where
     Queue::assertPushed(RegenerateMediaCopiesBatch::class, 2);
 });
 
-it('shows the run on Settings › Media, with how far it is', function (): void {
+it('shows the run on Settings › Uploads and images, with how far it is', function (): void {
     Queue::fake();
     $this->actingAs($this->admin)->withSession(scConfirmed())->post(route('settings.media.copies.regenerate'));
 

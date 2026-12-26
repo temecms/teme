@@ -33,12 +33,12 @@ it('offers each person the comment emails they can get, in their own words, both
     'a contributor, who looks after none' => ['contributor', null],
 ]);
 
-it('shows an email disabled while Settings › Discussion has turned it off for everyone, keeping the person\'s own choice (E7, D12)', function (): void {
+it('shows an email disabled while Settings › Comments has turned it off for everyone, keeping the person\'s own choice (E7, D12)', function (): void {
     $editor = User::factory()->create()->assignRole('editor');
     lscrPrefer($editor, [NoticePreferences::PREFIX.CommentEmails::APPROVED => []]);
     cmSettings(['email_moderators' => false, 'email_authors' => false]);
 
-    $off = 'Settings › Discussion has turned this email off for everyone.';
+    $off = 'Settings › Comments has turned this email off for everyone.';
 
     expect(($this->notifications)($editor))->toBe([
         ['key' => NoticePreferences::PREFIX.CommentEmails::WAITING, 'label' => 'Email me when a comment waits for approval', 'channels' => ($this->mail)(true), 'disabled' => true, 'switchedOff' => $off],

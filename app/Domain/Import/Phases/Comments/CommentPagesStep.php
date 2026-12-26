@@ -40,7 +40,7 @@ final readonly class CommentPagesStep implements StepPhase
     /** The most items one job reads. */
     private const int ITEMS = 200;
 
-    /** Settings › Discussion's largest page (app/Domain/Comments/DiscussionSettingsGroup.php). */
+    /** Settings › Comments's largest page (app/Domain/Comments/DiscussionSettingsGroup.php). */
     private const int MOST_PER_PAGE = 200;
 
     public function key(): string

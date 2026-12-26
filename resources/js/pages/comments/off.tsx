@@ -57,7 +57,7 @@ export default function CommentsOff({ canSwitch }: Props) {
                     description={
                         canSwitch
                             ? __(
-                                  'Switch comments on under Settings › Discussion. The queue, the views and the keys come back with them.',
+                                  'Switch comments on under Settings › Comments. The queue, the views and the keys come back with them.',
                               )
                             : __(
                                   'Someone who may change the site’s settings can switch them on. Until then, nothing is waiting for you here.',

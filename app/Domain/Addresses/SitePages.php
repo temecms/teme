@@ -34,11 +34,11 @@ final class SitePages
         }
 
         if ($settings->frontPageId !== '' && $settings->frontPageId === $contentId) {
-            throw ValidationException::withMessages([$field => __('This is your home page. Choose another in Settings › Reading first.')]);
+            throw ValidationException::withMessages([$field => __('This is your home page. Choose another in Settings › Home page and lists first.')]);
         }
 
         if ($settings->postsPageId !== '' && $settings->postsPageId === $contentId) {
-            throw ValidationException::withMessages([$field => __('This is your posts page. Choose another in Settings › Reading first.')]);
+            throw ValidationException::withMessages([$field => __('This is your posts page. Choose another in Settings › Home page and lists first.')]);
         }
     }
 }

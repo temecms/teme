@@ -114,7 +114,7 @@ it('keeps the home page and the posts page public (I-1700)', function (string $w
     $before = ($this->row)($page);
 
     expect(($this->refusal)(fn () => Visibilities::change($page, $to, $this->editor, 'Harbour 2024')))
-        ->toBe($which === 'home' ? 'This is your home page. Choose another in Settings › Reading first.' : 'This is your posts page. Choose another in Settings › Reading first.')
+        ->toBe($which === 'home' ? 'This is your home page. Choose another in Settings › Home page and lists first.' : 'This is your posts page. Choose another in Settings › Home page and lists first.')
         ->and(($this->row)($page))->toBe($before);
 })->with([['home', 'private'], ['home', 'protected'], ['posts', 'private'], ['posts', 'protected']]);
 

@@ -31,32 +31,31 @@ beforeEach(function (): void {
     }
 });
 
-it('opens Writing and People from the Settings menu, each under its own heading, passing axe in both schemes', function (string $scheme): void {
+it('opens Trash and Sign-in from Settings, each under its own heading, passing axe in both schemes', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
-    $page = cmSignIn($this->admin)->navigate('/admin/settings/general')
-        ->click('nav[aria-label="Settings"] a[href="/admin/settings/writing"]');
+    $page = cmSignIn($this->admin)->navigate('/admin/settings')
+        ->click('[data-test="settings-card-writing"]');
 
-    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Writing"');
+    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Trash"');
 
     $page->assertPathIs('/admin/settings/writing')
-        ->assertScript('document.querySelector("main h1")?.textContent === "Writing"', true)
-        ->assertAttribute('nav[aria-label="Settings"] a[aria-current="page"]', 'href', '/admin/settings/writing');
+        ->assertScript('document.querySelector("main h1")?.textContent === "Trash"', true);
     cmNoAccessibilityIssues($page, 3);
 
-    $page->click('nav[aria-label="Settings"] a[href="/admin/settings/people"]');
+    $page->navigate('/admin/settings')->click('[data-test="settings-card-people"]');
 
-    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "People"');
+    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Sign-in"');
 
     $page->assertPathIs('/admin/settings/people')
-        ->assertScript('document.querySelector("main h1")?.textContent === "People"', true)
+        ->assertScript('document.querySelector("main h1")?.textContent === "Sign-in"', true)
         // Each panel names its heading with an id of its own, so the heading is found by its words.
         ->assertScript('[...document.querySelectorAll("main h2")].some((heading) => heading.textContent === "Passwords")', true);
     cmNoAccessibilityIssues($page, 3);
 })->with(['light', 'dark']);
 
-it('finds Keep trash for, and lands on its field on Writing', function (): void {
-    $page = cmSignIn($this->admin)->navigate('/admin/settings/general')
+it('finds Keep trash for, and lands on its field on Trash', function (): void {
+    $page = cmSignIn($this->admin)->navigate('/admin/settings')
         ->type('[data-test="find-setting"]', 'keep trash');
 
     cmWaitUntil($page, 'document.querySelector(\'[data-test="find-setting-list"]\')?.textContent.includes("Keep trash for")');
@@ -69,7 +68,7 @@ it('finds Keep trash for, and lands on its field on Writing', function (): void 
         ->assertScript('document.activeElement !== null && document.activeElement.id === "field-trash_days"', true);
 });
 
-it('sends the old Content and Security addresses to Writing and People', function (): void {
+it('sends the old Content and Security addresses to Trash and Sign-in', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/settings/content');
 
     cmWaitUntil($page, 'location.pathname === "/admin/settings/writing"');
@@ -81,12 +80,12 @@ it('sends the old Content and Security addresses to Writing and People', functio
     $page->assertPathIs('/admin/settings/people');
 });
 
-it('chooses a page as the home page on Reading, and keeps it', function (): void {
+it('chooses a page as the home page on Home page and lists, and keeps it', function (): void {
     addrPublished($this->admin, 'Welcome', 'page');
 
     $page = cmSignIn($this->admin)->navigate('/admin/settings/reading');
 
-    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Reading"');
+    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Home page and lists"');
 
     $page->click('#front-shows-page')
         ->type('#field-front_page_id', 'Welc');
@@ -110,10 +109,10 @@ it('chooses a page as the home page on Reading, and keeps it', function (): void
     cmNoAccessibilityIssues($page, 3);
 });
 
-it('draws Reading\'s default-number note straight after Items per page, before the types on the home page (I-3306)', function (): void {
+it('draws the default-number note straight after Items per page, before the types on the home page (I-3306)', function (): void {
     $page = cmSignIn($this->admin)->navigate('/admin/settings/reading');
 
-    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Reading"');
+    cmWaitUntil($page, 'document.querySelector("main h1")?.textContent === "Home page and lists"');
 
     // Each one follows the one before it in the page, as drawn.
     $page->assertScript('(() => {

@@ -61,7 +61,7 @@ Open the item and use the **Discussion** row in its panel. See [publishing](publ
 
 ## To turn comments off for the whole site, or change how they are held
 
-This is an administrator's job, under **Settings › Discussion**.
+This is an administrator's job, under **Settings › Comments**.
 
 1. At the top, the switch **Comments on this site** turns comments on or off for the whole site. It acts at once, with no button. While the rules below have unsaved changes, save or discard them first.
 2. Below it, the rules say who may comment, how comments are held and what emails are sent. Choose **Save discussion settings** to save them.

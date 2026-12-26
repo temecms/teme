@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The latest items of the types Settings › Reading ticks (I-3298), at the
+ * The latest items of the types Settings › Home page and lists ticks (I-3298), at the
  * site's address or the posts page's (I-442): on page 1 the lead, the newest
  * pinned item or else the newest, and up to three more pinned items, then a
  * feed of the rest in one query (study Q §4); later pages hold the feed alone.

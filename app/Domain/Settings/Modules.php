@@ -6,7 +6,7 @@
  * module declares (docs/studies/settings-registry.md §3), each shown at the
  * top of its own feature's settings page (I-485). Comments are the first.
  * A switch changes every page, so a change purges them all (I-484).
- * Its switch is edited on Settings › Discussion, with its own Operation
+ * Its switch is edited on Settings › Comments, with its own Operation
  * (1.8d's D2, D3).
  *
  * @package Teme

@@ -32,7 +32,7 @@ final class NotFoundView
     public function __construct(public readonly string $path) {}
 
     /**
-     * Up to six of the site's latest published items, newest first, as listing cards, for a page to offer a way on from a dead end: the types Settings › Reading ticks, in the page's language. Read the first time a template asks, never otherwise.
+     * Up to six of the site's latest published items, newest first, as listing cards, for a page to offer a way on from a dead end: the types Settings › Home page and lists ticks, in the page's language. Read the first time a template asks, never otherwise.
      *
      * @since 1.22.0
      *
