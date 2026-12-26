@@ -59,6 +59,8 @@ use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemChanges;
 use Teme\Contracts\Content\ItemLinkCounts;
 use Teme\Contracts\Content\ItemLinksReader;
+use Teme\Contracts\Content\ItemMedia;
+use Teme\Contracts\Content\ItemMediaReader;
 use Teme\Contracts\Content\ItemPage;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemRef;
@@ -103,6 +105,7 @@ use Teme\Contracts\Http\AnswerTooLarge;
 use Teme\Contracts\Http\HostRefused;
 use Teme\Contracts\Http\HttpAnswer;
 use Teme\Contracts\Http\HttpDownload;
+use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
@@ -243,6 +246,9 @@ it('gives every new contract its @since and nothing from a framework', function 
     [OutboundDownloads::class, '1.9.0'],
     [HttpDownload::class, '1.9.0'],
     [OutboundTogether::class, '1.30.0'],
+    [OutboundDelete::class, '1.40.0'],
+    [ItemMediaReader::class, '1.40.0'],
+    [ItemMedia::class, '1.40.0'],
     [FiltersMediaSource::class, '1.30.0'],
     [MediaSourceUnavailable::class, '1.30.0'],
     [SecurityLines::class, '1.9.0'],

@@ -19,6 +19,7 @@ namespace App\Domain\Plugins\Doors;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Contents\Queries\ItemBodies;
 use App\Domain\Contents\Queries\ItemCards;
+use App\Domain\Contents\Queries\ItemMediaFiles;
 use App\Domain\Contents\Queries\ItemSnapshots;
 use App\Domain\Contents\Queries\PublishedItems;
 use App\Domain\Contents\Queries\QueuedItems;
@@ -29,6 +30,7 @@ use Teme\Contracts\Content\ItemBody;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCard;
 use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\ItemMediaReader;
 use Teme\Contracts\Content\ItemPage;
 use Teme\Contracts\Content\ItemQuery;
 use Teme\Contracts\Content\ItemSnapshot;
@@ -39,7 +41,7 @@ use Teme\Contracts\Content\QueueQuery;
 use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Content\WriteRefused;
 
-final readonly class PluginContentReader implements ContentReader, ItemBodyReader, ItemCardReader, PublishedCounter, QueueCounter
+final readonly class PluginContentReader implements ContentReader, ItemBodyReader, ItemCardReader, ItemMediaReader, PublishedCounter, QueueCounter
 {
     public function __construct(
         private PublishedItems $published,
@@ -121,5 +123,13 @@ final readonly class PluginContentReader implements ContentReader, ItemBodyReade
     public function body(string $itemId): ItemBody
     {
         return ($this->bodies ?? app(ItemBodies::class))->of($itemId, $this->code);
+    }
+
+    /**
+     * @since 4.9.1
+     */
+    public function media(string $itemId): array
+    {
+        return app(ItemMediaFiles::class)->of($itemId);
     }
 }

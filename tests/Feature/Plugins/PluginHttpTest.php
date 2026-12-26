@@ -206,3 +206,15 @@ it('refuses no request, or more than eight, together', function (array $urls): v
     expect(fn () => apiDoor()->getTogether($urls))->toThrow(InvalidArgumentException::class);
     Http::assertNothingSent();
 })->with(['none' => [[]], 'nine' => [array_fill(0, 9, 'https://api.example.com/')]]);
+
+it('sends DELETE by the door’s own rules, and answers one with no body', function (): void {
+    Http::fake(['https://api.example.com/articles/7' => Http::response('', 204)]);
+    $door = apiDoor();
+
+    expect($door->delete('https://api.example.com/articles/7', ['Authorization' => 'Bearer k']))->status->toBe(204)->body->toBe('')
+        ->and(fn () => $door->delete('https://other.example.com/articles/7'))->toThrow(HostRefused::class)
+        ->and(fn () => $door->delete('http://api.example.com/articles/7'))->toThrow(HostRefused::class);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $sent): bool => $sent->method() === 'DELETE' && $sent->body() === '' && $sent->header('Authorization') === ['Bearer k']);
+});

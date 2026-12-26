@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Teme\Testing;
 
 use App\Domain\Jobs\Queries\TrackedJobList;
+use App\Domain\Notices\NoticeRegistry;
 use App\Domain\Plugins\Consent;
 use App\Domain\Plugins\Jobs\DueSchedules;
 use App\Domain\Plugins\Jobs\PluginJobKind;
@@ -30,6 +31,7 @@ use App\Domain\Plugins\PluginState;
 use App\Domain\Plugins\Seams\HookSubscriptions;
 use App\Domain\Plugins\Seams\PluginServices;
 use App\Domain\Plugins\SettingHosts;
+use App\Domain\Preferences\PreferenceRegistry;
 use App\Domain\Settings\Operations\Input\UpdateSettingsInput;
 use App\Domain\Settings\Operations\UpdateSettings;
 use App\Domain\Settings\Queries\SettingsForm;
@@ -111,7 +113,13 @@ final class PluginUnderTest
         )), 'Enabling '.$this->name);
 
         $this->enabledBy = $as;
+        $this->forgetDeclared();
         $this->start();
+
+        // The test's AI answers a plugin enabled after ai() was called too.
+        if (app()->bound(FakeAi::class)) {
+            app(FakeAi::class)->choose();
+        }
 
         return $this;
     }
@@ -126,6 +134,7 @@ final class PluginUnderTest
 
         $this->acting->as($as, fn (): mixed => app(DisablePlugin::class)->execute(new DisablePluginInput($this->name, (string) $as->id)), 'Disabling '.$this->name);
         app(HookSubscriptions::class)->forget($this->name);
+        $this->forgetDeclared();
 
         return $this;
     }
@@ -349,6 +358,16 @@ final class PluginUnderTest
     private function actingPerson(?Person $as = null): Person
     {
         return $as ?? $this->enabledBy ?? ($this->administrator)();
+    }
+
+    /**
+     * Forgets what a request reads once from the enabled plugins: their kinds
+     * of notice and the preferences made from them (issue 1772).
+     */
+    private function forgetDeclared(): void
+    {
+        app()->forgetInstance(NoticeRegistry::class);
+        app()->forgetInstance(PreferenceRegistry::class);
     }
 
     /**

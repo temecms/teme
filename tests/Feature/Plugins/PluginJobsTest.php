@@ -49,6 +49,7 @@ use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Jobs\JobFailed;
 use Teme\Contracts\Jobs\Jobs;
 use Teme\Contracts\Jobs\JobStopped;
+use Teme\Contracts\Jobs\QueueOptions;
 use Tests\Fixtures\Plugins\Lists\FakeResolver;
 use Tests\Fixtures\Plugins\PluginFixtures;
 
@@ -633,4 +634,26 @@ it('tells the write doors who queued the job while its handler runs, and forgets
 
     expect($seen)->toBe((string) $person->id)
         ->and(app(CurrentJobActor::class)->get())->toBeNull();
+});
+
+it('queues new work under the same key once the run has started, though its handler reports nothing (issue 1775)', function (): void {
+    ($this->enable)();
+    Queue::fake();
+    $jobs = fn (): Jobs => app(PluginDoors::class)->for('tests/jobs', 'jobs', ['jobs'], [])[Jobs::class];
+    $key = new QueueOptions(uniqueKey: 'article-7');
+    $first = $jobs()->queue('nest-queue', ['line' => 'one'], options: $key);
+
+    expect($jobs()->queue('nest-queue', ['line' => 'two'], options: $key))->toBe($first);
+
+    // As the first run's handler queues other work, the state it runs in is read.
+    $during = null;
+    DB::listen(function ($query) use (&$during, $first): void {
+        if ($during === null && str_starts_with($query->sql, 'insert into "tracked_jobs"')) {
+            $during = DB::table('tracked_jobs')->where('id', $first)->value('state');
+        }
+    });
+    Queue::pushed(RunPluginJob::class)->first()->handle(...array_map(app(...), [PluginRegistry::class, PluginLoader::class, SafeMode::class, CancelJob::class, FailJob::class, FinishJob::class, ReportJobProgress::class]));
+
+    expect($during)->toBe('running')
+        ->and($jobs()->queue('nest-queue', ['line' => 'three'], options: $key))->not->toBe($first);
 });

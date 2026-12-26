@@ -43,6 +43,7 @@ use Teme\Contracts\Cards\CardsChanged;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Hooks\HookContract;
 use Teme\Contracts\Hooks\HookSender;
+use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
@@ -514,6 +515,8 @@ final readonly class ManifestValidator
                 $errors[] = __(':class asks for OutboundDownloads, but the plugin doesn’t ask for http.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(OutboundTogether::class) && ! in_array(Capability::Http->value, $read->capabilities(), true)) {
                 $errors[] = __(':class asks for OutboundTogether, but the plugin doesn’t ask for http.', ['class' => $class]);
+            } elseif (strtolower((string) $type) === strtolower(OutboundDelete::class) && ! in_array(Capability::Http->value, $read->capabilities(), true)) {
+                $errors[] = __(':class asks for OutboundDelete, but the plugin doesn’t ask for http.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(PluginSecretStore::class) && ! array_any((array) ($read->contributes()['settings'] ?? []), fn (mixed $setting): bool => is_array($setting) && ($setting['type'] ?? null) === 'secret')) {
                 $errors[] = __(':class asks for PluginSecretStore, but the plugin declares no secret setting.', ['class' => $class]);
             } elseif (strtolower((string) $type) === strtolower(SiteAiRuns::class) && (! in_array(Capability::Ai->value, $read->capabilities(), true) || ! array_any(PluginAiTasks::of($read), fn (DeclaredAiTask $task): bool => $task->runs()))) {

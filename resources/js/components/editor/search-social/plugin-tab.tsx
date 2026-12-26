@@ -170,6 +170,24 @@ export function PluginTab({
     );
 }
 
+/**
+ * A select's options, with the saved value among them when the plugin, which
+ * lists them itself, doesn't list it now: it stays until someone changes it.
+ */
+function optionsWith(
+    field: PluginSearchField,
+    value: string,
+): PluginSearchField['options'] {
+    return field.choices === 'plugin' &&
+        value !== '' &&
+        !field.options.some((option) => option.value === value)
+        ? [
+              { value, label: __(':value, as saved', { value }) },
+              ...field.options,
+          ]
+        : field.options;
+}
+
 /** A stored list as its entries' text; none for anything else. */
 function entriesOf(value: unknown): string[] {
     return Array.isArray(value) ? value.map((entry) => asText(entry)) : [];
@@ -210,7 +228,7 @@ export function PluginFieldControl({
                 <SelectField
                     id={id}
                     aria-describedby={hint}
-                    options={field.options}
+                    options={optionsWith(field, asText(value))}
                     emptyLabel={__('None')}
                     value={asText(value)}
                     onValueChange={(next) =>

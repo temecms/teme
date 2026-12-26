@@ -1,0 +1,21 @@
+{
+    "manifest": 1,
+    "name": "tests/newsstand",
+    "code": "newsstand",
+    "label": "Newsstand",
+    "description": "A plugin the tests enable, which lists the sections of an outside service for a field on posts.",
+    "version": "1.0.0",
+    "requires": { "teme": "^0.5" },
+    "plugin": "Tests\\Fixtures\\Plugins\\Newsstand\\Newsstand",
+    "capabilities": [],
+    "contributes": {
+        "searchSection": {
+            "label": "Newsstand",
+            "types": ["post"],
+            "placement": "side",
+            "fields": [
+                { "key": "section", "type": "select", "label": "Section", "choices": "plugin", "summary": true }
+            ]
+        }
+    }
+}

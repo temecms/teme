@@ -70,9 +70,11 @@ Give one to 24 fields. Each has a `key` of lower-case letters, digits and unders
 - `date`, a calendar date written `YYYY-MM-DD`;
 - `number`, within an optional `min` and `max`;
 - `boolean`;
-- `select`, one of its `options`, an object of values and labels;
+- `select`, one of its `options`, an object of values and labels, or, with `"choices": "plugin"` in place of `options`, one your plugin lists itself;
 - `multiselect`, a list of its `options`' values, each at most once;
 - `list`, a list of at most 20 short texts, each at most 100 characters or the `maxLength` you give. The editor takes one on each line.
+
+A `select` with `"choices": "plugin"` is for choices that belong somewhere else, such as the sections of a news service. Your plugin's class implements `Teme\Contracts\Admin\OffersFieldChoices`; enabling refuses the plugin without it. Teme calls `fieldChoices('searchSection', $field)` as the editor opens, and lists at most 50 `FieldChoice` values, each value once. The call has a quarter of a second, so keep the list in your settings or a table and refresh it from a job; never ask the service there. A saved value stays when your plugin no longer lists it, or can't list anything, until someone picks another. A new value your plugin doesn't list refuses the save.
 
 A field marked `summary` is shown in the tab's one-line summary when the box is closed. Without one, the first field is.
 

@@ -80,6 +80,7 @@ use Teme\Contracts\Content\HtmlToDocument;
 use Teme\Contracts\Content\ItemBodyReader;
 use Teme\Contracts\Content\ItemCardReader;
 use Teme\Contracts\Content\ItemLinksReader;
+use Teme\Contracts\Content\ItemMediaReader;
 use Teme\Contracts\Content\PublishedCounter;
 use Teme\Contracts\Content\QueueCounter;
 use Teme\Contracts\Content\Submissions;
@@ -87,6 +88,7 @@ use Teme\Contracts\Directory\VerifiedDirectory;
 use Teme\Contracts\Fediverse\FediverseFollowers;
 use Teme\Contracts\Fediverse\FediverseSender;
 use Teme\Contracts\Hooks\HookSender;
+use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
@@ -177,6 +179,7 @@ final readonly class PluginDoors implements PluginServices
             // Given everywhere, as a constructor is built outside a long job too; it refuses a download there (issue 1316).
             $offered[OutboundDownloads::class] = $http;
             $offered[OutboundTogether::class] = $http;
+            $offered[OutboundDelete::class] = $http;
         }
 
         if (in_array(Capability::Jobs->value, $capabilities, true)) {
@@ -229,6 +232,7 @@ final readonly class PluginDoors implements PluginServices
             $offered[QueueCounter::class] = $reader;
             $offered[PublishedCounter::class] = $reader;
             $offered[ItemBodyReader::class] = $reader;
+            $offered[ItemMediaReader::class] = $reader;
             $offered[ItemLinksReader::class] = app(ItemLinks::class);
         }
 

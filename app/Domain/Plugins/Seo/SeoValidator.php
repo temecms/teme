@@ -19,6 +19,7 @@ namespace App\Domain\Plugins\Seo;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Types\ContentTypeRegistry;
 use Closure;
+use Teme\Contracts\Admin\OffersFieldChoices;
 use Teme\Contracts\Editor\HasEditorChecks;
 use Teme\Contracts\Plugins\Capability;
 use Teme\Contracts\Sitemaps\HasSitemaps;
@@ -47,6 +48,12 @@ final class SeoValidator
 
     /** The kinds of field whose words may join the item's search text. */
     public const array SEARCHABLE = ['text', 'textarea', 'list'];
+
+    /** What a select says when the plugin lists its options itself. */
+    public const string PLUGIN_CHOICES = 'plugin';
+
+    /** The longest value of such a select, as the options are cut. */
+    public const int LONGEST_CHOICE = 191;
 
     /** The most entries a list field holds. */
     public const int MOST_LIST_ENTRIES = 20;
@@ -114,7 +121,7 @@ final class SeoValidator
 
     /**
      * What a starting plugin's class must hand over for what it declares:
-     * its checks and its sitemaps.
+     * its checks, its fields' choices and its sitemaps.
      *
      * @param  array<array-key, mixed>  $contributes
      *
@@ -129,6 +136,12 @@ final class SeoValidator
             $errors[] = __('It declares editor checks but doesn’t implement :interface.', ['interface' => HasEditorChecks::class]);
         } elseif ((! is_array($checks) || $checks === []) && $plugin instanceof HasEditorChecks) {
             $errors[] = __('It runs editor checks but declares none.');
+        }
+
+        $fields = is_array($contributes['searchSection'] ?? null) ? ($contributes['searchSection']['fields'] ?? []) : [];
+
+        if (! $plugin instanceof OffersFieldChoices && array_any(is_array($fields) ? $fields : [], fn (mixed $field): bool => is_array($field) && ($field['choices'] ?? null) === self::PLUGIN_CHOICES)) {
+            $errors[] = __('It has a field on items whose choices come from the plugin, so it must implement :interface.', ['interface' => OffersFieldChoices::class]);
         }
 
         $sitemaps = $contributes['sitemaps'] ?? [];
@@ -201,7 +214,9 @@ final class SeoValidator
             'multiselect' => is_array($value) && array_is_list($value) && is_array($field['options'] ?? null) && count(array_unique($value, SORT_REGULAR)) === count($value)
                 && array_all($value, fn (mixed $entry): bool => (is_string($entry) || is_int($entry)) && array_key_exists($entry, $field['options'])),
             'url' => is_string($value) && mb_strlen($value) <= $most && ($value === '' || (filter_var($value, FILTER_VALIDATE_URL) !== false && preg_match('~^https?://~i', $value) === 1)),
-            'select' => (is_string($value) || is_int($value)) && is_array($field['options'] ?? null) && array_key_exists($value, $field['options']),
+            'select' => ($field['choices'] ?? null) === self::PLUGIN_CHOICES
+                ? is_string($value) && trim($value) !== '' && mb_strlen($value) <= self::LONGEST_CHOICE
+                : (is_string($value) || is_int($value)) && is_array($field['options'] ?? null) && array_key_exists($value, $field['options']),
             'boolean' => is_bool($value),
             'number' => (is_int($value) || is_float($value)) && is_finite((float) $value)
                 && (! is_numeric($field['min'] ?? null) || $value >= $field['min'])
@@ -339,7 +354,7 @@ final class SeoValidator
         $type = is_string($field['type'] ?? null) ? $field['type'] : '';
 
         foreach (array_keys($field) as $key) {
-            if (! in_array($key, ['key', 'type', 'label', 'description', 'maxLength', 'options', 'min', 'max', 'summary', 'search'], true)) {
+            if (! in_array($key, ['key', 'type', 'label', 'description', 'maxLength', 'options', 'choices', 'min', 'max', 'summary', 'search'], true)) {
                 $errors[] = $say(__('A Search and social field can’t have :key.', ['key' => (string) $key]), __('A side panel field can’t have :key.', ['key' => (string) $key]));
             }
         }
@@ -362,13 +377,23 @@ final class SeoValidator
             $errors[] = __('Only a text, textarea or list field takes a maxLength, from 1 to 2,000.');
         }
 
-        if (in_array($type, ['select', 'multiselect'], true)) {
+        $chosenByPlugin = $type === 'select' && ($field['choices'] ?? null) === self::PLUGIN_CHOICES;
+
+        if (array_key_exists('choices', $field) && ! $chosenByPlugin) {
+            $errors[] = __('Only a select field takes choices, and it must be "plugin".');
+        }
+
+        if ($chosenByPlugin && array_key_exists('options', $field)) {
+            $errors[] = __('A select whose choices come from the plugin takes no options.');
+        }
+
+        if (! $chosenByPlugin && in_array($type, ['select', 'multiselect'], true)) {
             $options = $field['options'] ?? null;
 
             if (! is_array($options) || $options === [] || array_is_list($options) || count(array_filter($options, fn (mixed $label): bool => is_string($label) && trim($label) !== '')) !== count($options)) {
                 $errors[] = __('A select or multiselect field needs its options, each a value and a label.');
             }
-        } elseif (array_key_exists('options', $field)) {
+        } elseif (! $chosenByPlugin && array_key_exists('options', $field)) {
             $errors[] = __('Only a select or multiselect field takes options.');
         }
 

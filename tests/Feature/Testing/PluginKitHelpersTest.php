@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Domain\Notices\NoticeMail;
+use App\Domain\Notices\NoticeRegistry;
+use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\Models\PluginRecord;
+use App\Domain\Preferences\PreferenceRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\AssertionFailedError;
+use Teme\Contracts\Notices\NoticeMessage;
 use Teme\Testing\InteractsWithTeme;
 use Tests\Fixtures\Plugins\Placard\PlacardArea;
 use Tests\Fixtures\Plugins\PluginFixtures;
@@ -129,4 +135,22 @@ it('shows the status checks of the plugin as the status line draws them', functi
 
 it('shows no banner when the plugin has nothing to say, or none of its own', function (): void {
     expect($this->plugin(PluginFixtures::path('hub'))->enable()->statusChecks())->toBe([]);
+});
+
+it('sends a plugin’s own notice in the test that enables it, and not once it is disabled (issue 1772)', function (): void {
+    Notification::fake();
+    config(['teme.version' => PluginFixtures::TEME]);
+    $admin = $this->person('administrator');
+    // Something reads the kinds before the plugin is there, as a hook or a page would.
+    app(PreferenceRegistry::class)->all();
+    app(NoticeRegistry::class)->listed();
+
+    $relay = $this->plugin(PluginFixtures::path('relay'))->enable($admin);
+    $plugin = app(LoadedPlugins::class)->running()['tests/relay'];
+    $plugin->notices->sendToAudience('queue_stalled', new NoticeMessage('The queue stopped', ['Nothing ran.']));
+
+    Notification::assertSentTimes(NoticeMail::class, 1);
+
+    $relay->disable($admin);
+    expect(array_filter(app(NoticeRegistry::class)->listed(), fn ($kind): bool => str_contains($kind->key, 'relay')))->toBe([]);
 });

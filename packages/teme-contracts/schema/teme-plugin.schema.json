@@ -1658,7 +1658,7 @@
                                     },
                                     "choices": {
                                         "enum": ["plugin"],
-                                        "description": "A select whose options the plugin lists each time the panel opens. Takes no options."
+                                        "description": "A select whose options the plugin lists each time the editor opens; its class implements OffersFieldChoices. Takes no options."
                                     },
                                     "options": {
                                         "type": "object",

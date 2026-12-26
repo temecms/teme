@@ -33,6 +33,7 @@ final readonly class PluginSearchFields
     public function __construct(
         private SeoPlugins $plugins,
         private SeoValidator $validator,
+        private PluginFieldChoices $choices,
     ) {}
 
     /**
@@ -135,7 +136,7 @@ final readonly class PluginSearchFields
 
                 if ($field === null) {
                     $errors["fields.{$key}.{$name}"] = __('“:tab” has no field :name.', ['tab' => $sections[$key]['section']['label'], 'name' => (string) $name]);
-                } elseif (! $this->validator->fits($field, $value)) {
+                } elseif (! $this->validator->fits($field, $value) || (! $unchanged && ! $imported && ! $this->offered($sections[$key]['plugin'], $field, $value))) {
                     $errors["fields.{$key}.{$name}"] = __('“:label” doesn’t take that value.', ['label' => (string) $field['label']]);
                 } elseif ($this->validator->onThisSite($field, $value)) {
                     $errors["fields.{$key}.{$name}"] = __('“:label” is on this site. Teme writes the site’s own addresses itself, so they stay right if it moves.', ['label' => (string) $field['label']]);
@@ -154,6 +155,24 @@ final readonly class PluginSearchFields
         }
 
         return $stored;
+    }
+
+    /**
+     * Whether a value newly chosen is one the plugin lists, for a select whose
+     * choices come from it; true for any other field, and while the plugin
+     * can't list them, so a save is never lost to a service that is down.
+     *
+     * @param  array<array-key, mixed>  $field
+     */
+    private function offered(SeoPlugin $plugin, array $field, mixed $value): bool
+    {
+        if (($field['choices'] ?? null) !== SeoValidator::PLUGIN_CHOICES || $value === null) {
+            return true;
+        }
+
+        $offered = $this->choices->of($plugin, (string) $field['key']);
+
+        return $offered === null || in_array($value, array_column($offered, 'value'), true);
     }
 
     /**
@@ -265,7 +284,8 @@ final readonly class PluginSearchFields
                     'label' => $text($field['label']),
                     'description' => $text($field['description'] ?? null),
                     'maxLength' => in_array($field['type'], ['text', 'textarea', 'url', 'email', 'list'], true) ? (is_int($field['maxLength'] ?? null) ? $field['maxLength'] : SeoValidator::FIELD_TYPES[$field['type']]) : null,
-                    'options' => is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => $text($label)], array_keys($field['options']), $field['options']) : [],
+                    'choices' => $field['choices'] ?? null,
+                    'options' => ($field['choices'] ?? null) === SeoValidator::PLUGIN_CHOICES ? $this->choices->of($plugin, (string) $field['key']) ?? [] : (is_array($field['options'] ?? null) ? array_map(fn (int|string $value, mixed $label): array => ['value' => (string) $value, 'label' => $text($label)], array_keys($field['options']), $field['options']) : []),
                     'min' => $field['min'] ?? null,
                     'max' => $field['max'] ?? null,
                     'summary' => $summaryKeys === [] ? $field === $section['fields'][0] : ($field['summary'] ?? false) === true,

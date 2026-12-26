@@ -3,7 +3,7 @@ title: Sending files and raw bodies
 type: how-to
 audience: plugin
 summary: How a plugin with http sends a multipart upload with files, or a raw body whose exact bytes it signs, through the outbound door, and the 10 MB limit on what it sends.
-rests_on: [packages/teme-contracts/src/Http/OutboundHttp.php, packages/teme-contracts/src/Http/HttpFile.php, app/Domain/Plugins/Doors/PluginHttp.php, packages/teme-testing/src/SentRequest.php, docs/architecture/plugins.md]
+rests_on: [packages/teme-contracts/src/Http/OutboundHttp.php, packages/teme-contracts/src/Http/HttpFile.php, packages/teme-contracts/src/Http/OutboundDelete.php, app/Domain/Plugins/Doors/PluginHttp.php, packages/teme-testing/src/SentRequest.php, docs/architecture/plugins.md]
 ---
 
 # Sending files and raw bodies
@@ -44,6 +44,10 @@ The answer's limit does not change: 1 MB, or 16 MB inside a long job. Past it, `
 The testing kit's `FakeOutbound` answers these as it does the others, and each `SentRequest` has the body as sent. Call `multipart()` on it to read the parts, each with its name, file name, content type and bytes, and `header('Content-Type')` for the type. See [Testing a plugin or theme](../testing.md).
 
 Next: [Feeds and the site](feeds-and-site.md), and the generated [contracts reference](../../../reference/contracts.md).
+
+## Take something down
+
+`OutboundDelete::delete($url, $headers, $timeoutSeconds)` sends a DELETE request, for a service that removes things only that way. A plugin granted `http` may ask for it in its constructor, and every rule of the outbound door applies. An answer with no body, such as `204`, has an empty `body`. Since `teme/contracts` 1.40.0.
 
 ## Asking several services at once
 

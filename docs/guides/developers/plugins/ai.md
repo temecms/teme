@@ -136,3 +136,7 @@ The budgets and the hourly limit are soft: requests already running when one is 
 ## Long requests
 
 A request inside a job declared `long` may wait up to 600 seconds for its answer, and the job's own run may last 1,800 seconds. Outside a long job, a request longer than 55 seconds is refused. Teme returns the whole answer at once; nothing is streamed to the plugin.
+
+## Test it
+
+The testing kit answers for the site's AI, so a test can read what your plugin does with an answer, or with a refusal: see [The site's AI](../testing.md#the-sites-ai).

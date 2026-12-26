@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.1] — 2026-12-26
+
+For plugin developers. Nothing changes on your screens.
+
+### Added
+
+- `OutboundDelete`: a plugin with `http` can send a DELETE request, to take down what it put on another service (#1762).
+- `ItemMediaReader`: the addresses of the pictures and files used in a published article, for a plugin that sends it on whole (#1763).
+- The testing kit answers for the site's AI with `ai()`, as `outbound()` does for other services (#1797).
+
+### Fixed
+
+- A plugin's field on an article can list its own choices, as the manifest's reference already said (#1764).
+- Work a plugin queues while an earlier run with the same key is under way is no longer dropped, so the second of two quick updates to an article is sent too (#1775).
+- In a plugin's tests, its notices can be sent in the test that enables it (#1772).
+
 ## [4.9.0] — 2026-12-26
 
 Installs that fail say so where you look for them.

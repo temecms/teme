@@ -38,6 +38,17 @@ Only what a visitor can open fully is answered: published, public (not private a
 
 The same rules as `card()` apply. A draft, private, password-protected, scheduled, trashed or missing item throws `ReadRefused` with one plain sentence. A body larger than 1,000,000 bytes as JSON is refused too, with "That item is too large to read in one piece.", so a plugin reads one item at a time within a known size. A region's Custom HTML code is never in the document.
 
+## Read the pictures and files in a body
+
+A body's `image`, `audio` and `video` blocks carry a `mediaId`, and a `gallery` carries `mediaIds`. `media()` on `ItemMediaReader`, given to the same plugins, turns them into addresses: it takes the item's ID and answers an `ItemMedia` for each, by media ID, with its `kind`, `mimeType`, `address`, `alt` and `title`. A picture's `address` is its widest size, and `sizes` lists every size with its width and height.
+
+```php
+$media = $this->files->media($itemId);
+$address = $media[$block['attrs']['mediaId']]->address ?? null;
+```
+
+It gives only what the published item uses, a file it links to included, so the rest of the library stays private, and it is refused when `body()` is. A picture in the trash is left out, as on the page. Addresses are made as you read them: ask again rather than keep them. Since `teme/contracts` 1.40.0.
+
 ## Read the links between items
 
 `ItemLinksReader` is given beside `ContentReader` to a plugin granted `content.read`, since `teme/contracts` 1.27.0. It reads Teme's own record of which published items link to which, so a plugin needn't read every body to know:
