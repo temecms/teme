@@ -181,3 +181,13 @@ it('keeps the best address to import a pasted image from (I-453)', function (str
         '<p data-pm-slice="1 1 []"><img src="//photos.example/gulls.jpg" srcset="https://photos.example/gulls-big.jpg 900w"></p>',
     ],
 ]);
+
+it('keeps the space between two words when the space alone was bold, italic or a link (issue 1525)', function (string $html, string $kept): void {
+    expect(histPaste(['html' => $html])['html'])->toBe($kept);
+})->with([
+    'bold' => ['<p>red<b> </b>car</p>', '<p>red car</p>'],
+    'Google Docs' => ['<p>red<span style="font-weight:700"> </span>car</p>', '<p>red car</p>'],
+    'nested' => ['<p>red<strong><em> </em></strong>car</p>', '<p>red car</p>'],
+    'a link' => ['<p>red<a href="https://example.org/"> </a>car</p>', '<p>red car</p>'],
+    'an empty paragraph still goes' => ['<p>red</p><p> </p><p>car</p>', '<p>red</p><p>car</p>'],
+]);

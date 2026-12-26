@@ -269,8 +269,8 @@ export default function Design(page: DesignPage) {
                 <DesignDraftBar
                     draft={design.draft}
                     themeError={pageErrors.theme}
-                    onPublish={() => design.finish('publish')}
-                    onDiscard={() => design.finish('discard')}
+                    onPublish={() => void design.finish('publish')}
+                    onDiscard={() => void design.finish('discard')}
                 />
             )}
             {installer.sheets}

@@ -37,7 +37,7 @@ import type {
 import { AddCardDialog, regionChoices } from './add-card-dialog';
 import { EditCardDialog } from './edit-card-dialog';
 import { changesRegion, forgetRegion } from './region-visits';
-import { appended, moved, replaced, rowsOf } from './region-rows';
+import { appended, moved, putBack, replaced, rowsOf } from './region-rows';
 import type { RegionRowItem } from './region-rows';
 
 /** A region files under no terms; one list, so the autosave sees no change. */
@@ -179,7 +179,9 @@ export function RegionPanel({
         session.document as JSONContent,
     );
     const edited = useRef(false);
-    const setDocument = (next: JSONContent) => {
+    const setDocument = (
+        next: JSONContent | ((now: JSONContent) => JSONContent),
+    ) => {
         edited.current = true;
         putDocument(next);
     };
@@ -260,7 +262,14 @@ export function RegionPanel({
         const before = document;
         change(replaced(document, row.index, []));
         toast(__(':card removed.', { card: row.label }), {
-            action: { label: __('Undo'), onClick: () => setDocument(before) },
+            action: {
+                label: __('Undo'),
+                onClick: () => {
+                    // Only this card comes back: what was done since stays (issue 1703).
+                    setDocument((now) => putBack(now, before, row.index));
+                    setUnpublished(true);
+                },
+            },
         });
     };
 

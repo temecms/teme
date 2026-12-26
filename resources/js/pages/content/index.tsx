@@ -283,7 +283,9 @@ function QuickEdit({
                                     })}
                                 </Label>
                                 <div className="flex items-center gap-2">
+                                    {/* Fresh for each picture: the old one's words don't describe the new one (issue 1520). */}
                                     <Input
+                                        key={image.id}
                                         id={`alt-${row.id}`}
                                         name="featured_image_alt"
                                         defaultValue={image.alt ?? ''}

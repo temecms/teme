@@ -118,7 +118,11 @@ function LinkDialog({
                 type: typeSegment,
                 content: contentId,
             }),
-            { with: withId },
+            {
+                with: withId,
+                // The version it takes the place of goes in the same step.
+                ...(asking.version?.id ? { replaces: asking.version.id } : {}),
+            },
             {
                 preserveScroll: true,
                 onError: (errors) => setError(Object.values(errors)[0] ?? null),
@@ -135,27 +139,6 @@ function LinkDialog({
         }
 
         setBusy(true);
-
-        // The language's version leaves the group first: a group holds one item a language.
-        if (asking.version?.id) {
-            router.delete(
-                TranslationsController.unlink.url({
-                    type: typeSegment,
-                    content: contentId,
-                    other: asking.version.id,
-                }),
-                {
-                    preserveScroll: true,
-                    onError: (errors) => {
-                        setError(Object.values(errors)[0] ?? null);
-                        setBusy(false);
-                    },
-                    onSuccess: () => link(chosen.value),
-                },
-            );
-
-            return;
-        }
 
         link(chosen.value);
     };

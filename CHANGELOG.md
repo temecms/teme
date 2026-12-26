@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.3] — 2026-12-26
+
+Bug fixes: saves, undo and copies that lost something.
+
+### Fixed
+
+- **Theme settings:** a change made just before Save is saved with the rest (#1541), and so is one whose draft couldn't be saved at first (#1542). The preview is no longer left covered after a failed save (#1705), and Discard says so only when it worked (#1706).
+- **Menus:** a change made while the menu is saving stays, still to be saved (#1635).
+- **Regions:** Undo on a removed card brings back that card and leaves everything done since (#1703).
+- **Quick edit:** choosing another picture clears the old picture's alt text (#1520).
+- Pasting text where only the space between two words was bold, italic or a link keeps the space (#1525).
+- Undo beside a plugin's suggestions takes back those suggestions, not what was written after them (#1531).
+- **Link a different post** changes the translation in one step, so a refused link never loses the one there was. Posts that can't be linked aren't offered (#1532).
+- Undo after moving many posts to the trash brings them all back, even when the work was interrupted (#1546).
+- A scheduler that was stopped suddenly no longer holds back scheduled posts for up to a day (#1493).
+- Regenerating image copies during a backup keeps the new share images and site icons (#1502).
+- On a copy of a site, a new password is no longer refused as leaked (#1488).
+- Attaching an uploads copy opens the picture choices on the import plan at once (#1535).
+
 ## [4.9.2] — 2026-12-26
 
 Bug fixes: words, settings and keys that could be lost.

@@ -118,6 +118,8 @@ export function usePanelApply({
                 }
 
                 const before = latest.current.chosenTerms;
+                const isNew = (term: ChosenTerm) =>
+                    !before.some((chosen) => chosen.id === term.id);
                 setChosenTerms((was) => [
                     ...was,
                     ...added.filter(
@@ -125,7 +127,16 @@ export function usePanelApply({
                     ),
                 ]);
 
-                return () => setChosenTerms(before);
+                // Only what this added goes: what the person chose since stays (issue 1531).
+                return () =>
+                    setChosenTerms((was) =>
+                        was.filter(
+                            (term) =>
+                                !added.some(
+                                    (one) => one.id === term.id && isNew(one),
+                                ),
+                        ),
+                    );
             },
         }),
         [setTitle, setValues, setChosenTerms, unsaved],

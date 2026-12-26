@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SettingsRepository;
+use App\Domain\Site\SiteCopy;
+use App\Domain\Users\Security\BreachedPasswordVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -117,4 +119,12 @@ it('takes a password of any length when the site sets none, the default since 2.
     securitySettings(['password_check_breached' => false]);
 
     expect(passwordPasses('ab'))->toBeTrue();
+});
+
+it('accepts a password on a copy of a site, which asks no one whether it leaked (issue 1488)', function (): void {
+    Http::fake();
+    cmSettings([SiteCopy::KEY => true], SiteCopy::GROUP);
+
+    expect((new BreachedPasswordVerifier)->verify(['value' => 'any password at all', 'threshold' => 0]))->toBeTrue();
+    Http::assertNothingSent();
 });

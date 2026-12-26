@@ -17,6 +17,7 @@ namespace App\Domain\Media\Jobs;
 
 use App\Domain\Backups\BackupLock;
 use App\Domain\Media\MediaDisks;
+use App\Domain\Media\Models\Media;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,8 +38,9 @@ final class DeleteMediaFiles implements ShouldQueue
 
     /**
      * @param  array<string, list<string>>  $pathsByDisk  keyed public and originals
+     * @param  string|null  $remadeFor  the picture whose copies are being made again, maybe under the same names: a path its record names when the deletion runs is a new copy's, and stays (issue 1502)
      */
-    public function __construct(public readonly array $pathsByDisk)
+    public function __construct(public readonly array $pathsByDisk, public readonly ?string $remadeFor = null)
     {
         $this->until = now()->addDay()->getTimestamp();
     }
@@ -58,7 +60,7 @@ final class DeleteMediaFiles implements ShouldQueue
         if ($lock->isHeld()) {
             // The last wait this copy has: a fresh copy waits on, so the deletion is never lost (I-358).
             if (now()->addSeconds(self::WAIT_SECONDS)->getTimestamp() >= $this->until) {
-                self::dispatch($this->pathsByDisk)->delay(self::WAIT_SECONDS);
+                self::dispatch($this->pathsByDisk, $this->remadeFor ?? null)->delay(self::WAIT_SECONDS);
                 $this->delete();
 
                 return;
@@ -69,7 +71,13 @@ final class DeleteMediaFiles implements ShouldQueue
             return;
         }
 
+        // A copy queued by an older Teme has no such property.
+        $media = isset($this->remadeFor) ? Media::withTrashed()->find($this->remadeFor) : null;
+        $current = $media === null ? [] : array_column((array) $media->variants, 'path');
+
         foreach ($this->pathsByDisk as $disk => $paths) {
+            $paths = array_values(array_diff($paths, $current));
+
             if ($paths !== []) {
                 ($disk === 'originals' ? MediaDisks::originals() : MediaDisks::public())->delete($paths);
             }

@@ -18,6 +18,7 @@ namespace App\Domain\Contents\Queries;
 use App\Domain\Contents\Models\Content;
 use App\Domain\Languages\SiteLanguages;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 final class TranslationCandidates
@@ -46,6 +47,10 @@ final class TranslationCandidates
 
         $stored = $languages->stored($language);
         $needle = trim($query);
+        // The languages this item and its versions are in, but for the one asked for, whose version is replaced.
+        $held = Content::query()
+            ->where(fn ($group) => $content->translation_group === null ? $group->whereKey($content->id) : $group->where('translation_group', $content->translation_group))
+            ->pluck('language')->map(fn (mixed $tag): string => (string) $tag)->reject(fn (string $tag): bool => $tag === (string) $stored)->unique()->values()->all();
         // ContentPolicy::update as SQL (ContentAbilities), so a person who may change few items still gets every match.
         [$canEdit, $bindings] = ContentAbilities::forUser($viewer, $content->type)->canEditSql('author_id', (int) $viewer->id);
 
@@ -55,6 +60,12 @@ final class TranslationCandidates
             ->whereRaw("({$canEdit})", $bindings)
             ->when($stored === null, fn ($builder) => $builder->whereNull('language'), fn ($builder) => $builder->where('language', $stored))
             ->when($content->translation_group !== null, fn ($builder) => $builder->where(fn ($inner) => $inner->whereNull('translation_group')->orWhere('translation_group', '<>', $content->translation_group)))
+            // One with a version of its own in a language this item has can't join it (issue 1532).
+            ->when($held !== [], fn ($builder) => $builder->whereNotExists(fn ($other) => $other->from('contents as version')
+                ->whereColumn('version.translation_group', 'contents.translation_group')
+                ->whereColumn('version.id', '<>', 'contents.id')
+                ->whereNull('version.deleted_at')
+                ->whereIn(DB::raw("coalesce(version.language, '')"), $held)))
             ->when($needle !== '', fn ($builder) => $builder->where('title', 'ilike', '%'.addcslashes($needle, '%_\\').'%'))
             ->orderByDesc('updated_at')
             ->orderByDesc('id')

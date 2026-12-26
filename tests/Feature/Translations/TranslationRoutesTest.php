@@ -114,3 +114,21 @@ it('answers 403 and writes nothing for someone who may not', function (string $r
     $response->assertForbidden();
     expect(trRoutesState())->toBe($before);
 })->with(['store', 'link', 'unlink', 'language', 'up-to-date']);
+
+it('puts another version in place of the one there is, or keeps it when the other can’t be linked (issue 1532)', function (): void {
+    $group = fn (string $id): ?string => DB::table('contents')->where('id', $id)->value('translation_group');
+    $link = fn (string $with) => $this->actingAs($this->site->editor)->post(route('content.translations.link', ['type' => 'posts', 'content' => $this->site->post]), ['with' => $with, 'replaces' => $this->site->postFr]);
+    $free = LanguageSite::version($this->site->editor, 'Libre', 'fr', null, [], publish: true);
+    $taken = LanguageSite::version($this->site->editor, 'Prise', 'fr', null, [], publish: true);
+    $this->actingAs($this->site->editor)->post(route('content.translations.link', ['type' => 'posts', 'content' => $this->site->alone]), ['with' => $taken])->assertSessionHasNoErrors();
+
+    $offered = array_column($this->actingAs($this->site->editor)->getJson(route('content.translations.candidates', ['type' => 'posts', 'content' => $this->site->post, 'language' => 'fr']))->assertOk()->json(), 'id');
+    expect($offered)->toContain($free)->not->toContain($taken);
+
+    $link($taken)->assertSessionHasErrors('items');
+    expect($group($this->site->postFr))->toBe($group($this->site->post))->not->toBeNull();
+
+    $link($free)->assertSessionHasNoErrors();
+    expect($group($free))->toBe($group($this->site->post))
+        ->and($group($this->site->postFr))->toBeNull();
+});

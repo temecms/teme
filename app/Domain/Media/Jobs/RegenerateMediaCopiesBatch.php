@@ -157,7 +157,7 @@ final class RegenerateMediaCopiesBatch implements ShouldQueue
         $stale = array_values(array_diff($paths, $kept));
 
         if ($stale !== []) {
-            DeleteMediaFiles::dispatch(['public' => $stale]);
+            DeleteMediaFiles::dispatch(['public' => $stale], $id);
         }
 
         MediaCopies::queueWarmUp($id, $version, (int) $media->width, $this->actor);

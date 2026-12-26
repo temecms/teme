@@ -438,3 +438,34 @@ it('shows Activate working while the switch is sent, and can\'t be pressed twice
 
     cmWaitUntil($page, "document.querySelector('[data-test=\"activate-question\"]') === null");
 });
+
+it('publishes a change made a moment before Save, and one whose draft save had failed, with the preview uncovered (issues 1541, 1542 and 1705)', function (): void {
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-frame\"]')?.contentDocument?.documentElement?.dataset?.scheme === 'auto'");
+    $page->click('[data-group="theme-settings-site"]')->click('[data-setting="color_scheme"] [data-slot="segmented-item"]:nth-child(3)');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"design-publish\"]')?.disabled === false");
+
+    // The connection drops while the next change is saved.
+    $page->script("(() => { const send = XMLHttpRequest.prototype.send; window.back = () => { XMLHttpRequest.prototype.send = send; }; XMLHttpRequest.prototype.send = function () { setTimeout(() => this.dispatchEvent(new Event('error')), 10); }; })()");
+    $page->click('[data-setting="color_scheme"] [data-slot="segmented-item"]:nth-child(2)');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-status\"]').innerText.includes('Something didn’t go through')");
+    cmWaitUntil($page, "!document.body.innerText.includes('Reloading the preview')");
+
+    $page->script('window.back()');
+    $page->click('button:has-text("All groups")')->click('[data-group="theme-settings-content"]')->click('#design-show_related')->click('[data-test="design-publish"]');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"live-preview-foot\"]').innerText.includes('No changes waiting')");
+
+    expect(app(SettingsReader::class)->string('theme.good', 'color_scheme'))->toBe('light')
+        ->and(app(SettingsReader::class)->bool('theme.good', 'show_related'))->toBeFalse();
+});
+
+it('doesn’t say the changes are discarded when that failed (issue 1706)', function (): void {
+    app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['theme.good' => ['feed_layout' => 'grid']], (string) $this->admin->id));
+    $page = cmSignIn($this->admin)->resize(1440, 900)->navigate('/admin/themes/good/settings');
+    cmWaitUntil($page, "document.querySelector('[data-test=\"design-discard\"]') !== null");
+    $page->script("XMLHttpRequest.prototype.send = function () { setTimeout(() => this.dispatchEvent(new Event('error')), 10); }");
+    $page->click('[data-test="design-discard"]')->wait(1);
+
+    $page->assertDontSee('Unpublished design changes discarded.')->assertDontSee('Reloading the preview');
+    expect(DB::table('settings')->whereNotNull('draft_values')->exists())->toBeTrue();
+});

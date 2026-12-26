@@ -10,6 +10,15 @@ const SAVE_AFTER_MS = 800;
 
 type Values = Record<string, Record<string, unknown>>;
 
+/** Changes with newer ones over them. */
+function merged(older: Values, newer: Values): Values {
+    return Object.fromEntries(
+        [...new Set([...Object.keys(older), ...Object.keys(newer)])].map(
+            (group) => [group, { ...older[group], ...newer[group] }],
+        ),
+    );
+}
+
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 /**
@@ -32,7 +41,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
     const [previewing, setPreviewing] = useState<string | null>(null);
     const pending = useRef<Values>({});
     const timer = useRef<number | undefined>(undefined);
-    const inFlight = useRef<Promise<void> | null>(null);
+    const inFlight = useRef<Promise<boolean> | null>(null);
 
     // New props, after a reload, a publish or a discard: what they say wins.
     if (shown !== page) {
@@ -53,8 +62,12 @@ export function useDesignDraft(page: DesignSettingsPage) {
         errors[`groups.${group}.${key}`] ??
         pageErrors[`groups.${group}.${key}`];
 
-    /** Sends what changed since the last save; a change made meanwhile waits its turn. */
-    const save = useCallback(async (): Promise<void> => {
+    /**
+     * Sends what changed since the last save, a change made meanwhile after it,
+     * and says whether all of it is in the draft. What couldn't be saved waits
+     * for the next save, under anything changed since (issue 1542).
+     */
+    const save = useCallback(async (): Promise<boolean> => {
         window.clearTimeout(timer.current);
 
         if (inFlight.current !== null) {
@@ -64,11 +77,17 @@ export function useDesignDraft(page: DesignSettingsPage) {
         const groups = pending.current;
 
         if (Object.keys(groups).length === 0) {
-            return;
+            return true;
         }
 
         pending.current = {};
         setSaveState('saving');
+        const keep = () => {
+            pending.current = merged(groups, pending.current);
+            setSaveState('failed');
+
+            return false;
+        };
 
         const request = (async () => {
             const sent = Object.entries(groups).flatMap(([group, values]) =>
@@ -102,27 +121,27 @@ export function useDesignDraft(page: DesignSettingsPage) {
                 });
 
                 if (answer.status >= 400) {
-                    setSaveState('failed');
-
-                    return;
+                    return keep();
                 }
 
                 setDraft(
                     (answer.body.draft ?? null) as DesignSettingsPage['draft'],
                 );
                 setSaveState('saved');
+
+                return true;
             } catch {
-                setSaveState('failed');
+                return keep();
             }
         })();
 
         inFlight.current = request;
-        await request;
+        const saved = await request;
         inFlight.current = null;
 
-        if (Object.keys(pending.current).length > 0) {
-            await save();
-        }
+        return saved && Object.keys(pending.current).length > 0
+            ? await save()
+            : saved;
     }, []);
 
     const change = (group: string, key: string, value: unknown) => {
@@ -223,18 +242,32 @@ export function useDesignDraft(page: DesignSettingsPage) {
         });
     };
 
-    const finish = (action: 'publish' | 'discard', onFinish?: () => void) => {
+    /**
+     * Publishes the draft, what still waits for its save first, or discards it
+     * with what waits. `ended` hears whether it was done.
+     */
+    const finish = async (
+        action: 'publish' | 'discard',
+        ended?: (done: boolean) => void,
+    ) => {
         window.clearTimeout(timer.current);
-        pending.current = {};
 
+        // A change that can't be saved would be left out, and lost from the form (issue 1541).
+        if (action === 'publish' && !(await save())) {
+            ended?.(false);
+
+            return;
+        }
+
+        let done = false;
         const options = {
             preserveScroll: true,
             onSuccess: () => {
-                setEdits({});
-                setErrors({});
-                setSaveState('idle');
+                done = true;
+                pending.current = {};
+                settled();
             },
-            onFinish,
+            onFinish: () => ended?.(done),
         };
 
         if (action === 'publish') {

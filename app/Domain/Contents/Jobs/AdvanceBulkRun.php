@@ -124,6 +124,13 @@ final class AdvanceBulkRun implements ShouldQueue
             } catch (ValidationException|StaleRevisionException $refused) {
                 $skipped[BulkRunWords::REFUSED] = ($skipped[BulkRunWords::REFUSED] ?? 0) + 1;
                 $refusal ??= mb_substr(BulkEditItem::reason($refused), 0, 300);
+            } catch (Throwable $interrupted) {
+                // The step is tried again, and won't find what it has moved: that is kept first, for the count and the undo (issue 1546).
+                if ($run->action === 'trash') {
+                    app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run->id, $from, null, count($moved), [], null, $actorId, $moved));
+                }
+
+                throw $interrupted;
             }
         }
 

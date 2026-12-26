@@ -34,6 +34,23 @@ const CELL_SPANS: [string, number][] = [
 /** Elements that stay even when they hold no text. */
 const MAY_BE_EMPTY = new Set(['br', 'img', 'td', 'th', 'hr']);
 
+/** Elements inside a line: one that held only a space leaves the space, or two words would join. */
+const IN_LINE = new Set([
+    'a',
+    'b',
+    'code',
+    'del',
+    'em',
+    'i',
+    'mark',
+    's',
+    'span',
+    'strong',
+    'sub',
+    'sup',
+    'u',
+]);
+
 /** A placeholder a lazy loader leaves in src until the image is in view. */
 const PLACEHOLDER = /^(?:data:|about:blank$|$)/i;
 
@@ -308,9 +325,13 @@ export function cleanPastedHtml(
     do {
         before = cleaned;
         cleaned = cleaned.replace(
-            /<([a-z][a-z0-9]*)>\s*<\/\1>/gi,
-            (whole, name: string) =>
-                MAY_BE_EMPTY.has(name.toLowerCase()) ? whole : '',
+            /<([a-z][a-z0-9]*)(?: href="[^"]*")?>(\s*)<\/\1>/gi,
+            (whole, name: string, space: string) =>
+                MAY_BE_EMPTY.has(name.toLowerCase())
+                    ? whole
+                    : IN_LINE.has(name.toLowerCase())
+                      ? space
+                      : '',
         );
     } while (cleaned !== before);
 

@@ -46,12 +46,12 @@ Schedule::command('teme:media:colours')->everyFiveMinutes()->withoutOverlapping(
 Schedule::command('teme:trash:purge')->daily();
 Schedule::command('teme:comments:erase-addresses')->daily();
 Schedule::command('teme:import:prune-files')->daily();
-Schedule::command('teme:content:run-due-publications')->everyMinute()->withoutOverlapping();
-Schedule::command('teme:cache:prune')->everyMinute()->withoutOverlapping();
-Schedule::command('teme:redirects:count')->everyMinute()->withoutOverlapping();
-Schedule::command('teme:csp:record')->everyMinute()->withoutOverlapping();
+Schedule::command('teme:content:run-due-publications')->everyMinute()->withoutOverlapping(10);
+Schedule::command('teme:cache:prune')->everyMinute()->withoutOverlapping(10);
+Schedule::command('teme:redirects:count')->everyMinute()->withoutOverlapping(10);
+Schedule::command('teme:csp:record')->everyMinute()->withoutOverlapping(10);
 // The request gates' file, back within a minute on a server that lost it (issue 357).
-Schedule::command('teme:gates:compile')->everyMinute()->withoutOverlapping();
+Schedule::command('teme:gates:compile')->everyMinute()->withoutOverlapping(10);
 Schedule::command('teme:inbox:prune')->daily();
 Schedule::command('teme:privacy:prune')->daily();
 Schedule::command('teme:jobs:prune')->daily();
@@ -61,7 +61,7 @@ Schedule::command('teme:plugin-downloads:prune')->daily();
 Schedule::job(new DropRetiredSpaces)->daily()->onOneServer();
 // A published item whose date arrives is learned then, never before (issue 948).
 Schedule::job(new EmbedDueContent)->everyFiveMinutes()->onOneServer();
-Schedule::command('teme:plugins:run-due-schedules')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('teme:plugins:run-due-schedules')->everyMinute()->withoutOverlapping(10)->onOneServer();
 Schedule::command('teme:fediverse:prune')->daily();
 
 Schedule::command('teme:updates:check')->hourly()->withoutOverlapping(10)->onOneServer();

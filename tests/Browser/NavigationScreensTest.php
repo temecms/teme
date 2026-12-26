@@ -481,3 +481,23 @@ it('keeps every tab, the search box and long titles inside the Add an item panel
 
     $page->assertScript('(() => { const panel = document.querySelector("[role=dialog]"); const edge = panel.getBoundingClientRect().right; return [...panel.querySelectorAll("button, input")].every((control) => control.getBoundingClientRect().right <= edge && control.scrollWidth <= control.clientWidth + 1); })()', true);
 })->with([1280, 375]);
+
+it('keeps a change made while the menu is saving, still to be saved (issue 1635)', function (): void {
+    $page = cmSignIn($this->editor)->navigate("/admin/navigation/{$this->menu->id}")->assertSee('https://example.org/');
+    // A slow connection: each PUT leaves a second late.
+    $page->script("(() => { const send = XMLHttpRequest.prototype.send; const open = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (method, ...rest) { this.late = method.toUpperCase() === 'PUT'; return open.call(this, method, ...rest); }; XMLHttpRequest.prototype.send = function (...body) { this.late ? setTimeout(() => send.apply(this, body), 1000) : send.apply(this, body); }; })()");
+    $page->type('[aria-label="Label for Home"]', 'Start')->press('Save menu');
+    $page->type('[aria-label="Label for Home"]', 'Begin');
+    cmWaitUntil($page, "document.body.innerText.includes('Saved “Main”')");
+
+    $page->assertScript("document.querySelector('[aria-label=\"Label for Home\"]')?.value", 'Begin');
+    expect(NavigationItem::query()->where('navigation_id', $this->menu->id)->where('kind', 'home')->value('label'))->toBe('Start');
+
+    $page->press('Save menu');
+
+    for ($tries = 0; $tries < 60 && NavigationItem::query()->where('navigation_id', $this->menu->id)->where('kind', 'home')->value('label') !== 'Begin'; $tries++) {
+        $page->wait(0.1);
+    }
+
+    expect(NavigationItem::query()->where('navigation_id', $this->menu->id)->where('kind', 'home')->value('label'))->toBe('Begin');
+});
