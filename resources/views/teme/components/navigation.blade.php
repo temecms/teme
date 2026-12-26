@@ -6,5 +6,5 @@
 </nav>
 @endif
 @elseif ($showUnbound)
-<nav data-teme-unbound="{{ $slotKey }}" class="teme-unbound">No menu is shown here: "{{ $slotLabel }}" has no menu. Choose one under Structure › Navigation.</nav>
+<nav data-teme-unbound="{{ $slotKey }}" class="teme-unbound" aria-label="{{ $slotLabel }}">No menu is shown here: "{{ $slotLabel }}" has no menu. Choose one under Structure › Navigation.</nav>
 @endif

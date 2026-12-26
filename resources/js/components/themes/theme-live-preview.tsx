@@ -18,11 +18,13 @@ const WIDTHS: Record<PreviewWidth, string> = {
 
 /**
  * The split view's top bar: Close, the theme's name and whether it is the
- * active theme, what is waiting, the page to show and the frame's width.
+ * active theme, what is waiting, the page to show and the frame's width; for a
+ * theme only being previewed, what visitors still see, and Activate.
  */
 export function PreviewTopBar({
     name,
     active,
+    preview = null,
     status,
     pages,
     pageKey,
@@ -33,6 +35,8 @@ export function PreviewTopBar({
 }: {
     name: string;
     active: boolean;
+    /** Set while the theme is only being previewed: the one visitors still see, null for none, and what Activate does. */
+    preview?: { visitorsSee: string | null; onActivate: () => void } | null;
     status: string;
     pages: { key: string; label: string }[];
     pageKey: string;
@@ -57,6 +61,15 @@ export function PreviewTopBar({
             </Button>
             <h1 className="text-lead text-ink font-semibold">{name}</h1>
             {active && <StatusPill tone="ok">{__('Active theme')}</StatusPill>}
+            {preview !== null && (
+                <StatusPill tone="info" data-test="live-preview-only">
+                    {preview.visitorsSee === null
+                        ? __('Preview. Visitors still see plain pages')
+                        : __('Preview. Visitors still see :name', {
+                              name: preview.visitorsSee,
+                          })}
+                </StatusPill>
+            )}
             <p
                 className="text-small text-ink-2 min-w-0 flex-1"
                 role="status"
@@ -102,6 +115,17 @@ export function PreviewTopBar({
                     <Monitor aria-hidden="true" className="size-4" />
                 </SegmentedItem>
             </Segmented>
+            {preview !== null && (
+                <Button
+                    type="button"
+                    size="sm"
+                    data-test="theme-activate"
+                    onClick={preview.onActivate}
+                >
+                    {__('Activate')}
+                    <span className="sr-only"> {name}</span>
+                </Button>
+            )}
         </header>
     );
 }

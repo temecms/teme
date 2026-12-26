@@ -17,9 +17,17 @@ use Teme\Contracts\Operations\OperationInput;
 
 final readonly class ActivateThemeInput implements OperationInput
 {
+    /**
+     * @param  array<string, string>  $menus  a menu's ID for a place of the theme that would show none, by the place's setting key
+     * @param  list<string>  $regions  the regions whose contents are copied from the theme left behind
+     */
     public function __construct(
         public string $code,
         public string $actorId,
+        /** @since next */
+        public array $menus = [],
+        /** @since next */
+        public array $regions = [],
     ) {}
 
     public function actorId(): string

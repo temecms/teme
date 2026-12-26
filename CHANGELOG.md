@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.5.0] — 2026-12-26
+
+Themes: one place to customise, preview and change them.
+
+### Added
+
+- **Activate a theme from its card,** without previewing it first. Teme always asks, and says what comes along before anything changes (#1750).
+- **What you placed comes along:** contents of a region are copied to the region with the same name in the new theme. The old theme keeps its own (#1757).
+- **A menu for every place:** choose one in the same question for a place that would show none (#1750).
+- **A theme's new version shows on its card,** with what changed and a button to update, and the menu says how many are ready (#1754).
+
+### Changed
+
+- **Customise and Preview open the same editor:** the theme's settings beside your site, one group at a time. A theme you preview keeps your changes as you go, and visitors see nothing until you activate it (#1750).
+- **Theme cards are two across,** so each picture can be read (#1750).
+
+### Fixed
+
+- **The preview's words are in your language.** Its panel was always in English, and pointed to a Menus section that wasn't there. The editor takes its place (#1755, #1756).
+- **In a preview, places without a menu have names** a screen reader can tell apart (#1750).
+
 ## [4.4.0] — 2026-12-26
 
 For plugin developers. Developer kit 1.39.0. Nothing changes for a site until its plugins use it.

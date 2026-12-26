@@ -17,12 +17,7 @@ import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
 import { __ } from '@/lib/i18n';
 import { index as navigationIndex } from '@/routes/navigation';
-import type {
-    DesignField,
-    DesignFieldset,
-    DesignPage,
-    DesignSettingsPage,
-} from '@/types';
+import type { DesignField, DesignFieldset, DesignSettingsPage } from '@/types';
 
 /** The settings sections, in the order Themes shows them. */
 function sections(): { key: DesignFieldset; label: string }[] {
@@ -135,33 +130,32 @@ function groupedFields(fields: DesignField[]): {
 }
 
 /**
- * The chosen theme's own settings and menu places: drafted as they change,
- * each section with a Preview of its page, and nothing live until Publish.
- * Drawn on the theme's settings page (issue 714).
+ * The chosen theme's own settings and menu places beside the live site:
+ * drafted as they change, one group at a time, or what a search finds.
  */
 export function ThemeSettings({
     page,
     design,
     name,
-    live,
+    only,
+    query: asked,
+    onReloadingChange,
 }: {
-    page: DesignSettingsPage | DesignPage;
+    page: DesignSettingsPage;
     design: ReturnType<typeof useDesignDraft>;
     name: string;
-    /**
-     * Set on the split view, where the site shows beside the settings: the
-     * search text, and what to do when a setting that needs the preview
-     * reloaded changes. Without it each section has its own Preview button.
-     */
-    live?: { query: string; onReloadingChange: () => void };
+    /** The id of the one group to show; null for all of them. */
+    only: string | null;
+    /** What is searched for. */
+    query: string;
+    /** Called when a setting that needs the preview reloaded changes. */
+    onReloadingChange: () => void;
 }) {
     const themeGroup = page.themeGroup;
-    const regions =
-        'regions' in page && page.regions !== undefined ? page.regions : null;
-    const canEditRegions =
-        'canEditRegions' in page ? page.canEditRegions === true : false;
+    const { regions, canEditRegions } = page;
+    const shows = (id: string) => only === null || only === id;
     const media = page.media ?? {};
-    const query = (live?.query ?? '').trim().toLowerCase();
+    const query = asked.trim().toLowerCase();
     const matches = (field: DesignField): boolean =>
         query === '' ||
         `${field.label} ${field.description} ${field.key}`
@@ -175,7 +169,7 @@ export function ThemeSettings({
         }
 
         const changed = design.edits[themeGroup]?.[field.key] !== undefined;
-        const reloads = live !== undefined && reloadsPreview(field);
+        const reloads = reloadsPreview(field);
 
         return (
             <div
@@ -199,7 +193,7 @@ export function ThemeSettings({
                     error={design.errorOf(themeGroup, field.key)}
                     onChange={(value) => {
                         if (reloads) {
-                            live.onReloadingChange();
+                            onReloadingChange();
                         }
 
                         design.change(themeGroup, field.key, value);
@@ -220,65 +214,76 @@ export function ThemeSettings({
             data-test="theme-settings"
             className="grid max-w-(--form-max) scroll-mt-4 gap-4"
         >
-            {(query === '' || 'logo icon'.includes(query)) && (
-                <Section
-                    id="theme-settings-logo-and-icon"
-                    title={__('Logo and icon')}
-                    test="logo-and-icon"
-                >
-                    <p className="text-small text-ink-2" data-test="logo-hint">
-                        {page.themeShowsLogo
-                            ? __(
-                                  'Your theme shows the logo in its header. With no logo, it shows the site title instead.',
-                              )
-                            : __(
-                                  'Your current theme shows the site title, not a logo. The logo is still used for search engines, and by any theme that shows one.',
-                              )}
-                    </p>
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        <DesignFieldInput
-                            field={siteField(
-                                'site_logo',
-                                __('Logo'),
-                                __('A PNG, JPEG or WebP picture.'),
-                            )}
-                            value={design.designValues.site_logo}
-                            media={media.site_logo}
-                            error={design.errorOf('design', 'site_logo')}
-                            onChange={(value) =>
-                                design.change('design', 'site_logo', value)
-                            }
-                        />
-                        <DesignFieldInput
-                            field={siteField(
-                                'site_icon',
-                                __('Site icon'),
-                                __(
-                                    'The favicon and home-screen icon. Empty uses the active theme’s default, when it has one.',
-                                ),
-                            )}
-                            value={design.designValues.site_icon}
-                            media={media.site_icon}
-                            error={design.errorOf('design', 'site_icon')}
-                            onChange={(value) =>
-                                design.change('design', 'site_icon', value)
-                            }
-                        />
-                    </div>
-                </Section>
-            )}
+            {shows('theme-settings-logo-and-icon') &&
+                (query === '' || 'logo icon'.includes(query)) && (
+                    <Section
+                        id="theme-settings-logo-and-icon"
+                        title={__('Logo and icon')}
+                        test="logo-and-icon"
+                    >
+                        <p
+                            className="text-small text-ink-2"
+                            data-test="logo-hint"
+                        >
+                            {page.themeShowsLogo
+                                ? __(
+                                      'Your theme shows the logo in its header. With no logo, it shows the site title instead.',
+                                  )
+                                : __(
+                                      'Your current theme shows the site title, not a logo. The logo is still used for search engines, and by any theme that shows one.',
+                                  )}
+                        </p>
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <DesignFieldInput
+                                field={siteField(
+                                    'site_logo',
+                                    __('Logo'),
+                                    __('A PNG, JPEG or WebP picture.'),
+                                )}
+                                value={design.designValues.site_logo}
+                                media={media.site_logo}
+                                error={design.errorOf('design', 'site_logo')}
+                                onChange={(value) =>
+                                    design.change('design', 'site_logo', value)
+                                }
+                            />
+                            <DesignFieldInput
+                                field={siteField(
+                                    'site_icon',
+                                    __('Site icon'),
+                                    __(
+                                        'The favicon and home-screen icon. Empty uses the active theme’s default, when it has one.',
+                                    ),
+                                )}
+                                value={design.designValues.site_icon}
+                                media={media.site_icon}
+                                error={design.errorOf('design', 'site_icon')}
+                                onChange={(value) =>
+                                    design.change('design', 'site_icon', value)
+                                }
+                            />
+                        </div>
+                    </Section>
+                )}
 
             {themeGroup === null ? (
-                <p className="text-small text-ink-2">
-                    {__(':name has no settings or menu places of its own.', {
-                        name,
-                    })}
-                </p>
+                only === null && (
+                    <p className="text-small text-ink-2">
+                        {__(
+                            ':name has no settings or menu places of its own.',
+                            {
+                                name,
+                            },
+                        )}
+                    </p>
+                )
             ) : (
                 <>
                     {sections()
                         .filter(
-                            (section) => page.fieldsets[section.key].length > 0,
+                            (section) =>
+                                shows(`theme-settings-${section.key}`) &&
+                                page.fieldsets[section.key].length > 0,
                         )
                         .map((section) => {
                             const visibleFields = page.fieldsets[
@@ -300,26 +305,6 @@ export function ThemeSettings({
                                     key={section.key}
                                     id={`theme-settings-${section.key}`}
                                     title={section.label}
-                                    action={
-                                        live !== undefined ? undefined : (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="neutral"
-                                                onClick={() =>
-                                                    void design.preview(
-                                                        section.key,
-                                                    )
-                                                }
-                                            >
-                                                {__('Preview')}
-                                                <span className="sr-only">
-                                                    {' '}
-                                                    {section.label}
-                                                </span>
-                                            </Button>
-                                        )
-                                    }
                                 >
                                     {top.map(renderField)}
                                     {groups.map((group) => (
@@ -341,58 +326,63 @@ export function ThemeSettings({
                             );
                         })}
 
-                    {page.slots.length > 0 && query === '' && (
-                        <Section
-                            id="theme-settings-menus"
-                            test="design-menus"
-                            title={__('Menus')}
-                            action={
-                                <Button size="sm" variant="neutral" asChild>
-                                    <Link href={navigationIndex()}>
-                                        {__('Edit menus')}
-                                    </Link>
-                                </Button>
-                            }
-                        >
-                            <p className="text-small text-ink-2">
-                                {__(
-                                    'A menu you choose here shows once you publish, and replaces whatever Structure › Navigation sets for that place. Places you don’t change here keep Navigation’s menu.',
-                                )}
-                            </p>
-                            {page.slots.map((slot) => (
-                                <Field
-                                    key={slot.key}
-                                    htmlFor={`design-${slot.key}`}
-                                    label={slot.label}
-                                    error={design.errorOf(themeGroup, slot.key)}
-                                >
-                                    <SelectField
-                                        id={`design-${slot.key}`}
-                                        className="w-full"
-                                        value={text(
-                                            design.themeValues[slot.key],
+                    {shows('theme-settings-menus') &&
+                        page.slots.length > 0 &&
+                        query === '' && (
+                            <Section
+                                id="theme-settings-menus"
+                                test="design-menus"
+                                title={__('Menus')}
+                                action={
+                                    <Button size="sm" variant="neutral" asChild>
+                                        <Link href={navigationIndex()}>
+                                            {__('Edit menus')}
+                                        </Link>
+                                    </Button>
+                                }
+                            >
+                                <p className="text-small text-ink-2">
+                                    {__(
+                                        'A menu you choose here shows once you save, and replaces whatever Structure › Navigation sets for that place. Places you don’t change here keep Navigation’s menu.',
+                                    )}
+                                </p>
+                                {page.slots.map((slot) => (
+                                    <Field
+                                        key={slot.key}
+                                        htmlFor={`design-${slot.key}`}
+                                        label={slot.label}
+                                        error={design.errorOf(
+                                            themeGroup,
+                                            slot.key,
                                         )}
-                                        emptyLabel={__('None')}
-                                        options={page.menus.map((menu) => ({
-                                            value: menu.id,
-                                            label: menu.name,
-                                        }))}
-                                        onValueChange={(value) =>
-                                            design.change(
-                                                themeGroup,
-                                                slot.key,
-                                                value,
-                                            )
-                                        }
-                                    />
-                                </Field>
-                            ))}
-                        </Section>
-                    )}
+                                    >
+                                        <SelectField
+                                            id={`design-${slot.key}`}
+                                            className="w-full"
+                                            value={text(
+                                                design.themeValues[slot.key],
+                                            )}
+                                            emptyLabel={__('None')}
+                                            options={page.menus.map((menu) => ({
+                                                value: menu.id,
+                                                label: menu.name,
+                                            }))}
+                                            onValueChange={(value) =>
+                                                design.change(
+                                                    themeGroup,
+                                                    slot.key,
+                                                    value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                ))}
+                            </Section>
+                        )}
                 </>
             )}
 
-            {regions !== null && query === '' && (
+            {shows('theme-settings-regions') && query === '' && (
                 <Section id="theme-settings-regions" title={__('Regions')}>
                     <ThemeRegions
                         regions={regions}

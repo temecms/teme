@@ -168,19 +168,6 @@ components/themes/theme-list.tsx	Available
 components/themes/theme-list.tsx	Broken
 components/themes/theme-list.tsx	Incompatible
 components/themes/theme-list.tsx	Previewing
-components/themes/theme-preview-panel.tsx	. Choose them under Menus below.
-components/themes/theme-preview-panel.tsx	Activate
-components/themes/theme-preview-panel.tsx	Anyone who may change the design sees this preview until it is activated or stopped.
-components/themes/theme-preview-panel.tsx	Change the brand colour in Settings › General
-components/themes/theme-preview-panel.tsx	Open the site in preview
-components/themes/theme-preview-panel.tsx	Previewing
-components/themes/theme-preview-panel.tsx	Stop previewing
-components/themes/theme-preview-panel.tsx	Stopping drops the changes made to
-components/themes/theme-preview-panel.tsx	These places in
-components/themes/theme-preview-panel.tsx	Visitors still see plain pages.
-components/themes/theme-preview-panel.tsx	Visitors still see {}.
-components/themes/theme-preview-panel.tsx	show no menu yet:
-components/themes/theme-preview-panel.tsx	’s settings and menus.
 components/types/field-sheet.tsx	. Made from the label.
 components/types/field-sheet.tsx	Add a choice
 components/types/field-sheet.tsx	Add a field to {}

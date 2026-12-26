@@ -124,8 +124,21 @@ The **Plugins** page always opens, because plugins don't run on it.
 
 ## To change how the site looks
 
-On **Themes**, choose **Theme settings**. Your changes show beside the settings as you make them, and nothing reaches readers until you choose **Save**. You can look at any page of the site, at the width of a phone, a tablet or a desktop.
+On **Themes**, choose **Customise**. The theme's settings open beside your site, one group at a time. Your changes show in the preview as you make them, and nothing reaches readers until you choose **Save**. You can look at the home page, an article or an archive, at the width of a phone, a tablet or a desktop.
 
-To try another theme, choose **Preview** on its card first. Your posts, pages and pictures stay as they are when you change theme.
+## To try another theme
 
-Your menus come along: each place in the new theme with the same name as one in the old takes its menu, unless you had already chosen one for it. When a place has no menu yet, Teme names it, and you choose one under **Structure › Navigation**. The old theme keeps its menus, so they are there if you go back.
+Choose **Preview** on its card. It opens beside its own settings, and you can change them. They are kept as you go, and visitors still see the theme in use. **Close** goes back to Themes, where **Stop previewing** ends the preview and drops what you changed in it.
+
+## To change the theme
+
+Choose **Activate** on its card, or in its preview. Teme asks first, and says what comes along:
+
+- **Menus**: each place in the new theme with the same name as one in the old takes its menu, unless you had already chosen one for it. Choose a menu there for a place that would show none, or leave it for later.
+- **What you placed**: what stands in a region is copied to the region with the same name in the new theme. Untick it to leave that region empty.
+
+Visitors see the new theme at once. Your posts, pages and pictures stay as they are. The old theme stays installed with its menus, its settings and what you placed in it, so all of that is there if you go back.
+
+## To update a theme
+
+The number beside **Themes** in the menu says how many have a new version. Each says so on its card, with **What's new** when its maker says, and a button to update it.

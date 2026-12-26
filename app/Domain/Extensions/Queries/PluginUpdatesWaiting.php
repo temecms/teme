@@ -17,7 +17,6 @@ namespace App\Domain\Extensions\Queries;
 use App\Domain\Extensions\ExtensionsAccess;
 use App\Domain\Navigation\BadgeProvider;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 final readonly class PluginUpdatesWaiting implements BadgeProvider
 {
@@ -28,14 +27,6 @@ final readonly class PluginUpdatesWaiting implements BadgeProvider
      */
     public function countFor(User $user): int
     {
-        // One small query on most requests: the folder is read only when something newer was found.
-        if (! $user->can(ExtensionsAccess::INSTALL) || ! DB::table('extension_updates')->where('kind', 'plugin')->whereNull('blocked')->exists()) {
-            return 0;
-        }
-
-        $installed = $this->extensions->folderPackages();
-
-        return DB::table('extension_updates')->where('kind', 'plugin')->whereNull('blocked')->get(['package', 'installed'])
-            ->filter(fn (object $row): bool => ($installed[$row->package]['version'] ?? null) === $row->installed)->count();
+        return $user->can(ExtensionsAccess::INSTALL) ? $this->extensions->updatesWaiting('plugin') : 0;
     }
 }

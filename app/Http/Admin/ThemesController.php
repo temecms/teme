@@ -27,6 +27,7 @@ use App\Domain\Design\Operations\PublishDesign;
 use App\Domain\Design\Operations\SaveDesignDraft;
 use App\Domain\Design\Operations\StopPreviewingTheme;
 use App\Domain\Design\Queries\DesignScreen;
+use App\Domain\Design\Queries\ThemeSwitch;
 use App\Domain\Extensions\ExtensionsAccess;
 use App\Domain\Extensions\Queries\ExtensionsScreen;
 use App\Domain\Menus\CarriedMenus;
@@ -53,16 +54,16 @@ final class ThemesController extends Controller
     public function index(Request $request, DesignScreen $screen, RegionScreens $regions, ThemeRegistry $themes, ExtensionsScreen $extensions, ActiveTheme $active, ThemeSwitchNotes $notes): Response
     {
         $data = $screen->data();
-        $previewed = $data['preview'] === null ? null : $themes->find($data['preview']['code']);
         $current = $active->get();
 
         return Inertia::render('themes/index', [
             ...$data,
             'regions' => $regions->index(),
-            'previewRegions' => $previewed === null ? null : $regions->forTheme($previewed),
             'canEditRegions' => $request->user()?->can('regions.manage') === true,
             // What a switch away from the active theme hides: its own cards, which draw only while it is active.
             'hiddenCards' => $current === null ? [] : $notes->hiddenByLeaving($current),
+            // What a switch to each of the others does, asked before it (issue 1750).
+            'switches' => app(ThemeSwitch::class)->all($current, array_values(array_filter($themes->all(), fn (Theme $theme): bool => $theme->usable() && $theme->code !== $current?->code)), $request->user()),
             // Installing from the admin (I-211), for whoever may.
             'extensions' => $request->user()?->can(ExtensionsAccess::INSTALL) === true ? $extensions->data() : null,
         ]);
@@ -90,6 +91,7 @@ final class ThemesController extends Controller
             ...$data,
             'regions' => $regions->forTheme($theme),
             'previewPages' => $screen->previewPages(),
+            'switches' => $theme->code === $current?->code ? [] : app(ThemeSwitch::class)->all($current, [$theme], $request->user()),
             'canEditRegions' => $request->user()?->can('regions.manage') === true,
             // What a switch away from the active theme hides: its own cards.
             'hiddenCards' => $current === null ? [] : $notes->hiddenByLeaving($current),
@@ -99,13 +101,13 @@ final class ThemesController extends Controller
     /**
      * Previews a theme: SaveDesignDraft drafts the switch, refusing a theme
      * the brand colour fails, and the screen then shows the theme's settings
-     * and places, and opens the site with it.
+     * and places beside the site drawn with it.
      */
     public function startPreview(Request $request, string $code, SaveDesignDraft $save): RedirectResponse
     {
         $save->execute(new SaveDesignDraftInput(['design' => ['theme' => $code]], (string) $request->user()?->getAuthIdentifier()));
 
-        return to_route('themes.index');
+        return to_route('themes.settings', $code);
     }
 
     public function stopPreview(Request $request, string $code, StopPreviewingTheme $stop): RedirectResponse
@@ -143,8 +145,21 @@ final class ThemesController extends Controller
         $leaving = app(ActiveTheme::class)->get();
         $hidden = $leaving === null || $leaving->code === $code ? [] : app(ThemeSwitchNotes::class)->hiddenByLeaving($leaving);
 
+        // What the question before the switch asked: a menu for a place that would show none, and the regions to copy.
+        $chosen = $request->validate([
+            'menus' => ['sometimes', 'array', 'max:50'],
+            'menus.*' => ['nullable', 'string', 'max:64'],
+            'regions' => ['sometimes', 'array', 'max:50'],
+            'regions.*' => ['string', 'max:100'],
+        ]);
+
         /** @var Theme $theme */
-        $theme = $activate->execute(new ActivateThemeInput($code, (string) $request->user()?->getAuthIdentifier()));
+        $theme = $activate->execute(new ActivateThemeInput(
+            $code,
+            (string) $request->user()?->getAuthIdentifier(),
+            array_map(strval(...), $chosen['menus'] ?? []),
+            array_values($chosen['regions'] ?? []),
+        ));
         $empty = array_filter($regions->forTheme($theme)['regions'], fn (array $region): bool => $region['state'] === 'empty');
         $kept = array_sum(array_column($hidden, 'regions'));
         $menus = app(CarriedMenus::class)->report($from, $theme);
