@@ -180,7 +180,7 @@ it('reports an item the Operation refuses, in the Operation’s own words', func
     expect(($this->trashed)([$about->id]))->toBe(1)
         ->and(($this->trashed)([$home->id, $news->id]))->toBe(0)
         ->and($message)->toStartWith('Moved 1 page to the trash. Skipped 2 that were refused: ')
-        ->and($message)->toEndWith('Choose another in Settings › Reading first.');
+        ->and($message)->toEndWith('Choose another in Settings › Home page and lists first.');
 });
 
 it('says it moved none when every item was skipped', function (): void {
@@ -327,15 +327,15 @@ it('adds each step’s rows and skips to the run, keeping the first refusal’s 
     $run = BulkRuns::run($this->editor);
     $record = fn (?string $from, ?string $after, int $handled, array $skipped, ?string $refusal): bool => app(RecordBulkRunStep::class)->execute(new RecordBulkRunStepInput($run, $from, $after, $handled, $skipped, $refusal, (string) $this->editor->id));
 
-    expect($record(null, 'first', 100, ['not-allowed' => 2, 'refused' => 1], 'This is your home page. Choose another in Settings › Reading first.'))->toBeTrue()
-        ->and($record('first', null, 40, ['refused' => 1, 'gone' => 1], 'This is your posts page. Choose another in Settings › Reading first.'))->toBeTrue();
+    expect($record(null, 'first', 100, ['not-allowed' => 2, 'refused' => 1], 'This is your home page. Choose another in Settings › Home page and lists first.'))->toBeTrue()
+        ->and($record('first', null, 40, ['refused' => 1, 'gone' => 1], 'This is your posts page. Choose another in Settings › Home page and lists first.'))->toBeTrue();
 
     $row = DB::table('bulk_runs')->where('id', $run)->first();
 
     expect($row->done)->toBe(140)
         ->and($row->after)->toBe('first')
         ->and(json_decode($row->skipped, true))->toEqual(['not-allowed' => 2, 'refused' => 2, 'gone' => 1])
-        ->and($row->refusal)->toBe('This is your home page. Choose another in Settings › Reading first.');
+        ->and($row->refusal)->toBe('This is your home page. Choose another in Settings › Home page and lists first.');
 });
 
 it('records nothing, and says so, when another step has already moved the run on from where this one read', function (): void {
@@ -352,8 +352,8 @@ it('words the skips of several kinds in one sentence, and the count so far', fun
     $posts = app(ContentTypeRegistry::class)->get('post');
     $words = app(BulkRunWords::class);
 
-    expect($words->closing($posts, 'trash', 1180, ['not-allowed' => 20, 'gone' => 1, 'refused' => 1], 'This is your home page. Choose another in Settings › Reading first.'))
-        ->toBe('Moved 1,180 posts to the trash. Skipped 22: 20 you may not change, 1 that no longer exists and 1 refused: This is your home page. Choose another in Settings › Reading first.')
+    expect($words->closing($posts, 'trash', 1180, ['not-allowed' => 20, 'gone' => 1, 'refused' => 1], 'This is your home page. Choose another in Settings › Home page and lists first.'))
+        ->toBe('Moved 1,180 posts to the trash. Skipped 22: 20 you may not change, 1 that no longer exists and 1 refused: This is your home page. Choose another in Settings › Home page and lists first.')
         ->and($words->closing($posts, 'restore', 1, ['gone' => 3], null))->toBe('Restored 1 post. Skipped 3 that no longer exist.')
         ->and($words->closing($posts, 'delete', 0, ['not-allowed' => 1, 'gone' => 1], null))->toBe('No posts were deleted. Skipped 2: 1 you may not change and 1 that no longer exists.')
         ->and($words->soFar(0))->toBeNull()

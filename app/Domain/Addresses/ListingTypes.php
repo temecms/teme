@@ -4,7 +4,7 @@
  * Which types each public listing holds (I-3298): a term's archive and
  * feed every public type that uses its taxonomy; an author's and a date's
  * the public types with an archive; the home page, the posts page and the
- * main feed the types Settings › Reading ticks among those. Asked of the
+ * main feed the types Settings › Home page and lists ticks among those. Asked of the
  * registry each time, so a type made or changed a moment ago counts.
  *
  * @package Teme

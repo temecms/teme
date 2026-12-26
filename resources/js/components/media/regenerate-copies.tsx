@@ -12,7 +12,7 @@ import { __ } from '@/lib/i18n';
 import type { SettingsGroupPage } from '@/types';
 
 /**
- * Settings › Media's Regenerate copies: clear every image's copies and have them made again as
+ * Settings › Uploads and images's Regenerate copies: clear every image's copies and have them made again as
  * they are asked for. While a run goes it shows how far it is, with Stop; a stopped one has
  * Carry on. Starting asks for the password, since it throws away every copy.
  */

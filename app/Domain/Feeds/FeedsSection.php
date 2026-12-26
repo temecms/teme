@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The feed settings, which live in Settings › Reading: how many
+ * The feed settings, which live in Settings › Home page and lists: how many
  * items each feed holds and whether it carries the full text or the excerpt.
  * Search and social keeps this section as one line pointing there,
  * with no settings of its own. The readers read the Reading group, so a feed
@@ -47,7 +47,7 @@ final class FeedsSection implements SearchAndSocialSection
     }
 
     /**
-     * None: the settings are in Settings › Reading, and this section only points there.
+     * None: the settings are in Settings › Home page and lists, and this section only points there.
      */
     public function settings(): array
     {
@@ -55,7 +55,7 @@ final class FeedsSection implements SearchAndSocialSection
     }
 
     /**
-     * The two feed settings as Settings › Reading holds them, after the listing settings.
+     * The two feed settings as Settings › Home page and lists holds them, after the listing settings.
      *
      * @return list<Setting>
      */

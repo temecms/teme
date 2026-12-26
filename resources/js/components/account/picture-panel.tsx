@@ -17,7 +17,7 @@ import { show as showSettings } from '@/routes/settings';
 export function PictureField({
     pictureDefault = 'initials',
 }: {
-    /** What shows with no picture of your own: the site's default, from Settings › People. */
+    /** What shows with no picture of your own: the site's default, from Settings › Sign-in. */
     pictureDefault?: string;
 }) {
     const { auth, errors } = usePage().props;
@@ -109,12 +109,12 @@ export function PictureField({
                                 data-test="picture-default-link"
                             >
                                 {__(
-                                    'The site’s default is chosen in Settings › People.',
+                                    'The site’s default is chosen in Settings › Sign-in.',
                                 )}
                             </Link>
                         ) : (
                             __(
-                                'The site’s default is chosen in Settings › People.',
+                                'The site’s default is chosen in Settings › Sign-in.',
                             )
                         )}
                     </>

@@ -38,7 +38,7 @@ final class ManageApiSettings
     {
         return new SettingsGroup(
             key: self::KEY,
-            label: 'Management API',
+            label: 'API tokens',
             description: 'Keys for programs that manage the site: create a token, see what each one may do, and revoke it when it is no longer needed.',
             section: 'site',
             ability: ManageApiAccess::ABILITY,

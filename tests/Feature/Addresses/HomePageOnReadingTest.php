@@ -99,5 +99,5 @@ it('draws the home page on Reading, with the chosen page\'s title', function ():
 
 it('finds the home page settings on Reading', function (): void {
     expect(app(FindSettings::class)->run('home page shows', $this->admin)['settings'])
-        ->toContain(['key' => 'addresses.front_shows', 'label' => 'Home page shows', 'screen' => 'Reading', 'href' => '/admin/settings/reading#field-front_shows']);
+        ->toContain(['key' => 'addresses.front_shows', 'label' => 'Home page shows', 'screen' => 'Home page and lists', 'href' => '/admin/settings/reading#field-front_shows']);
 });

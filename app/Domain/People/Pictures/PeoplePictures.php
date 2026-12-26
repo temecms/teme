@@ -2,7 +2,7 @@
 
 /**
  * The picture each account has on the public site: the one they uploaded, or
- * else, when Settings › People chooses Gravatar, Teme's own copy of their
+ * else, when Settings › Sign-in chooses Gravatar, Teme's own copy of their
  * Gravatar. An account with neither has none, and a theme draws its initials.
  * Addresses are made now from the site's own address (rule 9).
  *

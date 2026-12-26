@@ -609,7 +609,7 @@ function SearchAndSocialSections({
                                 <TextLink
                                     href={showSettings({ group: 'reading' })}
                                 >
-                                    {__('Reading')}
+                                    {__('Home page and lists')}
                                 </TextLink>
                                 .
                             </p>,

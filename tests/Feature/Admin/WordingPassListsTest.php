@@ -42,7 +42,7 @@ it('offers the way on as the header’s button when comments are switched off', 
         ->and($source)->toContain("'Go to Home'")
         ->toContain('asChild')
         ->not->toContain('<p>')
-        ->not->toContain('in Settings › Discussion');
+        ->not->toContain('in Settings › Comments');
 });
 
 it('offers the comments a person looks after as the header’s button', function (): void {

@@ -3,7 +3,7 @@
 /**
  * Changes the address settings: every public type's pattern, every public
  * taxonomy's base, the author base, each type's archive page's address
- * (Settings › Addresses), and the home page (Settings › Reading). It refuses a change that would put two things at one address, naming
+ * (Settings › Addresses), and the home page (Settings › Home page and lists). It refuses a change that would put two things at one address, naming
  * them, and moves every address in the background; old ones stay as history.
  *
  * @package Teme

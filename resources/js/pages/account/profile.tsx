@@ -55,7 +55,7 @@ export default function Profile({
     };
     /** Your author page on the site: its address and its path to show. */
     authorPage: { url: string; path: string } | null;
-    /** The site's default picture, chosen in Settings › People: initials or gravatar. */
+    /** The site's default picture, chosen in Settings › Sign-in: initials or gravatar. */
     pictureDefault?: string;
 }) {
     const { auth } = usePage().props;
@@ -281,7 +281,7 @@ export default function Profile({
                                         <span>{auth.user.role ?? '—'}</span>
                                         <span className="text-small text-ink-2">
                                             {__(
-                                                'Only another administrator can change it, under Settings › People.',
+                                                'Only another administrator can change it, under Settings › Sign-in.',
                                             )}
                                         </span>
                                     </Fact>

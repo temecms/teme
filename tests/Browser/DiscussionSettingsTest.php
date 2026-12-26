@@ -31,7 +31,7 @@ beforeEach(function (): void {
     $this->actingAs($this->admin)->get(route('settings.discussion'))->assertOk();
 });
 
-it('passes axe on Settings › Discussion, every target 24 pixels or more, in the light and dark schemes (D17)', function (string $scheme): void {
+it('passes axe on Settings › Comments, every target 24 pixels or more, in the light and dark schemes (D17)', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
     $page = cmSignIn($this->admin)

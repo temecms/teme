@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Settings › Management API's page: the switch and the limit as the
+ * Settings › API tokens's page: the switch and the limit as the
  * settings form draws them, every key with its person and when it was
  * made, last used, expires or was revoked, and the choices a new key takes.
  * A key's secret is never read: only its start, shown in the list.

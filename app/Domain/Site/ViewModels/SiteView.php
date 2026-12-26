@@ -80,7 +80,7 @@ final class SiteView
     }
 
     /**
-     * The address of the page listing the latest posts, in the page's language: the posts page when Settings › Reading names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise.
+     * The address of the page listing the latest posts, in the page's language: the posts page when Settings › Home page and lists names one, else the home page while it shows the latest posts; an empty string while a static front page is shown and no posts page is live, since no page lists them. Read the first time a template asks, never otherwise.
      */
     public string $postsUrl {
         get => $this->addresses?->posts() ?? '';

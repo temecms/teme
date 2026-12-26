@@ -2,7 +2,7 @@
 
 /**
  * The latest published items a "not found" page offers as a way on: the
- * newest of the types Settings › Reading ticks, in the page's language.
+ * newest of the types Settings › Home page and lists ticks, in the page's language.
  *
  * @package Teme
  * @since   1.22.0

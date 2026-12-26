@@ -33,9 +33,9 @@ sources:
 
 # The site's settings
 
-**Settings** is for the things that apply to the whole site. It opens on a page of cards, one for each Settings page you may open, under **The site**, **Writing and discussion** and **People and services**. A plugin's settings are on the plugin's own page: open it from **Plugins**. Changing most settings takes the administrator role; the [roles table](README.md#what-you-can-do) says who can. Every setting and its default is listed in the [settings reference](../../reference/settings.md), which this page does not copy.
+**Settings** is for the things that apply to the whole site. It opens on a list of the Settings pages you may open, by subject: **Site**, **Content**, **Being found and followed**, **Security and access** and **Advanced**. A plugin's settings are on the plugin's own page: open it from **Plugins**. Changing most settings takes the administrator role; the [roles table](README.md#what-you-can-do) says who can. Every setting and its default is listed in the [settings reference](../../reference/settings.md), which this page does not copy.
 
-On each Settings page, the column at the side lists the Settings pages, and the page you are on opens to its sections: choose one to jump to it.
+Each Settings page shows only itself. On a wide screen, a long one lists its sections at the side: choose one to jump to it. Choose **Settings** at the top to go back to the list.
 
 ## To change the site's name, tagline, time zone and language
 
@@ -61,7 +61,7 @@ Your theme decides where they show, and not every theme shows them yet: the them
 
 ## To choose the home page and how many items a list shows
 
-Open **Settings › Reading**. Choose what the home page shows: your latest posts, or a page you choose. Then set how many items each page of a list shows. Leaving it at 0 uses the theme's own number. Under **Types on the home page and in the main feed**, tick the kinds of item the latest list and the site's feed carry: only Posts are ticked until you change it, and a new kind of item is never added on its own. A category's or a tag's page always lists everything filed under it. Choose **Save**. That saves the home page too.
+Open **Settings › Home page and lists**. Choose what the home page shows: your latest posts, or a page you choose. Then set how many items each page of a list shows. Leaving it at 0 uses the theme's own number. Under **Types on the home page and in the main feed**, tick the kinds of item the latest list and the site's feed carry: only Posts are ticked until you change it, and a new kind of item is never added on its own. A category's or a tag's page always lists everything filed under it. Choose **Save**. That saves the home page too.
 
 The feeds are set on this page too, under **Feeds**: choose how many of the newest items each RSS feed holds, and whether it carries the full text or only the excerpt.
 
@@ -77,7 +77,7 @@ The page then shows progress while the addresses are updated: "Every address is 
 
 ## To control what search engines and social sites see
 
-Open **Settings › Search and social**. It sets the titles search engines show, what they may list, the cards social sites show, the sitemap and what robots.txt says. The feeds are set under **Settings › Reading**. Choose **Save**.
+Open **Settings › Search and social**. It sets the titles search engines show, what they may list, the cards social sites show, the sitemap and what robots.txt says. The feeds are set under **Settings › Home page and lists**. Choose **Save**.
 
 While **Discourage search engines** is on, the whole site is hidden, so the switches that hide one kind of page are greyed out. They keep what you chose and work again when you switch it off.
 
@@ -119,15 +119,15 @@ Open **Themes**, then **Theme settings**. Under **Logo and icon**, choose a **Lo
 
 The site's name, tagline, contact address, time zone, language and brand color. Administrators change it.
 
-### Writing
+### Trash
 
 How long the trash keeps items and comments. Administrators change it.
 
-### Reading
+### Home page and lists
 
 What the home page shows, and how many items each page of a list holds. Administrators change it.
 
-### Discussion
+### Comments
 
 Whether the site has comments, who can comment, which comments wait for approval, and the emails they send. Administrators change it; see [comments](comments.md).
 
@@ -139,13 +139,13 @@ Titles in search results, what search engines may list, social cards, feeds, rob
 
 The public addresses of every public kind of item, category, tag and author, and of each archive page. Administrators change it.
 
-### Media
+### Uploads and images
 
 Limits on the files people can upload, the image widths Teme makes, and the format the copies are made in (**Copies in**). Administrators change it.
 
 **Regenerate copies**, below the form, clears the smaller copies of every image and makes them again as they are asked for. It asks for your password. While it goes the card shows how far it is, with **Stop**; a stopped run has **Carry on**. The same progress shows on Tools › Jobs. The originals are never changed.
 
-### People
+### Sign-in
 
 How everyone with an account signs in: password rules, sign-in limits and how long sessions last; and where people's pictures come from. Changing a sign-in rule asks you to confirm your password. Administrators change it.
 
@@ -167,7 +167,7 @@ What a run proposes waits for you in a **Proposals** block that Teme itself draw
 
 The language your site is written in, and the other languages it publishes in. **Default language** names the language every item is in unless it says otherwise; change it on **General**. **Other languages** lists each one with its address prefix, whether readers see it, and how much is written in it: **Add a language** adds another, **Change** changes its prefix or hides it from readers while it is translated, and **Remove** removes it once nothing is written in it. **Translated content** says which content types and taxonomies have versions in other languages. Administrators change it.
 
-### Management API
+### API tokens
 
 Whether outside tools, such as an importer or a script, may write to the site, and the tokens they sign in with. Each token acts as one person, with only the abilities chosen for it. Making a token asks you to confirm your password. Administrators change it.
 
@@ -183,16 +183,12 @@ Accounts on other services, such as Mastodon, that plugins post to or send throu
 
 The Dokploy API key Teme uses to update the site from Tools › Updates, on a site that runs on Dokploy. It is kept encrypted and never shown again, and saving it asks you to confirm your password. When Teme can't use the key, or has none, the page says why in one sentence. Those who may update Teme change it.
 
-### Plugin and theme directory
-
-Whether Add plugin and Add theme list the packages in Teme's plugin and theme directory and can install them. Teme checks each list it reads against the directory's signature first. Switched off, Teme asks nothing of the directory and installs nothing from it; plugins and themes already installed stay. Those who may install plugins and themes change it.
-
 ## To find a setting
 
-Type in **Find a setting**, at the top of the side column on every Settings page, for example "time zone". Press / anywhere on the page to start typing there. The settings that match open in a list under the box, the words you typed marked; choose one, or move with the arrow keys and press Enter, to go to it.
+Type in **Find a setting**, at the top of **Settings**, for example "time zone". It finds a plugin's settings too. Press / on that page to start typing there. The settings that match open in a list under the box, the words you typed marked; choose one, or move with the arrow keys and press Enter, to go to it.
 
 ## To save your changes
 
-Each page is a set of titled sections. Once you change something, a bar appears that says how many changes wait, with **Save** and **Discard**. On/off settings are switches, and they wait for **Save** like the rest of the page. If a setting can't be saved, the bar says how many need attention. After a save, the title says "Saved just now". On **Discussion**, the switch at the top acts at once, with no button; while the rules below have unsaved changes it waits until you save or discard them.
+Each page is a set of titled sections. Once you change something, a bar appears that says how many changes wait, with **Save** and **Discard**. On/off settings are switches, and they wait for **Save** like the rest of the page. If a setting can't be saved, the bar says how many need attention. After a save, the title says "Saved just now". On **Comments**, the switch at the top acts at once, with no button; while the rules below have unsaved changes it waits until you save or discard them.
 
 If you leave a page with changes unsaved, the admin asks first. If you may see a Settings page but not change it, the page says so, and names the permission that changes it.

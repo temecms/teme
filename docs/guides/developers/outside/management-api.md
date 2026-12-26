@@ -14,7 +14,7 @@ The site's administrators have their own page about it, [The management API](../
 
 ## Keys and abilities
 
-An administrator turns the API on under **Settings › Management API** and makes a key there. Teme shows the key once, starting `teme_`; keep it in your service's secret store, never in its code. The site keeps only a fingerprint, so a lost key is revoked and replaced, never shown again.
+An administrator turns the API on under **Settings › API tokens** and makes a key there. Teme shows the key once, starting `teme_`; keep it in your service's secret store, never in its code. The site keeps only a fingerprint, so a lost key is revoked and replaced, never shown again.
 
 A key acts as one person of the site. Everything it does is checked twice: the key must have the ability the address needs, and the person must be allowed to do it, exactly as if they did it in the admin. Each revision a key writes is marked with the key's name.
 

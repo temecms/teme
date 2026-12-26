@@ -423,9 +423,81 @@ function TimezoneControl({
     );
 }
 
+/** The most options drawn as ticked boxes. */
+const MOST_BOXES = 12;
+
+/**
+ * Several of a long list of options: the chosen ones, each with its cross,
+ * under a list to search and tick. What was chosen and is no longer offered
+ * is left out, as an unticked box would be.
+ */
+function LongChoices({
+    id,
+    name,
+    options,
+    value,
+    disabled,
+}: {
+    id: string;
+    name: string;
+    options: Record<string, string>;
+    value: unknown;
+    disabled?: boolean;
+}) {
+    const choices: ComboboxOption[] = Object.entries(options).map(
+        ([optionValue, label]) => ({
+            value: optionValue,
+            label,
+            keywords: [optionValue],
+        }),
+    );
+    const [chosen, setChosen] = useState<ComboboxOption[]>(() =>
+        Array.isArray(value)
+            ? choices.filter((choice) => value.includes(choice.value))
+            : [],
+    );
+
+    return (
+        <div
+            role="group"
+            aria-labelledby={`${id}-label`}
+            className="w-80 max-w-full"
+            data-test="long-choices"
+        >
+            {/* Sent when nothing is chosen, so clearing the selection saves. */}
+            <input
+                type="hidden"
+                name={`${name}[]`}
+                value=""
+                disabled={disabled}
+            />
+            <Combobox
+                multiple
+                id={id}
+                options={choices}
+                value={chosen}
+                onValueChange={setChosen}
+                placeholder={__('None chosen')}
+                searchPlaceholder={__('Find one')}
+                triggerLabel={
+                    chosen.length === 0
+                        ? undefined
+                        : __(':count chosen', { count: chosen.length })
+                }
+                removeLabel={(option) =>
+                    __('Remove :name', { name: option.label })
+                }
+                name={disabled ? undefined : `${name}[]`}
+                aria-describedby={`${id}-hint ${id}-error`}
+                disabled={disabled}
+            />
+        </div>
+    );
+}
+
 /**
  * Ticked boxes for a setting that holds several of its options; more than
- * three sit in two columns. The group is named by the field's label.
+ * three sit in two columns, and a long list is a picker. The group is named by the field's label.
  */
 function Choices({
     id,
@@ -443,6 +515,19 @@ function Choices({
     unavailable?: FieldDefinition['unavailable'];
 }) {
     const columns = Object.keys(options).length > 3;
+
+    // A long list, such as every country, is searched, never hundreds of boxes (issue 1758).
+    if (Object.keys(options).length > MOST_BOXES && unavailable === undefined) {
+        return (
+            <LongChoices
+                id={id}
+                name={name}
+                options={options}
+                value={value}
+                disabled={disabled}
+            />
+        );
+    }
 
     return (
         <div

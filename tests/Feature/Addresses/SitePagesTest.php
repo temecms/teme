@@ -37,8 +37,8 @@ beforeEach(function (): void {
 });
 
 dataset('site pages', [
-    'the home page' => ['home', 'This is your home page. Choose another in Settings › Reading first.'],
-    'the posts page' => ['posts', 'This is your posts page. Choose another in Settings › Reading first.'],
+    'the home page' => ['home', 'This is your home page. Choose another in Settings › Home page and lists first.'],
+    'the posts page' => ['posts', 'This is your posts page. Choose another in Settings › Home page and lists first.'],
 ]);
 
 it('refuses to trash the page, in plain words, and writes nothing', function (string $which, string $message): void {
@@ -93,7 +93,7 @@ it('skips the page in a bulk trash or unpublish, with the reason, and does the r
 
     expect(session('bulk'))->toBe([
         'done' => 1,
-        'skipped' => [['id' => $this->home->id, 'title' => 'Welcome', 'reason' => 'This is your home page. Choose another in Settings › Reading first.']],
+        'skipped' => [['id' => $this->home->id, 'title' => 'Welcome', 'reason' => 'This is your home page. Choose another in Settings › Home page and lists first.']],
     ])
         ->and(($this->written)($this->home)['content'])->toBe($before['content'])
         ->and(($this->written)($this->home)['paths'])->toBe($before['paths']);
@@ -106,7 +106,7 @@ it('skips the page in a Bulk Edit that moves it to drafts, with the reason', fun
         'action' => 'edit', 'ids' => [$this->home->id], 'titles' => [$this->home->id => 'Welcome'], 'status' => 'draft',
     ])->assertOk()
         ->assertJsonPath('done', 0)
-        ->assertJsonPath('skipped.0.reason', 'This is your home page. Choose another in Settings › Reading first.');
+        ->assertJsonPath('skipped.0.reason', 'This is your home page. Choose another in Settings › Home page and lists first.');
 
     expect(($this->written)($this->home))->toBe($before);
 });
@@ -115,7 +115,7 @@ it('shows the reason on the page\'s own Trash action', function (): void {
     $this->actingAs($this->admin)
         ->from('/admin/pages')
         ->post(route('content.action', ['type' => 'pages', 'content' => $this->home->id, 'action' => 'trash']))
-        ->assertSessionHasErrors(['content' => 'This is your home page. Choose another in Settings › Reading first.']);
+        ->assertSessionHasErrors(['content' => 'This is your home page. Choose another in Settings › Home page and lists first.']);
 
     expect(Content::withTrashed()->find($this->home->id)->trashed())->toBeFalse();
 });

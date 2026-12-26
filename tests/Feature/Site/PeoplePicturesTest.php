@@ -2,7 +2,7 @@
 
 /**
  * People's pictures on the public site: an uploaded picture wins; with
- * Gravatar chosen in Settings › People, Teme's own server fetches it once,
+ * Gravatar chosen in Settings › Sign-in, Teme's own server fetches it once,
  * keeps it, and serves it from the site, so no page links to Gravatar and no
  * reader's browser contacts it. The setting changes only for someone who may.
  *

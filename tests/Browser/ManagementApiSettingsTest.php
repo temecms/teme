@@ -95,7 +95,7 @@ it('turns the API on, makes a key whose secret is shown once with Copy, and revo
     expect(DB::table('api_keys')->whereNotNull('revoked_at')->count())->toBe(1);
 });
 
-it('passes axe on Settings › Management API, every target 24 pixels or more, at 1280 and 375 pixels, in both schemes', function (string $scheme, int $width): void {
+it('passes axe on Settings › API tokens, every target 24 pixels or more, at 1280 and 375 pixels, in both schemes', function (string $scheme, int $width): void {
     ManageApiFixture::key($this->writer, ['site.read'], 'Importer');
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 

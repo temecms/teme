@@ -1,6 +1,7 @@
 import type { PluginWebsiteRow } from '@/components/fields/ad-websites';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { LockIcon } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import SettingsController from '@/actions/App/Http/Admin/Settings/SettingsController';
@@ -9,6 +10,7 @@ import type { WaitingScript } from '@/components/fields/code-field';
 import { HomePageSetting } from '@/components/fields/home-page-setting';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
+import { SettingsSections } from '@/components/fields/settings-sections';
 import { SocialLinksField } from '@/components/fields/social-links-field';
 import {
     SettingsPanel,
@@ -513,11 +515,14 @@ export default function SettingsGroup({
     plugin = null,
     readOnly = null,
     bare = false,
+    sectionsBeside = true,
 }: SettingsGroupPage & {
     pluginHosts: PluginHosts | null;
     pluginScripts?: PluginScripts | null;
     /** Draw only the form body, for a plugin area's Settings tab. */
     bare?: boolean;
+    /** Whether a plugin's sections have room at the side; not where its pages stand there. */
+    sectionsBeside?: boolean;
 }) {
     const pluginCode = group.key.startsWith('plugin.')
         ? group.key.slice('plugin.'.length)
@@ -662,7 +667,6 @@ export default function SettingsGroup({
                 value={values[field.key]}
                 secret={secrets[field.key]}
                 media={media[field.key] ?? null}
-                sensitive={group.sensitive && readOnly === null}
                 disabled={readOnly !== null}
                 error={
                     errors[`values.${field.key}`] ??
@@ -746,6 +750,18 @@ export default function SettingsGroup({
                     {notice}
                 </Notice>
             )}
+            {!people && group.sensitive && readOnly === null && (
+                <p
+                    data-test="settings-asks-password"
+                    className="text-small text-ink-2 mb-4 flex items-center gap-1"
+                >
+                    <LockIcon
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0"
+                    />
+                    {__('Saving asks for your password, once.')}
+                </p>
+            )}
             {people && readOnly === null && (
                 <Notice tone="info" data-test="settings-password-banner">
                     <strong className="font-semibold">
@@ -786,50 +802,80 @@ export default function SettingsGroup({
                             )}
 
                             <SettingsConditions fields={fields} values={values}>
-                                {(shown, enabled) =>
-                                    sections.map((panel, index) => (
-                                        <SettingsPanel
-                                            key={`${index}-${panel.title}`}
-                                            title={
-                                                panel.title !== ''
-                                                    ? panel.title
-                                                    : undefined
-                                            }
-                                            label={
-                                                panel.title === ''
-                                                    ? heading.label
-                                                    : undefined
-                                            }
-                                            description={
-                                                panel.description !== ''
-                                                    ? panel.description
-                                                    : undefined
-                                            }
-                                        >
-                                            {panel.keys.map((key) => {
-                                                const field = fields.find(
-                                                    (candidate) =>
-                                                        candidate.key === key,
-                                                );
+                                {(shown, enabled) => {
+                                    const drawn = sections.map(
+                                        (panel, index) => (
+                                            <SettingsPanel
+                                                key={`${index}-${panel.title}`}
+                                                title={
+                                                    panel.title !== ''
+                                                        ? panel.title
+                                                        : undefined
+                                                }
+                                                label={
+                                                    panel.title === ''
+                                                        ? heading.label
+                                                        : undefined
+                                                }
+                                                description={
+                                                    panel.description !== ''
+                                                        ? panel.description
+                                                        : undefined
+                                                }
+                                            >
+                                                {panel.keys.map((key) => {
+                                                    const field = fields.find(
+                                                        (candidate) =>
+                                                            candidate.key ===
+                                                            key,
+                                                    );
 
-                                                return field ===
-                                                    undefined ? null : (
-                                                    <Fragment key={key}>
-                                                        {fieldFor(
-                                                            field,
-                                                            errors,
-                                                            shown,
-                                                            enabled,
-                                                        )}
-                                                        {key ===
-                                                            'posts_per_page' &&
-                                                            themeLine}
-                                                    </Fragment>
-                                                );
+                                                    return field ===
+                                                        undefined ? null : (
+                                                        <Fragment key={key}>
+                                                            {fieldFor(
+                                                                field,
+                                                                errors,
+                                                                shown,
+                                                                enabled,
+                                                            )}
+                                                            {key ===
+                                                                'posts_per_page' &&
+                                                                themeLine}
+                                                        </Fragment>
+                                                    );
+                                                })}
+                                            </SettingsPanel>
+                                        ),
+                                    );
+
+                                    // A plugin's sections one at a time; Teme's own pages are one page each.
+                                    return pluginCode !== null &&
+                                        sections.length > 1 ? (
+                                        <SettingsSections
+                                            label={__(':page settings', {
+                                                page: heading.label,
                                             })}
-                                        </SettingsPanel>
-                                    ))
-                                }
+                                            errors={errors}
+                                            beside={sectionsBeside}
+                                            sections={sections.map(
+                                                (panel, index) => ({
+                                                    title:
+                                                        panel.title !== ''
+                                                            ? panel.title
+                                                            : __('General'),
+                                                    keys: panel.keys,
+                                                    shown: panel.keys.some(
+                                                        (key) => shown.has(key),
+                                                    ),
+                                                    body: drawn[index],
+                                                }),
+                                            )}
+                                        />
+                                    ) : (
+                                        drawn
+                                    );
+                                }}
                             </SettingsConditions>
 
                             {imageWidths !== null && (

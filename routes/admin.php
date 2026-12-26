@@ -429,7 +429,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::delete('{key}', [TaxonomiesController::class, 'destroy'])->where('key', '[a-z][a-z0-9_]{0,31}')->name('destroy');
             });
 
-        // Before settings/{group} too: Regenerate copies, on Settings › Media (issue 1012).
+        // Before settings/{group} too: Regenerate copies, on Settings › Uploads and images (issue 1012).
         Route::middleware('can:settings.media.manage')->prefix('settings/media/copies')->name('settings.media.copies.')->group(function (): void {
             Route::post('regenerate', [MediaCopiesController::class, 'regenerate'])->name('regenerate');
             Route::post('stop', [MediaCopiesController::class, 'stop'])->name('stop');

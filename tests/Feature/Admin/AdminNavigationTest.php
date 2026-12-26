@@ -176,7 +176,7 @@ it('gives Settings and Tools the screens the person may open, and every other en
     $screens = fn (User $user, string $key): array => collect(app(AdminNavigation::class)->forUser($user->id))->firstWhere('key', $key)['screens'] ?? [];
 
     // Each list is read by its own entries: a later part adds to the Tools hub.
-    expect($screens($admin, 'settings'))->toContain(['key' => 'media', 'label' => 'Media', 'icon' => 'settings', 'href' => route('settings.show', ['group' => 'media'], false)])
+    expect($screens($admin, 'settings'))->toContain(['key' => 'media', 'label' => 'Uploads and images', 'icon' => 'image', 'href' => route('settings.show', ['group' => 'media'], false)])
         ->and($screens($admin, 'tools'))->toContain(['key' => 'redirects', 'label' => 'Redirects', 'icon' => 'arrow-right', 'href' => route('tools.redirects.index', [], false)])
         // Editors manage redirects, and only administrators clear the page cache (I-850).
         ->and(array_column($screens($editor, 'tools'), 'key'))->toContain('redirects')->not->toContain('page-cache')

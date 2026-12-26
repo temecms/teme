@@ -72,6 +72,16 @@ beforeEach(function (): void {
         () => Object.fromEntries([...document.querySelectorAll('#field-sitemap_parts [role="switch"]')].map((one) => [document.querySelector(`label[for="${one.id}"]`)?.textContent ?? '', (one.getAttribute('aria-checked') === 'true' ? 'on' : 'off') + ' ' + (one.matches(':disabled') ? 'greyed' : 'open')]))
         JS, 'switches');
 
+    // The plugin's settings, at the section holding its sitemap, once it is drawn (issue 1779).
+    $this->open = function (): mixed {
+        $page = cmNavigate(cmSignIn($this->admin), '/admin/plugin/seo/settings');
+        cmWaitUntil($page, "document.querySelector('#field-sitemap_parts label') !== null");
+        $page->script("() => { const panel = document.querySelector('#field-sitemap_parts').closest('[role=\"tabpanel\"]'); document.getElementById(panel?.getAttribute('aria-labelledby') ?? '')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); }");
+        cmWaitUntil($page, "document.querySelector('#field-sitemap_parts').offsetParent !== null");
+
+        return $page;
+    };
+
     // Warm the screen before the browser's first visit.
     $this->actingAs($this->admin)->get('/admin/plugin/seo/settings')->assertOk();
 });
@@ -81,7 +91,7 @@ afterEach(fn () => PluginFixtures::forget());
 it('draws a switch for each part, greys a part hidden from search with its reason, and every part while the sitemap is off, with no accessibility issue', function (string $scheme): void {
     lscrPrefer($this->admin, ['appearance.mode' => $scheme]);
 
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/plugin/seo/settings')
+    $page = ($this->open)()
         ->assertSee('List my site in a sitemap')
         ->assertSee('What it lists')
         ->assertSee('Hidden from search in Settings › Search and social');
@@ -97,7 +107,7 @@ it('draws a switch for each part, greys a part hidden from search with its reaso
 })->with(['light', 'dark']);
 
 it('saves the parts switched off', function (): void {
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/plugin/seo/settings');
+    $page = ($this->open)();
     $tags = $page->script("() => [...document.querySelectorAll('#field-sitemap_parts label')].find((label) => label.textContent === 'Tags')?.htmlFor");
 
     $page->click('#'.$tags)

@@ -47,7 +47,7 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->app->make(SettingsRegistrar::class)->group(new SettingsGroup(
             key: 'media',
-            label: 'Media',
+            label: 'Uploads and images',
             description: 'Limits on the files people can upload, and the image widths Teme makes.',
             section: 'media',
             ability: 'settings.media.manage',

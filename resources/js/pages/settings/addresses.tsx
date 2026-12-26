@@ -299,7 +299,7 @@ export default function Addresses(page: AddressesPage) {
                         {__('The home page is chosen in')}{' '}
                         <TextButton asChild>
                             <Link href={showSettings({ group: 'reading' })}>
-                                {__('Reading')}
+                                {__('Home page and lists')}
                             </Link>
                         </TextButton>
                         .

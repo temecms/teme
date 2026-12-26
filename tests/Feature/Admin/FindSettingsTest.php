@@ -37,6 +37,20 @@ it('finds a setting by its description, and a Settings page by its name or descr
         ->assertJsonPath('settings.0.key', 'general.tagline');
 });
 
+it('finds a name written as one word, and a page by the name it had before', function (): void {
+    $find = fn (string $words): array => $this->actingAs($this->admin)->getJson('/admin/search/settings?q='.urlencode($words))->assertOk()->json();
+
+    expect(array_column($find('timezone')['settings'], 'key'))->toContain('general.timezone')
+        ->and(array_column($find('timezone')['settings'], 'label'))->toContain('Time zone');
+
+    foreach (['writing' => 'writing', 'reading' => 'reading', 'discussion' => 'discussion', 'media' => 'media', 'people' => 'people', 'management api' => 'management_api', 'permalinks' => 'addresses'] as $words => $page) {
+        expect(array_column($find($words)['screens'], 'key'))->toContain($page);
+    }
+
+    // What isn't listed isn't found either.
+    expect(array_column($find('directory')['screens'], 'key'))->not->toContain('directory');
+});
+
 it('needs every word it is given', function (): void {
     $this->actingAs($this->admin)->getJson('/admin/search/settings?q='.urlencode('time banana'))
         ->assertOk()
@@ -50,12 +64,12 @@ it('finds nothing in a group the person may not change, and finds a group\'s set
         ->assertOk()
         ->assertExactJson(['screens' => [], 'settings' => []]);
 
-    // The comments switch is the modules group's, changed on Discussion's screen.
+    // The comments switch is the modules group's, changed on Comments' screen.
     $this->actingAs($this->admin)->getJson('/admin/search/settings?q='.urlencode('comments leaves the menu'))
         ->assertOk()
-        ->assertJsonFragment(['key' => 'modules.comments', 'label' => 'Comments on this site', 'screen' => 'Discussion', 'href' => route('settings.show', ['group' => 'discussion'], false).'#field-comments']);
+        ->assertJsonFragment(['key' => 'modules.comments', 'label' => 'Comments on this site', 'screen' => 'Comments', 'href' => route('settings.show', ['group' => 'discussion'], false).'#field-comments']);
 
-    // Discussion's screen is theirs, the modules group isn't.
+    // Comments' screen is theirs, the modules group isn't.
     $moderator = User::factory()->create();
     $moderator->givePermissionTo('settings.discussion.manage');
 

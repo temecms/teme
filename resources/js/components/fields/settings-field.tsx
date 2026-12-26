@@ -1,4 +1,4 @@
-import { LockIcon, OctagonAlertIcon } from 'lucide-react';
+import { OctagonAlertIcon } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 import { __ } from '@/lib/i18n';
@@ -16,8 +16,6 @@ type Props = {
     name?: string;
     /** Shown but not changeable, and sent with nothing (1.8d). */
     disabled?: boolean;
-    /** A change to it asks for the person's password, and the field says so. */
-    sensitive?: boolean;
     /** A select's chosen value, told as it is chosen. */
     onSelect?: (value: string) => void;
     /** Why it does nothing for now, said before its help while a condition greys it. */
@@ -41,7 +39,6 @@ export function SettingsField({
     error,
     name,
     disabled,
-    sensitive = false,
     onSelect,
     reason,
 }: Props) {
@@ -64,17 +61,6 @@ export function SettingsField({
                 )}
                 {field.description}
             </p>
-            {sensitive && (
-                <p
-                    data-test="field-asks-password"
-                    className="text-caption text-ink-2 flex items-start gap-1"
-                >
-                    <span className="flex h-lh shrink-0 items-center">
-                        <LockIcon aria-hidden="true" className="size-3.5" />
-                    </span>
-                    {__('Asks for your password to change')}
-                </p>
-            )}
         </>
     );
     // Ticked boxes are a group: their name is a line that labels the group, not a label for one control.

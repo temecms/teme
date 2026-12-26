@@ -68,7 +68,7 @@ Add plugin and Add theme also list the packages in Teme's own directory. Teme re
 
 Every other file it names, each package's page and the Composer list the installer reads, must match the hash the signed list gives for it. The installer writes the Composer list it checked into the extensions folder's `directory/` and Composer reads it from there; each archive in it carries the checksum Composer checks in turn. When a list is refused, Teme says why on the Add sheet and keeps the last good one until it runs out.
 
-An administrator switches the directory off in Settings › Plugin and theme directory. Off, Teme asks nothing of the directory and installs nothing from it.
+To switch the directory off, open `/admin/settings/directory` as an administrator; no list in Settings leads there. Off, Teme asks nothing of the directory and installs nothing from it.
 
 ## When Teme is updated
 

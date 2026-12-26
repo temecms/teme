@@ -63,7 +63,7 @@ it('draws the form only while the item is Open and within the days the settings 
     expect($this->views->forItem($this->item->refresh())?->open)->toBeFalse();
 });
 
-it('tells readers for how many days their address is kept, as Settings › Discussion says (I-270)', function (): void {
+it('tells readers for how many days their address is kept, as Settings › Comments says (I-270)', function (): void {
     $comment = cmComment($this->item);
 
     expect($this->views->forItem($this->item)?->form?->keepIpDays)->toBe(60);

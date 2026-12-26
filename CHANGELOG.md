@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.1.0] — 2026-12-26
+
+Settings by subject, each page by itself. Plugin kit 1.36.0.
+
+### Changed
+
+- **Settings is one list, by subject:** Site, Content, Being found and followed, Security and access, and Advanced. A page shows only itself, without the list of every other page beside it (#1336).
+- **Some pages have names that say what they hold:** Writing is Trash, Reading is Home page and lists, Discussion is Comments, Media is Uploads and images, People is Sign-in, and Management API is API tokens. Their addresses and every setting stay as they were (#1336).
+- **Find a setting** knows a name written as one word, so "timezone" finds Time zone, and finds a page by the name it had before (#1336).
+- **A plugin's settings show one section at a time,** saved together. A value that can't be saved opens its section (#1781).
+- **A long list of choices,** such as every country, is a list to search, not hundreds of boxes (#1781).
+- **A page that asks for your password** says so once, at the top, not under every field (#1781).
+- **The plugin and theme directory's switch** is no longer listed in Settings. The directory itself stays in Add plugin and Add theme (#1336).
+
 ## [4.0.0] — 2026-12-25
 
 A new menu, one page for every plugin, and menus that stay when you change theme. Plugin kit 1.36.0.

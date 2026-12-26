@@ -96,7 +96,7 @@ it('draws a switched-off row disabled with its line, and keeps its stored choice
     $this->actingAs($this->author)->get(route('notifications.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('notices.0.disabled', true)
-            ->where('notices.0.switchedOff', 'Settings › Discussion has turned this email off for everyone.')
+            ->where('notices.0.switchedOff', 'Settings › Comments has turned this email off for everyone.')
             ->where('notices.1.disabled', false));
 
     $this->actingAs($this->author)->from(route('notifications.edit'))
@@ -127,7 +127,7 @@ it('no longer draws the notice choices in Preferences', function (): void {
     $this->actingAs($this->author)->get(route('preferences.edit'))
         ->assertInertia(fn (Assert $page) => $page->missing('notifications'));
 
-    expect(uiComponent('pages/account/preferences.tsx'))->not->toContain('Settings › Discussion decides whether');
+    expect(uiComponent('pages/account/preferences.tsx'))->not->toContain('Settings › Comments decides whether');
 });
 
 it('lists Notifications between Preferences and Security in the account’s navigation', function (): void {

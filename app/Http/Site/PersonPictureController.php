@@ -3,7 +3,7 @@
 /**
  * Serves the copy of a person's Gravatar that Teme's own server keeps, so
  * no reader's browser contacts Gravatar. Only hashes of accounts on this
- * site are answered, and only while Settings › People chooses Gravatar.
+ * site are answered, and only while Settings › Sign-in chooses Gravatar.
  *
  * @package Teme
  * @since   1.22.0

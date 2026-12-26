@@ -4,7 +4,7 @@
  * Sets the Copies in setting (issue 1012) for the operator at the shell,
  * which Settings' own Operation, a person's, can't be: teme:media:regenerate
  * --format changes it before it remakes the copies. A person changes it on
- * Settings › Media instead.
+ * Settings › Uploads and images instead.
  *
  * @package Teme
  * @since   1.20.1

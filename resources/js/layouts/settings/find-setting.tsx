@@ -51,7 +51,7 @@ function useFindSettings(term: string): { term: string; found: SettingsFound } {
 
 /**
  * "Find a setting" (docs/architecture/design-system.md, 4.42), at the top of
- * the Settings frame's side column: what is typed is looked for in every
+ * Settings: what is typed is looked for in every
  * Settings page the person may change, and the first eight results open as
  * a list under the box, the typed words marked. ↑↓ move, Enter opens,
  * Escape closes, and "/" anywhere on the page puts the cursor in the box.

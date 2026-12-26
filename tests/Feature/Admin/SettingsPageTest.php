@@ -86,27 +86,26 @@ it('shares the site title and the groups the user may manage', function (): void
 
     $shared = app(HandleInertiaRequests::class)->share($request);
 
-    $entry = fn (string $key, string $label): array => ['key' => $key, 'label' => $label, 'href' => route('settings.show', ['group' => $key], false), 'heading' => 'Site', 'plugin' => false];
+    $entry = fn (string $key, string $label, string $subject): array => ['key' => $key, 'label' => $label, 'href' => route('settings.show', ['group' => $key], false), 'heading' => $subject, 'plugin' => false];
 
-    // The Settings menu's order (SettingsNavigation::ORDER), pages that aren't groups among them.
+    // By subject (SettingsSubjects), pages that aren't groups among them.
     expect($shared['name'])->toBe('My Teme site')
         ->and($shared['settingsNav'])->toBe([
-            $entry('general', 'General'),
-            $entry('writing', 'Writing'),
-            $entry('reading', 'Reading'),
-            $entry('discussion', 'Discussion'),
-            $entry('seo', 'Search and social'),
-            $entry('addresses', 'Addresses'),
-            $entry('media', 'Media'),
-            $entry('people', 'People'),
-            $entry('site-code', 'Site code'),
-            $entry('ai', 'AI'),
-            $entry('languages', 'Languages'),
-            $entry('updates', 'Updates'),
-            $entry('directory', 'Plugin and theme directory'),
-            $entry('management_api', 'Management API'),
-            $entry('fediverse', 'Fediverse'),
-            $entry('connected_accounts', 'Connected accounts'),
+            $entry('general', 'General', 'Site'),
+            $entry('reading', 'Home page and lists', 'Site'),
+            $entry('languages', 'Languages', 'Site'),
+            $entry('addresses', 'Addresses', 'Site'),
+            $entry('discussion', 'Comments', 'Content'),
+            $entry('media', 'Uploads and images', 'Content'),
+            $entry('writing', 'Trash', 'Content'),
+            $entry('seo', 'Search and social', 'Being found and followed'),
+            $entry('fediverse', 'Fediverse', 'Being found and followed'),
+            $entry('connected_accounts', 'Connected accounts', 'Being found and followed'),
+            $entry('people', 'Sign-in', 'Security and access'),
+            $entry('management_api', 'API tokens', 'Security and access'),
+            $entry('ai', 'AI', 'Advanced'),
+            $entry('site-code', 'Site code', 'Advanced'),
+            $entry('updates', 'Updates', 'Advanced'),
         ]);
 });
 

@@ -61,7 +61,7 @@ it('asks before leaving with a change, keeps it on Keep editing, and Discard put
     $before = $page->script('document.querySelector("#field-tagline").value');
 
     $page->type('#field-tagline', 'News from the harbour')
-        ->click('nav[aria-label="Settings"] a[href="/admin/settings/writing"]');
+        ->click('[data-test="crumbs"] a[href$="/admin/settings"]');
     shellSettled($page, '[data-test="leave-guard"]');
     $page->click('[data-test="leave-guard-stay"]');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="leave-guard"]\') === null && location.pathname === "/admin/settings/general" && document.querySelector("#field-tagline").value === "News from the harbour"');
@@ -70,7 +70,7 @@ it('asks before leaving with a change, keeps it on Keep editing, and Discard put
     cmWaitUntil($page, 'document.querySelector("#field-tagline").value === '.json_encode($before).' && document.querySelector(\'[data-test="save-bar"]\').hidden');
 });
 
-it('asks for the password in place on People, keeps the change, saves once confirmed, and does not ask again within the window', function (): void {
+it('asks for the password in place on Sign-in, keeps the change, saves once confirmed, and does not ask again within the window', function (): void {
     $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/people');
     cmWaitUntil($page, 'document.querySelector("#field-password_min_length") !== null');
 
@@ -115,7 +115,7 @@ it('switches comments at once, and holds the switch while the sections below hav
 });
 
 it('marks the field Find a setting lands on', function (): void {
-    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings/media');
+    $page = cmNavigate(cmSignIn($this->admin), '/admin/settings');
     $page->type('[data-test="find-setting"]', 'time zone');
     cmWaitUntil($page, 'document.querySelector(\'[data-test="find-setting-item"][data-key="general.timezone"]\') !== null');
 

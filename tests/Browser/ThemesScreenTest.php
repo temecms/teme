@@ -53,11 +53,11 @@ it('opens Themes from the main menu, current there, and Settings no longer lists
     cmWaitUntil($page, "location.pathname === '/admin/themes' && document.querySelector('main h1')?.textContent === 'Themes'");
 
     $page->assertAttribute('[data-slot="sidebar-menu-button"][href="/admin/themes"]', 'data-active', 'true')
-        ->navigate('/admin/settings/general');
+        ->navigate('/admin/settings');
 
-    cmWaitUntil($page, "document.querySelector('nav[aria-label=\"Settings\"]') !== null");
+    cmWaitUntil($page, "document.querySelector('[data-test=\"settings-card-general\"]') !== null");
 
-    $page->assertScript("[...document.querySelectorAll('nav[aria-label=\"Settings\"] [href]')].every((link) => link.textContent.trim() !== 'Design')");
+    $page->assertScript("[...document.querySelectorAll('[data-test^=\"settings-card-\"]')].every((link) => !link.textContent.includes('Design'))");
 });
 
 it('previews a theme from its row, focusing the panel, with no foot bar, and stops previewing with nothing left to save', function (): void {

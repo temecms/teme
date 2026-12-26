@@ -8,7 +8,7 @@
  * type saved on the site sets that on its own screen. A part declares
  * what it reads (D6 of 1.8a): 1.8b adds `ask_website` and `per_page`, and
  * the tag every page that draws a thread carries; 1.8d the emails,
- * `keep_ip_days` and the screen that edits them (Settings › Discussion).
+ * `keep_ip_days` and the screen that edits them (Settings › Comments).
  *
  * @package Teme
  * @since   0.7.0-alpha.2
@@ -46,7 +46,7 @@ final class DiscussionSettingsGroup
 
         return new SettingsGroup(
             key: 'discussion',
-            label: 'Discussion',
+            label: 'Comments',
             description: 'Whether the site has comments, who can comment, which comments wait for approval, and the emails they send.',
             section: 'discussion',
             ability: 'settings.discussion.manage',

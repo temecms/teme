@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The file format the site's image copies are made in: Settings › Media's
+ * The file format the site's image copies are made in: Settings › Uploads and images's
  * "Copies in", WebP by default, or the original's own format, or AVIF where
  * the image driver can write it. It names the extension a copy's address ends
  * with, so a page can name every copy before it exists (issue 1012).
@@ -79,7 +79,7 @@ final class MediaCopyFormat
     }
 
     /**
-     * The choices Settings › Media offers: AVIF only when the image driver can write it.
+     * The choices Settings › Uploads and images offers: AVIF only when the image driver can write it.
      *
      * @return array<string, string>
      */

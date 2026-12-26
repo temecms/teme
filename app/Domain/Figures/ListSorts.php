@@ -3,7 +3,7 @@
 /**
  * The sorts readers may choose on the site's lists (issue 609): Newest, Most
  * read and A to Z, for each of the latest posts, the archives and the author
- * pages, set in Settings › Reading, and what "Most read" means in days. Most
+ * pages, set in Settings › Home page and lists, and what "Most read" means in days. Most
  * read is offered only while a figures source is chosen. The first ticked of
  * Newest, Most read, A to Z is the one a list shows without a choice.
  *

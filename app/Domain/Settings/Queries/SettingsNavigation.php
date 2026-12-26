@@ -20,6 +20,7 @@ use App\Domain\Plugins\ManifestText;
 use App\Domain\Settings\SettingsPage;
 use App\Domain\Settings\SettingsPlacement;
 use App\Domain\Settings\SettingsRegistry;
+use App\Domain\Settings\SettingsSubjects;
 use App\Models\User;
 use Illuminate\Contracts\Container\Container;
 
@@ -28,18 +29,8 @@ final class SettingsNavigation
     /** Lets a person see every settings group (SettingsController::VIEW). */
     private const string VIEW = 'settings.view';
 
-    /** The heading over core's Settings pages. */
-    public const string SITE = 'Site';
-
     /** The heading over plugins' groups, which are on their plugins' own pages. */
     public const string PLUGINS = 'Plugins';
-
-    /**
-     * Core's Settings pages in the order the menu shows them. A page this
-     * list doesn't name follows them, in the order its part registered it
-     * (docs/architecture/admin-design.md, the parity sweep's item 8).
-     */
-    private const array ORDER = ['general', 'writing', 'reading', 'discussion', 'seo', 'addresses', 'media', 'people', 'site-code', 'ai'];
 
     public function __construct(
         private readonly SettingsRegistry $registry,
@@ -49,10 +40,10 @@ final class SettingsNavigation
 
     /**
      * The Settings pages this user may open, each with its relative address
-     * and its heading: core's under Site, a plugin's group (its key starts
+     * and its heading: core's under its subject (SettingsSubjects), a plugin's group (its key starts
      * `plugin.`) under Plugins, leading to the Settings tab of the plugin's
-     * own page, for a search to find. The Settings menu itself is coreFor(). Sorted by heading, then by ORDER,
-     * then as they registered.
+     * own page, for a search to find. The Settings menu itself is coreFor(). In the
+     * subjects' order, then as they registered.
      *
      * @return list<array{key: string, label: string, href: string, heading: string, plugin: bool}>
      */
@@ -67,8 +58,8 @@ final class SettingsNavigation
         $found = [];
 
         foreach ($this->registry->all() as $group) {
-            // A section of another page is listed as that page.
-            if (isset(SettingsPlacement::SECTIONS[$group->key])) {
+            // A section of another page is listed as that page; an unlisted one nowhere.
+            if (isset(SettingsPlacement::SECTIONS[$group->key]) || in_array($group->key, SettingsSubjects::UNLISTED, true)) {
                 continue;
             }
 
@@ -103,17 +94,17 @@ final class SettingsNavigation
             $plugin = str_starts_with($item['key'], 'plugin.');
             $code = $plugin ? substr($item['key'], strlen('plugin.')) : '';
             $ownPage = $plugin && $this->areas->hasSettingsTab($code);
-            $place = array_search($item['key'], self::ORDER, true);
+            $place = SettingsSubjects::position($item['key']);
 
             $ranked[] = [
-                [$plugin ? 1 : 0, $place === false ? PHP_INT_MAX : $place, $position],
+                [$plugin ? 1 : 0, $place, $position],
                 [
                     'key' => $item['key'],
                     'label' => $item['label'],
                     'href' => $ownPage
                         ? route('plugins.area.settings', ['code' => $code], false)
                         : route('settings.show', ['group' => $item['key']], false),
-                    'heading' => $plugin ? self::PLUGINS : self::SITE,
+                    'heading' => $plugin ? self::PLUGINS : SettingsSubjects::of($item['key']),
                     'plugin' => $plugin,
                 ],
             ];

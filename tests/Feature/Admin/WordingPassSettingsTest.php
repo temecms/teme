@@ -44,7 +44,7 @@ it('links Reading inside Addresses’ description, with no header button or info
     expect($source)->toContain("{__('The home page is chosen in')}")
         ->and($source)->not->toContain('Choose the home page')
         ->and($source)->not->toContain('Old addresses keep working')
-        ->and($source)->not->toContain('Settings › Reading');
+        ->and($source)->not->toContain('Settings › Home page and lists');
 });
 
 it('says where one item’s code goes in Site code’s description, not at its foot', function (): void {
