@@ -63,6 +63,7 @@ use App\Http\Admin\Contents\StructuredDataController;
 use App\Http\Admin\Dashboard\DashboardController;
 use App\Http\Admin\Dashboard\QuickDraftController;
 use App\Http\Admin\Dev\CatalogueController;
+use App\Http\Admin\Dev\TryPartsController;
 use App\Http\Admin\ExtensionsController;
 use App\Http\Admin\ImportedBlocksController;
 use App\Http\Admin\InboxController;
@@ -191,6 +192,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         // The design system's catalogue (docs/architecture/design-system.md, section 9.3): local and tests only.
         if (app()->environment(['local', 'testing'])) {
             Route::get('_catalogue', CatalogueController::class)->name('catalogue');
+            // Putting a plugin's page together from the ready-made parts (issue 1789).
+            Route::get('_parts', TryPartsController::class)->name('try-parts');
         }
         Route::get('search', SearchController::class)
             ->middleware('throttle:admin-search')

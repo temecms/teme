@@ -3,7 +3,7 @@ title: Pages from ready-made parts
 type: how-to
 audience: plugin
 summary: How a plugin decides, each time a page of its area opens and after a button on it is pressed, what the page shows, from parts Teme draws, such as headings, bars, names and values, pictures, text to copy, columns, tabs and folds.
-rests_on: [packages/teme-contracts/src/Admin/DrawsPageParts.php, packages/teme-contracts/src/Admin/Part.php, packages/teme-contracts/src/Admin/PartBar.php, packages/teme-contracts/src/Admin/PartButton.php, packages/teme-contracts/src/Admin/PartLink.php, app/Domain/Plugins/Area/AreaParts.php, app/Domain/Plugins/Operations/PressPartButton.php, resources/js/components/plugins/area/page-parts.tsx]
+rests_on: [packages/teme-contracts/src/Admin/DrawsPageParts.php, packages/teme-contracts/src/Admin/Part.php, packages/teme-contracts/src/Admin/PartBar.php, packages/teme-contracts/src/Admin/PartButton.php, packages/teme-contracts/src/Admin/PartLink.php, app/Domain/Plugins/Area/AreaParts.php, app/Domain/Plugins/Operations/PressPartButton.php, resources/js/components/plugins/area/page-parts.tsx, resources/js/pages/plugins/try-parts.tsx, resources/js/lib/try-parts.ts]
 ---
 
 # Pages from ready-made parts
@@ -11,6 +11,12 @@ rests_on: [packages/teme-contracts/src/Admin/DrawsPageParts.php, packages/teme-c
 A page of [your plugin's area](admin-area.md) normally shows the blocks its manifest lists, always the same ones. A page can also ask your plugin what to show. You answer with a list of parts, and Teme draws them. The page can show one thing before a scan and another after it, without any interface code of yours.
 
 Use this for a page that changes, or that needs more than figures, a chart and a table. If no part fits what you have in mind, write [a page of your own](pages.md) instead.
+
+## Try them first
+
+On your [development site](../start/development-site.md), open **Plugins**, then **More** and **Try the parts**. Add parts, write your own words in them, and see the page as Teme draws it, at a phone's width too. Then copy the PHP into your `parts()`. Nothing there is saved.
+
+It is there while `APP_ENV` is `local`. A live site has no such page.
 
 ## Say that the plugin gives the parts
 

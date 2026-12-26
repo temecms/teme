@@ -161,4 +161,6 @@ export type PluginsPage = {
     aiSite: PluginAiSite;
     /** Installing from the admin; null for anyone who may not install. */
     extensions: ExtensionsData | null;
+    /** Where a page is put together from the ready-made parts; null on a live site. */
+    tryParts?: string | null;
 };

@@ -95,6 +95,7 @@ export default function Plugins({
     aiSite,
     extensions,
     importedBlocks = [],
+    tryParts = null,
 }: PluginsPage) {
     const [tab, setTab] = useState<Tab>(() => firstTab(extensions !== null));
     const installer = useInstaller(
@@ -358,6 +359,16 @@ export default function Plugins({
                                         {__('Provider choices')}
                                     </Link>
                                 </DropdownMenuItem>
+                                {tryParts != null && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            href={tryParts}
+                                            data-test="plugins-try-parts"
+                                        >
+                                            {__('Try the parts')}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                                 {plugins.some((plugin) => plugin.enabled) && (
                                     <>
                                         <DropdownMenuSeparator />
