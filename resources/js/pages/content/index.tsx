@@ -120,6 +120,7 @@ import type { PluginCellValue } from '@/types/plugin-columns';
 import { showToast } from '@/components/flash-toast';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { formatDate, formatRecent, formatTime } from '@/lib/dates';
+import { cn } from '@/lib/utils';
 
 /** A title box saves on Enter, as a one-line field does: a title never holds a line break (issue 1216). */
 function saveOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -1577,10 +1578,22 @@ export default function ContentIndex(page: ContentIndexPage) {
                     return value === undefined ? (
                         <span className="text-ink-3">—</span>
                     ) : (
-                        <span className="block truncate">
+                        <span
+                            className={cn(
+                                'block max-w-(--col-text)',
+                                field.kind === 'url'
+                                    ? 'line-clamp-2 wrap-anywhere whitespace-normal'
+                                    : 'truncate',
+                            )}
+                            title={
+                                field.kind === 'datetime' ? undefined : value
+                            }
+                        >
                             {field.kind === 'datetime'
                                 ? formatDate(value)
-                                : value}
+                                : field.kind === 'url'
+                                  ? value.replace(/^https?:\/\//, '')
+                                  : value}
                         </span>
                     );
                 },

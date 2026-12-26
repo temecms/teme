@@ -115,7 +115,10 @@ final class ContentActionController extends Controller
 
             Inertia::flash('toast', $toast);
 
-            return back(fallback: route('content.index', ['type' => $type]));
+            // Back to the list it was on, never to the trashed item's own editor, which no longer opens (issue 1833).
+            return str_contains((string) parse_url(url()->previous(), PHP_URL_PATH), $content)
+                ? to_route('content.index', ['type' => $type])
+                : back(fallback: route('content.index', ['type' => $type]));
         }
 
         // Undo reverts to a draft, so it is offered only when the item was one: a scheduled or private item would lose its earlier state.

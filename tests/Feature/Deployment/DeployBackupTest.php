@@ -69,7 +69,7 @@ it('stops before migrating when the backup fails, changing nothing', function ()
         ->and($run->json['outcome'])->toBe('backup-failed')
         ->and($run->json['backup']['state'])->toBe('failed')
         ->and($run->json['backup']['sentence'])->toBeString()->not->toBe('')
-        ->and($run->json['sentence'])->toBe('Nothing was changed: the backup must succeed before Teme migrates. Fix what it says, then run php artisan teme:deploy again.')
+        ->and($run->json['sentence'])->toBe("Nothing was changed: the backup before migrating failed. {$run->json['backup']['sentence']} Tools › Backups has the run. Fix it, then run php artisan teme:deploy again.")
         ->and($run->json['steps'])->toMatchArray(['backup' => 'failed', 'migrate' => 'not-run'])
         ->and(dbBackupRun()->state)->toBe(BackupRunState::Failed)
         ->and(Schema::hasTable('deploy_probe'))->toBeFalse();

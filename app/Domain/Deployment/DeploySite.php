@@ -333,7 +333,7 @@ final readonly class DeploySite
     private function backupFailed(DeployReport $report, ?string $runId, string $sentence, Closure $say): bool
     {
         $say("The backup failed: {$sentence}");
-        $report->backupFailed($runId, $sentence)->end(DeployOutcome::BackupFailed, 'Nothing was changed: the backup must succeed before Teme migrates. Fix what it says, then run php artisan teme:deploy again.');
+        $report->backupFailed($runId, $sentence)->end(DeployOutcome::BackupFailed, "Nothing was changed: the backup before migrating failed. {$sentence} Tools › Backups has the run. Fix it, then run php artisan teme:deploy again.");
 
         return false;
     }

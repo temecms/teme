@@ -7,7 +7,9 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Fields\StoredFieldRows;
 
 uses(RefreshDatabase::class);
 
@@ -663,4 +665,22 @@ it('keeps the pinned title heading and cells above the headings and cells that s
         JS, 'ContentListPatternTest');
 
     expect($painted)->toBe(['head' => true, 'cell' => true]);
+});
+
+it('wraps a long address inside its column, never under the row’s menu, with the whole of it on hover (issue 1834)', function (): void {
+    StoredFieldRows::movieType();
+    $key = '01K6B0PATTERNADDRESSC0WMN0';
+    StoredFieldRows::store(StoredFieldRows::entry($key, 'source', ['fieldType' => 'url']), 1);
+    $address = 'https://example.com/a-long-folder/another-long-folder/and-a-file-with-a-long-name.md';
+    $movie = lifecycleDraft($this->editor, 'Pepper soup', 'movie');
+    DB::table('content_revisions')->where('id', $movie->working_revision_id)->update(['fields' => json_encode([$key => $address])]);
+    $this->actingAs($this->editor)->get(route('content.index', ['type' => 'movies']))->assertOk();
+
+    $page = cmSignIn($this->editor)->resize(1600, 900);
+    cmNavigate($page, '/admin/movies');
+    cmWaitUntil($page, "document.querySelector('td[data-column=\"field-{$key}\"]') !== null");
+
+    $cell = cmScriptArray($page, "(() => { const td = document.querySelector('td[data-column=\"field-{$key}\"]'); const span = td.querySelector('span'); const inside = span.getBoundingClientRect().right <= td.getBoundingClientRect().right; return [Math.round(td.getBoundingClientRect().width) < 260, inside, span.getClientRects()[0].height > 30, span.title, span.textContent.startsWith('example.com/')]; })()", 'ContentListPatternTest');
+
+    expect($cell)->toBe([true, true, true, $address, true]);
 });
