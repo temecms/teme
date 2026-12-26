@@ -58,10 +58,10 @@ export function StageChip({
         <DropdownMenu>
             <DropdownMenuTrigger
                 className="focus-visible:outline-ring rounded-full outline-none focus-visible:outline-2"
-                aria-label={__('Move to stage')}
                 data-test="stage-menu"
             >
                 {pill}
+                <span className="sr-only"> {__('Move to stage')}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
                 <DropdownMenuLabel>{__('Move to stage')}</DropdownMenuLabel>

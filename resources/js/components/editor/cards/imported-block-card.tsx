@@ -21,6 +21,7 @@ import {
     requestCardAction,
 } from './card-actions';
 import type { ImportedBlockAttrs } from './card-actions';
+import { settingWords } from './setting-words';
 
 /** The block as the card holds it, read from its attributes. */
 function blockOf(attrs: Record<string, unknown>): ImportedBlockAttrs {
@@ -207,7 +208,7 @@ export function ImportedBlockView({
                             <div key={key} className="flex gap-2">
                                 <dt className="text-ink-2">{key}</dt>
                                 <dd className="min-w-0 truncate">
-                                    {String(block.settings[key])}
+                                    {settingWords(block.settings[key])}
                                 </dd>
                             </div>
                         ))}
@@ -281,7 +282,7 @@ export function ImportedBlockSettings({ attrs }: CardSettingsProps) {
                 <dd>
                     {Object.entries(block.settings).map(([key, value]) => (
                         <p key={key}>
-                            {key}: {String(value)}
+                            {key}: {settingWords(value)}
                         </p>
                     ))}
                 </dd>

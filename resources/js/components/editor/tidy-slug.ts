@@ -14,11 +14,13 @@ function pathOf(raw: string): string {
     const trimmed = raw.trim();
 
     try {
-        if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+        // Only a web address: "Review: iPhone 15" is words (issue 1529).
+        if (/^https?:\/\//i.test(trimmed)) {
             const url = new URL(trimmed);
             const parts = url.pathname.split('/').filter(Boolean);
 
-            return parts.at(-1) ?? '';
+            // Letters of other scripts come percent-encoded.
+            return decodeURIComponent(parts.at(-1) ?? '');
         }
     } catch {
         // Not a URL; tidy the typed text.

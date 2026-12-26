@@ -870,12 +870,12 @@ export default function ContentEdit(page: ContentEditPage) {
                     : { review_id: reviewId(), run_at: runAt },
                 'Not approved',
             ),
-        sendBack: (note) =>
-            void decide(
+        sendBack: async (note) =>
+            (await decide(
                 ReviewController.sendBack(session.id),
                 { review_id: reviewId(), note },
                 'Not returned',
-            ),
+            )) !== null,
         // Saved first, so what was typed stays with the draft it becomes.
         unpublish: () =>
             void checkpointThen(async () => {

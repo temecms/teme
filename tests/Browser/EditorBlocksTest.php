@@ -399,3 +399,37 @@ it('passes axe with the block menu open, light and dark', function (string $sche
 
     expect(cmAxeViolations($page))->toBe([]);
 })->with(['light', 'dark']);
+
+it('turns a whole list or quote, every line of it, into another kind (issue 1526)', function (string $type, string $into, string $want): void {
+    $line = fn (string $words): array => ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $words]]];
+    $lines = array_map($line, ['Red', 'Green', 'Blue']);
+    docSave($this->item, $this->editor, docWith([
+        'type' => $type,
+        'content' => $type === 'blockquote' ? $lines : array_map(fn (array $one): array => ['type' => 'listItem', 'content' => [$one]], $lines),
+    ]));
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor), $this->edit));
+
+    $page->script(($this->ebkCaret)(0));
+    ($this->ebkOpenMenu)($page);
+    $page->click('[role="menu"] [role="menuitem"]:has-text("Turn into")');
+    cmWaitUntil($page, "document.querySelectorAll('[role=\"menu\"]').length === 2");
+    $page->script("Array.from(document.querySelectorAll('[role=\"menu\"]')[1].querySelectorAll('[role=\"menuitem\"]')).find((item) => item.textContent.trim() === '{$into}').click()");
+
+    cmWaitUntil($page, "Array.from(document.querySelectorAll('.teme-prose > *')).filter((block) => block.textContent !== '').map((block) => block.tagName + ':' + block.textContent).join() === '{$want}'");
+})->with([
+    'bullets to numbers' => ['bulletList', 'Numbered list', 'OL:RedGreenBlue'],
+    'bullets to paragraphs' => ['bulletList', 'Paragraph', 'P:Red,P:Green,P:Blue'],
+    'a quote to bullets' => ['blockquote', 'Bulleted list', 'UL:RedGreenBlue'],
+]);
+
+it('makes words bold with Ctrl B and leaves the admin menu alone (issue 1543)', function (): void {
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1400, 900), $this->edit));
+    $state = "document.querySelector('[data-slot=\"sidebar\"][data-state]')?.dataset.state";
+    $page->script(($this->ebkCaret)(1));
+    $before = $page->script($state);
+    $page->script("getSelection().selectAllChildren(document.querySelector('.teme-prose').children[1])");
+    $page->keys('.teme-prose', 'Control+b');
+
+    cmWaitUntil($page, "document.querySelector('.teme-prose strong')?.textContent === 'Two'");
+    expect($before)->not->toBeNull()->and($page->script($state))->toBe($before);
+});

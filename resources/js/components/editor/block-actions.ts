@@ -180,19 +180,68 @@ export function canTurn(block: TopBlock): boolean {
     ].includes(block.node.type.name);
 }
 
+/** Selects everything written in the block, so a command reaches all of it, not only its first line. */
+function selectWithin(editor: Editor, block: TopBlock): void {
+    const { state, view } = editor;
+    const end = block.pos + block.node.nodeSize;
+
+    view.dispatch(
+        state.tr.setSelection(
+            TextSelection.between(
+                state.doc.resolve(block.pos + 1),
+                state.doc.resolve(end - 1),
+            ),
+        ),
+    );
+}
+
 /**
  * Turns the block into another kind. Text blocks change in place and keep
- * their id; a quote or a list wraps the text, which keeps its own.
+ * their id; a quote or a list wraps the text, which keeps its own. A quote
+ * or a list turns whole, every line of it (issue 1526).
  */
 export function turnInto(
     editor: Editor,
     block: TopBlock,
     kind: TurnInto,
 ): boolean {
+    const name = block.node.type.name;
+    const lists = ['bulletList', 'orderedList'];
+
+    // One kind of list into the other: the list itself changes, its items stay as they are.
+    if (lists.includes(name) && lists.includes(kind)) {
+        const { state, view } = editor;
+
+        if (name !== kind) {
+            view.dispatch(
+                state.tr.setNodeMarkup(block.pos, state.schema.nodes[kind], {
+                    id: block.node.attrs.id ?? null,
+                }),
+            );
+        }
+
+        caretInto(editor, block.pos);
+        view.focus();
+
+        return true;
+    }
+
+    if (name === 'blockquote' || lists.includes(name)) {
+        selectWithin(editor, block);
+    } else {
+        caretInto(editor, block.pos);
+    }
+
+    const turned = turnSelection(editor, name, kind);
+
     caretInto(editor, block.pos);
 
+    return turned;
+}
+
+/** What turnInto() does to the lines selected, once they are. */
+function turnSelection(editor: Editor, name: string, kind: TurnInto): boolean {
     const chain = editor.chain().focus();
-    const name = block.node.type.name;
 
     // Out of a quote or a list first, so the text is a plain line again.
     if (name === 'blockquote') {

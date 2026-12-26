@@ -37,3 +37,16 @@ it('refuses the link search to someone who may not write', function (): void {
         ->getJson('/admin/content/link-targets?q=night')
         ->assertForbidden();
 });
+
+it('fills the list with the types asked for, however many others changed later (issue 1655)', function (): void {
+    $editor = User::factory()->create()->assignRole('editor');
+    $page = addrPublished($editor, 'About', 'page');
+    $this->travel(1)->minutes();
+
+    foreach (range(1, 10) as $n) {
+        lifecycleDraft($this->author, "Post {$n}");
+    }
+
+    $this->actingAs($editor)->getJson('/admin/content/link-targets?q=&types[]=page')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $page->id);
+    $this->actingAs($editor)->getJson('/admin/content/link-targets?q=')->assertOk()->assertJsonCount(10);
+});

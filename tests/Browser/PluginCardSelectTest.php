@@ -180,3 +180,17 @@ it('shows a card’s fields once in an article: in the article for a few, in the
     cmWaitUntil($page, "document.querySelectorAll('.ProseMirror #field-label').length === 2");
     cmNoJavaScriptErrors($page);
 });
+
+it('writes nothing when a person only clicks in a card’s settings (issue 1662)', function (): void {
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1280, 900), $this->edit));
+    cmWaitUntil($page, "document.querySelector('.ProseMirror #field-body') !== null");
+    $page->script("window.__updates = 0; document.querySelector('.ProseMirror').editor.on('update', () => { window.__updates += 1; })");
+
+    $page->click('.ProseMirror #field-body');
+    $page->page()->locator(':focus')->press('Tab');
+    $page->wait(0.5);
+    $page->assertScript('window.__updates', 0);
+
+    $page->type('.ProseMirror #field-body', 'Hello');
+    cmWaitUntil($page, 'window.__updates > 0');
+});

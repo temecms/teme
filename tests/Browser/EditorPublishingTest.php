@@ -228,3 +228,26 @@ it('shows a plugin’s warning beside the publish notice, and publishes the post
 
     expect(Content::query()->findOrFail($this->draft->id)->status)->toBe('published');
 });
+
+it('keeps the note for the writer while a card is open over it, and until it is sent (issue 1527)', function (): void {
+    $writer = User::factory()->create()->assignRole('contributor');
+    $item = docSave(lifecycleDraft($writer, 'Ferry fares'), $writer, docWith(
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'The fares change on Monday.']]],
+        pageImageNode(pageImage($this->editor, 1600, 900), '01K5Z9P2QH7N3X4C8V6B0M1T3D'),
+    ));
+    $review = schedSubmit($item, $writer);
+    $note = "document.querySelector('#editor-return-note')?.value";
+    $page = cmEditorSettled(cmNavigate(cmSignIn($this->editor)->resize(1400, 900), ($this->edit)($item)));
+
+    $page->click('[aria-label="Post settings"] button:text-is("Return")')->type('#editor-return-note', 'Name the source.');
+    $page->click('.teme-prose [data-node-view-wrapper] img');
+    cmWaitUntil($page, "document.querySelector('#editor-return-note') === null");
+    $page->click('[data-slot="pane-head"] button[aria-label^="Back to the"]');
+    cmWaitUntil($page, "{$note} === 'Name the source.'");
+
+    // Someone else decided first, so this one is refused.
+    schedReturn($review, $this->editor, 'Too long.');
+    $page->click('button:text-is("Return to the writer")');
+    ($this->textShown)($page, 'Not returned');
+    $page->assertScript($note, 'Name the source.');
+});

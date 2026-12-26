@@ -240,7 +240,17 @@ export function LinkForm({
         return () => cancelAnimationFrame(frame);
     }, [fieldId]);
 
+    // A link to the site's own content keeps its address when only the new tab changes (issue 1654).
+    const tabOnly =
+        chosen === null && current !== '' && newTab !== initialNewTab;
+
     const confirm = () => {
+        if (tabOnly) {
+            onApply(current, now.heading ?? current, newTab);
+
+            return;
+        }
+
         if (chosen === null) {
             return;
         }
@@ -341,7 +351,7 @@ export function LinkForm({
                     type="button"
                     size="sm"
                     className="ml-auto"
-                    disabled={chosen === null}
+                    disabled={chosen === null && !tabOnly}
                     onClick={confirm}
                 >
                     {__('Apply')}

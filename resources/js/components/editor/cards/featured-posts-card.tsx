@@ -274,6 +274,8 @@ export function FeaturedPostsSettings({
     const terms = useFoundTerms(termQuery, attrs.source === 'latest');
     const [postQuery, setPostQuery] = useState('');
     const [searching, setSearching] = useState(false);
+    // What is typed in "How many", kept as typed until the person leaves it (issue 1660).
+    const [typedCount, setTypedCount] = useState<string | null>(null);
     const targets = useLinkTargets(postQuery, searching).filter(
         (target) =>
             target.status === 'published' && !attrs.items.includes(target.id),
@@ -411,11 +413,17 @@ export function FeaturedPostsSettings({
                                 type="number"
                                 min={1}
                                 max={MOST}
-                                value={attrs.count}
+                                value={typedCount ?? attrs.count}
                                 onChange={(event) => {
-                                    const count = Number(event.target.value);
+                                    const typed = event.target.value;
+                                    const count = Number(typed);
 
-                                    if (Number.isInteger(count)) {
+                                    setTypedCount(typed);
+
+                                    if (
+                                        typed !== '' &&
+                                        Number.isInteger(count)
+                                    ) {
                                         updateAttributes({
                                             count: Math.max(
                                                 1,
@@ -424,6 +432,7 @@ export function FeaturedPostsSettings({
                                         });
                                     }
                                 }}
+                                onBlur={() => setTypedCount(null)}
                                 className="text-small h-8.5 w-24"
                             />
                         )}
