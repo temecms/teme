@@ -105,6 +105,19 @@ final class DeveloperGuide
     }
 
     /**
+     * The names a plugin's own screen may import from the admin's component
+     * kit, read from the kit; its types are left out.
+     *
+     * @return list<string>
+     */
+    public static function kitNames(): array
+    {
+        preg_match_all('/export\s*\{([^}]*)\}\s*from/', (string) file_get_contents(GuideFile::root().'/resources/js/kit/index.ts'), $blocks);
+
+        return array_values(array_filter(array_map(trim(...), explode(',', implode(',', $blocks[1])))));
+    }
+
+    /**
      * Each command a page names in code, with its long options.
      *
      * @return list<array{name: string, options: list<string>}>

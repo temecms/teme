@@ -42,7 +42,7 @@ import { Button, PageHeader } from '@teme/kit';
 export default function JobsPage() { return <><PageHeader title="Jobs" /><Button>New article</Button></>; }
 ```
 
-The names a plugin may import are the kit's (`@teme/kit`), `react`, `react-dom`, `react/jsx-runtime` and `@inertiajs/react`. Anything else is not shared.
+The names a plugin may import are the kit's (`@teme/kit`, each one listed in [the component kit](kit.md)), `react`, `react-dom`, `react/jsx-runtime` and `@inertiajs/react`. Anything else is not shared.
 
 ## What Teme does with it
 
