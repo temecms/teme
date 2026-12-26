@@ -532,6 +532,10 @@ final class AreaReads
             return ['kind' => Cell::NUMBER, 'value' => $cell->value];
         }
 
+        if ($kind === Cell::SWITCH) {
+            return ['kind' => Cell::SWITCH, 'value' => $cell->value];
+        }
+
         $clean = CellText::clean(CellText::of($cell), $kind === Cell::BADGE ? PluginColumns::MOST_BADGE : PluginColumns::MOST_TEXT);
 
         if ($clean === null || $clean === '') {

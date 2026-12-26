@@ -24,6 +24,7 @@ use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
 use App\Domain\Plugins\Area\AreaSecrets;
 use App\Domain\Plugins\Area\AreaWords;
+use App\Domain\Plugins\Layout\FormLayouts;
 use App\Domain\Regions\RegionDeclarations;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
@@ -39,13 +40,14 @@ final readonly class PluginRecordForm
         private ContentTypeRegistry $types,
         private RegionDeclarations $regions,
         private AuthorOptions $authors,
+        private FormLayouts $layouts,
     ) {}
 
     /**
      * The form's props; null when the record isn't declared, or $id names
      * one the plugin says doesn't exist.
      *
-     * @return array{record: array{id: string, label: string, plural: string}, id: string|null, title: string, sections: list<array{id: string, label: string, description: string, fields: list<array<string, mixed>>}>, values: array<string, mixed>, failed: string|null, deletable: bool, readOnly: bool, editor: string|null}|null
+     * @return array{record: array{id: string, label: string, plural: string}, id: string|null, title: string, sections: list<array{id: string, label: string, description: string, side: bool, preview: array<string, mixed>|null, fields: list<array<string, mixed>>}>, values: array<string, mixed>, failed: string|null, deletable: bool, readOnly: bool, editor: string|null}|null
      */
     public function find(AreaPlugin $plugin, string $record, ?string $id, string $personId): ?array
     {
@@ -117,6 +119,8 @@ final readonly class PluginRecordForm
             'id' => $section['id'],
             'label' => $words($section['label']),
             'description' => $words($section['description']),
+            'side' => $section['side'],
+            'preview' => $section['preview'] === null ? null : $this->layouts->part($plugin->code, $section['preview']),
             'fields' => array_map(fn (array $field): array => $this->decorate($this->withChoices($this->field($field, $plugin), $answers), $values, $personId, $removed, $writers), $section['fields']),
         ], $declared['sections']);
 
@@ -210,6 +214,7 @@ final readonly class PluginRecordForm
             'maxItems' => $field['maxItems'],
             'itemLabel' => $words($field['itemLabel']),
             'itemTitle' => $field['itemTitle'],
+            'layout' => $this->layouts->of($plugin->code, $field['layout'] ?? null),
             'empty' => AreaForms::empty($field),
         ];
     }

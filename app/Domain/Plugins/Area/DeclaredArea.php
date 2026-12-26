@@ -16,10 +16,10 @@ declare(strict_types=1);
 namespace App\Domain\Plugins\Area;
 
 /**
- * @phpstan-type Field array{key: string, type: string, label: string, description: string, required: bool, maxLength: int|null, min: int|null, max: int|null, options: array<string, string>, default: mixed, visibleWhen: array<string, mixed>, scripts: bool, taxonomy: string|null, storeAs: string|null, choices: string|null, multiple: bool, generate: int|null, fields: list<array<string, mixed>>, minItems: int, maxItems: int, itemLabel: string, itemTitle: string|null}
+ * @phpstan-type Field array{key: string, type: string, label: string, description: string, required: bool, maxLength: int|null, min: int|null, max: int|null, options: array<string, string>, default: mixed, visibleWhen: array<string, mixed>, scripts: bool, taxonomy: string|null, storeAs: string|null, choices: string|null, multiple: bool, generate: int|null, fields: list<array<string, mixed>>, minItems: int, maxItems: int, itemLabel: string, itemTitle: string|null, layout: mixed}
  * @phpstan-type Block array<string, mixed>
  * @phpstan-type Page array{id: string, label: string, group: string|null, blocks: list<array<string, mixed>>}
- * @phpstan-type Section array{id: string, label: string, description: string, fields: list<Field>}
+ * @phpstan-type Section array{id: string, label: string, description: string, side: bool, preview: string|null, fields: list<Field>}
  * @phpstan-type Record array{id: string, label: string, plural: string, titleField: string, sections: list<Section>, statistics: list<array<string, mixed>>, transfer: string|null, item: bool, readOnly: bool}
  */
 final readonly class DeclaredArea
@@ -73,6 +73,9 @@ final readonly class DeclaredArea
                     'id' => self::string($section, 'id'),
                     'label' => self::string($section, 'label'),
                     'description' => self::string($section, 'description'),
+                    // Whether it stands beside the form, and the part that previews it.
+                    'side' => ($section['side'] ?? false) === true,
+                    'preview' => is_string($section['preview'] ?? null) ? $section['preview'] : null,
                     'fields' => array_map(self::field(...), self::list($section['fields'] ?? null)),
                 ];
             }
@@ -331,6 +334,8 @@ final readonly class DeclaredArea
             'maxItems' => is_int($field['maxItems'] ?? null) ? $field['maxItems'] : AreaValidator::DEFAULT_MOST_ITEMS,
             'itemLabel' => is_string($field['itemLabel'] ?? null) ? $field['itemLabel'] : self::string($field, 'label'),
             'itemTitle' => is_string($field['itemTitle'] ?? null) ? $field['itemTitle'] : null,
+            // How it looks on the form, as declared: FormLayout reads it.
+            'layout' => $field['layout'] ?? null,
         ];
     }
 

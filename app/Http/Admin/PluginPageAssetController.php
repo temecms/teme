@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Http\Admin;
 
+use App\Domain\Extensions\PackagePictures;
 use App\Domain\Plugins\Pages\PluginPageFiles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -39,6 +40,8 @@ final class PluginPageAssetController
             'Content-Type' => $served['contentType'],
             'Cache-Control' => 'public, max-age=31536000, immutable',
             'X-Content-Type-Options' => 'nosniff',
+            // A picture opened on its own can run and fetch nothing.
+            ...(str_starts_with($served['contentType'], 'image/') ? ['Content-Security-Policy' => PackagePictures::headers($served['contentType'])['Content-Security-Policy']] : []),
         ]);
     }
 }

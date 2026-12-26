@@ -17,6 +17,8 @@ use App\Domain\Cards\CardMedia;
 use App\Domain\Figures\ListSorts;
 use App\Domain\Plugins\Contributions\DeclaredSettings;
 use App\Domain\Plugins\Contributions\PluginSettingChoices;
+use App\Domain\Plugins\Layout\FormLayouts;
+use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\Models\SettingsGroupRecord;
 use App\Domain\Settings\SecretStore;
 use App\Domain\Settings\SettingsRegistry;
@@ -113,7 +115,16 @@ final class SettingsForm
         ];
 
         // A plugin's words in the person's language, from its own lang folder (docs/plans/plugin-sockets-2.md).
-        return str_starts_with($group, 'plugin.') ? DeclaredSettings::translated($form, app()->getLocale()) : $form;
+        if (! str_starts_with($group, 'plugin.')) {
+            return $form;
+        }
+
+        $form = DeclaredSettings::translated($form, app()->getLocale());
+        $owner = $this->registry->ownerOf($group);
+        $contributes = $owner === null ? [] : (app(PluginRegistry::class)->find($owner)?->manifest?->contributes() ?? []);
+
+        // How each field looks, kept apart from what it is (docs/guides/developers/plugins/form-layout.md).
+        return [...$form, 'fields' => app(FormLayouts::class)->settings(substr($group, strlen('plugin.')), $form['fields'], $contributes)];
     }
 
     /**

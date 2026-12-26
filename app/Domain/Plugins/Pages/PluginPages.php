@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Plugins\Pages;
 
+use App\Domain\Plugins\Layout\FormLayout;
 use App\Domain\Plugins\LoadedPlugins;
 use App\Domain\Plugins\PluginAccess;
 use App\Domain\Plugins\PluginRecords;
@@ -95,7 +96,7 @@ final class PluginPages
                 'place' => $declared['place'],
                 'entry' => $declared['entry'],
                 'style' => $declared['style'],
-                'permission' => $declared['permission'] ?? self::permissionFor($declared['place']),
+                'permission' => $declared['permission'] ?? FormLayout::permission($found->manifest->contributes(), $code, $declared['id']) ?? self::permissionFor($declared['place']),
                 'proposals' => $declared['proposals'],
             ];
         }
@@ -105,11 +106,11 @@ final class PluginPages
 
     /**
      * Whom a page is for when its manifest doesn't say: whoever manages plugins, or for a spot
-     * where people work, whoever writes. A part under a Settings page is for whoever manages plugins.
+     * where people work, whoever writes. A part under a Settings page or in the plugin's settings form is for whoever manages plugins.
      */
     public static function permissionFor(string $place): string
     {
-        return in_array($place, DeclaredPages::SPOTS, true) && $place !== 'settings-page' ? 'content.create' : PluginAccess::MANAGE;
+        return in_array($place, DeclaredPages::SPOTS, true) && ! in_array($place, ['settings-page', 'form-field', 'form-preview'], true) ? 'content.create' : PluginAccess::MANAGE;
     }
 
     /**

@@ -77,6 +77,7 @@ use App\Http\Admin\MyJobsController;
 use App\Http\Admin\NavigationController;
 use App\Http\Admin\PluginActionController;
 use App\Http\Admin\PluginAreaController;
+use App\Http\Admin\PluginFieldButtonController;
 use App\Http\Admin\PluginListActionController;
 use App\Http\Admin\PluginPageActionController;
 use App\Http\Admin\PluginPageAssetController;
@@ -266,6 +267,11 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
         Route::post('plugin/{code}/page/{page}/actions/{action}', [PluginPageActionController::class, 'run'])
             ->where(['code' => ManifestValidator::CODE_PATTERN, 'page' => '[a-z][a-z0-9-]{1,39}', 'action' => '[a-z][a-z0-9-]{1,39}'])
             ->name('plugins.page.act');
+        // The button beside a field of a plugin's settings or record form: the operation asks who may change that form.
+        Route::post('plugin/{code}/field-button', PluginFieldButtonController::class)
+            ->middleware('throttle:30,1')
+            ->where('code', ManifestValidator::CODE_PATTERN)
+            ->name('plugins.field-button');
         Route::get('_plugins/{code}/{file}', PluginPageAssetController::class)
             ->where(['code' => ManifestValidator::CODE_PATTERN, 'file' => '.+'])
             ->name('plugins.page-assets');

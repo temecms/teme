@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Settings\Queries;
 
+use App\Domain\Plugins\Layout\FormLayouts;
 use App\Domain\Plugins\PluginRegistry;
 use App\Domain\Settings\SettingsRegistry;
 use Teme\Contracts\Settings\Setting;
@@ -64,7 +65,7 @@ final class SettingsPanels
      * The page's panels, each its title, its line and its settings' keys in
      * order, or null for a page drawn as one panel.
      *
-     * @return list<array{title: string, description: string, keys: list<string>}>|null
+     * @return list<array{title: string, description: string, keys: list<string>, preview?: array<string, mixed>|null}>|null
      */
     public static function for(string $page): ?array
     {
@@ -80,7 +81,7 @@ final class SettingsPanels
      * those without a section first in a panel with no title; null for a
      * plugin that declares no sections.
      *
-     * @return list<array{title: string, description: string, keys: list<string>}>|null
+     * @return list<array{title: string, description: string, keys: list<string>, preview?: array<string, mixed>|null}>|null
      */
     private static function plugin(string $group): ?array
     {
@@ -108,6 +109,8 @@ final class SettingsPanels
                     'title' => is_string($section['label'] ?? null) ? $section['label'] : '',
                     'description' => is_string($section['description'] ?? null) ? $section['description'] : '',
                     'keys' => $keys,
+                    // The plugin's own part beside the section, drawn from what is typed.
+                    'preview' => is_string($section['preview'] ?? null) ? app(FormLayouts::class)->part(substr($group, strlen('plugin.')), $section['preview']) : null,
                 ];
             }
         }
