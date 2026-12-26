@@ -310,7 +310,7 @@ final readonly class ExtensionsScreen
      *
      * @param  'plugin'|'theme'  $kind
      *
-     * @since next
+     * @since 4.5.0
      */
     public function updatesWaiting(string $kind): int
     {

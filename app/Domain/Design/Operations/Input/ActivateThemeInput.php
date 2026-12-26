@@ -24,9 +24,9 @@ final readonly class ActivateThemeInput implements OperationInput
     public function __construct(
         public string $code,
         public string $actorId,
-        /** @since next */
+        /** @since 4.5.0 */
         public array $menus = [],
-        /** @since next */
+        /** @since 4.5.0 */
         public array $regions = [],
     ) {}
 

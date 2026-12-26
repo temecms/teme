@@ -8,7 +8,7 @@
  * back with it.
  *
  * @package Teme
- * @since   next
+ * @since   4.5.0
  * @license MIT
  */
 
