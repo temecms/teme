@@ -7,6 +7,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import SettingsController from '@/actions/App/Http/Admin/Settings/SettingsController';
 import { BrandColourSetting } from '@/components/fields/brand-colour-setting';
 import type { WaitingScript } from '@/components/fields/code-field';
+import {
+    FieldCell,
+    FieldRows,
+    WithPreview,
+} from '@/components/fields/field-layout';
 import { HomePageSetting } from '@/components/fields/home-page-setting';
 import { SettingsField } from '@/components/fields/settings-field';
 import { SettingsForm } from '@/components/fields/settings-form';
@@ -42,6 +47,7 @@ import {
     PluginListsPanel,
     RepeaterSetting,
     SettingsConditions,
+    toldValues,
 } from '@/components/plugins/area/settings-parts';
 import { __ } from '@/lib/i18n';
 import {
@@ -439,6 +445,9 @@ function PeoplesPictures({
     );
 }
 
+/** For a section with no preview, which reads nothing. */
+const NO_VALUES: Record<string, unknown> = {};
+
 /** A list of terms: the term's column 120 to 200 wide, the value taking the rest. */
 const DEFLIST = {
     '--deflist-cols': 'minmax(120px, 200px) minmax(0, 1fr)',
@@ -642,20 +651,29 @@ export default function SettingsGroup({
             );
         }
 
+        // As wide as the plugin asks, under what it puts above; inside the condition, so they hide together.
+        const cell = (node: ReactNode) => (
+            <FieldCell key={field.key} layout={field.layout}>
+                {node}
+            </FieldCell>
+        );
+
         if (field.type === 'repeater' || field.type === 'code') {
             return wrap(
-                field.type === 'repeater' ? (
-                    <RepeaterSetting
-                        field={field}
-                        value={values[field.key]}
-                        errors={errors}
-                    />
-                ) : (
-                    <CodeSetting
-                        field={field}
-                        value={values[field.key]}
-                        error={errors[`values.${field.key}`]}
-                    />
+                cell(
+                    field.type === 'repeater' ? (
+                        <RepeaterSetting
+                            field={field}
+                            value={values[field.key]}
+                            errors={errors}
+                        />
+                    ) : (
+                        <CodeSetting
+                            field={field}
+                            value={values[field.key]}
+                            error={errors[`values.${field.key}`]}
+                        />
+                    ),
                 ),
             );
         }
@@ -688,7 +706,7 @@ export default function SettingsGroup({
             drawn
         );
 
-        return conditional || greys ? wrap(agreed) : agreed;
+        return conditional || greys ? wrap(cell(agreed)) : cell(agreed);
     };
 
     const themeLine = themePerPage !== null && (
@@ -708,7 +726,7 @@ export default function SettingsGroup({
     // plugin's added to a core group, follows in a panel of its own.
     const placed = new Set((panels ?? []).flatMap((panel) => panel.keys));
     const loose = fields.filter((field) => !placed.has(field.key));
-    const sections = [
+    const sections: NonNullable<SettingsGroupPage['panels']> = [
         ...(panels ?? []),
         ...(loose.length > 0
             ? [
@@ -801,8 +819,16 @@ export default function SettingsGroup({
                                 />
                             )}
 
-                            <SettingsConditions fields={fields} values={values}>
-                                {(shown, enabled) => {
+                            <SettingsConditions
+                                code={pluginCode}
+                                fields={fields}
+                                values={values}
+                                follows={sections.some(
+                                    (panel) => panel.preview != null,
+                                )}
+                                disabled={readOnly !== null}
+                            >
+                                {(shown, enabled, current) => {
                                     const drawn = sections.map(
                                         (panel, index) => (
                                             <SettingsPanel
@@ -823,28 +849,58 @@ export default function SettingsGroup({
                                                         : undefined
                                                 }
                                             >
-                                                {panel.keys.map((key) => {
-                                                    const field = fields.find(
-                                                        (candidate) =>
-                                                            candidate.key ===
-                                                            key,
-                                                    );
+                                                <WithPreview
+                                                    preview={panel.preview}
+                                                    values={
+                                                        panel.preview == null
+                                                            ? NO_VALUES
+                                                            : toldValues(
+                                                                  fields,
+                                                                  current,
+                                                              )
+                                                    }
+                                                >
+                                                    <FieldRows
+                                                        fields={fields.filter(
+                                                            (field) =>
+                                                                panel.keys.includes(
+                                                                    field.key,
+                                                                ),
+                                                        )}
+                                                    >
+                                                        {panel.keys.map(
+                                                            (key) => {
+                                                                const field =
+                                                                    fields.find(
+                                                                        (
+                                                                            candidate,
+                                                                        ) =>
+                                                                            candidate.key ===
+                                                                            key,
+                                                                    );
 
-                                                    return field ===
-                                                        undefined ? null : (
-                                                        <Fragment key={key}>
-                                                            {fieldFor(
-                                                                field,
-                                                                errors,
-                                                                shown,
-                                                                enabled,
-                                                            )}
-                                                            {key ===
-                                                                'posts_per_page' &&
-                                                                themeLine}
-                                                        </Fragment>
-                                                    );
-                                                })}
+                                                                return field ===
+                                                                    undefined ? null : (
+                                                                    <Fragment
+                                                                        key={
+                                                                            key
+                                                                        }
+                                                                    >
+                                                                        {fieldFor(
+                                                                            field,
+                                                                            errors,
+                                                                            shown,
+                                                                            enabled,
+                                                                        )}
+                                                                        {key ===
+                                                                            'posts_per_page' &&
+                                                                            themeLine}
+                                                                    </Fragment>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </FieldRows>
+                                                </WithPreview>
                                             </SettingsPanel>
                                         ),
                                     );

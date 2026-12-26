@@ -1,3 +1,4 @@
+import type { PluginSpotEntry } from '@/components/plugins/spot-props';
 import type { PluginCellValue } from '@/types/plugin-columns';
 import type { AccentSchemes } from './design';
 import type { CardMedia } from '@/types/editor';
@@ -69,6 +70,30 @@ export type FieldDefinition = {
     itemLabel?: string;
     /** The key of the field whose value titles a collapsed item. */
     itemTitle?: string | null;
+    /** How a plugin asks the setting to look; null or left out for the usual look. */
+    layout?: FieldLayout | null;
+};
+
+/** How a field of a plugin's form looks (docs/guides/developers/plugins/form-layout.md). */
+export type FieldLayout = {
+    /** Its part of a row; null for the whole of it. */
+    width: 'half' | 'third' | null;
+    look: 'buttons' | 'pictures' | 'slider' | null;
+    /** For the look pictures: each option's picture; null for one whose file is missing. */
+    pictures: Record<string, string | null>;
+    /** The longer help behind a question mark. */
+    help: string | null;
+    above: {
+        kind: 'heading' | 'note' | 'line' | 'picture';
+        label: string | null;
+        text: string | null;
+        image: string | null;
+        alt: string | null;
+    }[];
+    /** The label of the button beside it. */
+    button: string | null;
+    /** The plugin's own control in place of Teme's. */
+    control: PluginSpotEntry | null;
 };
 
 /** One switch of a switches setting. */
@@ -213,7 +238,15 @@ export type SettingsGroupPage = {
         canChange: boolean;
     } | null;
     /** The page's sections, each its title, its line and its settings' keys, or null for one panel. */
-    panels: { title: string; description: string; keys: string[] }[] | null;
+    panels:
+        | {
+              title: string;
+              description: string;
+              keys: string[];
+              /** The plugin's own preview of the section. */
+              preview?: PluginSpotEntry | null;
+          }[]
+        | null;
     /** A plugin's settings page: its declared actions (round 1, A5). */
     pluginActions?: PluginActionOffer[];
     /** A plugin's settings to and from a file: where it goes, and whether this page shows its two actions. */

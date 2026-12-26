@@ -21,7 +21,7 @@ export type PluginPage<T> = {
 };
 
 /** The request's XSRF token, which Laravel reads from its header. */
-function xsrfToken(): string {
+export function xsrfToken(): string {
     const cookie = document.cookie
         .split('; ')
         .find((part) => part.startsWith('XSRF-TOKEN='));

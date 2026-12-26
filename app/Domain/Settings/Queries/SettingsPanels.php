@@ -110,7 +110,7 @@ final class SettingsPanels
                     'description' => is_string($section['description'] ?? null) ? $section['description'] : '',
                     'keys' => $keys,
                     // The plugin's own part beside the section, drawn from what is typed.
-                    'preview' => is_string($section['preview'] ?? null) ? app(FormLayouts::class)->part(substr($group, strlen('plugin.')), $section['preview']) : null,
+                    ...(is_string($section['preview'] ?? null) ? ['preview' => app(FormLayouts::class)->part(substr($group, strlen('plugin.')), $section['preview'])] : []),
                 ];
             }
         }

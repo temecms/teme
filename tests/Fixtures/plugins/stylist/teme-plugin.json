@@ -1,0 +1,282 @@
+{
+    "manifest": 1,
+    "name": "tests/stylist",
+    "code": "stylist",
+    "label": "Stylist",
+    "description": "A plugin the tests enable, whose settings and records' form use every way a form can look.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Stylist\\Stylist",
+    "adminApi": 1,
+    "capabilities": ["admin.code"],
+    "owns": {
+        "tables": ["stylist_banners"]
+    },
+    "contributes": {
+        "permissions": [
+            {
+                "id": "manage",
+                "label": "Manage banners",
+                "description": "Create and change banners.",
+                "roles": ["editor"]
+            }
+        ],
+        "pages": [
+            {
+                "id": "stars",
+                "label": "Stars",
+                "icon": "grid",
+                "place": "form-field",
+                "entry": "dist/stars.js"
+            },
+            {
+                "id": "sample",
+                "label": "How it looks",
+                "icon": "layout",
+                "place": "form-preview",
+                "entry": "dist/sample.js"
+            },
+            {
+                "id": "banner-sample",
+                "label": "The banner",
+                "icon": "layout",
+                "place": "form-preview",
+                "entry": "dist/sample.js"
+            },
+            {
+                "id": "weight",
+                "label": "Weight",
+                "icon": "grid",
+                "place": "form-field",
+                "entry": "dist/stars.js"
+            }
+        ],
+        "settingsSections": [
+            {
+                "id": "look",
+                "label": "Look",
+                "description": "How the banner looks on every page.",
+                "preview": "sample"
+            },
+            {
+                "id": "service",
+                "label": "Service"
+            }
+        ],
+        "settings": [
+            {
+                "key": "words",
+                "type": "text",
+                "label": "Words",
+                "description": "What the banner says.",
+                "maxLength": 80,
+                "section": "look",
+                "layout": {
+                    "help": "Keep it short.\nA phone shows about forty letters on one line."
+                }
+            },
+            {
+                "key": "corner",
+                "type": "select",
+                "label": "Corners",
+                "description": "How round they are.",
+                "options": { "square": "Square", "round": "Round", "pill": "Pill" },
+                "default": "round",
+                "section": "look",
+                "layout": { "width": "half", "look": "buttons" }
+            },
+            {
+                "key": "size",
+                "type": "number",
+                "label": "Size",
+                "description": "Of the letters.",
+                "min": 12,
+                "max": 40,
+                "default": 16,
+                "unit": "px",
+                "section": "look",
+                "layout": { "width": "half", "look": "slider" }
+            },
+            {
+                "key": "place",
+                "type": "select",
+                "label": "Place",
+                "description": "Where on the page it stands.",
+                "options": { "top": "Top", "bottom": "Bottom" },
+                "default": "top",
+                "section": "look",
+                "layout": {
+                    "look": "pictures",
+                    "pictures": { "top": "images/top.svg", "bottom": "images/bottom.svg" },
+                    "above": [
+                        { "kind": "line" },
+                        { "kind": "heading", "label": "Where it stands", "text": "Readers see it on every page." }
+                    ]
+                }
+            },
+            {
+                "key": "stars",
+                "type": "number",
+                "label": "Stars",
+                "description": "How many are drawn.",
+                "min": 0,
+                "max": 5,
+                "default": 3,
+                "section": "look",
+                "layout": { "control": "stars" }
+            },
+            {
+                "key": "account",
+                "type": "text",
+                "label": "Account",
+                "description": "Your name at the service.",
+                "section": "service",
+                "layout": {
+                    "width": "third",
+                    "above": [{ "kind": "note", "text": "Find both on the service's own settings page." }]
+                }
+            },
+            {
+                "key": "region",
+                "type": "text",
+                "label": "Region",
+                "description": "Such as eu.",
+                "section": "service",
+                "layout": { "width": "third" }
+            },
+            {
+                "key": "port",
+                "type": "number",
+                "label": "Port",
+                "description": "Usually 443.",
+                "min": 1,
+                "max": 65535,
+                "default": 443,
+                "section": "service",
+                "layout": { "width": "third" }
+            },
+            {
+                "key": "api_key",
+                "type": "secret",
+                "label": "Key",
+                "description": "Lets Stylist sign in.",
+                "section": "service",
+                "layout": { "button": { "label": "Test it" } }
+            },
+            {
+                "key": "partners",
+                "type": "repeater",
+                "label": "Partners",
+                "description": "Who else shows the banner.",
+                "maxItems": 5,
+                "itemLabel": "Partner",
+                "itemTitle": "name",
+                "section": "service",
+                "fields": [
+                    {
+                        "key": "name",
+                        "type": "text",
+                        "label": "Name",
+                        "description": "",
+                        "layout": { "width": "half" }
+                    },
+                    {
+                        "key": "kind",
+                        "type": "select",
+                        "label": "Kind",
+                        "description": "",
+                        "options": { "blog": "Blog", "shop": "Shop" },
+                        "layout": { "width": "half", "look": "buttons", "button": { "label": "Look it up" } }
+                    }
+                ]
+            }
+        ],
+        "area": {
+            "label": "Banners",
+            "description": "Banners shown on some pages alone.",
+            "permission": "manage",
+            "menu": "site",
+            "pages": [
+                {
+                    "id": "banners",
+                    "label": "Banners",
+                    "blocks": [
+                        {
+                            "type": "table",
+                            "id": "banners",
+                            "record": "banner",
+                            "columns": [
+                                { "id": "name", "label": "Name", "kind": "text" },
+                                { "id": "live", "label": "On", "kind": "switch" }
+                            ],
+                            "rowActions": ["edit", "enable", "disable", "delete"]
+                        }
+                    ]
+                }
+            ],
+            "records": [
+                {
+                    "id": "banner",
+                    "label": "Banner",
+                    "plural": "Banners",
+                    "titleField": "name",
+                    "sections": [
+                        {
+                            "id": "what",
+                            "label": "What it says",
+                            "preview": "banner-sample",
+                            "fields": [
+                                {
+                                    "key": "name",
+                                    "type": "text",
+                                    "label": "Name",
+                                    "required": true,
+                                    "layout": { "width": "half", "help": "Only you see it." }
+                                },
+                                {
+                                    "key": "corner",
+                                    "type": "select",
+                                    "label": "Corners",
+                                    "options": { "square": "Square", "round": "Round" },
+                                    "default": "round",
+                                    "layout": { "width": "half", "look": "buttons" }
+                                },
+                                {
+                                    "key": "words",
+                                    "type": "textarea",
+                                    "label": "Words",
+                                    "layout": { "button": { "label": "Count them" } }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "when",
+                            "label": "When it shows",
+                            "side": true,
+                            "fields": [
+                                {
+                                    "key": "size",
+                                    "type": "number",
+                                    "label": "Size",
+                                    "min": 12,
+                                    "max": 40,
+                                    "layout": { "look": "slider" }
+                                },
+                                {
+                                    "key": "weight",
+                                    "type": "number",
+                                    "label": "Weight",
+                                    "min": 0,
+                                    "max": 5,
+                                    "layout": { "control": "weight" }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

@@ -20,6 +20,8 @@ export type PluginCellValue =
           href: string | null;
           host: string | null;
       }
+    /** Whether an area table's row is on: 1 or 0. */
+    | { kind: 'switch'; value: number }
     | { kind: 'group'; value?: undefined; parts: PluginCellPart[] };
 
 type Tone = 'ok' | 'neutral' | 'info' | 'warn' | 'danger';

@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.2.0] — 2026-12-26
+
+A plugin's developer chooses how its forms look, and Teme still draws them. Plugin kit 1.37.0.
+
+### Added
+
+For plugin developers, the same in a plugin's settings, its records' forms and a repeater's items. A plugin that uses none of it looks as it did. The handbook's new page, How your forms look, has an example of each (#1784).
+
+- **Fields side by side:** half or a third of a row, and always the whole row on a phone.
+- **A heading, a note, a line or a picture** above a field.
+- **Choices as a row of buttons or as pictures,** and a number as a slider.
+- **A longer help,** behind a question mark beside the label.
+- **A button beside a field,** such as Test it. The plugin is given what is typed, before anything is saved, and answers with a sentence under the field.
+- **A control of the plugin's own** for one field. Teme still draws the label, checks the value and saves it.
+- **A live preview** beside a section, drawn by the plugin as the values change.
+- **A column at the side** in a record's form.
+- **A switch in a table's row,** which turns the record on and off where it stands.
+
 ## [4.1.0] — 2026-12-26
 
 Settings by subject, each page by itself. Plugin kit 1.36.0.

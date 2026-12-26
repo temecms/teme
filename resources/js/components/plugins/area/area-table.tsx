@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { SelectField } from '@/components/ui/select-field';
 import { StatusPill } from '@/components/ui/status-pill';
+import { Switch } from '@/components/ui/switch';
 import { __ } from '@/lib/i18n';
 import type {
     AreaCustomRowAction,
@@ -234,6 +235,8 @@ export function AreaTable({
         };
     };
 
+    const hasSwitch = block.columns.some((column) => column.kind === 'switch');
+
     const lineOf = (row: Row): RowAction[] =>
         block.rowActions
             .filter(
@@ -245,7 +248,13 @@ export function AreaTable({
         block.rowActions
             .filter(
                 (action) =>
-                    !onLine(action) && !row.unavailable.includes(action),
+                    !onLine(action) &&
+                    !row.unavailable.includes(action) &&
+                    // The switch in the row already does these two.
+                    !(
+                        hasSwitch &&
+                        (action === 'enable' || action === 'disable')
+                    ),
             )
             .map((action) => asAction(row, action));
 
@@ -345,6 +354,30 @@ export function AreaTable({
                             {cell}
                             {pills}
                         </div>
+                    );
+                }
+
+                const held = row.cells[column.id];
+
+                // Flipping it runs the row's own enable or disable.
+                if (held?.kind === 'switch') {
+                    const on = held.value === 1;
+
+                    return (
+                        <Switch
+                            checked={on}
+                            disabled={
+                                busy ||
+                                row.unavailable.includes(
+                                    on ? 'disable' : 'enable',
+                                )
+                            }
+                            aria-label={`${column.label}: ${titleOf(row)}`}
+                            data-test="row-switch"
+                            onCheckedChange={(next) =>
+                                act(next ? 'enable' : 'disable', [row.id])
+                            }
+                        />
                     );
                 }
 

@@ -213,8 +213,13 @@ final class FormLayout
             $errors[] = __('The field :key’s help must be text of 1 to :most characters.', ['key' => $key, 'most' => self::LONGEST_HELP]);
         }
 
-        if (array_key_exists('button', $layout) && ($type === 'repeater' || ! is_array($layout['button']) || array_keys($layout['button']) !== ['label'] || ! self::text($layout['button']['label'], 30))) {
-            $errors[] = __('The field :key’s button needs a label of 1 to 30 characters, and a repeater has none of its own.', ['key' => $key]);
+        if (array_key_exists('button', $layout) && (! is_array($layout['button']) || array_keys($layout['button']) !== ['label'] || ! self::text($layout['button']['label'], 30))) {
+            $errors[] = __('The field :key’s button needs a label of 1 to 30 characters, and nothing else.', ['key' => $key]);
+        }
+
+        // A repeater draws its own items: the rest belongs on the fields inside it.
+        if ($type === 'repeater' && array_diff(array_keys($layout), ['above']) !== []) {
+            $errors[] = __('The repeater :key’s layout can only have above; give the rest to its fields.', ['key' => $key]);
         }
 
         array_push($errors, ...self::lookErrors($key, $field, $layout), ...self::aboveErrors($key, $layout));

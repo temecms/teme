@@ -8,6 +8,8 @@ use App\Domain\Plugins\Console\DeclaredCommands;
 use App\Domain\Plugins\Contributions\ContributionsValidator;
 use App\Domain\Plugins\Images\ImageServiceDeclaration;
 use App\Domain\Plugins\ImportedBlocks\DeclaredImportedBlocks;
+use App\Domain\Plugins\Layout\FormLayout;
+use App\Domain\Plugins\Pages\DeclaredPages;
 use App\Domain\Plugins\Readers\ImportReaderDeclaration;
 use App\Domain\Plugins\SecurityLines\DeclaredSecurityKinds;
 use App\Domain\Plugins\Seo\SeoValidator;
@@ -67,6 +69,19 @@ it('states the contributions’ types, surfaces, icons and patterns as the valid
         ->and($contributes['cards']['items']['properties']['fields']['maxItems'])->toBe(ContributionsValidator::MOST_CARD_FIELDS)
         ->and($contributes['cards']['items']['properties']['fields']['items']['properties']['type']['enum'])->toBe(ContributionsValidator::CARD_FIELD_TYPES)
         ->and($contributes['cards']['items']['properties']['fields']['items']['properties']['key']['pattern'])->toBe($between(ContributionsValidator::KEY));
+});
+
+it('states how a form’s fields may look as the validator does', function (): void {
+    $schema = json_decode((string) file_get_contents(base_path('packages/teme-contracts/schema/teme-plugin.schema.json')), true, 512, JSON_THROW_ON_ERROR);
+    $contributes = $schema['properties']['contributes']['properties'];
+    $layout = $contributes['settings']['items']['properties']['layout']['properties'];
+
+    expect($layout['width']['enum'])->toBe(FormLayout::WIDTHS)
+        ->and($layout['look']['enum'])->toBe(FormLayout::LOOKS)
+        ->and($layout['help']['maxLength'])->toBe(FormLayout::LONGEST_HELP)
+        ->and($layout['above']['maxItems'])->toBe(FormLayout::MOST_ABOVE)
+        ->and($layout['above']['items']['properties']['kind']['enum'])->toBe(FormLayout::KINDS)
+        ->and($contributes['pages']['items']['properties']['place']['enum'])->toBe(DeclaredPages::PLACES);
 });
 
 it('states the plugin’s own fields on items as the validator does', function (): void {

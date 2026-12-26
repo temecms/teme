@@ -77,6 +77,11 @@ export function PluginCell({
         );
     }
 
+    // Where the row can't be switched, such as a table on Home, it reads as a word.
+    if (value.kind === 'switch') {
+        return <span>{value.value === 1 ? __('On') : __('Off')}</span>;
+    }
+
     if (value.kind === 'group') {
         return <PluginCellGroup parts={value.parts} />;
     }

@@ -602,6 +602,11 @@ final class AreaValidator
         $switches = count(array_filter($columns, fn (mixed $column): bool => is_array($column) && ($column['kind'] ?? null) === 'switch'));
         $offered = is_array($block['rowActions'] ?? null) ? $block['rowActions'] : [];
 
+        // The first column is the row's name, and its link.
+        if (is_array($columns[0] ?? null) && ($columns[0]['kind'] ?? null) === 'switch') {
+            $errors[] = __('A table’s first column names the row, so it can’t be a switch.');
+        }
+
         if ($switches > 1 || ($switches === 1 && (! in_array('enable', $offered, true) || ! in_array('disable', $offered, true)))) {
             $errors[] = __('A table has at most one switch column, and needs enable and disable among its rowActions for it.');
         }

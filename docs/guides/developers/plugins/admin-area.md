@@ -51,7 +51,7 @@ A page draws its blocks in order:
 |---|---|---|
 | `figures` | A row of figures, each with its change | `items`, each an `id`, a `label` and a `format`: `number`, `percent` or `text`; one to eight a block |
 | `chart` | A line or bar chart, with a table of the same numbers for screen readers | `label`, `kind` (`line` or `bar`) and `series`, each an `id` and a `label` |
-| `table` | One record's rows, with search, filters, sorting, pages, a row menu and bulk actions | `record`, `columns` (`text`, `number`, `badge` or `link`, `sortable`), `search`, `filters`, `perPage` (up to 100), `rowActions`, `bulkActions`, and `add: false` for a report |
+| `table` | One record's rows, with search, filters, sorting, pages, a row menu and bulk actions | `record`, `columns` (`text`, `number`, `badge`, `link` or `switch`, `sortable`), `search`, `filters`, `perPage` (up to 100), `rowActions`, `bulkActions`, and `add: false` for a report |
 | `actions` | Buttons that queue the jobs behind your declared actions | `actions`, ids from `contributes.actions` |
 | `notice` | One line of text | `text`, a `tone`, and optionally `visibleWhen` |
 
@@ -67,7 +67,11 @@ A `text` column can name a content type: give the cell as `Cell::type($key)`, wi
 
 A `link` column shows an outside address: the cell is `Cell::link($text, $href)`. Core draws only an `https://` address with no user or password, in a new tab with the host under the link; anything else shows as no link. Content lists never use link cells.
 
+A `switch` column turns a row on and off where it stands: see [Switch a row on and off in its table](form-layout.md#switch-a-row-on-and-off-in-its-table).
+
 ## The forms
+
+This part says what a form holds. How it looks, such as fields side by side, a column at the side or a live preview, is in [How your forms look](form-layout.md).
 
 A record can be a report: something to read, such as one post's links, that nobody edits. Give it `"readOnly": true` (since `teme/contracts` 1.28.0). Its table's `edit` row action then says **Open** and shows the fields as text, lists and links, with no Save; there is no Add, and core never calls `save()` or `act()` for it, whatever is posted. Such a record can't have a `secret` field or `transfer`, and its tables can offer no built-in action but `edit`. Your own row actions still work.
 
