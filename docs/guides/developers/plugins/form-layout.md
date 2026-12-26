@@ -19,7 +19,7 @@ If you want a screen that is nothing like a form, write [a page of your own](pag
 Put a `layout` in the field. The same words work for a setting, a record's field, and a field inside a repeater:
 
 ```json
-{ "key": "size", "type": "number", "label": "Size", "description": "", "min": 12, "max": 40, "layout": { "width": "half", "look": "slider" } }
+"contributes": { "settings": [ { "key": "size", "type": "number", "label": "Size", "description": "", "min": 12, "max": 40, "layout": { "width": "half", "look": "slider" } } ] }
 ```
 
 | In `layout` | What it does |
@@ -39,8 +39,8 @@ A repeater itself takes only `above`; give the rest to the fields inside it. Tem
 `"width": "half"` or `"width": "third"`. Fields fill a row in the order you list them, so two halves in a row stand together:
 
 ```json
-{ "key": "city", "type": "text", "label": "City", "description": "", "layout": { "width": "half" } },
-{ "key": "postcode", "type": "text", "label": "Postcode", "description": "", "layout": { "width": "half" } }
+"contributes": { "settings": [ { "key": "city", "type": "text", "label": "City", "description": "", "layout": { "width": "half" } },
+    { "key": "postcode", "type": "text", "label": "Postcode", "description": "", "layout": { "width": "half" } } ] }
 ```
 
 Where the section is narrow, and always on a phone, each field takes the whole row.
@@ -50,10 +50,8 @@ Where the section is narrow, and always on a phone, each field takes the whole r
 `above` is a list of one to four things, drawn in order. They hide with the field when its `visibleWhen` hides it.
 
 ```json
-"layout": { "above": [
-    { "kind": "line" },
-    { "kind": "heading", "label": "Your account", "text": "Find both on the service's own settings page." }
-] }
+"contributes": { "settings": [ { "key": "account", "type": "text", "label": "Account", "description": "", "layout": { "above": [
+    { "kind": "line" }, { "kind": "heading", "label": "Your account", "text": "Find both on the service's own settings page." } ] } } ] }
 ```
 
 | `kind` | Takes |
@@ -68,14 +66,14 @@ Where the section is narrow, and always on a phone, each field takes the whole r
 A `select` with its own `options` is a list by default. For a few short options, `"look": "buttons"` shows them all in a row:
 
 ```json
-{ "key": "corner", "type": "select", "label": "Corners", "description": "", "options": { "square": "Square", "round": "Round" }, "layout": { "look": "buttons" } }
+"contributes": { "settings": [ { "key": "corner", "type": "select", "label": "Corners", "description": "", "options": { "square": "Square", "round": "Round" }, "layout": { "look": "buttons" } } ] }
 ```
 
 When seeing the choice helps, `"look": "pictures"` gives each option a picture. Name one for every option, a `.png`, `.jpg`, `.webp` or `.svg` file in your package:
 
 ```json
-{ "key": "place", "type": "select", "label": "Place", "description": "", "options": { "top": "Top", "bottom": "Bottom" },
-  "layout": { "look": "pictures", "pictures": { "top": "images/top.svg", "bottom": "images/bottom.svg" } } }
+"contributes": { "settings": [ { "key": "place", "type": "select", "label": "Place", "description": "", "options": { "top": "Top", "bottom": "Bottom" },
+    "layout": { "look": "pictures", "pictures": { "top": "images/top.svg", "bottom": "images/bottom.svg" } } } ] }
 ```
 
 ## Show a number as a slider
@@ -84,10 +82,10 @@ When seeing the choice helps, `"look": "pictures"` gives each option a picture. 
 
 ## Give a longer help
 
-A `description` is one line under the field. For more, `help` puts a question mark beside the label that opens up to 600 characters of plain text. A `\n` starts a new line.
+A `description` is one line under the field. For more, `help` puts a question mark beside the label that opens up to 600 characters of plain text. A line break in it is kept.
 
 ```json
-"layout": { "help": "Keep it short.\nA phone shows about forty letters on one line." }
+"contributes": { "settings": [ { "key": "words", "type": "text", "label": "Words", "description": "", "layout": { "help": "Keep it short. A phone shows about forty letters on one line." } } ] }
 ```
 
 ## Put a button beside a field
@@ -95,20 +93,15 @@ A `description` is one line under the field. For more, `help` puts a question ma
 A button lets people try something before they save, such as a key:
 
 ```json
-{ "key": "api_key", "type": "secret", "label": "Key", "description": "", "layout": { "button": { "label": "Test it" } } }
+"contributes": { "settings": [ { "key": "api_key", "type": "secret", "label": "Key", "description": "", "layout": { "button": { "label": "Test it" } } } ] }
 ```
 
-Your plugin's main class answers it by implementing `Teme\Contracts\Admin\AnswersFieldButtons`:
+Your plugin's main class answers it by implementing `Teme\Contracts\Admin\AnswersFieldButtons`. Its one method, `fieldButton(string $form, string $field, array $values, PageRequest $request)`, returns a `FieldAnswer`:
 
 ```php
-public function fieldButton(string $form, string $field, array $values, PageRequest $request): FieldAnswer
-{
-    $key = $values['api_key'] ?? $this->secrets->secret('plugin.your-code', 'api_key');
+$key = $values['api_key'] ?? $this->secrets->secret('plugin.your-code', 'api_key');
 
-    return $this->service->accepts($key)
-        ? FieldAnswer::good('Connected.')
-        : FieldAnswer::bad('The service refused that key.');
-}
+return $this->service->accepts($key) ? FieldAnswer::good('Connected.') : FieldAnswer::bad('The service refused that key.');
 ```
 
 - `$form` is `settings`, or the record's id. `$field` is the field's key; inside a repeater, `partners.name`.
@@ -124,24 +117,15 @@ When none of Teme's controls fits, such as a map or a row of stars, draw that on
 Declare a [page](pages.md) whose `place` is `form-field`, and name it in the field's `control`:
 
 ```json
-"pages": [ { "id": "stars", "label": "Stars", "icon": "star", "place": "form-field", "entry": "dist/stars.js" } ],
-"settings": [ { "key": "stars", "type": "number", "label": "Stars", "description": "", "min": 0, "max": 5, "layout": { "control": "stars" } } ]
+"contributes": { "pages": [ { "id": "stars", "label": "Stars", "icon": "star", "place": "form-field", "entry": "dist/stars.js" } ],
+    "settings": [ { "key": "stars", "type": "number", "label": "Stars", "description": "", "min": 0, "max": 5, "layout": { "control": "stars" } } ] }
 ```
 
 The page's component is given `id`, `describedBy`, `value` and `onChange`:
 
 ```jsx
-export default function Stars({ id, describedBy, value, onChange }) {
-    return (
-        <div id={id} role="group" aria-describedby={describedBy}>
-            {[1, 2, 3, 4, 5].map((star) => (
-                <button key={star} type="button" aria-label={String(star)} aria-pressed={value >= star} onClick={() => onChange(star)}>
-                    ★
-                </button>
-            ))}
-        </div>
-    );
-}
+const Star = ({ star, value, onChange }) => <button type="button" aria-label={String(star)} aria-pressed={value >= star} onClick={() => onChange(star)}>★</button>;
+export default ({ id, describedBy, ...held }) => <div id={id} role="group" aria-describedby={describedBy}>{[1, 2, 3, 4, 5].map((star) => <Star key={star} star={star} {...held} />)}</div>;
 ```
 
 `onChange(null)` clears the value. If your script fails, the form says so in that one place and keeps what was saved. A secret, a code field, a `switches` setting and a repeater can't have a control of your own.
@@ -151,8 +135,8 @@ export default function Stars({ id, describedBy, value, onChange }) {
 A section of the settings page, or of a record's form, can show how the result looks while people change it. Declare a page whose `place` is `form-preview`, and name it in the section's `preview`:
 
 ```json
-"pages": [ { "id": "sample", "label": "How it looks", "icon": "eye", "place": "form-preview", "entry": "dist/sample.js" } ],
-"settingsSections": [ { "id": "look", "label": "Look", "preview": "sample" } ]
+"contributes": { "pages": [ { "id": "sample", "label": "How it looks", "icon": "eye", "place": "form-preview", "entry": "dist/sample.js" } ],
+    "settingsSections": [ { "id": "look", "label": "Look", "preview": "sample" } ] }
 ```
 
 Its component is given `values`, everything the form holds, again at each change, and never a secret. The page's `label` is its heading. It stands beside the fields where there is room, and under them otherwise.
@@ -163,21 +147,11 @@ A `form-field` or `form-preview` page needs the `admin.code` capability, as any 
 
 In a record's form, `"side": true` puts a section in a narrower column beside the others, for the few things people check often, such as when it shows. On a narrow window it comes after them. A form needs at least one section that isn't at the side, and a section at the side has no preview.
 
-```json
-"sections": [
-    { "id": "what", "label": "What it says", "fields": [ … ] },
-    { "id": "when", "label": "When it shows", "side": true, "fields": [ … ] }
-]
-```
+So a section such as `{"id": "when", "label": "When it shows", "side": true}`, with its `fields`, stands at the side.
 
 ## Switch a row on and off in its table
 
-A column of the kind `switch` puts an on/off switch in each row of a table in your [area](admin-area.md#the-blocks):
-
-```json
-"columns": [ { "id": "name", "label": "Name", "kind": "text" }, { "id": "live", "label": "On", "kind": "switch" } ],
-"rowActions": ["edit", "enable", "disable", "delete"]
-```
+A column of the kind `switch` puts an on/off switch in each row of a table in your [area](admin-area.md#the-blocks). Declare it as `{"id": "live", "label": "On", "kind": "switch"}`, and offer the two actions it runs, as in `"rowActions": ["edit", "enable", "disable", "delete"]`.
 
 Give its cell as `Cell::onOff($banner->live)`. Flipping it calls your area's `act()` with `enable` or `disable`, as the row's menu would, so the table must offer both; the menu then leaves them out. A row that names one of them in `unavailable` can't be flipped that way. A table has one switch at most, and never in its first column, which names the row.
 

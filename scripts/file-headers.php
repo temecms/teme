@@ -341,7 +341,7 @@ function release(string $version, ?string $extension): int
     fwrite(STDOUT, count($files)." PHP files stamped for release.\n");
 
     if ($extension === null) {
-        fwrite(STDOUT, "Teme {$version}, plugin kit {$kit}.\n");
+        fwrite(STDOUT, "Teme {$version}, developer kit {$kit}.\n");
     }
 
     if ($schemas !== []) {

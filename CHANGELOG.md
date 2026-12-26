@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versioning foll
 
 ## [4.2.0] — 2026-12-26
 
-A plugin's developer chooses how its forms look, and Teme still draws them. Plugin kit 1.37.0.
+A plugin's developer chooses how its forms look, and Teme still draws them. Developer kit 1.37.0: what plugins and themes are built on, called the plugin kit until now.
 
 ### Added
 

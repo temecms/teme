@@ -632,7 +632,7 @@
                             "layout": {
                                 "type": "object",
                                 "additionalProperties": false,
-                                "$comment": "@since next",
+                                "$comment": "@since 1.37.0",
                                 "description": "How the field looks on its form (docs/guides/developers/plugins/form-layout.md). The fields of an area's records, and of a repeater, take the same.",
                                 "properties": {
                                     "width": {
@@ -2541,7 +2541,7 @@
                             },
                             "preview": {
                                 "type": "string",
-                                "$comment": "@since next",
+                                "$comment": "@since 1.37.0",
                                 "description": "The id of the plugin's page, placed at form-preview, drawn beside the section from what is typed."
                             }
                         }
@@ -2685,12 +2685,12 @@
                                             "properties": {
                                                 "side": {
                                                     "type": "boolean",
-                                                    "$comment": "@since next",
+                                                    "$comment": "@since 1.37.0",
                                                     "description": "Whether the section stands in a narrower column beside the others, where there is room."
                                                 },
                                                 "preview": {
                                                     "type": "string",
-                                                    "$comment": "@since next",
+                                                    "$comment": "@since 1.37.0",
                                                     "description": "The id of the plugin's page, placed at form-preview, drawn beside the section from what is typed."
                                                 }
                                             }

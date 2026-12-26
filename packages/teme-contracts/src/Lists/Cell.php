@@ -52,7 +52,7 @@ final readonly class Cell
      * An on/off switch, drawn only in a plugin area's table, which runs the
      * row's enable or disable.
      *
-     * @since next
+     * @since 1.37.0
      */
     public const string SWITCH = 'switch';
 
@@ -150,7 +150,7 @@ final readonly class Cell
      * Whether the row is on, for an area table's column of kind `switch`. A
      * person who flips it runs the row's own enable or disable.
      *
-     * @since next
+     * @since 1.37.0
      */
     public static function onOff(bool $on): self
     {

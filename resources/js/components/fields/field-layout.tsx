@@ -3,7 +3,6 @@ import {
     cloneElement,
     createContext,
     useContext,
-    useId,
     useMemo,
     useState,
 } from 'react';
@@ -16,12 +15,14 @@ import type {
     PluginSpotEntry,
 } from '@/components/plugins/spot-props';
 import { Button } from '@/components/ui/button';
+import { OptionRow } from '@/components/ui/option-row';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
 import { xsrfToken } from '@/kit/use-plugin-page';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -316,144 +317,24 @@ type LookProps = {
 };
 
 /** A choice as a row of buttons or as pictures, or a number as a slider. */
-export function LookControl(props: LookProps) {
-    return props.layout.look === 'slider' ? (
-        <Slider {...props} />
-    ) : (
-        <Choice {...props} />
-    );
-}
-
-function Choice({
-    id,
+export function LookControl({
     layout,
-    label,
     options,
-    name,
-    value,
-    onChange,
-    disabled,
-    required,
-    'aria-describedby': describedBy,
-}: LookProps) {
-    const own = useId();
-    const pictures = layout.look === 'pictures';
-
-    return (
-        <div
-            id={id}
-            role="radiogroup"
-            aria-label={label}
-            aria-describedby={describedBy}
-            data-test={`look-${layout.look ?? ''}`}
-            className={
-                pictures
-                    ? 'flex flex-wrap gap-3'
-                    : 'bg-surface-3 flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-md p-0.5'
-            }
-        >
-            {options.map((option) => {
-                const input = (
-                    <input
-                        type="radio"
-                        name={name ?? own}
-                        value={option.value}
-                        {...(onChange === undefined
-                            ? { defaultChecked: option.value === value }
-                            : {
-                                  checked: option.value === value,
-                                  onChange: () => onChange(option.value),
-                              })}
-                        disabled={disabled}
-                        required={required}
-                        className={
-                            pictures
-                                ? 'accent-accent size-4 shrink-0'
-                                : 'sr-only'
-                        }
-                    />
-                );
-                const picture = layout.pictures[option.value];
-
-                return pictures ? (
-                    <label
-                        key={option.value}
-                        className="inset-ring-edge has-checked:bg-accent-soft has-checked:inset-ring-accent grid w-36 cursor-pointer content-between gap-2 rounded-md p-2 inset-ring has-disabled:cursor-not-allowed has-disabled:opacity-55"
-                    >
-                        {picture != null && (
-                            <img
-                                src={picture}
-                                alt=""
-                                className="aspect-video w-full rounded-sm object-contain"
-                            />
-                        )}
-                        <span className="text-small text-ink flex items-center gap-2">
-                            {input}
-                            {option.label}
-                        </span>
-                    </label>
-                ) : (
-                    <label
-                        key={option.value}
-                        className="text-small text-ink-2 hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-raised has-focus-visible:outline-ring relative inline-flex min-h-(--ctl-h-xs) cursor-pointer items-center rounded-sm px-3 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-55"
-                    >
-                        {input}
-                        {option.label}
-                    </label>
-                );
-            })}
-        </div>
-    );
-}
-
-function Slider({
-    id,
-    label,
     min,
     max,
     unit,
-    name,
-    value,
-    onChange,
-    disabled,
-    'aria-describedby': describedBy,
-    'aria-invalid': invalid,
+    required,
+    ...shared
 }: LookProps) {
-    const [kept, setKept] = useState(value);
-    // A slider always stands somewhere: with nothing chosen, at its least, and says so.
-    const chosen = onChange === undefined ? kept : value;
-    const now = chosen || String(min ?? 0);
-
-    return (
-        <div className="flex max-w-md items-center gap-3">
-            <input
-                id={id}
-                type="range"
-                name={name}
-                min={min ?? undefined}
-                max={max ?? undefined}
-                value={now}
-                onChange={(event) => {
-                    setKept(event.target.value);
-                    onChange?.(event.target.value);
-                }}
-                disabled={disabled}
-                aria-label={label}
-                aria-describedby={describedBy}
-                aria-invalid={invalid || undefined}
-                className="accent-accent h-(--ctl-h) min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
-            />
-            <output
-                htmlFor={id}
-                className="text-body text-ink-2 shrink-0 tabular-nums"
-            >
-                {chosen === '' && onChange !== undefined
-                    ? __('Not set')
-                    : unit != null
-                      ? `${now} ${unit}`
-                      : now}
-            </output>
-        </div>
+    return layout.look === 'slider' ? (
+        <Slider {...shared} min={min ?? 0} max={max ?? 100} unit={unit} />
+    ) : (
+        <OptionRow
+            {...shared}
+            options={options}
+            pictures={layout.look === 'pictures' ? layout.pictures : undefined}
+            required={required}
+        />
     );
 }
 

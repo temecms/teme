@@ -6,7 +6,7 @@
  * (docs/guides/developers/plugins/form-layout.md).
  *
  * @package Teme
- * @since   next
+ * @since   1.37.0
  * @license MIT
  */
 
@@ -19,7 +19,7 @@ namespace Teme\Contracts\Admin;
  * implements it. Core asks it only for a button its manifest declares, and only
  * after checking the person may change the form.
  *
- * @since next
+ * @since 1.37.0
  */
 interface AnswersFieldButtons
 {
@@ -31,7 +31,7 @@ interface AnswersFieldButtons
      * @param  string  $field  the field's key; inside a repeater, `repeater.field`
      * @param  array<string, mixed>  $values  what the form holds now, by key; inside a repeater, that item's. A secret is here only when a new one is typed.
      *
-     * @since next
+     * @since 1.37.0
      */
     public function fieldButton(string $form, string $field, array $values, PageRequest $request): FieldAnswer;
 }

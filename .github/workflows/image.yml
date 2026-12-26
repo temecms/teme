@@ -417,7 +417,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # The notes name both the product and plugin kit versions.
+      # The notes name both the product and developer kit versions.
       - name: Write the release notes
         run: |
           VERSION="${GITHUB_REF_NAME#v}"

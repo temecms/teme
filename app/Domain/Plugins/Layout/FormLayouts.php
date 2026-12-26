@@ -6,7 +6,7 @@
  * section's preview (docs/guides/developers/plugins/form-layout.md).
  *
  * @package Teme
- * @since   next
+ * @since   4.2.0
  * @license MIT
  */
 

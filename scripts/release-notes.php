@@ -69,7 +69,7 @@ if (version_compare($version, '2.0.0-dev', '>=')) {
         exit(2);
     }
 
-    echo "Teme {$version} · plugin kit {$kit}\n\n";
+    echo "Teme {$version} · developer kit {$kit}\n\n";
 }
 
 echo $notes, "\n\n<!-- teme-release ", $marks, " -->\n";

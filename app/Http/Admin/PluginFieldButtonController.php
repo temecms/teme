@@ -5,7 +5,7 @@
  * what is typed goes to the plugin, and its one sentence comes back as JSON.
  *
  * @package Teme
- * @since   next
+ * @since   4.2.0
  * @license MIT
  */
 

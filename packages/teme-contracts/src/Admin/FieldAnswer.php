@@ -5,7 +5,7 @@
  * one plain sentence, and whether it is good news.
  *
  * @package Teme
- * @since   next
+ * @since   1.37.0
  * @license MIT
  */
 
@@ -17,21 +17,21 @@ namespace Teme\Contracts\Admin;
  * One sentence shown under the field whose button was pressed, as plain text, at
  * most 300 characters. Never put a secret in it.
  *
- * @since next
+ * @since 1.37.0
  */
 final readonly class FieldAnswer
 {
     private function __construct(
-        /** @since next */
+        /** @since 1.37.0 */
         public bool $good,
-        /** @since next */
+        /** @since 1.37.0 */
         public string $text,
     ) {}
 
     /**
      * It worked, such as "Connected as Ada."
      *
-     * @since next
+     * @since 1.37.0
      */
     public static function good(string $text): self
     {
@@ -41,7 +41,7 @@ final readonly class FieldAnswer
     /**
      * It didn't, and why, such as "That key was refused."
      *
-     * @since next
+     * @since 1.37.0
      */
     public static function bad(string $text): self
     {

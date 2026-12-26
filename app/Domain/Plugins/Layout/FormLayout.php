@@ -8,7 +8,7 @@
  * stores, or how a value is checked.
  *
  * @package Teme
- * @since   next
+ * @since   4.2.0
  * @license MIT
  */
 
