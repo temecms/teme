@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import PluginsController from '@/actions/App/Http/Admin/PluginsController';
 import { useAsk } from '@/components/extensions/use-ask';
 import { useInstaller } from '@/components/extensions/installer';
-import { RequestsList } from '@/components/extensions/requests-list';
+import { InstallNotices } from '@/components/extensions/install-notices';
+import { useUndo } from '@/components/extensions/use-undo';
 import { BulkBar } from '@/components/list/bulk-bar';
 import { EmptyState } from '@/components/list/empty-state';
 import { ListPage } from '@/components/patterns/list-page';
@@ -48,9 +49,6 @@ import type { PluginEnablePost, PluginRowPage, PluginsPage } from '@/types';
 
 type PluginTab = 'all' | 'updates' | 'off' | 'attention';
 
-/** The plugin views, then Install requests for someone who may install. */
-type Tab = PluginTab | 'requests';
-
 const OFF = ['not_enabled', 'disabled', 'disabled_on_server'];
 
 /** A tab's label, looked up while the page draws, never where the module loads. */
@@ -67,15 +65,15 @@ function tabLabel(key: PluginTab): string {
     }
 }
 
-/** The tab the address names: ?tab=requests opens Install requests, as Themes links to it. */
-function firstTab(canInstall: boolean): Tab {
+/** The tab the address names: ?tab=updates opens Updates. */
+function firstTab(canInstall: boolean): PluginTab {
     if (!canInstall || typeof window === 'undefined') {
         return 'all';
     }
 
     const asked = new URLSearchParams(window.location.search).get('tab');
 
-    return asked === 'requests' || asked === 'updates' ? asked : 'all';
+    return asked === 'updates' ? asked : 'all';
 }
 
 /** How often the page reads itself again while the installer works, in milliseconds. */
@@ -97,7 +95,9 @@ export default function Plugins({
     importedBlocks = [],
     tryParts = null,
 }: PluginsPage) {
-    const [tab, setTab] = useState<Tab>(() => firstTab(extensions !== null));
+    const [tab, setTab] = useState<PluginTab>(() =>
+        firstTab(extensions !== null),
+    );
     const installer = useInstaller(
         extensions,
         'plugin',
@@ -108,6 +108,7 @@ export default function Plugins({
                 version: plugin.version,
             })),
     );
+    const undo = useUndo(extensions, 'plugin');
     const {
         ask,
         busy: sending,
@@ -156,7 +157,8 @@ export default function Plugins({
     // While the installer works or looks, the rows follow it.
     const busy =
         extensions !== null &&
-        (Object.keys(extensions.active).length > 0 ||
+        (extensions.open !== null ||
+            Object.keys(extensions.active).length > 0 ||
             (extensions.checked.asked && extensions.installerPresent));
 
     useEffect(() => {
@@ -369,6 +371,7 @@ export default function Plugins({
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
+                                {undo.item}
                                 {plugins.some((plugin) => plugin.enabled) && (
                                     <>
                                         <DropdownMenuSeparator />
@@ -424,14 +427,22 @@ export default function Plugins({
                     </Notice>
                 )}
 
+                {extensions !== null && (
+                    <InstallNotices
+                        data={extensions}
+                        kind="plugin"
+                        rows={plugins.map((plugin) => plugin.name)}
+                        onOpen={installer.openRequest}
+                    />
+                )}
+
                 {extensions?.checked.error && (
                     <p role="status" className="text-small text-ink-2">
                         {extensions.checked.error}
                     </p>
                 )}
 
-                {plugins.length === 0 &&
-                (extensions === null || extensions.requests.length === 0) ? (
+                {plugins.length === 0 ? (
                     <Panel data-test="plugins-empty">
                         <EmptyState
                             kind="nothing-yet"
@@ -454,7 +465,7 @@ export default function Plugins({
                         <Tabs
                             value={tab}
                             onValueChange={(value) => {
-                                setTab(value as Tab);
+                                setTab(value as PluginTab);
                                 setSelected([]);
                             }}
                         >
@@ -474,15 +485,6 @@ export default function Plugins({
                                         {tabLabel(key)}
                                     </TabsTrigger>
                                 ))}
-                                {extensions !== null && (
-                                    <TabsTrigger
-                                        value="requests"
-                                        count={extensions.requests.length}
-                                        data-test="plugins-tab-requests"
-                                    >
-                                        {__('Install requests')}
-                                    </TabsTrigger>
-                                )}
                             </TabsList>
 
                             {chosen.length > 0 ? (
@@ -732,14 +734,6 @@ export default function Plugins({
                                     </TabsContent>
                                 );
                             })}
-                            {extensions !== null && (
-                                <TabsContent value="requests">
-                                    <RequestsList
-                                        data={extensions}
-                                        onOpen={installer.openRequest}
-                                    />
-                                </TabsContent>
-                            )}
                         </Tabs>
                     </>
                 )}
@@ -769,6 +763,7 @@ export default function Plugins({
                     onClose={() => setReading(false)}
                 />
                 {installer.sheets}
+                {undo.dialog}
                 {password}
                 <UninstallDialog
                     plugin={uninstalling}

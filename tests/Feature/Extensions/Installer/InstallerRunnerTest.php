@@ -232,6 +232,23 @@ it('rolls back to the kept release checked against this core, and refuses with n
         ->and($this->folder->store->current())->toBe($first);
 })->group('composer');
 
+it('goes back to what the last change was made from, never to a change undone before it', function (): void {
+    $this->folder->install('fixtures/hello-extension', '1.0.0');
+    $this->folder->install('fixtures/hello-extension', '1.1.0');
+    $first = ($this->settle)(($this->ask)('rollback'));
+    expect($first->status)->toBe('done', (string) $first->error);
+    $from = $this->folder->store->current();
+
+    $change = ($this->settle)(($this->ask)('update', 'fixtures/hello-extension', '1.1.0'));
+    expect($change->status)->toBe('done', (string) $change->error)
+        ->and($change->from_release)->toBe($from);
+
+    $row = ($this->settle)(($this->ask)('rollback'));
+
+    expect($row->status)->toBe('done', (string) $row->error)
+        ->and($this->folder->store->current())->toBe($from);
+})->group('composer');
+
 describe('the installer’s Operations', function (): void {
     beforeEach(function (): void {
         $this->seed(RoleSeeder::class);

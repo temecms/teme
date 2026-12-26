@@ -113,13 +113,59 @@ it('lists the saved sources without their keys, saying only whether one is kept'
         ->and(json_encode($data))->not->toContain(DB::table('extension_sources')->whereNotNull('credential')->value('credential'));
 });
 
-it('allows a roll back only when an earlier release is kept', function (): void {
-    extFolder(['acme/hello' => ['type' => 'teme-plugin']]);
-    expect(app(ExtensionsScreen::class)->data()['canRollBack'])->toBeFalse();
+it('names the last change, from the release that runs and the one it was built from', function (): void {
+    $root = extFolder(['acme/hello' => ['type' => 'teme-plugin', 'version' => '1.1.0']], earlier: 1);
+    [$from, $now] = extReleases($root);
+    extRelease($root, $from, ['acme/hello' => '1.0.0']);
+    $screen = app(ExtensionsScreen::class);
 
-    extFolder(['acme/hello' => ['type' => 'teme-plugin']], earlier: 2);
-    expect(app(ExtensionsScreen::class)->data()['canRollBack'])->toBeTrue()
-        ->and(app(ExtensionsScreen::class)->earlierReleases())->toHaveCount(2);
+    // Nothing here says how the release that runs was made.
+    expect($screen->data()['lastChange'])->toBeNull();
+
+    $update = extRequestRow('done', ['action' => 'update', 'from_release' => $from, 'to_release' => $now]);
+    expect($screen->data()['lastChange'])->toMatchArray(['kind' => 'plugin', 'action' => 'update', 'package' => 'acme/hello', 'version' => '1.1.0', 'before' => '1.0.0']);
+
+    // Teme's own rebuild for a new version is nothing to go back from.
+    DB::table('extension_requests')->where('id', $update)->update(['action' => 'rebuild', 'package' => null]);
+    expect($screen->data()['lastChange'])->toBeNull();
+
+    // Nor is one whose earlier release is gone.
+    DB::table('extension_requests')->where('id', $update)->update(['action' => 'update', 'package' => 'acme/hello']);
+    File::deleteDirectory("{$root}/releases/{$from}");
+    expect($screen->data()['lastChange'])->toBeNull();
+});
+
+it('lists an install that failed until it is closed, asked for again or installed', function (): void {
+    $id = extRequestRow('failed', ['package' => 'acme/tips', 'error' => 'The download didn’t match.', 'requested_at' => now()->subMinutes(5)]);
+    $failures = fn (): array => app(ExtensionsScreen::class)->data()['failures'];
+
+    expect($failures())->toBe([['id' => $id, 'action' => 'install', 'kind' => 'plugin', 'label' => 'acme/tips', 'error' => 'The download didn’t match.', 'canTryAgain' => true]]);
+
+    $again = extRequestRow('requested', ['package' => 'acme/tips']);
+    expect($failures())->toBe([]);
+
+    DB::table('extension_requests')->where('id', $again)->delete();
+    DB::table('extension_requests')->where('id', $id)->update(['source_kind' => 'upload']);
+    expect($failures()[0]['canTryAgain'])->toBeFalse();
+
+    DB::table('extension_requests')->where('id', $id)->update(['dismissed_at' => now()]);
+    expect($failures())->toBe([]);
+
+    // One that is here has its own row to say it on.
+    DB::table('extension_requests')->where('id', $id)->update(['dismissed_at' => null]);
+    extFolder(['acme/tips' => ['type' => 'teme-plugin']]);
+    expect($failures())->toBe([]);
+});
+
+it('lists an undo that failed until another change is made', function (): void {
+    extRequestRow('failed', ['action' => 'rollback', 'package' => null, 'source_kind' => null, 'constraint' => null, 'requested_at' => now()->subMinutes(5)]);
+
+    expect(app(ExtensionsScreen::class)->data()['failures'])->toHaveCount(1)
+        ->and(app(ExtensionsScreen::class)->data()['failures'][0])->toMatchArray(['action' => 'rollback', 'label' => null, 'canTryAgain' => false]);
+
+    extRequestRow('done', ['action' => 'update']);
+
+    expect(app(ExtensionsScreen::class)->data()['failures'])->toBe([]);
 });
 
 it('tells each package’s origin by its folder, with the source it came from', function (): void {

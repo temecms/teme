@@ -28,6 +28,7 @@ use App\Domain\Extensions\Operations\Input\EndExtensionRequestInput;
 use App\Domain\Extensions\Operations\Input\RecordExtensionStepInput;
 use App\Domain\Extensions\Operations\RecordExtensionStep;
 use App\Domain\Extensions\Operations\RequestExtensionChange;
+use App\Domain\Extensions\Queries\LastExtensionChange;
 use App\Domain\Extensions\RequestStatus;
 use App\Domain\Extensions\RequestStep;
 use App\Domain\Extensions\RestoredExtensionQueue;
@@ -198,12 +199,19 @@ final class InstallerRunner
     }
 
     /**
-     * Swaps back to the newest kept release, older than the current one,
-     * that was checked against this core.
+     * The release the current one was built from, or, when that isn't kept,
+     * the newest one older than it: one that was checked against this core.
      */
     private function rollbackTarget(): ?string
     {
         $current = $this->store->current();
+
+        // Not simply the newest before it: that one may be a change undone since (issue 1811).
+        $from = $current === null ? null : app(LastExtensionChange::class)->builtFrom($current);
+
+        if ($from !== null && ReleaseStore::isId($from) && is_file($this->store->path($from).'/compat/'.$this->pins['hash'])) {
+            return $from;
+        }
 
         foreach (array_reverse($this->store->all()) as $id) {
             if ($current !== null && strcmp($id, $current) < 0 && is_file($this->store->path($id).'/compat/'.$this->pins['hash'])) {

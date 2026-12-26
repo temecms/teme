@@ -150,8 +150,27 @@ final class RequestExtensionChange extends BaseOperation implements RequiresElev
             ExtensionAction::Install => $this->installRefusal($input, $package),
             ExtensionAction::Update => $this->changeRefusal($input, $package) ?? $this->sourceRefusal($input, $package),
             ExtensionAction::Remove => $this->changeRefusal($input, $package) ?? $this->removeRefusal($input, $package),
-            default => $this->extensions->earlierReleases() === [] ? __('No earlier plugins and themes are kept to roll back to.') : null,
+            default => $this->rollbackRefusal(),
         };
+    }
+
+    /**
+     * Why nothing can be rolled back: no earlier release is kept, or going back takes out a plugin or
+     * theme that is in use, which is refused as removing it is.
+     */
+    private function rollbackRefusal(): ?string
+    {
+        if ($this->extensions->earlierReleases() === []) {
+            return __('No earlier plugins and themes are kept to roll back to.');
+        }
+
+        $last = $this->extensions->lastChange();
+
+        if ($last === null || $last['before'] !== null) {
+            return null;
+        }
+
+        return $this->removeRefusal(new RequestExtensionChangeInput(ExtensionAction::Remove, ExtensionKind::from($last['kind']), $last['package']), $last['package']);
     }
 
     private function installRefusal(RequestExtensionChangeInput $input, string $package): ?string

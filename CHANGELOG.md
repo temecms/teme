@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.0] — 2026-12-26
+
+Installs that fail say so where you look for them.
+
+### Added
+
+- **An install that failed stands at the top of Plugins or Themes,** with Try again and See why. So does one that is under way, that waits for your agreement, or that waits because the installer isn't running, with how to start it (#1751).
+- **Undo the last change…** under More, on Plugins or Themes, whichever the change was for. It names what it undoes before it asks. It was called Roll back, and didn't say (#1751).
+
+### Changed
+
+- **The Install requests tab is gone.** The sources you saved are now where you add one: Add plugin or Add theme, under Advanced (#1751).
+
+### Fixed
+
+- Undoing a change goes back to the plugins and themes it was made from. After an earlier roll back it could go to the copy that had been rolled back (#1811).
+
 ## [4.8.0] — 2026-12-26
 
 For plugin developers. Nothing changes on a live site.
