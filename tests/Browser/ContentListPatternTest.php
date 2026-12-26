@@ -512,16 +512,16 @@ it('reaches everything at 320 pixels with nothing clipped and no sideways page s
     $page->navigate('/admin/posts');
     cmWaitUntil($page, "document.querySelector('[aria-label=\"Select Post 30\"]') !== null");
 
-    // From the first card's tick box, Tab reaches the title, every action on its line, then its menu.
+    // From the first card's tick box, Tab reaches the title, its menu, every action in their row, then the arrow.
     $reached = [];
     $page->click('[aria-label="Select Post 30"]');
 
-    foreach (range(1, 5) as $step) {
+    foreach (range(1, 6) as $step) {
         $page->keys(':focus', 'Tab');
         $reached[] = $page->script("document.activeElement?.dataset.action ?? document.activeElement?.dataset.test ?? ''");
     }
 
-    expect($reached)->toBe(['row-title', 'edit', 'quick-edit', 'preview', 'row-menu']);
+    expect($reached)->toBe(['row-title', 'row-menu', 'edit', 'quick-edit', 'preview', 'card-details']);
 });
 
 it('passes axe on the cards, the filters sheet and a card\'s menu, every target 44 pixels or more on touch, in both schemes', function (string $scheme): void {
