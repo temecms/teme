@@ -26,6 +26,8 @@ type PartsPage = {
     code: string;
     page: string;
     block: (id: string) => ReactNode;
+    /** Where no plugin stands behind the page, as where parts are tried: called in place of asking one. */
+    onPress?: (button: AreaPartButton) => void;
 };
 
 /** A part's button: opens another page of the plugin, or asks the plugin, after a question where it has one. */
@@ -50,7 +52,14 @@ function PartButton({
         );
     }
 
-    const press = () =>
+    const press = () => {
+        if (page.onPress !== undefined) {
+            setAsking(false);
+            page.onPress(button);
+
+            return;
+        }
+
         router.post(
             PluginAreaController.press.url({
                 code: page.code,
@@ -63,6 +72,7 @@ function PartButton({
                 onFinish: () => setPressing(false),
             },
         );
+    };
 
     return (
         <>

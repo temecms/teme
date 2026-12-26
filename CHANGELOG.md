@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.8.0] — 2026-12-26
+
+For plugin developers. Nothing changes on a live site.
+
+### Added
+
+- **Try the parts,** on a development site under Plugins › More: put a page together from the ready-made parts, see it as Teme draws it on a phone and a computer, and copy the PHP for it (#1789).
+
 ## [4.7.0] — 2026-12-26
 
 Take your site with you.

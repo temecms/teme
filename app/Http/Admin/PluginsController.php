@@ -60,6 +60,7 @@ use App\Domain\Plugins\Queries\PluginsScreen;
 use App\Domain\Plugins\Queries\UninstallPreview;
 use App\Domain\Plugins\Seo\PluginItemValues;
 use App\Domain\Plugins\SettingHosts;
+use App\Http\Admin\Dev\TryPartsController;
 use App\Http\Admin\Requests\EnablePluginRequest;
 use App\Http\Controllers\Controller;
 use Database\Seeders\RoleSeeder;
@@ -106,6 +107,8 @@ final class PluginsController extends Controller
                 'budgetMicrounits' => UsageLimits::budgetMicrounits(),
                 'hourlyLimit' => UsageLimits::hourly(),
             ],
+            // On a development site alone (issue 1789).
+            'tryParts' => TryPartsController::offered() ? route('try-parts', [], false) : null,
             // Installing from the admin (I-211), for whoever may.
             'extensions' => $user->can(ExtensionsAccess::INSTALL) ? $extensions->data() : null,
             // Imported blocks a running plugin can take over, and how converting them goes (issue 970).
