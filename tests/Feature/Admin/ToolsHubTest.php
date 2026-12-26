@@ -39,6 +39,12 @@ it('lists the tools an administrator may open, and leads the menu\'s Tools entry
             'description' => 'Requests people made to AI, what they cost, and the month’s budget.',
             'href' => '/admin/tools/ai-activity',
         ], [
+            'key' => 'export',
+            'label' => 'Export',
+            'icon' => 'download',
+            'description' => 'Take a copy of your posts, pictures and people with you.',
+            'href' => '/admin/tools/export',
+        ], [
             'key' => 'import',
             'label' => 'Import',
             'icon' => 'upload',

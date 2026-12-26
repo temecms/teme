@@ -55,6 +55,7 @@ Schedule::command('teme:gates:compile')->everyMinute()->withoutOverlapping();
 Schedule::command('teme:inbox:prune')->daily();
 Schedule::command('teme:privacy:prune')->daily();
 Schedule::command('teme:jobs:prune')->daily();
+Schedule::command('teme:site-copies:prune')->daily();
 Schedule::command('teme:plugin-downloads:prune')->daily();
 // Spaces a model change retired a week ago go (issue 948).
 Schedule::job(new DropRetiredSpaces)->daily()->onOneServer();

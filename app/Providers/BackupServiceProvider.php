@@ -19,6 +19,7 @@ use App\Domain\Backups\BackupSettings;
 use App\Domain\Backups\RandomRecoveryKeys;
 use App\Domain\Backups\RecoveryKeySource;
 use App\Domain\Backups\Tracking\BackupJobKind;
+use App\Domain\Export\SiteCopies\SiteCopyJobKind;
 use App\Domain\Jobs\JobKinds;
 use App\Domain\Status\Checks\BackupsSafe;
 use App\Domain\Status\StatusChecks;
@@ -46,6 +47,6 @@ final class BackupServiceProvider extends ServiceProvider
         // Later (I-364): Tools › Backups' own registrations, if it needs any.
 
         // The backup as a kind of tracked job (I-104).
-        $this->app->tag([BackupJobKind::class], JobKinds::TAG);
+        $this->app->tag([BackupJobKind::class, SiteCopyJobKind::class], JobKinds::TAG);
     }
 }

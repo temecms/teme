@@ -85,7 +85,7 @@ To open secrets in a restored site that were encrypted under a key you hold in a
 
 ## To export
 
-An export writes the site's content, people and media as plain files, so you can read them without Teme.
+An export writes the site's content, people and media as plain files, so you can read them without Teme. An administrator can also make one from the admin, under **Tools › Export**; it is kept for seven days in Teme's private storage and downloaded as one ZIP.
 
 ```sh
 docker compose exec web php artisan teme:export

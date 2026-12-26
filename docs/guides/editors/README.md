@@ -34,6 +34,7 @@ Your role decides what the admin lets you do. Find your role across the top.
 | Change settings | No | No | No | Yes |
 | Manage people | No | No | No | Yes |
 | Manage backups | No | No | No | Yes |
+| Take a copy of the site | No | No | No | Yes |
 | Add and switch on plugins and themes | No | No | No | Yes |
 
 A contributor writes a draft and sends it for review. Someone with more access publishes it.

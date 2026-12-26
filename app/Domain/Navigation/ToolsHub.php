@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Navigation;
 
+use App\Domain\Export\SiteCopies\SiteCopies;
 use App\Models\User;
 
 final readonly class ToolsHub implements NavHub
@@ -103,6 +104,14 @@ final readonly class ToolsHub implements NavHub
                 'description' => __('Requests people made to AI, what they cost, and the month’s budget.'),
                 'route' => 'tools.ai-activity.index',
                 'ability' => 'ai-activity.view',
+            ],
+            [
+                'key' => 'export',
+                'label' => __('Export'),
+                'icon' => 'download',
+                'description' => __('Take a copy of your posts, pictures and people with you.'),
+                'route' => 'tools.export.index',
+                'ability' => SiteCopies::ABILITY,
             ],
             [
                 'key' => 'import',

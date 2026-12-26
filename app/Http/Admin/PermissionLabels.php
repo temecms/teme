@@ -61,6 +61,7 @@ final class PermissionLabels
         'ai.use' => 'Use AI',
         'ai-activity.view' => 'View AI activity',
         'backups.manage' => 'Manage backups',
+        'site.export' => 'Take a copy of the site',
         'types.manage' => 'Manage content types',
         'updates.manage' => 'Manage updates',
         'plugins.manage' => 'Manage plugins',

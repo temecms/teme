@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.7.0] — 2026-12-26
+
+Take your site with you.
+
+### Added
+
+- **Export, in Tools:** an administrator can take a copy of the whole site, or of only the writing, without a command on the server. Teme says about how big each is, asks for the password, and makes the copy in the background. The download comes to the inbox as one ZIP and is removed from the server after seven days (#1372).
+- **A right of its own, Take a copy of the site,** which administrators have. Give it to another role with care: a copy holds every draft and everybody's email address. Each download is in the security log (#1372).
+
 ## [4.6.0] — 2026-12-26
 
 Adding plugins and themes.

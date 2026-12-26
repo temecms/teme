@@ -58,6 +58,7 @@ enum SecurityEventType: string
     case SiteCodeMovedToCards = 'site_code.moved_to_cards';
     case SiteCodeRemovedOff = 'site_code.removed_off';
     case ExportMade = 'export.made';
+    case ExportDownloaded = 'export.downloaded';
     case PageCacheCleared = 'page_cache.cleared';
     case BackupsSetUp = 'backup.set_up';
     case BackupDestinationAdded = 'backup.destination_added';
