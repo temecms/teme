@@ -14,6 +14,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Teme\Contracts\Content\HtmlToDocument;
+use Teme\Contracts\Http\OutboundDelete;
 use Teme\Contracts\Http\OutboundDownloads;
 use Teme\Contracts\Http\OutboundHttp;
 use Teme\Contracts\Http\OutboundTogether;
@@ -105,8 +106,8 @@ it('hands a plugin nothing that writes, registers or changes a setting', functio
         }
 
         // The only extras are statics that write nothing: the reader's cache key's name, the door's curl options
-        // (one object, given as both outbound contracts since issue 1316).
-        $statics = [SettingsReader::class => ['cacheKey'], OutboundHttp::class => ['transport'], OutboundDownloads::class => ['transport'], OutboundTogether::class => ['transport']];
+        // (one object, given as every outbound contract since issue 1316).
+        $statics = [SettingsReader::class => ['cacheKey'], OutboundHttp::class => ['transport'], OutboundDownloads::class => ['transport'], OutboundTogether::class => ['transport'], OutboundDelete::class => ['transport']];
 
         expect(array_values(array_diff($public, $promised)))->toBe($statics[$contract] ?? []);
     }
