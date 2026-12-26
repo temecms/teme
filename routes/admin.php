@@ -373,6 +373,8 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
                 Route::post('records/{record}/act', [PluginAreaController::class, 'act'])->name('act');
                 Route::get('records/{record}/{id}', [PluginAreaController::class, 'edit'])->name('edit');
                 Route::post('records/{record}/{id?}', [PluginAreaController::class, 'save'])->name('save');
+                // A button on a page the plugin draws from parts (issue 1787).
+                Route::post('{page}/press', [PluginAreaController::class, 'press'])->where('page', '[a-z][a-z0-9-]{1,39}')->middleware('throttle:60,1')->name('press');
                 // Before {page?}: the plugin's own icon for the area header.
                 Route::get('_icon', [PluginAreaController::class, 'icon'])->name('icon');
                 // Before {page?}: a plugin's shortcuts and settings, tabs of its one page (#707, #1758).

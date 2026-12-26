@@ -106,7 +106,7 @@ final class FormLayout
     }
 
     /**
-     * The pictures the plugin's forms show, by their paths in its package.
+     * The pictures the plugin's forms and pages show, by their paths in its package.
      *
      * @param  array<array-key, mixed>  $contributes
      *
@@ -125,6 +125,11 @@ final class FormLayout
                     $pictures[] = $thing['image'];
                 }
             }
+        }
+
+        // And those the pages it draws from parts may show.
+        foreach (self::list(is_array($contributes['area'] ?? null) ? ($contributes['area']['pages'] ?? null) : null) as $page) {
+            array_push($pictures, ...array_filter(is_array($page['pictures'] ?? null) ? $page['pictures'] : [], is_string(...)));
         }
 
         return array_values(array_unique($pictures));

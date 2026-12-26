@@ -194,6 +194,52 @@ export type AreaTableAsk = {
     direction?: 'asc' | 'desc';
 };
 
+/** A button of a part: `href` for one that opens a page, else the action it asks of the plugin. */
+export type AreaPartButton = {
+    label: string;
+    href: string | null;
+    action: string | null;
+    value: string;
+    /** What it asks first; empty for one that acts at once. */
+    question: string;
+    explanation: string;
+};
+
+type HeldParts = { title: string; parts: AreaPart[] }[];
+
+/** One ready-made part of a plugin's page, as the server checked it (issue 1785). */
+export type AreaPart =
+    | { kind: 'heading' | 'small' | 'copy'; title: string; text: string }
+    | {
+          kind: 'text' | 'nothing-yet';
+          title: string;
+          text: string;
+          button: AreaPartButton | null;
+      }
+    | {
+          kind: 'bars';
+          title: string;
+          bars: {
+              label: string;
+              value: number;
+              outOf: number;
+              shown: string;
+          }[];
+      }
+    | {
+          kind: 'values';
+          title: string;
+          values: { name: string; value: string; href: string | null }[];
+      }
+    | { kind: 'picture'; src: string; alt: string }
+    | { kind: 'block'; id: string }
+    | {
+          kind: 'side-by-side' | 'fold';
+          label: string;
+          inside: HeldParts;
+      }
+    | { kind: 'tabs'; label: string; inside: HeldParts };
+
 export type PluginAreaPageProps = {
     plugin: AreaPluginRef;
     area: {
@@ -214,6 +260,8 @@ export type PluginAreaPageProps = {
     }[];
     current: { id: string; label: string };
     blocks: AreaBlock[];
+    /** What the page shows, for one the plugin draws from parts, and the line shown when it couldn't say (issue 1787). */
+    parts?: { list: AreaPart[]; failed: string | null };
     asks: Record<string, AreaTableAsk>;
     /** Statistics period when the page has figures or charts. */
     period?: AreaPeriodProps | null;

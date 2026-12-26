@@ -62,18 +62,24 @@ Teme can't find new versions of a plugin you uploaded as a ZIP, or one that is p
 
 ## To open a plugin
 
-On **Plugins**, choose **Open** on its row. Everything the plugin has is on that one page, as tabs: its own screens, then its **Settings**. A plugin with no **Open** button works in the background and has nothing to open.
+On **Plugins**, choose **Open** on its row. Everything the plugin has is there, as tabs: its own screens, then its **Settings**. When the plugin has a line of its own in your menu, they are listed under that line instead. A plugin with no **Open** button works in the background and has nothing to open.
 
 If you don't manage plugins, **Plugins** in your menu lists the ones you may use.
 
 ## To keep a plugin in your menu
 
-On the plugin's page, choose **Pin to menu**, then where:
+On the plugin's page, choose **Add to menu**. It goes in the part of the menu it fits, such as **Structure**, and its pages are listed under its line.
 
-- **At the top of the menu** gives it a line of its own under **Pinned**, for a plugin you use every day.
-- **Under Plugins** gives it a smaller line there.
+To move it, go to **Plugins**, open the menu with three dots (⋯) on its row, and choose a place under **In your menu**:
 
-Choose the other place to move it, or **Take out of the menu**. Only your own menu changes, and each place holds ten.
+- **At the top** puts it under **Pinned**, for a plugin you use every day.
+- **In** the part it fits, such as **In Structure, where it fits**.
+- **Under Plugins** gives it a smaller line there. Its pages are then tabs on its own page.
+- **Nowhere** takes it out of your menu.
+
+Only your own menu changes, and each place holds ten.
+
+If you manage plugins, the same menu can show a plugin to everyone who may use it. Some plugins ask for this when you turn them on: untick **Show it in everyone’s menu** if you don't want it. Each person can still move it or take it out of their own menu.
 
 ## To see what a plugin may do
 

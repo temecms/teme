@@ -16,6 +16,7 @@ namespace App\Http\Admin;
 
 use App\Domain\Extensions\PackagePictures;
 use App\Domain\Plugins\Area\AreaContexts;
+use App\Domain\Plugins\Area\AreaParts;
 use App\Domain\Plugins\Area\AreaPeriods;
 use App\Domain\Plugins\Area\AreaPlugin;
 use App\Domain\Plugins\Area\AreaReads;
@@ -27,8 +28,10 @@ use App\Domain\Plugins\FoundPlugin;
 use App\Domain\Plugins\Lists\PluginActions;
 use App\Domain\Plugins\Operations\ActOnPluginRecords;
 use App\Domain\Plugins\Operations\Input\ActOnPluginRecordsInput;
+use App\Domain\Plugins\Operations\Input\PressPartButtonInput;
 use App\Domain\Plugins\Operations\Input\RunPluginActionInput;
 use App\Domain\Plugins\Operations\Input\SavePluginRecordInput;
+use App\Domain\Plugins\Operations\PressPartButton;
 use App\Domain\Plugins\Operations\RunPluginAction;
 use App\Domain\Plugins\Operations\SavePluginRecord;
 use App\Domain\Plugins\Pages\PluginHomes;
@@ -50,6 +53,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Teme\Contracts\Admin\AreaPeriod;
+use Teme\Contracts\Admin\FieldAnswer;
 use Teme\Contracts\Admin\HasAreaCounts;
 use Teme\Contracts\Settings\SettingsReader;
 
@@ -77,6 +81,15 @@ final class PluginAreaController extends Controller
         abort_if($frame === null, 404);
 
         $personId = (string) $user->getAuthIdentifier();
+        // A page the plugin draws from parts holds only the blocks it placed; one block asking again needs no parts.
+        $parts = ($plugin->area->page($frame['current']['id'])['drawn'] ?? false) && ! $request->hasHeader('X-Inertia-Partial-Data')
+            ? app(AreaParts::class)->for($plugin, $frame['current']['id'], $user, AreaContexts::for($code, $personId))
+            : null;
+
+        if ($parts !== null) {
+            $frame['blocks'] = array_values(array_filter($frame['blocks'], fn (array $block): bool => in_array($block['id'], $parts['blocks'], true)));
+        }
+
         $periodId = $request->query('period');
         $periodId = is_string($periodId) ? $periodId : null;
         [$from, $to] = $this->customRange($request, $periodId);
@@ -103,6 +116,7 @@ final class PluginAreaController extends Controller
             ...$frame,
             // Every tab of the plugin's page: the area's, then its own pages, shortcuts and settings.
             'tabs' => $homes->frame($code, $user, $frame['current']['id'])['tabs'] ?? $frame['tabs'],
+            ...($parts === null ? [] : ['parts' => ['list' => $parts['parts'], 'failed' => $parts['failed']]]),
             'asks' => $asks,
             'period' => $period,
             'counts' => $hasCounts
@@ -177,6 +191,27 @@ final class PluginAreaController extends Controller
         abort_if($home === null || $frame === null, 404);
 
         return Inertia::render('plugins/shortcuts', [...$frame, 'shortcuts' => $home['shortcuts']]);
+    }
+
+    /**
+     * A button on a page the plugin draws from parts; the page then asks for its parts again (issue 1787).
+     *
+     * @since next
+     */
+    public function press(Request $request, string $code, string $page, PressPartButton $press): RedirectResponse
+    {
+        try {
+            /** @var FieldAnswer $answer */
+            $answer = $press->execute(new PressPartButtonInput($code, $page, $request->string('action')->toString(), $request->string('value')->toString(), (string) $request->user()?->getAuthIdentifier()));
+        } catch (ValidationException $refused) {
+            $answer = FieldAnswer::bad((string) collect($refused->errors())->flatten()->first());
+        }
+
+        if ($answer->text !== '') {
+            Inertia::flash('toast', ['type' => $answer->good ? 'success' : 'error', 'message' => $answer->text]);
+        }
+
+        return to_route('plugins.area.show', ['code' => $code, 'page' => $page]);
     }
 
     public function create(Request $request, string $code, string $record, PluginAreaScreen $screen, PluginRecordForm $form): Response

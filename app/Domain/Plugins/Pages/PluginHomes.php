@@ -4,8 +4,8 @@
  * A plugin's one page (issue 1758): everything a plugin opens for a person,
  * as tabs behind one address, /admin/plugin/{code}. Its area's pages come
  * first, then the admin pages it draws itself, its shortcuts and, last, its
- * settings. Reached from Plugins, from a person's own pin and from the
- * command palette; a plugin puts nothing in the menu, Tools or Settings.
+ * settings. Reached from Plugins, from its place in the menu when it has one
+ * (issue 1794) and from the command palette; never from Tools or Settings.
  *
  * @package Teme
  * @since   4.0.0

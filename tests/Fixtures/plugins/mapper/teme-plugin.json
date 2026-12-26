@@ -1,0 +1,69 @@
+{
+    "manifest": 1,
+    "name": "tests/mapper",
+    "code": "mapper",
+    "label": "Mapper",
+    "description": "A plugin the tests enable, whose pages are drawn from Teme's ready-made parts.",
+    "version": "1.0.0",
+    "requires": {
+        "teme": "^0.5"
+    },
+    "plugin": "Tests\\Fixtures\\Plugins\\Mapper\\Mapper",
+    "contributes": {
+        "menuForEveryone": true,
+        "permissions": [
+            {
+                "id": "use",
+                "label": "Use the map",
+                "roles": ["editor"]
+            }
+        ],
+        "area": {
+            "label": "Mapper",
+            "description": "Finds broken links, and shows what depends on a page.",
+            "permission": "use",
+            "menu": "site",
+            "icon": "link",
+            "pages": [
+                {
+                    "id": "map",
+                    "label": "Map",
+                    "parts": "plugin",
+                    "pictures": ["images/map.svg"],
+                    "blocks": [
+                        {
+                            "type": "figures",
+                            "id": "totals",
+                            "items": [
+                                { "id": "articles", "label": "Articles", "format": "number" },
+                                { "id": "broken", "label": "Broken links", "format": "number" }
+                            ]
+                        },
+                        {
+                            "type": "table",
+                            "id": "broken",
+                            "record": "link",
+                            "add": false,
+                            "columns": [{ "id": "from", "label": "In", "kind": "text" }]
+                        }
+                    ]
+                },
+                {
+                    "id": "explore",
+                    "label": "Explore",
+                    "parts": "plugin"
+                }
+            ],
+            "records": [
+                {
+                    "id": "link",
+                    "label": "Broken link",
+                    "plural": "Broken links",
+                    "readOnly": true,
+                    "titleField": "from",
+                    "sections": [{ "id": "one", "label": "Link", "fields": [{ "key": "from", "type": "text", "label": "In" }] }]
+                }
+            ]
+        }
+    }
+}

@@ -2636,7 +2636,7 @@
                                 "grid"
                             ],
                             "$comment": "@since 1.5.0",
-                            "description": "The icon beside the plugin's name when a person pins it to their menu."
+                            "description": "The icon beside the plugin's name in the menu."
                         },
                         "purges": {
                             "type": "array",
@@ -2664,10 +2664,24 @@
                                         "maxLength": 40,
                                         "$comment": "@since 1.28.0",
                                         "description": "The heading the page is listed under, when the area's navigation is sidebar."
+                                    },
+                                    "parts": {
+                                        "const": "plugin",
+                                        "$comment": "@since next",
+                                        "description": "The plugin says itself what the page shows, from ready-made parts, by answering DrawsPageParts (docs/guides/developers/plugins/page-parts.md)."
+                                    },
+                                    "pictures": {
+                                        "type": "array",
+                                        "maxItems": 10,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "$comment": "@since next",
+                                        "description": "The pictures in the plugin's package that a page with parts may show, each a .png, .jpg, .webp or .svg."
                                     }
                                 }
                             },
-                            "description": "The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar."
+                            "description": "The area's pages, each its id, label and blocks: at most 8, or 16 with a sidebar. A page with parts may leave its blocks out."
                         },
                         "records": {
                             "type": "array",
