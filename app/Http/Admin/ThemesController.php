@@ -72,7 +72,7 @@ final class ThemesController extends Controller
     /**
      * Add a theme: the directory, a ZIP or an address on GitHub, for whoever may install.
      *
-     * @since next
+     * @since 4.6.0
      */
     public function add(ThemeRegistry $themes, ExtensionsScreen $extensions): Response
     {
