@@ -87,3 +87,22 @@ it('queues each part of a rebuild once when a part runs again before the next on
         ->and(Cache::get(RecomputeAddresses::PROGRESS)['done'])->toBe(Cache::get(RecomputeAddresses::PROGRESS)['total'])
         ->and(DB::table('jobs')->count())->toBe(0);
 });
+
+it('waits for another rebuild as long as it takes, never giving up after a worker’s tries (issue 1467)', function (): void {
+    $drill = UpdateDrill::onTheQueue();
+    $rebuild = new RecomputeAddresses(JobActor::person($this->tree->admin->id));
+    $other = Cache::lock(RecomputeAddresses::LOCK, 300);
+    expect($other->get())->toBeTrue();
+    dispatch($rebuild);
+
+    foreach (range(1, 5) as $try) {
+        $drill->work(1);
+        $this->travel(11)->seconds();
+    }
+
+    expect(DB::table('failed_jobs')->count())->toBe(0);
+    $other->forceRelease();
+    $drill->work();
+
+    expect(overlapAddresses('moved-')['at'])->toBe(1600);
+});

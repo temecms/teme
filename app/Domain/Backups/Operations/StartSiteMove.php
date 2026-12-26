@@ -54,8 +54,10 @@ final class StartSiteMove extends BaseOperation
     {
         try {
             BringSiteJob::dispatch($result);
-        } catch (Throwable) {
-            $this->moves->finish($result, false, __('Teme couldn’t start the move. Try again.'), null);
+        } catch (Throwable $error) {
+            report($error);
+            // A site an earlier try left half restored still is (issue 1572).
+            $this->moves->finish($result, false, __('Teme couldn’t start the move. Try again.'), $this->moves->read($result)['unfinished'] ?? null);
         }
     }
 }

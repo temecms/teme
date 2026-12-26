@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.6] — 2026-12-26
+
+Bug fixes: backups, moving a site, and addresses.
+
+### Fixed
+
+- **Restoring:** the last check asks only for a page readers can open, so a newest item from a plugin that isn't back yet no longer leaves the site closed (#1456). Media that is already there no longer counts as missing when Teme works out the room it needs (#1484).
+- **Moving a site:** a move that stopped half-way keeps the site closed until it is finished, however long that takes (#1482, #1572), and the browser that started it can try again for as long as that lasts (#1483). A restore from the terminal that finishes it opens the site. The log says why a move stopped (#1571). Looking through a distant place with many backups no longer times out (#1485).
+- **Backup places:** two people removing the last two at the same moment leave one (#1573). A test restore that was killed no longer leaves the database's copy on the disk (#1576).
+- **Addresses:** a private item, or one in another language, no longer counts as a clash (#1466). A second change of the addresses made while the first is still being carried out is carried out too (#1467).
+- **Redirects:** the nginx export leaves out redirects that wait for a page or an old address, and marks rules that could cover live pages (#1468).
+
 ## [4.9.5] — 2026-12-26
 
 Bug fixes: bringing a site in from WordPress or another system.

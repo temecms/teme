@@ -101,12 +101,12 @@ it('compresses text with gzip, and leaves Brotli and zstd to a CDN (I-419)', fun
     }
 });
 
-it('gives Tools > Backups\' slow requests 15 minutes, and no other request more than the image\'s limit', function (): void {
+it('gives Tools > Backups\' slow requests and setting up from a backup 15 minutes, and no other request more than the image\'s limit (issue 1485)', function (): void {
     $locations = ImageFiles::locations('docker/nginx/server-opts.d/teme-backups.conf');
     $body = $locations[0]['body'];
 
-    expect($locations)->toHaveCount(1)
-        ->and($locations[0]['match'])->toBe('^~ /admin/tools/backups/')
+    expect(array_column($locations, 'match'))->toBe(['^~ /admin/tools/backups/', '^~ /admin/setup/bring'])
+        ->and($locations[1]['body'])->toBe($body)
         ->and($body)->toContain('fastcgi_read_timeout 900s;')
         // The image's own buffers, which its PHP location reads from NGINX_FASTCGI_BUFFERS and NGINX_FASTCGI_BUFFER_SIZE.
         ->and($body)->toContain('fastcgi_buffers 8 8k;', 'fastcgi_buffer_size 8k;')

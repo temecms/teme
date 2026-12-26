@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Foundation\MaintenanceModeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\Backups\NewServer;
@@ -124,4 +125,20 @@ it('says why, and keeps no key, when the recovery key doesn’t open the backup'
         ->and($moves->read($id)['message'])->not->toBe('')
         ->and(Storage::disk('local')->exists("moves/{$id}.secrets"))->toBeFalse()
         ->and(User::query()->count())->toBe(0);
+});
+
+it('writes in the log why a move stopped (issue 1571)', function (): void {
+    ['id' => $id] = bsjMoveReady($this, copy: true);
+    Exceptions::fake();
+    // A place without its folder's path is an error nothing in the move expects.
+    $moves = app(SiteMoves::class);
+    $run = $moves->read($id)['backup'];
+    $moves->finish($id, false, null, null);
+    $moves->saveDiscovery($id, ['kind' => 'folder', 'recovery_key' => 'x'], [['id' => $run, 'problems' => []]]);
+    $moves->queue($id, $run, true);
+
+    (new BringSiteJob($id))->handle(app(RestoreSite::class), $moves, app(FirstRun::class));
+
+    expect(app(SiteMoves::class)->read($id)['state'])->toBe('failed');
+    Exceptions::assertReported(fn (ErrorException $error): bool => str_contains($error->getMessage(), 'path'));
 });

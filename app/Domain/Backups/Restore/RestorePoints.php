@@ -93,7 +93,7 @@ final readonly class RestorePoints
         }
 
         foreach ($media['pairs'] as $pair) {
-            $room = RestoreRoom::problem(self::mediaNeed($manifest, $pair, count($media['pairs'])), self::freeAt($pair['to']), $pair['to'], 'media');
+            $room = RestoreRoom::problem(self::mediaNeed($manifest, $pair, $media['pairs']), self::freeAt($pair['to']), $pair['to'], 'media');
 
             if ($room !== null) {
                 $problems[] = $room;
@@ -453,16 +453,19 @@ final readonly class RestorePoints
      * which follow their originals.
      *
      * @param  array{role: string, from: string, to: string}  $pair
+     * @param  list<array{role: string, from: string, to: string}>  $pairs
      */
-    private static function mediaNeed(Manifest $manifest, array $pair, int $pairs): int
+    public static function mediaNeed(Manifest $manifest, array $pair, array $pairs): int
     {
         $media = (array) ($manifest->toArray()['media'] ?? []);
         [$all, $missing, $need] = [0, 0, 0];
+        $folders = array_column($pairs, 'to', 'role');
 
         foreach ((array) ($media['originals'] ?? []) as $original) {
             $all++;
-            $file = $pair['to'].DIRECTORY_SEPARATOR.$original['path'];
-            $mine = $pairs === 1 || $original['disk'] === $pair['role'];
+            // Each in its own disk's folder: an image's original isn't in the public one (issue 1484).
+            $file = (count($pairs) === 1 ? $pair['to'] : $folders[$original['disk']] ?? $pair['to']).DIRECTORY_SEPARATOR.$original['path'];
+            $mine = count($pairs) === 1 || $original['disk'] === $pair['role'];
 
             if (! is_file($file) || filesize($file) !== (int) $original['bytes']) {
                 $missing++;

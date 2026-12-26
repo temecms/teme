@@ -23,6 +23,7 @@ use App\Domain\Addresses\Operations\Input\RebuildPathsInput;
 use App\Domain\Addresses\Operations\RebuildPaths;
 use App\Domain\Support\Security\JobActor;
 use App\Domain\Taxonomy\Queries\TermTree;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Query\Builder;
@@ -44,6 +45,9 @@ final class RecomputeAddresses implements ShouldBeUnique, ShouldQueue
     /** A part stays queued once, by its rebuild and its place, until it has run: a day is far longer than any queue's wait. */
     public int $uniqueFor = 86400;
 
+    /** Real errors before a part fails; waiting for another rebuild is never one (issue 1467). */
+    public int $maxExceptions = 3;
+
     /** The kinds of Paths::KINDS with targets to rebuild; a type's archive page follows its setting. */
     private const array ORDER = ['content', 'term', 'user', 'person'];
 
@@ -59,6 +63,16 @@ final class RecomputeAddresses implements ShouldBeUnique, ShouldQueue
         ?string $rebuild = null,
     ) {
         $this->rebuild = $rebuild ?? strtolower((string) Str::ulid());
+    }
+
+    /**
+     * How long a part may wait for another rebuild to let go: as long as it
+     * may stay queued, so a second change made during a long rebuild isn't
+     * dropped after a worker's few tries (issue 1467).
+     */
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addSeconds($this->uniqueFor);
     }
 
     public function handle(): void

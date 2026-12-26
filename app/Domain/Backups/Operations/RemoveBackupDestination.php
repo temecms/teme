@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Domain\Backups\Operations;
 
 use App\Domain\Backups\BackupDestinationState;
+use App\Domain\Backups\Models\BackupDestination;
 use App\Domain\Backups\Operations\Concerns\ManagesBackups;
 use App\Domain\Backups\Operations\Input\RemoveBackupDestinationInput;
 use App\Domain\Backups\Queries\BackupSetup;
@@ -36,18 +37,16 @@ final class RemoveBackupDestination extends BaseOperation implements RequiresEle
     protected function validate(OperationInput $input): void
     {
         /** @var RemoveBackupDestinationInput $input */
-        $place = $this->placeInUse($input->placeId);
-
-        // While setup is unfinished the only place can go: that is how a person starts again.
-        if ($this->setup->isFinished() && $this->setup->placesInUse()->count() === 1) {
-            throw ValidationException::withMessages(['place' => "{$place->name} is the only place backups are kept. Add another place before removing it."]);
-        }
+        $this->refuseTheOnlyPlace($this->placeInUse($input->placeId));
     }
 
     protected function perform(OperationInput $input): string
     {
         /** @var RemoveBackupDestinationInput $input */
+        // Two removals at once would each still see the other's place (issue 1573).
+        $this->holdKeys();
         $place = $this->placeInUse($input->placeId);
+        $this->refuseTheOnlyPlace($place);
 
         $place->forceFill([
             'state' => BackupDestinationState::Removed,
@@ -60,5 +59,13 @@ final class RemoveBackupDestination extends BaseOperation implements RequiresEle
         $this->log->record(SecurityEventType::BackupDestinationRemoved, $input->actorId, context: ['destination' => $place->id, 'kind' => $place->kind->value]);
 
         return $place->id;
+    }
+
+    private function refuseTheOnlyPlace(BackupDestination $place): void
+    {
+        // While setup is unfinished the only place can go: that is how a person starts again.
+        if ($this->setup->isFinished() && $this->setup->placesInUse()->count() === 1) {
+            throw ValidationException::withMessages(['place' => "{$place->name} is the only place backups are kept. Add another place before removing it."]);
+        }
     }
 }

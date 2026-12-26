@@ -8,6 +8,7 @@ use App\Domain\Backups\Manifest;
 use App\Domain\Backups\Restore\MaintenanceWindow;
 use App\Domain\Backups\Restore\MediaCheck;
 use App\Domain\Backups\Restore\MediaRestore;
+use App\Domain\Backups\Restore\RestorePoints;
 use App\Domain\Backups\Restore\RestoreRequest;
 use App\Domain\Backups\Restore\RestoreSite;
 use App\Domain\Backups\Restore\RestoreStage;
@@ -17,8 +18,11 @@ use App\Domain\Backups\Tools\Restic;
 use App\Domain\Media\MediaDisks;
 use App\Domain\Support\Security\Elevation;
 use App\Domain\Support\Security\OperatorElevation;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\MaintenanceModeManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Fixtures\Backups\CommittedMedia;
 use Tests\Fixtures\Backups\RunnableBackups;
@@ -81,4 +85,41 @@ it('keeps the site closed when the restored site doesn’t answer', function ():
     expect($result->stage)->toBe(RestoreStage::DatabaseRestored)
         ->and($result->sentence)->toStartWith('The restored site doesn’t answer as it should: '.url('/').' answered 500. The database is restored but the restore didn’t finish, so the site stays closed. Run php artisan teme:backup:restore '.$runId.' again to finish it')
         ->and(app()->maintenanceMode()->active())->toBeTrue();
+});
+
+it('asks only for an item readers can open: never a missing plugin’s or a private one (issue 1456)', function (Closure $hide): void {
+    config(['app.maintenance.driver' => 'cache', 'app.maintenance.store' => 'array']);
+    app()->forgetInstance(MaintenanceModeManager::class);
+    $this->seed(RoleSeeder::class);
+    $author = User::factory()->create()->assignRole('administrator');
+    $content = addrPublished($author, 'Harbour news');
+    $hide($content->id);
+    $this->window = MaintenanceWindow::open(['run' => 'r', 'safety' => null, 'safety_place' => null, 'since' => '2026-10-18T02:00:00+00:00']);
+
+    expect(app(SmokeTest::class)->run($this->window->bypassSecret()))->toBeNull();
+})->with([
+    'nothing hidden' => [fn () => null],
+    'a disabled plugin’s type' => [fn (string $id) => DB::table('contents')->where('id', $id)->update(['type' => 'acme-event'])],
+    'a private item' => [fn (string $id) => DB::table('contents')->where('id', $id)->update(['visibility' => 'private'])],
+]);
+
+it('looks for each original in its own disk’s folder when it works out the room the image sizes need (issue 1484)', function (): void {
+    $base = sys_get_temp_dir().'/teme-room-'.uniqid();
+    mkdir($base.'/originals/1', recursive: true);
+    mkdir($base.'/public');
+    file_put_contents($base.'/originals/1/original.jpg', 'abc');
+    $manifest = Manifest::fromJson(json_encode(['format' => 1, 'run' => 'r', 'media' => [
+        'originals' => [['disk' => 'originals', 'path' => '1/original.jpg', 'bytes' => 3, 'sha256' => null]],
+        'variants' => ['files' => 4, 'bytes' => 4000],
+    ]], JSON_THROW_ON_ERROR));
+    $pairs = [['role' => 'originals', 'from' => '/a', 'to' => $base.'/originals'], ['role' => 'public', 'from' => '/b', 'to' => $base.'/public']];
+
+    expect(RestorePoints::mediaNeed($manifest, $pairs[1], $pairs))->toBe(0)->and(RestorePoints::mediaNeed($manifest, $pairs[0], $pairs))->toBe(0);
+    unlink($base.'/originals/1/original.jpg');
+    expect(RestorePoints::mediaNeed($manifest, $pairs[1], $pairs))->toBe(4000)->and(RestorePoints::mediaNeed($manifest, $pairs[0], $pairs))->toBe(3);
+
+    rmdir($base.'/originals/1');
+    rmdir($base.'/originals');
+    rmdir($base.'/public');
+    rmdir($base);
 });

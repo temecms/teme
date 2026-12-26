@@ -15,15 +15,13 @@ namespace App\Http\Admin\Auth;
 
 use App\Domain\Backups\SiteMoves;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 final class SiteMoveProgressController extends Controller
 {
-    public function __invoke(Request $request, SiteMoves $moves): Response|RedirectResponse|JsonResponse
+    public function __invoke(Request $request, SiteMoves $moves): Response
     {
         $token = $request->cookie(SiteMoves::COOKIE);
         $id = $moves->authorizedId(is_string($token) ? $token : null);
@@ -43,10 +41,8 @@ final class SiteMoveProgressController extends Controller
             'summary' => is_array($record['summary'] ?? null) && $record['summary'] !== [] ? $record['summary'] : null,
         ];
 
-        if ($request->wantsJson()) {
-            return response()->json($progress, headers: ['Cache-Control' => 'no-store']);
-        }
-
-        return Inertia::render('auth/bring-progress', ['progress' => $progress]);
+        return MoveCookie::renew($request->wantsJson()
+            ? response()->json($progress, headers: ['Cache-Control' => 'no-store'])
+            : Inertia::render('auth/bring-progress', ['progress' => $progress])->toResponse($request), $moves, (string) $id, (string) $token);
     }
 }

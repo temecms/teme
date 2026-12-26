@@ -40,6 +40,7 @@ use App\Domain\Backups\Operations\Input\EndRestoreInput;
 use App\Domain\Backups\Operations\Input\SettleRestoredSiteInput;
 use App\Domain\Backups\Operations\SettleRestoredSite;
 use App\Domain\Backups\RestoredSiteAnswer;
+use App\Domain\Backups\SiteMoves;
 use App\Domain\Backups\Tools\BackupSnapshots;
 use App\Domain\Backups\Tools\PlaceRepositories;
 use App\Domain\Cache\PageCache;
@@ -335,6 +336,7 @@ final readonly class RestoreSite
             $files->remove();
         }
 
+        app(SiteMoves::class)->settle();
         $forgotten = $this->forgottenPlaces($point);
         $this->end->execute(new EndRestoreInput($restoreId, $plan->runId, true, null, [
             ...$this->figures($point, $safety, $missing, $began),

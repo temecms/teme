@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Addresses;
 
+use App\Domain\Languages\SiteLanguages;
 use App\Domain\Types\ContentTypeRegistry;
 use App\Domain\Types\TaxonomyRegistry;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ final class AddressConflicts
     {
         $types = app(ContentTypeRegistry::class);
         $taxonomies = app(TaxonomyRegistry::class);
+        $default = app(SiteLanguages::class)->defaultTag();
         $clashes = [];
 
         $patternKeys = array_keys($next->patterns);
@@ -54,6 +56,8 @@ final class AddressConflicts
                         ->when(self::nests($next->patterns[$b]), fn ($query) => $query->whereNull('q.parent_id'))
                         ->where('p.status', 'published')->where('q.status', 'published')
                         ->whereNull('p.deleted_at')->whereNull('q.deleted_at')
+                        ->where('p.visibility', '<>', 'private')->where('q.visibility', '<>', 'private')
+                        ->whereRaw(self::sameLanguage('p', 'q'), [$default, $default])
                         ->limit(self::MOST)
                         ->get(['p.title as first', 'q.title as second', 'p.slug']);
 
@@ -81,6 +85,8 @@ final class AddressConflicts
                     ->where('terms.taxonomy', $taxonomy)->whereNull('terms.parent_id')
                     ->where('contents.type', $type)
                     ->when(self::nests($next->patterns[$type]), fn ($query) => $query->whereNull('contents.parent_id'))->where('contents.status', 'published')->whereNull('contents.deleted_at')
+                    ->where('contents.visibility', '<>', 'private')
+                    ->whereRaw(self::sameLanguage('terms', 'contents'), [$default, $default])
                     ->limit(self::MOST)
                     ->get(['terms.name', 'contents.title', 'terms.slug']);
 
@@ -101,6 +107,7 @@ final class AddressConflicts
                     ->join('terms as q', 'p.slug', '=', 'q.slug')
                     ->where('p.taxonomy', $a)->where('q.taxonomy', $b)
                     ->whereNull('p.parent_id')->whereNull('q.parent_id')
+                    ->whereRaw(self::sameLanguage('p', 'q'), [$default, $default])
                     ->limit(self::MOST)
                     ->get(['p.name as first', 'q.name as second', 'p.slug']);
 
@@ -149,7 +156,7 @@ final class AddressConflicts
 
                 $title = DB::table('contents')->where('type', $other)->where('slug', $address)
                     ->when(self::nests($next->patterns[$other]), fn ($query) => $query->whereNull('parent_id'))
-                    ->where('status', 'published')->whereNull('deleted_at')->value('title');
+                    ->where('status', 'published')->whereNull('deleted_at')->where('visibility', '<>', 'private')->value('title');
 
                 if ($title !== null) {
                     $clashes[] = self::line(self::ARCHIVE, $plural, self::noun($types->get($other)->singular), (string) $title, $address);
@@ -175,6 +182,16 @@ final class AddressConflicts
         }
 
         return array_slice(array_values(array_unique($clashes)), 0, self::MOST);
+    }
+
+    /**
+     * Two rows in one language: another language's addresses start with its
+     * own prefix, so the same slug there is no clash (issue 1466). A row
+     * without a language is in the site's.
+     */
+    private static function sameLanguage(string $a, string $b): string
+    {
+        return "COALESCE({$a}.language, ?) = COALESCE({$b}.language, ?)";
     }
 
     private static function line(string $firstNoun, string $first, string $secondNoun, string $second, string $address): string
