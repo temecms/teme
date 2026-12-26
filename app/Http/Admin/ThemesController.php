@@ -70,6 +70,34 @@ final class ThemesController extends Controller
     }
 
     /**
+     * Add a theme: the directory, a ZIP or an address on GitHub, for whoever may install.
+     *
+     * @since 4.6.0
+     */
+    public function add(ThemeRegistry $themes, ExtensionsScreen $extensions): Response
+    {
+        $all = $themes->all();
+        $origins = $extensions->origins(array_map(fn (Theme $theme): string => $theme->path, $all));
+
+        $installed = [];
+
+        foreach ($all as $theme) {
+            // One that is part of the site's build is known by its own composer.json; one without isn't in any directory.
+            $composer = is_file($theme->path.'/composer.json') ? json_decode((string) file_get_contents($theme->path.'/composer.json'), true) : null;
+            $package = $origins[$theme->code]['package'] ?? (is_array($composer) ? ($composer['name'] ?? null) : null);
+
+            if (is_string($package)) {
+                $installed[] = ['package' => $package, 'version' => $theme->manifest?->version() ?? '', 'here' => $origins[$theme->code]['origin'] === 'extensions'];
+            }
+        }
+
+        return Inertia::render('themes/add', [
+            'themes' => $installed,
+            'extensions' => $extensions->data(),
+        ]);
+    }
+
+    /**
      * One theme's own settings and menu places. Only the theme the design
      * names has them to change (the one previewed, else the one in use), so
      * any other installed theme's address leads back to the list.

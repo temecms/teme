@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.6.0] — 2026-12-26
+
+Adding plugins and themes.
+
+### Added
+
+- **A page for adding a theme,** with each theme's picture and Install on its card. It was a panel at the side of Themes. After an install you are back on Themes, where the new theme is previewed or activated (#1758).
+- **Topics to choose from** once the directory is long, such as Blog or Magazine and news, and twelve at a time with Show more (#1758).
+
+### Changed
+
+- **Browse, Upload a ZIP and From GitHub are tabs** at the top of Add a plugin and Add a theme, so none of them is far down a long page (#1758).
+
 ## [4.5.0] — 2026-12-26
 
 Themes: one place to customise, preview and change them.

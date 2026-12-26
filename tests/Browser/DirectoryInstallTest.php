@@ -113,7 +113,7 @@ it('reads a plugin from its address on GitHub, and says why when it can’t', fu
     ]);
 
     $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
-    $page->type('[data-test="add-github-address"]', 'https://github.com/acme/nothing')->click('[data-test="add-github-look"]');
+    $page->click('[data-test="add-github-tab"]')->type('[data-test="add-github-address"]', 'https://github.com/acme/nothing')->click('[data-test="add-github-look"]');
     cmWaitUntil($page, 'document.body.innerText.includes("Teme can’t read that address.")');
 
     $page->clear('[data-test="add-github-address"]')->type('[data-test="add-github-address"]', 'https://github.com/acme/tips')->click('[data-test="add-github-look"]');
@@ -130,12 +130,53 @@ it('reads a plugin from its address on GitHub, and says why when it can’t', fu
         ->and(DB::table('extension_requests')->where('package', 'acme/tips')->value('constraint'))->toBe('^1.1.0');
 });
 
-it('lists the directory’s themes on Add theme, apart from its plugins', function (): void {
-    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/themes');
+it('opens Add a theme on the directory’s themes, and installs one from its card, with axe, at each width', function (int $width): void {
+    $page = cmSignIn($this->admin)->resize($width, 900)->navigate('/admin/themes');
     $page->click('[data-test="themes-add"]');
-    shellSettled($page, '[data-test="extension-add-sheet"]');
-    cmWaitUntil($page, 'document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
-    $page->assertSee('Quiet')->assertDontSee('Link suggestions');
+    cmWaitUntil($page, 'location.pathname === "/admin/themes/add" && document.querySelectorAll(\'[data-test="directory-result"]\').length === 1');
+    $page->assertSee('Quiet')->assertDontSee('Link suggestions')
+        // One screen of them needs no topics to choose from.
+        ->assertMissing('[data-test="directory-topics"]')->assertMissing('[data-test="directory-more"]')
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true);
+    cmNoAccessibilityIssues($page, 3);
+
+    // Its name opens what it is, and closing that comes back.
+    $page->click('[data-test="directory-open"]');
+    shellSettled($page, '[data-test="package-sheet"]');
+    $page->assertSee('Version 1.2.0');
+    $page->keys('[data-test="package-sheet"]', 'Escape');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="package-sheet"]\') === null');
+
+    app(Heartbeats::class)->beat(Heartbeats::INSTALLER);
+    $page->click('[data-test="directory-install"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="fresh-password-input"]\') !== null');
+    $page->type('[data-test="fresh-password-input"]', 'password')->click('[data-test="fresh-password-confirm"]');
+    cmWaitUntil($page, 'document.querySelector(\'[data-test="install-dialog"]\') !== null');
+
+    $row = DB::table('extension_requests')->where('package', 'acme/quiet')->first();
+    expect($row->kind)->toBe('theme')->and($row->source_kind)->toBe('directory')->and($row->constraint)->toBe('^1.2.0');
+
+    // The installer ends: Themes opens, where the new theme is activated or previewed.
+    DB::table('extension_requests')->where('id', $row->id)->update(['status' => 'done', 'finished_at' => now()]);
+    cmWaitUntil($page, 'location.pathname === "/admin/themes"');
+})->with([390, 1280]);
+
+it('shows twelve at a time, and topics to choose from, once the directory is long', function (): void {
+    $keys = dirKeys();
+    config(['teme.directory.public_keys' => [$keys['public']]]);
+    dirServe(dirFiles($keys['secret'], array_map(fn (int $n): array => dirPackage("acme/theme-{$n}", 'theme', listing: ['label' => sprintf('Theme %02d', $n), 'categories' => [$n % 2 === 0 ? 'blog' : 'magazine']]), range(1, 30))));
+    Cache::flush();
+
+    $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/themes/add');
+    $count = fn (int $n): string => 'document.querySelectorAll(\'[data-test="directory-result"]\').length === '.$n;
+    cmWaitUntil($page, $count(12));
+    $page->assertSeeIn('[data-test="directory-topics"]', 'Magazine and news')->click('[data-test="directory-more"]');
+    cmWaitUntil($page, $count(24));
+    $page->click('[data-test="directory-topics"] button:has-text("Blog")');
+    cmWaitUntil($page, $count(12));
+    $page->click('[data-test="directory-more"]');
+    cmWaitUntil($page, $count(15));
+    $page->assertMissing('[data-test="directory-more"]');
     cmNoAccessibilityIssues($page, 3);
 });
 
@@ -147,5 +188,6 @@ it('offers a file and GitHub alone once the site switches the directory off', fu
     $page = cmSignIn($this->admin)->resize(1280, 900)->navigate('/admin/plugins/add');
     $page->assertSee('Add a plugin from a file or from GitHub.')
         ->assertMissing('[data-test="directory-search"]')
-        ->assertPresent('[data-test="add-choose-zip"]');
+        ->assertPresent('[data-test="add-choose-zip"]')
+        ->assertMissing('[data-test="add-browse"]');
 });

@@ -102,7 +102,7 @@ afterEach(function (): void {
 function uploadChoose($page, string $archive): void
 {
     $page->navigate('/admin/plugins/add');
-    $page->attach('[data-test="add-upload"]', $archive);
+    $page->click('[data-test="add-zip-tab"]')->attach('[data-test="add-upload"]', $archive);
 }
 
 /**

@@ -234,6 +234,7 @@ Route::prefix('admin')->middleware(['admin', 'auth'])->group(function (): void {
             ->name('themes.')
             ->group(function (): void {
                 Route::get('/', [ThemesController::class, 'index'])->name('index');
+                Route::get('add', [ThemesController::class, 'add'])->middleware('can:'.ExtensionsAccess::INSTALL)->name('add');
                 Route::put('draft', [ThemesController::class, 'saveDraft'])->name('draft.save');
                 Route::delete('draft', [ThemesController::class, 'discard'])->name('draft.discard');
                 Route::post('publish', [ThemesController::class, 'publish'])->name('publish');

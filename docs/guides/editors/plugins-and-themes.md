@@ -8,12 +8,14 @@ screens:
   - plugins.add
   - plugins.slots
   - themes.index
+  - themes.add
 sources:
   - resources/js/pages/plugins/index.tsx
   - resources/js/pages/plugins/add.tsx
   - resources/js/pages/plugins/slots.tsx
   - resources/js/pages/themes/index.tsx
   - resources/js/pages/themes/settings.tsx
+  - resources/js/pages/themes/add.tsx
   - resources/js/pages/dashboard.tsx
   - resources/js/components/themes
   - resources/js/components/plugins
@@ -33,17 +35,21 @@ Plugins are trusted code: one runs with the same reach as Teme itself. Add only 
 ## To add a plugin
 
 1. On **Plugins**, choose **Add plugin**.
-2. Search for what you need, and open a plugin to see its pictures, what it may do and what is new.
+2. Search for what you need under **Browse**, and open a plugin to see its pictures, what it may do and what is new.
 3. Choose **Install**, and type your password. Your site keeps running as it is until the plugin is ready.
 4. Read what it asks to do, then agree to turn it on. Choose **Later** to leave it installed and off.
 
-For a plugin that isn't listed, use **Upload a ZIP** or **From GitHub** on the same page. Teme's directory hasn't checked those, so add one only when you trust who made it. **Advanced: Packagist, or a vendor's own source** is for developers, and for plugins sold with a licence key.
+For a plugin that isn't listed, use the tabs **Upload a ZIP** or **From GitHub**. Teme's directory hasn't checked those, so add one only when you trust who made it. **Advanced: Packagist, or a vendor's own source**, under both, is for developers, and for plugins sold with a licence key.
 
 If it waits and nothing happens, tell whoever runs the server.
 
 ## To add a theme
 
-On **Themes**, choose **Add theme**, then where it comes from. A new theme isn't in use until you choose it.
+1. On **Themes**, choose **Add theme**.
+2. Search for the kind of site you have under **Browse**. A theme's name opens its pictures and what is new in it.
+3. Choose **Install**, and type your password.
+
+You come back to **Themes** when it is ready. It isn't in use until you activate it: see [To change the theme](#to-change-the-theme). A theme that isn't listed is added from a ZIP or from GitHub, as a plugin is.
 
 ## To turn a plugin on
 

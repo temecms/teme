@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
 import { show as showSettings } from '@/routes/settings';
-import { index as themesIndex } from '@/routes/themes';
+import { add as addTheme, index as themesIndex } from '@/routes/themes';
 import type { DesignPage, DesignTheme } from '@/types';
 
 /**
@@ -112,13 +112,11 @@ export default function Design(page: DesignPage) {
             actions={
                 page.extensions !== null && (
                     <div className="flex flex-wrap gap-2">
-                        <Button
-                            type="button"
-                            onClick={() => installer.openAdd()}
-                            data-test="themes-add"
-                        >
-                            <Plus aria-hidden="true" />
-                            {__('Add theme')}
+                        <Button asChild>
+                            <Link href={addTheme()} data-test="themes-add">
+                                <Plus aria-hidden="true" />
+                                {__('Add theme')}
+                            </Link>
                         </Button>
                     </div>
                 )
