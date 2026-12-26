@@ -14,14 +14,14 @@ import type { LiveSettingsPage } from '@/types';
  * The split view's state (issue 757): the page and width shown, the signed
  * link the frame loads and when it is covered, and the foot bar's actions.
  * Every saved change, a publish and a discard land as a new draft, and each
- * asks for a fresh link, so the frame reloads. Nothing happens unless
- * `enabled`.
+ * asks for a fresh link, so the frame reloads.
  */
 export function useLivePreview(
     page: LiveSettingsPage,
     design: ReturnType<typeof useDesignDraft>,
-    enabled: boolean,
 ) {
+    // A theme only being previewed keeps its draft as it goes: nothing there is unsaved.
+    const previewing = page.preview !== null;
     const pages = page.previewPages ?? [];
     const [query, setQuery] = useState('');
     const [pageKey, setPageKey] = useState(pages[0]?.key ?? 'site');
@@ -63,20 +63,20 @@ export function useLivePreview(
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [path]);
 
+    // Not while the theme is being activated: the page is about to leave, and a
+    // request beside it would take the message that says the theme is live.
+    const leaving = design.activating !== null;
+
     useEffect(() => {
-        if (enabled) {
+        if (!leaving) {
             void refresh();
         }
-    }, [enabled, refresh, design.draft]);
+    }, [refresh, design.draft, leaving]);
 
     // What the workspace covers is taken out of reach, and the landmark it
     // sits in is named, so the site in the frame doesn't repeat a nameless
     // header and main.
     useEffect(() => {
-        if (!enabled) {
-            return;
-        }
-
         const header = [...document.getElementsByTagName('header')].find(
             (element) => element.dataset.slot === 'app-header',
         );
@@ -91,14 +91,14 @@ export function useLivePreview(
             header?.removeAttribute('aria-hidden');
             main?.removeAttribute('aria-label');
         };
-    }, [enabled]);
+    }, []);
 
     const sameOrigin =
         frameUrl === null ||
         new URL(frameUrl).origin === window.location.origin;
 
     const close = () => {
-        if (count > 0) {
+        if (count > 0 && !previewing) {
             setAsking(true);
 
             return;
@@ -142,12 +142,12 @@ export function useLivePreview(
               ? __(
                     'Something didn’t go through. Fix any field marked, then try again.',
                 )
-              : count > 0 || Object.keys(design.edits).length > 0
+              : !previewing &&
+                  (count > 0 || Object.keys(design.edits).length > 0)
                 ? __('Unsaved changes')
                 : '';
 
     return {
-        enabled,
         pages,
         query,
         setQuery,

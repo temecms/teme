@@ -11,7 +11,6 @@ import type {
     ExtensionActive,
     ExtensionRequestLine,
     ExtensionUpdate,
-    PluginRowPage,
 } from '@/types';
 
 /** How long a finished update keeps its line, in milliseconds: a day. */
@@ -71,7 +70,8 @@ export function UpdateLine({
     onRead,
     onOpen,
 }: {
-    plugin: PluginRowPage;
+    /** The plugin, or the theme, it is about. */
+    plugin: { label: string; version: string };
     versions: PluginVersions;
     /** A change to this plugin is being sent. */
     working: boolean;

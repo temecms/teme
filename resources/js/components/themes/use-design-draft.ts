@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ThemesController from '@/actions/App/Http/Admin/ThemesController';
 import { send } from '@/components/editor/editor-http';
+import type { SwitchChoices } from '@/components/themes/activate-question';
 import type { DesignFieldset, DesignSettingsPage } from '@/types';
 
 /** How long a change waits for the next before the draft is saved. */
@@ -179,7 +180,7 @@ export function useDesignDraft(page: DesignSettingsPage) {
         setSaveState('idle');
     };
 
-    /** Previews a theme: changes waiting are saved first, the switch is drafted, and the panel opens with focus on its heading. */
+    /** Previews a theme: changes waiting are saved first, the switch is drafted, and its own settings open beside the site drawn with it. */
     const previewTheme = async (code: string) => {
         setPressed(code);
         setPreviewing(code);
@@ -188,47 +189,38 @@ export function useDesignDraft(page: DesignSettingsPage) {
             ThemesController.startPreview.url({ code }),
             {},
             {
-                preserveScroll: true,
                 onFinish: () => setPreviewing(null),
-                onSuccess: () => {
-                    settled();
-                    requestAnimationFrame(() =>
-                        document
-                            .getElementById('theme-preview-heading')
-                            ?.focus(),
-                    );
-                },
+                onSuccess: settled,
             },
         );
     };
 
     /** Stops previewing: a change still waiting for its save belongs to the preview, and goes with it. */
-    const stopPreview = (code: string) => {
+    const stopPreview = (code: string, then?: () => void) => {
         window.clearTimeout(timer.current);
         pending.current = {};
         router.delete(ThemesController.stopPreview.url({ code }), {
             preserveScroll: true,
-            onSuccess: settled,
+            onSuccess: () => {
+                settled();
+                then?.();
+            },
         });
     };
 
     /**
-     * Activates the previewed theme: a change still waiting for its save is
-     * saved first, as a section's Preview does, so it goes live with the rest.
+     * Activates a theme with what was chosen in the question before it: a
+     * change still waiting for its save is saved first, so it goes live with the rest.
      */
-    const activateTheme = async (code: string) => {
+    const activateTheme = async (code: string, choices: SwitchChoices) => {
         setPressed(null);
         setActivating(code);
         await save();
-        router.post(
-            ThemesController.activate.url({ code }),
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: settled,
-                onFinish: () => setActivating(null),
-            },
-        );
+        router.post(ThemesController.activate.url({ code }), choices, {
+            preserveScroll: true,
+            onSuccess: settled,
+            onFinish: () => setActivating(null),
+        });
     };
 
     const finish = (action: 'publish' | 'discard', onFinish?: () => void) => {
@@ -252,13 +244,6 @@ export function useDesignDraft(page: DesignSettingsPage) {
         }
     };
 
-    const unbound =
-        page.preview !== null
-            ? page.slots
-                  .filter((slot) => themeValues[slot.key] === '')
-                  .map((slot) => slot.label)
-            : [];
-
     return {
         edits,
         errors,
@@ -270,7 +255,6 @@ export function useDesignDraft(page: DesignSettingsPage) {
         themeValues,
         designValues,
         errorOf,
-        unbound,
         save,
         change,
         preview,

@@ -146,11 +146,10 @@ it('gives Themes the regions of the theme in use, each with its cards, limit and
         ->where('regions.regions.0.limit', 'At most 5 blocks')
         ->where('regions.regions.0.state', 'draft')
         ->where('regions.others', [])
-        ->where('previewRegions', null)
         ->where('canEditRegions', true));
 });
 
-it('gives a previewed theme\'s regions in the state they were kept in, and what it would leave unplaced', function (): void {
+it('gives a previewed theme\'s regions on its own page, in the state they were kept in', function (): void {
     $region = regionCreate($this->admin);
     themeActivate('plain');
     app(SaveDesignDraft::class)->execute(new SaveDesignDraftInput(['design' => ['theme' => 'good']], (string) $this->admin->id));
@@ -159,11 +158,12 @@ it('gives a previewed theme\'s regions in the state they were kept in, and what 
     $this->actingAs($this->admin)->get('/admin/themes')->assertInertia(fn (Assert $page) => $page
         ->where('regions.theme.code', 'plain')
         ->where('regions.regions', [])
-        ->where('regions.others.0.slug', 'good--after-content')
-        ->where('previewRegions.theme.code', 'good')
-        ->where('previewRegions.regions.0.state', 'draft')
-        ->where('previewRegions.regions.0.contentId', $region->id)
-        ->where('previewRegions.others', []));
+        ->where('regions.others.0.slug', 'good--after-content'));
+    $this->actingAs($this->admin)->get('/admin/themes/good/settings')->assertInertia(fn (Assert $page) => $page
+        ->where('regions.theme.code', 'good')
+        ->where('regions.regions.0.state', 'draft')
+        ->where('regions.regions.0.contentId', $region->id)
+        ->where('regions.others', []));
 });
 
 it('says no theme is in use when the chosen one can\'t be used, every region unplaced', function (): void {

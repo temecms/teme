@@ -21,7 +21,9 @@ use App\Domain\Design\Operations\Input\ActivateThemeInput;
 use App\Domain\Design\Operations\Input\PublishDesignInput;
 use App\Domain\Design\Operations\Input\SaveDesignDraftInput;
 use App\Domain\Menus\CarriedMenus;
+use App\Domain\Menus\ThemeSlotSettings;
 use App\Domain\Plugins\CodeScan;
+use App\Domain\Regions\CarriedRegions;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Themes\Theme;
 use App\Domain\Themes\ThemeRegistry;
@@ -42,6 +44,7 @@ final class ActivateTheme extends BaseOperation
         private readonly PublishDesign $publish,
         private readonly CodeScan $scan,
         private readonly CarriedMenus $menus,
+        private readonly CarriedRegions $regions,
     ) {}
 
     protected function authorize(OperationInput $input): void
@@ -69,6 +72,13 @@ final class ActivateTheme extends BaseOperation
             throw ValidationException::withMessages(['theme' => __(':name is already the active theme.', ['name' => $name])]);
         }
 
+        // Only the theme's own places are chosen for here; its other settings have their own page.
+        $places = array_map(ThemeSlotSettings::settingKey(...), array_keys($theme->manifest?->navigations() ?? []));
+
+        if (array_diff(array_keys($input->menus), $places) !== []) {
+            throw ValidationException::withMessages(['theme' => __('That isn’t a menu place of :name.', ['name' => $name])]);
+        }
+
         // Its composers and views are scanned for the worker-safety rules; in this release the findings refuse nothing, and a scan that fails leaves the theme not scanned (issue 946).
         try {
             $this->scan->theme($theme->path);
@@ -87,11 +97,21 @@ final class ActivateTheme extends BaseOperation
         // Drafted first, whatever the draft held: the theme pressed is the
         // one that goes live, and SaveDesignDraft checks the brand colour
         // against it under the lock.
-        $this->save->execute(new SaveDesignDraftInput([self::DESIGN_GROUP => ['theme' => $input->code]], $input->actorId));
+        // A place left without a menu here was never chosen for, so it isn't saved as emptied.
+        $menus = array_filter($input->menus, fn (string $menu): bool => $menu !== '');
+        $this->save->execute(new SaveDesignDraftInput([
+            self::DESIGN_GROUP => ['theme' => $input->code],
+            ...($menus === [] ? [] : [ThemeSlotSettings::groupKey($input->code) => $menus]),
+        ], $input->actorId));
         $this->publish->execute(new PublishDesignInput($input->actorId));
 
         $theme = $this->themes->find($input->code) ?? throw new LogicException("No theme [{$input->code}].");
         $this->menus->carryLanguages($leaving, $theme, $input->actorId);
+        $left = $this->themes->find($leaving);
+
+        if ($left !== null && $input->regions !== []) {
+            $this->regions->copy($left, $theme, $input->regions, $input->actorId);
+        }
 
         return $theme;
     }

@@ -20,6 +20,7 @@ namespace App\Providers;
 use App\Domain\Comments\CommentModeration;
 use App\Domain\Comments\Queries\CommentsWaiting;
 use App\Domain\Extensions\Queries\PluginUpdatesWaiting;
+use App\Domain\Extensions\Queries\ThemeUpdatesWaiting;
 use App\Domain\Navigation\NavEntry;
 use App\Domain\Navigation\NavigationRegistry;
 use App\Domain\Navigation\NavSection;
@@ -65,7 +66,7 @@ final class NavigationServiceProvider extends ServiceProvider
         $registry->register(new NavEntry('taxonomies', 'Taxonomies', 'tags', NavSection::Structure, 200, route: 'taxonomies.index', ability: TypeAccess::MANAGE));
         $registry->register(new NavEntry('navigation', 'Navigation', 'list-tree', NavSection::Structure, 300, route: 'navigation.index', ability: 'navigation.manage'));
         $registry->register(new NavEntry('regions', 'Regions', 'layout-template', NavSection::Structure, 400, route: 'regions.index', ability: 'regions.manage'));
-        $registry->register(new NavEntry('themes', 'Themes', 'brush', NavSection::Structure, 500, route: 'themes.index', ability: 'settings.design.manage'));
+        $registry->register(new NavEntry('themes', 'Themes', 'brush', NavSection::Structure, 500, route: 'themes.index', ability: 'settings.design.manage', badge: ThemeUpdatesWaiting::class));
 
         // Manage: how the site is run; Tools (300) comes from ToolsServiceProvider. Every plugin opens from Plugins.
         $registry->register(new NavEntry('plugins', 'Plugins', 'plug', NavSection::Manage, 100, hub: 'plugins', badge: PluginUpdatesWaiting::class));

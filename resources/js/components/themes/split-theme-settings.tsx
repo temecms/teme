@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { ThemeSettings } from '@/components/themes/theme-settings';
 import type { useDesignDraft } from '@/components/themes/use-design-draft';
 import type { useLivePreview } from '@/components/themes/use-live-preview';
@@ -14,8 +16,9 @@ import { __ } from '@/lib/i18n';
 import type { LiveSettingsPage } from '@/types';
 
 /**
- * The split view's left column above the fields: how many settings there
- * are, the search, and a chip for each group that jumps to it.
+ * The split view's left column: how many settings there are, the search, and
+ * the groups as a list. A group opens by itself, as a page of Settings does;
+ * a search shows what it finds in every group.
  */
 export function LiveSettingsSide({
     page,
@@ -45,6 +48,8 @@ export function LiveSettingsSide({
             : []),
         { id: 'theme-settings-regions', label: __('Regions') },
     ];
+    const [open, setOpen] = useState<string | null>(null);
+    const searching = live.query.trim() !== '';
     const total = Object.values(page.fieldsets).reduce(
         (sum, fields) => sum + fields.length,
         0,
@@ -55,8 +60,8 @@ export function LiveSettingsSide({
             <div className="grid gap-3">
                 <p className="text-small text-ink-2">
                     {__(
-                        ':count settings in :groups. Changes show on the right as you make them; nothing reaches visitors until you save.',
-                        { count: total, groups: sections.length },
+                        ':count settings. Changes show in the preview as you make them.',
+                        { count: total },
                     )}
                 </p>
                 <Input
@@ -67,34 +72,54 @@ export function LiveSettingsSide({
                     data-test="live-preview-search"
                     onChange={(event) => live.setQuery(event.target.value)}
                 />
-                <nav aria-label={__('Groups')} className="flex flex-wrap gap-2">
-                    {sections.map((section) => (
-                        <Button
-                            key={section.id}
-                            type="button"
-                            size="sm"
-                            variant="neutral"
-                            className="rounded-full"
-                            onClick={() =>
-                                document
-                                    .getElementById(section.id)
-                                    ?.scrollIntoView({ behavior: 'smooth' })
-                            }
-                        >
-                            {section.label}
-                        </Button>
-                    ))}
-                </nav>
+                {!searching && open === null && (
+                    <nav aria-label={__('Groups')} data-test="setting-groups">
+                        <ul className="bg-surface shadow-raised divide-line divide-y overflow-hidden rounded-lg">
+                            {sections.map((section) => (
+                                <li key={section.id}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        data-group={section.id}
+                                        className="min-h-11 w-full justify-between px-4 focus-visible:-outline-offset-2"
+                                        onClick={() => setOpen(section.id)}
+                                    >
+                                        {section.label}
+                                        <ChevronRight
+                                            aria-hidden="true"
+                                            className="text-ink-3 size-4"
+                                        />
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+                )}
+                {!searching && open !== null && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="justify-self-start"
+                        data-test="setting-groups-back"
+                        autoFocus
+                        onClick={() => setOpen(null)}
+                    >
+                        <ChevronLeft aria-hidden="true" />
+                        {__('All groups')}
+                    </Button>
+                )}
             </div>
-            <ThemeSettings
-                page={page}
-                design={design}
-                name={name}
-                live={{
-                    query: live.query,
-                    onReloadingChange: () => live.setCovered(true),
-                }}
-            />
+            {(searching || open !== null) && (
+                <ThemeSettings
+                    page={page}
+                    design={design}
+                    name={name}
+                    only={searching ? null : open}
+                    query={live.query}
+                    onReloadingChange={() => live.setCovered(true)}
+                />
+            )}
         </div>
     );
 }

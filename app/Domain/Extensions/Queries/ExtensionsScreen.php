@@ -306,6 +306,27 @@ final readonly class ExtensionsScreen
     }
 
     /**
+     * How many plugins, or themes, have a newer version that fits this Teme.
+     *
+     * @param  'plugin'|'theme'  $kind
+     *
+     * @since 4.5.0
+     */
+    public function updatesWaiting(string $kind): int
+    {
+        $found = DB::table('extension_updates')->where('kind', $kind)->whereNull('blocked')->get(['package', 'installed']);
+
+        // One small query on most requests: the folder is read only when something newer was found.
+        if ($found->isEmpty()) {
+            return 0;
+        }
+
+        $installed = $this->folderPackages();
+
+        return $found->filter(fn (object $row): bool => ($installed[$row->package]['version'] ?? null) === $row->installed)->count();
+    }
+
+    /**
      * Returns every plugin and theme in the current release, by package name: its type, version, its
      * plugin or theme code, the source kind it was asked from, and whether it was asked for by name
      * (else it came in as another package's dependency).

@@ -44,7 +44,7 @@ use UnexpectedValueException;
 
 final readonly class DesignScreen
 {
-    private const string DESIGN_GROUP = 'design';
+    public const string DESIGN_GROUP = 'design';
 
     /** The image types a screenshot may be, by the extension its name gives. */
     private const array SCREENSHOT_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp'];

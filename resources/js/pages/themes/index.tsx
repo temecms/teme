@@ -1,21 +1,21 @@
-import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, usePage } from '@inertiajs/react';
+import ThemesController from '@/actions/App/Http/Admin/ThemesController';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useInstaller } from '@/components/extensions/installer';
+import { ConfirmAction } from '@/components/confirm-action';
 import { ListPage } from '@/components/patterns/list-page';
+import { ActivateQuestion } from '@/components/themes/activate-question';
 import { DesignDraftBar } from '@/components/themes/design-draft-bar';
-import { SwitchWarning } from '@/components/themes/switch-warning';
 import { ThemeList } from '@/components/themes/theme-list';
-import { ThemePreviewPanel } from '@/components/themes/theme-preview-panel';
-import { ThemeRegions } from '@/components/themes/theme-regions';
+import type { ThemeVersions } from '@/components/themes/theme-list';
 import { useDesignDraft } from '@/components/themes/use-design-draft';
 import { Button } from '@/components/ui/button';
 import { useSectionCrumb } from '@/lib/crumbs';
 import { __ } from '@/lib/i18n';
-import { index as pluginsIndex } from '@/routes/plugins';
 import { show as showSettings } from '@/routes/settings';
 import { index as themesIndex } from '@/routes/themes';
-import type { DesignPage } from '@/types';
+import type { DesignPage, DesignTheme } from '@/types';
 
 /**
  * Structure › Themes: the active theme in a card of its own, the others in a
@@ -32,29 +32,29 @@ export default function Design(page: DesignPage) {
         breadcrumbs: [structureCrumb, { title, href: themesIndex() }],
     });
     const active = page.themes.find((theme) => theme.state === 'active');
-    // The theme the draft or the live value names: the previewed one, else the active one.
-    const chosen = page.themes.find((theme) => theme.code === page.theme);
     const previewError = pageErrors['groups.design.theme'];
-    // A switch that hides the active theme's own cards asks first.
-    const [switching, setSwitching] = useState<{
-        code: string;
-        name: string;
-    } | null>(null);
-    const activate = (code: string) => {
-        const target = page.themes.find((theme) => theme.code === code);
-
-        if (
-            page.hiddenCards.length > 0 &&
-            target !== undefined &&
-            target.code !== active?.code
-        ) {
-            setSwitching({ code: target.code, name: target.name });
-
-            return;
+    // Every switch asks first, and says what comes along (issue 1750).
+    const [switching, setSwitching] = useState<string | null>(null);
+    const target = page.themes.find((theme) => theme.code === switching);
+    // Leaving a preview drops what was changed in it, so that asks first too.
+    const [stopping, setStopping] = useState<'stop' | 'customise' | null>(null);
+    const customise = () => {
+        if (active !== undefined) {
+            router.visit(ThemesController.settings.url({ code: active.code }));
         }
-
-        void design.activateTheme(code);
     };
+    const stop = (then: 'stop' | 'customise') => {
+        setStopping(null);
+
+        if (page.preview !== null) {
+            design.stopPreview(
+                page.preview.code,
+                then === 'customise' ? customise : undefined,
+            );
+        }
+    };
+    const askToStop = (then: 'stop' | 'customise') =>
+        page.preview?.changed === true ? setStopping(then) : stop(then);
     const installer = useInstaller(
         page.extensions,
         'theme',
@@ -65,25 +65,53 @@ export default function Design(page: DesignPage) {
         ),
     );
 
+    /** A theme installed from here: what is known of its versions, as a plugin's row has it (issue 1754). */
+    const versionsOf = (theme: DesignTheme): ThemeVersions | undefined => {
+        const { extensions } = page;
+        const pkg = theme.package;
+
+        if (extensions === null || pkg === null) {
+            return undefined;
+        }
+
+        const last = extensions.requests.find(
+            (request) => request.package === pkg,
+        );
+        const change = () =>
+            installer.openChange({
+                action: 'update',
+                kind: 'theme',
+                package: pkg,
+                label: theme.name,
+                version: theme.version,
+            });
+
+        return {
+            update: extensions.updates[pkg],
+            active: extensions.active[pkg],
+            earlier: extensions.earlier[pkg],
+            failed: last?.status === 'failed' ? last : undefined,
+            installerPresent: extensions.installerPresent,
+            working: false,
+            onUpdate: change,
+            onRead: () => {
+                const id = extensions.active[pkg]?.id ?? null;
+
+                if (id !== null) {
+                    installer.openRequest(id);
+                }
+            },
+            onOpen: installer.openRequest,
+        };
+    };
+
     return (
         <ListPage
             title={title}
-            description={__(
-                'How the public site looks. A theme draws the site; it adds no features of its own.',
-            )}
+            description={__('How your site looks to visitors.')}
             actions={
                 page.extensions !== null && (
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="neutral" asChild>
-                            <Link
-                                href={pluginsIndex({
-                                    query: { tab: 'requests' },
-                                })}
-                                data-test="themes-requests-link"
-                            >
-                                {__('Install requests')}
-                            </Link>
-                        </Button>
                         <Button
                             type="button"
                             onClick={() => installer.openAdd()}
@@ -111,50 +139,10 @@ export default function Design(page: DesignPage) {
                     )}
             </p>
 
-            {page.preview !== null && (
-                <ThemePreviewPanel
-                    preview={page.preview}
-                    activeName={active?.name ?? null}
-                    unbound={design.unbound}
-                    onOpenSite={() => void design.preview('site')}
-                    onStop={() =>
-                        page.preview !== null &&
-                        design.stopPreview(page.preview.code)
-                    }
-                    onActivate={() =>
-                        page.preview !== null && activate(page.preview.code)
-                    }
-                    busy={design.activating !== null}
-                    colourError={
-                        design.pressed === null ? previewError : undefined
-                    }
-                    themeError={pageErrors.theme}
-                >
-                    {page.previewRegions !== null && (
-                        <ThemeRegions
-                            regions={page.previewRegions}
-                            level={3}
-                            intro={
-                                active === undefined
-                                    ? __(
-                                          'Regions are filled in Structure › Regions.',
-                                      )
-                                    : __(
-                                          'Regions are filled in Structure › Regions. What :name places stays as it is, and comes back with :name.',
-                                          { name: active.name },
-                                      )
-                            }
-                            canEdit={false}
-                            idPrefix="theme-preview-regions"
-                        />
-                    )}
-                </ThemePreviewPanel>
-            )}
-
             <ThemeList
                 themes={page.themes}
-                settingsOf={
-                    chosen !== undefined && chosen.usable ? chosen.code : null
+                onCustomise={
+                    page.preview === null ? null : () => askToStop('customise')
                 }
                 regionCount={page.regions.regions.length}
                 menuCount={page.preview === null ? page.slots.length : null}
@@ -165,7 +153,9 @@ export default function Design(page: DesignPage) {
                 }
                 onPreview={(code) => void design.previewTheme(code)}
                 onPreviewSite={() => void design.preview('site')}
-                onActivate={activate}
+                onStop={() => askToStop('stop')}
+                onActivate={setSwitching}
+                versionsOf={versionsOf}
                 activating={design.activating}
                 previewing={design.previewing}
                 onChange={
@@ -186,15 +176,40 @@ export default function Design(page: DesignPage) {
                 </Button>
             </div>
 
-            <SwitchWarning
+            <ActivateQuestion
+                target={
+                    target === undefined || target.state === 'active'
+                        ? null
+                        : { code: target.code, name: target.name }
+                }
+                plan={switching === null ? undefined : page.switches[switching]}
+                menus={page.menus}
+                leaving={active?.name ?? null}
                 hidden={page.hiddenCards}
-                leaving={active?.name ?? ''}
-                target={switching}
-                onCancel={() => setSwitching(null)}
-                onConfirm={(code) => {
+                busy={design.activating !== null}
+                error={previewError ?? pageErrors.theme}
+                onConfirm={(code, choices) =>
+                    void design.activateTheme(code, choices)
+                }
+                onPreview={(code) => {
                     setSwitching(null);
-                    void design.activateTheme(code);
+                    void design.previewTheme(code);
                 }}
+                onCancel={() => setSwitching(null)}
+            />
+
+            <ConfirmAction
+                open={stopping !== null}
+                onOpenChange={(open) => !open && setStopping(null)}
+                title={__('Stop previewing :name?', {
+                    name: page.preview?.name ?? '',
+                })}
+                description={__(
+                    'What you changed in :name while previewing it is dropped. Visitors never saw it.',
+                    { name: page.preview?.name ?? '' },
+                )}
+                confirmLabel={__('Stop previewing')}
+                onConfirm={() => stopping !== null && stop(stopping)}
             />
 
             {design.draft !== null && page.preview === null && (

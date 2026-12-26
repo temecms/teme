@@ -117,25 +117,34 @@ export type DesignPage = {
     themeShowsLogo: boolean;
     /** The active theme's regions and the rows it leaves unplaced, as Structure › Regions reads them. */
     regions: RegionsIndexPage;
-    /** The previewed theme's regions and what it would leave unplaced; null with no preview. */
-    previewRegions: RegionsIndexPage | null;
     /** Whether the viewer may edit regions, so each links to where it is edited. */
     canEditRegions: boolean;
     /** The active theme's own cards its regions hold, which a switch away hides. */
     hiddenCards: HiddenThemeCard[];
+    /** What a switch to another theme does, by its code. */
+    switches: Record<string, ThemeSwitch>;
     /** Installing from the admin; null for anyone who may not install. */
     extensions: ExtensionsData | null;
 };
 
 /** A theme's own settings page: the chosen theme's fields, with its regions as chips. */
-export type DesignSettingsPage = Omit<
-    DesignPage,
-    'previewRegions' | 'extensions'
->;
+export type DesignSettingsPage = Omit<DesignPage, 'extensions'>;
 
-/** The active theme's settings page: the same, with the pages its live preview can show (Home, an article, an archive). */
+/** A theme's settings page: the same, with the pages its live preview can show (Home, an article, an archive). */
 export type LiveSettingsPage = DesignSettingsPage & {
     previewPages: { key: string; label: string; path: string }[];
+};
+
+/** What switching the site to a theme does, asked before it (issue 1750). */
+export type ThemeSwitch = {
+    /** Its menu places, each with the name of the menu it will show; null for none. */
+    menus: { key: string; label: string; menu: string | null }[];
+    /** The regions whose contents can be copied; `whole` is false when some of it can't come along. */
+    copy: { key: string; label: string; whole: boolean }[];
+    /** The labels of the filled regions it has no place for. */
+    kept: string[];
+    /** How many other saved design changes go live with it. */
+    waiting: number;
 };
 
 /** One of the active theme's own cards that a switch hides (ThemeSwitchNotes::hiddenByLeaving). */
