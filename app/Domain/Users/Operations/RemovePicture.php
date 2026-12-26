@@ -14,10 +14,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Users\Operations;
 
+use App\Domain\Cache\Footprints;
 use App\Domain\Support\Operations\BaseOperation;
 use App\Domain\Users\Operations\Concerns\ManagesUsers;
 use App\Domain\Users\Operations\Input\RemovePictureInput;
 use App\Models\User;
+use Teme\Contracts\Cache\CacheKeysFor;
 use Teme\Contracts\Operations\OperationInput;
 
 final class RemovePicture extends BaseOperation
@@ -44,6 +46,11 @@ final class RemovePicture extends BaseOperation
         $removed = $user->picture_media_id !== null;
         $user->picture_media_id = null;
         $user->save();
+
+        if ($removed) {
+            // Shown by their articles and on their page (issue 1490).
+            $this->purgeAfterCommit(new CacheKeysFor(CacheKeysFor::PERSON, (string) $user->id, Footprints::person($user)));
+        }
 
         return ['name' => $user->name, 'removed' => $removed];
     }

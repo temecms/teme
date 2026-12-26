@@ -134,3 +134,10 @@ it('disconnects through the page', function (): void {
 
     expect($account->fresh()->state)->toBe('revoked')->and($account->fresh()->token)->toBeNull();
 });
+
+it('counts an account disconnected on purpose under All only (issue 1587)', function (): void {
+    makeAccount(['state' => 'revoked', 'token' => null]);
+
+    $this->actingAs($this->admin)->get(route('settings.accounts'))
+        ->assertInertia(fn (Assert $page) => $page->where('counts', ['all' => 1, 'working' => 0, 'attention' => 0]));
+});

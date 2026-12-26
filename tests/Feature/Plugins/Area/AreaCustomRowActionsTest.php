@@ -439,3 +439,20 @@ it('lets through, queuing the job, a row action on a row past the first 1,000 ro
 
     expect(TrackedJob::query()->count())->toBe(1);
 });
+
+it('shows no row as queued for another plugin’s job (issue 1591)', function (): void {
+    $this->actingAs($this->editor)->post(route('plugins.area.action', ['code' => 'placard', 'action' => 'check-code']), ['record' => $this->id, 'kind' => 'ad']);
+    TrackedJob::query()->sole()->update(['owner' => 'other']);
+
+    $this->actingAs($this->editor)->get(route('plugins.area.show', ['code' => 'placard', 'page' => 'ads']))
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('block_ads', fn (Assert $reload) => $reload->where('block_ads.rows.0.queued', [])));
+});
+
+it('says a record couldn’t be shown when its plugin fails, never that it doesn’t exist (issue 1590)', function (): void {
+    $form = fn () => $this->actingAs($this->editor)->get(route('plugins.area.edit', ['code' => 'placard', 'record' => 'ad', 'id' => $this->id]));
+    PlacardArea::$on['values'] = fn (): array => throw new RuntimeException('The table is locked.');
+    expect(json_encode($form()->assertOk()->viewData('page')['props'], JSON_THROW_ON_ERROR))->toMatch('/"failed":"[^"]+/');
+
+    PlacardArea::$on['values'] = fn (): ?array => null;
+    $form()->assertNotFound();
+});

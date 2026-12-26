@@ -252,6 +252,7 @@ final readonly class DueSchedules
             return true;
         }
 
-        return CarbonImmutable::parse($last)->addSeconds($seconds)->lessThanOrEqualTo($now);
+        // By the minute: a pass that began a few seconds late would else push the next run a minute on (issue 1594).
+        return CarbonImmutable::parse($last)->startOfMinute()->addSeconds($seconds)->lessThanOrEqualTo($now->startOfMinute());
     }
 }

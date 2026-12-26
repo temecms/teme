@@ -419,6 +419,11 @@ final class InstallerRunner
         $target = (string) $request->toRelease;
         $hash = $this->pins['hash'];
 
+        // Switched already, by a pass that was stopped before it could say so (issue 1580).
+        if ($target !== '' && $this->store->current() === $target) {
+            return true;
+        }
+
         if ($request->action !== ExtensionAction::Rollback) {
             $failed = $this->stamp($target);
 

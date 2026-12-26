@@ -624,7 +624,7 @@ export default function ConnectedAccounts(props: Props) {
             ? true
             : tab === 'working'
               ? account.state === 'connected'
-              : account.state !== 'connected',
+              : account.state === 'reconnect',
     );
 
     const columns: Column<Account>[] = [

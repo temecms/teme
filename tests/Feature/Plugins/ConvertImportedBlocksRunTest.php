@@ -262,3 +262,36 @@ it('keeps the plugin screen’s conversion routes from anyone who may not manage
 
     expect(ImportedBlockConversion::query()->count())->toBe(0);
 });
+
+it('ends its job when the plugin is turned off, so Carry on works once it is back (issue 1593)', function (): void {
+    ($this->enable)();
+    ($this->article)('A', ['block' => '1']);
+    Queue::fake();
+    $runId = ($this->run)();
+    // The plugin is off: a process that starts now loads nothing of it.
+    DB::table('plugins')->update(['state' => 'disabled']);
+    app()->instance(LoadedPlugins::class, new LoadedPlugins);
+    app()->forgetScopedInstances();
+    app()->instance(Elevation::class, new OperatorElevation);
+
+    (new ConvertImportedBlocksBatch($runId, JobActor::person((string) $this->admin->id)))
+        ->handle(app(RecordImportedBlockConversionStep::class), app(ReportJobProgress::class), app(FinishJob::class), app(ImportedConverters::class));
+
+    $run = ImportedBlockConversion::query()->findOrFail($runId);
+    expect($run->state)->toBe('stopped')
+        ->and(DB::table('tracked_jobs')->where('id', $run->tracked_job_id)->value('state'))->toBe('failed');
+
+    app(ResumeImportedBlockConversion::class)->execute(new ResumeImportedBlockConversionInput($runId, (string) $this->admin->id));
+    expect($run->refresh()->state)->toBe('running');
+});
+
+it('counts blocks, and calls them blocks, when a run gives up (issue 1597)', function (): void {
+    ($this->enable)();
+    ($this->article)('A', ['block' => '1'], ['block' => '2']);
+    Queue::fake();
+    $runId = ($this->run)();
+
+    (new ConvertImportedBlocksBatch($runId, JobActor::person((string) $this->admin->id)))->failed(new RuntimeException('No room.'));
+
+    expect(DB::table('tracked_jobs')->where('id', ImportedBlockConversion::query()->findOrFail($runId)->tracked_job_id)->value('message'))->toBe('Stopped after 0 of 2 blocks: No room.');
+});

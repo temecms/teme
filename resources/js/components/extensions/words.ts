@@ -82,6 +82,8 @@ export function sourceLabel(kind: string | null): string {
             return __('Vendor source');
         case 'upload':
             return __('Upload ZIP');
+        case 'directory':
+            return __('Directory');
         case null:
             return '—';
         default:

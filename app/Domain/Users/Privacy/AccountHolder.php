@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Users\Privacy;
 
+use App\Domain\People\PublicProfile;
 use App\Domain\Preferences\PreferenceDefinition;
 use App\Domain\Preferences\PreferenceRegistry;
 use App\Domain\Preferences\Queries\PreferencesFor;
@@ -47,11 +48,15 @@ final class AccountHolder implements PersonalDataHolder
             return new ExportPage([], true);
         }
 
+        $profile = PublicProfile::clean((array) $user->getAttribute('public_profile'));
         $account = array_filter([
             __('Name') => (string) $user->name,
             __('Email') => (string) $user->email,
             __('Profile address') => (string) $user->slug,
             __('Biography') => (string) $user->getAttribute('bio'),
+            __('Role') => $profile['role'] ?? '',
+            __('Coverage') => $profile['coverage'] ?? '',
+            __('Links') => implode("\n", array_map(fn (array $link): string => trim($link['label'].' '.$link['url']), $profile['links'] ?? [])),
             __('Created') => self::date($user->created_at),
             __('Email verified') => self::date($user->email_verified_at),
             __('Invited') => self::date($user->invited_at),

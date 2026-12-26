@@ -424,7 +424,7 @@ final class AreaReads
             $this->fault($plugin, new AreaAnswerRefused("The rows of {$record} answered with the wrong shape."));
         }
 
-        $queued = $this->queuedByRow($custom, $rows);
+        $queued = $this->queuedByRow($plugin, $custom, $rows);
 
         foreach ($rows as $index => $row) {
             $rows[$index]['queued'] = $queued[$row['id']] ?? [];
@@ -508,7 +508,7 @@ final class AreaReads
      *
      * @return array<string, list<string>>
      */
-    private function queuedByRow(array $actions, array $rows): array
+    private function queuedByRow(AreaPlugin $plugin, array $actions, array $rows): array
     {
         if ($actions === [] || $rows === []) {
             return [];
@@ -528,6 +528,8 @@ final class AreaReads
 
         foreach (TrackedJob::query()
             ->whereIn('state', [JobState::Waiting, JobState::Running])
+            // The keys name the action and the record only, and another plugin may have both (issue 1591).
+            ->where('owner', $plugin->code)
             ->whereIn('unique_key', array_keys($keys))
             ->pluck('unique_key') as $key) {
             if (! is_string($key) || ! isset($keys[$key])) {
@@ -626,11 +628,8 @@ final class AreaReads
     {
         $failed = null;
         $called = false;
-        $given = $this->call($plugin, "values {$record}", function (PluginArea $data) use ($record, $id, $context, &$called): ?array {
-            $called = true;
-
-            return $data->values($record, $id, $context);
-        }, $called);
+        // $called says whether the plugin answered: call() alone sets it, so a failure is never read as no record (issue 1590).
+        $given = $this->call($plugin, "values {$record}", fn (PluginArea $data): ?array => $data->values($record, $id, $context), $called);
 
         if ($given === null && ! $called) {
             $failed = $this->failure($plugin);

@@ -167,7 +167,8 @@ final readonly class AccountClient
             throw new AccountRefusedByService($failure->getMessage());
         }
 
-        $final = $answer->status >= 400 && $answer->status < 500;
+        // Too slow or too many requests says to come back later, not that the key is no good (issue 1583).
+        $final = $answer->status >= 400 && $answer->status < 500 && ! in_array($answer->status, [408, 429], true);
 
         if ($answer->status < 200 || $answer->status >= 300) {
             $said = $final ? $this->decode($answer) : null;

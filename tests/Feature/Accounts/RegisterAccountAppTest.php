@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use App\Domain\Accounts\AccountAuthorizations;
+use App\Domain\Accounts\AccountProvider;
+use App\Domain\Accounts\AccountProviders;
 use App\Domain\Accounts\Models\AccountAppRegistration;
 use App\Domain\Accounts\Models\ConnectedAccount;
 use App\Domain\Accounts\Operations\ForgetAccountApp;
 use App\Domain\Accounts\Operations\Input\ForgetAccountAppInput;
 use App\Domain\Accounts\Operations\Input\RegisterAccountAppInput;
 use App\Domain\Accounts\Operations\RegisterAccountApp;
+use App\Domain\Plugins\PluginRegistry;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -158,4 +161,26 @@ it('lists the registered servers on the page, never an id or a secret', function
         ->assertInertia(fn (Assert $page) => $page
             ->where('appServers.0.server', 'mastodon.social')
             ->where('appServers.0.inUse', true));
+});
+
+it('forgets an app its network no longer knows, also where people name no server (issue 1584)', function (): void {
+    app()->instance(AccountProviders::class, new readonly class(app(PluginRegistry::class)) extends AccountProviders
+    {
+        public function all(): array
+        {
+            return ['harbour' => new AccountProvider('harbour', 'Harbour', 'oauth2', 'https://harbour.example/authorize', 'https://harbour.example/token', ['write'], apiBase: 'https://harbour.example', registration: 'dynamic', registrationUrl: 'https://harbour.example/apps')];
+        }
+    });
+    Http::swap(new Factory);
+    Http::fake([
+        'https://harbour.example/apps' => Http::response(['client_id' => 'id-1', 'client_secret' => 'secret-1'], 200),
+        'https://harbour.example/token' => Http::response(['error' => 'invalid_client'], 401),
+    ]);
+    $to = (string) $this->actingAs($this->admin)->post(route('settings.accounts.connect'), ['provider' => 'harbour'])->headers->get('Location');
+    parse_str((string) parse_url($to, PHP_URL_QUERY), $query);
+    expect(AccountAppRegistration::query()->where('provider', 'harbour')->count())->toBe(1, $to);
+
+    $this->get(route('settings.accounts.callback', ['code' => 'c', 'state' => $query['state'] ?? '']));
+
+    expect(AccountAppRegistration::query()->where('provider', 'harbour')->count())->toBe(0);
 });

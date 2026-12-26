@@ -154,3 +154,13 @@ it('saves People\'s pictures with the People page, in one go with the sign-in ru
 
     expect(DB::table('settings')->where('group_key', 'profiles')->value('overrides'))->toContain('gravatar');
 });
+
+it('keeps the picture it has while Gravatar is in trouble (issue 1586)', function (int $status): void {
+    cmSettings(['pictures' => 'gravatar'], 'profiles');
+    Http::fake(['www.gravatar.com/*' => Http::sequence()->push(gravatarPng(), 200, ['Content-Type' => 'image/png'])->push('Later.', $status)]);
+
+    $this->get('/_teme/picture/'.$this->hash)->assertOk();
+    $this->travel(8)->days();
+
+    expect($this->get('/_teme/picture/'.$this->hash)->assertOk()->getContent())->toBe(gravatarPng());
+})->with([429, 500]);

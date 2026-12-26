@@ -826,7 +826,7 @@ final readonly class CodeScan
             } elseif ($token->is(T_VARIABLE) && ! $inDefault) {
                 $parameters[] = $this->parameter(substr($token->text, 1), $type, $namespace, $uses);
                 $type = [];
-            } elseif (! $inDefault && ! $token->is([T_PUBLIC, T_PROTECTED, T_PRIVATE, T_READONLY, T_ELLIPSIS, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG]) && ! in_array($token->text, ['?'], true)) {
+            } elseif (! $inDefault && ! $token->is([T_PUBLIC, T_PROTECTED, T_PRIVATE, T_PUBLIC_SET, T_PROTECTED_SET, T_PRIVATE_SET, T_READONLY, T_ELLIPSIS, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG]) && ! in_array($token->text, ['?'], true)) {
                 $type[] = $token;
             }
         }

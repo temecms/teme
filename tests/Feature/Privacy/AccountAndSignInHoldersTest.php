@@ -175,3 +175,11 @@ it('deletes only the reset row for an address with no account', function (): voi
         ->and(DB::table('password_reset_tokens')->count())->toBe(0)
         ->and(DB::table('sessions')->count())->toBe(1);
 });
+
+it('exports the role, coverage and links of the public profile (issue 1585)', function (): void {
+    DB::table('users')->where('id', $this->ada->id)->update(['public_profile' => json_encode(['role' => 'Garden editor', 'coverage' => 'Allotments', 'links' => [['label' => 'Site', 'url' => 'https://ada.example/']]])]);
+
+    $account = app(AccountHolder::class)->export(new PersonalDataSubject('ada@example.com', (string) $this->ada->id), 1)->groups[0];
+
+    expect(json_encode($account, JSON_UNESCAPED_SLASHES))->toContain('Garden editor')->toContain('Allotments')->toContain('Site https://ada.example/');
+});

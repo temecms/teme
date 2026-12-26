@@ -317,7 +317,7 @@ final readonly class ExtensionsScreen
         $current = $this->currentRelease();
         $ids = array_values(array_filter(
             scandir($root.'/releases') ?: [],
-            fn (string $id): bool => preg_match(self::RELEASE_ID, $id) === 1 && is_dir("{$root}/releases/{$id}") && ($current === null || basename($current) !== $id),
+            fn (string $id): bool => preg_match(self::RELEASE_ID, $id) === 1 && is_dir("{$root}/releases/{$id}") && ($current === null || strcmp($id, basename($current)) < 0),
         ));
         rsort($ids);
 

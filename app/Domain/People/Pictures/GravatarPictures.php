@@ -91,7 +91,8 @@ final class GravatarPictures
         $body = $answer->body();
 
         if (! $answer->successful() || $body === '' || strlen($body) > self::MOST_BYTES || ! str_starts_with((string) $answer->header('Content-Type'), 'image/')) {
-            return null;
+            // Gravatar's trouble, not the person's: the copy Teme holds stays in use (issue 1586).
+            return $disk->exists($this->path($hash)) ? $disk->get($this->path($hash)) : null;
         }
 
         $disk->delete($this->path($hash).'.none');

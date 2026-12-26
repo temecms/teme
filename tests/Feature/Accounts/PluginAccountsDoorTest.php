@@ -179,3 +179,26 @@ it('words the consent with the providers it names, and asks again for a provider
         ->and(Consent::accountsAdded($consent, $after))->toBe(['other-social'])
         ->and(Consent::added($consent, $after)['accounts'] ?? [])->toBe(['other-social']);
 });
+
+it('leaves the account connected when the service can’t be reached to renew its key (issue 1489)', function (): void {
+    app()->instance(AccountProviders::class, new readonly class(app(PluginRegistry::class)) extends AccountProviders
+    {
+        public function all(): array
+        {
+            return ['mastodon' => new AccountProvider('mastodon', 'Mastodon', 'oauth2', '/oauth/authorize', '/oauth/token', ['write:statuses'], refresh: true, serverField: true, registration: 'dynamic', registrationUrl: '/api/v1/apps')];
+        }
+    });
+    ($this->poster)();
+    $expired = makeAccount(['token' => 'stale', 'refresh_token' => 'refresh-1', 'expires_at' => now()->subMinute()]);
+    Http::fake([
+        'https://mastodon.social/oauth/token' => Http::response('', 503),
+        'https://mastodon.social/api/v1/statuses' => fn ($request) => Http::response('', $request->header('Authorization') === ['Bearer lasts'] ? 200 : 401),
+    ]);
+
+    expect(fn () => ($this->door)()->send($expired->id, OutboundRequest::get('/api/v1/statuses')))->toThrow(AccountRefused::class, 'Try again later')
+        ->and($expired->fresh()->state)->toBe('connected');
+
+    // About to expire, its key still works until then.
+    $lasts = makeAccount(['handle' => '@b@mastodon.social', 'token' => 'lasts', 'refresh_token' => 'refresh-2', 'expires_at' => now()->addSeconds(20)]);
+    expect(($this->door)()->send($lasts->id, OutboundRequest::get('/api/v1/statuses'))->status)->toBe(200);
+});

@@ -92,6 +92,8 @@ final class ConvertImportedBlocksBatch implements ShouldQueue
         // The plugin was turned off meanwhile: the run stops where it is, to carry on once it is back.
         if ($converter === null) {
             $record->execute(new RecordImportedBlockConversionStepInput($run->id, null, 0, 0, 'stopped', $actorId));
+            // Its job ends too, or Carry on would find it still running (issue 1593).
+            app(FailJob::class)->execute(new FailJobInput($jobId, __('The plugin was turned off. Carry on once it is back.'), $actorId));
 
             return;
         }
@@ -226,6 +228,6 @@ final class ConvertImportedBlocksBatch implements ShouldQueue
         }
 
         $this->actor->bind();
-        app(FailJob::class)->execute(new FailJobInput((string) $run->tracked_job_id, __('Stopped after :done of :total articles: :reason', ['done' => number_format($run->done), 'total' => number_format($run->total), 'reason' => Str::limit($exception->getMessage(), 200)]), $this->actor->userId));
+        app(FailJob::class)->execute(new FailJobInput((string) $run->tracked_job_id, __('Stopped after :done of :total blocks: :reason', ['done' => number_format($run->done), 'total' => number_format($run->total), 'reason' => Str::limit($exception->getMessage(), 200)]), $this->actor->userId));
     }
 }

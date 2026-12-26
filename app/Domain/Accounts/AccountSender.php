@@ -46,7 +46,7 @@ final readonly class AccountSender
         $provider = $this->providers->find($account->provider) ?? throw new AccountRefused('That network isn’t available.');
 
         if ($account->expires_at !== null && $account->expires_at->subSeconds(self::RENEW_BEFORE)->isPast()) {
-            $account = $this->renewed($pluginCode, $account);
+            $account = $this->renewed($pluginCode, $account, lasts: $account->expires_at->isFuture());
         }
 
         $answer = $this->client->send($provider, $account->server, (string) $account->token, $request);
@@ -68,13 +68,20 @@ final readonly class AccountSender
     }
 
     /**
-     * The account with its keys renewed, or the refusal when it can't be.
+     * The account with its keys renewed, or the refusal when it can't be. A
+     * service that can't be reached says nothing of the account, which stays
+     * connected (issue 1489): with a key that still lasts it is used as it
+     * is, else the plugin tries again later.
      *
      * @throws AccountRefused
      */
-    private function renewed(string $pluginCode, ConnectedAccount $account): ConnectedAccount
+    private function renewed(string $pluginCode, ConnectedAccount $account, bool $lasts = false): ConnectedAccount
     {
-        $this->renew->execute(new RenewAccountTokensInput($account->id, $pluginCode, rejected: true));
+        $outcome = $this->renew->execute(new RenewAccountTokensInput($account->id, $pluginCode, rejected: true));
+
+        if ($outcome === RenewAccountTokens::UNREACHABLE) {
+            return $lasts ? $account : throw new AccountRefused('The network couldn’t renew the account’s key just now. Try again later.');
+        }
 
         $fresh = ConnectedAccount::query()->find($account->id);
 

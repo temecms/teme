@@ -13,14 +13,19 @@ use App\Domain\Taxonomy\Operations\UpdateTerm;
 use App\Domain\Users\Operations\DeleteUser;
 use App\Domain\Users\Operations\Input\DeleteUserInput;
 use App\Domain\Users\Operations\Input\InviteUserInput;
+use App\Domain\Users\Operations\Input\RemovePictureInput;
+use App\Domain\Users\Operations\Input\SetPictureInput;
 use App\Domain\Users\Operations\Input\UpdateProfileInput;
 use App\Domain\Users\Operations\InviteUser;
+use App\Domain\Users\Operations\RemovePicture;
+use App\Domain\Users\Operations\SetPicture;
 use App\Domain\Users\Operations\UpdateProfile;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -173,4 +178,25 @@ it('purges a post\'s old and new addresses and the lists that show it, as the re
     $rebuild();
 
     expect(cacheKept(...$pages))->toBe(['/lists-pages/']);
+});
+
+it('purges the pages that show a person when their picture is set or removed (issue 1490)', function (): void {
+    Storage::fake('media');
+    Storage::fake('media-originals');
+    $image = pageImage($this->editor, 200, 200);
+    $id = (string) $this->editor->id;
+    $show = fn () => cacheShown(['/shows-them/' => ['person:'.$id], '/shows-another/' => ['person:unrelated']]);
+    $set = fn () => app(SetPicture::class)->execute(new SetPictureInput($id, $image->id, $id));
+
+    $show();
+    $set();
+    expect(cacheKept('/shows-them/', '/shows-another/'))->toBe(['/shows-another/']);
+
+    // The same picture again changes nothing.
+    $show();
+    $set();
+    expect(cacheKept('/shows-them/', '/shows-another/'))->toHaveCount(2);
+
+    app(RemovePicture::class)->execute(new RemovePictureInput($id, $id));
+    expect(cacheKept('/shows-them/', '/shows-another/'))->toBe(['/shows-another/']);
 });

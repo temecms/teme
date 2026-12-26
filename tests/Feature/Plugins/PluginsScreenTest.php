@@ -208,3 +208,9 @@ it('marks nothing as NEW at a first enable, when everything it asks is new', fun
     expect(array_column($row['asks'], 'new'))->toBe([false, false])
         ->and($row['agreedBefore'])->toBeFalse();
 });
+
+it('names nobody for a plugin turned off by someone whose account is gone (issue 1599)', function (): void {
+    PluginRecord::factory()->create(['name' => 'tests/widened', 'code' => 'widened', 'state' => 'disabled', 'consent' => $this->agreed, 'disabled_by' => null, 'disabled_at' => '2026-12-20 10:00:00']);
+
+    expect(($this->rows)()['tests/widened']['reason'])->toBe('Turned off on 20 December 2026. Its data is kept.');
+});

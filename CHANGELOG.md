@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. Versioning follows the scheme in `docs/roadmap.md`.
 
+## [4.9.9] — 2026-12-26
+
+Bug fixes: plugins, connected accounts and people's pictures.
+
+### Fixed
+
+- **Connected accounts:** a service that is down, slow or asked too often no longer marks an account as needing sign-in (#1489, #1583). An account whose service forgot Teme's app can be connected again (#1584). An account disconnected on purpose no longer counts under Needs attention (#1587).
+- **Installing and updating:** an install stopped just after it went live is no longer recorded as failed (#1580). A version that couldn't be installed once is tried again at the next look (#1487). Undo is offered only when there is an earlier set to go back to (#1582). Choosing another package no longer keeps the last one's version (#1678), the same ZIP can be chosen again (#1681), and a package from the directory says so in words (#1679).
+- **Plugins:** jobs set to run every minute no longer skip one (#1594), and a job's error is logged once a try (#1595). A record that can't be read says so rather than "not found" (#1590), and a row shows as queued only for its own plugin (#1591). A plugin that uses PHP 8.4's `private(set)` is accepted (#1588). The uninstall screen leads to an item that can be opened, or to the trash (#1601). The Plugins page no longer blames the server's console for a plugin turned off by someone whose account is gone (#1599).
+- **Converting imported blocks:** a run stopped by turning its plugin off can be carried on (#1593), and its message counts blocks as blocks (#1597).
+- **People:** a new or removed profile picture shows at once on cached pages (#1490). A picture stays while Gravatar is in trouble (#1586). The export of a person's data holds their public role, coverage and links (#1585).
+
 ## [4.9.8] — 2026-12-26
 
 Bug fixes: media, menus and the lists.
