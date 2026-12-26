@@ -32,6 +32,12 @@ final class SiteMoves
 
     public const int COOKIE_MINUTES = 120;
 
+    /** How long the browser keeps the token from each visit while its move runs or is half done (issue 1483). */
+    public const int RENEWED_MINUTES = 1440;
+
+    /** The states of a move that is being carried out. */
+    private const array ACTIVE = ['queued', 'running', 'installing'];
+
     /** Makes a move record and returns the token to give to this browser once. */
     public function open(bool $promotion = false): string
     {
@@ -61,8 +67,25 @@ final class SiteMoves
         $digest = $record['token_hash'] ?? null;
         $expires = $record['expires_at'] ?? null;
 
-        return is_string($digest) && is_int($expires) && $expires > now()->timestamp
+        return is_string($digest) && is_int($expires) && (self::needed($record) || $expires > now()->timestamp)
             && hash_equals($digest, hash('sha256', $secret)) ? $id : null;
+    }
+
+    /** Whether the browser that owns this move still has to follow or finish it. */
+    public function mustStayOpen(string $id): bool
+    {
+        return self::needed($this->read($id));
+    }
+
+    /**
+     * Whether a move is being carried out, or left the site half restored:
+     * only its own browser can finish it, however long that takes (issue 1483).
+     *
+     * @param  array<string, mixed>  $record
+     */
+    private static function needed(array $record): bool
+    {
+        return in_array($record['state'] ?? null, self::ACTIVE, true) || isset($record['unfinished']);
     }
 
     /**
@@ -111,7 +134,7 @@ final class SiteMoves
         ], JSON_THROW_ON_ERROR));
 
         $this->usingExpiryIndex(function (array &$index) use ($id, $expires, $payload): void {
-            if (in_array($this->read($id)['state'] ?? null, ['queued', 'running', 'installing'], true)) {
+            if (in_array($this->read($id)['state'] ?? null, self::ACTIVE, true)) {
                 throw ValidationException::withMessages(['place' => __('This site move is already running.')]);
             }
             if (! isset($index[$id])) {
@@ -179,7 +202,7 @@ final class SiteMoves
             $other = trim((string) $disk->get('moves/active'));
             $ongoing = $this->read($other);
 
-            if (in_array($ongoing['state'] ?? null, ['queued', 'running', 'installing'], true)
+            if (in_array($ongoing['state'] ?? null, self::ACTIVE, true)
                 || ($other !== $id && isset($ongoing['unfinished']))) {
                 throw ValidationException::withMessages(['backup' => __('Another site move is already running.')]);
             }
@@ -297,7 +320,17 @@ final class SiteMoves
     {
         $record = $this->read(trim((string) Storage::disk('local')->get('moves/active')));
 
-        return in_array($record['state'] ?? null, ['queued', 'running', 'installing'], true) || isset($record['unfinished']);
+        return self::needed($record);
+    }
+
+    /** Lets go of a site whose half-done move another restore has finished, as one from the terminal does (issue 1482). */
+    public function settle(): void
+    {
+        $id = trim((string) Storage::disk('local')->get('moves/active'));
+
+        if ($this->isRetry($id)) {
+            $this->finish($id, true, null, null);
+        }
     }
 
     /** Deletes expired files by their recorded names, without listing storage. */
@@ -309,7 +342,8 @@ final class SiteMoves
             $this->recoverActive($index, trim((string) $disk->get('moves/active')), $now);
 
             foreach ($index as $id => $expires) {
-                if ($expires['record'] <= $now) {
+                // A move that left the site half restored is kept, and the site held, until it is finished (issue 1482).
+                if ($expires['record'] <= $now && ! isset($this->read($id)['unfinished'])) {
                     $disk->delete(["moves/{$id}.json", "moves/{$id}.secrets"]);
                     unset($index[$id]);
 

@@ -117,15 +117,20 @@ it('exports nginx rules for the redirects that are on and not waiting, every reg
     rdSaved('/withdrawn', status: 410);
     rdSaved('/switched-off', '/news/', on: false);
     rdSaved('/market', item: $hidden->id);
+    // Teme shows the page that lives here, not the redirect (issue 1468).
+    rdSaved('/about', '/news/');
+    addrPublished($this->editor, 'About', 'page');
 
     $nginx = ($this->lines)(app(RedirectExport::class)->nginx());
 
     expect(array_slice($nginx, 0, 2))->toBe([
-        '# Redirects from localhost, exported by Teme on 8 October 2026. Redirects that are switched off, or wait for their item or file, are left out.',
+        '# Redirects from localhost, exported by Teme on 8 October 2026. Redirects that are switched off, or wait for a page, an old address, their item or file, are left out.',
         '# Items are written at their current addresses: export again after one moves.',
     ])->and(array_slice($nginx, 2))->toEqualCanonicalizing([
         'location ~* "^/old\\\\.fares/?$" { return 301 "/news/"; }',
+        '# Teme shows a live page before the next rule; nginx doesn’t. Leave the rule out if pages live at addresses like /2019/05/[slug].',
         'location ~* "^/2019/05/([^/]+)/?$" { return 301 "/$1/"; }',
+        '# Teme shows a live page before the next rule; nginx doesn’t. Leave the rule out if pages live at addresses like /blog/[...rest].',
         'location ~* "^/blog/(.+)/?$" { return 301 "https://archive.example/$1?a=%24b"; }',
         'location ~* "^/withdrawn/?$" { return 410; }',
     ]);

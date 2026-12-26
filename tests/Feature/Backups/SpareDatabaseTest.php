@@ -8,6 +8,7 @@ use App\Domain\Backups\Verify\VerifyFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Tests\Fixtures\Backups\VerifyDatabase;
 use Tests\Fixtures\Meaning\Pgvector;
 
@@ -179,4 +180,19 @@ it('keeps its work files in a private folder of its own, and removes them by nam
     $files->remove();
 
     expect(is_dir($files->folder))->toBeFalse();
+});
+
+it('removes the work folder a killed run left behind, never one still in use (issue 1576)', function (): void {
+    $dead = storage_path('app/verify/'.strtolower((string) Str::ulid()));
+    $live = VerifyFiles::make();
+    mkdir($dead, 0700);
+    file_put_contents($dead.'/teme.dump', 'dump');
+    touch($dead.'/teme.dump', time() - 90000);
+    touch($dead, time() - 90000);
+
+    $next = VerifyFiles::make();
+
+    expect(is_dir($dead))->toBeFalse()->and(is_dir($live->folder))->toBeTrue();
+    $live->remove();
+    $next->remove();
 });

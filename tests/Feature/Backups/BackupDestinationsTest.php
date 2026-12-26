@@ -15,6 +15,7 @@ use App\Domain\Backups\Operations\RemoveBackupDestination;
 use App\Domain\Backups\Operations\TestBackupDestination;
 use App\Domain\Backups\PlaceAnswer;
 use App\Domain\Backups\Tools\ResticOutcome;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
@@ -159,4 +160,22 @@ it('won’t remove the only place once backups are set up, but will while setup 
 
     expect($this->ready->place->fresh()->state)->toBe(BackupDestinationState::Removed)
         ->and(ReadyBackups::setUp($again)->challenge->pending)->toHaveKey($again->id);
+});
+
+it('counts the places again once it holds the lock, so two removals at once leave one (issue 1573)', function (): void {
+    $other = ReadyBackups::folderPlace('Second place');
+    $this->folders[] = (string) $other->location()['path'];
+    bdRun(app(AddBackupDestination::class), new AddBackupDestinationInput($other, $this->ready->recoveryKey));
+    $raced = false;
+    // The other administrator's removal commits after this one was checked and before it is done.
+    DB::listen(function (QueryExecuted $query) use (&$raced): void {
+        if (! $raced && str_contains($query->sql, 'pg_advisory_xact_lock')) {
+            $raced = true;
+            DB::table('backup_destinations')->where('id', '!=', $this->ready->place->id)->update(['state' => 'removed', 'removed_at' => now()]);
+        }
+    });
+
+    expect(fn () => bdRun(app(RemoveBackupDestination::class), new RemoveBackupDestinationInput($this->ready->place->id)))
+        ->toThrow(ValidationException::class, 'is the only place backups are kept')
+        ->and($raced)->toBeTrue();
 });

@@ -3,7 +3,7 @@
 /**
  * Whether the restored site answers, before it opens (I-363): this Teme's
  * newest migration is the database's, and the home page and the newest
- * published item answer 200 at this server's address, each a request this
+ * published item readers can open answer 200 at this server's address, each a request this
  * process handles, carrying the restore's bypass cookie.
  *
  * @package Teme
@@ -17,6 +17,8 @@ namespace App\Domain\Backups\Restore;
 
 use App\Domain\Addresses\Addresses;
 use App\Domain\Contents\Models\Content;
+use App\Domain\Languages\SiteLanguages;
+use App\Domain\Types\ContentTypeRegistry;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\MaintenanceModeBypassCookie;
 use Illuminate\Http\Request;
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class SmokeTest
 {
+    public function __construct(private ContentTypeRegistry $types, private SiteLanguages $languages) {}
+
     /**
      * The problem in words, or null when the site answers as it should.
      */
@@ -34,7 +38,15 @@ final readonly class SmokeTest
         }
 
         $addresses = [url('/')];
-        $newest = Content::query()->whereNotNull('published_at')->where('published_at', '<=', now())->orderByDesc('published_at')->first();
+        // Only an item readers can open here: a plugin's type has no page until the plugin is back, and a hidden language has none (issue 1456).
+        $newest = $this->languages->whereShown(Content::query())
+            ->whereIn('type', array_values(array_filter($this->types->keys(), fn (string $type): bool => ! $this->types->hides($type))))
+            ->where('status', 'published')
+            ->where('visibility', '<>', 'private')
+            ->whereNotNull('published_revision_id')
+            ->where('published_at', '<=', now())
+            ->orderByDesc('published_at')
+            ->first();
         $address = $newest === null ? null : Addresses::urlFor($newest);
 
         if ($address !== null) {

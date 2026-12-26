@@ -25,13 +25,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 final class BringSiteController extends Controller
 {
     public function __construct(private readonly FirstRun $firstRun, private readonly SiteMoves $moves) {}
 
-    public function show(Request $request): Response|RedirectResponse
+    public function show(Request $request): Response
     {
         $id = $this->moves->authorizedId(self::token($request));
         $record = $id === null ? [] : $this->moves->read($id);
@@ -53,7 +53,7 @@ final class BringSiteController extends Controller
 
         $backups = $change || $retry ? [] : $this->moves->backups($id);
 
-        return $backups === []
+        $page = $backups === []
             ? Inertia::render('auth/find-backup', ['location' => $record['location'] ?? [], 'retry' => $retry])
             : Inertia::render('auth/check-backup', [
                 'backups' => $this->moves->isPromotion($id) ? array_slice($backups, 0, 1) : $backups,
@@ -61,6 +61,8 @@ final class BringSiteController extends Controller
                 // A move that stopped keeps what the person chose for it; a new one starts as a copy (issue 1246).
                 'chosen' => is_bool($record['copy'] ?? null) ? ($record['copy'] ? 'copy' : 'real') : 'copy',
             ]);
+
+        return MoveCookie::renew($page->toResponse($request), $this->moves, $id, self::token($request));
     }
 
     public function find(Request $request, FindSiteBackups $find): RedirectResponse

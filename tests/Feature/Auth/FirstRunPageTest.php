@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Domain\Backups\Jobs\BringSiteJob;
 use App\Domain\Backups\Operations\Input\PruneSiteMovesInput;
+use App\Domain\Backups\Operations\Input\StartSiteMoveInput;
 use App\Domain\Backups\Operations\PruneSiteMoves;
+use App\Domain\Backups\Operations\StartSiteMove;
 use App\Domain\Backups\SiteMoves;
 use App\Domain\Backups\Tools\BackupSnapshots;
 use App\Domain\Users\SetupCode;
@@ -517,4 +519,56 @@ it('writes one line an hour to the security log for an address that tries wrong 
         ->and((int) $lines[0]->count)->toBe(2)
         ->and($lines[0]->ip)->toBe('127.0.0.1')
         ->and((string) $lines[0]->context)->not->toContain('wrong');
+});
+
+it('holds a half-restored site, and lets the browser that moved it try again, until the move is finished (issues 1482 and 1483)', function (): void {
+    Storage::fake('local');
+    $moves = app(SiteMoves::class);
+    $token = $moves->open();
+    $id = $moves->authorizedId($token);
+    $moves->saveDiscovery($id, frStorage(), [['id' => 'chosen', 'problems' => []]]);
+    $moves->queue($id, 'chosen', true);
+    $moves->begin($id);
+    $moves->finish($id, false, 'The test move stopped.', ['run' => 'chosen', 'safety' => null, 'safety_place' => null, 'since' => now()->toIso8601String()]);
+
+    $this->withCookie('teme_move', $token)->get('/admin/setup/bring/progress')->assertOk()->assertCookie('teme_move', $token);
+    $this->travel(3)->days();
+    $this->artisan('teme:site-move:prune')->assertSuccessful();
+
+    expect($moves->holdsSite())->toBeTrue()->and($moves->authorizedId($token))->toBe($id);
+    $this->get('/')->assertStatus(503);
+    $this->withCookie('teme_move', $token)->get('/admin/setup/bring?retry=1')->assertOk();
+
+    // A restore from the terminal finished what the move began.
+    $moves->settle();
+    expect($moves->holdsSite())->toBeFalse()->and($moves->authorizedId($token))->toBeNull();
+});
+
+it('still ends a move that never started after two hours, and doesn’t renew its cookie (issue 1483)', function (): void {
+    Storage::fake('local');
+    $moves = app(SiteMoves::class);
+    $token = $moves->open();
+
+    $this->withCookie('teme_move', $token)->get('/admin/setup/bring')->assertOk()->assertCookieMissing('teme_move');
+    $this->travel(121)->minutes();
+
+    expect($moves->authorizedId($token))->toBeNull();
+});
+
+it('remembers that the site is half restored when a retry can’t be queued (issue 1572)', function (): void {
+    Storage::fake('local');
+    $moves = app(SiteMoves::class);
+    $token = $moves->open();
+    $id = $moves->authorizedId($token);
+    $marker = ['run' => 'chosen', 'safety' => null, 'safety_place' => null, 'since' => now()->toIso8601String()];
+    $moves->saveDiscovery($id, frStorage(), [['id' => 'chosen', 'problems' => []]]);
+    $moves->queue($id, 'chosen', true);
+    $moves->begin($id);
+    $moves->finish($id, false, 'The test move stopped.', $marker);
+    $moves->saveDiscovery($id, frStorage(), [['id' => 'chosen', 'problems' => []]]);
+    Queue::shouldReceive('connection')->andThrow(new RuntimeException('The queue refuses new jobs.'));
+
+    app(StartSiteMove::class)->execute(new StartSiteMoveInput($token, 'chosen', true));
+
+    expect($moves->read($id))->toMatchArray(['state' => 'failed', 'unfinished' => $marker])->and($moves->holdsSite())->toBeTrue();
 });

@@ -23,6 +23,7 @@ use App\Domain\Media\MediaDisks;
 use App\Domain\Media\MediaUrls;
 use App\Domain\Media\Models\Media;
 use App\Domain\Redirects\RedirectSource;
+use App\Domain\Redirects\RedirectState;
 use App\Domain\Redirects\RedirectStatus;
 use App\Domain\Redirects\RedirectTarget;
 use Illuminate\Support\Collection;
@@ -31,6 +32,8 @@ use stdClass;
 
 final readonly class RedirectExport
 {
+    public function __construct(private RedirectStates $states) {}
+
     /** How many redirects are read at a time. */
     private const int BATCH = 500;
 
@@ -68,11 +71,18 @@ final readonly class RedirectExport
     {
         $host = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
 
-        yield __('# Redirects from :host, exported by Teme on :date. Redirects that are switched off, or wait for their item or file, are left out.', ['host' => $host, 'date' => now()->format('j F Y')])."\n";
+        yield __('# Redirects from :host, exported by Teme on :date. Redirects that are switched off, or wait for a page, an old address, their item or file, are left out.', ['host' => $host, 'date' => now()->format('j F Y')])."\n";
         yield __('# Items are written at their current addresses: export again after one moves.')."\n";
 
         foreach ($this->batches() as [$rows, $targets]) {
+            $states = $this->states->of($rows->pluck('id')->map(strval(...))->all());
+
             foreach ($rows as $row) {
+                // Teme shows the page or old address at this source first; nginx would send its readers away (issue 1468).
+                if (in_array($states[(string) $row->id]['state'] ?? null, [RedirectState::WaitingForPage, RedirectState::WaitingForOldAddress], true)) {
+                    continue;
+                }
+
                 $status = RedirectStatus::from((int) $row->status);
                 $target = $targets[(string) $row->id] ?? null;
 
@@ -83,6 +93,10 @@ final readonly class RedirectExport
                 preg_match_all(RedirectSource::PLACEHOLDER, (string) $row->source, $holders);
                 $regex = '^/'.substr(RedirectSource::compile((string) $row->source), 1, -1).'/?$';
                 $to = $status->sendsNowhere() ? '' : ' '.self::quoted(self::numbered((string) $target, $holders[2]));
+
+                if ($holders[0] !== []) {
+                    yield __('# Teme shows a live page before the next rule; nginx doesn’t. Leave the rule out if pages live at addresses like /:source.', ['source' => (string) $row->source])."\n";
+                }
 
                 yield sprintf('location ~* %s { return %d%s; }', self::quoted($regex), $status->value, $to)."\n";
             }

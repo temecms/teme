@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Addresses\AddressSettings;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -49,3 +50,14 @@ it('moves every page to a flat address and back when {parent} is taken out of th
         ->and(addrCurrent('content', $this->tree->people->id))->toBe('about/team/people')
         ->and(DB::table('paths')->where('target_id', $this->tree->people->id)->orderBy('path')->pluck('path')->all())->toBe(['about/team/people', 'people']);
 });
+
+it('finds no clash with a private page, or with one in another language (issue 1466)', function (array $change): void {
+    addrChange($this->tree->admin, ['patterns' => ['post' => '/blog/{slug}/', 'page' => '/{parent}/{slug}/']]);
+    addrPublished($this->tree->editor, 'Contact');
+    $page = addrPublished($this->tree->editor, 'Contact', 'page');
+    DB::table('contents')->where('id', $page->id)->update($change);
+
+    addrChange($this->tree->admin, ['patterns' => ['post' => '/{slug}/', 'page' => '/{parent}/{slug}/']]);
+
+    expect(AddressSettings::current()->patterns['post'])->toBe('/{slug}/');
+})->with(['private' => [['visibility' => 'private']], 'in French' => [['language' => 'fr']]]);

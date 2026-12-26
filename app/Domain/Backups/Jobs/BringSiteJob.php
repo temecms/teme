@@ -27,6 +27,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Connection;
 use Illuminate\Queue\Attributes\Queue;
+use Illuminate\Support\Facades\Log;
 use SensitiveParameter;
 use Throwable;
 
@@ -115,11 +116,13 @@ final class BringSiteJob implements ShouldQueue
             $installing = $succeeded && RestoredExtensionQueue::installing();
 
             if (! $succeeded) {
+                Log::error('Backups: the site move stopped.', ['reason' => $result->sentence]);
                 $unfinished = MaintenanceWindow::unfinished() ?? $unfinished;
             }
         } catch (RestoreRefused $refused) {
             $sentence = $refused->getMessage();
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            report($error);
             $unfinished = MaintenanceWindow::unfinished() ?? $unfinished;
         } finally {
             app()->instance(Elevation::class, $oldElevation);
