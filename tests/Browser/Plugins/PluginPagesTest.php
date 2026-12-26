@@ -110,6 +110,13 @@ it('opens a report from its table, to read and nothing else', function (): void 
 it('draws several counts in one column of the posts list, each opening its report', function (int $width): void {
     lscrPrefer($this->editor, ['lists.post.columns' => ['plugin:linkbook:links']]);
     $page = cmNavigate(cmSignIn($this->editor)->resize($width, 900), '/admin/posts');
+
+    // On a phone a card's columns are behind its arrow (issue 1796).
+    if ($width < 640) {
+        cmWaitUntil($page, "document.querySelector('[data-test=\"card-details\"]') !== null");
+        $page->script("() => document.querySelectorAll('[data-test=\"card-details\"]').forEach((arrow) => arrow.click())");
+    }
+
     cmWaitUntil($page, "document.querySelector('[data-test=\"plugin-cell-group\"]') !== null");
 
     $page->assertScript("document.querySelector('[data-test=\"plugin-cell-group\"]').innerText.includes('12')", true)
